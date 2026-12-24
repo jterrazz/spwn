@@ -22,7 +22,7 @@ export const keeps: readonly Kept[] = [
 
 // invariant: a free empties only the folders of this table, by their path from the home, each one named and none
 // matched by a pattern: what its tools fetch or build again at their next run. It holds every cache the page lists,
-// so a free removes what the page says it frees (plan amendment 158 (S3)), and the home's `.cache` last.
+// so a free removes what the page says it frees, and the home's `.cache` last.
 export const rebuilt: readonly string[] = [
     'Library/Developer/Xcode/DerivedData',
     '.npm/_cacache',

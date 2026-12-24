@@ -5,8 +5,8 @@
 
 ## Context
 
-A machine marked as a server was a mark and a check. Nothing started it when
-Spwn opened or after a crash. Starting a machine with nobody watching must
+A machine marked as a server is one you expect to find running, after a crash
+or a restart of your Mac. Starting a machine with nobody watching must
 never undo a stop its owner made, wear out a Mac on its battery or take the
 memory the owner works with. Apple's Virtualization gives no reason for a
 guest's end, so a shutdown from inside looks like a crash.

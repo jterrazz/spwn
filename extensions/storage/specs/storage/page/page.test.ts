@@ -19,7 +19,7 @@ describe('page', () => {
         // When - the page is drawn
         const document = JSON.stringify(drawn(answer));
 
-        // Then - it is the document the oracle drew, byte for byte
+        // Then - it is the frozen document, byte for byte
         expect(document).toBe(
             '{"actions":[{"kind":"call","asks":{"kind":"yes"},"call":"storage.free","label":"Free 3 GB or more","target":"dev","weight":"primary"},{"kind":"call","arguments":{"machine":"dev"},"asks":{"kind":"name","input":"plugin"},"call":"storage.move","label":"Move a folder","weight":"plain"}],' +
                 '"blocks":[{"kind":"shares","parts":[{"amount":{"unit":"GB","value":3},"label":"Caches, not all sized"},{"amount":{"unit":"GB","value":2},"label":"Not sorted yet"}],"rest":{"amount":{"unit":"GB","value":5},"label":"Free"}},' +

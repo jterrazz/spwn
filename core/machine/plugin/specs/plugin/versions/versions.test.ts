@@ -23,7 +23,7 @@ describe('versions', () => {
     afterEach(settled);
 
     // invariant: an update writes in the record the version each name was updated to, read once the manager ran, and
-    // keeps the rest of the record as it was (R1, the record's `versions` is the version read after the step ran).
+    // keeps the rest of the record as it was (the record's `versions` is the version read after the step ran).
     test('an update moves the version its record holds to the one apt updated it to', async () => {
         // Given - the tool installed at 1.0, then apt's archive holding it at 2.0
         const dev = world();

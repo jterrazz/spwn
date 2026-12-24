@@ -8,9 +8,9 @@ export type Cloned = {
     readonly subject: string;
 };
 
-// value: the lines `tart clone` prints on its output, a pipe, as it pulls an image from a registry (LA-L0's recording
-// of tart 2.42.0, `toolkit/t0/la-l0-measure.txt`, H1): the disk's compressed size once, then a whole percent alone on
-// a line about once a second; a pull from a warm cache prints neither.
+// value: the lines `tart clone` prints on its output, a pipe, as it pulls an image from a registry (recorded from tart
+// 2.42.0): the disk's compressed size once, then a whole percent alone on a line about once a second; a pull from a
+// warm cache prints neither.
 const disk = /^pulling disk \((?<amount>\d+(?:\.\d+)?) (?<unit>[KMGT]?B) compressed\)\.\.\.$/u;
 const percent = /^(?<value>\d{1,3})%$/u;
 

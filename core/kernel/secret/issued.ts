@@ -59,10 +59,10 @@ function jwtStart(text: string, from: number, to: number): number {
     return -1;
 }
 
-// invariant: the oracle's JWT shape, `\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`, read in one pass: its
+// invariant: the JWT shape, `\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`, read in one pass: its
 // first part runs to the end of its run of token letters, since a dot is none of them, so a match is a run that holds
 // `eyJ` at a word's start, then a dot, a run that is not empty, a dot, and the run after it. The leftmost such start
-// at or after `from` is the oracle's leftmost match. A backtracking engine reads the pattern in quadratic time on a
+// at or after `from` is the leftmost match. A backtracking engine reads the pattern in quadratic time on a
 // text of many starts; this scan reads each letter at most twice.
 function jwtAt(text: string, from: number): Span | undefined {
     let start = from;
@@ -97,9 +97,8 @@ function first(byPattern: Span | undefined, byScan: Span | undefined): Span | un
     return byScan;
 }
 
-// value: every shape that names its issuer, leftmost first and apart, as the oracle's one pattern finds them; the
-// next match of each reader is kept while it lies ahead, so the text is read once. The pattern, whose place a search
-// moves, is each call's own.
+// value: every shape that names its issuer, leftmost first and apart; the next match of each reader is kept while it
+// lies ahead, so the text is read once. The pattern, whose place a search moves, is each call's own.
 export function issuedSpans(text: string): readonly Span[] {
     const spans: Span[] = [];
     const pattern = new RegExp(issuer, 'gu');

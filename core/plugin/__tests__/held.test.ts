@@ -9,7 +9,7 @@ function read(
 
 describe('held', () => {
     // invariant: one rule for a name several plugins declare, whatever source holds each: the setting brick's shelf and
-    // the plugin brick's search for a way both ask it (plan amendment 202).
+    // the plugin brick's search for a way both ask it.
     test('a name several plugins declare is held by the first of them by name, whatever order the Library lists them in', () => {
         // Given - three plugins of two sources, listed out of the order of their names, two declaring `timezone`
         const listed = read(

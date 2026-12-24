@@ -83,7 +83,7 @@ function answersMode(node: ts.Node): node is ts.SignatureDeclaration {
 }
 
 // value: the one file that makes a failure from a value made elsewhere: the kernel's carrier, which tells a failure
-// that crossed from another process word for word, as the oracle's wire copied the fields (wire.go:172).
+// that crossed from another process word for word.
 const carrier = 'core/kernel/command/carried.ts';
 
 // value: whether a failure's one argument is written where it is, an object or a text.
@@ -149,7 +149,7 @@ const builds =
     'a failure is one literal of a contract, with its code, its type, its sentence and its repair written in it, and no function builds one';
 
 // value: what one `new Mode` says wrong, the code it declares, or both: a failure whose code is written keeps it,
-// whatever else it says wrong, as the oracle registers a code before it reads the type, the sentence and the repair.
+// whatever else it says wrong.
 type Judged = { readonly code?: string | undefined; readonly wrong?: string | undefined };
 
 function judgedMode(source: ts.SourceFile, at: string, node: ts.NewExpression): Judged {
@@ -222,8 +222,8 @@ function failuresOf(tree: Tree, file: string, declaredIn: Map<string, string>): 
     });
 }
 
-// value: whether a sentence is written where it is: a text, texts joined, or a template that holds written words,
-// never one that is only its gaps, as the oracle's `formed` refuses a format of no written word.
+// value: whether a sentence is written where it is: a text, texts joined, or a template that holds written words, never
+// one that is only its gaps.
 function worded(node: ts.Expression): boolean {
     const at = unwrapped(node);
     if (ts.isBinaryExpression(at) && at.operatorToken.kind === ts.SyntaxKind.PlusToken) {

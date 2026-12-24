@@ -38,9 +38,9 @@ export class Chosen {
         this.#given = given;
     }
 
-    // invariant: a choice of one machine is kept under its creation (plan amendment 206), or its word with none
-    // handed. A wider one is kept under a word that opens with `*`, which no machine's name or creation may hold, so a
-    // machine named `all` is never read as a level, nor a level as a machine.
+    // invariant: a choice of one machine is kept under its creation, or its word with none handed. A wider one is kept
+    // under a word that opens with `*`, which no machine's name or creation may hold, so a machine named `all` is never
+    // read as a level, nor a level as a machine.
     async #key(context: Context, level: Level, machine: string, name: string): Promise<string> {
         const about =
             level === 'switch'

@@ -49,7 +49,7 @@ function placedOn(name: string, written: string): Extension {
     };
 }
 
-// value: what real machines answer the one command (plan amendment 159, `design/EXTENSION-ADAPTERS.md` section 7.2).
+// value: what real machines answer the one command.
 const ubuntu = [
     'Linux',
     'aarch64',
@@ -225,7 +225,7 @@ describe('facts', () => {
     });
 
     // invariant: a guest that does not answer within its time has its command stopped, and says the system its record
-    // holds, never waits on, never no system: a Mac at its login window answers nothing (amendment 221, open item).
+    // holds, never waits on, never no system: a Mac at its login window answers nothing.
     test('a guest that answers nothing in its time is stopped, and every part is handed the system its record holds', async () => {
         // Given - a Mac guest whose command never ends until it is stopped, recorded as a Mac, given 20 ms to answer
         const stopped: boolean[] = [];

@@ -15,7 +15,7 @@ export function confirmedBy(meta: Meta, erases: boolean): string {
     return meta.inputs.find((one) => one.on)?.name ?? on;
 }
 
-// value: whether a named call may leave its name out, then confirmed by the machine's (amendment 150 (b)).
+// value: whether a named call may leave its name out, then confirmed by the machine's.
 export function namesLeftOut(meta: Meta): boolean {
     return meta.names !== '' && meta.inputs.some((one) => one.name === meta.names && one.optional);
 }

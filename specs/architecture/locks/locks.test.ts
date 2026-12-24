@@ -106,9 +106,9 @@ function narrowed(name: string, image: string): boolean {
     );
 }
 
-// invariant: the lock table's structural promises (LONG-ACTIONS section 7 test 7, as JUDGEMENT-2026-12-05 section 1.4
-// amends it): every act the program declares has its row, the table names no call that is not an act, an act narrowed
-// out of the turn writes only resources of the table, and every other writer of each takes a key that covers it.
+// invariant: the lock table's structural promises: every act the program declares has its row, the table names no call
+// that is not an act, an act narrowed out of the turn writes only resources of the table, and every other writer of
+// each takes a key that covers it.
 describe('locks', () => {
     test('every act the contracts declare has a row of the lock table, and the table names no call that is not an act', async () => {
         // Given - every call the contracts declare, and the table's rows

@@ -25,7 +25,7 @@ const likeField = required(wordsType, 'the distributions it says it is like, in 
 const versionField = required(wordType, 'the version it says it is', label);
 const archField = required(wordType, 'its architecture', label);
 
-// value: what a machine said it is when the engine last read it, one row per machine (plan amendment 159).
+// value: what a machine said it is when the engine last read it, one row per machine.
 export const factsDocument = new Document({
     address: 'core/engine/engine/README.md',
     kind: 'facts',

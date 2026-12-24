@@ -3,13 +3,9 @@
 **Status:** Proposed
 **Date:** 2026-11-30
 
-An agent leaves the status `Proposed`; only the owner writes `Accepted`.
-
 ## Context
 
-A machine that follows a Machinefile can be updated every night, at an hour the owner sets: `machinefile follow --nightly HH:MM`. The approved words (`rework/cli-target/COMMANDS.md`, `machinefile follow`) say that the hour exists, not what happens to a night the program was not running for. Spwn has no program of its own that stays to wake for a night: the update is a job of the engine, run at its beats, so only while the engine runs. A Mac asleep or a program quit at the hour misses it.
-
-Three answers were open: skip a missed night, run every missed night, or run the missed nights once. The program installed today weighed them in its ADR-096 (Q2) and recommended the third: "a slot missed while it was quit runs once at the next launch". That record lives in the legacy tree, which the migration deletes, so the rule needs a record of this tree.
+A machine that follows a Machinefile can be updated every night, at an hour you set: `machinefile follow --nightly HH:MM`. The update is a job of the engine, run at its beats, so only while the engine runs. A Mac asleep or Spwn closed at the hour misses it. Skipping every missed night leaves such a machine behind for good, and running each of them repeats one update.
 
 ## Decision
 
@@ -20,6 +16,6 @@ Three answers were open: skip a missed night, run every missed night, or run the
 
 ## Consequences
 
-- A machine whose engine runs once a week is updated once that week, at its first beat, never seven times in a row.
-- A failed night waits for the next night, or for an apply by hand; it is never retried in a loop at each beat.
-- Nothing wakes the machine for a night: a night needs the engine running, as every job of it does.
+- A machine whose engine runs once a week is updated once that week, at its first beat.
+- A failed night waits for the next night, or for an apply by hand.
+- Nothing wakes the machine for a night.

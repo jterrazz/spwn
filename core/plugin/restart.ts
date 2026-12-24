@@ -13,7 +13,7 @@ const restarted: readonly Restart[] = ['ControlCenter', 'Dock', 'Finder', 'Syste
 // invariant: a restart names one of four processes, the closed list of the manifest, and ends it so macOS starts it
 // again and it reads its defaults anew; a process that is not running is nothing to restart. A default of a plugin and
 // an effect of the store restart by this one step, so the core finds every restart a plan holds, and the night runs
-// none (the orchestrator's ruling of L4b, 2026-12-15).
+// none.
 export function restarts(named: Restart): Step {
     return writes(`restart ${named}, so it reads the defaults written`, [
         '/bin/sh',

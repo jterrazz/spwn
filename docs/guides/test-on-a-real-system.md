@@ -42,10 +42,10 @@ stop someone who means to get past it, so never write the mark on a machine you 
 
 ### With other needs
 
-- **`make port-ssh`** talks to a real SSH server and client, and checks the connection to a guest and the agent. Its
-  [setup](../../specs/port/ssh-settle/run.sh) uses temporary keys and, on Linux, Docker and downloads. The cleanup can fail,
+- **`make guest-ssh`** talks to a real SSH server and client, and checks the connection to a guest and the agent. Its
+  [setup](../../specs/adapters/ssh2/run.sh) uses temporary keys and, on Linux, Docker and downloads. The cleanup can fail,
   so look for leftovers after an interruption. The everyday suite runs only its
-  [capability test](../../specs/port/ssh-settle/capabilities.test.ts), which expects the missing algorithms by name.
+  [capability test](../../specs/adapters/ssh2/capabilities.test.ts), which expects the missing algorithms by name.
 - **`make attest-linux`** asks the programs of an Ubuntu container it makes itself. It needs Docker and no mark. Check the
   [pending cases](../../packages/test/systems/pending.txt) before you rely on the model for another program or system.
 - **`make store-installs`** installs one plugin of the store by each way it installs on Linux (APT, a script, mise, uv, Bun)

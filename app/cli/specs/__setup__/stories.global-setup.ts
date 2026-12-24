@@ -23,8 +23,7 @@ const wrapper = [
     'PATH="$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"',
 ];
 
-// invariant: the engine's own `tart` of the stories, which keeps its guests as folders under TART_HOME, as the oracle's
-// replaced one does: each guest a folder of `vms`, running while it holds the file `running`, which a stop removes, the folder itself removed by a delete. A
+// invariant: the engine's own `tart` of the stories, which keeps its guests as folders under TART_HOME: each guest a folder of `vms`, running while it holds the file `running`, which a stop removes, the folder itself removed by a delete. A
 // TART_HOME that holds `unanswered` makes every run fail, as a `tart` that does not answer. One that holds `unleased`
 // boots a guest until it is stopped, and leases it no address. Anything else it is asked
 // is refused by name, so a story never passes on a run the stand-in does not hold.
@@ -81,8 +80,8 @@ if (args[0] === 'list') {
 `;
 
 // invariant: the program is built once a run, before any story runs, and never by a worker: two story files never
-// build it at once. It is the TypeScript one, built from `app/cli/spwn.bin.ts` at the root of the repository, and the
-// engine a ground opens is the port's own program, built from `app/engine/engine.bin.ts` beside it, each under a name
+// build it at once. It is built from `app/cli/spwn.bin.ts` at the root of the repository, and the
+// engine a ground opens is built from `app/engine/engine.bin.ts` beside it, each under a name
 // of its own and renamed onto its place, as the stand-in and the lost engine are placed, so two runs side by side each
 // hand their stories a whole program. The stand-in hands the engine a short copy of the runner's home, never a link to
 // it: it refuses a folder of its state reached through a link, and the runner's home is too deep for the socket's path
@@ -119,7 +118,7 @@ export default function setup(): () => void {
             engine: LOST,
             guard: guardAt(GUARD),
             node: process.execPath,
-            opening: { engine: ENGINE, home: 'copied', opens: `'${ENGINE}'` },
+            opens: ENGINE,
             program: BINARY,
             tart: { program: TART, sum: TART_SUM },
         }),

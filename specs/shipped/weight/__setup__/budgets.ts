@@ -13,11 +13,11 @@ export type Unit = 'MB' | 'ms';
 // value: each measure the gate takes, by its name, with its unit and the systems it is taken on: the engine's memory as
 // it ships, 5 s after it first answers, 300 s idle after, what it kept of 100 calls a second for 30 s (the least read
 // over the 2 s after them), and 30 s after that load, counted as resident memory (rss) on Linux and as the physical footprint (`footprint <pid>`) on macOS,
-// where the resident size keeps the allocator's freed pages (LA-L8 read 1.3 GB resident against 55 to 71 MB of
-// footprint) and the footprint also gives the peak the engine reached; the most it held while the app's window opened on a
-// home that has served, 8 machines and a day of samples, which `opening.ts` makes; the command line's warm `--version` and
-// `status`, the median of 50 runs; the size of each program and of the app bundle; and the engine's memory with one
-// machine started and beating for 10 minutes.
+// where the resident size keeps the allocator's freed pages (1.3 GB resident against 55 to 71 MB of footprint) and the
+// footprint also gives the peak the engine reached; the most it held while the app's window opened on a home that has served,
+// 8 machines and a day of samples, which `opening.ts` makes; the command line's warm `--version` and `status`, the median of 50
+// runs; the size of each program and of the app bundle; and the engine's memory with one machine started and beating
+// for 10 minutes.
 export const measures: ReadonlyMap<
     string,
     { readonly on: readonly System[]; readonly unit: Unit }

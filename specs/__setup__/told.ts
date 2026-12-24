@@ -50,15 +50,15 @@ function storyFiles(files: Files, folder: string): readonly string[] {
 }
 
 // invariant: the runs of a list are those of the stories under its own folder, never a fixture's, and never a story
-// file the port drops by a decision (`specs/port/stories-dropped.txt`), whose commands leave with it; a file that is no
+// file parked for a later space (`specs/stories/parked.txt`), whose commands no program has yet; a file that is no
 // story document runs nothing.
 export function runsOf(
     files: Files,
     folder: string,
-    dropped: ReadonlySet<string> = new Set(),
+    parked: ReadonlySet<string> = new Set(),
 ): readonly Run[] {
     return storyFiles(files, folder)
-        .filter((path) => !dropped.has(path))
+        .filter((path) => !parked.has(path))
         .flatMap((path) => {
             const story: unknown = Bun.YAML.parse(files.read(path) ?? '');
             const steps = field(story, 'runs');
@@ -83,7 +83,7 @@ export function notOpenSentence(messages: string): RegExp {
         throw new Error('the messages of the command line hold no sentence for `not-open`');
     }
     // invariant: the sentence ends its line, so an answer that opens with the same words, a finding of the doctor
-    // that says Spwn is not open and why, is no not-open run (E2E-FIX-A #26).
+    // that says Spwn is not open and why, is no not-open run.
     return new RegExp(
         `${escaped(says)
             .replace(String.raw`\{program\}`, '[a-z][a-z0-9-]*')

@@ -51,15 +51,15 @@ export type Guards = Acts &
 // whether an end of the engine did.
 type Running = { readonly cancel: () => void; cancelled: boolean; readonly label: string };
 
-// value: the engine's turn, one key of its lock table, `Locks` (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4):
-// an act takes the keys it names, the turn exclusive unless it is narrowed out of it, and holds them to its own end.
+// value: the engine's turn, one key of its lock table, `Locks`: an act takes the keys it names, the turn exclusive
+// unless it is narrowed out of it, and holds them to its own end.
 // invariant: a call that waited the bound of its keys is refused `engine.busy`, by the name of the call that holds what
 // it waits for and the moment it took it, and leaves its place at once: it never runs after, and holds back no call
 // asked after it. With no bound, the keys are waited for whole.
 // invariant: a table closed is taken by no call after: each is refused `engine.busy` in the words it was closed with.
 // invariant: an act that runs beside the turn, narrowed out of it, is listed while it runs; a close cancels each, and
 // each that then fails is refused `engine.interrupted` by its label and the words of the close, so its caller is
-// answered, never left with an empty connection (plan amendments 162 and 170).
+// answered, never left with an empty connection.
 export class One {
     readonly #locks = new Locks();
     readonly #running = new Set<Running>();
@@ -183,7 +183,7 @@ export class One {
     }
 
     // invariant: a read takes no turn: it runs beside the call that holds the engine, at once, and is refused
-    // `engine.busy` only once the turn is closed, in the words it was closed with (plan amendment 160, L1a).
+    // `engine.busy` only once the turn is closed, in the words it was closed with.
     async beside<T>(work: () => Promise<T>): Promise<T> {
         if (this.#closed !== undefined) {
             throw busy.of(this.#closed);
@@ -192,7 +192,7 @@ export class One {
     }
 }
 
-// value: the clock's beat of a machine, skipped while an act holds it (EXT-A1's lane, plan amendment 160).
+// value: the clock's beat of a machine, skipped while an act holds it.
 export function beat(one: One, machine: string): (() => void) | undefined {
     return one.tried(beaten(machine), 'engine.beat');
 }
@@ -244,9 +244,9 @@ const journaledUnasked = new Set([
 
 // invariant: a watch and a follow answer beside the other calls, in a context that ends with the engine; a call marked
 // `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act, a
-// call that asks its word, is timed while it runs alone and handed with what it ended on. The journal keeps the acts the oracle's keeps, the calls that ask their word, and an image built
-// and a machine made as they ended; a read never is a line. A call that fails is a line of the log, by its code
-// alone.
+// call that asks its word, is timed while it runs alone and handed with what it ended on. The journal keeps the calls
+// that ask their word, and an image built and a machine made as they ended; a read never is a line. A call that fails
+// is a line of the log, by its code alone.
 export function guarded(one: One, watching: Context, asked: Guards): readonly Handler[] {
     const { ended, keep, operations } = asked;
     const clock = asked.clock ?? asked.now;

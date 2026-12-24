@@ -12,7 +12,7 @@ export type Page = Route['page'];
 
 export type Parsed = { readonly moved: boolean; readonly route: Route };
 
-// value: the filters each list reads, in the order its address writes them (UI-SPEC §1 Routes).
+// value: the filters each list reads, in the order its address writes them.
 export const FILTERS: Readonly<Record<Filtered, readonly string[]>> = {
     journal: ['machine', 'rule', 'result', 'night'],
     library: ['q', 'sector', 'tag'],
@@ -86,10 +86,7 @@ const machine: Reader = ([head, second, third, ...rest]) =>
 const plain: Reader = ([head, ...rest]) =>
     rest.length === 0 && isPlain(head) ? { page: head } : undefined;
 
-// value: the addresses of earlier builds and the short forms, each landed on the page it now is.
-const oldSubpages: Reader = ([head, ...rest]) =>
-    rest.length === 0 && isSubpage(head) ? { page: head } : undefined;
-
+// value: the short forms, each landed on the page it stands for.
 const bareLibrary: Reader = ([head, ...rest], raw) =>
     head === 'library' && rest.length === 0
         ? { page: 'library', query: kept('library', raw) }
@@ -107,7 +104,6 @@ const READERS: readonly Reader[] = [
     extension,
     machine,
     plain,
-    oldSubpages,
     bareLibrary,
     bareMachine,
 ];

@@ -186,7 +186,7 @@ function wordOf(call: Call): Word {
 }
 
 // invariant: the Guide's name step is done only on the name the engine says it kept, which the window says; an answer
-// invariant: that holds none is said not saved, never "Done" for nothing (QA-FINAL's R9).
+// invariant: that holds none is said not saved, never "Done" for nothing.
 function namedOf(answer: unknown, app: string): Acted {
     const name = isObject(answer) && typeof answer.name === 'string' ? answer.name : '';
     return name === ''
@@ -215,8 +215,8 @@ function outcomeOf(call: Call, told: Told, app: string): Acted {
     }
 }
 
-// invariant: a call is asked once, and a call that lasts is acked at its first operation line, told `begun` once
-// invariant: (LONG-ACTIONS section 5.1, 2); it stays open for its outcome, which a hang-up would never cancel anyway.
+// invariant: a call is asked once, and a call that lasts is acked at its first operation line, told `begun` once;
+// invariant: it stays open for its outcome, which a hang-up would never cancel anyway.
 async function acked(
     link: Link,
     call: Call,

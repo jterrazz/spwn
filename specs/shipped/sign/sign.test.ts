@@ -102,7 +102,7 @@ describe('sign', () => {
 
     // invariant: the command line the bundle ships, `Resources/bin/spwn`, is signed as the engine is, by the engine's
     // identity under the hardened runtime, with an identifier of its own, so it opens nothing the engine keeps in the
-    // keychain; a command line that still names a switch of Bun is refused before any signature (QA-FINAL's N1).
+    // keychain; a command line that still names a switch of Bun is refused before any signature.
     test('refuses to sign a command line that names a switch of Bun, and signs one that names none as the command line', () => {
         // Given - a command line built from a runtime that still reads a switch, and one struck of them
         const open = join(scratch, 'open-cli');
@@ -181,7 +181,7 @@ describe('sign', () => {
 
     // invariant: the engine is signed asking the hardened runtime for its JIT alone: no unsigned executable memory, no
     // library of another signer, no variable of dyld. A weaker one is the owner's to grant, with what was measured
-    // (PLAN-TS section 9, "The release build needs the JIT entitlements").
+    // ("The release build needs the JIT entitlements").
     test("asks the hardened runtime for the engine's JIT and for nothing else", () => {
         // Given - the entitlements every signature of the engine is made with
         const asked = readFileSync(join(tree, 'app/engine/engine.entitlements'), 'utf8');
@@ -211,8 +211,8 @@ describe('sign', () => {
 const onAMac = process.platform === 'darwin' ? describe : describe.skip;
 
 // invariant: on a Mac, the door and the engine are signed by one identity, so the engine's library validation loads the
-// door it embeds: both carry the Team ID of the build's Developer ID, or both none, ad hoc (PLAN-TS amendment 118,
-// SMOKE-REAL's second run, S1). The door is the one this Mac linked, the engine the one make darwin built here.
+// door it embeds: both carry the Team ID of the build's Developer ID, or both none, ad hoc. The door is the one this
+// Mac linked, the engine the one make darwin built here.
 onAMac('sign on a Mac', () => {
     test('a door and an engine signed by make sign carry the one same Team ID, or none both', () => {
         // Given - copies of the door linked here and of the engine built here
@@ -250,8 +250,7 @@ onAMac('sign on a Mac', () => {
     }, 120_000);
 
     // invariant: a Mac whose HOME holds the signing keychain signs every program make darwin ships by its Developer ID:
-    // the engine, the guard beside it and the command line carry its Team ID, never ad hoc (plan amendment 128 (b),
-    // QA-REAL's N4, QA-FINAL's N1).
+    // the engine, the guard beside it and the command line carry its Team ID, never ad hoc.
     test('the engine, the guard and the command line make darwin ships carry the Team ID of the signing keychain, where the HOME holds it', () => {
         // Given - the programs make darwin placed here, and whether this HOME holds the signing keychain
         const kept =
@@ -274,7 +273,7 @@ onAMac('sign on a Mac', () => {
 
     // invariant: a Mac whose HOME holds the signing keychain stops the build whenever the identity resolves to none the
     // keychain search list holds, whatever SPWN_SIGNING_IDENTITY says: a stale name in the environment never leaves a
-    // program ad hoc beside the Developer ID (plan amendment 132, QA-FIX-2's read 1 and 2).
+    // program ad hoc beside the Developer ID.
     test('a HOME that holds the signing keychain stops make sign when the identity named is none the search list holds', () => {
         // Given - a HOME whose signing keychain is there, and a name no keychain of the search list holds
         const home = mkdtempSync(join(scratch, 'held-'));
@@ -307,8 +306,8 @@ onAMac('sign on a Mac', () => {
     });
 
     // invariant: with no identity, make sign-app signs the application whole ad hoc after the build's last edit to it, so
-    // a bundle whose Info.plist changed after Tauri's ad hoc signature is one codesign accepts (plan amendment 191,
-    // MAC-BENCH-FIX: a gate host with no Developer ID refused every app build-app.sh made).
+    // a bundle whose Info.plist changed after Tauri's ad hoc signature is one codesign accepts (a gate host with no
+    // Developer ID refused every app build-app.sh made).
     test('an application edited after its ad hoc signature is signed whole again by make sign-app, where no identity is held', () => {
         // Given - an application signed ad hoc as Tauri signs it, then its Info.plist edited, in a HOME with no keychain
         const home = mkdtempSync(join(scratch, 'adhoc-'));

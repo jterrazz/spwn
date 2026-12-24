@@ -53,8 +53,7 @@ export class Images {
 
     // invariant: an image of the Library is named after the whole last word of its Library name and known by the base
     // its file pins, its system unknown until it is built; one whose name an image fetched or built here already has is
-    // that image, never a second one, and of two the Library holds under one name, the first it names is the one
-    // (plan amendment 112).
+    // that image, never a second one, and of two the Library holds under one name, the first it names is the one.
     async #shelved(
         context: Context,
         taken: readonly Known[],
@@ -107,7 +106,7 @@ export class Images {
     }
 
     // invariant: an image this engine is fetching or building for an update is said `fetching` until that ends, whatever
-    // its store holds meanwhile; no other image is ever said so (plan amendment 146).
+    // its store holds meanwhile; no other image is ever said so.
     async #shown(context: Context, image: Known): Promise<Image> {
         const [held, there] = await saying(image.name, this.store.held(context, image.name));
         return this.#fetching.shown(shown(image, held, there));
@@ -227,8 +226,7 @@ export class Images {
         return made ? { current: [], fetched: [name] } : { current: [name], fetched: [] };
     }
 
-    // invariant: only an update says an image is being fetched (plan amendment 146), so a build asked by its file does
-    // not.
+    // invariant: only an update says an image is being fetched, so a build asked by its file does not.
     async #built(context: Context, recipe: Recipe, again: boolean): Promise<boolean> {
         const { digest: read, name } = recipe;
         const make = async (beside: boolean): Promise<void> => {

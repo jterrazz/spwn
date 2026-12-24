@@ -139,8 +139,7 @@ const kernel = {
         "import { test } from 'bun:test';\nimport '../command.ts';\n",
 };
 
-// value: the pending list of a document with nothing proved yet: every proof it owes, as the oracle's
-// `Documents[0].AllPending()` writes it.
+// value: the pending list of a document with nothing proved yet: every proof it owes.
 function pendingAll(document: typeof pluginManifest | typeof packDocument): string {
     return document
         .properties()
@@ -380,7 +379,7 @@ export function sound(): Record<string, string> {
         'product.yaml': `${product}parts:\n    - {name: Machines, space: machine, state: running, home: [core/machine]}\n`,
         'package.json': member('spwn'),
         'pnpm-workspace.yaml': workspace,
-        '__legacy__/machines/x.ts': "import 'commander';\n",
+        'outside/machines/x.ts': "import 'commander';\n",
         'laws/README.md': '# the laws\n',
         ...core,
         ...primitives,

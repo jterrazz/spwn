@@ -10,8 +10,8 @@ import { Data } from './internal/infrastructure/folders/folders.ts';
 import { Names } from './internal/infrastructure/named/named.ts';
 
 // value: what the first run is handed: the shelf of the memory, the home of the owner, the folder of the program's data
-// below it, the one door a folder is opened through, the judge of the name the owner types, a machine's (plan
-// amendment 193 (3)), and whether a machine of the fleet holds a name, none for a program with no fleet.
+// below it, the one door a folder is opened through, the judge of the name the owner types, a machine's, and whether a
+// machine of the fleet holds a name, none for a program with no fleet.
 export type Given = {
     readonly data: string;
     readonly home: string;

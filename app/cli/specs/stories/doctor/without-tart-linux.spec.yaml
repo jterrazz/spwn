@@ -1,6 +1,6 @@
 description: with Spwn Next open and its own tart gone, doctor names tart, its state and its repair
 
-fixture: ./__fixtures__/without-tart/
+fixture: ../__fixtures__/open/
 
 runs:
     - command: doctor

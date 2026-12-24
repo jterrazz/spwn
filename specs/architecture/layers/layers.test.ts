@@ -30,9 +30,8 @@ function refused(layers: readonly Layer[], from: string, to: string): readonly s
 
 const flat = brickLayers('[^/]+');
 
-// value: each crossing of the oracle's I-05 and I-08 fixtures, from a member's root, and the layer that refuses it; a
-// test is held as the oracle holds it: below a layer it imports that layer's neighbours alone, and an adapter's test
-// imports no other adapter.
+// value: each crossing of I-05 and I-08, from a member's root, and the layer that refuses it; a test below a layer it
+// imports that layer's neighbours alone, and an adapter's test imports no other adapter.
 const crossings = [
     [
         'board/contract/post.ts',
@@ -76,7 +75,7 @@ const crossings = [
     ],
 ] as const;
 
-// value: what the oracle keeps: a layer importing the ones before it, the composition its adapters, a proof of the
+// value: what the layers keep: a layer importing the ones before it, the composition its adapters, a proof of the
 // brick's `specs/` anything, a test its own module or the proofs, and a brick its neighbour's contract.
 const kept = [
     ['board/internal/domain/board.ts', 'board/contract/post.ts'],
@@ -91,7 +90,7 @@ const kept = [
 ] as const;
 
 describe('layers', () => {
-    test("each crossing of the oracle's I-05 and I-08 fixtures is refused by its layer", () => {
+    test('each crossing of I-05 and I-08 is refused by its layer', () => {
         // Given - the layers of a brick one folder below its member's root
 
         // Then - each crossing is refused, by the one layer that owns it
@@ -100,8 +99,8 @@ describe('layers', () => {
         );
     });
 
-    test('what the oracle keeps is refused by no layer', () => {
-        // Given - the imports the oracle's sound tree makes
+    test('what the layers keep is refused by none', () => {
+        // Given - the imports a sound tree makes
 
         // Then - no layer refuses them
         expect(kept.map(([from, to]) => refused(flat, from, to))).toStrictEqual(kept.map(() => []));

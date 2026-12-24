@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { RefObject } from 'react';
 
-// value: the width under which the sidebar becomes a drawer (UI-SPEC §7 breakpoints).
+// value: the width under which the sidebar becomes a drawer.
 const PHONE = 720;
 
 export function phone(): boolean {

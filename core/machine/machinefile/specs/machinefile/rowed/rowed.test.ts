@@ -69,8 +69,8 @@ describe('rowed', () => {
 
     test('a differing plugin and a changed setting count once each', mixedDrift);
 
-    // invariant: a file the machine does not match is never said in order (E2E-FIX-A #14): when no row the overview
-    // reads differs, each key whose plan would change the machine is a row, and the verdict counts it.
+    // invariant: a file the machine does not match is never said in order: when no row the overview reads differs, each
+    // key whose plan would change the machine is a row, and the verdict counts it.
     test(
         'a listing whose plan changes keys no row of the overview names says each key, and does not say in order',
         changedKeys,
@@ -79,7 +79,7 @@ describe('rowed', () => {
     // invariant: `machinefile list` carries the verdict (the setup architecture, 3.5): the rows and the count are the
     // overview's, read through this brick's handle, and the listing never judges one itself.
     // invariant: a file the overview says the machine differs from is never said to match it, even when a plan of it
-    // changes nothing, as after a key Spwn installed was left out of the file (E2E-FIX-A #14, the guest pass).
+    // changes nothing, as after a key Spwn installed was left out of the file.
     test(
         'a listing whose overview counts a row that differs does not match, though its plan changes nothing',
         differentOverview,

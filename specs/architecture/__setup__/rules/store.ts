@@ -46,7 +46,7 @@ function isFields(value: unknown): value is Fields {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// value: a document read as the oracle reads it loosely: its fields, or none when it is empty or no mapping.
+// value: a document read loosely: its fields, or none when it is empty or no mapping.
 function documentOf(text: string | undefined): Fields | undefined {
     if (text === undefined || text === '') {
         return undefined;
@@ -227,7 +227,7 @@ export const featured: Rule = {
 
 const claimsLockdown = /^lockdown\s*:/mu;
 
-// invariant: every document under a zone's `images`, at any depth, is read, as the oracle walks the folder.
+// invariant: every document under a zone's `images`, at any depth is read.
 function lockdowns(tree: Tree): readonly string[] {
     return zonePaths(tree).flatMap((zone) =>
         walk(tree, `${zone}/images`, (path) => path.endsWith('.yaml'))

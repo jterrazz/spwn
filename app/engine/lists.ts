@@ -15,8 +15,8 @@ const ends: Readonly<Record<string, Badge>> = {
     [refusedThen]: badge({ text: 'Refused', tone: 'warn' }),
 };
 
-// value: the page the journal is read as, once for the whole Machine space (QA-REAL part 3, R17): what the program
-// did, one row per act, the newest first; the page asks the journal as any brick asks another, and offers no act.
+// value: the page the journal is read as, once for the whole Machine space: what the program did, one row per act, the
+// newest first; the page asks the journal as any brick asks another, and offers no act.
 export const journalPage = {
     answer: async (context: Context, peers: Router) =>
         await ask(context, peers, show, { since: '' }),

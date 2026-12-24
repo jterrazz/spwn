@@ -95,9 +95,6 @@ file lives.
 Following a shared file is your yes to that. `spwn machinefile follow` with `--plan` says so first.
 At night Spwn never updates the source itself, removes things or takes admin rights.
 
-**An older Spwn does more.** Earlier versions apply new work from a project's file at night
-too. Turn the schedule off before you go back to one.
-
 Three things can surprise you:
 
 - **Opening the app during the day can run a missed night.** The first time Spwn sees an hour, it

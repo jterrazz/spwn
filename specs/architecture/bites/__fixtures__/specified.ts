@@ -7,9 +7,7 @@ const gone =
 
 const unended = `${goneFile}:6: declares \`machine.gone\` and no spec ends in it: a proof raises the code, and says its sentence`;
 
-// value: the oracle's fixtures of E-03 (`e03_outcomes_test.go`), under their names, a Go `call.Declaration` one object
-// of TypeScript that lists its `errors`; then the port's own, a code said in a test's title, which the oracle's tests,
-// named by an identifier, never had.
+// value: crossings of E-03, a code said in a test's title among them.
 export const fixturesE03: readonly Fixture[] = [
     {
         rule: 'E-03',
@@ -39,8 +37,8 @@ export const fixturesE03: readonly Fixture[] = [
     },
 ];
 
-// value: a failure an extension declares by the API's `Mode`, which no proof ends in and E-03 leaves to its stories, as
-// the oracle read the kernel's `failure.Mode` alone; and a failure of the kernel's a proof compares in parentheses.
+// value: a failure an extension declares by the API's `Mode`, which no proof ends in and E-03 leaves to its stories;
+// and a failure of the kernel's a proof compares in parentheses.
 export const specifiedApart: Readonly<Record<string, string>> = {
     'extensions/storage/contract/gone.ts':
         "import { Mode, refused } from '@spwn/core/extension';\n\nexport const gone = new Mode({ code: 'storage.gone', repair: 'b', type: refused, when: 'a' });\n\nexport const show = { errors: [gone], name: 'storage.show' };\n",

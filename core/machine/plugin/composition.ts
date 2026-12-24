@@ -92,7 +92,7 @@ export type Given = {
     readonly declared?: Declared | undefined;
 };
 
-// value: the page of a machine's plugins, read by their list, offering the acts it draws (QA-REAL part 3, R6).
+// value: the page of a machine's plugins, read by their list, offering the acts it draws.
 const page: NonNullable<Extension['pages']>[number] = {
     acts: [installOf.name, update.name, remove.name],
     answers: list.name,

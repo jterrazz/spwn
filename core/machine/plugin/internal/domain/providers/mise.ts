@@ -129,8 +129,8 @@ function meets(listed: string, name: string): boolean {
 }
 
 // invariant: mise is asked to install a tool at one version alone, written into Spwn's own file of mise, by the shell
-// named from the root, which finds mise's folder where the step runs (plan amendment 204): `mise use --path` that
-// file, `tool@version`, never `--global`, which writes the owner's file.
+// named from the root, which finds mise's folder where the step runs: `mise use --path` that file, `tool@version`,
+// never `--global`, which writes the owner's file.
 function using(does: string, asked: string): Step {
     return writes(
         does,

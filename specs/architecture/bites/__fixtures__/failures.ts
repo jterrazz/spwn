@@ -10,7 +10,7 @@ function mode(name: string, fields: string): string {
 
 const notOwn = "a failure is the unit's own, and its code says whose";
 
-// value: the oracle's fixtures of E-01 (`e01_failures_test.go`), under their names, a mode of Go one of TypeScript.
+// value: crossings of E-01.
 export const fixturesE01: readonly Fixture[] = [
     {
         rule: 'E-01',
@@ -46,7 +46,7 @@ export const fixturesE01: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of E-02 (`e02_codes_test.go`), under their names.
+// value: crossings of E-02.
 export const fixturesE02: readonly Fixture[] = [
     {
         rule: 'E-02',
@@ -95,8 +95,8 @@ function owners(folder: string): string {
 
 const locked = mode('locked', "code: 'keychain.locked', when: 'it is locked', repair: 'unlock it'");
 
-// value: the port's own fixtures of E-01 and E-02 (PLAN-TS amendment 119 (b)): the kernel's owner list gives a noun
-// to one folder alone, and a code is said outside its declaration in a list that is no call's `refuses`.
+// value: more crossings of E-01 and E-02: the kernel's owner list gives a noun to one folder alone, and a code is said
+// outside its declaration in a list that is no call's `refuses`.
 export const fixturesOwners: readonly Fixture[] = [
     {
         rule: 'E-01',

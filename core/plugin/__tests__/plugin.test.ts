@@ -3,52 +3,19 @@ import { join } from 'node:path';
 
 import { writesUnknown } from '../../kernel/step/step.ts';
 import type { Block } from '../block.ts';
-import { Effect, api as number, said, writes } from '../plugin.ts';
+import { Effect, said, writes } from '../plugin.ts';
 import type { Step } from '../plugin.ts';
 
 const zone = join(import.meta.dir, '..');
 const sources = ['block.ts', 'plugin.ts', 'quote.ts'].map((file) =>
     readFileSync(join(zone, file), 'utf8'),
 );
-// value: the surface the Go wrote of the plugin API, frozen where the port keeps the Go's lists.
-const api = readFileSync(join(zone, '../../specs/port/api/plugin.txt'), 'utf8');
-
-// value: what `plugin.go` declares of the plugin API, by its Go names: the rest of the Go's surface, the manifest, is
-// T3-API's to port (PLAN-TS amendment 49).
-const ported = ['API', 'Block', 'Effect', 'Said', 'Step', 'Writes'];
-
 function set(): readonly Step[] {
     return [];
 }
 
 function blocks(): readonly Block[] {
     return [];
-}
-
-// value: the line of `api.txt` that declares one of the names `plugin.go` gives, with the body of a struct; none for
-// a name it does not declare.
-function declared(name: string): string {
-    const at = api.search(new RegExp(String.raw`^(?:const|func|type) ${name}\b`, 'mu'));
-    if (at === -1) {
-        return '';
-    }
-    const rest = api.slice(at);
-    return rest.slice(0, rest.indexOf(rest.startsWith(`type ${name} struct`) ? '\n}' : '\n'));
-}
-
-function fieldsOf(declaration: string): readonly string[] {
-    return [...declaration.matchAll(/^\t(?<name>\w+)\t/gmu)].map((one) =>
-        (one.groups?.name ?? '').replace(/^[A-Z]/u, (letter) => letter.toLowerCase()),
-    );
-}
-
-function portedFields(name: string): readonly string[] {
-    const source = sources.find((one) => one.includes(`export class ${name} {`)) ?? '';
-    const at = source.indexOf(`export class ${name} {`);
-    const body = source.slice(at, source.indexOf('\n}\n', at));
-    return [...body.matchAll(/^ {4}readonly (?<name>\w+)\??:/gmu)].map(
-        (one) => one.groups?.name ?? '',
-    );
 }
 
 describe('plugin', () => {
@@ -118,15 +85,11 @@ describe('plugin', () => {
         ]);
     });
 
-    test('the port gives what plugin.go declares of api.txt, by the same names, and its number', async () => {
-        // Given - every value the two files of the port export
+    test('the plugin API exports its values, and no other', async () => {
+        // Given - every value the two files of the API export
         const given = { ...(await import('../block.ts')), ...(await import('../plugin.ts')) };
 
-        // Then - the number is the one the port gives, where the Go said 7, and each name plugin.go declares is the Go's
-        expect([number, api.includes('const API = 7\n')]).toStrictEqual([14, true]);
-        expect(ported.filter((name) => declared(name) === '')).toStrictEqual([]);
-
-        // Then - the values are those names in camelCase, a struct written as a class, the type again, and two fields more
+        // Then - they are the ones a plugin is written with
         expect(Object.keys(given).toSorted()).toStrictEqual([
             'Block',
             'Effect',
@@ -136,13 +99,9 @@ describe('plugin', () => {
             'said',
             'writes',
         ]);
-        expect(['Block', 'Effect'].map((name) => portedFields(name))).toStrictEqual([
-            fieldsOf(declared('Block')),
-            [...fieldsOf(declared('Effect')), 'admin', 'thisMac'],
-        ]);
     });
 
-    test('the plugin API imports the step of the kernel alone, as the Go does, and itself', () => {
+    test('the plugin API imports the step of the kernel alone, and itself', () => {
         // Given - every module the three files import or give again
         const reached = sources.flatMap((source) =>
             [...source.matchAll(/ from '(?<path>[^']+)';/gu)].map((one) => one.groups?.path ?? ''),

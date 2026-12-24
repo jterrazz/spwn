@@ -37,8 +37,7 @@ function iconed(patch: Readonly<Record<string, string>>): Readonly<Record<string
     return { ...iconedKept, ...patch };
 }
 
-// value: the oracle's fixtures of P-06 (`p06_iconed_test.go`), under their names: the Go kernel's `Icon` constants are
-// the kernel's `Icon` union, and the package `@spwn/extension` is the API's.
+// value: crossings of P-06: the icons are the kernel's `Icon` union, and the package `@spwn/extension` is the API's.
 export const fixturesP06: readonly Fixture[] = [
     {
         rule: 'P-06',

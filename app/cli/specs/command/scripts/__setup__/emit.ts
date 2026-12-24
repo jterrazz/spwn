@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-// value: the folder of the shells' completion templates, which the Go oracle embeds whole under these names, and the
+// value: the folder of the shells' completion templates, each under the name of its shell, and the
 // module written from them beside that folder, never in it, which the command line imports.
 const terminal = fileURLToPath(
     new URL('../../../../infrastructure/outbound/terminal/', import.meta.url),

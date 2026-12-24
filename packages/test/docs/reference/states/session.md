@@ -6,4 +6,4 @@ It starts as `{"gui":true}`.
 
 No program declares it.
 
-Cases that start from it: `programs/launchctl/emulated/bootout-in-an-ssh-session-on-darwin.spec.yaml`.
+Cases that start from it: `programs/launchctl/cases/bootout-in-an-ssh-session-on-darwin.spec.yaml`.

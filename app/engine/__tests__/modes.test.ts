@@ -4,7 +4,7 @@ import { closed, held } from '../modes.ts';
 
 describe('modes', () => {
     // invariant: a refusal that sends the owner to an app names it by its channel's name, in its subject, and its own
-    // words name no app, so the release and next each send him to themselves (SPACES-3 read, finding 1).
+    // words name no app, so the release and next each send him to themselves.
     test("the engine's closed names no app in its words, and its subject names the channel's", () => {
         // Given - the failure of a call asked with the app closed, as the engine makes it
         const said = closed.of('Spwn Next');
@@ -17,7 +17,7 @@ describe('modes', () => {
     });
 
     // invariant: an engine refused the lock names no app, since its words are one literal and each channel's app holds
-    // its own socket: the holder is the socket its sentence names, by its path (plan amendment 190).
+    // its own socket: the holder is the socket its sentence names, by its path.
     test("the engine's held names no app in its words, and sends the owner to the app that holds the socket named", () => {
         // Given - the failure of an engine refused the lock, as the engine makes it
         const said = held.of('/h/.local/state/spwn-next/engine.sock: pid 7');

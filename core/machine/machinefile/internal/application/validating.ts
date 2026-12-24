@@ -91,9 +91,9 @@ function repairOf(files: readonly Validated[]): string {
 }
 
 // invariant: a validation reads each file the words name where its word says, the project or the Library; a file every
-// owner reads is then planned as a plan reads it, and a key its owner refuses there is said too (E2E-FIX-A #10); a plan
-// refused for another reason than a key is no word on the file. Any file refused refuses the validation,
-// `machinefile.invalid`, its refusals said in its subject.
+// owner reads is then planned as a plan reads it, and a key its owner refuses there is said too; a plan refused for
+// another reason than a key is no word on the file. Any file refused refuses the validation, `machinefile.invalid`, its
+// refusals said in its subject.
 export async function validation(
     words: null | readonly string[],
     owners: Pick<Owners, 'owned' | 'owner'>,

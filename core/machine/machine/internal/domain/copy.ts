@@ -21,9 +21,8 @@ export const nothingThere = 'nothing is there';
 // value: one end of a copy, as it is written: a machine and a path in it, or a path of this Mac.
 export type End = { readonly mac: string } | { readonly machine: string; readonly path: string };
 
-// invariant: an end is a machine's when it holds a colon and no slash before its first one, as the oracle reads it
-// (`copy.go:97`): its machine is then named by its id alone, never its name, so `Dev:.` is a bad name.
-// Every other end is a path of this Mac.
+// invariant: an end is a machine's when it holds a colon and no slash before its first one: its machine is then
+// named by its id alone, never its name, so `Dev:.` is a bad name. Every other end is a path of this Mac.
 export function ended(raw: string): End {
     const colon = raw.indexOf(':');
     if (colon === -1 || raw.slice(0, colon).includes('/')) {

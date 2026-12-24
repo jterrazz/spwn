@@ -83,10 +83,10 @@ fn panel(app: &AppHandle) {
 fn panel(_app: &AppHandle) {}
 
 // invariant: this process holds a window, the menu bar of macOS, their links to the engine, and its own engine as a
-// invariant: child. Beside it, it starts only what the owner asks of a machine from the window (plan amendment 140
-// invariant: (c)): Terminal by macOS's `open`, on an opener it writes, of a session or of a sign-in, and one command by the bundle's command line. It
+// invariant: child. Beside it, it starts only what the owner asks of a machine from the window:
+// invariant: Terminal by macOS's `open`, on an opener it writes, of a session or of a sign-in, and one command by the bundle's command line. It
 // invariant: installs nothing, updates nothing and writes no other file but, on the owner's yes, the memory set aside
-// invariant: beside itself when the engine refused its shape (plan amendment 178); what the owner turns off in Settings
+// invariant: beside itself when the engine refused its shape; what the owner turns off in Settings
 // invariant: goes in the app's own preferences, which macOS keeps; it registers itself to open at
 // invariant: login only at the owner's press of that switch. `footprint_test.rs` holds it to that.
 fn main() {

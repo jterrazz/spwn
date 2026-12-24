@@ -167,8 +167,8 @@ type Kept = {
 };
 
 // value: the words that ask, as the user and reading only, whether a path is on the machine, a file or a folder
-// (`-e`), by the shell named from the root (plan amendment 204), which tests by itself: one written from the home
-// (`~/`) is read under the user's `$HOME`; `places.ts` refuses every other path that is not absolute.
+// (`-e`), by the shell named from the root, which tests by itself: one written from the home (`~/`) is read under the
+// user's `$HOME`; `places.ts` refuses every other path that is not absolute.
 export function pathProbe(path: string): readonly string[] {
     return path.startsWith('~/')
         ? ['/bin/sh', '-c', 'test -e "$HOME/$1"', 'sh', path.slice('~/'.length)]
@@ -187,9 +187,9 @@ export function signProbes(sign: InstalledIf): readonly (readonly string[])[] {
 
 // invariant: an app or a script that says how it is seen (`installed-if:`) is seen on the machine, as the user and
 // reading only: by its command on the user's PATH, or by one of its paths, each asked of the shell named from the root, as
-// the probe of a path is (`pathProbe`, plan amendment 204), so a command run before the owner's consent never takes a
-// `sh` the PATH finds first. A `script` is a command of the plugin's source, and running one before the owner's
-// consent waits on the security read of L5: it sees nothing yet.
+// the probe of a path is (`pathProbe`), so a command run before the owner's consent never takes a `sh` the PATH finds
+// first. A `script` is a command of the plugin's source, and running one before the owner's consent waits on the
+// security read of L5: it sees nothing yet.
 export async function installedOn(
     context: Context,
     sign: InstalledIf,

@@ -6,7 +6,7 @@ const back = '{"label":"All machines","page":"machine/overview"}';
 
 describe('titled', () => {
     // invariant: the entry of a machine says the title it is given, the name the first run gave This Mac, and opens it
-    // invariant: by its own name; a machine given none says its name (QA-FINAL-B's F3).
+    // invariant: by its own name; a machine given none says its name.
     test('the machine always there is labelled by the name it was given, and its entry still opens it by its own (F3)', async () => {
         // Given - a machine always there, the Mac itself, which the reader of titles knows as qaf-mini, beside dev
         const handlers = compose({

@@ -91,7 +91,7 @@ export function named(raw: string): string {
 export type Judged = { readonly name: string } | { readonly refused: 'form' | 'this-mac' };
 
 // invariant: the name of a computer is judged as a machine's is: the owner's words tidied, or refused where a
-// invariant: machine's name would be, saying which of the two causes (plan amendment 193 (3), GUIDE-FIX finding 5).
+// invariant: machine's name would be, saying which of the two causes.
 export function computerNamed(raw: string): Judged {
     const name = tidied(raw);
     const length = points(name);

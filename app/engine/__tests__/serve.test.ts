@@ -16,7 +16,7 @@ afterEach(() => {
     cleared();
 });
 
-// value: the lines the engine's log says for a connection it closed unanswered, one per cause (GUIDE-FIX finding 10):
+// value: the lines the engine's log says for a connection it closed unanswered, one per cause:
 // value: a peer of another user, one whose user the kernel could not read, with its errno, and one no reader reads.
 const unanswered = "a connection of a user other than the engine's was closed unanswered";
 const unreadable = (errno: number): string =>

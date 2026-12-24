@@ -20,10 +20,10 @@ const OTHER_SHAPED: Refusal = {
 const OTHER_SHAPE_SAID =
     "Spwn's engine refused to open: the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 9. To repair it: open the later release of Spwn that wrote it. If there is none, quit Spwn, make a folder of your own and move into it memory.db, with memory.db-wal and memory.db-shm when they stand beside it, from the folder of Spwn in ~/.local/state: nothing is deleted, and Spwn then starts with nothing remembered. Then open Spwn again.";
 
-// value: what an engine that refused its start because the old Spwn stands in its home wrote on its stream of errors.
-async function oldInstall(): Promise<Refusal> {
+// value: what an engine that refused its start because its memory's file is not private wrote on its stream of errors.
+async function notPrivate(): Promise<Refusal> {
     return await Promise.resolve({
-        said: 'the old Spwn still stands in this home: /h/.local/bin/old\n  repair: remove the old Spwn first, then open Spwn again\n',
+        said: 'Spwn needs a private database file at this path: memory.db\n  repair: check the owner and permissions of memory.db and keep a backup before moving anything aside\n',
     });
 }
 
@@ -103,7 +103,7 @@ describe('refused', () => {
         };
 
         // When - the line of the engine is followed, and the shell has read the refusal
-        refusedIn(absent, { app: 'Spwn', refused: oldInstall }, work).follow((line) => {
+        refusedIn(absent, { app: 'Spwn', refused: notPrivate }, work).follow((line) => {
             lines.push(line);
         });
         await work.settled();
@@ -115,7 +115,7 @@ describe('refused', () => {
                 at: '/h/.local/state/spwn-next/engine.sock',
                 state: 'absent',
                 unplaced:
-                    "Spwn's engine refused to open: the old Spwn still stands in this home: /h/.local/bin/old. To repair it: remove the old Spwn first, then open Spwn again.",
+                    "Spwn's engine refused to open: Spwn needs a private database file at this path: memory.db. To repair it: check the owner and permissions of memory.db and keep a backup before moving anything aside.",
             },
         ]);
     });
@@ -183,7 +183,7 @@ describe('refused', () => {
             false,
         ],
     ] as const)(
-        'a refused start is said in its words, offering a fresh memory only where the process says it repairs it: %s (amendment 178)',
+        'a refused start is said in its words, offering a fresh memory only where the process says it repairs it: %s',
         async (_case, refusal, sets, offered) => {
             // Given - an engine nobody answers, and a shell that read that refusal, and sets the memory aside or not
             const work = working(thrown);
@@ -233,7 +233,7 @@ describe('refused', () => {
         });
     });
 
-    test('a refusal read once is said at once with each line after it, never flickering back to reopen (amendment 178)', async () => {
+    test('a refusal read once is said at once with each line after it, never flickering back to reopen', async () => {
         // Given - an engine nobody answers, and a shell that read the memory's refusal
         const work = working(thrown);
         const lines: EngineLine[] = [];
@@ -262,7 +262,7 @@ describe('refused', () => {
         expect(lines).toStrictEqual([{ at: '/s/engine.sock', state: 'absent' }, said, said]);
     });
 
-    test('a refusal the process reads only after the first line is said while nobody answers still, read again each wait (PREVIEW-FIX)', async () => {
+    test('a refusal the process reads only after the first line is said while nobody answers still, read again each wait', async () => {
         // Given - an engine nobody answers, said once, and a shell that reads nothing, then words, then the refusal
         const work = working(thrown);
         const lines: EngineLine[] = [];
@@ -307,7 +307,7 @@ describe('refused', () => {
         expect(waits.map((wait) => wait.ms)).toStrictEqual([2000]);
     });
 
-    test('the refusal is read again no more once the engine answers, nor once the line is no longer followed (PREVIEW-FIX)', async () => {
+    test('the refusal is read again no more once the engine answers, nor once the line is no longer followed', async () => {
         // Given - an engine nobody answers, then one that runs, and a shell that reads no refusal
         const work = working(thrown);
         const down = nobody();
@@ -341,7 +341,7 @@ describe('refused', () => {
         expect(cancelled).toBeGreaterThanOrEqual(1);
     });
 
-    test('the end of the follow stops the wait begun while nobody answers (PREVIEW-FIX)', async () => {
+    test('the end of the follow stops the wait begun while nobody answers', async () => {
         // Given - an engine nobody answers, a shell that reads no refusal, and a wait that counts its stops
         const work = working(thrown);
         let cancelled = 0;

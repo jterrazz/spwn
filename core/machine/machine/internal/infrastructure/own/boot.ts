@@ -115,10 +115,10 @@ function refusedConnection(error: unknown): boolean {
     return false;
 }
 
-// invariant: a machine just started is dialed until its sshd listens, never once (plan amendment 108 (d)): a sshd
-// started by its socket, as Ubuntu's, listens a moment after the guest's agent answered, so a dial the guest refuses
-// the connection of is made again, each wait twice the one before, until its boot is spent. Any other failure of the
-// dial, a host key that is not the one pinned or a key it does not let in, ends it at once.
+// invariant: a machine just started is dialed until its sshd listens, never once: a sshd started by its socket, as
+// Ubuntu's, listens a moment after the guest's agent answered, so a dial the guest refuses the connection of is made
+// again, each wait twice the one before, until its boot is spent. Any other failure of the dial, a host key that is not
+// the one pinned or a key it does not let in, ends it at once.
 export async function listened<T>(
     context: Context,
     host: Pick<Booting, 'boot'>,

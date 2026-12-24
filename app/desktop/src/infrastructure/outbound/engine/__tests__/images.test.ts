@@ -223,7 +223,7 @@ describe('images', () => {
     });
 
     test('users the engine did not say, or not in names, are unread, never none', () => {
-        // Given - an older engine, or an engine that could not read them, then two answers that are no names
+        // Given - machines that were not read, then two answers that are no names
         const said = [usersOf({}), usersOf({ machines: 'web' }), usersOf({ machines: [1] })];
 
         // Then - all three unserved
@@ -231,7 +231,7 @@ describe('images', () => {
     });
 
     test('a size is said in GB with its volume, and one that was not measured is unserved, never 0', () => {
-        // Given - an image of 50 GB, then an older engine, a zero and what is no number
+        // Given - an image of 50 GB, then one not sized, a zero and what is no number
         const said = [
             { size: 51_200, volume: '/dev/disk3s5' },
             {},

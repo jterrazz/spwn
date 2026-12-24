@@ -152,7 +152,7 @@ function flagTaken(inputs: readonly Input[], name: string): boolean {
 }
 
 // invariant: a call confirmed by a name names an argument it takes; one it may leave out is confirmed, when it is left
-// out, by the name of the machine the call acts on (`confirmedBy`, plan amendment 150 (b)).
+// out, by the name of the machine the call acts on (`confirmedBy`).
 function namesRefusal(d: Shape, inputs: readonly Input[]): string {
     const names = d.names ?? '';
     if (names !== '' && (!d.confirms || !argumentTaken(inputs, names))) {

@@ -126,8 +126,7 @@ export class Disk {
     };
 
     // invariant: the images are the host's, read for a machine that is no virtual machine alone: a virtual machine
-    // keeps none of its own, so its read says none and the host's folder is never read for it (plan amendment 158
-    // (S1)).
+    // keeps none of its own, so its read says none and the host's folder is never read for it.
     async #kept(context: Context, machine: Machine): Promise<number> {
         try {
             return await this.#images.kept(context, configurationOf(configuration, machine).images);

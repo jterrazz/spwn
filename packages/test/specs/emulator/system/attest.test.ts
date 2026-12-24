@@ -11,7 +11,7 @@ const marks: Marks = {
     runner: 'emulate',
 };
 
-const root = 'programs/df/emulated/root-seeded-on-darwin.spec.yaml';
+const root = 'programs/df/cases/root-seeded-on-darwin.spec.yaml';
 
 const header = 'Filesystem     1024-blocks     Used Available Capacity  Mounted on\n';
 const body = '/dev/disk2s1s1    77612960 12342820  15202476    45%    /\n';
@@ -64,17 +64,17 @@ describe('attest', () => {
     });
 
     test('a path that is no case of the emulator is no attestation', () => {
-        // Given - the old case of the shared folder, which `dropped.txt` names
+        // Given - a path the emulator holds no case at
         const done = attest(
             packageData(),
-            'programs/id/cases/user.spec.yaml',
+            'programs/id/cases/none.spec.yaml',
             answering('502\n'),
             marks,
         );
 
         // Then - it says so
         expect(done.findings).toStrictEqual([
-            'programs/id/cases/user.spec.yaml: is no case of the emulator',
+            'programs/id/cases/none.spec.yaml: is no case of the emulator',
         ]);
     });
 

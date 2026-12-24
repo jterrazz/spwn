@@ -30,8 +30,8 @@ export function hostNames(): Set<string> {
     return found;
 }
 
-// value: the stand-ins proofs may declare, one program a line of the package's `declared.txt`, a list T0-RATCHET caps,
-// and that list by the path a refusal names.
+// value: the stand-ins proofs may declare, one program a line of the package's `declared.txt`, a list whose ceiling
+// only falls, and that list by the path a refusal names.
 
 export interface Declaring {
     readonly list: string;

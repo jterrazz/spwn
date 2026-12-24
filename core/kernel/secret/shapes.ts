@@ -28,9 +28,9 @@ const digits = '0123456789';
 const uppers = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const lowers = 'abcdefghijklmnopqrstuvwxyz';
 
-// invariant: each pattern reads as the oracle's RE2 pattern reads it: `\s` is written out as RE2's four blanks and
-// the space, a case-folded pattern takes the `i` flag beside `u`, so that the long s and the Kelvin sign fold as Go
-// folds them, and `\b`, `\w` and `\d` stay ASCII in every other pattern, which takes `u` alone.
+// invariant: each pattern reads as RE2 reads it: `\s` is written out as RE2's four blanks and the space, a case-folded
+// pattern takes the `i` flag beside `u`, so that the long s and the Kelvin sign fold as Go folds them, and `\b`, `\w`
+// and `\d` stay ASCII in every other pattern, which takes `u` alone.
 export const privateKey =
     /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/gu;
 export const header =

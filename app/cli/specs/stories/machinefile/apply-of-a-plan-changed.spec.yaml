@@ -1,4 +1,4 @@
-description: a digest of a plan since changed runs nothing, the port's digest (plan amendments 38, 127)
+description: a digest of a plan since changed runs nothing
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
 

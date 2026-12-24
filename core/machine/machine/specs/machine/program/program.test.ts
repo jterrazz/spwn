@@ -294,7 +294,7 @@ describe('program', () => {
     );
 
     // invariant: a written guest's sum is checked against the sum the build recorded for the program, never against a
-    // sum taken again here of bytes held for it (plan amendments 173 and 175).
+    // sum taken again here of bytes held for it.
     test("a written program's sum in the guest is held to the sum its build recorded", async () => {
         // Given - a machine on an older program, and this build's program recorded under the sum of other bytes
         const guest = new Guest(pin).lay(programPath, built('0.1.0'));
@@ -344,7 +344,7 @@ describe('program', () => {
     });
 
     // invariant: the program is written inside its loan and let go once its write ended, before the copy is summed,
-    // so the turn it was lent in covers the whole write and no more (plan amendment 173, ENGINE-MEM's read).
+    // so the turn it was lent in covers the whole write and no more.
     test('the program is lent for the whole of its write, and let go before the copy is summed', async () => {
         // Given - a machine on an older program, and this build's program whose loan notes what the guest was asked by its end
         const behind = new Guest(pin).lay(programPath, built('0.1.0'));

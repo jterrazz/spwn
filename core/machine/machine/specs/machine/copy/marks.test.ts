@@ -74,6 +74,30 @@ describe('marks', () => {
         );
     });
 
+    test('a copy that ended without a word is still told once a reset emptied what was written down, as one no longer swept', async () => {
+        // Given - a copy that ended with no word of what it left, then a reset of what is written down
+        const { held, marks, shelf } = await memory();
+        const engine = marks();
+        const cut = await engine.marking(
+            context,
+            'build',
+            async ({ id }) => await Promise.resolve(id),
+        );
+        for (const key of await held()) {
+            await shelf.delete(context, copies.name, key);
+        }
+
+        // When - the next copy begins in the same engine
+        const [ended, others] = await engine.marking(
+            context,
+            'build',
+            async (mark) => await Promise.resolve([mark.ended, mark.others]),
+        );
+
+        // Then - it is told as one to leave where it is, and to say
+        expect([ended, others]).toStrictEqual([[], [cut]]);
+    });
+
     test('a copy that cannot be written down is not begun', async () => {
         // Given - a memory that keeps nothing
         const { shelf } = await memory();

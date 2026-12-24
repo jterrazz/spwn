@@ -188,7 +188,7 @@ describe('domain', () => {
     });
 
     // invariant: a way several plugins bring is brought by the one the setting brick's shelf would pick for a setting
-    // several plugins declare: the first by name, whatever order the Library lists them in (plan amendment 202).
+    // several plugins declare: the first by name, whatever order the Library lists them in.
     test('a way two plugins of two sources bring is brought by the first of them by name, whatever order the Library lists them in', () => {
         // Given - a Library listing the store's Bun before a source's, and an app installed by Bun on Ubuntu
         const plugins = new Map<string, Manifest>([

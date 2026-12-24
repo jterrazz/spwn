@@ -46,9 +46,8 @@ function cancellable(name: string): Handler {
     };
 }
 
-// invariant: the ends of the lock table (plan amendments 160, 162 and 170, the LA-L1B read's findings): a bare update
-// waits for a fetch it would fetch again, a beat never passes an act that waits, and an end of the engine cancels the
-// acts that run beside the turn, each told it was interrupted.
+// invariant: the ends of the lock table: a bare update waits for a fetch it would fetch again, a beat never passes an
+// act that waits, and an end of the engine cancels the acts that run beside the turn, each told it was interrupted.
 describe('held', () => {
     test('a bare update asked while a fetch of macos holds is refused busy by the fetch, and never fetches beside it', async () => {
         // Given - a fetch of macos held until let go, and a wait of 50 ms for keys

@@ -7,7 +7,7 @@ import type { Raw, When } from './shapes.ts';
 // value: 2026-12-13 10:00 UTC, at which the demo's references are recorded and both sides are drawn.
 export const FIXED_NOW = Date.parse('2026-12-13T10:00:00Z');
 
-// value: the instants the demo's values are said from (demo v9, util.js): its clock, when the silent machine last
+// value: the instants the demo's values are said from: its clock, when the silent machine last
 // value: answered, when the old device was last seen, last night's 03:00, and when every check was last read.
 export type Instants = {
     readonly away: number;

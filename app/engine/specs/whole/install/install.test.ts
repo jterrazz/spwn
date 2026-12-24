@@ -31,8 +31,7 @@ function running(executable: string, state: string): Life {
 
 describe('install', () => {
     // invariant: the doctor judges as its own every program of its install, the engine and the command line its install
-    // puts beside it, each known by its device and inode; another file named like Spwn first on PATH is still named
-    // (plan amendment 124 (a)).
+    // puts beside it, each known by its device and inode; another file named like Spwn first on PATH is still named.
     test('the command line installed beside the engine is its own as the engine is, and another file of the same name first on the PATH is not', async () => {
         // Given - an install of the engine and its command line, a link to it, a copy of it, and another install
         const home = short();

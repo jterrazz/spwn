@@ -40,7 +40,7 @@ function ubuntu() {
 }
 
 // invariant: the first plan of a role asks a guest nothing twice, and never one question after another that it could
-// have asked with it: each wait is one a person spends before they can say yes (fault 22, 2026-12-24).
+// have asked with it: each wait is one a person spends before they can say yes (2026-12-24).
 describe('keys', () => {
     afterEach(settled);
 

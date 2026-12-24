@@ -3,12 +3,12 @@ import { held as failureIn } from '../../../../kernel/failure/failure.ts';
 import { bookUnread } from '../../contract/modes.ts';
 import type { Copy, Listing, Unfinished } from '../../contract/vault.ts';
 import type { Book } from '../domain/book.ts';
-import { grantedNow } from './access.ts';
+import { grantedBefore, grantedNow } from './access.ts';
 import type { Machines } from './access.ts';
 import type { Handing } from './handing.ts';
 import type { Items } from './items.ts';
 import { rowOf } from './store.ts';
-import { gone, resting, stoppedWith, takenBack, unfinishedNext } from './told.ts';
+import { approvedBefore, gone, resting, stoppedWith, takenBack, unfinishedNext } from './told.ts';
 
 // value: what became of a copy whose removal was cut short. No start hands it again, so what is not there now is gone.
 const removed: ReadonlyMap<string, string> = new Map([
@@ -49,10 +49,14 @@ export async function listed(
 ): Promise<Listing> {
     const cut = await from.items.unfinished(context);
     const rows = await Promise.all(
-        book.secrets.map(async (entry) => ({
-            ...rowOf(entry),
-            granted: await grantedNow(from.given, context, entry.granted),
-        })),
+        book.secrets.map(async (entry) => {
+            const before = await grantedBefore(from.given, context, entry.granted);
+            return {
+                ...rowOf(entry),
+                granted: await grantedNow(from.given, context, entry.granted),
+                ...(before.length === 0 ? {} : { next: approvedBefore(entry.name, before) }),
+            };
+        }),
     );
     const held = await from.handing.held(
         context,

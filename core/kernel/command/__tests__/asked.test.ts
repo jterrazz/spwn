@@ -6,7 +6,7 @@ import { heardOf, toldLine } from '../wire.ts';
 import { judged, served } from './__setup__/connection.ts';
 import { erase } from './__setup__/specimens.ts';
 
-// value: lines that write one of their own fields twice in any case, where the oracle read the last written.
+// value: lines that write one of their own fields twice in any case.
 const twice = [
     [
         '{"call":"specimen.erase","input":{"name":"letter"},"typed":"parcel","TYPED":"letter"}',
@@ -69,7 +69,7 @@ describe('asked', () => {
             carried(element),
         );
 
-        // Then - each line asked and each line told is written again, once read, as the oracle wrote it
+        // Then - each line asked and each line told is written again, once read
         const written = recorded.map(
             ([asked, told]) => [askedLine(askedOf(asked)), toldLine(heardOf(told))] as const,
         );
@@ -84,7 +84,7 @@ describe('asked', () => {
         const line = `{"call":"specimen.erase","input":{"name":"${lone}"},"typed":"${replacement}"}`;
         const told = await judged([erase], [[line, '"code":"confirmation.mismatch"']]);
 
-        // Then - the two differ, where the oracle read both as U+FFFD and erased
+        // Then - the two differ
         expect(told).toStrictEqual([[line, '"code":"confirmation.mismatch"']]);
     });
 
@@ -105,7 +105,7 @@ describe('asked', () => {
             }),
         );
 
-        // Then - neither is read, where the oracle answered the first document and the spread one
+        // Then - neither is read
         expect(refusals).toStrictEqual(['TypeError', 'TypeError']);
     });
 
@@ -128,7 +128,7 @@ describe('asked', () => {
         // Given - the name typed, the target and the input, each written twice in two cases
         const told = await judged([erase], twice);
 
-        // Then - each is bad input, where the oracle read the last one written
+        // Then - each is bad input
         expect(told).toStrictEqual(twice);
     });
 });

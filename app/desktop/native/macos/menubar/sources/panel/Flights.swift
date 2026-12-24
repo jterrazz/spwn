@@ -17,7 +17,7 @@ public struct Seen: Equatable {
     }
 }
 
-// invariant: one read of a kind is in flight at a time (LAT-2, state-and-latency section 6.10): a tick, an opening or an
+// invariant: one read of a kind is in flight at a time: a tick, an opening or an
 // invariant: unfold that finds the same read still running asks nothing, and the answer before it stays held, so a read
 // invariant: slower than the cadence never piles up calls on the engine and is never drawn as an engine gone. An act owes
 // invariant: one more read of each read in flight, asked the moment that one ends, so what the act changed is read by a

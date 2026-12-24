@@ -4,7 +4,7 @@ import type { Shelf, Store } from './record.ts';
 // value: the creation of This Mac, which no record makes and no delete takes.
 export const thisMacCreation = 'this-mac';
 
-// invariant: a creation is `<id>@<when it was made>`, or This Mac's; a name or a bare id is none (amendment 206).
+// invariant: a creation is `<id>@<when it was made>`, or This Mac's; a name or a bare id is none.
 export function isCreation(word: string): boolean {
     return word === thisMacCreation || /^[a-z0-9][a-z0-9-]{0,62}@[0-9TZ]+$/u.test(word);
 }
@@ -51,10 +51,9 @@ export type Naming = {
 };
 
 // invariant: a machine deleted has the id of its creation taken out of every document of a store that names machines
-// inside them, each row as its store says: rewritten, deleted or left (FORGET-NAMED-DOCS). A word that is no creation,
-// or This Mac's, forgets nothing; nor does a forget that finds a machine there again under the id, read as it starts,
-// so a make that took the id back since the delete keeps what it was given. It answers how many rows it rewrote or
-// deleted.
+// inside them, each row as its store says: rewritten, deleted or left. A word that is no creation, or This Mac's,
+// forgets nothing; nor does a forget that finds a machine there again under the id, read as it starts, so a make that
+// took the id back since the delete keeps what it was given. It answers how many rows it rewrote or deleted.
 export async function unnamedIn(
     naming: Naming,
     context: Context,
@@ -114,7 +113,7 @@ export async function forgotten(
 export type Forget = ((context: Context, creation: string) => Promise<unknown>) | undefined;
 
 // invariant: a creation is forgotten by each forgetting in turn, each tried whatever the others did; what could not be
-// forgotten is thrown once, every cause named, for a delete to tell as a warning (plan amendment 206).
+// forgotten is thrown once, every cause named, for a delete to tell as a warning.
 export function forgettingEach(
     each: readonly Forget[],
 ): (context: Context, creation: string) => Promise<void> {

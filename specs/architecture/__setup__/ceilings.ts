@@ -5,13 +5,11 @@ import {
     channelsCeilings,
     channelsList,
     mayRise,
-    oldProgramCeilings,
-    oldProgramList,
     patchedCeilings,
-    portCeilings,
-    storiesDropped,
+    storiesParked,
+    storyCeilings,
 } from './debts.ts';
-import { lines, portFloors } from './port.ts';
+import { lines, storyFloor } from './port.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
 export type Direction = 'ceiling' | 'floor';
@@ -108,12 +106,12 @@ export function held(kept: readonly Count[], measured: readonly Measured[]): rea
     ];
 }
 
-// value: the ceilings that stand outside the debt sum, each a count of its own: the port's debts that may rise by
+// value: the ceilings that stand outside the debt sum, each a count of its own: the debts that may rise by
 // value: lines carrying their form; and the lists of the files that name the old program and that name a channel
 // value: outside its table, which never rise.
-const apart = new Set([...mayRise, oldProgramList, channelsList]);
+const apart = new Set([...mayRise, channelsList]);
 
-// invariant: a ceiling never rises but a debt of the port that may, whose lines `unformed` holds to their form; a floor
+// invariant: a ceiling never rises but one that may, whose lines `unformed` holds to their form; a floor
 // never falls, a count keeps its direction, and a count leaves the file only with what it counted.
 function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>): readonly string[] {
     const is = now.find((one) => one.name === was.name);
@@ -163,13 +161,7 @@ export function loosened(
 // value: the names of the lists that hold a debt, wherever in the tree they are; the folders no count looks in
 // wherever they are (the proofs' fixtures, the leaving tree, what an install puts down); and the folders a build or a
 // fuzz writes, skipped at their own place alone.
-const lists = new Set([
-    'declared.txt',
-    'dropped.txt',
-    'pending.txt',
-    'typed.txt',
-    'unattested.txt',
-]);
+const lists = new Set(['declared.txt', 'pending.txt', 'typed.txt', 'unattested.txt']);
 const debts = 'baseline.txt';
 const unread = new Set(['.artifacts', '.git', '__drafts__', '__fixtures__', 'node_modules']);
 const built = new Set(['app/desktop/dist', 'app/desktop/native/target', 'native/door/target']);
@@ -215,7 +207,7 @@ function storiesBeyond(files: Files, list: string, text: string): readonly strin
     return standsFor(list, {
         commands: commandsOf(page, extensions),
         pending: lines(text),
-        runs: runsOf(files, folder, storiesDropped(files)),
+        runs: runsOf(files, folder, storiesParked(files)),
         sentence: notOpenSentence(messages),
     });
 }
@@ -237,17 +229,14 @@ function listCount(files: Files, path: string): Measured {
 }
 
 // invariant: the counts of the tree: the lines of every pending or debt list, a stories list's with the lines a
-// not-open run alone stands for; the crossings each rules' baseline owes; and, while the
-// port lives, its untranslated call lines and other lines and the recorded lines it lets differ (three ceilings), and the
-// story files that pass on the TypeScript program (a floor).
+// not-open run alone stands for; the crossings each rules' baseline owes; and the story files that pass (a floor).
 export function measure(files: Files): readonly Measured[] {
     const listed = found(files, '').map((path) => listCount(files, path));
     return [
         ...listed,
         ...patchedCeilings(files),
-        ...oldProgramCeilings(files),
         ...channelsCeilings(files),
-        ...portCeilings(files),
-        ...portFloors(files),
+        ...storyCeilings(files),
+        storyFloor(files),
     ].toSorted((left, right) => (left.name < right.name ? -1 : 1));
 }

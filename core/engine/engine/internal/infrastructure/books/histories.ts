@@ -11,7 +11,7 @@ import type { Kept } from '../../../contract/history.ts';
 import type { Histories } from '../../application/gateway/histories.ts';
 import { historiesOf } from '../../application/stores.ts';
 
-// invariant: a history `<part>.<history>` refills, but for its last word (`lastWords`), keyed by each machine's creation (plan amendment 206).
+// invariant: a history `<part>.<history>` refills, all but its last word, by each machine's creation.
 export function store(name: string, says: string): Store {
     return declare(name, refillable, history(says), (key) => key);
 }

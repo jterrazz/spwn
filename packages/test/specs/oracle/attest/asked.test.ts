@@ -179,7 +179,7 @@ describe('asked', () => {
         // Given - a container, a case that starts from a listener, and one that starts from a state
         const made = { listens: 'anywhere', made: 'ubuntu:24.04', marker: undefined } as const;
         const listening = 'programs/ss/cases/loopback.spec.yaml';
-        const given = 'programs/df/emulated/root-seeded-on-darwin.spec.yaml';
+        const given = 'programs/df/cases/root-seeded-on-darwin.spec.yaml';
 
         // Then - the first runs, and the state is still refused
         expect([

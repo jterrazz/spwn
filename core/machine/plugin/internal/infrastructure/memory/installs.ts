@@ -21,7 +21,7 @@ function parted(kept: string): readonly [plugin: string, machine: string, found:
     return at === -1 ? [kept, '', false] : [kept.slice(0, at), kept.slice(at + on.length), true];
 }
 
-// value: a record as the memory keeps it, its fields in the order the oracle writes them, and `begun` written only
+// value: a record as the memory keeps it, its fields in one order, and `begun` written only
 // while the record is begun.
 function written(install: Install): Uint8Array {
     return encoder.encode(
@@ -56,8 +56,8 @@ export function aboutInstall(kept: string): string {
 export type Born = (context: Context, machine: string) => Promise<string>;
 
 // value: the install records, one document of the engine's memory each, keyed `<plugin> on <creation>` by the creation
-// of their machine (plan amendment 206), which the document names too; a record is read back as the machine of the
-// word that asked it, so nothing above the memory meets a creation. With no creation handed, the word is the key.
+// of their machine, which the document names too; a record is read back as the machine of the word that asked it, so
+// nothing above the memory meets a creation. With no creation handed, the word is the key.
 // invariant: a machine made again under its name reads none of the records of the one deleted, whose creation was
 // another.
 export function installs(book: Book<Install>, born?: Born): Records {
@@ -91,7 +91,7 @@ export function installs(book: Book<Install>, born?: Born): Records {
     };
 }
 
-// value: a document's fields with one changed, every key sorted as the oracle's `json.Marshal` of a map sorts them.
+// value: a document's fields with one changed, every key sorted.
 function renamed(document: Uint8Array, to: string): Uint8Array | undefined {
     let fields: unknown;
     try {

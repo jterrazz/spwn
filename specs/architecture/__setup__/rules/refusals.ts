@@ -3,9 +3,8 @@ import ts from 'typescript';
 
 import { nodesOf, unwrapped } from '../syntax.ts';
 
-// value: a code an item of a call's `refuses` names, which the extension API declares a call's refusals by: a place
-// the code is declared, as the oracle's API took the modes themselves (PLAN-TS amendment 119 (b)). The `refuses` is a
-// field of the call's command alone, never of another object.
+// value: a code an item of a call's `refuses` names, which the extension API declares a call's refusals by: a place the
+// code is declared. The `refuses` is a field of the call's command alone, never of another object.
 function holder(node: ts.Node): ts.Node {
     let at = node.parent;
     while (

@@ -3,12 +3,12 @@ export function installing(...named: readonly string[]): readonly string[] {
     return ['plugins', 'install', '--on', 'dev', ...named, '--confirm', named.join(' ')];
 }
 
-// value: an update on dev, the plugins named typed again, or dev's name when none is (amendment 150 (b)).
+// value: an update on dev, the plugins named typed again, or dev's name when none is.
 export function updating(...named: readonly string[]): readonly string[] {
     return ['plugins', 'update', '--on', 'dev', ...named, '--confirm', named.join(' ') || 'dev'];
 }
 
-// value: the removal of a plugin from dev, on the owner's word typed again (plan amendments 143 (b), 146).
+// value: the removal of a plugin from dev, on the owner's word typed again.
 export function removal(...named: readonly string[]): readonly string[] {
     return ['plugins', 'remove', '--on', 'dev', ...named, '--confirm', named.join(' ')];
 }

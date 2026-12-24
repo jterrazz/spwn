@@ -94,7 +94,7 @@ describe('listed', () => {
     );
 
     test(
-        'on a Mac, every machine machines.list lists is found by machines.show and machines.logs, This Mac by its name and its title (E2E-FIX-A #4)',
+        'on a Mac, every machine machines.list lists is found by machines.show and machines.logs, This Mac by its name and its title',
         shownAndLogged,
     );
 

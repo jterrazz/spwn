@@ -105,22 +105,22 @@ describe('guard', () => {
         expect(refused).toStrictEqual([`refused: no guard at ${missing}: run make door`, 'exit 1']);
     });
 
-    test('make darwin and port-engine place the guard of their system beside the engine they build, once it is built', () => {
+    test('make darwin and host-engine place the guard of their system beside the engine they build, once it is built', () => {
         // Given - the recipes, printed and not run
         const darwin = recipe('darwin');
-        const port = recipe('port-engine');
+        const host = recipe('host-engine');
 
-        // Then - each engine is followed by its guard, the Mac's for make darwin, the host's for the port's
-        const host = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';
-        expect([darwin, port]).toStrictEqual([
+        // Then - each engine is followed by its guard, the Mac's for make darwin, the host's for the other
+        const system = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';
+        expect([darwin, host]).toStrictEqual([
             [
                 'built .artifacts/bun/darwin-arm64/engine',
                 'built .artifacts/bun/darwin-arm64/spwn',
                 'bun specs/shipped/__setup__/guard.ts .artifacts/door/darwin-arm64.supervise .artifacts/bun/darwin-arm64',
             ],
             [
-                'built .artifacts/port/engine',
-                `bun specs/shipped/__setup__/guard.ts .artifacts/door/${host}.supervise .artifacts/port`,
+                'built .artifacts/host/engine',
+                `bun specs/shipped/__setup__/guard.ts .artifacts/door/${system}.supervise .artifacts/host`,
             ],
         ]);
     });

@@ -84,7 +84,7 @@ export function reachedOf(fleet: () => Fleet): Reached & {
 // section named after it, the histories, the home and the one port of root of the spaces; and that handle scoped by
 // what the part declared. A call or a page of an extension locates its machine through the one lookup by name, which
 // refuses a build guest as no machine; the engine's own steps of its build, its jobs and its checks reach it through the
-// handle they open, locating it by the one internal lookup (LA-L9E).
+// handle they open, locating it by the one internal lookup.
 export function openers(given: Opening, settled: Settled, switches: Switches): Openers {
     const reached = reachedOf(() => settled.fleet);
     const known = knownOver(() => settled.fleet, given.shelf);

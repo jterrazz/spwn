@@ -97,7 +97,7 @@ async function follow(names: readonly string[], asked = false, ends = soon) {
 }
 
 // invariant: a make that follows a fetch is told why that fetch failed, whether it started it or followed it in the
-// registry (long-actions-e-results.md, REFUSE 3): a failed fetch is never read as a bare missing image.
+// registry: a failed fetch is never read as a bare missing image.
 describe('fetches', () => {
     test('two makes that follow one fetch that fails are each told why it failed', async () => {
         // Given - a fetch of macos that holds at its gate, then fails

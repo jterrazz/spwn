@@ -152,14 +152,14 @@ type Acts = { readonly acts: readonly Acted[]; readonly notices: readonly string
 
 // invariant: a plugin's acts each name their package at the version its manager answers at plan time, unless that
 // manager is one an earlier plugin of the same plan installs (`brought`), which may not be on the machine yet: those
-// are named as checked once it is installed, and ask it at the carry (plan amendment 199, EXACT-LATER). apt is always
-// on a machine, so its names are always asked at plan time, whatever a plugin says it installs. A plugin by a manager
-// that keeps no record, Bun or uv, has no act once the manager's globals hold each name it asks, compared as the
-// manager compares names, at the version a pin admits for a manager that lists versions (`holdsName`, plan amendment
-// 204 (c)), so a machine that installed it matches what wants it, and a pin moved to another version installs it.
-// A name another file of that manager pins, the owner's own file of mise, plans no act either, since his pin wins over
-// any Spwn would write: the plan says so instead, every time it is read, and never plans that step again.
-// A plugin a Machinefile's key plans again since its file changed has every step marked with its sum now (`changed`).
+// are named as checked once it is installed, and ask it at the carry. apt is always on a machine, so its names are
+// always asked at plan time, whatever a plugin says it installs. A plugin by a manager that keeps no record, Bun or uv,
+// has no act once the manager's globals hold each name it asks, compared as the manager compares names, at the version
+// a pin admits for a manager that lists versions (`holdsName`), so a machine that installed it matches what wants it,
+// and a pin moved to another version installs it. A name another file of that manager pins, the owner's own file of
+// mise, plans no act either, since his pin wins over any Spwn would write: the plan says so instead, every time it is
+// read, and never plans that step again. A plugin a Machinefile's key plans again since its file changed has every step
+// marked with its sum now (`changed`).
 export async function actsOf(
     context: Context,
     machine: Machine,

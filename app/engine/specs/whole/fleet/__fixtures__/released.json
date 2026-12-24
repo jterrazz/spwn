@@ -1,0 +1,197 @@
+{
+    "stamp": 74867634,
+    "table": "CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID",
+    "rows": [
+        {
+            "store": "engine.operations",
+            "key": "00000000000000000000000000000001",
+            "document": {
+                "kind": "operation",
+                "by": "owner",
+                "call": "machines.create",
+                "cancellable": true,
+                "id": "00000000000000000000000000000001",
+                "label": "Making dev",
+                "state": "done",
+                "steps": [],
+                "target": {
+                    "kind": "machine",
+                    "name": "dev"
+                },
+                "started": "1798138711558",
+                "ended": "1798138711660"
+            }
+        },
+        {
+            "store": "journal.lines",
+            "key": "2026-12-24T18:58:31.660000000Z/000000",
+            "document": {
+                "kind": "journal-line",
+                "at": "2026-12-24T18:58:31.66Z",
+                "call": "machines.create",
+                "outcome": "done",
+                "actor": "you",
+                "took": "100"
+            }
+        },
+        {
+            "store": "journal.lines",
+            "key": "2026-12-24T18:58:33.500000000Z/000001",
+            "document": {
+                "kind": "journal-line",
+                "at": "2026-12-24T18:58:33.5Z",
+                "call": "machinefile.apply",
+                "outcome": "done",
+                "actor": "you",
+                "took": "835"
+            }
+        },
+        {
+            "store": "machine.machines",
+            "key": "dev",
+            "document": {
+                "kind": "machine-record",
+                "id": "dev",
+                "name": "dev",
+                "image": "base",
+                "system": "linux",
+                "made": "2026-12-24T18:58:31Z",
+                "network": "nat",
+                "host_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z"
+            }
+        },
+        {
+            "store": "machinefile.applied",
+            "key": "dev@20261224T185831Z",
+            "document": {
+                "kind": "history",
+                "documents": [
+                    "{\"file\":\"@own/first\",\"keys\":{\"plugins\":[\"@own/tool\",\"@own/codex\",\"@own/gemini\",\"@own/lore\"],\"settings\":{\"timezone\":\"utc\"}}}"
+                ]
+            }
+        },
+        {
+            "store": "machinefile.follows",
+            "key": "dev@20261224T185831Z",
+            "document": {
+                "kind": "history",
+                "documents": [
+                    "{\"file\":\"@own/first\",\"nightly\":\"03:00\"}"
+                ]
+            }
+        },
+        {
+            "store": "plugins.installs",
+            "key": "@own/codex on dev@20261224T185831Z",
+            "document": {
+                "kind": "install",
+                "machine": "dev@20261224T185831Z",
+                "plugin": "@own/codex",
+                "way": "apt",
+                "names": [
+                    "codex"
+                ],
+                "added": [
+                    "codex"
+                ],
+                "source": "sha256:5b8b22e614e1f9b83bee83d060650e9170bddd0a0d0b5d0dab5256d9931460e6",
+                "versions": [
+                    {
+                        "name": "codex",
+                        "version": "1.0"
+                    }
+                ]
+            }
+        },
+        {
+            "store": "plugins.installs",
+            "key": "@own/gemini on dev@20261224T185831Z",
+            "document": {
+                "kind": "install",
+                "machine": "dev@20261224T185831Z",
+                "plugin": "@own/gemini",
+                "way": "apt",
+                "names": [
+                    "gemini"
+                ],
+                "added": [
+                    "gemini"
+                ],
+                "source": "sha256:846cbecd7644843e57172a91ac657b8a1a21950072f6c3b90777f1bf9f2653c0",
+                "versions": [
+                    {
+                        "name": "gemini",
+                        "version": "1.0"
+                    }
+                ]
+            }
+        },
+        {
+            "store": "plugins.installs",
+            "key": "@own/tool on dev@20261224T185831Z",
+            "document": {
+                "kind": "install",
+                "machine": "dev@20261224T185831Z",
+                "plugin": "@own/tool",
+                "way": "apt",
+                "names": [
+                    "tool"
+                ],
+                "added": [
+                    "tool"
+                ],
+                "source": "sha256:9b7ea5d959cd8194e9fd2f6dee03f2de8717fa7bc14c194faccf07c9293df44e",
+                "versions": [
+                    {
+                        "name": "tool",
+                        "version": "1.0"
+                    }
+                ]
+            }
+        },
+        {
+            "store": "sources.followed",
+            "key": "own",
+            "document": {
+                "kind": "source",
+                "name": "own",
+                "address": "https://github.com/harbour--example/harbour-fleet.git",
+                "commit": "{commit}",
+                "clone": "{clone}"
+            }
+        },
+        {
+            "store": "vault.book",
+            "key": "book",
+            "document": {
+                "kind": "vault-book",
+                "secrets": [
+                    {
+                        "name": "npm-token",
+                        "kind": "token",
+                        "added": "2026-12-01T09:00:00Z",
+                        "granted": [
+                            "dev"
+                        ]
+                    }
+                ]
+            }
+        }
+    ],
+    "settings": {
+        "dev@20261224T185831Z.json": "{\n  \"timezone\": \"utc\"\n}\n"
+    },
+    "home": {
+        ".gemini/skills/lore/.spwn-skill": "https://github.com/someone/lore.git skills/lore 4dd6b8fec55fcea3a3ff420fe6782bc226f080d2 @own/lore sha256:00e51d2f38e246ac2b834ed52bcb7166a9338f2b2a6f625572e82f4b0300274b\n",
+        ".gemini/skills/lore/SKILL.md": "---\nname: lore\n---\nLore.\n",
+        ".codex/skills/lore/.spwn-skill": "https://github.com/someone/lore.git skills/lore 4dd6b8fec55fcea3a3ff420fe6782bc226f080d2 @own/lore sha256:00e51d2f38e246ac2b834ed52bcb7166a9338f2b2a6f625572e82f4b0300274b\n",
+        ".codex/skills/lore/SKILL.md": "---\nname: lore\n---\nLore.\n"
+    },
+    "source": {
+        "machinefiles/first.yaml": "kind: machinefile\nsummary: A machine of the proof.\nplugins: ['@own/tool', '@own/codex', '@own/gemini', '@own/lore']\nsettings: { timezone: utc }\n",
+        "plugins/tool.yaml": "kind: plugin\nsummary: A tool.\nprovides: [tool]\napp:\n    install: { apt: [tool] }\n",
+        "plugins/codex.yaml": "kind: plugin\nsummary: Codex.\nprovides: [codex]\napp:\n    install: { apt: [codex] }\n",
+        "plugins/gemini.yaml": "kind: plugin\nsummary: Gemini.\nprovides: [gemini]\napp:\n    install: { apt: [gemini] }\n",
+        "plugins/lore.yaml": "kind: plugin\nsummary: Lore.\nskills:\n    - { name: lore, summary: Lore., repo: someone/lore, path: skills/lore, ref: 4dd6b8fec55fcea3a3ff420fe6782bc226f080d2 }\n"
+    }
+}

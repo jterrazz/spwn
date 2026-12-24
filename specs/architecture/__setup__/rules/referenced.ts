@@ -205,14 +205,12 @@ export const shownExists: Rule = {
             .filter((file) => says.some((folder) => file.startsWith(folder)))
             .filter((file) => !file.includes('.generated.'))
             .flatMap((file) =>
-                nodesOf(sourceOf(tree, file)).flatMap((node) =>
-                    refused(
-                        `${file}: line ${String(lineOf(node))}`,
-                        wordsOf(node),
-                        rows,
-                        isAct(node),
-                    ),
-                ),
+                nodesOf(sourceOf(tree, file)).flatMap((node) => {
+                    const text = wordsOf(node);
+                    return text === ''
+                        ? []
+                        : refused(`${file}: line ${String(lineOf(node))}`, text, rows, isAct(node));
+                }),
             );
         const stored = storeOf(tree).flatMap((file) =>
             (tree.files.read(file) ?? '')

@@ -54,9 +54,9 @@ const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
 
-// value: the looking calls of the pages a Mac draws of itself, typed as the command line types them, as the oracle's
-// twin asked them: the status, what needs the owner, the permissions, then This Mac's Overview, Storage, Sign-ins,
-// Activity, Automations, Awake, Ports and Servers, and the beat of its clock.
+// value: the looking calls of the pages a Mac draws of itself, typed as the command line types them: the status, what
+// needs the owner, the permissions, then This Mac's Overview, Storage, Sign-ins, Activity, Automations, Awake, Ports
+// and Servers, and the beat of its clock.
 const lookedAtAsAMac: readonly (readonly string[])[] = [
     ['status'],
     ['needs', 'list'],
@@ -142,7 +142,7 @@ describe('mac', () => {
     // invariant: built as a Mac, the engine of this tree, open beside what others keep in the home, writes in its own
     // four folders and nowhere else, and answers every page of This Mac. It is opened, asked every looking call of a
     // Mac, killed with no word, opened again and closed by the end of its stdin; This Mac answers each of its pages, and
-    // `dev`, the machine of the oracle, is absent from the fleet. The engine finds every program of
+    // `dev` is absent from the fleet. The engine finds every program of
     // This Mac in its fixed folders alone, by argv and never through a PATH a proof could stand in for, so what it runs
     // is held by the proof below, its door a recorder.
     macAlone('on a Mac', () => {

@@ -3,8 +3,8 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { tracked, write } from './serve.ts';
 import type { Log } from './serve.ts';
 
-// value: how often the engine ticks its beats, in milliseconds: every second, as the oracle's engine stepped
-// (`E/engine/process/engine.go:310`), so a machine watched every 2 s is beaten on time.
+// value: how often the engine ticks its beats, in milliseconds: every second, so a machine watched every 2 s is beaten
+// on time.
 export const tickEvery = 1000;
 
 // value: the clock the process holds: its moment in milliseconds, and a wait that ends at once once its signal is.

@@ -10,10 +10,10 @@ const AWAKE: Sized = { figure: false, sizes: ['s', 'm'], vital: false };
 
 describe('grid', () => {
     test('fills every row at every width, as the demo packs a machine, a device and an unreachable one', () => {
-        // Given - a running machine, a device and an unreachable device, as demo v9 lists their widgets
+        // Given - a running machine, a device and an unreachable device, as the demo lists their widgets
         const device = [FIGURE, FIGURE, ROOM, WIDE, WIDE, AWAKE];
 
-        // Then - the spans of demo v9 at the window, a medium page and a phone
+        // Then - the spans of the demo at the window, a medium page and a phone
         expect(spansOf([FIGURE, FIGURE, FIGURE, WIDE, WIDE])).toStrictEqual([
             { w: 6, wm: 6, wp: 6 },
             { w: 3, wm: 6, wp: 6 },

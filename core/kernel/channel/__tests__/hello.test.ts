@@ -21,10 +21,8 @@ import {
 } from '../channel.ts';
 import { buildA, described, hello, meta, named, refusal, told } from './__setup__/build.ts';
 
-// value: what the oracle wrote of build A, its moods, its hello and its frames, printed by a Go test made once on a
-// bench beside `__legacy__/go/core/kernel/channel/channel_test.go` and never committed: `toolkit/t0/t0-channel-zz_print_test.go` of
-// the programme folder, run as `t0-channel-proof.txt` says.
-type Oracle = {
+// value: the frozen bytes of build A, its moods, its hello and its frames: a change of the wire is seen here.
+type Frozen = {
     readonly answer: string;
     readonly canonical: Readonly<Record<string, string>>;
     readonly frame: string;
@@ -46,7 +44,7 @@ function isTexts(value: unknown): value is Readonly<Record<string, string>> {
     );
 }
 
-function isOracle(value: unknown): value is Oracle {
+function isFrozen(value: unknown): value is Frozen {
     return (
         typeof value === 'object' &&
         value !== null &&
@@ -55,17 +53,17 @@ function isOracle(value: unknown): value is Oracle {
     );
 }
 
-function oracleOf(): Oracle {
+function frozenOf(): Frozen {
     const read: unknown = JSON.parse(
-        readFileSync(join(import.meta.dir, '__fixtures__/oracle.json'), 'utf8'),
+        readFileSync(join(import.meta.dir, '__fixtures__/frozen.json'), 'utf8'),
     );
-    if (!isOracle(read)) {
-        throw new TypeError('the oracle fixture holds not the words the proofs read');
+    if (!isFrozen(read)) {
+        throw new TypeError('the frozen fixture holds not the words the proofs read');
     }
     return read;
 }
 
-const oracle = oracleOf();
+const frozen = frozenOf();
 
 const linkPin = 'f3f4df35262a05b879631284bf021085acbb735c9c39071ef28a97da97fd5de2';
 
@@ -163,14 +161,14 @@ describe('hello', () => {
         expect(raising(newer)).not.toBe('');
     });
 
-    test('what is written of the descriptions is the oracle, byte for byte', () => {
+    test('what is written of the descriptions is the frozen one, byte for byte', () => {
         // Given - build A, its moods and its hello
         const descriptions = described(buildA());
         const moods = described([...buildA(), meta('moods.read', 'Read the mood.', told)]);
         const canonicals = Object.fromEntries(descriptions.map((d) => [d.channel, canonical(d)]));
         const first = greet({ commit: '52bcdb61d', version: '0.42.0' }, descriptions.slice(0, 1));
 
-        // Then - every byte is the one the oracle wrote
+        // Then - every byte is the frozen one
         expect([
             canonicals,
             canonical(named(moods, 'moods')),
@@ -178,15 +176,15 @@ describe('hello', () => {
             hello('0.42.0', buildA()).written(),
             page('demo', descriptions),
         ]).toStrictEqual([
-            oracle.canonical,
-            oracle.moods,
-            oracle.hello,
-            oracle.helloA,
-            oracle.page,
+            frozen.canonical,
+            frozen.moods,
+            frozen.hello,
+            frozen.helloA,
+            frozen.page,
         ]);
     });
 
-    test('what is written of a link is the oracle, byte for byte', () => {
+    test('what is written of a link is the frozen one, byte for byte', () => {
         // Given - a frame, an answer, a greeting and the bytes a key signs
         const challenge = new Uint8Array(32);
         const frame = new Frame({
@@ -209,12 +207,12 @@ describe('hello', () => {
             hello: new TextEncoder().encode('hello'),
         });
 
-        // Then - every byte is the one the oracle wrote
+        // Then - every byte is the frozen one
         expect([
             frame.written(),
             answer.written(),
             greeting.written(),
             Buffer.from(signed).toString('hex'),
-        ]).toStrictEqual([oracle.frame, oracle.answer, oracle.greeting, oracle.proved]);
+        ]).toStrictEqual([frozen.frame, frozen.answer, frozen.greeting, frozen.proved]);
     });
 });

@@ -99,7 +99,7 @@ describe('seen', () => {
     });
 
     test('a word with no mark runs as it did, and another name typed runs nothing', async () => {
-        // Given - an older face, or a script, which sends a yes alone, and a person who types another name
+        // Given - a script, which sends a yes alone, and a person who types another name
         const { mac, reached } = changing();
         const seen = markOf(await asks(mac, background(), link, { name }));
         const other = await asks(mac, answering(seen, 'dev'), link, { name });

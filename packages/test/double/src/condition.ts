@@ -84,7 +84,7 @@ interface User {
     readonly uid: number;
 }
 
-// value: two words in the order of their bytes, as Go's `strings.Compare` orders them.
+// value: two words in the order of their bytes.
 
 export function compare(a: string, b: string): number {
     if (a === b) {
@@ -93,14 +93,14 @@ export function compare(a: string, b: string): number {
     return a < b ? -1 : 1;
 }
 
-// value: a path made clean as Go's `path.Clean` makes it: no trailing slash but the root's, `.` for nothing.
+// value: a path made clean: no trailing slash but the root's, `.` for nothing.
 
 export function clean(at: string): string {
     const cleaned = posix.normalize(at === '' ? '.' : at);
     return cleaned.length > 1 && cleaned.endsWith('/') ? cleaned.slice(0, -1) : cleaned;
 }
 
-// value: a decimal number from 0 to 65535, as Go's `strconv.ParseUint(word, 10, 16)` reads it; none for another word.
+// value: a decimal number from 0 to 65535; none for another word.
 
 export function uint16(word: string): number | undefined {
     if (!/^\d+$/u.test(word)) {

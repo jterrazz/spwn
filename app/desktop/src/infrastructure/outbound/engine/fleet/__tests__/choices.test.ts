@@ -381,8 +381,8 @@ describe('choices', () => {
 
     test('reports an offline route in its own words', offline);
 
-    test('a truncated legacy subject cannot authorize a removal', async () => {
-        // Given - an old engine cut off the last change
+    test('a subject cut short cannot authorize a removal', async () => {
+        // Given - the last change is cut off
         const { fleet, engine } = told();
         const preview = fleet.preview?.(machine, undefined, true);
         const subject = `${digest}, the plan on dev: remove a…`;

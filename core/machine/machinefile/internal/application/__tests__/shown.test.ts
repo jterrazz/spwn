@@ -33,7 +33,7 @@ describe('shown', () => {
             digest(dev, [{ key: 'greeting', removes: false, step }], 'plan'),
         );
 
-        // Then - the digests differ, so a plan approved as one never applies as the other (plan amendments 38, 127)
+        // Then - the digests differ, so a plan approved as one never applies as the other
         expect(new Set(digests).size).toBe(2);
     });
 

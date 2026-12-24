@@ -115,8 +115,8 @@ describe('resolve', () => {
 
     // invariant: an item held by a manager stays with it while that manager is one of its ways, whatever the policy
     // says now: a `prefer`, a `deny` or a `via` that picks another manager never installs a second copy; the item is
-    // kept, and the resolution names the manager the policy picks now, or none (RECONCILED 6.1, decided 8),
-    // and what in the policy forbids the manager it is kept by, a `deny` of it or a `via` to another, never a `prefer`.
+    // kept, and the resolution names the manager the policy picks now, or none, and what in the policy forbids the
+    // manager it is kept by, a `deny` of it or a `via` to another, never a `prefer`.
     test.each([
         ['prefer now names uv first, absent', { deny: [], prefer: ['uv'] }, 'stays', 'allowed'],
         [

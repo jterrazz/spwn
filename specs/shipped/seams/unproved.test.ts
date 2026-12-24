@@ -83,13 +83,13 @@ describe('unproved', () => {
         ]);
     });
 
-    test('refuses the harness of the port', () => {
-        // Given - a build that took the engine of the port's replay
-        const meta = metafile(['specs/port/replay/__setup__/engine.ts']);
+    test('refuses the harness of a whole proof', () => {
+        // Given - a build that took a program of a proof of the whole tree
+        const meta = metafile(['specs/shipped/weight/__setup__/idle.ts']);
 
         // Then - the harness is refused
         expect(unproved(engine, meta)).toStrictEqual([
-            `refused: ${engine} was built from specs/port/replay/__setup__/engine.ts, a seam of a proof, which no shipped program carries`,
+            `refused: ${engine} was built from specs/shipped/weight/__setup__/idle.ts, a seam of a proof, which no shipped program carries`,
         ]);
     });
 

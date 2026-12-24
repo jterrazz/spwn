@@ -19,7 +19,7 @@ const secretShapes: readonly (readonly [string, RegExp])[] = [
     ['a token of Slack', /\bxox[abprs]-[A-Za-z0-9-]{10,}/u],
 ];
 
-// value: the folders a fixture lives in, the port's folder of a test's fixtures among them, and the kinds of file it is.
+// value: the folders a fixture lives in, the folder of a test's fixtures among them, and the kinds of file it is.
 const fixtureFolders: ReadonlySet<string> = new Set([
     'specs',
     'testdata',
@@ -60,8 +60,7 @@ function scriptsUnder(tree: Tree, folder: string): readonly string[] {
     });
 }
 
-// value: every script the toolchain reads, as the oracle's `codeFiles()` walks them: all of `specs`, of each zone's
-// first segment, and of the laws.
+// value: every script the toolchain reads: all of `specs`, of each zone's first segment, and of the laws.
 function codeFiles(tree: Tree): readonly string[] {
     const roots = new Set([marker, ...zonePaths(tree).map((zone) => zone.split('/')[0] ?? zone)]);
     if (tree.laws !== '') {

@@ -13,8 +13,7 @@ const window = 'app/desktop/src/window.ts';
 
 const windowSays = "import { mark } from '@spwn/core/extension/display';\n";
 
-// value: the oracle's fixtures of D-02 (`d02_emptiness_test.go`), under their names, a file of Go one of TypeScript, then
-// the port's own; the oracle's outline units (`unit.yaml`) have no twin, since the port's tree knows no unit.
+// value: crossings of D-02.
 export const fixturesD02: readonly Fixture[] = [
     {
         rule: 'D-02',
@@ -84,7 +83,7 @@ export const outlinedExtension: Readonly<Record<string, string>> = {
     'extensions/awake/extension.ts': 'export const awake = 0;\n',
 };
 
-// value: the oracle's fixtures of D-04 (`d04_displays_test.go`), under their names.
+// value: crossings of D-04.
 export const fixturesD04: readonly Fixture[] = [
     {
         rule: 'D-04',
@@ -119,7 +118,7 @@ export const fixturesD04: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of D-05 (`d05_faces_test.go`), under their names.
+// value: crossings of D-05.
 export const fixturesD05: readonly Fixture[] = [
     {
         rule: 'D-05',

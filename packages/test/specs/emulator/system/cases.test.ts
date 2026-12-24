@@ -231,7 +231,7 @@ describe('cases', () => {
                     .findings,
         );
 
-        // Then - each is refused, never read otherwise than Go reads it
+        // Then - each is refused, never read otherwise than written
         expect(found).toStrictEqual([
             ["programs/true/cases/plain.spec.yaml: a stream reads as number: quote it, as '1'"],
             ["programs/true/cases/plain.spec.yaml: a stream reads as boolean: quote it, as 'true'"],
@@ -239,7 +239,7 @@ describe('cases', () => {
         ]);
     });
 
-    test('a block scalar holding a field name, and a comment after a stream, are read as Go reads them', () => {
+    test('a block scalar holding a field name, and a comment after a stream, are read as written', () => {
         // Given - a stderr block whose line says stdout:, and a stdout followed by a comment
         const head =
             'description: plain\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: ""\n      exit: 0\n';
@@ -270,7 +270,7 @@ describe('cases', () => {
         ]);
     });
 
-    test('a case whose exit is no whole number, or whose stream is no scalar, is refused as Go refuses it', () => {
+    test('a case whose exit is no whole number, or whose stream is no scalar, is refused', () => {
         // Given - a case exiting 1.5, and one whose stdout is a list
         const halved = verify(
             mapTree({
@@ -292,33 +292,18 @@ describe('cases', () => {
         ]);
     });
 
-    test('a case in emulated/ is the emulator`s alone and is read beside the shared ones', () => {
-        // Given - a case of `true` in each folder, the one in emulated/ saying what a Mac of uid 502 answers of `id -u`
+    test('a case that says the state it starts from is answered from it', () => {
+        // Given - a case that says what a Mac of uid 502 answers of `id -u`
         const seeded =
             'description: seeded\nenv:\n    - HOME=$WORKDIR\nserve:\n    - given: { accounts: \'{"home":"/Users/x","uid":502,"users":[]}\' }\nruns:\n    - command: -u\n      exit: 0\n      stdout: |\n          502\n';
-        const found = read(
-            mapTree({
-                'programs/id/cases/user.spec.yaml': setting,
-                'programs/id/emulated/seeded.spec.yaml': seeded,
-            }),
-        );
-        const run = verify(mapTree({ 'programs/id/emulated/seeded.spec.yaml': seeded }));
+        const run = verify(mapTree({ 'programs/id/cases/seeded.spec.yaml': seeded }));
 
-        // Then - both are cases, and the one in emulated/ passes where the shared folder's glob never reaches
-        expect([Object.keys(found), run.findings]).toStrictEqual([
-            ['programs/id/cases/user.spec.yaml', 'programs/id/emulated/seeded.spec.yaml'],
-            [],
-        ]);
+        // Then - nothing contradicts it
+        expect(run.findings).toStrictEqual([]);
     });
 
-    test('a line that cites no amendment drops nothing, and a case with no run is refused', () => {
-        // Given - a case named by a line that cites "the vision", and a case whose runs list is empty
-        const old =
-            'description: old\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: -u\n      exit: 0\n      stdout: |\n          999\n';
-        const loose = mapTree({
-            'dropped.txt': 'programs/id/cases/user.spec.yaml: dropped by the vision\n',
-            'programs/id/cases/user.spec.yaml': old,
-        });
+    test('a case with no run is refused', () => {
+        // Given - a case whose runs list is empty
         const bare = verify(
             mapTree({
                 'programs/true/cases/none.spec.yaml':
@@ -326,28 +311,9 @@ describe('cases', () => {
             }),
         );
 
-        // Then - the case is still read, and the empty one is a finding
-        expect([Object.keys(read(loose)), bare.findings]).toStrictEqual([
-            ['programs/id/cases/user.spec.yaml'],
-            ['programs/true/cases/none.spec.yaml: a case has no run: it says nothing'],
+        // Then - it is a finding
+        expect(bare.findings).toStrictEqual([
+            'programs/true/cases/none.spec.yaml: a case has no run: it says nothing',
         ]);
-    });
-
-    test('a case a line of dropped.txt names is no case of the emulator, and its rows no longer pend', () => {
-        // Given - a case of the shared folder that a Mac contradicts, and the line that drops it by an amendment
-        const old =
-            'description: old\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: -u\n      exit: 0\n      stdout: |\n          999\n';
-        const tree = mapTree({
-            'dropped.txt': 'programs/id/cases/user.spec.yaml: dropped by amendment 42\n',
-            'programs/id/cases/user.spec.yaml': old,
-        });
-        const kept = mapTree({ 'programs/id/cases/user.spec.yaml': old });
-
-        // Then - the loader skips it, and without the line it is a case that the double contradicts
-        expect([
-            verify(tree).findings,
-            verify(kept).findings.length > 0,
-            Object.keys(read(tree)),
-        ]).toStrictEqual([[], true, []]);
     });
 });

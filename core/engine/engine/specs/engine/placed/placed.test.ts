@@ -295,7 +295,7 @@ describe('placed', () => {
             home?.(background(), 'dev'),
         ]);
 
-        // Then - Awake is no card on dev, and This Mac draws a switch for each of its extensions (plan amendment 158, X)
+        // Then - Awake is no card on dev, and This Mac draws a switch for each of its extensions
         expect([cardsOf(mac), cardsOf(dev)]).toStrictEqual([
             ['Accounts', 'Awake', 'Storage'],
             ['Accounts', 'Storage'],

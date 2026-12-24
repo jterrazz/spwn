@@ -21,7 +21,7 @@ export type Known = {
 // invariant: an image fetched from a third party names its source by digest, and the digest moves only by a commit
 // (docs/decisions, "An image fetched from a third party is pinned by digest"). A machine made from a macOS image
 // fetched so is locked down before it reaches the network. The macOS images come from one publisher: `macos` its base,
-// with the Command Line Tools alone, and `macos-xcode` its image with Xcode 27.2 (MACHINEFILES MF-7).
+// with the Command Line Tools alone, and `macos-xcode` its image with Xcode 27.2.
 export const fetched: readonly Known[] = [
     {
         disk: 50,
@@ -219,7 +219,7 @@ function extensionOf(file: string): string {
 
 // value: the name of the image a file makes: a file of the project, named by its path below `machines/`, after its
 // file without its extension; a file of the Library, named `@<source>/<name>` or by its bare name, after that whole last
-// word, a version's dot kept (`@spwn/ubuntu-24.04` makes `ubuntu-24.04`, plan amendment 112).
+// word, a version's dot kept (`@spwn/ubuntu-24.04` makes `ubuntu-24.04`).
 export function imageOf(file: string): string {
     const base = baseOf(file);
     if (file.startsWith('@') || !file.includes('/')) {

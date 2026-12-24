@@ -130,7 +130,7 @@ Missing scripts block the plan. The prepared step passes the reviewed text
 to `/bin/sh -c` without reopening the file. The script has unknown writes
 and needs consent. The usual [file marks](#how-does-spwn-recognize-its-changes)
 cover declared placements only. They cannot protect a file from arbitrary shell
-commands. A legacy inline `run` still works and shows the plugin sum and its lines.
+commands. An inline `run` shows the plugin sum and its lines.
 
 A plan for one machine stops at the first step that fails: a later step can need
 it, and each was approved on what the ones before it leave. The failure ends with

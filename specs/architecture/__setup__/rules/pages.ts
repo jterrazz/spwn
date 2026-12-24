@@ -62,7 +62,7 @@ function read(tree: Tree): readonly string[] {
 const ownShape =
     /^export type (?<own>Block|PageDocument|Cell|Action|PageRead|Navigation|NavigationEntry|NavigationGroup|NavigationPlace|NavigationInbox|NavigationNote|NavigationUnread|NavigationBack|NavigationWaiting) =/gmu;
 
-// value: the files of the program's faces, every script under its folder as the oracle walked `app`.
+// value: the files of the program's faces, every script under its folder.
 function drawing(tree: Tree): readonly string[] {
     return [...tree.bricks.values()]
         .filter((brick) => brick.declaration === 'program.yaml')

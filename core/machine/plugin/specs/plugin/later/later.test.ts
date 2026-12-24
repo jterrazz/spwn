@@ -111,8 +111,7 @@ describe('later', () => {
     afterEach(settled);
 
     // invariant: a step whose manager an earlier step of the same plan installs is not asked of that manager at plan
-    // time, which the machine cannot answer yet: the plan names it as checked once the manager is installed (plan
-    // amendment 199, EXACT-LATER).
+    // time, which the machine cannot answer yet: the plan names it as checked once the manager is installed.
     test('a plugin by Bun plans on a fresh Ubuntu with no Bun: its exact name is checked once Bun is installed', async () => {
         // Given - a fresh Ubuntu of the world, which holds no Bun
         const dev = ubuntu();
@@ -207,9 +206,9 @@ describe('later', () => {
     });
 
     // invariant: a plugin by Bun keeps no record, so what Bun holds is read from Bun itself, as the user: once Bun's
-    // global packages list that very name, the plugin plans nothing, and the machine matches what wants it (plan
-    // amendment 204 (c), MF day M1); only a successful list can show it absent.
-    test('once agent-browser is installed, Bun lists it among its global packages and a plan of it holds no step (plan amendment 204)', async () => {
+    // global packages list that very name, the plugin plans nothing, and the machine matches what wants it; only a
+    // successful list can show it absent.
+    test('once agent-browser is installed, Bun lists it among its global packages and a plan of it holds no step', async () => {
         // Given - a fresh Ubuntu on which agent-browser, and so Bun, was installed
         const dev = ubuntu();
         const [, first] = await planOf(dev, browser);
@@ -244,7 +243,7 @@ describe('later', () => {
     });
 
     // invariant: a package of another name, one whose name only begins or ends as the asked one, or a list Bun could
-    // not read is never taken for the package asked (plan amendment 204 (c)).
+    // not read is never taken for the package asked.
     test.each([
         ['another package', 'bun:agent-browser-cli@2.0.0', 0],
         ['a scoped package of the same last name', 'bun:@vercel/agent-browser@1.0.0', 0],
@@ -345,7 +344,7 @@ describe('later', () => {
 
     // invariant: a step checked once its manager is installed, of a plugin a Machinefile's key plans again since its file
     // changed, is marked as every other step of it: as the plan shows it, and as its carry runs it once the manager
-    // answered (DECISIONS of 2026-12-10, FLEET-CONSENT).
+    // answered.
     test('a formula whose file changed, planned again beside a changed Homebrew, is marked as the plan shows its step checked once Homebrew is installed, and as its carry runs it on the word', async () => {
         // Given - a Mac where the key installed Homebrew and the formula, then Homebrew gone and each file changed
         const library = new Map([

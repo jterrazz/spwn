@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { internalEngine, standIn } from '../../__setup__/stand-in.js';
+import { standIn } from '../../__setup__/stand-in.js';
 import { swept } from '../../__setup__/swept.js';
 
 const made: string[] = [];
@@ -48,7 +48,7 @@ describe('swept', () => {
                 standIn({
                     engine: '/nonexistent',
                     node: process.execPath,
-                    opening: internalEngine,
+                    opens: program,
                     program,
                 }),
                 { mode: 0o755 },

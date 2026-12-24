@@ -98,7 +98,7 @@ export const list: Reads<typeof noInput, Permissions> = {
 
 // invariant: a tell is the window's alone, never a part of the extension API: it hands the engine what the window read,
 // invariant: held in the engine's memory until the next tell replaces it whole, asks no word and runs nothing, and
-// invariant: answers the list as it reads after it (plan amendment 195 (b)).
+// invariant: answers the list as it reads after it.
 export const tell: Acts<typeof tellInput, Permissions> = {
     answers: permissions,
     errors: [],
@@ -111,7 +111,7 @@ export const tell: Acts<typeof tellInput, Permissions> = {
 };
 
 // invariant: asking changes nothing of a machine: it shows the owner a pane of this Mac's settings and gives nothing,
-// so it is marked as the oracle marks it, acting on no machine.
+// so it is marked, acting on no machine.
 export const ask: Reads<typeof permissionInput, Asked> = {
     answers: asked,
     errors: [noPermission, alreadyGranted, notOpened],

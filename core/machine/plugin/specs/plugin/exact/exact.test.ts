@@ -241,7 +241,7 @@ describe('exact', () => {
     });
 
     // invariant: Homebrew refreshes nothing of its own before a cask's update, as before its install: the upgrade runs
-    // with its auto-update off (plan amendment 109, SMOKE-FIX's re-check finding 3).
+    // with its auto-update off.
     test('the update of a cask runs Homebrew with its auto-update off', async () => {
         // Given - a Mac whose Homebrew holds zed, recorded as installed by its cask, the copy still Spwn's
         const [mac, shelf] = aMac(confine);

@@ -4,7 +4,7 @@ import type { Mark } from '../signin.ts';
 const out: Mark = { exit: 1, says: 'ENEEDAUTH' };
 const gone: Mark = { exit: 1, says: 'E401' };
 
-// invariant: E2E-FIX-B #24: a sign-in left unread says why, from the program and its exit, never what it printed.
+// invariant: a sign-in left unread says why, from the program and its exit, never what it printed.
 function unreadExit(): void {
     const command = ['gh', 'auth', 'status'];
 

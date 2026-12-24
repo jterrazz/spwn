@@ -27,7 +27,7 @@ export type State = 'not-made' | 'running' | 'stopped' | 'unread';
 // is stopped, any other being kept.
 export type Machine = {
     // value: a guest an image is built in, which the engine reaches as a machine while its image phase runs, and which
-    // is never listed as one (LA-L8 F6).
+    // is never listed as one.
     readonly build?: true;
     readonly disk?: number;
     readonly ephemeral?: boolean;
@@ -244,7 +244,7 @@ export function ends(poweroff: Answer, down: Answer | undefined): Ending {
 // value: how many virtual machines running macOS a Mac runs at once: the most macOS lets one Mac run.
 export const mostMacs = 2;
 
-// invariant: an image is judged by the hypervisor's grammar of an image (amendment 118), before the hypervisor is asked.
+// invariant: an image is judged by the hypervisor's grammar of an image, before the hypervisor is asked.
 export function imageNamed(raw: string): string {
     if (anImage(raw)) {
         return raw;

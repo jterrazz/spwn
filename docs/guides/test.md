@@ -39,7 +39,7 @@ refused and leaves the disk alone:
 pnpm --filter @spwn/cli run test specs/stories/machines/rebuild-unavailable.spec.yaml
 ```
 
-- **Add a new passing story to [the list](../../specs/port/stories-passing.txt)**, or the project does not run it.
+- **Add a new passing story to [the list](../../specs/stories/passing.txt)**, or the project does not run it.
   [Checks](../../specs/architecture/ceilings/) keep the gaps from growing.
 - **End its name in `-linux.spec.yaml` when it needs a fleet without This Mac, or its device key or login keychain.**
   Those stories run on Linux only, so that a Mac running the tests never joins the fleet or opens its own keychain.
@@ -50,7 +50,7 @@ pnpm --filter @spwn/cli run test specs/stories/machines/rebuild-unavailable.spec
   `spwn-next-open` in its folder, and a [stand-in](../../app/cli/specs/__setup__/stand-in.ts) opens the built
   engine for it.
 
-`make port-stories` runs every listed story against the full list, on Linux only. `make test` runs the CLI project;
+`make cli-stories` runs every listed story against the full list, on Linux only. `make test` runs the CLI project;
 `make skeleton` does not. Check that the stories you meant did run: an empty selection proves nothing.
 
 ## What must a change to the program preserve?
@@ -150,11 +150,11 @@ the count.
 
 ## How do I check the manual?
 
-Use a Linux checkout with its full history, and fetch `main`: the [ledger test](../../specs/port/ledger/ledger.test.ts)
-reads past merges, and limits are compared with `origin/main`.
+Use a Linux checkout with its full history, and fetch `main`: limits are compared with
+`origin/main`.
 
 ```sh
-bun test specs/architecture/rules/repository.test.ts specs/port/ledger
+bun test specs/architecture/rules/repository.test.ts
 make generate
 bun test specs/architecture/surface app/cli/specs/command/reference
 make lint
@@ -184,11 +184,11 @@ runs the Rust on throwaway files and sockets. Run `make door` before the
 
 | Workflow                                    | When                                                                                          | What                                                                                                                         |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| [Check](../../.github/workflows/check.yaml) | Pushes and pull requests to `main`                                                            | Lint, test, build, the native desktop's tests, the desktop stories, `make port-hardened`                                     |
+| [Check](../../.github/workflows/check.yaml) | Pushes and pull requests to `main`                                                            | Lint, test, build, the native desktop's tests, the desktop stories, `make hardened`                                          |
 | [Real](../../.github/workflows/real.yaml)   | Each day, pushes to `main`, pull requests that touch what it proves; never for Markdown alone | `make real` on Linux, `make mac-real` on macOS, the suites of a marked guest on both, and `make store-installs`              |
 | [Mac](../../.github/workflows/mac.yaml)     | The same                                                                                      | `make mac-bundle` and the targets of `make mac` on virtual Macs, `mac-test` on `main` and each day, with no signing identity |
 
-`make port-hardened` builds the engine and tries to make a stranger's file run through it.
+`make hardened` builds the engine and tries to make a stranger's file run through it.
 
 **A Mac can be missing.** GitHub cancels a job after about fifteen minutes when it finds no Mac for it. The jobs on a Mac
 wait for each other, one at a time across both workflows. A pull request from a fork asks for no Mac, and `main` proves it

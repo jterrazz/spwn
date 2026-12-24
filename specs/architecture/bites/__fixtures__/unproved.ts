@@ -3,7 +3,7 @@ import type { Fixture } from '../../__setup__/bites.ts';
 const said = (file: string, imported: string): string =>
     `${file}: imports ${imported}: product code never imports test code; what is under a \`specs\` folder or is a test is imported by a proof alone`;
 
-// value: the oracle's fixtures of F-01 (`f01_unproved_test.go`), under their names, and a test file and a type
+// value: crossings of F-01, and a test file and a type
 // imported by product code.
 export const fixturesF01: readonly Fixture[] = [
     {

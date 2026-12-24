@@ -64,15 +64,15 @@ describe('open', () => {
     });
 
     test('an engine that sends no declaration has none to draw, and one that cannot be read hides nothing', () => {
-        // Given - an older engine, one with none, and one whose declaration has no port
+        // Given - an answer without them, one with none, and one whose declaration has no port
         const answers = [{}, { declared: [] }, { declared: [{ via: 'lan' }] }];
 
         // When - each answers
-        const [older, none, unread] = answers.map((one) => networkIn({ listening: [], ...one }));
+        const [unsaid, none, unread] = answers.map((one) => networkIn({ listening: [], ...one }));
 
         // Then - no open port for the two first, and an unreadable list for the last
-        expect(older).toStrictEqual({ ports: [], signIn: UNSERVED });
-        expect(none).toStrictEqual(older);
+        expect(unsaid).toStrictEqual({ ports: [], signIn: UNSERVED });
+        expect(none).toStrictEqual(unsaid);
         expect(unread).toBe('unread');
     });
 

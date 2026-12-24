@@ -272,7 +272,7 @@ describe('overview', () => {
         ).toStrictEqual(['This Mac', 'Virtual machine', 'Virtual machine', 'Virtual machine']);
     });
 
-    test('each machine of the Fleet is marked by its kind, as the demo draws it: This Mac by its icon, each machine it runs by the dot of its colour, nested (D23)', () => {
+    test('each machine of the Fleet is marked by its kind, as the demo draws it: This Mac by its icon, each machine it runs by the dot of its colour, nested', () => {
         // Given - This Mac, then three machines it runs
         const scoped =
             '{"scope":"all","rows":[' +

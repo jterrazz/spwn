@@ -291,9 +291,9 @@ describe('keyed', () => {
         expect([start.refused, start.running]).toStrictEqual(['', true]);
     });
 
-    // invariant: a start waits for the guest's sshd within its boot, never one dial (plan amendment 108 (d)): a dial
-    // the guest refuses because its sshd does not listen yet is made again, each wait twice the one before; any other
-    // failure of the dial, a key it does not let in above all, is not dialed again.
+    // invariant: a start waits for the guest's sshd within its boot, never one dial: a dial the guest refuses because
+    // its sshd does not listen yet is made again, each wait twice the one before; any other failure of the dial, a key
+    // it does not let in above all, is not dialed again.
     test('a start dials the guest again while its sshd refuses the connection, within its boot', async () => {
         // Given - a program shipped for Linux, and a guest whose sshd refuses its first two connections
         const [answered] = deviceLine();

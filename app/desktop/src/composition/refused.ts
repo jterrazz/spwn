@@ -64,14 +64,14 @@ const nothing = (): void => undefined;
 
 // invariant: each line that says nobody answers, and that carries no reason the app gave already, is said again with
 // invariant: the refusal of the engine's start once the shell read it, in the engine's own words, so a refused start
-// invariant: never only says to reopen (plan amendment 140 (a), QA-REAL part 3's R3); a refusal of a memory of
-// invariant: another shape is said `fresh`, where the shell can set the memory aside (plan amendment 178).
+// invariant: never only says to reopen; a refusal of a memory of
+// invariant: another shape is said `fresh`, where the shell can set the memory aside.
 // invariant: The refusal read last is said at once with each line that says nobody answers after it, then read again,
 // invariant: so the reason never flickers out while the engine is down; a line of an engine that answers forgets it.
 // invariant: A shell that reads none, and a refusal read after another line came, change nothing. Given a wait, the
 // invariant: refusal is read again with backoff while that line is the last, since a line is said once and the
 // invariant: process learns the refusal only once the engine it started has ended, which may come after the first
-// invariant: read (PREVIEW-FIX, the preview of 2026-12-06's finding 1); another line, or the end of the follow, stops it.
+// invariant: read; another line, or the end of the follow, stops it.
 export function refusedIn<Followed extends Lined>(
     engine: Followed,
     shell: Pick<Shell, 'app' | 'fresh' | 'refused'>,

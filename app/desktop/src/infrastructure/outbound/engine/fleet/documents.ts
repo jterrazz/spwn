@@ -100,7 +100,7 @@ export function needsOf(answer: unknown): readonly Need[] | undefined {
 }
 
 // value: the Library's tree as library.list answers it (primitives/library/contract/documents.ts, `Tree`): each file
-// value: of each kind of each source an entry. Optional job metadata can be absent on older engines.
+// value: of each kind of each source an entry. A job may leave its metadata out.
 export function libraryOf(answer: unknown): readonly LibraryEntry[] | undefined {
     const sources = everyOf(isObject(answer) ? answer.sources : undefined, (source) => {
         const name = textOf(source, 'source');
