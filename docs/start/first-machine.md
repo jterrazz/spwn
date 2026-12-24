@@ -6,9 +6,6 @@ goes into downloads.
 [Install Spwn](../../README.md#install) and open it first. You also need room on the disk: this
 job suggests 4 processors, 8 GB of memory and a 64 GB disk.
 
-> `spwn machines create --help` must list `--from`. If it does not, your copy is older than this
-> page: release 0.1.0 makes a machine from an image alone.
-
 ## Get the starting system
 
 Every machine starts as a copy of an image. This one is a bare Ubuntu 24.04. Read what the

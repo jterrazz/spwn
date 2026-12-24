@@ -65,10 +65,6 @@ this same example.
 | Managing another Mac from this one   | Not open. Spwn can only check that both builds are compatible      |
 | Agents, Specs, Design and Workflows  | [Drafts](product.yaml), with no command in the program             |
 
-The newest release is 0.1.0. This manual describes `main`, which has moved on since: making a
-machine straight from a Machinefile, for one, is newer than 0.1.0. When a page and your
-copy disagree, trust `--help`.
-
 ## Install
 
 On an Apple silicon Mac with macOS 26 or later, as yourself and without `sudo`:
