@@ -267,4 +267,52 @@ describe('reached', () => {
         expect([plan.does, plan.says, exits]).toStrictEqual([[back('codex')], [], [0]]);
         expect([codexs, claudes].map(home.holds)).toStrictEqual([false, true]);
     });
+
+    // invariant: a link to a name not there yet still ends in the older copy, for a program may write there by it.
+    test.each<[string, (home: Lair) => string]>([
+        ['one of its own words', () => '../../.codex/skills/lore/gone'],
+        ['one of a whole path', (home) => home.at('.codex/skills/lore/gone')],
+        [
+            'one that leads to another',
+            (home) => {
+                home.link('../.codex/skills/lore/gone', 'hops/1');
+                return '../../hops/1';
+            },
+        ],
+    ])('a dead link that ends in the older copy keeps it, %s', async (_what, target) => {
+        // Given - the two copies, and a dead link that ends in the older one
+        const home = lair();
+        home.copy(shared);
+        home.copy(codexs);
+        home.link(target(home), '.claude/skills/dead');
+
+        // When - the plugin is planned
+        const plan = await home.plan(['codex']);
+
+        // Then - the plan names that link, and takes nothing back
+        expect([plan.does, plan.says]).toStrictEqual([
+            [],
+            [linked('codex', '.claude/skills/dead')],
+        ]);
+    });
+
+    test.each([
+        [40, [back('codex')], []],
+        [41, [], [doubted('.claude/skills/far')]],
+    ])('a dead link is followed through 40 links and no more: %d', async (many, does, says) => {
+        // Given - the two copies, and that many links in a row, the last to nowhere
+        const home = lair();
+        home.copy(shared);
+        home.copy(codexs);
+        home.link('../../hops/2', '.claude/skills/far');
+        for (let hop = 2; hop <= many; hop += 1) {
+            home.link(hop === many ? '../gone' : String(hop + 1), `hops/${String(hop)}`);
+        }
+
+        // When - the plugin is planned
+        const plan = await home.plan(['codex']);
+
+        // Then - the end is known through 40, and past them the older copy stays
+        expect([plan.does, plan.says]).toStrictEqual([does, says]);
+    });
 });
