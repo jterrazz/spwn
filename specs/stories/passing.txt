@@ -113,6 +113,7 @@ app/cli/specs/stories/machines/exec-not-open.spec.yaml
 app/cli/specs/stories/machines/identity-linux.spec.yaml
 app/cli/specs/stories/machines/interrupted-linux.spec.yaml
 app/cli/specs/stories/machines/keep-linux.spec.yaml
+app/cli/specs/stories/machines/left-linux.spec.yaml
 app/cli/specs/stories/machines/limits-linux.spec.yaml
 app/cli/specs/stories/machines/missing-guest-linux.spec.yaml
 app/cli/specs/stories/machines/names-kept-elsewhere-linux.spec.yaml

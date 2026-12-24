@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, renameSync } from 'node:fs';
 
-import { BINARY, ENGINE, GUARD, LOST, OPENED, ROOT, TART, TART_SUM } from './built.js';
+import { BINARY, ENGINE, GUARD, LEFT, LOST, OPENED, ROOT, TART, TART_SUM } from './built.js';
 import { placed } from './placed.js';
 import { standIn } from './stand-in.js';
 import { swept } from './swept.js';
@@ -14,6 +14,18 @@ const LOST_ENGINE = `import { createServer } from 'node:net';
 import { writeFileSync } from 'node:fs';
 const [socket, ready] = process.argv.slice(2);
 createServer((connection) => connection.once('data', () => connection.destroy())).listen(socket, () => writeFileSync(ready, 'ready'));
+`;
+
+// invariant: a person who leaves: the command runs in a group of its own, as at a terminal, and is interrupted there once
+// the file named stands; its status is the command's.
+const LEAVING = `import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+const [sign, program, ...words] = process.argv.slice(2);
+const run = spawn(program, words, { detached: true, stdio: 'inherit' });
+const waiting = setInterval(() => {
+    if (existsSync(sign)) { clearInterval(waiting); process.kill(-run.pid, 'SIGINT'); }
+}, 20);
+run.once('exit', (code) => { clearInterval(waiting); process.exitCode = code ?? 1; });
 `;
 
 // invariant: match the complete inGuest prefix once. Both shell programs are data, including a nested door.
@@ -111,12 +123,14 @@ export default function setup(): () => void {
             .digest('hex'),
     );
     renameSync(`${TART}.${process.pid}`, TART);
+    placed(LEFT, LEAVING);
     placed(LOST, LOST_ENGINE);
     placed(
         OPENED,
         standIn({
             engine: LOST,
             guard: guardAt(GUARD),
+            left: LEFT,
             node: process.execPath,
             opens: ENGINE,
             program: BINARY,

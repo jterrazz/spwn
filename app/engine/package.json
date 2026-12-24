@@ -8,7 +8,8 @@
         "./alone": "./alone.ts",
         "./declared": "./declared.ts",
         "./dialled": "./dialled.ts",
-        "./extensions": "./extensions.ts"
+        "./extensions": "./extensions.ts",
+        "./lined": "./lined.ts"
     },
     "scripts": {
         "generate": "bun __tests__/__setup__/generate.ts"

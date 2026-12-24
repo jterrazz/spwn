@@ -6,7 +6,7 @@ import { editOf } from '@spwn/core/engine/engine/contract/preferences';
 import { useOf } from '@spwn/core/engine/engine/contract/use';
 import { createSystem, realKernel, terminal } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
-import type { Handler } from '@spwn/core/kernel/call/call';
+import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import {
     here as channelled,
@@ -19,7 +19,9 @@ import { build } from '@spwn/core/kernel/program/channels';
 import { alone, lastRefusal, unheld } from '@spwn/engine/alone';
 import { declared as composed } from '@spwn/engine/declared';
 import { extensions } from '@spwn/engine/extensions';
+import { lined } from '@spwn/engine/lined';
 
+import { goingOn } from './application/command/going.ts';
 import { placing } from './application/command/placed.ts';
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
@@ -186,10 +188,11 @@ function waitingLine(line: string): void {
     err.write(`\r\u001B[2K${line}`);
 }
 
-// value: what the command line says when the engine is not there, why its last start was refused, or when a command
-// cannot run as it was typed.
+// value: what the command line says when the engine is not there, why its last start was refused, when a command cannot
+// run as it was typed, or when an act goes on once its person left.
 function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
     return {
+        goesOn: (call: Meta) => said[goingOn(call, lined(call))],
         needsTerminal: said['needs-terminal'],
         noRecovery: said['no-recovery'],
         notOpen: said['not-open'],
