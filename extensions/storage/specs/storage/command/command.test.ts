@@ -64,7 +64,10 @@ describe('command', () => {
             )
             .answer(`${home}\n`, 0, 'printenv', 'HOME')
             .answer(
-                `4\t${home}/${xcode}\ndu: cannot read directory '${home}/${xcode}': Permission denied\n`,
+                {
+                    errors: `du: cannot read directory '${home}/${xcode}': Permission denied\n`,
+                    output: `4\t${home}/${xcode}\n`,
+                },
                 1,
                 '/usr/bin/du',
                 '-skPx',

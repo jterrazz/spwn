@@ -6,7 +6,8 @@ import { all } from './systems.ts';
 
 // value: what a real run finds where it stands, read before any program starts: whether its caller is the
 // administrator, whether a commit holds the package's bytes, the programs there, the words of the marker, the files an
-// earlier run left, the request, the system, and whether it can start the listeners a case asks for. `made` is the
+// earlier run left, the request, the system, and what it can start for a case: listeners, at any address or at the
+// loopback alone, and a process that holds the lock of a machine. `made` is the
 // container the run made for itself, which nothing of its host is in reach of: it needs no marker. What is not there is
 // undefined.
 
@@ -15,7 +16,8 @@ export interface Standing {
     readonly committed: boolean;
     readonly has: (program: string) => boolean;
     readonly left: readonly string[];
-    readonly listens: boolean;
+    readonly listens: 'anywhere' | 'loopback' | 'nowhere';
+    readonly locks: boolean;
     readonly made: string | undefined;
     readonly marker: string | undefined;
     readonly request: string | undefined;
@@ -76,8 +78,21 @@ function needsAdministrator(path: string, found: Case): boolean {
     return programOf(path) === 'sudo' || found.runs.some(({ command }) => privileged.test(command));
 }
 
+// invariant: a listener on a guest answers at its loopback alone, so nothing the guest is reached by finds it; a
+// container with no network takes any address.
+function supplied(entry: Case['serve'][number], { listens, locks }: Standing): boolean {
+    if ('held' in entry) {
+        return locks;
+    }
+    const at = entry.listening?.ADDRESS;
+    return listens === 'anywhere'
+        ? at !== undefined
+        : listens === 'loopback' && (at === '127.0.0.1' || at === '::1');
+}
+
 // value: why a case can not be run here, nothing when it can.
-function unfit(path: string, found: Case, { has, listens, system }: Standing): string {
+function unfit(path: string, found: Case, standing: Standing): string {
+    const { has, system } = standing;
     const program = programOf(path);
     if (needsAdministrator(path, found)) {
         return 'needs the administrator, whom a real run never asks for';
@@ -88,7 +103,7 @@ function unfit(path: string, found: Case, { has, listens, system }: Standing): s
     if (!all().some((each) => each.name === system && each.runs(program, found.kernel))) {
         return `is no case of ${system ?? 'an unknown system'}`;
     }
-    if (found.serve.some((entry) => !listens || !('listening' in entry))) {
+    if (!found.serve.every((entry) => supplied(entry, standing))) {
         return 'starts from a service or a state this runner does not supply';
     }
     return has(program) ? '' : `needs the program ${program}, which is not installed`;

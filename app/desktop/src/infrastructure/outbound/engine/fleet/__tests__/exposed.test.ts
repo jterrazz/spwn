@@ -25,7 +25,10 @@ describe('exposed', () => {
                         { goes: 'the npm cache', plugin: 'npm', size: 2048 },
                         { goes: 'the bun cache', plugin: 'bun', size: 1024 },
                     ],
-                    unread: [],
+                    unread: [
+                        { folder: 'Library/Developer/Xcode/DerivedData', why: 'unreadable' },
+                        { folder: '.cache', why: 'too-slow' },
+                    ],
                     used: 71_680,
                 },
             }),
@@ -45,6 +48,10 @@ describe('exposed', () => {
             ],
             rest: { name: 'Everything else', size: 67 },
             total: 120,
+            unsized: [
+                { name: 'Library/Developer/Xcode/DerivedData' },
+                { name: '.cache', slow: true },
+            ],
         });
     });
 

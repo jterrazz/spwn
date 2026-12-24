@@ -86,7 +86,9 @@ export const readsOnAMac: readonly (readonly string[])[] = [
 ];
 
 // value: the reads whose last word is a folder, any of them: the size of a folder Storage measures.
-export const readsOfAFolder: readonly (readonly string[])[] = [['/usr/bin/du', '-skPx']];
+export const readsOfAFolder: readonly (readonly string[])[] = [
+    ['/usr/bin/env', 'LC_ALL=C', '/usr/bin/du', '-skPx'],
+];
 
 // value: a run as a recorder writes it down: the name of its program, then each word in brackets.
 export function recorded(argv: readonly string[]): string {

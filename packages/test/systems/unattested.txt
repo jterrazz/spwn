@@ -1,13 +1,5 @@
-macos: brew list --cask
-macos: curl -fsS -o /dev/null --max-time 5 -- <url>
-macos: defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser
-macos: gh api user --jq .login
-macos: ioreg -r -c IOBlockStorageDriver -k Statistics
 macos: launchctl list
 macos: lsof -nP -iTCP -sTCP:LISTEN <fields:-Fn|-Fnc>
-macos: netstat -ib
-macos: npm config get cache
-macos: npm whoami --logs-max=0
 macos: tailscale funnel --bg --https <port> <target>
 macos: tailscale funnel --https <port> off
 macos: tailscale funnel status --json
@@ -17,27 +9,6 @@ macos: tailscale serve --http <port> off
 macos: tailscale serve --https <port> off
 macos: tailscale serve status --json
 macos: tailscale status
-macos: tart --version
-macos: tart clone <from> <to>
-macos: tart delete <name>
-macos: tart exec <name> <command>
-macos: tart ip <name>
-macos: tart ip <name> --resolver arp
-macos: tart ip <name> --wait <seconds>
-macos: tart ip <name> --wait <seconds> --resolver arp
-macos: tart list --format json
-macos: tart list --quiet
-macos: tart rename <from> <to>
-macos: tart run --no-graphics --net-bridged <interface> <name>
-macos: tart run --no-graphics <name>
-macos: tart set <name> --random-mac
-macos: tart stop --timeout <seconds> <name>
-macos: tart stop <name>
-ubuntu-24.04: cat /proc/diskstats
-ubuntu-24.04: cat /proc/loadavg
-ubuntu-24.04: cat /proc/meminfo
-ubuntu-24.04: cat /proc/net/dev
-ubuntu-24.04: df -Pk /
 ubuntu-24.04: gh api user --jq .login
 ubuntu-24.04: npm whoami --logs-max=0
 ubuntu-24.04: tailscale funnel --bg --https <port> <target>

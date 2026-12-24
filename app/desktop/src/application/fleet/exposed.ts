@@ -8,11 +8,13 @@ export type StoragePart = { readonly name: string; readonly size: number };
 // value: a folder its tool fills again, or `.cache`, which every program shares and which may hold more than a cache.
 export type Rebuildable = StoragePart & { readonly shared?: true };
 
+export type Unsized = { readonly name: string; readonly slow?: true };
+
 export type Storage = {
-    // value: what its tools can rebuild, each by what goes when it is freed, the largest first; and the folders whose
-    // value: size could not be read.
+    // value: what its tools can rebuild, each by what goes when it is freed, the largest first; and the folders with no
+    // value: size, by their path from the home, and why.
     readonly rebuilt?: readonly Rebuildable[];
-    readonly unsized?: number;
+    readonly unsized?: readonly Unsized[];
     readonly free: number;
     readonly parts: readonly StoragePart[];
     readonly rest?: StoragePart;

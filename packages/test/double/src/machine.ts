@@ -181,7 +181,7 @@ export class Computer {
     }
 
     // invariant: an answer is attested when a case a real run attested on this system ran its scenario; one a line of
-    // `unattested.txt` waits for is given and counted; one of a program a proof made up is counted as declared; any
+    // `unattested.txt` waits for, or one of `shaped.txt` holds by its shape, is given and counted; one of a program a proof made up is counted as declared; any
     // other is more than its attested row, and refused.
 
     private held(shape: string, found: Found, named: readonly string[]): boolean {

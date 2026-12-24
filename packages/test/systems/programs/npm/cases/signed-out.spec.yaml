@@ -6,5 +6,6 @@ runs:
       exit: 1
       stderr: |
           npm error code ENEEDAUTH
-          npm error need auth This command requires you to be logged in to https://registry.npmjs.org/
+          npm error need auth This command requires you to be logged in.
           npm error need auth You need to authorize this machine using `npm adduser`
+          npm error Log files were not written due to the config logs-max=0

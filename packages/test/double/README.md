@@ -65,8 +65,8 @@ Supply `packageData()` from `@spwn/test/data`. The
 [PATH bin](src/face.ts) refuses an object literal, a copy, a spread
 or an extension's folder. Keep direct package-data readers and
 in-memory builders inside their [permitted locations](../../../specs/architecture/__setup__/rules/emulator.ts).
-The [ledger check](src/attested.ts) compares `pending.txt` and
-`unattested.txt` with the cases. A matching list does not authenticate
+The [ledger check](src/attested.ts) compares `pending.txt`,
+`unattested.txt` and `shaped.txt` with the cases. A matching list does not authenticate
 the origin of an attestation.
 
 - An extension supplies `defineExtension` with a folder from

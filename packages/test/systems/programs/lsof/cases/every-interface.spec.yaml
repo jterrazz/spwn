@@ -1,0 +1,19 @@
+description: a port that listens on every interface is said with a star
+env:
+    - HOME=$WORKDIR
+serve:
+    - listening: { ADDRESS: 0.0.0.0, PORT: "8080" }
+runs:
+    - command: -nP -iTCP -sTCP:LISTEN -Fn
+      exit: 0
+      stdout: |
+          p{{integer:1-6}}
+          f{{integer:1-3}}
+          n*:8080
+    - command: -nP -iTCP -sTCP:LISTEN -Fnc
+      exit: 0
+      stdout: |
+          p{{integer:1-6}}
+          clistener
+          f{{integer:1-3}}
+          n*:8080

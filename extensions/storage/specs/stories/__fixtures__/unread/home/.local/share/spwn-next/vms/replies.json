@@ -1,0 +1,50 @@
+[
+  {
+    "argv": [
+      "df",
+      "-Pk",
+      "/"
+    ],
+    "exit": 0,
+    "output": "Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/root         30298176  29862140    436036      99% /\n"
+  },
+  {
+    "argv": [
+      "printenv",
+      "HOME"
+    ],
+    "exit": 0,
+    "output": "/srv/dev\n"
+  },
+  {
+    "argv": [
+      "/usr/bin/env",
+      "LC_ALL=C",
+      "/usr/bin/du",
+      "-skPx",
+      "/srv/dev/Library/Developer/Xcode/DerivedData"
+    ],
+    "exit": 1
+  },
+  {
+    "argv": [
+      "/usr/bin/env",
+      "LC_ALL=C",
+      "/usr/bin/du",
+      "-skPx",
+      "/srv/dev/.npm/_cacache"
+    ],
+    "exit": 0,
+    "output": "3072\t/srv/dev/.npm/_cacache\n"
+  },
+  {
+    "argv": [
+      "/usr/bin/env",
+      "LC_ALL=C",
+      "/usr/bin/du",
+      "-skPx",
+      "/srv/dev/.cache"
+    ],
+    "exit": 1
+  }
+]

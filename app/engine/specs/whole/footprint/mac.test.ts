@@ -276,11 +276,11 @@ describe('mac', () => {
         const words = pinned.map(([said = '']) => said);
         const whyless = pinned.filter(([, why = '']) => why === '').map(([said = '']) => said);
         const folders = [
-            '/usr/bin/du [-skPx] [/Users/admin/.npm]',
-            '/usr/bin/du [-skPx] [/a] [/b]',
-            '/usr/bin/du [-skPx]',
-            '/usr/bin/du [-skPx] [/a] [-x]',
-        ].map((line) => ofOneFolder(line, ['/usr/bin/du', '-skPx']));
+            '/usr/bin/env [LC_ALL=C] [/usr/bin/du] [-skPx] [/Users/admin/.npm]',
+            '/usr/bin/env [LC_ALL=C] [/usr/bin/du] [-skPx] [/a] [/b]',
+            '/usr/bin/env [LC_ALL=C] [/usr/bin/du] [-skPx]',
+            '/usr/bin/env [LC_ALL=C] [/usr/bin/du] [-skPx] [/a] [-x]',
+        ].map((line) => ofOneFolder(line, ['/usr/bin/env', 'LC_ALL=C', '/usr/bin/du', '-skPx']));
 
         // Then - the list is the allowed reads exactly, each with its why, and du reads one folder alone
         expect([

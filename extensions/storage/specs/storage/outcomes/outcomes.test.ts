@@ -79,8 +79,10 @@ const home = '/home/admin';
 
 // value: a machine told what its disk holds, the home it names, and that neither cache is there.
 function shownOn(e: Extension): Machine {
-    const gone = (folder: string): string =>
-        `du: cannot access '${home}/${folder}': No such file or directory\n`;
+    const gone = (folder: string) => ({
+        errors: `du: cannot access '${home}/${folder}': No such file or directory\n`,
+        output: '',
+    });
     return newMachine('dev', e, 'linux')
         .answer(
             'Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/vda1         30298176   4862140  25436036      17% /\n',

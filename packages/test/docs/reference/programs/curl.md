@@ -6,7 +6,7 @@ Runs on ubuntu-24.04 and macos.
 
 ## Scenarios
 
-- `curl -fsS -o /dev/null --max-time 5 -- <url>`: attested on ubuntu-24.04, unattested on macos
+- `curl -fsS -o /dev/null --max-time 5 -- <url>`: attested on ubuntu-24.04, attested on macos
 
 ## Cases
 
@@ -31,7 +31,7 @@ curl: (22) The requested URL returned error: 503
 Status:
 
 - ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:53:15Z
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### healthy
 
@@ -48,7 +48,7 @@ Run 1: `curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50080/health`, w
 Status:
 
 - ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:53:15Z
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### unresolved
 

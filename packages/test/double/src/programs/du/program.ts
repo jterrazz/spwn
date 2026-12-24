@@ -61,6 +61,8 @@ function folderSize(state: Condition, at: string, given: string): ReturnType<typ
     const files = Object.entries(state.files).filter(
         ([file]) => file.startsWith(`${at}/`) && seen(file),
     );
+    // invariant: a Mac's `du` says no line for a folder it was given and can not read; Ubuntu's counts its own block.
+    const silent = !linux && unreadable.includes(at);
     const kibibytes =
         (linux ? within.length * (block / 1024) : 0) +
         files.reduce((sum, [, held]) => sum + blocks(held), 0);
@@ -70,7 +72,7 @@ function folderSize(state: Condition, at: string, given: string): ReturnType<typ
     return said({
         exit: unreadable.length > 0 ? 1 : 0,
         stderr,
-        stdout: `${kibibytes}\t${given}\n`,
+        stdout: silent ? '' : `${kibibytes}\t${given}\n`,
     });
 }
 
@@ -96,6 +98,6 @@ const size: Respond = (state, words) => {
 export const program = defineModel({
     scenarios: [{ respond: size, shape: '-skPx <path>' }],
     description:
-        "`du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words, and what such a folder holds is not counted.",
+        "`du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words, and what such a folder holds is not counted; a Mac's says no size at all for the folder it was given when it can not read it.",
     program: 'du',
 });

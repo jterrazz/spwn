@@ -17,12 +17,25 @@ export function fence(text: string, language: string): string {
 }
 
 // invariant: a stream is written byte for byte: in blocks of fifteen lines at most, each after a line that says whose
-// it is, and the last says when the stream has no final newline.
+// it is, and the last says when the stream has no final newline. What ends a line unseen, a carriage return or a space,
+// is written as a sign the first line explains: a formatter would take it out of the page.
 
-export function stream(label: string, text: string): string[] {
-    if (text === '') {
+function seen(text: string): string {
+    return text
+        .replaceAll('\r', '\u{240D}')
+        .replaceAll(/ +$/gmu, (found) => '\u{2420}'.repeat(found.length));
+}
+
+export function stream(named: string, raw: string): string[] {
+    if (raw === '') {
         return [];
     }
+    const text = seen(raw);
+    const signs = [
+        ...(text.includes('\u{240D}') ? ['\u{240D} is a carriage return'] : []),
+        ...(text.includes('\u{2420}') ? ['\u{2420} is a space'] : []),
+    ];
+    const label = signs.length === 0 ? named : `${named} (${signs.join(', ')})`;
     const lines = text.endsWith('\n') ? text.slice(0, -1).split('\n') : text.split('\n');
     const chunks = Array.from({ length: Math.ceil(lines.length / breath) }, (_, at) =>
         lines.slice(at * breath, (at + 1) * breath),

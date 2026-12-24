@@ -233,6 +233,7 @@ describe('systems', () => {
                 elsewhere.boot(laid).run(words('du -skPx cache')).exit,
                 elsewhere.boot(laid).run(words(`du -skPx ${elsewhere.ground.home}/cache`)).exit,
                 streams(shut.boot(laid).run(words('du -skPx cache'))),
+                streams(shut.boot(laid).run(words('du -skPx cache/kept'))),
             ];
         });
 
@@ -252,6 +253,11 @@ describe('systems', () => {
                     stderr: "du: cannot read directory 'cache/kept': Permission denied\n",
                     stdout: '16\tcache\n',
                 },
+                {
+                    exit: 1,
+                    stderr: "du: cannot read directory 'cache/kept': Permission denied\n",
+                    stdout: '4\tcache/kept\n',
+                },
             ],
             [
                 { exit: 0, stderr: '', stdout: '12\tcache\n' },
@@ -259,6 +265,7 @@ describe('systems', () => {
                 1,
                 0,
                 { exit: 1, stderr: 'du: cache/kept: Permission denied\n', stdout: '8\tcache\n' },
+                { exit: 1, stderr: 'du: cache/kept: Permission denied\n', stdout: '' },
             ],
         ]);
     });

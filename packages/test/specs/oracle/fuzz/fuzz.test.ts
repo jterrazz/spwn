@@ -69,13 +69,16 @@ function parsed(line: string): Sequence {
 
 // value: the steps whose answer the TypeScript system gives otherwise than the Go kit on purpose, each named
 // here (plan amendment 42): what a Mac answers is what a real
-// Mac answered, and the Go kit's double is not. A real `df` of Ubuntu makes the column of what is used as wide as its
+// Mac answered, and the Go kit's double is not; so are the words of `npm` and `gh` signed out. A real `df` of Ubuntu makes the column of what is used as wide as its
 // number, which `linux.guest.test.ts` holds the model to, where the Go kit's was nine wide whatever the number.
 
 const goHead = 'Filesystem     1024-blocks      Used Available Capacity Mounted on\n';
 
 const divergent: readonly {
-    readonly applies: (system: string, step: Pick<Step, 'argv' | 'error' | 'stdout'>) => boolean;
+    readonly applies: (
+        system: string,
+        step: Pick<Step, 'argv' | 'error' | 'stderr' | 'stdout'>,
+    ) => boolean;
     readonly row: string;
 }[] = [
     {
@@ -103,11 +106,28 @@ const divergent: readonly {
             step.stdout.startsWith('LISTEN '),
         row: 'the columns of ss on Ubuntu',
     },
+    {
+        applies: (system, step) =>
+            system === 'macos' && step.argv?.[0] === 'ioreg' && step.stdout.startsWith('+-o '),
+        row: 'the properties of ioreg on a Mac',
+    },
+    {
+        applies: (_, step) =>
+            step.argv?.[0] === 'npm' &&
+            step.argv[1] === 'whoami' &&
+            step.stderr.startsWith('npm error code '),
+        row: 'the refusals of npm',
+    },
+    {
+        applies: (_, step) =>
+            step.argv?.[0] === 'gh' && step.stderr.startsWith('HTTP 401: Bad credentials'),
+        row: 'the refusal of gh',
+    },
 ];
 
 function excusedBy(
     system: string,
-    step: Pick<Step, 'argv' | 'error' | 'stdout'>,
+    step: Pick<Step, 'argv' | 'error' | 'stderr' | 'stdout'>,
 ): string | undefined {
     return divergent.find((each) => each.applies(system, step))?.row;
 }
@@ -166,12 +186,13 @@ describe('fuzz', () => {
         const gnu = {
             argv: ['df', '-Pk', '/'],
             error: '',
+            stderr: '',
             stdout: `${goHead}/dev/root 1 1 1 1% /\n`,
         };
-        const other = { argv: ['df', '-Pk', '/'], error: '', stdout: 'Filesystem Size\n' };
-        const answered = { argv: ['launchctl', 'bootout', 'gui/501/x'], error: '', stdout: '' };
+        const other = { ...gnu, stdout: 'Filesystem Size\n' };
+        const answered = { ...gnu, argv: ['launchctl', 'bootout', 'gui/501/x'], stdout: '' };
         const refused = { ...answered, error: 'refused' };
-        const listing = { argv: ['ss', '-Hltn'], error: '', stdout: 'LISTEN 0 4096 *:80 *:*\n' };
+        const listing = { ...gnu, argv: ['ss', '-Hltn'], stdout: 'LISTEN 0 4096 *:80 *:*\n' };
 
         // Then - only the head of the Go kit, the refused bootout, and the listing of Ubuntu, are rows
         expect([
@@ -195,6 +216,31 @@ describe('fuzz', () => {
         ]);
     });
 
+    test('only the driver ioreg printed on a Mac, and the refusals of npm and gh, are excused', () => {
+        // Given - what the Go kit printed of a disk, of a sign-in npm needs and of a token gh was refused
+        const step = { argv: ['npm', 'whoami', '--logs-max=0'], error: '', stderr: '', stdout: '' };
+        const npm = { ...step, stderr: 'npm error code E401\n' };
+        const gh = { ...step, argv: ['gh', 'api', 'user'], stderr: 'HTTP 401: Bad credentials\n' };
+        const ioreg = { ...step, argv: ['ioreg', '-r'], stdout: '+-o IOBlockStorageDriver\n' };
+
+        // Then - an account npm or gh said, and a disk of a kernel that is not a Mac's, are no rows
+        expect([
+            excusedBy('macos', npm),
+            excusedBy('macos', { ...npm, stderr: '', stdout: 'jane\n' }),
+            excusedBy('macos', gh),
+            excusedBy('macos', { ...gh, stderr: '', stdout: 'jane\n' }),
+            excusedBy('macos', ioreg),
+            excusedBy('ubuntu-24.04', ioreg),
+        ]).toStrictEqual([
+            'the refusals of npm',
+            undefined,
+            'the refusal of gh',
+            undefined,
+            'the properties of ioreg on a Mac',
+            undefined,
+        ]);
+    });
+
     test('the TypeScript system answers 2,000 seeded sequences exactly as the Go kit does', () => {
         // Given - the Go driver's sequences from seed 1, hostile words among their words, and the Go kit's answers
         const zipped = readFileSync(frozen);
@@ -206,6 +252,9 @@ describe('fuzz', () => {
             'df on a Mac': 55,
             'the columns of df on Ubuntu': 22,
             'the columns of ss on Ubuntu': 7,
+            'the properties of ioreg on a Mac': 48,
+            'the refusal of gh': 7,
+            'the refusals of npm': 53,
         });
         expect(replayed.sequences).toBe(2000);
     }, 300_000);

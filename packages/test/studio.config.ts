@@ -20,6 +20,8 @@ export default defineConfig({
                     'what `make attest` runs that program under, so that a run stopped from outside leaves no home',
                 'specs/oracle/attest/__setup__/held.ts':
                     'a run in a container that waits to be killed, which linux.guest.test.ts starts by its path',
+                'specs/oracle/attest/__setup__/listen.ts':
+                    'a listener `make attest` lays for a case, which it starts by its path under a name of its own',
                 'specs/oracle/attest/__setup__/run.ts':
                     'what `make attest` runs in a marked guest: the cases a request names, on the real programs',
                 'specs/oracle/engine/__setup__/own-tart.ts':

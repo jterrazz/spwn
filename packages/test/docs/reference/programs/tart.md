@@ -6,22 +6,22 @@ Runs on macos.
 
 ## Scenarios
 
-- `tart --version`: unattested on macos
-- `tart list --quiet`: unattested on macos
-- `tart list --format json`: unattested on macos, its output JSON whose members come in any order
-- `tart clone <from> <to>`: unattested on macos
-- `tart rename <from> <to>`: unattested on macos
-- `tart delete <name>`: unattested on macos
-- `tart set <name> --random-mac`: unattested on macos
-- `tart run --no-graphics <name>`: unattested on macos
-- `tart run --no-graphics --net-bridged <interface> <name>`: unattested on macos
-- `tart ip <name>`: unattested on macos
-- `tart ip <name> --wait <seconds>`: unattested on macos
-- `tart ip <name> --resolver arp`: unattested on macos
-- `tart ip <name> --wait <seconds> --resolver arp`: unattested on macos
-- `tart stop <name>`: unattested on macos
-- `tart stop --timeout <seconds> <name>`: unattested on macos
-- `tart exec <name> <command>`: unattested on macos
+- `tart --version`: attested on macos
+- `tart list --quiet`: attested on macos
+- `tart list --format json`: attested on macos, its output JSON whose members come in any order
+- `tart clone <from> <to>`: attested on macos
+- `tart rename <from> <to>`: attested on macos
+- `tart delete <name>`: attested on macos
+- `tart set <name> --random-mac`: attested on macos
+- `tart run --no-graphics <name>`: attested on macos
+- `tart run --no-graphics --net-bridged <interface> <name>`: attested on macos
+- `tart ip <name>`: attested on macos
+- `tart ip <name> --wait <seconds>`: attested on macos
+- `tart ip <name> --resolver arp`: attested on macos
+- `tart ip <name> --wait <seconds> --resolver arp`: attested on macos
+- `tart stop <name>`: attested on macos
+- `tart stop --timeout <seconds> <name>`: attested on macos
+- `tart exec <name> <command>`: attested on macos
 
 ## Cases
 
@@ -45,7 +45,7 @@ the specified VM "nope" does not exist
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### clone-onto-a-taken-name
 
@@ -69,7 +69,7 @@ Usage: tart <subcommand>
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### clone-then-list
 
@@ -95,7 +95,7 @@ zeta
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### delete-of-none
 
@@ -117,7 +117,7 @@ the specified VM "nope" does not exist
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### delete-then-list
 
@@ -141,7 +141,7 @@ alpha
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### exec-on-a-stopped-machine
 
@@ -163,7 +163,7 @@ VM "zeta" is not running
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### exec-on-none
 
@@ -185,7 +185,7 @@ the specified VM "nope" does not exist
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### held-clone
 
@@ -234,7 +234,7 @@ Standard output, continued:
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-delete
 
@@ -257,7 +257,7 @@ VM "zeta" is running
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-exec
 
@@ -280,7 +280,7 @@ Failed to connect to the VM using its control socket: The operation couldn’t b
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-ip
 
@@ -327,7 +327,7 @@ no IP address found (not all Linux distributions are compatible with the ARP res
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-list
 
@@ -383,7 +383,7 @@ Standard output, continued:
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-rename
 
@@ -406,7 +406,7 @@ VM "zeta" is running
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-stop
 
@@ -441,7 +441,7 @@ Standard output:
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### ip-of-a-stopped-machine
 
@@ -487,7 +487,7 @@ no IP address found, is your VM running? (not all Linux distributions are compat
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### ip-of-none
 
@@ -533,7 +533,7 @@ the specified VM "nope" does not exist
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### list-json-of-none
 
@@ -556,7 +556,7 @@ Standard output:
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### list-json
 
@@ -602,7 +602,7 @@ Standard output, continued:
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### list-of-none
 
@@ -617,7 +617,7 @@ Run 1: `tart list --quiet`, which answers exit 0.
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### list-sorted
 
@@ -640,7 +640,7 @@ zeta
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### rename-of-none
 
@@ -664,7 +664,7 @@ Usage: tart <subcommand>
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### rename-onto-a-taken-name
 
@@ -688,7 +688,7 @@ Usage: tart <subcommand>
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### rename-then-list
 
@@ -713,7 +713,7 @@ zeta
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### run-bridged-of-none
 
@@ -735,7 +735,7 @@ Error: the specified VM "nope" does not exist
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### run-of-none
 
@@ -757,7 +757,7 @@ Error: the specified VM "nope" does not exist
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### set-random-mac
 
@@ -782,7 +782,7 @@ zeta
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### stop-of-a-stopped-machine
 
@@ -812,7 +812,7 @@ VM "zeta" is not running
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### stop-of-none
 
@@ -842,7 +842,7 @@ the specified VM "nope" does not exist
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### version
 
@@ -863,4 +863,4 @@ Standard output:
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z

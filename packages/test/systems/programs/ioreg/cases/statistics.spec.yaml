@@ -6,6 +6,20 @@ runs:
       exit: 0
       stdout: |
           +-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x100000a2b, registered, matched, active, busy 0 (0 ms), retain 7>
-              {
-                "Statistics" = {"Operations (Write)"=120000,"Bytes (Read)"=4294967296,"Errors (Write)"=0,"Bytes (Write)"=8589934592,"Operations (Read)"=90000,"Errors (Read)"=0}
-              }
+            | {
+            |   "IOClass" = "IOBlockStorageDriver"
+            |   "CFBundleIdentifier" = "com.apple.iokit.IOStorageFamily"
+            |   "IOProviderClass" = "IOBlockStorageDevice"
+            |   "IOPropertyMatch" = {"device-type"="Generic"}
+            |   "IOPowerManagement" = {"CapabilityFlags"=0,"CurrentPowerState"=0}
+            |   "IOProbeScore" = 0
+            |   "IOMatchedAtBoot" = Yes
+            |   "IOGeneralInterest" = "IOCommand is not serializable"
+            |   "IOMatchCategory" = "IODefaultMatchCategory"
+            |   "Statistics" = {"Operations (Write)"=120000,"Latency Time (Write)"=0,"Bytes (Read)"=4294967296,"Errors (Write)"=0,"Total Time (Read)"=36000000000,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=48000000000,"Bytes (Write)"=8589934592,"Operations (Read)"=90000,"Retries (Write)"=0}
+            |   "IOPersonalityPublisher" = "com.apple.iokit.IOStorageFamily"
+            |   "CFBundleIdentifierKernel" = "com.apple.iokit.IOStorageFamily"
+            | }
+            | 
+            +-o Disk Media  <class IOMedia, id 0x100000a2c, registered, matched, active, busy 0 (0 ms), retain 11>
+              +-o IOMediaBSDClient  <class IOMediaBSDClient, id 0x100000a2d, registered, matched, active, busy 0 (0 ms), retain 6>

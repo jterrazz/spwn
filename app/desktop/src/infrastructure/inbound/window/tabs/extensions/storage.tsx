@@ -19,18 +19,18 @@ import { Offer } from './offer.tsx';
 // invariant: alone, on its own row, so no other row there looks as if Spwn emptied it.
 function Rebuilt({
     here,
-    rebuilt,
-    unsized = 0,
+    rebuilt = [],
+    unsized = [],
 }: {
     readonly here: Here;
-    readonly rebuilt: NonNullable<Held['rebuilt']>;
-    readonly unsized?: number | undefined;
+    readonly rebuilt?: Held['rebuilt'];
+    readonly unsized?: Held['unsized'];
 }): ReactElement {
     const { id: device, isDevice } = here.spot;
     return (
         <Section
             action={
-                isDevice ? undefined : (
+                isDevice || rebuilt.length === 0 ? undefined : (
                     <Offer call={{ inputs: { device }, name: 'storage.free' }} here={here} row>
                         Free space…
                     </Offer>
@@ -63,9 +63,16 @@ function Rebuilt({
                     ) : null}
                 </div>
             ))}
-            {unsized === 0 ? null : (
-                <div className="row t3">{`${plural(unsized, 'folder')} could not be sized`}</div>
-            )}
+            {unsized.map((one) => (
+                <div className="row" key={one.name}>
+                    <div className="tx">
+                        <span className="mono">{one.name}</span>
+                    </div>
+                    <span className="t3">
+                        {one.slow === true ? 'Took too long to size' : 'Could not be read'}
+                    </span>
+                </div>
+            ))}
         </Section>
     );
 }
@@ -156,6 +163,11 @@ function Disk({ storage, unmeasured }: Kept): ReactElement {
                 </span>
             </div>
             <Unsized count={unmeasured} />
+            {storage.unsized === undefined ? null : (
+                <span className="t3">
+                    {`${plural(storage.unsized.length, 'cache folder')} could not be sized, so counted in ${storage.rest?.name ?? 'what it holds'}.`}
+                </span>
+            )}
         </Section>
     );
 }
@@ -221,7 +233,7 @@ export function Storage({ here }: { readonly here: Here }): ReactElement {
                     ) : (
                         <Whole storage={storage} unmeasured={0} />
                     )}
-                    {storage.rebuilt === undefined ? null : (
+                    {storage.rebuilt === undefined && storage.unsized === undefined ? null : (
                         <Rebuilt here={here} rebuilt={storage.rebuilt} unsized={storage.unsized} />
                     )}
                     {left === undefined ? null : <Behind follow={left} here={here} />}

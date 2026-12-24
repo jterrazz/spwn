@@ -1,0 +1,6 @@
+description: a machine where nothing listens says nothing, exit 1
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -nP -iTCP -sTCP:LISTEN -Fnc
+      exit: 1

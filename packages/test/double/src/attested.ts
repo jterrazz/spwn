@@ -33,11 +33,13 @@ export interface Row {
 
 // value: what the real runs attested of the system, read from its files as they are: the rows, the scenarios each system's
 // attested cases ran, the cases still pending and the lines of `pending.txt`, and the answers no real run attested
-// and the lines of `unattested.txt`.
+// and the lines of `unattested.txt`, and the answers a real run compares by their shape and the lines of `shaped.txt`.
 
 export interface Attestation extends Held {
     readonly pending: readonly string[];
     readonly rows: readonly Row[];
+    readonly shaped: readonly string[];
+    readonly stray: readonly string[];
     readonly unattested: readonly string[];
     readonly waiting: readonly string[];
 }
@@ -91,11 +93,18 @@ function releasedAs(row: Row): boolean {
     return row.release.toLowerCase().replace(' ', '-').startsWith(row.system);
 }
 
+// value: whether a case ran answers held by their shape alone on one system, one at least.
+function allShaped(shaped: readonly string[], system: string, ran: readonly string[] = []) {
+    return ran.length > 0 && ran.every((one) => shaped.includes(`${system}: ${one}`));
+}
+
 // invariant: a case is attested on a system when a row of that system's file names its path, the hash of its bytes and
 // of the files it starts from, and a release of that system: a row attests its own system alone, and a case or a file
 // edited since the run is attested no more. A scenario is attested
 // on a system when every case that runs it there is attested; one a case runs there that is not is a line of
 // `unattested.txt`, a scenario shape per system, and a scenario no case runs on a system is neither, and refused there.
+// An answer whose values are the machine's own is a line of `shaped.txt` instead: no row can hold it byte for byte, a
+// test beside the real programs compares its shape, and a case that runs such answers alone is pending no more.
 
 export function attestation(
     tree: Tree,
@@ -116,6 +125,7 @@ export function attestation(
                 row.fixture === fixtureSum(tree, file, found[file]?.fixture ?? '') &&
                 releasedAs(row),
         );
+    const shaped = lines(tree, 'shaped.txt');
     const held = new Set<string>();
     const doubted = new Set<string>();
     const pending: string[] = [];
@@ -123,7 +133,9 @@ export function attestation(
         const runnable = systems.filter((system) =>
             system.runs(programOf(file), found[file]?.kernel ?? ''),
         );
-        if (runnable.some((system) => !attestedOn(system.name, file))) {
+        const waits = ({ name }: System): boolean =>
+            !attestedOn(name, file) && !allShaped(shaped, name, byCase[file]?.[name]);
+        if (runnable.some(waits)) {
             pending.push(file);
         }
         for (const system of runnable) {
@@ -146,7 +158,9 @@ export function attestation(
         listed: lines(tree, 'unattested.txt'),
         pending: pending.toSorted(),
         rows,
-        unattested: [...doubted].toSorted(),
+        shaped,
+        stray: shaped.filter((line, at) => !doubted.has(line) || shaped.indexOf(line) !== at),
+        unattested: [...doubted].filter((line) => !shaped.includes(line)).toSorted(),
         waiting: lines(tree, 'pending.txt'),
     };
 }
@@ -171,8 +185,8 @@ function same(a: readonly string[], b: readonly string[]): boolean {
 }
 
 // invariant: a folder of ledgers is what its cases say when its `unattested.txt` is the answers its cases leave
-// unattested and its `pending.txt` the cases no real run attested; a line, or a row, no case stands behind is a
-// disagreement, whoever wrote the folder.
+// unattested, its `pending.txt` the cases no real run attested, and each line of its `shaped.txt` an answer a case runs
+// and no row attests; a line, or a row, no case stands behind is a disagreement, whoever wrote the folder.
 
 export function disagreements(held: Attestation): string[] {
     return [
@@ -185,6 +199,11 @@ export function disagreements(held: Attestation): string[] {
             ? []
             : [
                   `its pending.txt says ${listing(held.waiting)}, and the cases pending are ${listing(held.pending)}`,
+              ]),
+        ...(held.stray.length === 0
+            ? []
+            : [
+                  `its shaped.txt says ${listing(held.stray)}, which no case runs, a real run attested or a line says twice`,
               ]),
     ];
 }
@@ -206,10 +225,13 @@ export function holdingOf(data: Folder): Holding {
             `the ledgers of ${data.path} are not what its cases say: ${wrong.join('; ')}`,
         );
     }
-    const { scenarios, listed } = attested;
+    const { scenarios, listed, shaped } = attested;
     const made: Holding = {
         declared: declaring(data),
-        ledger: { held: { scenarios, listed }, list: `${data.path}/unattested.txt` },
+        ledger: {
+            held: { scenarios, listed: [...listed, ...shaped] },
+            list: `${data.path}/unattested.txt`,
+        },
     };
     holdings.set(data, made);
     return made;

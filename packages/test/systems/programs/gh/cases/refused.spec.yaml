@@ -5,5 +5,6 @@ env:
 runs:
     - command: api user --jq .login
       exit: 1
+      stdout: "{\r\n  \"message\": \"Bad credentials\",\r\n  \"documentation_url\": \"https://docs.github.com/rest\",\r\n  \"status\": \"401\"\r\n}"
       stderr: |
-          HTTP 401: Bad credentials (https://api.github.com/user)
+          gh: Bad credentials (HTTP 401)

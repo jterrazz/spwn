@@ -277,5 +277,6 @@ extensions/storage/specs/stories/occupied-linux.spec.yaml
 extensions/storage/specs/stories/path.spec.yaml
 extensions/storage/specs/stories/plans-linux.spec.yaml
 extensions/storage/specs/stories/relative-linux.spec.yaml
+extensions/storage/specs/stories/unread-linux.spec.yaml
 extensions/storage/specs/stories/unsupported.spec.yaml
 extensions/storage/specs/stories/yes-alone.spec.yaml
