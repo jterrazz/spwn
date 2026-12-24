@@ -62,6 +62,21 @@ describe('occupied', () => {
         expect(record?.way).toBe('script');
     });
 
+    test('a copy put there after the plan is seen by the install, which reads again', async () => {
+        // Given - a uv planned while nothing gives it
+        const dev = inWorld('linux');
+        const [, plan] = await planOf(dev, '@spwn/uv');
+
+        // When - the person puts their own, then installs
+        dev.held.add('path:~/.local/bin/uv');
+        const [exit, , refusal] = await dev.command(...installing('@spwn/uv'));
+
+        // Then - the plan said nothing of it, and the install refuses what is there now
+        expect(plan).not.toContain('is already there');
+        expect(exit).not.toBe(0);
+        expect(refusal).toContain(says('@spwn/uv', '~/.local/bin/uv'));
+    });
+
     test('a plugin that only requires it is met by the copy of the person', async () => {
         // Given - a Linux with a uv of the person, and a plugin that needs uv
         const needs =

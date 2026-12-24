@@ -9,14 +9,21 @@ import { within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { given, word } from './held.ts';
 
-// value: the bound of a read, and the one of a read that plans a file on a guest; none gives it the same.
-export type ReadBound = Bound & { readonly guest?: number };
+// value: the bound of a read, the one of a read that plans a file on a guest, none giving it the same, and the id a
+// machine named so is known by, none reading a name as it is typed.
+export type ReadBound = Bound & {
+    readonly guest?: number;
+    readonly idOf?: ((name: string) => string) | undefined;
+};
 
 // invariant: only a read that plans a whole Machinefile on a guest has the longer bound: every other read, and a plan
-// of this Mac, keeps the ordinary one.
+// of this Mac, however its name is typed, keeps the ordinary one.
 function graceOf(name: string, input: string, bound: ReadBound): number {
     const machine = planning.has(name) ? word(given(input), 'machine') : '';
-    return machine === '' || machine === thisMac ? bound.grace : (bound.guest ?? bound.grace);
+    const { idOf = String } = bound;
+    return machine === '' || idOf(machine) === idOf(thisMac)
+        ? bound.grace
+        : (bound.guest ?? bound.grace);
 }
 
 // invariant: a call marked `reads` acts on nothing, asks no word and answers no plan, as `metaOf` derives the three.

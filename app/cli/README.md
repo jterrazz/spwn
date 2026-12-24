@@ -165,9 +165,9 @@ and refusals to stderr. A watch can print several results. Without a presenter,
 the terminal can fall back to [JSON](infrastructure/outbound/data/json.ts).
 Text can shorten step output or round sizes. `--json` writes the document
 directly under `data`, with `citation` currently null and `machine` null when
-unnamed. When the reader of an output closes it early, as `spwn --help | head`
+unnamed. When the reader of stdout closes it early, as `spwn --help | head`
 does, the command [ends quietly](infrastructure/outbound/terminal/streams.ts)
-with exit 141. Read the answer or `error` from stdout and check the
+with exit 141. When only stderr is closed, it goes on to its own exit. Read the answer or `error` from stdout and check the
 [exit status](../../docs/reference/commands.md#what-can-a-script-rely-on).
 A [header adapter](infrastructure/outbound/terminal/header.ts) can announce
 the chosen machine on stderr, in color when stderr is a terminal. Help, opening notices

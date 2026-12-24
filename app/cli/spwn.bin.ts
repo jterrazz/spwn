@@ -48,7 +48,8 @@ import { present } from './presentation/presenter/presenters.ts';
 const unheard = 141;
 
 const out = output(process.stdout, () => process.exit(unheard));
-const err = output(process.stderr, () => process.exit(unheard));
+// invariant: a reader that leaves the notices alone takes no answer from anyone: the command goes on to its own exit.
+const err = output(process.stderr, () => undefined);
 
 const screen = screened((bytes) => kernel.self.shown(bytes));
 

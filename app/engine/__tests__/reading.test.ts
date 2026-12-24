@@ -11,7 +11,7 @@ import {
 
 import { guarded, One } from '../guarded.ts';
 import { kept } from './__setup__/ground.ts';
-import { read, settled, soon, waitsOn } from './__setup__/specimens.ts';
+import { names, read, settled, soon, waitsOn } from './__setup__/specimens.ts';
 
 // value: a bound that is never reached.
 async function never(): Promise<void> {
@@ -52,6 +52,7 @@ describe('reading', () => {
         ['machinefile.validate', 'dev', 90_000],
         ['machinefile.list', 'This Mac', 30_000],
         ['machinefile.plan', 'This Mac', 30_000],
+        ['machinefile.plan', 'this mac', 30_000],
         ['machinefile.plan', '', 30_000],
         ['machinefile.show', 'dev', 30_000],
     ])('%s of « %s » is cut after %i ms', async (name, machine, bound) => {
@@ -65,6 +66,7 @@ describe('reading', () => {
             read: {
                 grace: 30_000,
                 guest: 90_000,
+                idOf: names.idOf,
                 wait: async (ms) => {
                     waited.push(ms);
                     await Promise.resolve();

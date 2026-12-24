@@ -5,21 +5,25 @@ type Stream = {
     readonly write: (text: string) => unknown;
 };
 
-// invariant: a reader that closes a stream early, as `head` or `true` in a pipe, wanted no more of it: the command ends
-// there, and says nothing. Any other error of a stream is thrown as it is.
+// invariant: a reader that closes a stream early, as `head` or `true` in a pipe, wanted no more of it: `gone` is
+// called, and nothing more is written to it. Any other error of a stream is thrown as it is.
 export function output(
     stream: Stream,
-    end: () => void,
+    gone: () => void,
 ): { readonly write: (text: string) => void } {
+    let open = true;
     stream.on('error', (error) => {
         if (Reflect.get(error, 'code') !== 'EPIPE') {
             throw error;
         }
-        end();
+        open = false;
+        gone();
     });
     return {
         write: (text) => {
-            stream.write(text);
+            if (open) {
+                stream.write(text);
+            }
         },
     };
 }

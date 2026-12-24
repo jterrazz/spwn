@@ -230,7 +230,12 @@ export class Process {
                     log,
                     now,
                     operations: await reopened(this.fields, { log, now }),
-                    read: { ...grace, grace: readWait, guest: planWait },
+                    read: {
+                        ...grace,
+                        grace: readWait,
+                        guest: planWait,
+                        idOf: this.fields.named?.idOf,
+                    },
                     turn: { ...grace, grace: turnWait },
                     unwritten,
                 }),
