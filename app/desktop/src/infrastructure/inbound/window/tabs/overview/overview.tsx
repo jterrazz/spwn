@@ -12,6 +12,7 @@ import type { Acting } from '../../pages/machine/acting.ts';
 import { idOf, runningOn } from '../../pages/machine/machine.ts';
 import { heldOf, NeedRow } from '../../parts/need.tsx';
 import type { Verb } from '../../parts/need.tsx';
+import { Older } from '../../parts/older.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { History } from './journal.tsx';
 import { lastSeen } from './vitals.ts';
@@ -131,7 +132,7 @@ export function Overview({
     readonly journal: Served<readonly JournalEntry[]> | undefined;
     readonly needs: readonly Need[];
     readonly now: number;
-    readonly older: string | undefined;
+    readonly older: boolean;
     readonly operations: readonly Operation[];
     readonly place: Parameters<typeof idOf>[0];
     readonly widgets: readonly Widget[];
@@ -148,7 +149,7 @@ export function Overview({
             {here.length === 0 ? null : (
                 <NeedsHere acting={acting} needs={here} operations={operations} />
             )}
-            {older === undefined ? null : <p className="t2">{older}</p>}
+            {older ? <Older /> : null}
             <Grid acting={acting} id={id} seen={lastSeen(place, now)} widgets={widgets} />
             <History
                 away={awayWord(place)}

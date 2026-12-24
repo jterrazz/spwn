@@ -75,23 +75,21 @@ describe('page', () => {
         expect(result.html.text.match(/<h2>Awake<\/h2>/gu)).toHaveLength(1);
     });
 
-    test('a Spwn too old for the activity is said once above the cards, and no card as a failure', async () => {
+    test('a Spwn that does not know the activity is said in each card that lacks it, and no card as a failure', async () => {
         // Given - the Activity of the fleet on an engine that does not know the call
         const route = { id: 'usage', page: 'extension' } as const;
         const result = await component.render(
             drawn(<Page route={route} />, fixture('unserved'), heard(), route),
             async (visitor) => {
-                await visitor.see(
-                    content(
-                        'This Spwn is older and does not give this. Install the latest Spwn to see it.',
-                    ),
-                );
+                await visitor.see(heading('Extensions'));
             },
         );
 
-        // Then - one sentence, a dash on each card that would have measured, and no red dot
-        expect(result.content.text.match(/Spwn is older/gu)).toHaveLength(1);
-        expect(result.content.text).toContain('—');
+        // Then - the one sentence on each machine that runs, none on the one that does not, and no red dot
+        const { text } = result.content;
+        expect(result.html.text.match(/<article/gu)).toHaveLength(7);
+        expect(text.match(/another version of Spwn/gu)).toHaveLength(6);
+        expect(text.match(/nothing to measure/gu)).toHaveLength(1);
         expect(result.html.text).not.toContain('role="status"');
     });
 

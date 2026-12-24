@@ -1,5 +1,4 @@
 import { Dot, Section, ShareBar } from '@spwn/components/graphite';
-import { useEffect } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Device, Operation, Series } from '../../../../../application/fleet/model.ts';
@@ -12,6 +11,7 @@ import type { Strain } from '../../parts/activity.ts';
 import { useNow } from '../../parts/aged.ts';
 import { OVER } from '../../parts/given.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { Older } from '../../parts/older.tsx';
 import { identified, useActivity } from '../../parts/readings.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { onEnter } from './linked.ts';
@@ -30,25 +30,18 @@ function Given({ room }: { readonly room: Room }): ReactElement {
     );
 }
 
-function Readings({
-    cpu,
-    dated,
-    memory,
-    device,
-    room,
-    strain,
-}: {
-    readonly room: Room;
+type Measured = {
     readonly strain: Strain | undefined;
     readonly dated: string | undefined;
     readonly cpu: Series | undefined;
     readonly memory: Series | undefined;
-    readonly device: Device;
-}): ReactElement {
-    const machines = servedOf(device.machines);
-    const disk = cpu?.disk?.free ?? servedOf(device.diskFree);
+    readonly older: boolean;
+};
+
+function Sparks({ cpu, dated, memory, older, strain }: Measured): ReactElement {
     return (
         <>
+            {older ? <Older /> : null}
             <div className="readings">
                 {cpu && cpu.bars.length > 0 ? (
                     <Spark cpu dated={dated} series={cpu} strain={strain} />
@@ -57,6 +50,27 @@ function Readings({
                     <Spark cpu={false} dated={dated} series={memory} />
                 ) : null}
             </div>
+        </>
+    );
+}
+
+function Readings({
+    cpu,
+    dated,
+    memory,
+    device,
+    older,
+    room,
+    strain,
+}: Measured & {
+    readonly room: Room;
+    readonly device: Device;
+}): ReactElement {
+    const machines = servedOf(device.machines);
+    const disk = cpu?.disk?.free ?? servedOf(device.diskFree);
+    return (
+        <>
+            <Sparks cpu={cpu} dated={dated} memory={memory} older={older} strain={strain} />
 
             <div className="room-info">
                 {disk === undefined ? null : (
@@ -126,13 +140,11 @@ function RoomCard({
     device,
     open,
     room,
-    lacking,
 }: {
     readonly asks: boolean;
     readonly open: (route: Route) => void;
     readonly room: Room;
     readonly device: Device;
-    readonly lacking: (id: string, is: boolean) => void;
 }): ReactElement {
     const { cpu, memory, free, older, strain } = useActivity(room.id);
     const said = memoryFree(room, free);
@@ -142,12 +154,6 @@ function RoomCard({
             ? lastReadOf(memory, clock())
             : undefined;
     const lacks = said === undefined && dated === undefined;
-    useEffect(() => {
-        lacking(room.id, lacks && older);
-        return () => {
-            lacking(room.id, false);
-        };
-    }, [lacking, lacks, older, room.id]);
     const go = (): void => {
         open({ machine: room.id, page: 'machine', tab: 'overview' });
     };
@@ -167,6 +173,7 @@ function RoomCard({
                     dated={dated}
                     device={device}
                     memory={memory}
+                    older={older && lacks}
                     room={room}
                     strain={strain}
                 />
@@ -178,12 +185,10 @@ function RoomCard({
 
 export function Rooms({
     asks,
-    lacking,
     open,
     view,
 }: {
     readonly asks: (id: string) => boolean;
-    readonly lacking: (id: string, is: boolean) => void;
     readonly open: (route: Route) => void;
     readonly view: {
         readonly devices: readonly Device[];
@@ -217,7 +222,6 @@ export function Rooms({
                         asks={asks(device.id)}
                         device={device}
                         key={device.id}
-                        lacking={lacking}
                         open={open}
                         room={roomOf(device, view.operations)}
                     />
