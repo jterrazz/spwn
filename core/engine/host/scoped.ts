@@ -119,6 +119,18 @@ export function scoped(e: Extension, machine: Machine): Machine {
                 homed(e, folder, name),
                 async () => await machine.read(context, folder, name),
             ),
+        installedEach: async (context, paths) =>
+            await after(
+                granted(e, homeFiles),
+                async () => await machine.installedEach(context, paths),
+            ),
+        readEach: async (context, folder, names) => {
+            const refusal = names.map((name) => homed(e, folder, name)).find((one) => one);
+            return await after(
+                refusal,
+                async () => await machine.readEach(context, folder, names),
+            );
+        },
         remember: async (context, history, document) => {
             keeps(e, history);
             await machine.remember(context, history, document);

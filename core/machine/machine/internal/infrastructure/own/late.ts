@@ -1,6 +1,6 @@
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { held } from '../../../../../kernel/failure/failure.ts';
+import { FailureError, held } from '../../../../../kernel/failure/failure.ts';
 import { halted, missing } from '../../../../hypervisor/contract/modes.ts';
 import { joined, paused, words } from './said.ts';
 
@@ -10,10 +10,15 @@ export const boot = 120_000;
 export const firstWait = 250;
 export const longest = 5000;
 
-// value: a guest that did not finish starting within its boot. It says nothing of whether the guest is locked down.
+// value: a guest that did not finish starting within its boot. It says nothing of whether the guest is locked down. A
+// failure on its way keeps its cause behind `unwrap`.
 export class Late extends Error {
     static in(error: unknown): Late | undefined {
-        for (let at: unknown = error; at instanceof Error; at = at.cause) {
+        for (
+            let at: unknown = error;
+            at instanceof Error;
+            at = at instanceof FailureError ? at.unwrap() : at.cause
+        ) {
             if (at instanceof Late) {
                 return at;
             }

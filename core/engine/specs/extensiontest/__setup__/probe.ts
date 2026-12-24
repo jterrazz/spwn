@@ -30,10 +30,18 @@ export function probe(): { readonly machine: Machine; readonly reached: Grant[] 
             reached.push(homeFiles);
             return await Promise.reject(new Error('the probe holds no program'));
         },
+        installedEach: async () => {
+            reached.push(homeFiles);
+            return await Promise.reject(new Error('the probe holds no program'));
+        },
         name: () => 'probe',
         mark: () => '',
         now: () => '1970-01-01T00:00:00.000Z',
         read: async () => {
+            reached.push(homeFiles);
+            return await Promise.reject(new Error('the probe holds no file'));
+        },
+        readEach: async () => {
             reached.push(homeFiles);
             return await Promise.reject(new Error('the probe holds no file'));
         },

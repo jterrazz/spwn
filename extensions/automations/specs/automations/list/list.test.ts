@@ -26,6 +26,29 @@ describe('list', () => {
         expect(runs(machine)).toStrictEqual(['launchctl list']);
     });
 
+    test('the files of every job are asked together, then the programs they name, however many jobs there are', async () => {
+        // Given - a Mac of five hundred jobs, two of them with a file in the user's own folder
+        const ground = mac();
+        for (let at = 0; at < 495; at += 1) {
+            ground.jobs[`com.apple.job-${String(at)}`] = { exit: 0, pid: 0 };
+        }
+        const machine = ground.on();
+
+        // When - its automations are listed
+        const [exit, answer] = await machine.command('automations', 'list', '--on', 'mac');
+
+        // Then - the orphan is found, by one listing, one read of the files and one look at the programs
+        expect([exit, answer.includes('"label":"com.example.gone","group":"orphan"')]).toStrictEqual([
+            0,
+            true,
+        ]);
+        expect(machine.ran).toStrictEqual([
+            'launchctl list',
+            'read: Library/LaunchAgents: 499',
+            'installed: 2',
+        ]);
+    });
+
     // invariant: a job launchd ended itself by SIGKILL, an idle agent or one past its time, is not failing; any other
     // status but 0 is, SIGTERM included, since it is sent from outside launchd as well (E2E-FIX-A #9).
     test(

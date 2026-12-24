@@ -21,7 +21,16 @@ import type { Run } from './walk.ts';
 // value: the files of a guest's home an extension reaches, through the guest's own commands (plan amendment 159).
 export type Door = {
     readonly installed: (context: Context, path: string) => Promise<boolean>;
+    readonly installedEach: (
+        context: Context,
+        paths: readonly string[],
+    ) => Promise<ReadonlyMap<string, boolean>>;
     readonly read: (context: Context, folder: string, name: string) => Promise<Uint8Array>;
+    readonly readEach: (
+        context: Context,
+        folder: string,
+        names: readonly string[],
+    ) => Promise<ReadonlyMap<string, Uint8Array>>;
     readonly remove: (context: Context, folder: string, name: string) => Promise<void>;
 };
 
@@ -53,6 +62,38 @@ const removing = `${walked}\n${system.rm} -f "$f"`;
 // the door's own status for none.
 const holding = `if [ -f "$1" ] && [ -x "$1" ]; then exit 0; fi; exit ${String(notHeld)}`;
 
+// value: how many names one command is asked, and how many characters it answers before it leaves the next names to
+// another command: with one file more at the bound, less than the mebibyte a run may say.
+const together = 256;
+const enough = 512 * 1024;
+
+// value: the read of many names of one folder in one command, each by the very words that read one, in a shell of its
+// own: a line `:` with its status, then what it says. It ends once it said enough, one name at least.
+const readingEach = `d=$1; shift; t=0
+for each in "$@"; do
+o=$(set -- "$d" "$each"
+${readNamed}
+); s=$?
+printf ':%s\\n%s\\n' "$s" "$o"
+t=$((t + \${#o})); if [ "$t" -gt ${String(enough)} ]; then exit 0; fi
+done`;
+
+// value: whether a program is at each path, by the very words that ask one: a line `:` with its status for each.
+const holdingEach = `for each in "$@"; do (set -- "$each"
+${holding}
+); printf ':%s\\n' "$?"; done`;
+
+// value: what a command asked many names said of each, in their order: its status and its words.
+function saidOf(output: string): readonly (readonly [exit: number, words: string])[] {
+    return output
+        .split(/^:/mu)
+        .slice(1)
+        .map((one) => {
+            const end = one.indexOf('\n');
+            return [Number(one.slice(0, end)), one.slice(end + 1)] as const;
+        });
+}
+
 // value: what each status of the walk is refused as.
 const walkedRefusals: ReadonlyMap<number, Mode> = new Map([
     [71, link],
@@ -71,10 +112,53 @@ function plain(name: string): boolean {
     return name !== '' && name !== '.' && name !== '..' && !/[/\\\0]/u.test(name);
 }
 
+function whole(path: string): boolean {
+    return path !== '/' && !path.includes('\0') && clean(path);
+}
+
+// invariant: every name is asked, a few hundred in one command: one a command did not come to is asked by the next, and
+// a command that ends otherwise, or says nothing of any, fails them all.
+async function each<T>(
+    machine: string,
+    run: (names: readonly string[]) => Promise<Ran>,
+    names: readonly string[],
+    answered: (name: string, exit: number, words: string) => T | undefined,
+): Promise<ReadonlyMap<string, T>> {
+    const found = new Map<string, T>();
+    let left = [...new Set(names)];
+    while (left.length > 0) {
+        const asked = left.slice(0, together);
+        const ran = await run(asked);
+        const said = saidOf(ran.output);
+        if (ran.exit !== 0 || said.length === 0 || said.length > asked.length) {
+            throw failed.of(`${machine}: ${String(asked.length)} names answered exit ${String(ran.exit)}`);
+        }
+        for (const [at, [exit, words]] of said.entries()) {
+            const name = asked[at] ?? '';
+            const one = answered(name, exit, words);
+            if (one !== undefined) {
+                found.set(name, one);
+            }
+        }
+        left = left.slice(said.length);
+    }
+    return found;
+}
+
+// value: the bytes a guest said of a file, or none where the engine refuses what it said.
+function readable(where: string, words: string): Uint8Array | undefined {
+    try {
+        return decoded(where, words);
+    } catch {
+        return undefined;
+    }
+}
+
 // invariant: a guest's file door is its own commands, run as its user, in its home alone: a folder that is no clean
 // path below the home or a name that is no plain name is refused before anything runs; a link on the way or at the
 // file, a file of a second name, a file not there, no plain file, and a file past 64 KiB are refused in the words of
-// the files door, and nothing is read or removed; a guest whose home is not said has no door. A program is installed
+// the files door, and nothing is read or removed; many are asked in one command by the very words that ask one, and one
+// refused is left out, never answered; a guest whose home is not said has no door. A program is installed
 // when a plain file its user may run is at the absolute clean path, its links followed, and the program never runs.
 export function guestDoor(machine: string, run: Run): Door {
     const walk = async (context: Context, script: string, folder: string, name: string) => {
@@ -95,7 +179,7 @@ export function guestDoor(machine: string, run: Run): Door {
     };
     return {
         installed: async (context, path) => {
-            if (path === '/' || path.includes('\0') || !clean(path)) {
+            if (!whole(path)) {
                 throw outside.of(`${machine}: ${path}`);
             }
             const ran = await run(context, ['/bin/sh', '-c', holding, said, path]);
@@ -103,6 +187,27 @@ export function guestDoor(machine: string, run: Run): Door {
                 return ran.exit === 0;
             }
             throw failed.of(`${machine}: ${path} answered exit ${String(ran.exit)}`);
+        },
+        installedEach: async (context, paths) =>
+            await each(
+                machine,
+                async (asked) =>
+                    await run(context, ['/bin/sh', '-c', holdingEach, said, ...asked]),
+                paths.filter(whole),
+                (_path, exit) => (exit === 0 || exit === notHeld ? exit === 0 : undefined),
+            ),
+        readEach: async (context, folder, names) => {
+            if (!folderOf(folder)) {
+                throw outside.of(`${machine}: ${folder}`);
+            }
+            return await each(
+                machine,
+                async (asked) =>
+                    await run(context, ['/bin/sh', '-c', readingEach, said, folder, ...asked]),
+                names.filter(plain),
+                (name, exit, words) =>
+                    exit === 0 ? readable(`${machine}: ${folder}/${name}`, words) : undefined,
+            );
         },
         read: async (context, folder, name) =>
             decoded(`${machine}: ${folder}/${name}`, await walk(context, readNamed, folder, name)),

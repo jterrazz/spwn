@@ -47,18 +47,52 @@ async function unless<T>(reach: () => Promise<T>): Promise<T | undefined> {
     }
 }
 
-async function gone(context: Context, machine: Machine, job: Job): Promise<boolean> {
-    const name = await unless(async () => await Promise.resolve(file(job.label)));
-    if (name === undefined || own(job.label)) {
-        return false;
+// value: the labels of the jobs whose program is not installed. Their files are asked together, then the programs those
+// name, so a Mac of hundreds of jobs is judged in a few commands and never in two for each job.
+async function gone(
+    context: Context,
+    machine: Machine,
+    jobs: readonly Job[],
+): Promise<ReadonlySet<string>> {
+    const named = new Map<string, string>();
+    for (const { label } of jobs) {
+        const name = own(label) ? undefined : fileName(label);
+        if (name !== undefined) {
+            named.set(label, name);
+        }
     }
-    const plist = await unless(async () => await machine.read(context, folder, name));
-    const held = plist === undefined ? '' : new TextDecoder().decode(plist);
-    const runs = program(held);
-    if (labelled(held) !== job.label || !runs.startsWith('/')) {
-        return false;
+    if (named.size === 0) {
+        return new Set();
     }
-    return (await unless(async () => await machine.installed(context, runs))) === false;
+    const held = await unless(
+        async () => await machine.readEach(context, folder, [...named.values()]),
+    );
+    const runs = new Map<string, string>();
+    for (const [label, name] of named) {
+        const plist = new TextDecoder().decode(held?.get(name) ?? new Uint8Array());
+        const path = program(plist);
+        if (labelled(plist) === label && path.startsWith('/')) {
+            runs.set(label, path);
+        }
+    }
+    if (runs.size === 0) {
+        return new Set();
+    }
+    const there = await unless(
+        async () => await machine.installedEach(context, [...new Set(runs.values())]),
+    );
+    return new Set(
+        [...runs].flatMap(([label, path]) => (there?.get(path) === false ? [label] : [])),
+    );
+}
+
+// value: the name of a job's file, none for a label no file can carry.
+function fileName(label: string): string | undefined {
+    try {
+        return file(label);
+    } catch {
+        return undefined;
+    }
 }
 
 // invariant: a machine whose shell has no `launchctl` has no job manager of a Mac, and is refused. A job is an orphan
@@ -85,11 +119,8 @@ async function read(context: Context, machine: Machine): Promise<readonly Job[]>
     } catch (error) {
         throw unreadable.because(machine.name(), error);
     }
-    const judged: Job[] = [];
-    for (const job of jobs) {
-        judged.push(judge(job, await gone(context, machine, job)));
-    }
-    return sorted(judged);
+    const orphans = await gone(context, machine, jobs);
+    return sorted(jobs.map((job) => judge(job, orphans.has(job.label))));
 }
 
 // invariant: every job is judged, then the list says whole the groups that need the owner, and every other group as

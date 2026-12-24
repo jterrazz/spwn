@@ -147,6 +147,10 @@ export function handle(given: Handed): Machine {
             door === undefined
                 ? await Promise.reject(noDoor.of(machine))
                 : await door.installed(context, path),
+        installedEach: async (context, paths) =>
+            door === undefined
+                ? await Promise.reject(noDoor.of(machine))
+                : await door.installedEach(context, paths),
         mark: (input) => given.mark(input),
         name: () => machine,
         now: () => given.now().toISOString(),
@@ -154,6 +158,10 @@ export function handle(given: Handed): Machine {
             door === undefined
                 ? await Promise.reject(noDoor.of(machine))
                 : await door.read(context, folder, name),
+        readEach: async (context, folder, names) =>
+            door === undefined
+                ? await Promise.reject(noDoor.of(machine))
+                : await door.readEach(context, folder, names),
         remember: async (context, history, document) => {
             const most = keeps(of, history);
             await given.histories.append(context, kept(history), document, most);

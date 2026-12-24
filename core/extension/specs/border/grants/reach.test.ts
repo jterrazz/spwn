@@ -33,6 +33,8 @@ describe('reach', () => {
             await said(handle.read(background(), 'cache', 'a.txt')),
             await said(handle.remove(background(), 'cache', 'a.txt')),
             await said(handle.installed(background(), '/usr/bin/tool')),
+            await said(handle.readEach(background(), 'cache', ['a.txt'])),
+            await said(handle.installedEach(background(), ['/usr/bin/tool'])),
             await said(handle.root(background(), 'warm')),
         ];
 
@@ -41,6 +43,8 @@ describe('reach', () => {
             [
                 'run-on-machine',
                 'host-files',
+                'home-files',
+                'home-files',
                 'home-files',
                 'home-files',
                 'home-files',

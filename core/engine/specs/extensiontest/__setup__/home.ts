@@ -36,10 +36,12 @@ export function shut(name: string, base: Handle): Handle {
         history: base.history,
         home: base.home,
         installed: async () => await Promise.resolve(unheld(name)),
+        installedEach: async () => await Promise.resolve(unheld(name)),
         name: base.name,
         mark: base.mark,
         now: base.now,
         read: async () => await Promise.resolve(unheld(name)),
+        readEach: async () => await Promise.resolve(unheld(name)),
         remember: base.remember,
         remove: async () => {
             await Promise.resolve(unheld(name));
@@ -195,9 +197,29 @@ export function doorOf(
             }
             return await Promise.resolve(installed.includes(path));
         },
+        installedEach: async (_context, paths) => {
+            if (home === '') {
+                return await Promise.resolve(unheld(name));
+            }
+            return await Promise.resolve(
+                new Map(paths.map((path) => [path, installed.includes(path)])),
+            );
+        },
         read: async (context, folder, file) => {
             const held = await heldAt(name, home, fails);
             return await held.file(context, `${folder}/${file}`);
+        },
+        readEach: async (context, folder, names) => {
+            const held = await heldAt(name, home, fails);
+            const found = new Map<string, Uint8Array>();
+            for (const one of names) {
+                try {
+                    found.set(one, await held.file(context, `${folder}/${one}`));
+                } catch {
+                    continue;
+                }
+            }
+            return found;
         },
         remove: async (context, folder, file) => {
             const held = await heldAt(name, home, fails);

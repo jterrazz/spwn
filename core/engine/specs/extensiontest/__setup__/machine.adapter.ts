@@ -186,6 +186,16 @@ export class Machine implements Handle {
     readonly installed = async (context: Context, path: string): Promise<boolean> =>
         await scoped(this.#of, this.#door()).installed(context, path);
 
+    readonly installedEach: Handle['installedEach'] = async (context, paths) => {
+        this.ran.push(`installed: ${String(paths.length)}`);
+        return await scoped(this.#of, this.#door()).installedEach(context, paths);
+    };
+
+    readonly readEach: Handle['readEach'] = async (context, folder, names) => {
+        this.ran.push(`read: ${folder}: ${String(names.length)}`);
+        return await scoped(this.#of, this.#door()).readEach(context, folder, names);
+    };
+
     readonly turnedOn = async (): Promise<boolean> => await this.turning.on(this.#of.opt);
 
     readonly fileNaming = async (): Promise<string> => await this.turning.naming();
