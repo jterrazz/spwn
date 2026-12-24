@@ -2,7 +2,7 @@ import {
     tooLong,
     rootUnsupervised as unsupervisedBySystem,
 } from '../../../../engine/system/contract/errors.ts';
-import { ranStep } from '../../../../extension/given.ts';
+import { aside, ranStep } from '../../../../extension/given.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
@@ -259,7 +259,7 @@ export async function run(
         if (rights === undefined) {
             throw rootRefused.of(`${machine.name()}: ${step.does()}`);
         }
-        const done = await rights.run(ran, command(step));
+        const done = await aside(ran, machine, async () => await rights.run(ran, command(step)));
         return { exit: done.exit, output: done.output, errors: done.errors };
     };
     const given = { handed, mac, machine, root };

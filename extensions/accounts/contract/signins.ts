@@ -90,7 +90,7 @@ export const machineOff = new Mode({
 
 export const machineUnmade = new Mode({
     code: 'accounts.machine-unmade',
-    repair: 'wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it again',
+    repair: 'wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`',
     type: refused,
     when: 'the machine is not made yet, so nobody can be read or signed in on it',
 });

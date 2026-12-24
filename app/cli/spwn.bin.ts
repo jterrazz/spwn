@@ -28,7 +28,6 @@ import { Opener, openerOf } from './infrastructure/outbound/desktop/desktop.ts';
 import { editorsOf } from './infrastructure/outbound/desktop/editors.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { engineAt } from './infrastructure/outbound/engine/composed.ts';
-import { dialBound } from './infrastructure/outbound/engine/engine.ts';
 import { attended } from './infrastructure/outbound/terminal/attended.ts';
 import { awaiting } from './infrastructure/outbound/terminal/awaiting.ts';
 import { bare, commands, hiddenOf, typed } from './infrastructure/outbound/terminal/commands.ts';
@@ -37,39 +36,19 @@ import { Header, hour, screened } from './infrastructure/outbound/terminal/heade
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
 import { handed, seated, Terminal } from './infrastructure/outbound/terminal/seat.ts';
+import { bound, everySecond, output } from './infrastructure/outbound/terminal/streams.ts';
 import { Drawn, person, pipe } from './infrastructure/outbound/terminal/terminal.ts';
 import type { Reader } from './infrastructure/outbound/terminal/terminal.ts';
 import { versioned } from './infrastructure/outbound/terminal/version.ts';
 import { choicesOf, doorOn } from './infrastructure/outbound/uses/composed.ts';
 import { present } from './presentation/presenter/presenters.ts';
 
-// invariant: the one timer of the command line, the bound of the dial that asks whether the engine is open: the
-// runtime's clock is reached here, at the program's own level, and let go when its signal is aborted.
-async function bound(cancelled: AbortSignal): Promise<void> {
-    const { promise, resolve } = Promise.withResolvers<undefined>();
-    const timer = setTimeout(() => {
-        resolve(undefined);
-    }, dialBound);
-    const cancel = (): void => {
-        clearTimeout(timer);
-        resolve(undefined);
-    };
-    cancelled.addEventListener('abort', cancel, { once: true });
-    try {
-        await promise;
-    } finally {
-        cancelled.removeEventListener('abort', cancel);
-    }
-}
+// value: the exit of a command whose reader closed its output, as a shell counts a program ended by a closed pipe, so
+// an act nobody saw end is never said to have succeeded.
+const unheard = 141;
 
-// value: the streams of the process, as the outputs write them.
-const onto = (write: (text: string) => unknown): { write: (text: string) => void } => ({
-    write: (text) => {
-        write(text);
-    },
-});
-const out = onto((text) => process.stdout.write(text));
-const err = onto((text) => process.stderr.write(text));
+const out = output(process.stdout, () => process.exit(unheard));
+const err = output(process.stderr, () => process.exit(unheard));
 
 const screen = screened((bytes) => kernel.self.shown(bytes));
 
@@ -261,7 +240,7 @@ async function runOf(): Promise<Run> {
         named: (asked) => program.named(asked),
         ...(sitting ? { importing: announceImport } : {}),
         told: ['images.build', 'images.update'],
-        waiting: { on: listDownloading, says: waitingLine },
+        waiting: { ticking: everySecond, on: listDownloading, says: waitingLine },
         ...sentencesOf(said),
         on: (words) => program.on(words),
         placed: (words) => program.placed(words, placing(here, home(), libraryName)),

@@ -13,7 +13,7 @@ import type { Lists } from './archive.ts';
 import type { Library } from './gateway/gateway.ts';
 import { apiece, missing, several } from './grouped.ts';
 import type { Answer } from './grouped.ts';
-import { signProbes } from './held.ts';
+import { inventoryOf, signProbes } from './held.ts';
 import type { Chosen } from './reading.ts';
 import type { Reads, Together, Words } from './reads.ts';
 
@@ -137,35 +137,52 @@ function foreseeNames(
 }
 
 // invariant: the names of the plugins a plan may install are foreseen by manager; apt's once its lists are read, since
-// its questions say where they are. A plugin whose record is settled as its file stands asks its manager nothing.
+// its questions say where they are. What the machine holds is read beside those lists, which it does not wait for, and
+// the names of the plugins the other key of the file installs next are asked with these. A plugin whose record is
+// settled as its file stands asks its manager nothing.
 export function foreseeing(
     reads: Reads,
     lists: Lists,
-    given: { readonly chosen: readonly Chosen[]; readonly records: readonly Install[] },
+    given: {
+        readonly chosen: readonly Chosen[];
+        readonly later: () => Promise<readonly Chosen[]>;
+        readonly records: readonly Install[];
+    },
 ): Lists {
     const wanted = new Map<string, string[]>();
-    for (const { method, name, runs, source } of given.chosen) {
-        const at = given.records.find((record) => record.plugin === name);
-        const settled = at !== undefined && at.begun !== true && same(at, { runs, source });
-        if (method !== undefined && !settled) {
-            const by = way(method);
-            const names = managed(method).filter((one) => named(by, one));
-            wanted.set(by, [...(wanted.get(by) ?? []), ...names]);
+    const wants = (chosen: readonly Chosen[]): void => {
+        for (const { method, name, runs, source } of chosen) {
+            const at = given.records.find((record) => record.plugin === name);
+            const settled = at !== undefined && at.begun !== true && same(at, { runs, source });
+            if (method !== undefined && !settled) {
+                const by = way(method);
+                const names = managed(method).filter((one) => named(by, one));
+                wanted.set(by, [...(wanted.get(by) ?? []), ...names]);
+            }
         }
-    }
+    };
     const foresee = (by: string, options: readonly string[]): void => {
         const provider = providerOf(by);
         if (provider !== undefined) {
-            foreseeNames(reads, provider, wanted.get(by) ?? [], options);
+            foreseeNames(reads, provider, [...new Set(wanted.get(by))], options);
         }
         wanted.delete(by);
     };
+    wants(given.chosen);
     for (const by of [...wanted.keys()].filter((one) => one !== 'apt')) {
         foresee(by, []);
     }
     return {
         options: async (context, plugin) => {
-            const options = await lists.options(context, plugin);
+            if (!wanted.has('apt')) {
+                return await lists.options(context, plugin);
+            }
+            const [options, later] = await Promise.all([
+                lists.options(context, plugin),
+                given.later().catch(() => []),
+                inventoryOf(context, reads.machine, 'apt').catch(() => undefined),
+            ]);
+            wants(later);
             foresee('apt', options);
             return options;
         },

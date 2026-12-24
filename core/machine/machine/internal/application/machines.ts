@@ -24,8 +24,9 @@ import type {
 import { cleanup, create, restart, stop } from '../../contract/machines.ts';
 import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
-import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
+import { clean, disk, find, lines, room, start } from '../domain/machine.ts';
 import type { Cleanup, Machine, Order } from '../domain/machine.ts';
+import { runs } from '../domain/made.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Running, Sized } from './gateway/host.ts';
 import { askedOf } from './known.ts';

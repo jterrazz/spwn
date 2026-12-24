@@ -51,7 +51,7 @@ describe('steps', () => {
         Object.defineProperty(dev, 'run', {
             value: async (...args: Parameters<typeof run>) => {
                 const said = wordsOf(args).join(' ');
-                const acts = said.includes('--only-upgrade') && !said.includes(' -s ');
+                const acts = said.includes('--only-upgrade') && !said.includes(' --print-uris ');
                 upgrades += acts ? 1 : 0;
                 return acts && upgrades === 2 ? { exit: 100, output: '' } : await run(...args);
             },

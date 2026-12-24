@@ -89,7 +89,11 @@ function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['
         if (command[0] === 'apt-cache') {
             return said(`Package: tool\nVersion: ${guest.version}\n`);
         }
-        if (guest.dry !== undefined && command[0] === 'apt-get' && command.includes('-s')) {
+        if (
+            guest.dry !== undefined &&
+            command[0] === 'apt-get' &&
+            command.includes('--print-uris')
+        ) {
             return guest.dry;
         }
         if (guest.holds !== undefined && line === `/bin/sh -c test -e "$1" sh ${guest.holds}`) {

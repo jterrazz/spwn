@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
 import { beating } from './beating.ts';
-import { endGrace, readWait, turnWait, within } from './bounded.ts';
+import { endGrace, planWait, readWait, turnWait, within } from './bounded.ts';
 import type { Acts } from './ended.ts';
 import { forgotten } from './forgetting.ts';
 import { guarded, maintenance } from './guarded.ts';
@@ -230,7 +230,7 @@ export class Process {
                     log,
                     now,
                     operations: await reopened(this.fields, { log, now }),
-                    read: { ...grace, grace: readWait },
+                    read: { ...grace, grace: readWait, guest: planWait },
                     turn: { ...grace, grace: turnWait },
                     unwritten,
                 }),

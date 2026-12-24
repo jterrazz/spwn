@@ -9,6 +9,10 @@ import type { Failure, Heard, Link, Told, Transport } from './watched.ts';
 // value: how long a read is waited for before it is unread: the 30 s the engine gives one (app/engine/bounded.ts,
 // value: `readWait`), and 2 s for its word to arrive, since it alone knows what it waited for.
 export const DEADLINE = 32_000;
+// value: the same for a read that plans a file on a guest, which the engine gives 90 s (`planWait` there).
+export const PLAN_DEADLINE = 92_000;
+
+const PLANNING: ReadonlySet<string> = new Set(['machinefile.list', 'machinefile.plan']);
 
 const OPEN: unique symbol = Symbol('line');
 
@@ -41,6 +45,14 @@ const nothing = () => undefined;
 
 const dated = (read: Pending, last: number | undefined): Pending =>
     last === undefined ? read : { ...read, last };
+
+// value: how long one request is waited for, by its call and the machine it names.
+function deadlineOf({ call, input }: Request): number {
+    const { machine } = input;
+    return PLANNING.has(call) && machine !== undefined && machine !== 'This Mac'
+        ? PLAN_DEADLINE
+        : DEADLINE;
+}
 
 function notices(link: Link, asked: Request, options: Options) {
     const { call, input } = asked;
@@ -91,6 +103,7 @@ function notices(link: Link, asked: Request, options: Options) {
     const held = () => coming;
     return {
         act,
+        deadline: deadlineOf(asked),
         show,
         date,
         operated,
@@ -108,7 +121,7 @@ function alarms(
     retry: Stop,
     expired: (said: string) => void,
 ) {
-    const { act, show, stuck } = notice;
+    const { act, deadline, show, stuck } = notice;
     if (!notice.held()) {
         notice.begin?.({ kind: 'waiting' });
     }
@@ -122,7 +135,7 @@ function alarms(
                 : { kind: 'waiting', retry },
         );
     });
-    const limit = link.timer.after(DEADLINE, () => {
+    const limit = link.timer.after(deadline, () => {
         if (act) {
             show({
                 kind: 'waiting',

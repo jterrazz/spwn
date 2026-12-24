@@ -2,7 +2,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Reached } from '../../contract/documents.ts';
 import type { ExecInput, MachineInput } from '../../contract/inputs.ts';
 import { badCommand, elsewhere, hostFailed, unpinned } from '../../contract/modes.ts';
-import { runs } from '../domain/machine.ts';
+import { runs } from '../domain/made.ts';
 import { identified } from '../domain/name.ts';
 import type { Machines } from './machines.ts';
 

@@ -51,14 +51,15 @@ import { markOf } from './acts.ts';
 import { chosen } from './chosen.ts';
 import type { Bound } from './gateway/bound.ts';
 import type { Images } from './gateway/images.ts';
+import { isUnmade, nameless, unanswered, unborn } from './resting.ts';
 
 // invariant: the system is the one the machine's facts name, never asked of it, so a Mac's disk is read on the volume
 // its data is on and a guest that answers no command costs no probe; a machine whose facts name no system, or one
 // neither Linux nor a Mac, is unreadable and nothing runs on it.
-function volumeOf(machine: Machine): string {
+async function volumeOf(context: Context, machine: Machine): Promise<string> {
     const { system } = machine.facts();
     if (system === '') {
-        throw unreadable.of(`${machine.name()}: its facts name no system`);
+        throw await nameless(context, machine);
     }
     const [at, known] = volume(system);
     if (!known) {
@@ -68,12 +69,12 @@ function volumeOf(machine: Machine): string {
 }
 
 async function measured(context: Context, machine: Machine): Promise<Read> {
-    const at = volumeOf(machine);
+    const at = await volumeOf(context, machine);
     let ran: { readonly exit: number; readonly output: string };
     try {
         ran = await machine.run(context, 'df', '-Pk', at);
     } catch (error) {
-        throw unreadable.because(machine.name(), error);
+        throw unanswered(machine, machine.name(), error);
     }
     if (ran.exit !== 0) {
         throw unreadable.of(`${machine.name()}: \`df\` answered exit ${String(ran.exit)}`);
@@ -92,7 +93,7 @@ export async function asked(context: Context, machine: Machine): Promise<string>
     try {
         ran = await machine.run(context, 'printenv', 'HOME');
     } catch (error) {
-        throw unreadable.because(`${machine.name()}: the home`, error);
+        throw unanswered(machine, `${machine.name()}: the home`, error);
     }
     if (ran.exit !== 0) {
         throw unreadable.of(
@@ -269,7 +270,10 @@ export async function nearlyFull(context: Context, machine: Machine): Promise<re
     let disk: Read;
     try {
         disk = await measured(context, machine);
-    } catch {
+    } catch (error) {
+        if (isUnmade(error)) {
+            return [unborn(machine)];
+        }
         return [
             {
                 repair: 'check that the machine is running',

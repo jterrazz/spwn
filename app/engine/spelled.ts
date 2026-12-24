@@ -17,6 +17,8 @@ const lent: ReadonlySet<string> = new Set([
     'machinefile.follow',
     'machinefile.unfollow',
     'machinefile.update',
+    'machines.exec',
+    'plugins.install',
 ]);
 
 // invariant: one machine has one key, its id, whatever word an act names it by. A word no machine answers to is keyed

@@ -27,6 +27,17 @@ describe('spelled', () => {
         expect(read).toBe(key);
     });
 
+    test.each(['machines.exec', 'plugins.install'])('%s is keyed by the id', async (act) => {
+        // Given - a machine named by its name
+        const machine = 'Dev Box';
+
+        // When - the word is read
+        const read = await keyed(act, machine);
+
+        // Then - it is the id every act of that machine shares
+        expect(read).toBe('dev-1');
+    });
+
     test('a fleet that cannot be read names no machine', async () => {
         // Given - a fleet that fails
         const act = 'machinefile.follow';

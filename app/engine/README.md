@@ -142,11 +142,12 @@ takes nothing, but no later request passes it before its turn would have come.
 An act of a Machinefile that waits for its machine holds back that machine only. Actions on independent resources may overlap. Once quit
 or restart closes the turn, even an ordinary read can get `engine.busy`.
 
-An act of a Machinefile holds the machine it names to its end. Each machine
-has one key, [its id](spelled.ts), whether you name it by its id or by its
-name. When the fleet cannot be read, the act takes the whole turn. It
-[lends the turn](lent.ts) while a step runs inside that guest, so acts on
-two machines wait only for each other's writes. The turn protects the
+An act of a Machinefile, `plugins install` and `machines exec` hold the
+machine they name to their end. Each machine has one key,
+[its id](spelled.ts), whether you name it by its id or by its name. When the
+fleet cannot be read, the act takes the whole turn. An apply and an install
+[lend the turn](lent.ts) while a step runs inside that guest, so acts on two
+machines wait only for each other's writes. The turn protects the
 engine's memory, the files of the project and of the Library, and this Mac.
 Every other act still waits for the whole apply. A `--plan` changes nothing
 and [takes no lock](foreseen.ts).
@@ -154,7 +155,12 @@ and [takes no lock](foreseen.ts).
 Ordinary reads have a [30-second deadline](bounded.ts), kept by the [read route](reading.ts). The
 [dispatcher](guarded.ts) checks the call declaration. For example,
 [`machinefile.plan`](../../core/machine/machinefile/contract/machinefile.ts)
-is marked `reads`, so its plan can time out. Handlers with `meta.plans`
+is marked `reads`, so its plan can time out: after 90 seconds on a guest,
+whose first plan can fetch its apt lists, and after 30 on this Mac. The
+[reads that plan a whole file](../../core/engine/engine/contract/planning.ts),
+as `machinefile list` does to say whether the machine matches, have the same.
+
+Handlers with `meta.plans`
 set, watches, follows and actions have no such deadline. On expiry the
 engine signals cancellation and returns `engine.read-timeout` with a
 repair. It names the machine whose command had not answered yet, that

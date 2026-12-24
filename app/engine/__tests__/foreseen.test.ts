@@ -57,7 +57,9 @@ function ground(gates: Readonly<Record<string, Gate>>, identified?: Identified) 
             'machinefile.apply',
             'machinefile.follow',
             'machinefile.update',
+            'machines.exec',
             'machines.stop',
+            'plugins.install',
         ].map((name) => filing(name, gates, ran)),
         keyed: holds(names),
         log: { write: () => undefined },
@@ -127,8 +129,52 @@ describe('foreseen', () => {
         ]);
     });
 
+    test.each(['machines.exec', 'plugins.install'])(
+        '%s of another machine answers while a step of an apply runs, and of the same machine is refused by the apply',
+        async (name) => {
+            // Given - an apply of a machine, asked by its name, held in its step
+            const gates = { 'Dev Box': gate() };
+            const { ask, ran } = ground(gates, fleetOf(boxed));
+            const applying = ask('machinefile.apply', 'Dev Box');
+            await gates['Dev Box'].reached;
+
+            // When - the act is asked of another machine, then of the same one by its id
+            const other = await ask(name, 'other');
+            const same = await ask(name, 'dev-1');
+            gates['Dev Box'].letGo();
+
+            // Then - the other answered, the same was refused and did nothing
+            expect([other, same, await applying]).toStrictEqual(['other', busyOfApply, 'Dev Box']);
+            expect(ran).not.toContain('read dev-1');
+        },
+    );
+
+    test('two installs on two machines run their steps at the same time, and two on one machine do not', async () => {
+        // Given - two machines whose steps are held
+        const gates = { a: gate(), b: gate() };
+        const { ask, ran } = ground(gates);
+
+        // When - both are installed on, and the first a second time
+        const both = [ask('plugins.install', 'a'), ask('plugins.install', 'b')];
+        await gates.a.reached;
+        await gates.b.reached;
+        const again = await ask('plugins.install', 'a');
+        const during = [...ran];
+        gates.a.letGo();
+        gates.b.letGo();
+
+        // Then - both stepped together, and the second on one machine was refused by its first
+        expect([during, await Promise.all(both), again]).toStrictEqual([
+            ['read a', 'step a', 'read b', 'step b'],
+            ['a', 'b'],
+            busyOfApply.replace('machinefile.apply', 'plugins.install'),
+        ]);
+    });
+
     test.each([
         ['machines.stop', 'b'],
+        ['plugins.install', 'This Mac'],
+        ['machines.exec', ''],
         ['machinefile.apply', 'This Mac'],
         ['machinefile.apply', ''],
     ])(

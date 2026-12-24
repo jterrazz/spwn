@@ -21,6 +21,7 @@ import type { Holder } from './locks.ts';
 import { operated, operationsCalls } from './operations.ts';
 import type { Operations } from './operations.ts';
 import { beside, reads } from './reading.ts';
+import type { ReadBound } from './reading.ts';
 import { started } from './running.ts';
 import { write } from './serve.ts';
 import type { Logged } from './serve.ts';
@@ -41,7 +42,7 @@ export type Guards = Acts &
         // value: the keys an act holds in place of its own while its long part runs; none holds its own to its end.
         // value: the acts that take their keys one phase at a time; none takes every act's keys whole.
         readonly staged?: Staged | undefined;
-        readonly read?: Bound | undefined;
+        readonly read?: ReadBound | undefined;
         // value: the input of an act with its machine under its id; none reads it as it was typed.
         readonly spelled?: Spelled | undefined;
         readonly turn?: Bound | undefined;

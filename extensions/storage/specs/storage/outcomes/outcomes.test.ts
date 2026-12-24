@@ -24,6 +24,7 @@ import {
     scratch,
     set,
     unborn,
+    unmadeMachine,
 } from '../__setup__/homes.ts';
 
 const npm = '.npm/_cacache';
@@ -120,6 +121,16 @@ function reads(e: Extension): readonly Outcome[] {
             newMachine('off', e, 'linux').unplug(),
             ['show', '--on', 'off'],
             [1, '', 'storage.unreadable: off: the machine does not answer'],
+        ),
+        outcome(
+            unmadeMachine(e, ''),
+            ['show', '--on', 'dev'],
+            [2, '', 'storage.machine-unmade: dev'],
+        ),
+        outcome(
+            unmadeMachine(e, ''),
+            ['free', '--on', 'dev', '--yes'],
+            [2, '', 'storage.machine-unmade: dev'],
         ),
         outcome(
             freed,

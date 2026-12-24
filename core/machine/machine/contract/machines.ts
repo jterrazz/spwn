@@ -70,7 +70,7 @@ import {
     unreached,
     unready,
 } from './modes.ts';
-import { idle } from './resting.ts';
+import { idle, unmade } from './resting.ts';
 
 export const read: Reads<typeof nameInput, Detail> = {
     answers: detail,
@@ -99,6 +99,7 @@ export const start: Plans<typeof nameInput, Machine> = {
     errors: [
         badName,
         noMachine,
+        unmade,
         alreadyRunning,
         twoMacs,
         crowded,
@@ -175,7 +176,7 @@ export const restart: Plans<typeof machineInput, Machine> = {
     confirm: (input) => ({
         consequence: `what runs on the machine ${input.machine} and was not saved`,
     }),
-    errors: [badName, noMachine, twoMacs, hostFailed],
+    errors: [badName, noMachine, unmade, twoMacs, hostFailed],
     example: 'machines restart dev --yes',
     inputs: machineInput,
     lasts: 'operation',

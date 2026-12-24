@@ -441,14 +441,20 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
                 .join(''),
         };
     }
-    if (/^apt-get (?:-o \S+ )*-s install /u.test(line)) {
+    if (/^apt-get (?:-o \S+ )*-V --print-uris install /u.test(line)) {
         const words = args.slice(args.indexOf('install') + 1).filter((one) => !one.startsWith('-'));
-        const told = words.flatMap((one) => {
+        const upgraded = ['The following packages will be upgraded:\n'];
+        const fresh = ['The following NEW packages will be installed:\n'];
+        for (const one of words) {
             const [name = one, version = '1.0'] = one.split('=');
-            const there = state.held.includes(`apt:${name}`);
-            const at = there ? ` [${aptAt(state, 'apt-at', name)}]` : '';
-            return at === ` [${version}]` ? [] : [`Inst ${name}${at} (${version} proof [all])\n`];
-        });
+            const at = aptAt(state, 'apt-at', name);
+            if (!state.held.includes(`apt:${name}`)) {
+                fresh.push(`   ${name} (${version})\n`);
+            } else if (at !== version) {
+                upgraded.push(`   ${name} (${at} => ${version})\n`);
+            }
+        }
+        const told = [fresh, upgraded].filter((lines) => lines.length > 1).flat();
         return { exit: 0, output: told.join('') };
     }
     if (program === 'apt-get' && args[0] === 'install') {

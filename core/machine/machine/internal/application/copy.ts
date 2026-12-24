@@ -21,7 +21,8 @@ import {
     writer,
 } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
-import { runs, unshared } from '../domain/machine.ts';
+import { unshared } from '../domain/machine.ts';
+import { runs } from '../domain/made.ts';
 import { base, clean, isAbsolute } from '../domain/paths.ts';
 import type { Guests, Said, Shell } from './gateway/guest.ts';
 import type { Machines } from './machines.ts';

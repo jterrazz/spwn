@@ -1,4 +1,4 @@
-import { marked, Mode, unchanged } from '@spwn/core/extension';
+import { marked, unchanged } from '@spwn/core/extension';
 import type { Context, Home, Machine, Sight } from '@spwn/core/extension';
 
 import { keeps, leaves, listed } from '../../contract/acts.ts';
@@ -19,6 +19,7 @@ import {
 } from '../../contract/storage.ts';
 import type { Erased, Moved, PluginInput } from '../../contract/storage.ts';
 import { placed } from '../domain/settings.ts';
+import { restingOf } from './resting.ts';
 
 // invariant: a home is the one the machine hands, the one door of its files: This Mac's through the door of its files,
 // a virtual machine's through its own commands, and a machine that hands none is refused.
@@ -38,15 +39,9 @@ async function holds(context: Context, home: Home, folder: string): Promise<bool
     }
 }
 
-// value: why a folder of a machine could not be told: the machine is stopped or not made yet, as the reason the
-// engine gave in place of asking it says, or a link stands there.
+// value: why a folder of a machine could not be told: the machine is stopped or not made yet, or a link stands there.
 function untoldOf(machine: Machine, folder: string, error: unknown): Error {
-    const asked = error instanceof Error && 'unwrap' in error ? error.unwrap : undefined;
-    const reason: unknown = typeof asked === 'function' ? asked.call(error) : undefined;
-    const resting =
-        reason instanceof Error && 'mode' in reason && reason.mode instanceof Mode
-            ? reason.mode.resting
-            : undefined;
+    const resting = restingOf(error);
     if (machine.guest() && resting === 'stopped') {
         return machineOff.of(machine.name());
     }

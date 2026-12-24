@@ -90,10 +90,10 @@ function updated(named: Named, input: Given): readonly Key[] {
     ];
 }
 
-// invariant: an act of a Machinefile holds the machine it names to its end, and the turn but for the steps it runs
-// inside a guest (`lending`), so it writes the engine's memory alone and a second machine waits for none of the
-// commands of the first. The machine is named by its id, whatever word was typed (`spelled`). One on this Mac, which
-// every machine stands on, or whose input names no machine, takes the turn whole.
+// invariant: an act of a Machinefile, an install and an exec hold the machine each names to its end, and the turn but
+// for the steps it runs inside a guest (`lending`), so each writes the engine's memory alone and a second machine waits
+// for none of the commands of the first. The machine is named by its id, whatever word was typed (`spelled`). One on
+// this Mac, which every machine stands on, or whose input names no machine, takes the turn whole.
 function filed(named: Named, input: Given): readonly Key[] {
     const machine = word(input, 'machine');
     return machine === '' || named.idOf(machine) === named.idOf(thisMac)
@@ -167,10 +167,11 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
         'machinefile.unfollow': (input) => filed(named, input),
         'machinefile.update': (input) => filed(named, input),
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
+        'machines.exec': (input) => filed(named, input),
         'memory.reset': () => [alone, exclusive(images), registered],
         'operations.cancel': () => [registered],
         'permissions.tell': () => [exclusive(heard)],
-        'plugins.install': (input) => [alone, exclusive(guest(word(input, 'machine'))), registered],
+        'plugins.install': (input) => [...filed(named, input), registered],
         'plugins.update': (input) => [alone, exclusive(guest(word(input, 'machine'))), registered],
     };
 }
@@ -201,7 +202,6 @@ export const turned: readonly string[] = [
     'machines.cp',
     'machines.delete',
     'machines.edit',
-    'machines.exec',
     'machines.keep',
     'machines.rebuild',
     'machines.restart',

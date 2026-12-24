@@ -15,6 +15,7 @@ import { asksHelp, flagged, local, waited } from './local.ts';
 import { answeredFor } from './questions.ts';
 import type { Again } from './questions.ts';
 import { reached } from './reach.ts';
+import { nothing, reading } from './reading.ts';
 import { answered, interrupted, refuse, say } from './refused.ts';
 import { signing } from './signing.ts';
 import { telling } from './telling.ts';
@@ -144,7 +145,9 @@ export class Run {
         const { alone, engine } = this.composed;
         let sent = args;
         let machine = '';
+        let read = nothing;
         const answer = (one: Answer): void => {
+            read();
             answered(out, one.call === '' ? one : { ...one, machine });
         };
         let error = await attempted(async () => {
@@ -156,8 +159,10 @@ export class Run {
             ) {
                 this.composed.importing?.();
             }
+            read = reading(this, out, sent, machine);
             await engine?.ask(telling(this, context, out, sent), sent, answer);
         });
+        read();
         const through = (asked: Engine | undefined) => async (one: Again) =>
             await attempted(async () => {
                 await asked?.ask(one.context, one.args, answer);

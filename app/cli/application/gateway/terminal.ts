@@ -62,5 +62,10 @@ export type Header = {
 };
 
 // value: the refusal of a read whose work goes on without it, which is asked again while a person waits, and the one
-// line that says so at the terminal, each time in place of the last; empty, the line is taken away.
-export type Waiting = { readonly on: Mode; readonly says: (line: string) => void };
+// line that says so at the terminal, each time in place of the last; empty, the line is taken away. `ticking` tells each
+// second that passes, counted from one, until what it answers is called.
+export type Waiting = {
+    readonly ticking?: (tick: (seconds: number) => void) => () => void;
+    readonly on: Mode;
+    readonly says: (line: string) => void;
+};

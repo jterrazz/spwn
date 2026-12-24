@@ -11,7 +11,7 @@ const tool =
 
 // value: a run whose answer Spwn reads: what a manager holds or would remove, what an install brought, and a receipt.
 const read =
-    /^(?:apt-cache|apt-get (?:-s|install)|brew (?:info|list --formula|uses)|dpkg-query|env HOMEBREW\S+ \S+ brew (?:install|upgrade)|\/bin\/sh -ec) /u;
+    /^(?:apt-cache|apt-get (?:-V|-s|install)|brew (?:info|list --formula|uses)|dpkg-query|env HOMEBREW\S+ \S+ brew (?:install|upgrade)|\/bin\/sh -ec) /u;
 
 describe('language', () => {
     afterEach(settled);

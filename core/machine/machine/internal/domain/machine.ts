@@ -9,12 +9,11 @@ import {
     kept,
     noImage,
     noMachine,
-    notRunning,
     running as runningMode,
     smallDisk,
     twoMacs,
-    unmade,
 } from '../../contract/modes.ts';
+import { whole } from './made.ts';
 import { called, guestNamed } from './name.ts';
 import type { Networking } from './network.ts';
 
@@ -264,6 +263,7 @@ export function find(fleet: readonly Machine[], wanted: string): Machine {
 
 // invariant: a running machine cannot be started.
 export function start(machine: Machine): Machine {
+    whole(machine);
     if (machine.state === 'running') {
         throw alreadyRunning.of(machine.name);
     }
@@ -289,12 +289,5 @@ export function room(fleet: readonly Machine[], machine: Machine): void {
 export function deletable(machine: Machine): void {
     if (machine.state === 'running') {
         throw runningMode.of(machine.name);
-    }
-}
-
-// invariant: only a running machine runs a command, and one never made is not said stopped.
-export function runs(machine: Machine): void {
-    if (machine.state !== 'running') {
-        throw (machine.state === 'not-made' ? unmade : notRunning).of(machine.name);
     }
 }

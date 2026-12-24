@@ -10,8 +10,8 @@ import {
     unreached,
     unverified,
 } from '../../contract/modes.ts';
-import { runs } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
+import { runs } from '../domain/made.ts';
 import {
     answers,
     back,
