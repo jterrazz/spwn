@@ -72,15 +72,15 @@ function read(judged: Judged): readonly [Node | null, readonly Said[]] {
 // places in the same words, go-yaml's own included. One difference is let through: a yes or no written otherwise than
 // `true` or `false`, which is refused, and then judged no rule across the keys.
 function compared(judged: Judged): string {
-    const [node, said] = read(judged);
+    const [node, given] = read(judged);
     const mine = judged.kind === 'recipe' ? judged.refusals : judged.refusals.filter(structural);
-    const strict = said.some(worded);
+    const strict = given.some(worded);
     const go = strict ? mine.filter((one) => !one.rule.startsWith('rule.')) : mine;
-    const said = strict ? port.filter((one) => !worded(one)) : port;
+    const said = strict ? given.filter((one) => !worded(one)) : given;
     const trees = JSON.stringify(grown(node)) === JSON.stringify(judged.tree);
     return trees && shown(go) === shown(said)
         ? ''
-        : `${judged.case} ${JSON.stringify(atob(judged.raw))}: Go ${shown(go)} ${JSON.stringify(judged.tree)}, TypeScript ${shown(said)} ${JSON.stringify(grown(node))}`;
+        : `${judged.case} ${JSON.stringify(atob(judged.raw))}; frozen ${shown(go)} ${JSON.stringify(judged.tree)}, answered ${shown(said)} ${JSON.stringify(grown(node))}`;
 }
 
 function structural(one: Said): boolean {

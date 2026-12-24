@@ -51,8 +51,7 @@ export type Found = {
     readonly agent: string;
     readonly name: string;
     readonly owner: Owner;
-    readonly kind: 'server' | 'skill';
-};
+} & ({ readonly folder: string; readonly kind: 'skill' } | { readonly kind: 'server' });
 
 // invariant: a skill's name read back from a mark of the home is a name a manifest may give, a lowercase word of
 // letters, digits and dashes, before any step takes it back: a mark found elsewhere, `..` or a dotted folder, is
@@ -86,7 +85,7 @@ export function foundIn(agents: readonly Reader[], home: Home): readonly Found[]
         const { command } = agent;
         if (agent.readers.length > 0) {
             for (const [name, owner] of skillsIn(agent.skills, home.at)) {
-                found.push({ agent: command, kind: 'skill', name, owner });
+                found.push({ agent: command, folder: agent.skills, kind: 'skill', name, owner });
             }
         }
         for (const [name, owner] of serversOf(agent, home)) {

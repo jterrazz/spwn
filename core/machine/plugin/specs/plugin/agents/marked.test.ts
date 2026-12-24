@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
-import { carried, commit, context, dev, noRoot, prepared, skilled } from '../__setup__/agented.ts';
+import { carried, commit, context, dev, noRoot, prepared, served, skilled } from '../__setup__/agented.ts';
 
 // invariant: what a home says of a skill in its mark, and what a step found there, reaches the person.
 describe('marked', () => {
@@ -10,12 +10,12 @@ describe('marked', () => {
     // invariant: a step that ends well and leaves a skill says so, and what it says reaches the person at the end of an
     // apply.
     test('a skill its step left is said once the step ran', async () => {
-        // Given - a skill Spwn placed, whose plugin's file then drops it
+        // Given - a skill Spwn placed, whose plugin's file then gives a server in its place
         const machine = dev(skilled(commit), ['claude']);
         const place = '.claude/skills/lore';
         const documents = { plugins: '["@fleet/claude","@fleet/lore"]' };
         await carried(machine, documents, given(context));
-        machine.library.set('@fleet/lore', "kind: plugin\nsummary: 'Lore.'\n");
+        machine.library.set('@fleet/lore', served(false));
 
         // When - its take-back is planned, a person edits the skill, then the plan is carried
         const plan = await prepared(machine, documents);

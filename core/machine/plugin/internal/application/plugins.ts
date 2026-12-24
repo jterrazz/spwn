@@ -251,9 +251,9 @@ export class Plugins {
         ): Promise<Foretold> => await foretold(context, this.#handed, machine, { acts, notices });
         return {
             install: async (context, input) => {
-                const { acts, asking, planned } = await this.#seen(context, machine, input);
+                const { acts, planned } = await this.#seen(context, machine, input);
                 const notices = await besideOf(context, machine, planned);
-                return await told(context, [...asking.acts, ...acts], notices);
+                return await told(context, acts, notices);
             },
             move: async (context, input) => {
                 const moved = await foreseen(context, at, await movingOf(context, at, input));

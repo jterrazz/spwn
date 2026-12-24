@@ -15,10 +15,7 @@ const names = [filter, editor];
 const day = given(background());
 const night = withheld(background());
 
-const waits = [
-    `${filter}: left jq, no receipt, so Spwn does not know who installed it. To give it to Spwn, run \`brew uninstall --formula jq\`, then apply`,
-    `${editor}: left zed, no receipt, so Spwn does not know who installed it. To give it to Spwn, run \`brew uninstall --cask zed\`, then apply`,
-];
+const waits = `${filter}: left jq, no receipt, so Spwn does not know who installed it. To give it to Spwn, run \`brew uninstall --formula jq\`, then apply`;
 
 // value: the root's word: never asked.
 async function noRoot(): Promise<never> {
@@ -108,9 +105,9 @@ describe('unreceipted', () => {
         const updated = await update(night);
         await updated?.carry?.(night, noRoot);
 
-        // Then - one sentence each, and nothing moved
+        // Then - one sentence for the one that is behind, and nothing moved
         const after = await rows();
-        expect([updated?.steps, updated?.notices]).toStrictEqual([[], waits]);
+        expect([updated?.steps, updated?.notices]).toStrictEqual([[], [waits]]);
         expect([after, wrote()]).toStrictEqual([before, []]);
     });
 
