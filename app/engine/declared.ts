@@ -27,6 +27,7 @@ function closedBy(door: Door): Files {
         discard: of('discard'),
         erase: of('erase'),
         exchange: of('exchange'),
+        folderMode: of('folderMode'),
         identity: of('identity'),
         list: of('list'),
         make: of('make'),

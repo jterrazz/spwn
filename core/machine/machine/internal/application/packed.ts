@@ -9,6 +9,7 @@ import type { Entry } from '../domain/archive.ts';
 import { mostCopied, mostEntries } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
+import { folderRights } from '../domain/rights.ts';
 import { proved } from './carried.ts';
 import type { Folder, Load } from './carried.ts';
 
@@ -48,7 +49,8 @@ export async function packed(context: Context, files: Files, at: string): Promis
                 throw badPath.of(`${at}: past ${String(mostEntries)} files and folders`);
             }
             if (await isFolder(context, files, joined(at, inner))) {
-                entries.push({ bytes: new Uint8Array(), folder: true, mode: 0o755, name: inner });
+                const mode = folderRights(await files.folderMode(context, joined(at, inner)));
+                entries.push({ bytes: new Uint8Array(), folder: true, mode, name: inner });
                 await walk(inner);
                 continue;
             }
@@ -62,17 +64,20 @@ export async function packed(context: Context, files: Files, at: string): Promis
         bytes: archived(entries),
         entries: entries.length,
         folder: true,
+        mode: folderRights(await files.folderMode(context, at)),
         name: base(at),
         size,
+        summed: true,
     };
 }
 
 // invariant: an archive a machine made is judged whole before anything of it is written: every entry of it is a folder
 // or a file under a clean path below it, and it holds no more than a copy is bounded to. It is then carried written
-// again, the folder itself left out, so what lands is what was judged.
-export function judged(name: string, archive: Uint8Array): Folder {
+// again, the folder itself by its bits alone, so what lands is what was judged.
+export function judged(name: string, archive: Uint8Array, held: boolean): Folder {
     const entries: Entry[] = [];
     let size = 0;
+    let own = 0o755;
     const counted = (entry: Entry): void => {
         size += entry.bytes.length;
         if (size > mostCopied) {
@@ -86,18 +91,31 @@ export function judged(name: string, archive: Uint8Array): Folder {
         file: (at, bytes, mode) => {
             counted({ bytes, folder: false, mode, name: at });
         },
-        folder: (at) => {
-            counted({ bytes: new Uint8Array(), folder: true, mode: 0o755, name: at });
+        folder: (at, mode) => {
+            if (at === '.') {
+                own = mode;
+                return;
+            }
+            counted({ bytes: new Uint8Array(), folder: true, mode, name: at });
         },
     });
-    return { bytes: archived(entries), entries: entries.length, folder: true, name, size };
+    return {
+        bytes: archived(entries),
+        entries: entries.length,
+        folder: true,
+        mode: own,
+        name,
+        size,
+        summed: held,
+    };
 }
 
 // value: the door of the home a copy writes through, in the context it is asked in.
 export type Door = { readonly context: Context; readonly files: Files };
 
 // value: a file or a folder landed whole at a name: a file written over the one seen, or where none is when nothing
-// was seen; a folder unpacked at a name nothing holds, the folder above it made first.
+// was seen; a folder unpacked at a name nothing holds, the folder above it made first. An empty folder that is not open
+// to all is made closed to all but its owner, never more open than the one read.
 async function land(door: Door, at: string, carried: Load, seen: Seen): Promise<void> {
     const { context, files } = door;
     if (!carried.folder) {
@@ -113,12 +131,13 @@ async function land(door: Door, at: string, carried: Load, seen: Seen): Promise<
         await files.make(context, above);
     }
     if (carried.entries === 0) {
-        await files.make(context, at);
+        await (carried.mode === 0o755 ? files.make(context, at) : files.private(context, at));
         return;
     }
     try {
         await files.unpack(context, carried.bytes, at, {
             entries: mostEntries,
+            folder: carried.mode,
             most: mostCopied,
             mostEach: mostCopied,
             rights: true,

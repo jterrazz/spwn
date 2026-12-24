@@ -296,20 +296,28 @@ follow links at the path itself. Use trusted paths.
   never read as text. Allow at most 256 MiB, for one file as for a whole
   folder, and 10,000 entries per folder tree. A single file crosses in parts. [Archive entries](internal/domain/archive.ts)
   must be files or folders. Links, devices and paths escaping the root
-  are refused. Files keep their read, write and run permissions.
+  are refused. Files and folders keep their read, write and run
+  permissions, 0755 at most. A folder always stays open to its owner.
 - A copy says it is done only once the size and the SHA-256 sum of what
   landed match what was sent. It lands beside the destination under a hidden
   name first. If it is cut or altered it is refused, no file takes the final
   name, and the file already there stays. A guest with no SHA-256 program is
-  checked by size alone.
+  checked by size alone, and the answer says so.
 
 An existing directory takes the source under its own name. An occupied
 target requires `--overwrite`. **Overwrite replaces the destination
 whole.** Folders are never merged. [Local replacement](internal/application/packed.ts)
-uses a checked file write or a staged exchange. Guest replacement stages
-beside the destination and can need several renames. A failed restore,
-interruption or cleanup error can leave missing, partial or temporary
-data. Check both ends. See [copy cases](specs/machine/copy/).
+uses a checked file write or a staged exchange. [In a guest](internal/domain/scripts.ts),
+what came trades places with the old folder in one step, so the name
+always holds one of the two. A guest without Perl, or a disk that knows no
+such step, needs two renames. If the guest stops between them, the old folder
+sits in `.spwn-copy.*/old`.
+
+A copy that is cut removes [what it left](internal/domain/leftovers.ts) in the
+guest at once. When the guest cannot be reached, the answer says what may
+remain, and the next copy to that place removes it. An `old` is never removed.
+It goes back to its name when nothing has it, and otherwise the answer gives
+its path. See [copy cases](specs/machine/copy/).
 
 ## What does keeping a machine change?
 

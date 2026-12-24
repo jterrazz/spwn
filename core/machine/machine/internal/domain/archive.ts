@@ -1,6 +1,6 @@
 import { badPath } from '../../contract/modes.ts';
 import { clean, isAbsolute } from './paths.ts';
-import { rights } from './rights.ts';
+import { folderRights, rights } from './rights.ts';
 
 // value: one entry of the archive a copy carries: a folder, or a file, its bytes and its bits of permission, by its
 // clean path below the folder copied.
@@ -164,11 +164,11 @@ function extendedPath(body: Uint8Array): string | undefined {
     return path;
 }
 
-// value: what an archive read hands each of its entries to: a folder by its name, a file by its name, its bytes and its
-// bits of permission.
+// value: what an archive read hands each of its entries to: a folder by its name and its bits of permission, `.` the
+// folder archived itself; a file by its name, its bytes and its bits.
 export type Handed = {
     readonly file: (name: string, bytes: Uint8Array, mode: number) => void;
-    readonly folder: (name: string) => void;
+    readonly folder: (name: string, mode: number) => void;
 };
 
 // value: one header of an archive, the bytes after it, and where the next one begins.
@@ -217,9 +217,7 @@ function landed(raw: string, record: Stored, handed: Handed): void {
     }
     const kind = record.flag === '\0' ? (raw.endsWith('/') ? '5' : '0') : record.flag;
     if (kind === '5') {
-        if (name !== '.') {
-            handed.folder(name);
-        }
+        handed.folder(name, folderRights(numeric(record.header, 100, 8)));
         return;
     }
     if (kind !== '0') {
@@ -234,7 +232,7 @@ function ended(archive: Uint8Array, at: number): boolean {
     );
 }
 
-// invariant: each entry of an archive is handed by its clean path below the folder; its root is skipped, and a link, a
+// invariant: each entry of an archive is handed by its clean path below the folder, its root by `.`; a link, a
 // device, or a path absolute or that climbs out refuses it whole. An extended header and a long name are carried to
 // the entry after them, never taken as entries.
 export function entered(archive: Uint8Array, handed: Handed): void {

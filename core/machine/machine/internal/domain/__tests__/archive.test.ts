@@ -40,8 +40,8 @@ function read(archive: Uint8Array): readonly string[] {
         file: (name, bytes, mode) => {
             seen.push(`${mode.toString(8)} ${name} ${new TextDecoder().decode(bytes)}`);
         },
-        folder: (name) => {
-            seen.push(`${name}/`);
+        folder: (name, mode) => {
+            seen.push(`${mode.toString(8)} ${name}/`);
         },
     });
     return seen;
@@ -77,7 +77,7 @@ describe('archive', () => {
 
         // Then - every entry, under its own name, with its own bits
         expect(seen).toStrictEqual([
-            'sub/',
+            '755 sub/',
             '755 sub/a.txt a\n',
             `600 ${long} long\n`,
             `644 ${accented} \u00E9\n`,

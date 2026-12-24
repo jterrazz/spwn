@@ -39,8 +39,10 @@ export type Bounds = {
     readonly entries?: number;
     readonly most?: number;
     readonly mostEach?: number;
-    // value: whether each file keeps the bits of permission its archive says, 0755 at most, rather than its right to
-    // run alone.
+    // value: the bits the folder that lands takes, 0755 at most and always all of its owner's; 0755 when it is not said.
+    readonly folder?: number;
+    // value: whether each file, and each folder the archive names, keeps the bits of permission it says, 0755 at most
+    // and all of the owner's for a folder, rather than a file its right to run alone.
     readonly rights?: boolean;
 };
 
@@ -71,6 +73,7 @@ export type HeldFile = {
 //   are opened with no link followed, and only by the name it has.
 // - `make`, `private`: the folder is made with every folder on its way that is not there, each made or opened with no
 //   link followed, closed to others (`private`: to everyone but the owner, mode 0700); one there is kept as it is.
+// - `folderMode`: the bits of permission of a folder, reached as `list` reaches it.
 // - `unpack`: the archive lands whole at `into`, a name nothing holds, or nothing lands.
 // - `erase`: a discard, so a folder goes by one path under one rule; with an identity, a folder of another one is
 //   `changed` and nothing goes.
@@ -104,6 +107,7 @@ export type Files = {
     readonly fileStamp?: (context: Context, name: string) => Promise<string>;
     readonly fileTakes?: (context: Context, name: string) => Promise<number | undefined>;
     readonly fileIdentity?: (context: Context, name: string) => Promise<Identity>;
+    readonly folderMode: (context: Context, folder: string) => Promise<number>;
     readonly identity: (context: Context, folder: string) => Promise<FolderIdentity>;
     readonly list: (context: Context, folder: string) => Promise<readonly string[]>;
     readonly make: (context: Context, folder: string) => Promise<void>;

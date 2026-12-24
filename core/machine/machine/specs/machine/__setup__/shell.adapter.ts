@@ -14,10 +14,14 @@ import { dirname, join } from 'node:path';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Said, Shell } from '../../../internal/application/gateway/guest.ts';
 import { entered } from '../../../internal/domain/archive.ts';
+import { sweeper } from '../../../internal/domain/leftovers.ts';
 import { joinedBytes, tarred } from './tarred.ts';
 
 // value: the bytes one read of a guest's file answers, as `dd bs=524288` reads them.
 const part = 512 * 1024;
+
+// value: the name an engine gives what its copies run in a machine.
+const mark = /^[0-9a-f]{12}$/u;
 
 const encoder = new TextEncoder();
 
@@ -26,14 +30,19 @@ function said(exit: number, output = '', errors = ''): Said {
 }
 
 function unpacked(into: string, archive: Uint8Array): void {
+    const modes: [string, number][] = [];
     entered(archive, {
         file: (name, bytes, mode) => {
             writeFileSync(join(into, name), bytes, { mode });
         },
-        folder: (name) => {
+        folder: (name, mode) => {
             mkdirSync(join(into, name), { recursive: true });
+            modes.push([join(into, name), mode]);
         },
     });
+    for (const [at, mode] of modes) {
+        chmodSync(at, mode);
+    }
 }
 
 function there(at: string): ReturnType<typeof lstatSync> | undefined {
@@ -59,6 +68,7 @@ function landedNew(at: string, write: Write): void {
     if (write.folder) {
         mkdirSync(at);
         unpacked(at, write.bytes);
+        chmodSync(at, write.mode);
         return;
     }
     writeFileSync(at, write.bytes, { flag: 'wx' });
@@ -73,7 +83,7 @@ function replaced(at: string, write: Write): void {
         const landing = join(aside, 'new');
         landedNew(landing, {
             ...write,
-            mode: held?.isFile() === true ? Number(held.mode) : write.mode,
+            mode: !write.folder && held?.isFile() === true ? Number(held.mode) : write.mode,
         });
         if (held !== undefined && (write.folder || !held.isFile())) {
             renameSync(at, join(aside, 'old'));
@@ -135,6 +145,9 @@ export class Sshd implements Shell {
             }
             return await Promise.resolve(said(0));
         }
+        if (words[2] === sweeper) {
+            return said(0);
+        }
         if (words.length < 5 || words[0] !== 'sh' || words[1] !== '-c' || words[3] !== 'sh') {
             throw new Error('this guest answers the scripts of a copy alone');
         }
@@ -142,15 +155,12 @@ export class Sshd implements Shell {
     }
 
     #script(parameters: readonly string[], bytes: Uint8Array): Said {
-        const [path, name, ...rest] = parameters;
-        const at = this.#placed(path ?? '');
-        if (name === undefined) {
-            return this.#packed(at);
-        }
+        const [path = '', name = '', ...rest] = parameters;
+        const at = this.#placed(path);
         if (rest.length === 0) {
-            return this.#read(at, Number(name));
+            return mark.test(name) ? this.#packed(at) : this.#read(at, Number(name));
         }
-        if (rest.length === 5) {
+        if (rest.length === 6 && mark.test(rest[5] ?? '')) {
             const [keep, kind, size, sum, mode] = rest;
             if (String(bytes.length) !== size || summed(bytes) !== sum) {
                 return said(1, '', `only ${String(bytes.length)} of ${String(size)} bytes came`);
@@ -234,6 +244,8 @@ export function sh(
     working: string,
 ): Shell & { readonly asked: (readonly string[])[] } {
     const asked: (readonly string[])[] = [];
+    const scratch = join(working, '..', 'guest-scratch');
+    mkdirSync(scratch, { recursive: true });
     return {
         asked,
         close: async () => {
@@ -243,7 +255,7 @@ export function sh(
             asked.push([...words]);
             const ran = Bun.spawn([...words], {
                 cwd: working,
-                env: { HOME: home, PATH: '/usr/bin:/bin' },
+                env: { HOME: home, PATH: '/usr/bin:/bin', TMPDIR: scratch },
                 stderr: 'pipe',
                 stdin: await gathered(input),
                 stdout: 'pipe',

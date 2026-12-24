@@ -174,10 +174,12 @@ export const screened = wire.document('Console', {
     lines: wire.list(wire.text()),
 });
 
-// value: what a copy did: the file read, where it landed, and how many bytes it holds.
+// value: what a copy did: the file read, where it landed, how many bytes it holds, and what the person has to know of
+// it beside: a sum no machine could make, or what an earlier copy cut there left.
 export type Copied = {
     readonly bytes: number;
     readonly destination: string;
+    readonly note?: string;
     readonly source: string;
 };
 
@@ -185,6 +187,7 @@ export const copied = wire.document('Copied', {
     source: wire.text(),
     destination: wire.text(),
     bytes: wire.integer(),
+    note: wire.sometimes(wire.text()),
 });
 
 // value: the guest's own program as a keep left it in a machine: the machine, the version of this build, and whether

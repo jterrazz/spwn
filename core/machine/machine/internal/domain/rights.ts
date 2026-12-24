@@ -7,3 +7,8 @@ export function rights(mode: number): number {
     );
     return Number.parseInt([owner, ...shut].join(''), 8);
 }
+
+// value: the bits a folder keeps: all of its owner's, reading and running for the others where it gave them.
+export function folderRights(mode: number): number {
+    return 0o700 + (rights(mode) % 0o100);
+}

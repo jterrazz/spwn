@@ -52,7 +52,7 @@ export function joinedBytes(parts: readonly Uint8Array[]): Uint8Array {
 // value: a folder archived as a guest's `tar -cf - .` archives it: `./` first, each folder by its name and a slash,
 // each file with its bytes, a link as the link it is.
 export function tarred(root: string): Uint8Array {
-    const parts: Uint8Array[] = [header('./', '5', 0)];
+    const parts: Uint8Array[] = [header('./', '5', 0, { mode: lstatSync(root).mode % 0o1000 })];
     const walk = (below: string): void => {
         for (const name of readdirSync(join(root, below)).toSorted()) {
             const inner = below === '' ? name : `${below}/${name}`;
@@ -61,7 +61,7 @@ export function tarred(root: string): Uint8Array {
             if (held.isSymbolicLink()) {
                 parts.push(header(`./${inner}`, '2', 0, { link: readlinkSync(at) }));
             } else if (held.isDirectory()) {
-                parts.push(header(`./${inner}/`, '5', 0));
+                parts.push(header(`./${inner}/`, '5', 0, { mode: held.mode % 0o1000 }));
                 walk(inner);
             } else {
                 const data = readFileSync(at);

@@ -1,28 +1,28 @@
+import { randomBytes } from 'node:crypto';
+
 import type { Files } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Copied } from '../../contract/documents.ts';
 import type { CopyInput } from '../../contract/inputs.ts';
 import { badPath, exists, hostFailed, unpinned, unreached } from '../../contract/modes.ts';
-import { ended, homed, keptApart, landed, readName, taken, unreachable } from '../domain/copy.ts';
+import { ended, homed, keptApart, readName, unreachable } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { unshared } from '../domain/machine.ts';
 import { runs } from '../domain/made.ts';
 import { base, clean, isAbsolute } from '../domain/paths.ts';
-import { writer } from '../domain/scripts.ts';
-import { ran, summed, words } from './carried.ts';
+import { unproved } from './carried.ts';
 import type { Load } from './carried.ts';
 import { fetched } from './fetched.ts';
 import type { Guests, Shell } from './gateway/guest.ts';
 import type { Machines } from './machines.ts';
 import { is, isFolder, packed, unpacked } from './packed.ts';
+import { sent } from './sent.ts';
 
 // value: the owner's home as a copy reaches it: its absolute path, and the door of its files, which follows no link.
 export type Home = { readonly files: Files; readonly path: string };
 
 // value: one end of a copy: a machine and a path in it, or a path of this Mac below the home, the machine then empty.
 export type End = { readonly machine: string; readonly path: string };
-
-const decoder = new TextDecoder();
 
 // value: what a copy needs: the machines, to find the ones it names; the way into them, under the host key pinned for
 // each; the owner's home; and the folder a path of this Mac that is not absolute is read from.
@@ -42,6 +42,8 @@ export class Copier {
     readonly guests: Guests;
     readonly home: ((context: Context) => Promise<Home>) | undefined;
     readonly machines: Machines;
+    // value: the name this engine gives what a copy runs in a machine, its own for as long as it runs.
+    readonly own: string;
     readonly project: string;
 
     constructor(given: {
@@ -53,6 +55,7 @@ export class Copier {
         this.guests = given.guests;
         this.home = given.home;
         this.machines = given.machines;
+        this.own = randomBytes(6).toString('hex');
         this.project = given.project;
     }
 
@@ -69,8 +72,11 @@ export class Copier {
     async copy(context: Context, input: CopyInput): Promise<Copied> {
         const [from, to] = await this.ends(context, input);
         const over = async (read: Load): Promise<Copied> => {
-            const destination = await this.write(context, to, read, input.overwrite === 'true');
-            return { source: input.source, destination, bytes: read.size };
+            const overwrite = input.overwrite === 'true';
+            const { destination, notes } = await this.write(context, to, read, overwrite);
+            const said = [...new Set([...unproved(read), ...notes])].join('; ');
+            const note = said === '' ? {} : { note: said };
+            return { source: input.source, destination, bytes: read.size, ...note };
         };
         if (from.machine === '') {
             return await over(await this.read(context, from.path));
@@ -78,7 +84,7 @@ export class Copier {
         const name = readName(from.machine, from.path, base(from.path.replace(/\/$/u, '')));
         const shell = await this.dial(context, from.machine);
         try {
-            return await over(await fetched(context, shell, from, name));
+            return await over(await fetched(context, { own: this.own, shell }, from, name));
         } finally {
             await shell.close();
         }
@@ -142,7 +148,7 @@ export class Copier {
         to: End,
         carried: Load,
         overwrite: boolean,
-    ): Promise<string> {
+    ): Promise<{ readonly destination: string; readonly notes: readonly string[] }> {
         if (to.machine === '') {
             const home = await this.opened(context, to.path);
             const at = (await isFolder(context, home.files, to.path))
@@ -158,31 +164,11 @@ export class Copier {
                     ? exists.of(joined(home.path, at))
                     : badPath.because(joined(home.path, at), error);
             }
-            return joined(home.path, at);
+            return { destination: joined(home.path, at), notes: [] };
         }
         const shell = await this.dial(context, to.machine);
         try {
-            const keep = overwrite ? 'replace' : 'keep';
-            const sent = carried.folder
-                ? ['folder', String(carried.bytes.length), summed(carried.bytes), '755']
-                : [
-                      'file',
-                      String(carried.size),
-                      carried.sum,
-                      carried.mode.toString(8).padStart(3, '0'),
-                  ];
-            const said = await ran(context, shell, {
-                input: carried.folder ? carried.bytes : carried.parts(),
-                machine: to.machine,
-                words: ['sh', '-c', writer, 'sh', to.path, carried.name, keep, ...sent],
-            });
-            if (said.exit === taken) {
-                throw exists.of(landed(to.machine, decoder.decode(said.output)));
-            }
-            if (said.exit !== 0) {
-                throw hostFailed.because(to.machine, words(said));
-            }
-            return landed(to.machine, decoder.decode(said.output));
+            return await sent(context, { own: this.own, shell }, to, { carried, overwrite });
         } finally {
             await shell.close();
         }

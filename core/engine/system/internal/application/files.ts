@@ -14,7 +14,14 @@ import type { Kernel, Door as Verbs } from '../../contract/kernel.ts';
 import type { FolderIdentity, Identity } from '../../contract/local.ts';
 import { besides, clean } from '../domain/name.ts';
 import { discarded } from './discard.ts';
-import { fileIdentity, fileStamp, fileTakes, folderIdentity, holdFile } from './identity.ts';
+import {
+    fileIdentity,
+    fileStamp,
+    fileTakes,
+    folderIdentity,
+    folderMode,
+    holdFile,
+} from './identity.ts';
 import { moved } from './move.ts';
 import { held, ownFolder, still } from './named.ts';
 import { Reach } from './reach.ts';
@@ -116,6 +123,10 @@ export class Files implements Door {
 
     async identity(_context: Context, folder: string): Promise<FolderIdentity> {
         return await folderIdentity(this.#reach, folder);
+    }
+
+    async folderMode(_context: Context, folder: string): Promise<number> {
+        return await folderMode(this.#reach, folder);
     }
 
     async make(_context: Context, folder: string): Promise<void> {

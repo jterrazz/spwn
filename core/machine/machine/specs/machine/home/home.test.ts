@@ -19,6 +19,7 @@ function withUnder(door: Files, under: Files['under']): Files {
             await door.exchange(c, one, other);
         },
         identity: async (c, folder) => await door.identity(c, folder),
+        folderMode: async (c, folder) => await door.folderMode(c, folder),
         list: async (c, folder) => await door.list(c, folder),
         make: async (c, folder) => {
             await door.make(c, folder);

@@ -17,6 +17,7 @@ export function swapped(files: Files, folder: string, from: { at: number }): Fil
             reads += 1;
             return reads >= from.at ? { ...read, dev: read.dev + 1n } : read;
         },
+        folderMode: files.folderMode.bind(files),
         list: files.list.bind(files),
         make: files.make.bind(files),
         move: files.move.bind(files),

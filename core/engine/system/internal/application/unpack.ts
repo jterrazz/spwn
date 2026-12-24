@@ -4,6 +4,7 @@ import type { Answer } from '../../contract/kernel.ts';
 import { entries } from '../domain/archive.ts';
 import type { Entry } from '../domain/archive.ts';
 import { clean } from '../domain/name.ts';
+import { folderRights } from '../domain/rights.ts';
 import { removeAt } from './discard.ts';
 import type { Reach } from './reach.ts';
 
@@ -92,9 +93,12 @@ async function place(
         return inner;
     }
     try {
-        return entry.folder
-            ? { value: undefined }
-            : await filed(reach, inner.value, entry, { base: parts.at(-1) ?? '', rights });
+        if (entry.folder) {
+            return rights
+                ? await reach.kernel.boot.fchmod(inner.value, folderRights(entry.mode))
+                : { value: undefined };
+        }
+        return await filed(reach, inner.value, entry, { base: parts.at(-1) ?? '', rights });
     } finally {
         await reach.close(inner.value);
     }
@@ -127,7 +131,10 @@ export async function unpacked(
                     throw hostile.because(into, reach.named(placed.errno));
                 }
             }
-            reach.sure(into, await reach.door.fchmodat(dir, temporary, 0o755));
+            reach.sure(
+                into,
+                await reach.door.fchmodat(dir, temporary, folderRights(bounds.folder ?? 0o755)),
+            );
             const renamed = await reach.door.renameat(
                 dir,
                 temporary,

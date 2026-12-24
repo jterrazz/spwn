@@ -160,6 +160,9 @@ function heard(
         }
         told.resolve(said());
     });
+    if (context.signal.aborted) {
+        cut();
+    }
 }
 
 // value: a guest's own sshd, reached under the host key pinned for it, which runs one command at a time.
@@ -178,7 +181,8 @@ export class Shell {
     // kept up to `most` bytes, the rest dropped. Its input reaches the channel as the very bytes handed, never copied,
     // since a program written into a machine is a hundred megabytes; one that comes in parts and fails before its end is
     // that failure, its command killed. A command cut by its context is sent a kill and its session closed, and the cut
-    // is answered at once with what it printed before, never after the command chooses to end.
+    // is answered at once with what it printed before, never after the command chooses to end; one cut before it
+    // starts reaches no guest.
     async run(
         context: Context,
         words: readonly string[],
@@ -186,6 +190,9 @@ export class Shell {
         most: number,
     ): Promise<Ran> {
         const line = quoted(words);
+        if (context.signal.aborted) {
+            throw new CutError({ errors: '', exit: -1, output: new Uint8Array() });
+        }
         const told = Promise.withResolvers<Ran>();
         const opened = Promise.withResolvers<Channel>();
         const ended = (channel: Channel, why: Error): void => {

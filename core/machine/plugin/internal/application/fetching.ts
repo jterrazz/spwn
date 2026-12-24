@@ -13,8 +13,8 @@ const encoder = new TextEncoder();
 // value: the exit of curl for an answer past its size limit.
 const tooLarge = 63;
 
-// value: the letter bytes that are no text are read as: a script that holds one would run altered, so it never runs.
-const unread = '\u{FFFD}';
+// value: the one byte no word of a command holds: a script with it would reach the shell cut there, so it never runs.
+const uncarried = '\0';
 
 // value: a script is fetched while a plan waits for it: one minute, and the most a machine takes in one word.
 const bound = { bytes: mostBody, seconds: 60 };
@@ -59,9 +59,9 @@ export async function fetched(
             `${plugin}: ${said} serves ${String(size)} bytes, past the ${String(mostBody)} (128 KiB) a machine takes in one word`,
         );
     }
-    if (got.output.includes(unread)) {
+    if (got.output.includes(uncarried)) {
         throw stepFailed.of(
-            `${plugin}: ${said} serves a script whose bytes cannot be read whole as text`,
+            `${plugin}: ${said} serves a script that holds a NUL byte, which no command can carry, so nothing of it ran`,
         );
     }
     return got.output;

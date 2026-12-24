@@ -3,10 +3,11 @@ import { badPath, hostFailed } from '../../contract/modes.ts';
 import { aFile, chunk, mostCopied, noFile, nothingThere } from '../domain/copy.ts';
 import { rights } from '../domain/rights.ts';
 import { packer, reader } from '../domain/scripts.ts';
-import { proved, ran, words } from './carried.ts';
-import type { Load } from './carried.ts';
+import { killed, proved, ran, sumless, words } from './carried.ts';
+import type { Load, Reached } from './carried.ts';
 import type { Said, Shell } from './gateway/guest.ts';
 import { judged } from './packed.ts';
+import { tidied } from './tidied.ts';
 
 const decoder = new TextDecoder();
 
@@ -65,23 +66,42 @@ function facts(said: Said): {
     return { at, mode: rights(Number.parseInt(mode, 8)), size: Number(size), sum };
 }
 
+// value: what the packer answers of a path; one cut or killed leaves no archive behind it, or says that it may.
+async function asked(
+    context: Context,
+    reached: Reached,
+    { machine, path }: { readonly machine: string; readonly path: string },
+): Promise<Said> {
+    let said: Said;
+    try {
+        said = await ran(context, reached.shell, {
+            machine,
+            words: ['sh', '-c', packer, 'sh', path, reached.own],
+        });
+    } catch (error) {
+        throw await tidied(context, reached, { machine }, error);
+    }
+    if (said.exit === noFile) {
+        throw badPath.of(`${machine}:${path}: ${nothingThere}`);
+    }
+    if (said.exit !== 0 && said.exit !== aFile) {
+        const refused = hostFailed.because(`${machine}:${path}`, words(said));
+        throw killed(said) ? await tidied(context, reached, { machine }, refused) : refused;
+    }
+    return said;
+}
+
 // value: what a machine's path holds: a file by its parts, read while the shell stays open; a folder through the
-// archive a script made of it in the machine, read whole, taken away once read, and judged.
+// archive a script made of it in the machine, read whole, taken away once read or cut, and judged.
 export async function fetched(
     context: Context,
-    shell: Shell,
+    reached: Reached,
     from: { readonly machine: string; readonly path: string },
     name: string,
 ): Promise<Load> {
     const { machine, path } = from;
-    const said = await ran(context, shell, { machine, words: ['sh', '-c', packer, 'sh', path] });
-    if (said.exit === noFile) {
-        throw badPath.of(`${machine}:${path}: ${nothingThere}`);
-    }
+    const said = await asked(context, reached, from);
     const refused = (error: unknown): Error => hostFailed.because(`${machine}:${path}`, error);
-    if (said.exit !== 0 && said.exit !== aFile) {
-        throw refused(words(said));
-    }
     let told: ReturnType<typeof facts>;
     try {
         told = facts(said);
@@ -92,27 +112,29 @@ export async function fetched(
     const at = said.exit === aFile ? path : told.at;
     const parts = (): AsyncIterable<Uint8Array> =>
         proved(
-            { mode, parts: () => parted(context, shell, { at, machine, size }), size, sum },
+            { mode, parts: () => parted(context, reached.shell, { at, machine, size }), size, sum },
             refused,
         );
-    const bounded = (): void => {
-        if (size > mostCopied) {
-            throw badPath.of(`${machine}:${path}: past ${String(mostCopied / 1024 / 1024)} MB`);
-        }
-    };
+    const past = size > mostCopied;
+    const bound = badPath.of(`${machine}:${path}: past ${String(mostCopied / 1024 / 1024)} MB`);
+    if (said.exit === aFile && past) {
+        throw bound;
+    }
     if (said.exit === aFile) {
-        bounded();
         return { folder: false, mode, name, parts, size, sum };
+    }
+    if (past) {
+        throw await tidied(context, reached, { machine }, bound);
     }
     let read: Uint8Array;
     try {
-        bounded();
         read = await gathered(parts(), size);
-    } finally {
-        await ran(context, shell, { machine, words: ['rm', '-f', '--', at] });
+        await ran(context, reached.shell, { machine, words: ['rm', '-f', '--', at] });
+    } catch (error) {
+        throw await tidied(context, reached, { machine }, error);
     }
     try {
-        return judged(name, read);
+        return judged(name, read, sum !== sumless);
     } catch (error) {
         throw badPath.because(`${machine}:${path}`, error);
     }

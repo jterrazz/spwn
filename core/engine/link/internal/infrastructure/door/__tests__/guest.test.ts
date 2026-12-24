@@ -127,6 +127,41 @@ describe('guest', () => {
         ]);
     });
 
+    test('a command cut before it starts reaches no guest, and one cut as it opens is killed', async () => {
+        // Given - a session, and one whose opening is when the cut comes
+        const never = new Channel();
+        const opening = new Channel();
+        const cut = new AbortController();
+        const client = new Client();
+        let asked = 0;
+        Reflect.set(client, 'exec', (_line: string, done: (e: undefined, c: Channel) => void) => {
+            asked += 1;
+            cut.abort();
+            done(undefined, opening);
+        });
+        const context = { signal: cut.signal, values: new Map() };
+
+        // When - each is asked for its command
+        const told = [
+            ...(await Promise.allSettled([
+                new Shell(client).run(context, ['cat'], new Uint8Array(), 4),
+            ])),
+            ...(await Promise.allSettled([over(never).run(context, ['cat'], new Uint8Array(), 4)])),
+        ];
+
+        // Then - both are told as cut, one killed and the other never opened
+        const why = told.map((one) =>
+            one.status === 'rejected' ? String(one.reason) : 'answered',
+        );
+        const said = 'CutError: the command was cut by its context';
+        expect([why, asked, opening.killed, never.ended]).toStrictEqual([
+            [said, said],
+            1,
+            true,
+            undefined,
+        ]);
+    });
+
     // invariant: the growth of a machine's start (plan amendment 176): a program written into a machine reaches the
     // channel as the very bytes handed, a view of the same memory, never a copy of a hundred megabytes.
     test("a command's input reaches the guest's channel as the bytes it was handed, never copied", async () => {
