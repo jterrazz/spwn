@@ -132,9 +132,13 @@ function tools(written: Readonly<Record<string, string>>): string {
 }
 
 // value: where a shell finds an `id` that names a user with no program on Linux, so what other programs of this computer
-// hide is not said in a proof of what one of its own holds.
+// hide is not said in a proof of what one of its own holds, and a list of open files that on a Mac asks of the programs
+// of this proof alone, its group, never of every program of a busy computer.
 export function alone(): string {
     return tools({
+        ...(mac && {
+            lsof: 'exec /usr/sbin/lsof -g "$(/bin/ps -o pgid= -p $$ | /usr/bin/tr -d " ")" "$@"',
+        }),
         id: '[ ! -d /proc/self/fd ] || { echo 4294967294; exit; }\nexec /usr/bin/id "$@"',
     });
 }

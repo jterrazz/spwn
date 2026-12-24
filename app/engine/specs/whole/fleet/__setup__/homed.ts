@@ -18,7 +18,8 @@ export function publicKey(byte: number): string {
 }
 
 // value: the emulated guest given a home of its own on this computer, whose shell is the real one: what a setting runs
-// there runs whole, with that home as its HOME and nothing else of this computer named.
+// there runs whole, with that home as its HOME and nothing else of this computer named. It says it is a Linux, as the
+// guest it stands for, on a Mac too.
 export function realHome(place: Place): string {
     const home = homed();
     chmodSync(home, 0o755);
@@ -26,9 +27,16 @@ export function realHome(place: Place): string {
     for (const name of ['mkdir', 'git']) {
         rmSync(join(programs, name));
     }
+    const own = join(homed(), 'own');
+    mkdirSync(own);
+    writeFileSync(
+        join(own, 'uname'),
+        '#!/bin/sh\n[ "$*" != -s ] || { echo Linux; exit; }\nexec /usr/bin/uname "$@"\n',
+        { mode: 0o755 },
+    );
     writeFileSync(
         join(programs, 'sh'),
-        `exec /usr/bin/env -i HOME='${home}' PATH=/usr/bin:/bin /bin/sh "$@"\n`,
+        `exec /usr/bin/env -i HOME='${home}' PATH='${own}:/usr/bin:/bin' /bin/sh "$@"\n`,
         { mode: 0o700 },
     );
     return home;
@@ -43,7 +51,7 @@ export function runsForReal(
 ): void {
     const shell = join(place.machines, 'programs/sh');
     const fed = join(homed(), 'fed');
-    const real = `/usr/bin/sed '1{/^spwn-input$/d;}' '${fed}' > '${fed}.whole'; HOME='${on.home}' PATH='${on.path}' exec /bin/sh "$@" < '${fed}.whole'`;
+    const real = `HOME='${on.home}' PATH='${on.path}' exec /bin/sh "$@" < '${fed}'`;
     writeFileSync(
         shell,
         [

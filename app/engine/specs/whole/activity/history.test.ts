@@ -23,6 +23,8 @@ const inside: Readonly<Record<string, string>> = {
     ].join('\n'),
     df: "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 5242880 5242880 50% /'\n",
     nproc: 'echo 4\n',
+    // value: a start on a Mac puts this Mac's device key in the guest as root, which it takes with nothing said.
+    sudo: 'exit 0\n',
     uname: 'echo Linux\n',
 };
 

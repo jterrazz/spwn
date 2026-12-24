@@ -21,7 +21,9 @@ const step = 5;
 function locked(folder: string): () => void {
     const lock = join(folder, 'lock');
     const pause = new Int32Array(new SharedArrayBuffer(4));
-    for (let waited = 0; waited < patience; waited += step) {
+    // invariant: the patience is told by the clock: a Mac may hold a pause of a few milliseconds many times as long.
+    const until = performance.now() + patience;
+    while (performance.now() < until) {
         try {
             mkdirSync(lock);
             return () => {

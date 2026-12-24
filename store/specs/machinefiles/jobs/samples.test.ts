@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { nothingMounted } from './__setup__/guest.ts';
+
 const plugins = join(import.meta.dirname, '../../../plugins');
 const homes: string[] = [];
 
@@ -16,11 +18,18 @@ function guest() {
     const fake = (name: string, script: string) => {
         writeFileSync(join(bin, name), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
     };
-    // value: an installer looks in the system's folders first, so the doubles stand in the first of them.
-    const run = (script: string) =>
-        Bun.spawnSync(['sh', '-ec', script.replace('PATH="/usr/local/bin:', `PATH="${bin}:`)], {
+    const mounts = join(home, 'mountinfo');
+    writeFileSync(mounts, nothingMounted);
+    // value: an installer looks in the system's folders first, so the doubles stand in the first of them, and reads the
+    // list of mounts of a guest.
+    const run = (script: string) => {
+        const doubled = script
+            .replace('PATH="/usr/local/bin:', `PATH="${bin}:`)
+            .replaceAll('/proc/self/mountinfo', () => mounts);
+        return Bun.spawnSync(['sh', '-ec', doubled], {
             env: { HOME: home, PATH: `${bin}:/usr/bin:/bin` },
         }).exitCode;
+    };
     return { bin, fake, home, run, sample };
 }
 
