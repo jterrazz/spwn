@@ -39,8 +39,8 @@ function codeOf(node: ts.Expression | undefined): string | undefined {
         : undefined;
 }
 
-// value: the module of the extension API, whose `Mode` is the oracle's `extension.Mode`: E-03 read the kernel's
-// `failure.Mode` alone (modes.go:61-70), so a failure an extension declares is held by its stories, not by this rule.
+// value: the module of the extension API: E-03 reads the kernel's `Mode` alone, so a failure an extension declares is
+// held by its stories, not by this rule.
 const extensionApi = '@spwn/core/extension';
 
 // value: the codes of the failures the product declares, under their brick and their name, and under their name alone.
@@ -143,8 +143,8 @@ function asserting(node: ts.Node): boolean {
 }
 
 // value: what the proofs of the tree say a call ends in: every text they put where an outcome is asserted, the written
-// words of a template included as the oracle read the format of a `Sprintf`, joined, and the failures they name by
-// their `.code`; a code in a comment, or a constant nothing compares, says nothing.
+// words of a template included, joined, and the failures they name by their `.code`; a code in a comment, or a constant
+// nothing compares, says nothing.
 function assertions(tree: Tree): { readonly said: string; readonly named: ReadonlySet<string> } {
     const said: string[] = [];
     const named = new Set<string>();

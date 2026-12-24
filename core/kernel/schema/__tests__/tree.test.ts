@@ -83,7 +83,7 @@ describe('tree', () => {
         // Given - a name written twice, once in capitals
         const said = sentences(`kind: recipe\nname: soup\nNAME: stew\n${steps}`);
 
-        // Then - the capitals are no key of a recipe, as the oracle reads them
+        // Then - the capitals are no key of a recipe
         expect(said).toStrictEqual(['3:1: `NAME` is no key of a recipe']);
     });
 
@@ -106,10 +106,10 @@ describe('tree', () => {
         ['a line separator inside quotes', `"so${separator}up"\n`, `so${separator}up`],
         ['a quote escaped as go-yaml knows it', '"\\\'"\n', "'"],
         ['a comment against a quoted word', '"water"#\n', 'water'],
-    ])('%s is read as the oracle reads it', (_does, written, text) => {
+    ])('%s is read', (_does, written, text) => {
         // Given - a step that boils what is written
 
-        // Then - the text read is the oracle's
+        // Then - the text read is that one
         expect(boiled(written)).toBe(text);
     });
 
@@ -204,10 +204,10 @@ describe('tree', () => {
             `${head}${steps}--- |\n  second`,
             '5:1: it holds a second document: a file is one document',
         ],
-    ])('%s is refused as the oracle refuses it', (_does, raw, said) => {
-        // Given - a document holding one thing the oracle refuses
+    ])('%s is refused', (_does, raw, said) => {
+        // Given - a document holding one thing that is refused
 
-        // Then - it is refused in the oracle's words, at the oracle's line
+        // Then - it is refused in these words, at this line
         expect(sentences(raw)).toStrictEqual([said]);
     });
 
@@ -215,7 +215,7 @@ describe('tree', () => {
         ['brackets', `note: ${'['.repeat(257)}${']'.repeat(257)}\n`, 5],
         ['dashes', `note:\n${'- '.repeat(257)}x\n`, 5],
         ['question marks', `${'? '.repeat(257)}x\n`, 4],
-    ])('a nesting of 257 %s, which the oracle reads, is refused', (_does, nested, line) => {
+    ])('a nesting of 257 %s, one past the bound, is refused', (_does, nested, line) => {
         // Given - one level more than the port reads
 
         // Then - it is refused before any call stack is as deep

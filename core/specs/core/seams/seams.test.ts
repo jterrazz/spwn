@@ -42,7 +42,7 @@ describe('seams', () => {
     });
 
     test(
-        'the hypervisor is opened in every account, with no marker to make first: a home that holds nothing of Spwn lists the guest tart holds (DECISIONS 2026-12-15, "no marker")',
+        'the hypervisor is opened in every account, with no marker to make first: a home that holds nothing of Spwn lists the guest tart holds',
         openFleet,
     );
 
@@ -78,7 +78,7 @@ describe('seams', () => {
     });
 
     test(
-        'there is no setup own, and no tree nor page carries a remedy for the machines (DECISIONS 2026-12-15, "no marker")',
+        'there is no setup own, and no tree nor page carries a remedy for the machines',
         setupRemoved,
     );
 

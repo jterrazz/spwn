@@ -56,9 +56,9 @@ const screen = screened((bytes) => kernel.self.shown(bytes));
 // value: what answers a call declared here but asked of no one: Spwn is not open.
 const refusing = async (): Promise<never> => await Promise.reject(closed);
 
-// value: the declarations of the calls the command line binds alone (plan amendment 82): none answers through here,
-// since the router answers each before any engine is asked; they are declared so the words, the flags and Tab read
-// them as every other call.
+// value: the declarations of the calls the command line binds alone: none answers through here, since the router
+// answers each before any engine is asked; they are declared so the words, the flags and Tab read them as every other
+// call.
 const bindings: readonly Handler[] = [
     bind(completionOf, refusing),
     bind(openOf, refusing),
@@ -68,19 +68,19 @@ const bindings: readonly Handler[] = [
 
 // invariant: the composition root of the shipped command line. Every call the program declares, the core's, the
 // Library's, the journal's and the extensions' beside the engine's own, read from the program's declarations-only
-// composition and never from a second list (plan amendment 107 (a)), is asked of the engine through its socket, placed
-// by the home alone, dialled only once the real kernel, reading with no link followed, finds it a socket of the user
-// this process runs as in a folder of his closed to others; none is answered here but the doctor, the log and the
-// uninstall while no engine answers (`aloneOf`); the command line's own lists are the files of the face, its bare
-// nouns the ones the program's extensions declare. The reach of `machines ssh|exec|unlock` is composed with the system's own ssh and the seat of
+// composition and never from a second list, is asked of the engine through its socket, placed by the home alone,
+// dialled only once the real kernel, reading with no link followed, finds it a socket of the user this process runs as
+// in a folder of his closed to others; none is answered here but the doctor, the log and the uninstall while no engine
+// answers (`aloneOf`); the command line's own lists are the files of the face, its bare nouns the ones the program's
+// extensions declare. The reach of `machines ssh|exec|unlock` is composed with the system's own ssh and the seat of
 // this terminal: a person is there when its three streams are terminals, read once here; `ssh` and `unlock` need one,
 // `exec` runs a command and needs none. A program run at the terminal is handed the home, the terminal's kind and the
-// language alone, the variables K-01 lets its adapter read (`handed`). The machine a terminal chose is kept in the folder of
-// this channel's state by its session, and said on the stream of errors before a command that runs there. What each
-// stream says is drawn for a person when that stream is a terminal, and for a pipe otherwise. `open` and `preferences
-// edit` run the programs the owner's preferences name, never one the folder it runs in names, handed that environment
-// alone (plan amendment 121 (c)). The terminal's PATH, read by K-01's adapter, is sent to the doctor alone (plan amendment 121
-// (a)), routed by every call the program declares; a terminal that sets none sends none, and the doctor judges none.
+// language alone, the variables K-01 lets its adapter read (`handed`). The machine a terminal chose is kept in the
+// folder of this channel's state by its session, and said on the stream of errors before a command that runs there.
+// What each stream says is drawn for a person when that stream is a terminal, and for a pipe otherwise. `open` and
+// `preferences edit` run the programs the owner's preferences name, never one the folder it runs in names, handed that
+// environment alone. The terminal's PATH, read by K-01's adapter, is sent to the doctor alone, routed by every call the
+// program declares; a terminal that sets none sends none, and the doctor judges none.
 const kernel = realKernel((code) => process.exit(code));
 const place = state((name) => (name === 'HOME' ? home() : undefined));
 
@@ -91,7 +91,7 @@ function once<Made>(make: () => Made): () => Made {
 }
 
 // value: the program's declarations, its two programs, its lists and the reaches, composed once, and only when the
-// program is asked anything but `--version` (plan amendment 173, M3).
+// program is asked anything but `--version`.
 const composedOnce = once(() => {
     const lists = listed();
     const declared = composed(kernel);
@@ -263,8 +263,8 @@ async function runOf(): Promise<Run> {
     });
 }
 
-// invariant: `--version` is answered before any engine is asked and before anything is composed (plan amendment 173,
-// M3, Go `main.go:36`), so it costs no declaration.
+// invariant: `--version` is answered before any engine is asked and before anything is composed (Go `main.go:36`), so
+// it costs no declaration.
 const words = Bun.argv.slice(2);
 if (!versioned(words, { build, version }, out, data)) {
     const run = await runOf();

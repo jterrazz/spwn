@@ -15,7 +15,7 @@ export type OperationStep = {
 };
 
 /**
- * An act that lasts, as the engine tells it on its feed (LONG-ACTIONS section 3.3): its random `id`, its `call`, the
+ * An act that lasts, as the engine tells it on its feed: its random `id`, its `call`, the
  * `target` it holds by kind and name, its `label`, where it stands, its steps, when it `started` and `ended`, the code
  * of the `failure` it ended on and what the engine `said` of it in the window's words, whether it is `cancellable`, and
  * which `part` of its call it does: `whole`, or the names it was asked alone.

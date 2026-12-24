@@ -63,7 +63,7 @@ const MAKING: Operation = {
 };
 
 describe('operations', () => {
-    // invariant: a call that lasts is acked at its first operation line (LONG-ACTIONS section 5.1, 2): its caller is
+    // invariant: a call that lasts is acked at its first operation line: its caller is
     // invariant: told the operation at once and once, the call stays open for its outcome, and lines it does not know are
     // invariant: passed over.
     test('a call that lasts is acked at its first operation line, and answers its outcome when it ends', async () => {

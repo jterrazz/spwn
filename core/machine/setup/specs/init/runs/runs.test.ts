@@ -123,7 +123,7 @@ describe('runs', () => {
         ]);
     });
 
-    test('the name of this Mac is kept as the judge the core hands tidied it, and its plan says it so (plan amendment 193 (3))', async () => {
+    test('the name of this Mac is kept as the judge the core hands tidied it, and its plan says it so', async () => {
         // Given - a fresh home and an empty memory
         const shelf = inProcess();
         const [, run] = program(shelf);
@@ -159,7 +159,7 @@ describe('runs', () => {
     });
 
     // invariant: a name a machine of the fleet holds is refused, since show and logs by it would answer This Mac and
-    // hide that machine (E2E-FIX-A #4).
+    // hide that machine.
     test(
         'a name a machine of the fleet holds is refused setup.name-taken, before anything is written',
         takenName,
@@ -186,12 +186,12 @@ describe('runs', () => {
     });
 
     test(
-        'there is no marker to make: a run writes nothing of the owner, and `setup own` is no command (DECISIONS 2026-12-15, "no marker")',
+        'there is no marker to make: a run writes nothing of the owner, and `setup own` is no command',
         firstRunFiles,
     );
 
     test(
-        'the plan of a first run with no name, on a Mac that has none yet, says what it would do and keeps nothing (E2E-FIX-A #17)',
+        'the plan of a first run with no name, on a Mac that has none yet, says what it would do and keeps nothing',
         unnamedPlan,
     );
 

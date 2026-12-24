@@ -65,7 +65,7 @@ describe('foreseen', () => {
     });
 
     test.each([
-        ['an older engine', { failure: { code: 'command.unknown', when: 'no such call' } }],
+        ['an unknown call', { failure: { code: 'command.unknown', when: 'no such call' } }],
         ['another file', { answer: { ...answered, file: '@spwn/web' } }],
         ['a step without its command', { answer: { ...answered, steps: [{ does: 'x' }] } }],
         ['no word on one press', { answer: { ...answered, coverable: undefined } }],

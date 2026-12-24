@@ -80,8 +80,8 @@ export function updateOf(
 }
 
 // invariant: an install handed the digest of a plan runs that plan or nothing: a digest that no longer names the plan
-// it reads now is refused before root is asked and before any step runs (plan amendments 108 (c), 139 (Q2), 150 (a)).
-// One handed none carries the plan it reads, as the command line's install does.
+// it reads now is refused before root is asked and before any step runs. One handed none carries the plan it reads, as
+// the command line's install does.
 export function seenOf(
     seen: null | string,
     machine: Pick<Machine, 'mark' | 'name'>,

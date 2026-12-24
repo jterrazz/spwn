@@ -7,7 +7,7 @@ let thisMac = "This Mac"
 let tones = ["bad": "exclamationmark.octagon", "warn": "exclamationmark.triangle"]
 
 // value: the status item: the form of its mark, whether it is dimmed, and the words a reader of the screen hears. It
-// value: holds no count: the item never says a number (plan amendment 164).
+// value: holds no count: the item never says a number.
 public struct Item: Equatable {
     public let form: Glyph.Form
     public let dimmed: Bool
@@ -73,7 +73,7 @@ public struct Drawn: Equatable {
     // invariant: offers a fix only for a need read on this Mac that carries one, so a need of another Mac is never acted
     // invariant: on from here. The item is slashed only when no engine is there to answer (absent, or another Spwn's);
     // invariant: an engine that stopped answering or broke on the call may still be alive, so the item keeps its `last`
-    // invariant: lit mark, dimmed (design/MENUBAR.md section 7, the panel's states).
+    // invariant: lit mark, dimmed (the panel's states).
     public static func of(
         name: String,
         heard: [String: Heard],

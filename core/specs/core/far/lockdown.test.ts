@@ -14,7 +14,7 @@ afterEach(settled);
 describe('lockdown', () => {
     afterEach(released);
 
-    test('amendment 101 on the composed path: a paired Mac that starts a machine whose image declares a lockdown is answered system.root-refused before any step, nothing runs as root, and the machine stays stopped', async () => {
+    test('on the composed path, a paired Mac that starts a machine whose image declares a lockdown is answered system.root-refused before any step, nothing runs as root, and the machine stays stopped', async () => {
         // Given - the composed core over mini-mac, stopped, made from the image `macos`, and a paired Mac whose link is answered under its name
         const rooted: string[] = [];
         const on = await fleet([{ image: 'macos', name: 'mini-mac', running: false }], {

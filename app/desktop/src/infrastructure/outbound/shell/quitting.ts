@@ -55,7 +55,7 @@ async function quitted(): Promise<void> {
     }
 }
 
-/** What Quit Spwn asks of the window through the process of macOS (plan amendment 162), begun in `work`. */
+/** What Quit Spwn asks of the window through the process of macOS, begun in `work`. */
 export function quitIn(work: Work): Pick<Shell, 'quit' | 'quitting'> {
     return {
         quit: () => {

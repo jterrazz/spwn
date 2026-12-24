@@ -98,7 +98,7 @@ function streamed(file: string, facts: Facts): readonly string[] {
 
 // invariant: no product file lets the runtime's own schedule order what it does: no `import()` but the door's file the
 // face of the door awaits as it loads, and, outside the system brick's real kernel, no stream, no value of `bun`, no
-// `Bun.file`, `Bun.stdin` or `Bun.write`, and no `WeakRef` or `FinalizationRegistry` (TEST-SYSTEM 3.5).
+// `Bun.file`, `Bun.stdin` or `Bun.write`, and no `WeakRef` or `FinalizationRegistry`.
 export const unscheduled: Rule = {
     check(tree) {
         const own = adapter(tree);
@@ -252,11 +252,11 @@ export function worldOf(tree: Tree, file: string): readonly string[] {
 
 // invariant: every file a simulated test composes, the system over a kernel and the engine over a system, at any
 // depth, reaches no real timer, clock, chance, process, socket, file or program but through the kernel: the system
-// brick's real adapter, the real kernel's own files, is the one place that does (TEST-SYSTEM 3.5). Of the runtime's
-// own modules it imports `node:path` and `node:crypto` alone, the second never held whole but by a dotted name; it
-// says no global of time or the world (`Intl` and `Temporal` among them) nor `Function` or `eval`, nor reaches one through `globalThis`, `global` or `self`; and it says neither
-// `AbortSignal.timeout` nor `import.meta` but for a name of the module itself. The exemption is by file: a file of
-// the adapter imported by a file it does not own is exempt all the same.
+// brick's real adapter, the real kernel's own files, is the one place that does. Of the runtime's own modules it
+// imports `node:path` and `node:crypto` alone, the second never held whole but by a dotted name; it says no global of
+// time or the world (`Intl` and `Temporal` among them) nor `Function` or `eval`, nor reaches one through `globalThis`,
+// `global` or `self`; and it says neither `AbortSignal.timeout` nor `import.meta` but for a name of the module itself.
+// The exemption is by file: a file of the adapter imported by a file it does not own is exempt all the same.
 export const kernelOnly: Rule = {
     check(tree) {
         const own = adapter(tree);

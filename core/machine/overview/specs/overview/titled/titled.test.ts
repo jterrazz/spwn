@@ -20,8 +20,7 @@ describe('titled', () => {
     afterEach(settled);
 
     // invariant: a machine given a title, the name the first run gave This Mac, is read with it and named by it in the
-    // invariant: Fleet, opening it by its own name, its Kind still This Mac; any other is named by its name
-    // invariant: (QA-FINAL-B's F3).
+    // invariant: Fleet, opening it by its own name, its Kind still This Mac; any other is named by its name.
     test('this Mac is named in the Fleet by the name its first run gave it, This Mac kept as its kind (F3)', async () => {
         // Given - the brick over no need, whose reader of titles knows This Mac as qaf-mini and nothing of dev
         const part = compose(async () => await Promise.resolve([]), [], undefined, {

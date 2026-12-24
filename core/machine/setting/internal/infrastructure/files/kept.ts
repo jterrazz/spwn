@@ -6,10 +6,9 @@ import { missing, most, Store } from './store.ts';
 // value: the folder of the data folder the values are kept in.
 const folder = 'settings';
 
-// value: the values of the settings an engine with no project keeps in its own data folder (plan amendment 202): one
-// file of `settings` per creation of a machine, `<creation>.json`, so a machine renamed keeps its values and a machine
-// made again under the same name starts with none. A data folder not made yet holds no values, and is made when a
-// value is first written.
+// value: the values of the settings an engine with no project keeps in its own data folder: one file of `settings` per
+// creation of a machine, `<creation>.json`, so a machine renamed keeps its values and a machine made again under the
+// same name starts with none. A data folder not made yet holds no values, and is made when a value is first written.
 export class Kept implements Values {
     readonly #born: Born;
     readonly #data: Data;
@@ -42,7 +41,7 @@ export class Kept implements Values {
 }
 
 // invariant: a creation deleted has its values forgotten, `<creation>.json`, read and removed through the door as it
-// was read, and no other file (plan amendment 206). A data folder not made, or that kept no values, forgets nothing.
+// was read, and no other file. A data folder not made, or that kept no values, forgets nothing.
 export async function forgotten(data: Data, context: Context, creation: string): Promise<void> {
     const opened = await data.open(context);
     if (opened === undefined) {

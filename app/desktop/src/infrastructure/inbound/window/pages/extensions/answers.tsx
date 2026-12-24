@@ -1,10 +1,9 @@
 import type { ReactElement } from 'react';
 
 import type { Extension } from '../../../../../application/fleet/model.ts';
-import { OLDER_SAID, servedOf } from '../../../../../application/fleet/read.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
 import { Icon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
-import { SaidOnce, useLacking } from '../../parts/older.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import { bodyOf } from '../../tabs/extensions/bodies.tsx';
@@ -64,7 +63,6 @@ export function Answers({
     readonly extension: Extension;
 }): ReactElement {
     const { tabs } = usePage();
-    const older = useLacking();
     const id = tabOf(extension.id);
     const registered = tabs.find((tab) => tab.id === id);
     const spots = spotsOf(held.devices ?? []).filter(
@@ -76,19 +74,16 @@ export function Answers({
         return <p className="empty">No matching machines.</p>;
     }
     return (
-        <SaidOnce.Provider value={older.lacking}>
-            {older.some ? <p className="t2">{OLDER_SAID}</p> : null}
-            <div className="answers">
-                {spots.map((spot) => (
-                    <Answer
-                        extension={extension}
-                        held={held}
-                        icon={icons.get(spot.id) ?? 'host'}
-                        key={spot.id}
-                        spot={spot}
-                    />
-                ))}
-            </div>
-        </SaidOnce.Provider>
+        <div className="answers">
+            {spots.map((spot) => (
+                <Answer
+                    extension={extension}
+                    held={held}
+                    icon={icons.get(spot.id) ?? 'host'}
+                    key={spot.id}
+                    spot={spot}
+                />
+            ))}
+        </div>
     );
 }

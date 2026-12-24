@@ -246,7 +246,7 @@ describe('held', () => {
 
     // invariant: a script install that did not finish keeps its record begun, so the next plan runs it again and never
     // reads its `installed-if: { path }` in its place: a path a failed script left midway never stands for its having run; a second
-    // failure stays planned, and a success settles it, after which nothing is planned (R5, round L1d).
+    // failure stays planned, and a success settles it, after which nothing is planned.
     test.each(['linux', 'macos'] as const)(
         'on %s, a script that creates its path and then fails is planned again until it ends well',
         async (os) => {
@@ -332,7 +332,7 @@ describe('held', () => {
     });
 
     // invariant: an app seen by its command alone is looked for on the user's PATH by the shell named from the root,
-    // never a `sh` the PATH finds first, since the probe runs before the owner's consent (plan amendment 204).
+    // never a `sh` the PATH finds first, since the probe runs before the owner's consent.
     test('an app seen by its command on the PATH is asked of /bin/sh, and plans nothing where it is', async () => {
         // Given - a Linux machine whose PATH finds its command, and one whose PATH does not
         const there = holding('linux', { '@fleet/seen': seenOnPath }, ['command:seen']);

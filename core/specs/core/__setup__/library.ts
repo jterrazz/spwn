@@ -80,7 +80,7 @@ function said(output: string, exit = 0): Ran {
 }
 
 // value: what a Debian guest answers each command the bricks run in it, none run as root: a plan's read of apt's
-// archive into the folder its plans keep included (QA-FINAL's N2).
+// archive into the folder its plans keep included.
 const known: readonly (readonly [RegExp, Ran])[] = [
     [/^uname -s$/u, said('Linux\n')],
     [/ssh_host_ed25519_key\.pub$/u, said(`${hostKey}\n`)],

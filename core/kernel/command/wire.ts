@@ -83,8 +83,8 @@ async function invoked(
     }
 }
 
-// invariant: the input is read whole before anything reads part of it: one written twice is refused (WIRE-ONE-KEY),
-// then the target is placed, then the word is judged, then the call runs.
+// invariant: the input is read whole before anything reads part of it: one written twice is refused, then the target is
+// placed, then the word is judged, then the call runs.
 async function answered(
     context: Context,
     handler: Handler,

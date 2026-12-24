@@ -20,7 +20,7 @@ onlyBuiltDependencies:
     - unrs-resolver
 
 patchedDependencies:
-    ssh2@1.17.0: specs/port/ssh-settle/ssh2@1.17.0.patch
+    ssh2@1.17.0: specs/adapters/ssh2/ssh2@1.17.0.patch
 
 failIfNoMatch: true
 

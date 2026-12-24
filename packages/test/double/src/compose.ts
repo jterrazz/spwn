@@ -22,7 +22,7 @@ import type { System } from './systems.ts';
 const formatVersion = 2;
 
 // value: a machine as JSON alone, which a restore reads back: its format, its system, each state by its name, its
-// files, and the fields no state owns yet, each owed by the lot that makes it one (TEST-SYSTEM 2.3).
+// files, and the fields no state owns yet, each owed by the lot that makes it one.
 
 export interface Snapshot {
     readonly formatVersion: number;

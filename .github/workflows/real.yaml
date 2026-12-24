@@ -16,8 +16,7 @@ on:
             - packages/test/double/src/bin.ts
             - packages/test/route/**
             - specs/adapters/**
-            - specs/port/kernel/**
-            - specs/port/ssh-settle/**
+            - specs/emulated/**
             - '!**/*.md'
     push:
         branches: [main]
@@ -68,7 +67,7 @@ jobs:
             - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
-            - run: make -k kernel-cases guest-engine guest-adapters port-ssh
+            - run: make -k kernel-cases guest-engine guest-adapters guest-ssh
 
     store:
         name: Store installs
@@ -100,4 +99,4 @@ jobs:
             - run: bash .github/release/setup.sh
             - run: bash .github/release/install.sh
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
-            - run: make -k mac-real kernel-cases guest-engine guest-adapters guest-sheet port-ssh
+            - run: make -k mac-real kernel-cases guest-engine guest-adapters guest-sheet guest-ssh

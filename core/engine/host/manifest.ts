@@ -206,7 +206,7 @@ function living(e: Extension): string {
 }
 
 // value: the parts an extension adapts, each by its name with the selectors of its adapters, `<system>` or
-// `<system>.<role>`, and marked optional when it is (plan amendment 159): the data of where it applies.
+// `<system>.<role>`, and marked optional when it is: the data of where it applies.
 function adapters(e: Extension): string {
     const parts = e.adapters ?? [];
     return parts.length === 0

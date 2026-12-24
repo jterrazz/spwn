@@ -170,8 +170,8 @@ export function pathsOf(
 // serve yet that a plugin provides gets none of them, and the plan says so. What Spwn placed of the plugin that its file
 // no longer gives, a skill or a server dropped or renamed, is taken back. A plugin of which an item on the machine says
 // another sum changed since it was placed: every step it plans then writes what its file changed, so each is marked
-// with its sum now, and runs only on the word given to the day's apply (DECISIONS of 2026-12-10, FLEET-CONSENT). A
-// skill or a server another plugin of the plan holds is placed by that one alone, and the plan says so once.
+// with its sum now, and runs only on the word given to the day's apply. A skill or a server another plugin of the plan
+// holds is placed by that one alone, and the plan says so once.
 export function agentSteps(
     owner: Owner,
     manifest: Manifest,

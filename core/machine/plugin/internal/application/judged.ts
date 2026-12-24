@@ -36,9 +36,8 @@ export function confirming(plugin: string, machine: string): string {
 // invariant: a recorded plugin of which a byte changed since its install. An install that does not name it refuses the
 // whole plan. A changed way refuses it whole, named or not. A plugin named again is planned. For a Machinefile's key, a
 // changed file plans it again marked with its sum now, which runs only on the word given to the day's apply
-// (`consented`); the key's refusal names the command that confirms the plugin again (DECISIONS of 2026-12-10,
-// FLEET-CONSENT). What the address of its script serves is held to nothing: it runs as it is fetched by the install
-// that plans it.
+// (`consented`); the key's refusal names the command that confirms the plugin again. What the address of its script
+// serves is held to nothing: it runs as it is fetched by the install that plans it.
 function changedSince(at: Install, one: Read, held: Held): Judged {
     const named = held.named.includes(one.name);
     if (!named && !held.marks) {
@@ -58,7 +57,7 @@ function changedSince(at: Install, one: Read, held: Held): Judged {
 // again since its file changed, run only on the word given to the day's apply
 // of the plan that shows it, by whoever drives that apply, a person or an agent, since nothing tells the two apart;
 // the night withholds the word, so there a changed plugin is `plugins.source-changed` before anything of the plan runs
-// or is recorded (DECISIONS of 2026-12-10, FLEET-CONSENT), and its plan fetched none of its scripts (`fetchable`).
+// or is recorded, and its plan fetched none of its scripts (`fetchable`).
 export function consented(
     context: Context,
     acts: readonly {

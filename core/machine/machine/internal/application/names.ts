@@ -19,7 +19,7 @@ export class Names {
     }
 
     // invariant: a make holds the names for its claim alone, inside the claim its engine stages, and checks them
-    // again under them before the claim writes its name (plan amendment 174).
+    // again under them before the claim writes its name.
     claimedOn(context: Context, check: () => Promise<void>): Context {
         const phases = phased(context);
         return phasedOn(context, {

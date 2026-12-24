@@ -2,7 +2,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { countKept, kept } from '../counted.ts';
 
 describe('counted', () => {
-    // invariant: the count the tree reads runs the checks of a machine at most once a minute (E2E-FIX-A #25).
+    // invariant: the count the tree reads runs the checks of a machine at most once a minute.
     test(
         'a count is read once a minute per machine, and again once its minute is past',
         cachedCounts,

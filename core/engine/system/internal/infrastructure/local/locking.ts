@@ -45,9 +45,9 @@ async function markOf(kernel: Kernel, fd: number): Promise<string> {
 
 // invariant: the mark is written from the start of the lock through the descriptor that holds it, and what the lock
 // held past it, a longer mark of an engine before, a refusal of several hundred bytes included, is written over with
-// ends of line up to `leftBytes`, so the lock reads as this mark alone and nothing of the refusal is left behind
-// (PREVIEW-FIX, the preview of 2026-12-06's finding 5): a lock made new holds the mark to the byte. What the system
-// refuses is answered as a sentence, and the lock is left taken.
+// ends of line up to `leftBytes`, so the lock reads as this mark alone and nothing of the refusal is left behind: a
+// lock made new holds the mark to the byte. What the system refuses is answered as a sentence, and the lock is left
+// taken.
 async function marked(
     kernel: Kernel,
     lock: { readonly fd: number; readonly named: string },

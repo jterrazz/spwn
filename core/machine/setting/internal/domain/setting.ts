@@ -26,9 +26,9 @@ export function accept(declared: Declared, value: string): void {
 
 // invariant: a step of a setting runs in the home of the user it is for, whatever folder the machine starts a command
 // in, which no step chooses (a guest of `tart exec` starts one in its user's home, the emulated guest of the proofs in
-// `/`), so a path a step names from the home is the home's (plan amendment 203 (b)): the machine's own `/bin/sh`, named
-// from the root (plan amendment 204), moves there, then runs the step's words in its place, handed whole as its
-// arguments and never spliced into its words; a home it does not say, or cannot enter, ends it 70 before anything runs.
+// `/`), so a path a step names from the home is the home's: the machine's own `/bin/sh`, named from the root, moves
+// there, then runs the step's words in its place, handed whole as its arguments and never spliced into its words; a
+// home it does not say, or cannot enter, ends it 70 before anything runs.
 const home = 'h=$HOME; [ -n "$h" ] && [ -d "$h" ] && cd -- "$h" || exit 70';
 const fromHome = `${home}; exec "$@"`;
 

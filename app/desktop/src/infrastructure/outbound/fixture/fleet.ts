@@ -82,7 +82,7 @@ function imagesOf(updated: boolean, freed: boolean): readonly Image[] {
     return freed ? images.filter((one) => one.name !== 'macos-sequoia-base') : images;
 }
 
-// value: the disk tmp-bench8 left on the Mac mini (demo v9, the free of 41 GB), gone once freed.
+// value: the disk tmp-bench8 left on the Mac mini, gone once freed.
 function leftoversOf(freed: boolean): readonly Leftover[] {
     return freed ? [] : [{ device: 'mac-mini', machine: 'tmp-bench8', size: 3 }];
 }

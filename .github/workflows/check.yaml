@@ -191,4 +191,4 @@ jobs:
             - run: bash .github/release/setup.sh
             - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
-            - run: make port-hardened
+            - run: make hardened

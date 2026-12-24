@@ -34,7 +34,7 @@ const casesOwedBy = `${cases}: the case`;
 
 const swappedGreen = `${casesOwedBy} "a tool that brings casks" does not prove \`manager.keys effect\`: its run stays green with each value at \`manager.keys\` swapped for the next word of \`apt\`, \`brew\`, \`cask\`, \`mas\`, \`bun\`, \`uv\`, \`mise\`: claimed, not exercised`;
 
-// value: the oracle's fixtures of S-09 (`s09_supported_test.go`), under their names.
+// value: crossings of S-09.
 export const fixturesS09: readonly Fixture[] = [
     {
         rule: 'S-09',
@@ -46,7 +46,7 @@ export const fixturesS09: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of S-10 (`s10_owed_alone_test.go`), under their names.
+// value: crossings of S-10.
 export const fixturesS10: readonly Fixture[] = [
     {
         rule: 'S-10',
@@ -71,7 +71,7 @@ export const fixturesS10: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of S-11 (`s11_shrinking_test.go`), under their names.
+// value: crossings of S-11.
 export const fixturesS11: readonly Fixture[] = [
     {
         rule: 'S-11',
@@ -96,7 +96,7 @@ export const fixturesS11: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of S-12 (`s12_truthful_test.go`), under their names.
+// value: crossings of S-12.
 export const fixturesS12: readonly Fixture[] = [
     {
         rule: 'S-12',

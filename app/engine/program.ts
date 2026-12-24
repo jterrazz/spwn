@@ -31,8 +31,8 @@ import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
 import type { Carried } from './shelved.ts';
 
 // invariant: git is searched for in `/usr/bin` alone, a folder root owns, on a Mac as on Linux, never on a PATH of the
-// environment, so no variable chooses which git runs (amendment 106). The one other git is Homebrew's by its full path,
-// on a Mac whose own is only the stand-in for Apple's developer tools (`chosen`).
+// environment, so no variable chooses which git runs. The one other git is Homebrew's by its full path, on a Mac whose
+// own is only the stand-in for Apple's developer tools (`chosen`).
 const searchedFor = '/usr/bin';
 
 export function gitSearched(_platform: NodeJS.Platform): string {

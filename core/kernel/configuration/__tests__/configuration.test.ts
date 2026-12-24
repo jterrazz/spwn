@@ -47,7 +47,7 @@ function number(value: string): number | string {
 
 describe('configuration', () => {
     test('aNumberPastWhatJavaScriptHoldsWholeIsRefusedNamingTheKey', () => {
-        // Given - numbers the oracle accepts and holds whole on 64 bits, past 2^53 on either side, and the last ones held
+        // Given - numbers a reader of 64 bits holds whole, past 2^53 on either side, and the last ones held
         const values = [
             '9007199254740992',
             '-9223372036854775808',
@@ -73,7 +73,7 @@ describe('configuration', () => {
             { variable: variables({ SPWN_DEPOT_IMAGES: '' }) },
         ];
 
-        // Then - the number and the yes or no are refused, and the text is read empty, as the oracle reads it
+        // Then - the number and the yes or no are refused, and the text is read empty
         expect(sources.map((source) => refusal(() => resolve([declared], source)))).toStrictEqual([
             'configuration.refused: depot.nearly-full, from the variable SPWN_DEPOT_NEARLY_FULL: "" is not a number',
             'configuration.refused: depot.loud, from the variable SPWN_DEPOT_LOUD: "" is not a yes-or-no',
@@ -170,7 +170,7 @@ describe('configuration', () => {
             '-9223372036854775809',
         ];
 
-        // Then - each name is refused or ignored as any other, and each value is refused quoted as the oracle quotes it
+        // Then - each name is refused or ignored as any other, and each value is refused quoted
         expect(named.map((source) => refusal(() => resolve([declared], source)))).toStrictEqual([
             'configuration.refused: the file has a section `constructor`, which no unit of this build declares',
             'configuration.refused: the file sets `depot.toString`, a key its section does not declare',

@@ -7,7 +7,7 @@ const encoder = new TextEncoder();
 // invariant: a start is answered only where a kernel case proves it on both kernels: a program absent under a folder
 // whose files the machine holds; a walk refused by a file on its way (ENOTDIR) or a folder its user may not search
 // (EACCES), a start in a folder its user may not search, of a program under a folder the machine does not hold, or on
-// words no case hands, is refused; so is a write of more than the input a case hands (PLAN-TS amendments 59, 61, 63).
+// words no case hands, is refused; so is a write of more than the input a case hands.
 describe('starts', () => {
     test.each(systems)(
         '$name: a start in a folder its user may not search is refused',

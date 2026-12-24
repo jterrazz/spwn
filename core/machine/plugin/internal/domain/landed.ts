@@ -66,9 +66,8 @@ export const included: readonly string[] = [
     '~/.ssh/config',
 ];
 
-// invariant: the JSON files of the owner Spwn merges a file of a plugin into are these and no other (the orchestrator's
-// ruling of L4b, 2026-12-15): an agent's own settings, which run nothing beyond that agent. A second is a new record,
-// never an edit here.
+// invariant: the JSON files of the owner Spwn merges a file of a plugin into are these and no other: an agent's own
+// settings, which run nothing beyond that agent. A second is a new record, never an edit here.
 export const merged: readonly string[] = ['~/.claude/settings.json'];
 
 // invariant: a file loaded by a managed block is named, inside the plugin's folder, by parts of letters, digits and

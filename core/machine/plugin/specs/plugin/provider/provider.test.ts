@@ -13,7 +13,7 @@ describe('provider', () => {
     afterEach(settled);
 
     // invariant: the plugin that brings a way a machine lacks is searched among the plugins of the Library it can read;
-    // one it cannot read, which brings nothing the plan asks, never fails the plan (MF day M1, plan amendment 198).
+    // one it cannot read, which brings nothing the plan asks, never fails the plan.
     test('agent-browser plans on Linux, its Bun brought by the store, beside a plugin of the Library that cannot be read', async () => {
         // Given - a fresh Ubuntu of the world, whose Library holds the store and an unreadable plugin beside it
         const dev = inWorld('linux', { beside: new Map([['@spwn/broken', broken]]), store: true });

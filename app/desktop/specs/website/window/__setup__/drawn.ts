@@ -47,13 +47,13 @@ export async function preview(
 ): Promise<Page> {
     const window = await opened(await browserOf(engine), 1440);
     const page: Page = window.page;
-    const stall = scenario === 'legacy' ? undefined : scenario;
+    const stall = scenario === 'uncounted' ? undefined : scenario;
     if (stall !== undefined) {
         await page.clock.install();
     }
     const query =
-        scenario === 'legacy'
-            ? `${ALONE}&legacy`
+        scenario === 'uncounted'
+            ? `${ALONE}&uncounted`
             : stall === undefined
               ? ALONE
               : `${ALONE}&stall=${stall}`;

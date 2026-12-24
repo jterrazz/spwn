@@ -101,6 +101,9 @@ function commandsOf(tree: Tree): Commands {
 // that is running, and a sentence composed as it runs writes that program itself.
 function wrongIn(file: string, node: ts.Node, commands: Commands): readonly string[] {
     const text = wordsOf(node);
+    if (text === '') {
+        return [];
+    }
     const at = `${file}: line ${String(lineOf(node))} shows`;
     const declared = file.includes('/contract/') || isDeclared(node);
     const bare = [...bareIn(text, commands), ...actIn(node, text, commands)].map(

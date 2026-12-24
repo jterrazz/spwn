@@ -23,9 +23,8 @@ function besides(apps: readonly Apart[]) {
 
 // invariant: the presenter is pure: it folds what `plugins.list` answered into one table of what the machine carries,
 // in the order it answered, each row offering its update and its removal, the plugin the call's named target and its
-// name typed again, which the engine holds against it (amendment 150 (b)); the page
-// offers the install of a plugin by the name typed in its sheet and typed again, its plan shown between, which the
-// engine holds against the plugin named before anything runs (amendments 143 (b), 146).
+// name typed again, which the engine holds against it; the page offers the install of a plugin by the name typed in its
+// sheet and typed again, its plan shown between, which the engine holds against the plugin named before anything runs.
 export function plugins(answer: string): Document {
     const read = strict(answer, carries);
     const on = { machine: read.machine };

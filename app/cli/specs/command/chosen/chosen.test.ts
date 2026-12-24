@@ -25,7 +25,7 @@ function used(out: string): readonly unknown[] {
 const header = (machine: string): string => `on ${machine} (spwn-next use)\n`;
 
 // invariant: the shipped command line keeps the machine each terminal chose, and never acts on another than the one it
-// says (audit C08, C09).
+// says.
 describe('chosen', () => {
     test('each of two terminals acts on the machine it chose, says it first, and a pipe or a terminal that chose none acts on This Mac', async () => {
         // Given - an engine that hears each call, and three terminals, two of which chose a machine

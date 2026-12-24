@@ -4,10 +4,10 @@ const [home = ''] = process.argv.slice(2);
 
 // invariant: the Developer ID the owner deposits on the macOS build VM lives in one keychain of its own,
 // `~/Library/Keychains/spwn-signing.keychain-db`, opened by a random password kept beside it at mode 0600,
-// `~/.config/spwn-signing/keychain-password`, and nowhere else (PLAN-TS amendment 93). An ssh session finds it locked, so
-// `make sign` asks this for the identity: it unlocks the keychain for the session and prints the SHA-1 of its Developer
-// ID Application identity, or nothing where the keychain is not there; a keychain that opens and holds none is
-// refused, so a build that finds it never goes on ad hoc (plan amendment 128 (b)).
+// `~/.config/spwn-signing/keychain-password`, and nowhere else. An ssh session finds it locked, so `make sign` asks
+// this for the identity: it unlocks the keychain for the session and prints the SHA-1 of its Developer ID Application
+// identity, or nothing where the keychain is not there; a keychain that opens and holds none is refused, so a build
+// that finds it never goes on ad hoc.
 async function identity(): Promise<{ readonly refusal?: string; readonly found: string }> {
     if (home === '') {
         return { found: '' };

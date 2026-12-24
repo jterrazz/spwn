@@ -27,7 +27,7 @@ export const thisMacListed: Machine = {
 export type Named = (context: Context) => Promise<readonly [string, boolean]>;
 
 // invariant: This Mac is listed with the name its first run gave it as its title, and with none before; its name stays
-// invariant: This Mac, the one every call on it is made by (QA-FINAL-B's F3).
+// invariant: This Mac, the one every call on it is made by.
 async function thisMacTitled(context: Context, named: Named | undefined): Promise<Machine> {
     const [title, given] = (await named?.(context)) ?? ['', false];
     return given ? { ...thisMacListed, title } : thisMacListed;
@@ -128,13 +128,12 @@ async function guestOrHere<T>(
 }
 
 // invariant: on a Mac, This Mac is the first machine of `machines.list` and of the names a face lists, of the kind
-// invariant: `this-mac`, and its place, drawn as the demo draws it, offers no gesture of a machine's life (plan
-// invariant: amendments 140 (a), 143 (c) and 145 (b), R4 and D3).
-// invariant: This Mac is `here`, named by a face beside the fleet's own (amendment 144, GUI-A (2)); every other reader
-// invariant: of the names is left as it was. Off a Mac, the fleet is handed as it is and nothing is here.
+// invariant: `this-mac`, and its place, drawn as the demo draws it, offers no gesture of a machine's life.
+// invariant: This Mac is `here`, named by a face beside the fleet's own; every other reader of the names is left as it
+// invariant: was. Off a Mac, the fleet is handed as it is and nothing is here.
 // invariant: Every machine `machines.list` lists is found by `machines.show` and `machines.logs`: This Mac by its name
 // invariant: or by its title, shown running with no page of a machine's life, and with no console, since no machine
-// invariant: runs it (E2E-FIX-A #4).
+// invariant: runs it.
 export function listedHere<Held extends Owned>(
     here: { readonly mac?: boolean; readonly named?: Named },
     owned: Held,

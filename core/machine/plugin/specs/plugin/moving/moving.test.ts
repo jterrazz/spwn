@@ -206,7 +206,7 @@ describe('moving', () => {
     );
 
     // invariant: a script fetched from its address is fetched again and run by day (`plugins update` of a fetched
-    // script, DECISIONS of 2026-12-14); at night nothing of it is fetched, and it is said behind.
+    // script); at night nothing of it is fetched, and it is said behind.
     test.each([
         ['by day', false],
         ['at night', true],

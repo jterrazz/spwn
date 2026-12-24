@@ -5,15 +5,14 @@ import { resolve } from 'node:path';
 
 import { EVERY_STORY, ROOT } from './specs/__setup__/built.ts';
 
-// invariant: the stories run on the TypeScript program, each story file `specs/port/stories-passing.txt` lists, so a
-// story the port does not tell yet is owed by that list and never run red; `make port-stories` runs every story to
-// write the list again.
+// invariant: the stories run are the story files `specs/stories/passing.txt` lists; `make cli-stories` runs every
+// story, and refuses a list that is not the run.
 // invariant: a Linux fleet omits This Mac and its live checks. A Linux story must never ask a Mac about itself.
 const linux = process.platform === 'linux';
 const story = linux ? '*.spec.yaml' : '!(*-linux).spec.yaml';
 const stories = existsSync(EVERY_STORY)
     ? [`specs/stories/**/${story}`, `../../extensions/*/specs/stories/**/${story}`]
-    : readFileSync(resolve(ROOT, 'specs/port/stories-passing.txt'), 'utf8')
+    : readFileSync(resolve(ROOT, 'specs/stories/passing.txt'), 'utf8')
           .split('\n')
           .filter((line) => line !== '' && (linux || !line.endsWith('-linux.spec.yaml')))
           .map((path) => `../../${path}`);

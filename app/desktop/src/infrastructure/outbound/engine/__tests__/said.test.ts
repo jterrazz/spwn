@@ -76,14 +76,14 @@ describe('said', () => {
     });
 
     // invariant: what the window says of a name it saved names the app the window is drawn in: the release's Spwn says
-    // invariant: each sentence as written, next's Spwn Next names itself (plan amendment 191).
+    // invariant: each sentence as written, next's Spwn Next names itself.
     test.each(['Spwn', 'Spwn Next'])(
         '%s: the name saved is said in the name of the app the window is drawn in',
         savedName,
     );
 
     // invariant: the Guide's Save the name says the name the engine kept, never "Done" for nothing: an answer that
-    // holds no name the engine kept is said not saved (QA-FINAL's R9).
+    // holds no name the engine kept is said not saved.
     test('saving the name says the name the engine kept, and an answer that holds none says it was not saved', async () => {
         // Given - the Guide's name saved twice, the engine answering once with the name it kept, once with none
         const on = holding();

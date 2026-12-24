@@ -182,7 +182,7 @@ describe('remove', () => {
     });
 
     test(
-        'testARemovalOnThisMacIsConfirmedByItsName: the name its first run gave it, or This Mac, and no other (E2E-FIX-A #12)',
+        'testARemovalOnThisMacIsConfirmedByItsName: the name its first run gave it, or This Mac, and no other',
         confirmRemoval,
     );
 

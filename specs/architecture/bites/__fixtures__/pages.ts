@@ -5,8 +5,8 @@ const apiBlocks = 'core/extension/blocks.ts';
 
 const oneList = 'the blocks are one list in the kernel and the API';
 
-// value: the oracle's fixtures of P-03 (`p03_blocked_test.go`), under their names: the Go kernel's `block()` methods
-// are the kernel's list `kinds`, and the package `@spwn/extension` is the API's `Block`.
+// value: crossings of P-03: the blocks are the kernel's list `kinds`, and the package `@spwn/extension` is the API's
+// `Block`.
 export const fixturesP03: readonly Fixture[] = [
     {
         rule: 'P-03',

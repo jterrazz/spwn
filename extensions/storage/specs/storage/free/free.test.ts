@@ -69,7 +69,7 @@ describe('free', () => {
     });
 
     test('a free removes what the page lists: the folders the read sizes are the folders of the table a free empties, in its order', () => {
-        // Given - the caches the read sizes and the page lists as what can be rebuilt (plan amendment 158 (S3))
+        // Given - the caches the read sizes and the page lists as what can be rebuilt
         const sized = listed;
 
         // Then - they are the folders a free empties, no more and no fewer

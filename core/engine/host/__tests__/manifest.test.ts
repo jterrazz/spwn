@@ -60,11 +60,11 @@ describe('manifest', () => {
         expect(runs[2]).toContain(`'remove: rm ""'`);
     });
 
-    test('the specimen is held, and its manifest is the one the oracle wrote for it, byte for byte', () => {
+    test('the specimen is held, and its manifest is the frozen one, byte for byte', () => {
         // Given - the specimen the proofs of the host run on
         const e = example();
 
-        // Then - the core holds it, it is living, and it writes the manifest Go wrote
+        // Then - the core holds it, it is living, and it writes the frozen manifest
         expect(validate(e)).toBeUndefined();
         expect(status(e)).toBe('living');
         expect(manifest(e)).toBe(readFileSync(written, 'utf8'));

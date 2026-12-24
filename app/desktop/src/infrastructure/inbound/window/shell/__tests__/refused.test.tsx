@@ -155,7 +155,7 @@ describe('refused', () => {
         expect(result.html.text).not.toContain(FRESH.ask);
     });
 
-    test('a fresh memory is asked first, Cancel hands nothing, and only the yes reaches the shell (amendment 178)', async () => {
+    test('a fresh memory is asked first, Cancel hands nothing, and only the yes reaches the shell', async () => {
         // Given - an engine that refused a memory of another shape, which the shell can set aside
         const on = standing();
         const line: Absent = { at: SOCKET, fresh: true, state: 'absent', unplaced: REFUSED };

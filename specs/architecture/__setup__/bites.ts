@@ -3,9 +3,9 @@ import type { Rule } from './rule.ts';
 import { load } from './tree.ts';
 import type { Run, Tree } from './tree.ts';
 
-// value: one way to cross a rule: the id of the rule, the crossing in plain words as the oracle names it, the files the
-// sound tree is changed by (none to delete one), and every line the rule says of it, in its order; and the run on the
-// fake systems it hands the tree, none to say no run is handed, when it judges a case by another than the document's own.
+// value: one way to cross a rule: the id of the rule, the crossing in plain words, the files the sound tree is changed
+// by (none to delete one), and every line the rule says of it, in its order; and the run on the fake systems it hands
+// the tree, none to say no run is handed, when it judges a case by another than the document's own.
 export type Fixture = {
     readonly breaks: string;
     readonly effects?: null | Run;
@@ -31,7 +31,7 @@ export function judged(
     );
 }
 
-// value: one debt a rule is still owed, as the oracle's `baseline.txt` writes it: `<rule> <file> <count> <lot> <reason>`.
+// value: one debt a rule is still owed: `<rule> <file> <count> <lot> <reason>`.
 export type Debt = {
     readonly count: number;
     readonly file: string;

@@ -10,8 +10,8 @@ import { hosting } from '../__setup__/told.ts';
 const context = background();
 
 // value: the table `/usr/sbin/arp -anl -i en1` printed on the Mac mini on 2026-12-07, after a guest of hardware address
-// be:ef:c2:fe:54:e8 was booted onto the network then stopped (`toolkit/t0/mf-day-m2-proof.txt`), with an entry of
-// the same guest alive, written without the zeros its octets lead with as `arp` writes them, and one of another guest.
+// be:ef:c2:fe:54:e8 was booted onto the network then stopped, with an entry of the same guest alive, written without
+// the zeros its octets lead with as `arp` writes them, and one of another guest.
 const table = [
     'Neighbor                Linklayer Address Expire(O) Expire(I)          Netif Refs Prbs',
     '169.254.16.219          ec:b5:fa:9e:7c:f3 expired   2m41s          en1    2',

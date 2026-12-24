@@ -8,7 +8,7 @@ export type Kind = 'act-ended' | 'mac-answers' | 'need' | 'needs-left';
 export const actEnded: Kind = 'act-ended';
 export const newNeed: Kind = 'need';
 export const needsLeft: Kind = 'needs-left';
-// value: a paired Mac said something the owner is told, as the oracle's `MacAnswers` (`notices.go:12`).
+// value: a paired Mac said something the owner is told.
 export const macAnswers: Kind = 'mac-answers';
 
 // value: one thing the engine tells the owner, in the words a notification of the Mac shows: its kind, a title and

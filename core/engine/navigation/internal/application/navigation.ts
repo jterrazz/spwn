@@ -76,8 +76,7 @@ async function onOf(context: Context, shown: Shown, names: readonly string[]): P
 
 export class Navigation {
     // invariant: the pages are listed as the parts gave them; none is known here by name. A page of the Agent or OS
-    // space is no page of beta 1.0 (DECISIONS "beta 1.0 is the Machine domain alone"): it is in no tree and no list,
-    // and its name reads absent.
+    // space is no page of beta 1.0: it is in no tree and no list, and its name reads absent.
     readonly #pages: readonly Shown[];
     // value: the names of the machines that are there; none when no space gave any.
     readonly #machines: ((context: Context) => Promise<readonly string[]>) | undefined;
@@ -117,8 +116,8 @@ export class Navigation {
     // on what could not be read: machines that were not listed are a group that says why, after the group of the ones
     // there whatever the others answer, when there are any. A machine that needs its owner says how many things beside
     // its entry, urgent, and is an entry of the inbox, which opens its place. A machine always there, This Mac on a Mac,
-    // is marked as a Mac; every other is a machine a Mac runs, each marked by the next colour, nested (D23). An entry
-    // says the title its machine is given, the name the first run gave This Mac, and opens it by its own name (F3).
+    // is marked as a Mac; every other is a machine a Mac runs, each marked by the next colour, nested. An entry says
+    // the title its machine is given, the name the first run gave This Mac, and opens it by its own name.
     async tree(context: Context): Promise<Tree> {
         const there = await this.#listed(context);
         if (there.refused && there.names.length === 0) {

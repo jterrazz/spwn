@@ -62,7 +62,7 @@ function nativeRoot(): void {
 
 describe('macos', () => {
     // invariant: the window of macOS says the name its process names, and no name of its own: where no process names
-    // invariant: one, it opens no window (NEXT-NAMES read finding 2, no product default).
+    // invariant: one, it opens no window (no product default).
     test('the native entry fills the root before opening the window', nativeRoot);
 
     test('the desktop of macOS opens no window where no process names its app', async () => {

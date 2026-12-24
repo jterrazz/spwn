@@ -1,15 +1,14 @@
 import { value, withValue } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 
-// value: the three phases a make runs in, as the engine that runs it hands them (plan amendment 174,
-// JUDGEMENT-2026-12-05 section 1.4): the claim of its name and its record, which answers the id it took, the fetch of
-// its absent image, followed and never held, which answers why that fetch failed, none when it did not, and the make of
-// its guest from the image; then the token its claim writes in the record, and the claim's keys taken again to take
-// that record back, whatever cancelled the make (plan amendment 179).
+// value: the three phases a make runs in, as the engine that runs it hands them: the claim of its name and its record,
+// which answers the id it took, the fetch of its absent image, followed and never held, which answers why that fetch
+// failed, none when it did not, and the make of its guest from the image; then the token its claim writes in the
+// record, and the claim's keys taken again to take that record back, whatever cancelled the make.
 // invariant: no phase holds what another takes: a make's intent between two phases lives in its record alone, and the
 // record is the make's only while it holds the make's token.
 // invariant: the id a claim answers is the one its operation is told by: an engine acks the make only once its claim
-// took that id, so a make refused at its claim is refused before any ack (LA-L4 finding 1).
+// took that id, so a make refused at its claim is refused before any ack.
 export type Phases = {
     readonly claimed: (work: () => Promise<string>) => Promise<string>;
     readonly fetched: (image: string) => Promise<unknown>;

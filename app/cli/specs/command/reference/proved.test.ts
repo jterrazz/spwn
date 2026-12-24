@@ -15,7 +15,7 @@ type Tree = {
 
 const page = 'docs/reference/commands.md';
 const manual = 'core/machine/machinefile/README.md';
-const passing = 'specs/port/stories-passing.txt';
+const passing = 'specs/stories/passing.txt';
 const elsewhere = 'app/cli/specs/stories/elsewhere.txt';
 
 function lines(tree: Tree, path: string): readonly string[] {
@@ -143,7 +143,7 @@ function small(more: Readonly<Record<string, string>> = {}): Tree {
             '| `spwn ports list`, `spwn ports` | `ports.list` | No | | |',
         ].join('\n'),
         'spec.ts': 'asks ports.unshare',
-        'specs/port/stories-passing.txt': 'share.spec.yaml\n',
+        'specs/stories/passing.txt': 'share.spec.yaml\n',
         'share.spec.yaml': [
             'runs:',
             '    - { command: ports share 80, exit: 0 }',

@@ -5,7 +5,7 @@ export type Bound = {
     readonly wait: (ms: number, cancelled?: AbortSignal) => Promise<void>;
 };
 
-// value: the grace of an engine handed none, in milliseconds: what the oracle gives a child told to end.
+// value: the grace of an engine handed none, in milliseconds.
 export const endGrace = 5000;
 
 // value: how long a call waits for the engine's turn before it is refused, in milliseconds.

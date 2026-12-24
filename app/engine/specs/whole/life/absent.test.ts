@@ -57,9 +57,9 @@ async function operated(place: ReturnType<typeof placed>): Promise<readonly stri
     return operationsIn(await call(place, '{"call":"operations.list","input":{}}'));
 }
 
-// invariant: New machine of an image this Mac does not hold fetches it first, then makes the machine (LA-L8 F1), on
-// the built engine and as the window asks it: a pinned image by its fetch, an image of the Library by its build, each
-// the images.update operation the make follows; a make never reads a skipped fetch as a done one.
+// invariant: New machine of an image this Mac does not hold fetches it first, then makes the machine, on the built
+// engine and as the window asks it: a pinned image by its fetch, an image of the Library by its build, each the
+// images.update operation the make follows; a make never reads a skipped fetch as a done one.
 describe('absent', () => {
     test(
         'testAMakeOfAnAbsentPinnedImageFetchesItFirst: a make of macos, absent, follows an images.update operation, then is made',

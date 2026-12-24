@@ -202,12 +202,12 @@ function chosenOf(
 }
 
 // invariant: the plugins asked, and every one they require, read from the Library in the order they install in, each
-// read once and only when the order reaches it, as the oracle reads them; each app's manager resolved by the policy
-// the plan is asked with and the manager the machine's records installed it by (`resolve`), a record still begun
-// holding its manager as a settled one does, so an install cut short is finished by the manager that began it, never
-// by another that appeared since or that the policy now picks; a record that cannot be read refusing the plan rather
-// than choosing a manager without it; a manager no system gives brought only when a file of the plan names a plugin
-// that brings it; an app no manager can install refuses the whole plan.
+// read once and only when the order reaches it; each app's manager resolved by the policy the plan is asked with and
+// the manager the machine's records installed it by (`resolve`), a record still begun holding its manager as a settled
+// one does, so an install cut short is finished by the manager that began it, never by another that appeared since or
+// that the policy now picks; a record that cannot be read refusing the plan rather than choosing a manager without it;
+// a manager no system gives brought only when a file of the plan names a plugin that brings it; an app no manager can
+// install refuses the whole plan.
 export async function read(
     context: Context,
     handed: Handed,

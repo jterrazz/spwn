@@ -28,7 +28,7 @@ const fetchBound = 32 * 1024 * 1024;
 // value: the folder the release is placed in, from the engine's folder of data.
 export const placeName = 'tart';
 
-// value: what an archive may hold, as the oracle bounded its unpack: 256 MiB in all, 128 MiB in one entry, 512 entries;
+// value: what an archive may hold: 256 MiB in all, 128 MiB in one entry, 512 entries;
 // and the most its listing may say.
 const archiveMost = 256 * 1024 * 1024;
 const entryMost = 128 * 1024 * 1024;

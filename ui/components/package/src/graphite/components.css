@@ -252,20 +252,6 @@ button.row {
     color: var(--t3);
     white-space: nowrap;
 }
-.row .ico {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--r-ctl);
-    box-shadow: inset 0 0 0 1px var(--hair);
-    color: var(--t2);
-    flex: none;
-}
-.row .ico svg {
-    width: 16px;
-    height: 16px;
-}
 .row .acts {
     display: flex;
     gap: var(--sp2);

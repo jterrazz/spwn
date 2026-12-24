@@ -302,7 +302,7 @@ describe('planned', () => {
         ]).toStrictEqual([2, true]);
     });
 
-    test('a bare name one source alone holds is that plugin, for the plan and the install alike (LA-L8 F4)', async () => {
+    test('a bare name one source alone holds is that plugin, for the plan and the install alike', async () => {
         // Given - dev, and a Library whose source @lab alone holds a plugin named viewer
         const { dev, root, shelf } = bench();
         root.library.set('@lab/viewer', root.library.get('tool') ?? '');
@@ -321,7 +321,7 @@ describe('planned', () => {
         expect(record?.plugin).toBe('@lab/viewer');
     });
 
-    test('a bare name one installed record alone holds is that plugin, for an update, a move and a removal alike (LA-L9 read finding 3)', async () => {
+    test('a bare name one installed record alone holds is that plugin, for an update, a move and a removal alike', async () => {
         // Given - dev, which carries @lab/viewer, installed by its bare name
         const { dev, root, shelf } = bench();
         root.library.set('@lab/viewer', root.library.get('tool') ?? '');
@@ -346,7 +346,7 @@ describe('planned', () => {
         expect([removed[0], removed[2], record]).toStrictEqual([0, '', undefined]);
     });
 
-    test('an install and an update last: the engine runs each as an operation the tray and its machine draw (LA-L8 F3)', () => {
+    test('an install and an update last: the engine runs each as an operation the tray and its machine draw', () => {
         // Given - the declarations of both
 
         // Then - each lasts as an operation

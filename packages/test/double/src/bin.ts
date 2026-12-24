@@ -16,9 +16,8 @@ export const saved = 'bin.json';
 
 export const guestMarker = '/var/tmp/spwn-proof-guest';
 
-// value: what the marker of a throwaway guest says, as P/toolkit/t0/BENCHES.md writes it: the guest's name, one of
-// the two the owner's rulings name or `tour-mac`, which the owner named on 2026-12-23 for the proofs on a Mac, and the
-// lot that marked it.
+// value: what the marker of a throwaway guest says: the guest's name, one of the three the owner lends to proofs,
+// `tour-mac` for those on a Mac, and the lot that marked it.
 
 const marked =
     /^(?<name>tmp-bench3|tmp-desktop1-build|tour-mac) throwaway guest, marked for T0-KIT by amendment 10, \d{4}-\d{2}-\d{2}\n?$/u;
@@ -51,7 +50,7 @@ export function guest(
     return guestNamed(words) !== undefined || (runner.test(words) && hosted(env));
 }
 
-// value: the programs the Go oracle runs by a path of its own, which never meet a bin's PATH, read from its code:
+// value: the programs Spwn runs by a path of its own, which never meet a bin's PATH, read from its code:
 // `/usr/bin/ssh` (core/machine/machine/internal/infrastructure/replaced, app/cli reach), `/usr/bin/security` (vault's
 // keychain), `/usr/bin/sudo` and `/bin/sh` (the root plan seam), `/usr/bin/sandbox-exec` (cells), `/usr/bin/codesign`
 // and `/usr/bin/open` (the app and its upgrade). A proof of a built engine on a bin says nothing of their runs.

@@ -75,10 +75,10 @@ const found = readiness({
     files: filesOnDisk(root),
     tracked,
 });
-for (const line of [...found.dropped, ...found.gaps]) {
+for (const line of [...found.parked, ...found.gaps]) {
     process.stdout.write(`${line}\n`);
 }
 process.stdout.write(
-    `${String(found.gaps.length)} gaps, ${String(found.dropped.length)} reviewed lists\n`,
+    `${String(found.gaps.length)} gaps, ${String(found.parked.length)} reviewed lists\n`,
 );
 process.exitCode = found.gaps.length === 0 ? 0 : 1;

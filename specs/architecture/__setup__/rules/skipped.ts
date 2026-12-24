@@ -200,7 +200,7 @@ function platformConstant(name: string, source: ts.SourceFile): boolean {
 
 // value: whether a skip is the other branch of a marked guest's choice: what the guest marker chooses,
 // `guest(guestMarker) ? describe : describe.skip`, or a choice of the platform whose other branch is the `onGuest` a
-// file imports from the file that declares it so ("Machines, revised", PLAN-TS amendment 119 (c)).
+// file imports from the file that declares it so ("Machines, revised").
 function guestChoice(tree: Tree, file: string, node: ts.Node, imported: Imported): boolean {
     const choice = node.parent;
     if (

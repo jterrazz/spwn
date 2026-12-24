@@ -38,7 +38,7 @@ describe('refused', () => {
 
     // invariant: a build guest is no machine to any lookup by name, whoever asks: a beat and a switch of an extension
     // that name it are refused extension.no-machine and write no row, while a machine of the owner's is reached as it
-    // was (LA-L9E: the refusal sits in the one lookup by name, not in each caller).
+    // was (the refusal sits in the one lookup by name, not in each caller).
     test('a beat and a switch of an extension that name a build guest are refused extension.no-machine, and write no row; a machine of the owner is not refused', async () => {
         // Given - the composed core over example, a machine dev and a build guest build-dev, both running
         const on = await fleet(

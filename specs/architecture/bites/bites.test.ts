@@ -17,6 +17,7 @@ import {
     packageDoor,
 } from './__fixtures__/borders.ts';
 import { fixturesI29 } from './__fixtures__/builtins.ts';
+import { citedKept, fixturesI41 } from './__fixtures__/cited.ts';
 import { fixturesI39, fixturesI40 } from './__fixtures__/commands.ts';
 import { fixturesK01, fixturesK02, fixturesK05 } from './__fixtures__/configured.ts';
 import {
@@ -50,8 +51,6 @@ import { fixturesP06 } from './__fixtures__/iconed.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
 import { fixturesS08 } from './__fixtures__/manifests.ts';
 import { fixturesV02 } from './__fixtures__/nouns.ts';
-import { fixturesI34 } from './__fixtures__/oldprogram.ts';
-import { fixturesI27 } from './__fixtures__/oracle.ts';
 import { fixturesP03 } from './__fixtures__/pages.ts';
 import { fixturesI38 } from './__fixtures__/private.ts';
 import { fixturesW06 } from './__fixtures__/programs.ts';
@@ -108,20 +107,19 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI24,
     ...fixturesI25,
     ...fixturesI26,
-    ...fixturesI27,
     ...fixturesI28,
     ...fixturesI29,
     ...fixturesI30,
     ...fixturesI31,
     ...fixturesI32,
     ...fixturesI33,
-    ...fixturesI34,
     ...fixturesI35,
     ...fixturesI36,
     ...fixturesI37,
     ...fixturesI38,
     ...fixturesI39,
     ...fixturesI40,
+    ...fixturesI41,
     ...fixturesV01,
     ...fixturesV02,
     ...fixturesK01,
@@ -322,6 +320,16 @@ describe('bites', () => {
 
         // Then - the rule of the host's waits says nothing of either
         expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-31', says: [] })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('a comment may cite a decision or a rule of the repository, and a string is no comment', () => {
+        // Given - the sound tree with a comment that cites both, beside a string that reads as a citation
+        const files = { ...sound(), ...citedKept };
+
+        // Then - the rule of the citations says nothing of either
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-41', says: [] })).toStrictEqual(
             [],
         );
     });

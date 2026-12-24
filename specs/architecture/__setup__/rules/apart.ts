@@ -24,7 +24,7 @@ import { portOrBuilder, withinSandbox } from './sandbox.ts';
 
 // value: the libraries the workspace may depend on, and the places that import each; the folder of these laws may
 // import each of them too. The window and its components are drawn with React, and the window reaches its shell
-// through Tauri's API. The link rides ssh2 in the one folder of its transport (ADR-028, plan amendment 57).
+// through Tauri's API. The link rides ssh2 in the one folder of its transport (ADR-028).
 const libraries: Readonly<Record<string, readonly string[]>> = {
     '@tauri-apps/api': ['app/desktop'],
     react: ['app/desktop', 'ui'],
@@ -35,7 +35,7 @@ const libraries: Readonly<Record<string, readonly string[]>> = {
 const replaces = 'the workspace requires the listed libraries alone, and replaces none';
 
 // value: the one member that declares a listed library's types, never published, and what it may hold beside its
-// declarations: its manifest, its TypeScript configuration and the toolchain's, by their names (plan amendment 77).
+// declarations: its manifest, its TypeScript configuration and the toolchain's, by their names.
 const declares = '@types/ssh2';
 
 const configuration = new Set(['package.json', 'studio.config.ts', 'tsconfig.json']);

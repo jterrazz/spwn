@@ -21,8 +21,7 @@ function orNull<T>(items: readonly T[]): null | readonly T[] {
     return items.length === 0 ? null : items;
 }
 
-// value: the shape with every word that describes it left out, its keys in their order, as the oracle's `bare`
-// writes `schema.Shape`: its field names in Go's order.
+// value: the shape with every word that describes it left out, its keys in their order: its field names in Go's order.
 function bare(shape: Shape): unknown {
     return {
         Form: shape.form,
@@ -93,7 +92,7 @@ export function mark(d: Description): string {
 }
 
 // value: a description as this build hands it to another, every word that describes it kept, as Go's `encoding/json`
-// writes the oracle's `Description`: what `link.describe` answers.
+// writes it: what `link.describe` answers.
 export function writeDescription(d: Description): string {
     return marshal({
         channel: d.channel,
@@ -114,7 +113,7 @@ const callNames = ['name', 'reads', 'answers', 'fails', 'confirms', 'watches'];
 const descriptionNames = ['channel', 'guard', 'needs', 'calls'];
 
 // invariant: a description another build sends is read strictly, every key of it and of each shape a word this format
-// holds, and nothing after it: the oracle's `channel.Strict` of a `Description`.
+// holds, and nothing after it.
 export function readDescription(written: string): Description {
     const fields = fieldsOf(parsed(written), descriptionNames, 'the description');
     return {

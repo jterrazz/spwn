@@ -37,8 +37,7 @@ const alnum = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
 // value: the Lehmer generator of Park and Miller, seeded, so the secrets drawn are the same on every run and every
-// host. The oracle draws from Go's PCG seeded (2026, 1130), whose stream this port does not reproduce: the draws
-// differ, the families and the rounds are the oracle's.
+// host.
 function drawer(seed: number): Draw {
     let state = seed;
     return (below) => {

@@ -72,8 +72,8 @@ async function settledTurns(): Promise<void> {
 }
 
 describe('beats', () => {
-    test('the cadence is the oracle’s: every 2 s while a window watches a machine, every minute otherwise', () => {
-        // Given - the oracle's cadence (E/activity/tiers.go:12-13) and the longest a job may run (EXTENSION-ADAPTERS 6)
+    test('the cadence is every 2 s while a window watches a machine, every minute otherwise', () => {
+        // Given - the cadence and the longest a job may run (EXTENSION-ADAPTERS 6)
         // When - the engine's is read
         // Then - it is the same
         expect([watchedEvery, idleEvery, boundMost]).toStrictEqual([2000, 60_000, 30_000]);

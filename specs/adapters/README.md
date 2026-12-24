@@ -45,7 +45,7 @@ host's. Every other plugin of the store is held to the model alone.
 
 ## Where is the real SSH server tested?
 
-[The SSH harness](../port/ssh-settle/run.sh) belongs to `make port-ssh`.
+[The SSH harness](ssh2/run.sh) belongs to `make guest-ssh`.
 It checks the guest marker, unsets SSH agent variables and starts its own
 server on loopback with throwaway keys. Use no other server or account.
 On macOS this uses the guest user's system `sshd`. On Linux it uses

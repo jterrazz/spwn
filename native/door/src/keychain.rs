@@ -125,10 +125,10 @@ mod acts {
     }
 
     // invariant: no act draws a prompt. In a session with a screen, a keychain file that is locked makes securityd ask
-    // SecurityAgent to unlock it on an add, whatever kSecUseAuthenticationUIFail says (macOS 26.6.2, T1-ENGINE-2B's
-    // proof), so the framework's user interaction is turned off for the act, then set back as it was: a keychain
-    // locked answers errSecAuthFailed at once, never a dialog that waits on a person. The interaction is the process's,
-    // so one act at a time holds it, and it is set back when the act ends, however it ends.
+    // SecurityAgent to unlock it on an add, whatever kSecUseAuthenticationUIFail says (seen on macOS 26.6.2), so the
+    // framework's user interaction is turned off for the act, then set back as it was: a keychain locked answers
+    // errSecAuthFailed at once, never a dialog that waits on a person. The interaction is the process's, so one act at
+    // a time holds it, and it is set back when the act ends, however it ends.
     pub fn unasked<T>(act: impl FnOnce() -> Answer<T>) -> Answer<T> {
         while ASKING.compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed).is_err() {
             core::hint::spin_loop();

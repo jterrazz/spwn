@@ -23,7 +23,7 @@ describe('hand', () => {
     // invariant: an item no record holds that the system's manager already holds, installed by hand by apt or
     // Homebrew, is held by that manager as a recorded one is: a `managers.prefer` of a manager present never installs a second
     // copy beside it; with the system's manager holding nothing, the preferred one installs it (decided question 8: a
-    // preference never reinstalls a machine; R6, round L1d).
+    // preference never reinstalls a machine).
     test.each<readonly [string, Row]>([
         [
             'an Ubuntu where apt holds it',

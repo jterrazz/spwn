@@ -6,6 +6,7 @@ import type { Member } from './member.ts';
 import { coreFile, isScript, walk, zoneScripts } from './place.ts';
 import { resolved } from './resolve.ts';
 import type { Target } from './resolve.ts';
+import { sourceOf } from './syntax.ts';
 import type { Tree } from './tree.ts';
 
 export type Edge = {
@@ -232,14 +233,7 @@ export function factsOf(tree: Tree, file: string): Facts {
     if (kept !== undefined) {
         return kept;
     }
-    const text = tree.files.read(file) ?? '';
-    const source = ts.createSourceFile(
-        file,
-        text,
-        ts.ScriptTarget.Latest,
-        true,
-        file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-    );
+    const source = sourceOf(tree, file);
     const reading: Reading = {
         bindings: new Map(),
         calls: [],

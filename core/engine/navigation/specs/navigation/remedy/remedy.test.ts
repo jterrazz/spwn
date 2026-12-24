@@ -60,7 +60,7 @@ async function read(machines: Machines, remedy?: typeof judge): Promise<readonly
 }
 
 describe('remedy', () => {
-    test('a listing refused with a failure the judge knows reads unread with its remedy, on the page of every machine, on a machine page and on the tree group (QA-FIX-8 ruling)', async () => {
+    test('a listing refused with a failure the judge knows reads unread with its remedy, on the page of every machine, on a machine page and on the tree group', async () => {
         // Given - machines refused by the failure the judge knows, and by one that holds it
 
         // When - each is read with the judge
@@ -70,7 +70,7 @@ describe('remedy', () => {
         expect(reads.map((one) => one.split(written).length - 1)).toStrictEqual([1, 1, 1, 1, 1, 1]);
     });
 
-    test('a failure the judge does not know, one that copies its sentence under another code, and no judge carry no remedy (QA-FIX-8 ruling)', async () => {
+    test('a failure the judge does not know, one that copies its sentence under another code, and no judge carry no remedy', async () => {
         // Given - machines refused by a lookalike, by a plain error, and by the known failure with no judge
 
         // When - each is read
@@ -86,7 +86,7 @@ describe('remedy', () => {
         );
     });
 
-    test("a part's own refusal of its page carries no remedy, though the judge knows its failure (QA-FIX-8 ruling)", async () => {
+    test("a part's own refusal of its page carries no remedy, though the judge knows its failure", async () => {
         // Given - two machines listed, one of which the part refuses with the failure the judge knows
         const handlers = compose({ ...given(two), remedy: judge });
 
@@ -99,7 +99,7 @@ describe('remedy', () => {
         );
     });
 
-    test('a refusal and an unread group with a remedy round-trip on the wire; without one they are the bytes they were (QA-FIX-8 ruling)', () => {
+    test('a refusal and an unread group with a remedy round-trip on the wire; without one they are the bytes they were', () => {
         // Given - a refusal and a tree with an unread group, each with a remedy and without
         const refused = refusal({ marked: 'disk.asleep', remedy: button, why: 'asleep' });
         const bare = refusal({ marked: 'disk.asleep', why: 'asleep' });

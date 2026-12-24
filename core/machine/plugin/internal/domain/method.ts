@@ -150,7 +150,7 @@ export function brings(
 // value: the keys of every manager this build compiles.
 export const managerKeys: readonly string[] = [...providers.keys()];
 
-// value: the shell a script runs by: a fetched one's own, else `sh` (plan amendment 203 (a)).
+// value: the shell a script runs by: a fetched one's own, else `sh`.
 export function shellOf(method: Method): 'bash' | 'sh' {
     return (method.script?.run ?? '') === '' ? (method.script?.shell ?? 'sh') : 'sh';
 }

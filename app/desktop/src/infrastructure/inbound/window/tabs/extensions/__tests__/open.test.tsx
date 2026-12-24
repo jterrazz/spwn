@@ -115,7 +115,7 @@ describe('open', () => {
     });
 
     test('an engine that says nothing of it draws no such section', async () => {
-        // Given - an older engine's answer
+        // Given - an answer that names no declared port
         const result = await portsOf({ ports: [], signIn: UNSERVED });
 
         // Then - what listens alone

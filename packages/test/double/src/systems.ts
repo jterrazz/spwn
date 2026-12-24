@@ -71,8 +71,8 @@ export class System {
     }
 
     // invariant: an extension's program is the system's beside its own, on the systems its definition names alone: it
-    // is held to the ledgers of its own folder, or declared and listed in `declared.txt`, the list T0-RATCHET caps; it
-    // never stands for a program the package doubles, nor for a program the host keeps when it is declared.
+    // is held to the ledgers of its own folder, or declared and listed in `declared.txt`, the list whose ceiling only
+    // falls; it never stands for a program the package doubles, nor for a program the host keeps when it is declared.
 
     extended(
         programs: readonly Program[],

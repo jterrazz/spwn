@@ -107,11 +107,11 @@ describe('names', () => {
     });
 
     test(
-        'a name typed again for a call on This Mac is the one This Mac was given, or This Mac, and a wrong one names the word it waited for (E2E-FIX-A #12)',
+        'a name typed again for a call on This Mac is the one This Mac was given, or This Mac, and a wrong one names the word it waited for',
         confirmTitle,
     );
 
-    test('a call on the machine named as This Mac was named is a call on This Mac, and its name typed again is that name (LA-L8 F7)', async () => {
+    test('a call on the machine named as This Mac was named is a call on This Mac, and its name typed again is that name', async () => {
         // Given - a shelf on a host whose first run named This Mac studio
         const opened: string[] = [];
         const read: string[] = [];
@@ -136,7 +136,7 @@ describe('names', () => {
         ]);
     });
 
-    test('a name a machine of the fleet holds and This Mac was given as well names neither, and is refused before the call runs (LA-L9B read 4)', async () => {
+    test('a name a machine of the fleet holds and This Mac was given as well names neither, and is refused before the call runs', async () => {
         // Given - a shelf on a host whose first run named This Mac dev, the name of a machine of the fleet
         const opened: string[] = [];
         const call = callOf(devToo, shelf(false), opened);

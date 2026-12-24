@@ -111,8 +111,8 @@ function answeringOf(parts: Omit<Answering, 'connection' | 'judged' | 'recogniti
     return { ...parts, connection: undefined, judged, recognition: Promise.resolve(undefined) };
 }
 
-// invariant: the door's key signs the key exchange only for a peer whose KEXINIT asked for the strict key exchange
-// (plan amendment 60): a peer that did not is refused before the device key is asked anything, and told.
+// invariant: the door's key signs the key exchange only for a peer whose KEXINIT asked for the strict key exchange: a
+// peer that did not is refused before the device key is asked anything, and told.
 export function judgedBeforeSigning(
     answering: Pick<Answering, 'connection' | 'ended'>,
 ): () => void {

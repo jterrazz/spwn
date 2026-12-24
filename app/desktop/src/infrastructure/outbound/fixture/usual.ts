@@ -9,7 +9,7 @@ function applyForm(call: Call): string {
     return asked === 'machinefile' ? 'file' : (asked ?? 'machines');
 }
 
-// value: how long each act of the demo usually takes, in milliseconds (demo v9, main.js `A`, each confirmation's
+// value: how long each act of the demo usually takes, in milliseconds (each confirmation's
 // value: `usual`); an apply is said by what it is asked to do.
 const USUAL: Readonly<Record<string, (call: Call) => number | undefined>> = {
     'accounts.sign-in': () => 2500,

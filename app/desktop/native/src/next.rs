@@ -56,28 +56,28 @@ pub const ASKED: [&str; 36] = [
 pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete"];
 
 // value: the acts of the desktop's own, which no part's page declares: an image fetched again, from the Library's
-// System images, or deleted by its typed name, and this Mac named, from the Guide (plan amendment 140 (a)). The engine judges each one, and asks of
+// System images, or deleted by its typed name, and this Mac named, from the Guide. The engine judges each one, and asks of
 // each the word its command line asks.
 pub const OWN: [&str; 3] = ["images.delete", "images.update", "setup.init"];
 
-// value: the calls of the operations the window follows and cancels (LONG-ACTIONS section 4): the list it starts from
+// value: the calls of the operations the window follows and cancels: the list it starts from
 // and the watch it holds for its whole life, two reads that carry no word, and the cancel of one, an act the window
 // value: sends with the owner's plain yes. The two reads carry no word.
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
-// value: window acts outside the older lists. Only automatic deletion needs a yes to turn a rule on.
+// value: window acts beyond the gestures and the desktop's own. Only automatic deletion needs a yes to turn a rule on.
 pub const FLEET_ACTS: [&str; 17] =
     ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"];
 
 // value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
-// carries no word (plan amendment 195 (b)). The engine holds it in its memory alone.
+// carries no word. The engine holds it in its memory alone.
 pub const TOLD: [&str; 1] = ["permissions.tell"];
 
 // value: the reads of `OPERATIONS`, which carry no word.
 const OPERATIONS_READ: [&str; 2] = ["operations.list", "operations.watch"];
 
 // value: the two calls of a machine the window makes through the bundle's own command line, never through the socket:
-// a terminal opened on it and one command run there (plan amendment 140 (c)); `machines.rs` runs them, the engine judges
+// a terminal opened on it and one command run there; `machines.rs` runs them, the engine judges
 // each as the command line asks it.
 pub const REACHED: [&str; 2] = ["machines.exec", "machines.ssh"];
 
@@ -616,9 +616,9 @@ pub enum Quitted {
 }
 
 // invariant: before a quit the owner did not confirm against them, the engine is asked what runs, as the window asks
-// it, within `QUIT_PATIENCE` (plan amendment 162; LA-L4 finding 2: an engine that takes the call and never answers never
+// it, within `QUIT_PATIENCE` (an engine that takes the call and never answers never
 // holds a quit): an engine that is not there, or names nothing, is quit; one that names what runs asks the owner. One
-// silent in time is asked `engine.quit` with no word, which never cancels anything (LA-L4 read finding 4): what its
+// silent in time is asked `engine.quit` with no word, which never cancels anything: what its
 // refusal names is asked in the window, one that names nothing is quit, and one silent again asks the owner, `UNSAID`.
 pub fn quitting(path: &Path) -> Quitted {
     quitting_within(path, QUIT_PATIENCE)

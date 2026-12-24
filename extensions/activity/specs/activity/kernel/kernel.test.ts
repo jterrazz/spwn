@@ -42,10 +42,10 @@ describe('kernel', () => {
     });
 
     // invariant: a sample is held to a bound of its own, longer than the 5 s `netstat -ib` took on a Mac, never the 2 s
-    // of the beat that cut every sample of it (E2E-FIX-A #8).
+    // of the beat that cut every sample of it.
     test('a sample is bounded past the time a slow Mac takes to answer it', sampleLimit);
 
-    // invariant: a program that did not answer is said by the sentence of its failure, never its code (E2E-FIX-A #8).
+    // invariant: a program that did not answer is said by the sentence of its failure, never its code.
     test(
         'a program cut by a failure of the machine is said in words, never by a code',
         failedProgram,

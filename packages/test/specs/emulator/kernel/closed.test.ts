@@ -3,7 +3,7 @@ import { ending, grounded, systems } from './__setup__/grounded.ts';
 import { cat, started } from './__setup__/started.ts';
 
 // invariant: a let go of a program's two streams is refused on the emulated kernel: the one case that proves it starts
-// a shell, so it runs on the real kernel alone until TIER-R (PLAN-TS amendment 63).
+// a shell, so it runs on the real kernel alone.
 describe('closed', () => {
     test.each(systems)("$name: a let go of a program's two streams is refused", async (at) => {
         // Given - a cat in a session

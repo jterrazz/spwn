@@ -80,7 +80,7 @@ fn a_refusal_of_the_reach_names_the_app_of_the_build() {
 }
 
 // invariant: a terminal and a command on a machine run the bundle's command line, `bin/spwn` under its resources, never
-// its engine, `bin/spwn-engine`, which refuses every word but its own internal forms (QA-FINAL's N1); a bundle that holds
+// its engine, `bin/spwn-engine`, which refuses every word but its own internal forms; a bundle that holds
 // no command line reaches no machine, whatever engine it holds.
 #[test]
 fn a_machine_is_reached_by_the_command_line_of_the_bundle_never_its_engine() {
@@ -148,7 +148,7 @@ fn an_opener_is_refused_before_anything_is_written() {
     assert!(opener(&under, &program, "/h", "dev").is_err());
 }
 
-// invariant: a terminal on This Mac, the place's Open terminal (plan amendment 145 (b), D3), is Terminal opened on the
+// invariant: a terminal on This Mac, the place's Open terminal, is Terminal opened on the
 // HOME the app runs with, by `open` and its words alone: no opener, no program of the bundle, no ssh; a HOME that is not
 // absolute or holds a line break or a NUL opens nothing. This Mac is still no name a command is run on.
 #[test]

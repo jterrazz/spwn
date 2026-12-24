@@ -15,7 +15,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 
 import { GUARD } from '../../__setup__/built.js';
-import { internalEngine, standIn } from '../../__setup__/stand-in.js';
+import { standIn } from '../../__setup__/stand-in.js';
 
 const made: string[] = [];
 
@@ -48,8 +48,10 @@ function ran(lines: string, reach = '') {
     const program = join(folder('program'), 'spwn');
     writeFileSync(program, `#!/bin/sh\n${lines}\n`, { mode: 0o755 });
     const script = join(folder('script'), 'spwn-opened');
-    const given = { engine: '/nonexistent', node: process.execPath, opening: internalEngine };
-    writeFileSync(script, standIn({ ...given, guard: guardAt(GUARD), program }), { mode: 0o755 });
+    const given = { engine: '/nonexistent', node: process.execPath };
+    writeFileSync(script, standIn({ ...given, guard: guardAt(GUARD), opens: program, program }), {
+        mode: 0o755,
+    });
     const { status, stderr, stdout } = spawnSync('/bin/sh', [script, cwd], {
         cwd,
         encoding: 'utf8',

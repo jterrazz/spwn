@@ -70,7 +70,7 @@ async function askedOfBuilt(
 
 describe('stored', () => {
     // invariant: the shipped engine hands the program the store it carries, embedded when it was built, never a folder
-    // of the environment (PLAN-TS amendment 103 (b)): started from a folder with no store, it lists the store's plugins.
+    // of the environment: started from a folder with no store, it lists the store's plugins.
     test('the built engine lists the plugins of the store it carries, started from a folder that holds none', async () => {
         // Given - the engine built into its own program, started in a home from a project with no store
         const lines = ['{"call":"library.list","input":{"kind":"plugin","source":"spwn"}}'];
@@ -85,8 +85,8 @@ describe('stored', () => {
         ]);
     }, 120_000);
 
-    // invariant: the shipped engine hands the journal the keep of every act that ended (PLAN-TS T2-CORE row): an act
-    // asked of the built engine, confirmed, is a line of the journal it then shows.
+    // invariant: the shipped engine hands the journal the keep of every act that ended: an act asked of the built
+    // engine, confirmed, is a line of the journal it then shows.
     test('the built engine keeps an act it ended in the journal it shows', async () => {
         // Given - the engine built into its own program, asked to remove a source, confirmed, then to show its journal
         const lines = [
@@ -127,8 +127,8 @@ describe('stored', () => {
         ]).toStrictEqual([true, false, 0]);
     }, 120_000);
 
-    // invariant: the module the engine imports holds the store's folder byte for byte, as the oracle's `go:embed` does
-    // (PLAN-TS amendment 103 (b) refined): a file of the store changed and not generated again is red here.
+    // invariant: the module the engine imports holds the store's folder byte for byte
+    //: a file of the store changed and not generated again is red here.
     test('testTheStoreTheProgramCarriesIsTheFolderByteForByte: the generated module holds every file the store carries, byte for byte as its folder', () => {
         // Given - the module's files, and the store's folder read as it is generated
         const read = walked(folder);

@@ -148,8 +148,8 @@ function choiceOf(machine: string, kept: Choice | undefined, at: Date): Choice {
     };
 }
 
-// value: what `use` answers, its keys in the order its declaration writes them, as the oracle's document wrote them
-// and `--json` keeps them.
+// value: what `use` answers, its keys in the order its declaration writes them, which
+// `--json` keeps.
 function inOrder(used: Used): Used {
     return {
         terminal: used.terminal,

@@ -85,9 +85,9 @@ function flagged(reading: Reading, reached: Reached, at: number, flag: string): 
 }
 
 // invariant: each value the words give an input its call declares `path` is handed to `place`, at the place it was
-// typed, `--<name>=<value>` included; every other word is sent as it was typed (E2E-FIX-A #1). The words are read by
-// the grammar an answer reads them by: the words that name the command first, then each argument in its order, the
-// last that takes the rest taking every word left, and a flag by its name or its letter.
+// typed, `--<name>=<value>` included; every other word is sent as it was typed. The words are read by the grammar an
+// answer reads them by: the words that name the command first, then each argument in its order, the last that takes the
+// rest taking every word left, and a flag by its name or its letter.
 export function placedWords(
     args: readonly string[],
     meta: Meta,

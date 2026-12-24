@@ -183,8 +183,8 @@ function said(facts: Facts): readonly Crossing[] {
 }
 
 // value: the adapters that still read a file outside the door, each by its one file with why it is not behind the door
-// yet (plan amendment 97, the oracle's `readsOutside`); a line leaves when its adapter comes behind it. A listed file
-// may read; it still writes, runs and opens nothing but through its door.
+// yet; a line leaves when its adapter comes behind it. A listed file may read; it still writes, runs and opens nothing
+// but through its door.
 const readsOutside: Readonly<Record<string, string>> = {
     'extensions/storage/internal/infrastructure/local/folder.ts':
         'the storage extension sizes a folder of the host its grant host-files names, which the door has no act for',

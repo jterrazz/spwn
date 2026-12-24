@@ -7,8 +7,7 @@ import { base, declared, fieldsOfList, formOf, list, readme, rings, spoken } fro
 
 const states = new Set(['running', 'being-made']);
 
-// value: the state of a part whose home left the zones for the drafts, and the folder it lives under (PLAN-TS
-// amendment 66, refined by BETA-CUT).
+// value: the state of a part whose home left the zones for the drafts, and the folder it lives under.
 const drafted = 'drafted';
 const drafts = '__drafts__';
 

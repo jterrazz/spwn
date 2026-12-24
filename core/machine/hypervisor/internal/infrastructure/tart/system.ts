@@ -99,9 +99,9 @@ function counted(config: unknown, key: string): number | undefined {
 }
 
 // invariant: a guest's size is read at each asking from the configuration `tart` wrote for it, where its system is
-// read, and kept nowhere (plan amendment 151): its processors, `cpuCount`, and its memory, `memorySize` in bytes, said
-// in whole megabytes; each is left out when the configuration holds no whole number above zero for it, and a
-// configuration that cannot be read is a failure, never a guess.
+// read, and kept nowhere: its processors, `cpuCount`, and its memory, `memorySize` in bytes, said in whole megabytes;
+// each is left out when the configuration holds no whole number above zero for it, and a configuration that cannot be
+// read is a failure, never a guess.
 export async function sizeOf(
     context: Context,
     files: Files | undefined,

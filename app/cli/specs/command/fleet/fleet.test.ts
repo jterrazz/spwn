@@ -43,7 +43,7 @@ describe('fleet', () => {
     });
 
     // invariant: This Mac is drawn by the name its first run gave it, its kind said beside it, as the Overview says
-    // it; a fleet whose This Mac has no name yet is drawn as before (QA-FINAL-B's F3).
+    // it; a fleet whose This Mac has no name yet is drawn as before.
     test('the Mac itself is drawn by the name it was given, This Mac kept as its kind (F3)', () => {
         // Given - a fleet on a Mac named qaf-mini, with dev, and the same before it was named
         const named = drawnFleet({
@@ -70,7 +70,7 @@ describe('fleet', () => {
     });
 
     // invariant: every act that answers one machine is drawn in the one form `machines start` is, so one stream never
-    // carries a machine as text for one act and as JSON for the next (plan amendment 138 (Q9)).
+    // carries a machine as text for one act and as JSON for the next.
     test('every act that answers one machine is drawn as the start is', () => {
         // Given - the machine each act answers
         const document = { disk: 20, name: 'qa2', state: 'stopped' };

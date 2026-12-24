@@ -126,7 +126,7 @@ describe('project', () => {
     );
 
     // invariant: a Machinefile named by an absolute path, the one the command line makes of a path the owner typed in
-    // his own folder, is read from the folder that holds it, by its own name, through the same door (E2E-FIX-A #1).
+    // his own folder, is read from the folder that holds it, by its own name, through the same door.
     test(
         'an absolute name is read from the folder that holds it, and nothing else of that folder is touched',
         absoluteFile,

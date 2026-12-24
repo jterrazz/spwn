@@ -27,10 +27,9 @@ function watching(registry: Operations): unknown[] {
     return told;
 }
 
-// invariant: LONG-ACTIONS section 3.3 ("No fake progress", "Progress port") as JUDGEMENT-2026-12-05 section 1.4 keeps
-// it: an operation's steps are begun by its work, each one running until the next begins and done or failed with the
-// operation; a measure is the running step's alone, told to the watchers when it changes and never written to the
-// store, which keeps the steps without it.
+// invariant: no progress is made up: an operation's steps are begun by its work, each one running until the next begins
+// and done or failed with the operation; a measure is the running step's alone, told to the watchers when it changes
+// and never written to the store, which keeps the steps without it.
 describe('stepped', () => {
     test('a step and its measure are told to the watchers, and the store keeps the step without its measure', async () => {
         // Given - a registry over a store that counts its writes, a fetch registered, and a watcher

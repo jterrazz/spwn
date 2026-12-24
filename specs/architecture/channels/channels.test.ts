@@ -7,7 +7,6 @@ import { programPath } from '../../../core/machine/machine/internal/domain/progr
 import { Block } from '../../../core/plugin/block.ts';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
 import { installer, owedFile, retired, table, unbaked } from '../__setup__/channels.ts';
-import { stood } from '../__setup__/rules/oldprogram.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
 const all = Object.keys(channels).filter((one): one is Channel => one in channels);
@@ -71,25 +70,6 @@ describe('channels', () => {
                         ? `${one} and ${other} share the leaf ${a.leaf}`
                         : '',
                     within(a.id, b.id, '.') ? `${one} and ${other} share the id ${a.id}` : '',
-                ].filter((said) => said !== '');
-            }),
-        ).toStrictEqual([]);
-    });
-
-    test("no channel takes a name of the old program's space", () => {
-        // Given - the old program's leaf, and the prefix of every identifier it owns
-
-        // Then - no id under it, and no leaf or app of its name
-        expect(
-            all.flatMap((one) => {
-                const { app, id, leaf } = channels[one];
-                return [
-                    id.startsWith('com.jterrazz.')
-                        ? `${one}: the id ${id} is the old program's`
-                        : '',
-                    leaf === stood || app.toLowerCase() === stood
-                        ? `${one}: named as the old program`
-                        : '',
                 ].filter((said) => said !== '');
             }),
         ).toStrictEqual([]);

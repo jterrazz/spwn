@@ -1,14 +1,11 @@
 import type { Files } from '../../../__setup__/files.ts';
 import type { Measured } from '../../__setup__/ceilings.ts';
-import { droppedCases, droppedLines, droppedStories } from '../../__setup__/debts.ts';
+import { parkedStories } from '../../__setup__/debts.ts';
 import { lines } from '../../__setup__/port.ts';
 import { unselected } from '../../__setup__/unselected.ts';
 
 // value: the fields a plugin may declare that nothing reads yet, each with why.
 const unread = 'core/plugin/specs/schema/no-consumer.yaml';
-
-// value: the debts a decision closed, each line citing its own: reviewed, so counted beside what is owed, never in it.
-const reviewed = new Set([droppedCases, droppedLines, droppedStories]);
 
 // value: how one test ended in one report.
 export type Case = {
@@ -28,7 +25,7 @@ export type Evidence = {
     readonly tracked: readonly string[];
 };
 
-export type Readiness = { readonly dropped: readonly string[]; readonly gaps: readonly string[] };
+export type Readiness = { readonly gaps: readonly string[]; readonly parked: readonly string[] };
 
 function owed(count: Measured): readonly string[] {
     const closed = count.beyond ?? [];
@@ -95,15 +92,15 @@ function unreadFields(files: Files): readonly string[] {
 export function readiness(given: Evidence): Readiness {
     const ceilings = given.counts.filter((one) => one.direction === 'ceiling' && one.count > 0);
     return {
-        dropped: ceilings
-            .filter((one) => reviewed.has(one.name))
-            .map((one) => `dropped by a decision: ${one.name} holds ${String(one.count)}`),
         gaps: [
-            ...ceilings.filter((one) => !reviewed.has(one.name)).flatMap(owed),
+            ...ceilings.filter((one) => one.name !== parkedStories).flatMap(owed),
             ...unselected(given.files, given.tracked).map((file) => `unselected: ${file}`),
             ...unreadFields(given.files),
             ...unproved(given.cases, given.elsewhere),
             ...given.drifted.map((file) => `drifted: ${file} is not what make generate writes`),
         ],
+        parked: ceilings
+            .filter((one) => one.name === parkedStories)
+            .map((one) => `parked for later: ${one.name} holds ${String(one.count)}`),
     };
 }

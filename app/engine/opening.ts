@@ -38,7 +38,7 @@ export function composedOr<Core>(compose: () => Core): Core | FailureError {
 
 // invariant: the engine says it opened, with its pid; then what the parts set right on This Mac, the owner's ssh files
 // first, runs once the memory is open and before the first call is served; what it refuses is written in the log, and
-// the engine serves on (Go `engine.go:199`).
+// the engine serves on.
 export async function setRight(
     open: ((context: Context) => Promise<void>) | undefined,
     context: Context,
@@ -59,8 +59,7 @@ export async function setRight(
 }
 
 // invariant: once the engine took its last call, what its parts let go is waited for within the grace and no longer,
-// while its memory is still open, as the oracle defers it (Go `engine.go:205`); parts that did not let go in time are
-// one line of the log, and the engine ends on.
+// while its memory is still open; parts that did not let go in time are one line of the log, and the engine ends on.
 export async function letGo(
     end: ((context: Context) => Promise<void>) | undefined,
     context: Context,

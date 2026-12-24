@@ -43,8 +43,8 @@ export interface ProgramScenario extends Shaped {
     readonly answer: (run: Invocation) => Partial<Answer>;
 }
 
-// value: a scenario of the package's own programs, over the flat state they read until each of its fields is a state
-// (TEST-SYSTEM 2.7): never an extension's.
+// value: a scenario of the package's own programs, over the flat state they read until each of its fields is a state:
+// never an extension's.
 
 export interface Responding extends Shaped {
     readonly respond: Respond;

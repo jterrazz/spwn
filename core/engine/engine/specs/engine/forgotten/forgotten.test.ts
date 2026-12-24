@@ -129,7 +129,7 @@ async function named(reach: Reach): Promise<readonly string[]> {
 }
 
 // invariant: a machine deleted is forgotten by the engine as a delete asks it, and a machine made again under its id is
-// delivered no secret of the first: the vault refuses it, as it refuses any machine it never granted (FORGET-NAMED-DOCS).
+// delivered no secret of the first: the vault refuses it, as it refuses any machine it never granted.
 describe('forgotten', () => {
     test('a machine made again under the id of one deleted is refused the delivery of a secret the first was granted; lab is delivered it', async () => {
         // Given - the engine, token granted to dev and lab at this Mac, both delivered it

@@ -129,9 +129,9 @@ export class Plugins {
 
     // invariant: a plan reads the records and each manager as the user, and answers the steps the install would carry,
     // in order, the refresh first; it runs no step, writes no record, asks no root and never touches the machine's lists
-    // of apt: a version is read from apt's archive as it stands now, refreshed into a folder plans keep
-    // (156, QA-FINAL's N2). A script its maker serves is fetched as the install fetches it, named by its
-    // address and the plugin's sum, and held in the digest by the sum of its bytes, which a notice says.
+    // of apt: a version is read from apt's archive as it stands now, refreshed into a folder plans keep. A script its
+    // maker serves is fetched as the install fetches it, named by its address and the plugin's sum, and held in the
+    // digest by the sum of its bytes, which a notice says.
     async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
         const { planned, records } = await this.#installing(context, machine, input.plugin);
         const notices = await besideOf(context, machine, planned);
@@ -146,8 +146,8 @@ export class Plugins {
     }
 
     // invariant: a plugin no source of the Library holds is named before an install asks anything, its word or its
-    // yes (E2E-FIX-A #13): the first such name is `plugins.unknown`. A name whose plugin cannot be read, or a Library
-    // that cannot be listed, says nothing here, and the install reads it as it always did.
+    // yes: the first such name is `plugins.unknown`. A name whose plugin cannot be read, or a Library that cannot be
+    // listed, says nothing here, and the install reads it as it always did.
     async known(context: Context, given: string): Promise<void> {
         const { library } = this.#handed;
         const wanted = await sourcedNames(context, library, given).catch(() => []);

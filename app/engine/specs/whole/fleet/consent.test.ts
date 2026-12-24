@@ -51,10 +51,10 @@ function appliedOn(place: Place, machine: string): readonly [Said, Said] {
 
 describe('consent', () => {
     // invariant: a plugin the owner changes in his clone of the fleet is consented to per machine by the day's apply of
-    // the plan that shows it (DECISIONS of 2026-12-10, FLEET-CONSENT: the day's apply --seen is the consent): after
-    // `sources update`, each machine's plan marks its steps "changed since its install" with its new sum, the digest
-    // read before the update no longer applies, and the new one carries it, with no `plugins install --confirm`. Words
-    // that run nothing are planned by none, though a digest read before them names another commit and is refused.
+    // the plan that shows it (the day's apply --seen is the consent): after `sources update`, each machine's plan marks
+    // its steps "changed since its install" with its new sum, the digest read before the update no longer applies, and
+    // the new one carries it, with no `plugins install --confirm`. Words that run nothing are planned by none, though a
+    // digest read before them names another commit and is refused.
     test("a plugin of the fleet changed in the owner's clone is planned again on two machines, marked, and applied by each machine's apply --seen; the digest read before the change runs nothing", async () => {
         // Given - two fresh Ubuntu machines that follow @fleet/workshop, each applied once
         const { engine, place } = await openedOver('linux');
@@ -141,8 +141,8 @@ describe('consent', () => {
 
     // invariant: the night never gives the word, whatever the call that beats it carries: after `sources update` changed
     // a plugin of the fleet whose steps ask no rights, a beat asked with `--yes` at the hour runs none of them and
-    // fetches none of its scripts, since it reaches no address for a plan it will not run, and the plugin stays marked in the plan, its record as it was (DECISIONS of 2026-12-10, FLEET-CONSENT; the Fable read of
-    // 2026-12-11, finding 1).
+    // fetches none of its scripts, since it reaches no address for a plan it will not run, and the plugin stays marked
+    // in the plan, its record as it was.
     test("a beat asked with --yes at the night's hour, after a plugin of the fleet changed in the owner's clone, runs none of its steps: the plan still shows it marked", async () => {
         // Given - an Ubuntu following @fleet/workshop at this UTC hour, its night seen an hour ahead, then rtk changed
         const hour = `${String(new Date().getUTCHours()).padStart(2, '0')}:00`;

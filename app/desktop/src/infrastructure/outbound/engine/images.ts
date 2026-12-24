@@ -26,13 +26,13 @@ function doubtIn(value: Readonly<Record<string, unknown>>): Pick<Image, 'doubt' 
         : { ...(doubt === undefined ? {} : { doubt }), unproved: true };
 }
 
-// invariant: machines an older engine does not say, or that were not read, are unserved: an image is never said unused
+// invariant: machines the engine does not say, or that were not read, are unserved: an image is never said unused
 // invariant: for want of an answer.
 const usersIn = (value: unknown): Image['usedBy'] =>
     everyOf(listOf(value, 'machines'), (one) => (typeof one === 'string' ? one : undefined)) ??
     UNSERVED;
 
-// invariant: a size an older engine does not say, or that was not measured, is unserved, and so is a zero.
+// invariant: a size the engine does not say, or that was not measured, is unserved, and so is a zero.
 function sizeIn(value: unknown): Pick<Image, 'size' | 'volume'> {
     const [size = 0, volume] = [numberOf(value, 'size'), textOf(value, 'volume')];
     return {

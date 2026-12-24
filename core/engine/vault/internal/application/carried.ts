@@ -75,8 +75,8 @@ function moved(entry: Read, from: string, to: string): Read {
 }
 
 // invariant: a machine deleted loses every grant of the book, each secret keeping the grants of every other machine,
-// so a machine made again under its id is granted nothing (FORGET-NAMED-DOCS); a book that grants it nothing, another
-// row, and a document that cannot be read are left as they are.
+// so a machine made again under its id is granted nothing; a book that grants it nothing, another row, and a document
+// that cannot be read are left as they are.
 export const unnamed: Unnamed = {
     row: (key, document, id) => {
         const book = key === bookKey ? storedOf(document) : undefined;

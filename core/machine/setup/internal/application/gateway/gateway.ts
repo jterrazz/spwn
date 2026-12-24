@@ -7,8 +7,7 @@ export type Name = {
 };
 
 // value: the name of this Mac as the owner typed it, judged as a machine's name is: his words tidied, or refused for
-// value: their form or for being This Mac's own word, one cause each (plan amendment 157, as 193 (3) asks for This
-// value: Mac, GUIDE-FIX finding 5).
+// value: their form or for being This Mac's own word, one cause each.
 export type Judged = { readonly name: string } | { readonly refused: 'form' | 'this-mac' };
 export type Judge = (raw: string) => Judged;
 

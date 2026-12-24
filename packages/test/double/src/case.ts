@@ -37,35 +37,10 @@ export function matches(path: string, pattern: string): boolean {
 
 export const cases = 'programs/*/cases/*.spec.yaml';
 
-// value: where the cases only the emulator reads are, beside the shared ones: the Go kit globs `cases/` alone, so a
-// case here, which says a placeholder or a state to start from, is no case of the Go's (plan amendment 45).
-
-export const emulated = 'programs/*/emulated/*.spec.yaml';
-
-const droppedLine = /^(?<path>\S+\.spec\.yaml): dropped by amendment \d+$/u;
-
-// invariant: a case a line of `dropped.txt` names is no case of the emulator: the Go kit reads it still, unchanged,
-// and the emulator holds a case of its own for the behaviour (plan amendments 42 and 44).
-
-export function dropped(tree: Tree): ReadonlySet<string> {
-    return new Set(
-        (tree.read('dropped.txt') ?? '')
-            .split('\n')
-            .map((line) => droppedLine.exec(line.trim())?.groups?.path)
-            .filter((path) => path !== undefined),
-    );
-}
-
-// value: the cases of a tree: the files a pattern names, the emulator's own beside them when the pattern is the
-// package's, less those it dropped.
+// value: the cases of a tree: the files a pattern names, the package's own when none is given.
 
 export function caseFiles(tree: Tree, pattern = cases): string[] {
-    const gone = pattern === cases ? dropped(tree) : new Set<string>();
-    return tree.files.filter(
-        (path) =>
-            (matches(path, pattern) || (pattern === cases && matches(path, emulated))) &&
-            !gone.has(path),
-    );
+    return tree.files.filter((path) => matches(path, pattern));
 }
 
 export interface Run {
@@ -132,8 +107,8 @@ function runOf(value: unknown, where: string): Run {
     };
 }
 
-// invariant: a stream of a case is text: a list or a mapping is refused as Go's reader refuses it, and a plain scalar
-// YAML reads as a number, a boolean or null is refused too, since Go would keep its characters where this reader cannot:
+// invariant: a stream of a case is text: a list or a mapping is refused, and a plain scalar
+// YAML reads as a number, a boolean or null is refused too, since its characters are lost to this reader:
 // stricter than Go, never different from it.
 
 function scalar(value: unknown, where: string): string {

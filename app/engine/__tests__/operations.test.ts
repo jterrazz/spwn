@@ -293,7 +293,7 @@ describe('operations', () => {
         ['plugins.install', 'Installing plugins on dev'],
         ['plugins.update', 'Updating plugins on dev'],
     ])(
-        '%s is an operation of the machine it is asked on, so the tray and that machine draw it (LA-L8 F3)',
+        '%s is an operation of the machine it is asked on, so the tray and that machine draw it',
         (call, label) => {
             // Given - the keys the lock table names for it on dev
             const keys = holds(names)(call, { machine: 'dev', plugin: '@spwn/git' });
@@ -320,7 +320,7 @@ describe('operations', () => {
         ]).toStrictEqual(['operation', 'Building images', 'Building dev']);
     });
 
-    test('a fetch of an image is journaled once it ended, as a make is (LA-L8 F10)', async () => {
+    test('a fetch of an image is journaled once it ended, as a make is', async () => {
         // Given - a fetch of ubuntu, which asks no word
         const journal: string[] = [];
         const registry = new Operations({ now: () => 1 });

@@ -22,7 +22,7 @@ function said(what: string): readonly [string, unknown] {
 const absent: readonly [string, unknown] = ['{"state":"absent"}', undefined];
 
 describe('opened', () => {
-    test('a list that opens a thing is read with the rest of a name longer than a page of a machine, and listed once (D6)', async () => {
+    test('a list that opens a thing is read with the rest of a name longer than a page of a machine, and listed once', async () => {
         // Given - a list that opens a thing under its name, beside a list that opens none, and a machine there
         const handlers = compose(opening(these('dev')));
 

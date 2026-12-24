@@ -234,8 +234,8 @@ function hosted(given: Owned): OwnHost {
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
 // put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; a start's keep waits for
 // the guest's sshd within its boot, and for a machine booted onto the network, for an address of its own newer than
-// the boot within `reached` milliseconds after it, 90 s when none is given (plan amendment 210); with ssh, `machines ssh` and `machines exec` reach a machine through Spwn's own ssh
-// files. A rename writes the machine's new name alone, under its id.
+// the boot within `reached` milliseconds after it, 90 s when none is given; with ssh, `machines ssh` and `machines
+// exec` reach a machine through Spwn's own ssh files. A rename writes the machine's new name alone, under its id.
 export function own(given: Owned): OwnFleet {
     const { ssh: files } = given;
     const host = hosted(given);

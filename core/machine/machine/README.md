@@ -417,9 +417,9 @@ before changing the record of a creation or the checks around removal.
 ## What do the tests establish?
 
 [Machine specs](specs/machine/) use doubles for guest behavior.
-The [OpenSSH story](../../../specs/port/ssh-settle/story.guest.test.ts)
-in `make port-ssh` checks the guest dial and agent against a real SSH
-server. The [copy story](../../../specs/port/ssh-settle/copy.guest.test.ts)
+The [OpenSSH story](../../../specs/adapters/ssh2/story.guest.test.ts)
+in `make guest-ssh` checks the guest dial and agent against a real SSH
+server. The [copy story](../../../specs/adapters/ssh2/copy.guest.test.ts)
 beside it copies files and folders to that server and back, byte for byte.
 Neither can establish how Tart or a particular guest runs the
 [copy scripts](specs/machine/scripts/). Older disks may still share

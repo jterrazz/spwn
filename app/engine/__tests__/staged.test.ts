@@ -54,9 +54,9 @@ async function timed(handler: Handler, input: string): Promise<readonly [unknown
     return [said, Bun.nanoseconds() - start < 200_000_000];
 }
 
-// invariant: a make runs in three phases that hold no key between them (plan amendment 174, JUDGEMENT-2026-12-05
-// section 1.4): its claim and its make under their keys, its absent image's fetch holding nothing, followed as one
-// operation by every make that needs it, so a make never waits behind a fetch's keys and a read never waits for a make.
+// invariant: a make runs in three phases that hold no key between them: its claim and its make under their keys, its
+// absent image's fetch holding nothing, followed as one operation by every make that needs it, so a make never waits
+// behind a fetch's keys and a read never waits for a make.
 describe('staged', () => {
     test('testTwoMakesFromAnAbsentImageShareOneFetch: two makes from macos asked at once run one fetch, then each is made', async () => {
         // Given - a fetch of macos held at its gate, and two makes from it
@@ -305,8 +305,8 @@ describe('staged', () => {
         ]);
     });
 
-    // invariant: LA-L4 finding 1: the window places a make by its operation's target, so the target is the id the
-    // invariant: claim took, never the one the name folds to, which may be a machine the owner already has.
+    // invariant: the window places a make by its operation's target, so the target is the id the claim took, never the
+    // invariant: one the name folds to, which may be a machine the owner already has.
     test('a make whose name folds to a held id is acked under the id its claim took, never the held one', async () => {
         // Given - a make of dev_linux, whose fold dev-linux another machine holds, held at its make
         const registry = new Operations({ now: () => 0 });

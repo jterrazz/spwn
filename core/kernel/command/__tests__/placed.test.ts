@@ -48,7 +48,7 @@ const place = (word: string): string => `/at/${word}`;
 describe('placed', () => {
     // invariant: each value of an input declared `path` is handed to the place, where it was typed; every other word,
     // the command's own, an argument or a flag not declared `path`, a switch, `--on` and what follows `--`, is sent as
-    // typed (E2E-FIX-A #1).
+    // typed.
     test.each([
         [
             'an argument and a flag declared path, by its name',

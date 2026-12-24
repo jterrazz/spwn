@@ -153,9 +153,9 @@ describe('files', () => {
         ]).toStrictEqual([true, true, true]);
     });
 
-    // invariant: the file an image is built from, named by a path, is read below the project's folder `machines/` alone
-    // (PLAN-TS amendment 88, T2-IMAGE read finding 5): a path that climbs, is absolute, hides a step or lies outside
-    // that folder is refused before the project is read, for a build as for a bake.
+    // invariant: the file an image is built from, named by a path, is read below the project's folder `machines/`
+    // alone: a path that climbs, is absolute, hides a step or lies outside that folder is refused before the project is
+    // read, for a build as for a bake.
     test('a Machinefile an image is built from is read below the folder machines/ of the project alone', async () => {
         // Given - a project whose root and whose folder `machines/` each hold a file, read as an image build reads them
         const project = await projectOf({
