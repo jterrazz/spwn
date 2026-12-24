@@ -1,3 +1,4 @@
+import { ownGit } from '../../../../engine/system/contract/chosen.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
@@ -9,7 +10,7 @@ import { agentFolders, ledgerOf, readersOf } from '../domain/agents.ts';
 import type { Agent } from '../domain/agents.ts';
 import { keeping, skillMark, untellable } from '../domain/kept.ts';
 import type { Standing } from '../domain/older.ts';
-import { ownGit, ownPath } from '../domain/pathed.ts';
+import { ownPath } from '../domain/pathed.ts';
 import type { Kept } from '../domain/taken.ts';
 import { heldElsewhere, heldOf } from './holders.ts';
 import type { Held } from './holders.ts';

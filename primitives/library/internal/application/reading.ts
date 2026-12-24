@@ -4,11 +4,12 @@ import {
     cloneForeign,
     cloneMoved,
     noFile,
+    noGit,
     noSource,
     unkept,
     unreadable,
 } from '../../contract/modes.ts';
-import { errForeign } from '../../contract/ports.ts';
+import { errForeign, errNoGit } from '../../contract/ports.ts';
 import type { Filesystem } from '../../contract/ports.ts';
 import { fileOf } from '../domain/layout.ts';
 import type { Entry } from '../domain/layout.ts';
@@ -45,10 +46,13 @@ async function copyOf(sources: Sources, context: Context, one: Source): Promise<
 }
 
 // value: a failure met reading a shared source: a clone whose HEAD has moved, and one that is a link, another user's or
-// written by others, are said as such, as `sources add` says them; any other is unreadable.
+// written by others, are said as such, as `sources add` says them, and so is a Mac with no Git; any other is unreadable.
 function readFailure(name: string, error: unknown): Error {
     if (error === errForeign) {
         return cloneForeign.of(name);
+    }
+    if (error === errNoGit) {
+        return noGit.of(name);
     }
     return error === errMoved ? cloneMoved.of(name) : unreadable.because(name, error);
 }

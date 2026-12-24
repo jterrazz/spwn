@@ -30,6 +30,7 @@ export type {
 export {
     errExists,
     errForeign,
+    errNoGit,
     errInvalid,
     errNoFile,
     errNoFolder,

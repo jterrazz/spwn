@@ -9,12 +9,13 @@ import {
     cloneForeign,
     cloneMoved,
     invalid,
+    noGit,
     signedAddress,
     taken,
     unkept,
     unreadable,
 } from '../../contract/modes.ts';
-import { errForeign } from '../../contract/ports.ts';
+import { errForeign, errNoGit } from '../../contract/ports.ts';
 import { addressed, same } from '../domain/address.ts';
 import { cloned, relaid } from '../domain/clone.ts';
 import { said } from '../domain/layout.ts';
@@ -23,7 +24,8 @@ import type { Source, Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
 
 // value: a failure met reading a clone, as the Library says it: a clone that is a link, another user's or written by
-// others, one whose HEAD has moved, and any other, said with the words that lay it again.
+// others, one whose HEAD has moved, a Mac with no Git to read it, whose clone is never told to be laid again, and any
+// other, said with the words that lay it again.
 export function cloneFailure(
     name: string,
     one: Pick<Source, 'address' | 'clone'>,
@@ -34,6 +36,9 @@ export function cloneFailure(
     }
     if (error === errMoved) {
         return cloneMoved.of(name);
+    }
+    if (error === errNoGit) {
+        return noGit.of(name);
     }
     return unreadable.because(`${name}: ${relaid(one.address, one.clone ?? '')}`, error);
 }

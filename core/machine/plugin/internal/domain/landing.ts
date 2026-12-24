@@ -1,7 +1,8 @@
+import { ownGit } from '../../../../engine/system/contract/chosen.ts';
 import { mounts } from '../../../../kernel/step/mounts.ts';
 import { fetchingFolder, fetchingSkill, signingIn } from './cloned.ts';
 import { keeping, skillMark, untellable } from './kept.ts';
-import { ownGit, ownPath } from './pathed.ts';
+import { ownPath } from './pathed.ts';
 
 // invariant: a folder of a skill goes only while nothing is mounted in it, for its removal would reach what is. A fetch may
 // come between the first look and the removal, so the mounts are read again right before it.

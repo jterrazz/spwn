@@ -12,6 +12,7 @@ import { Git } from './internal/application/git.ts';
 import { Installs } from './internal/application/installs.ts';
 import { asked as askedOf } from './internal/application/root/asked.ts';
 import { childProcess, forget, rootPlan as served } from './internal/application/root/child.ts';
+import { Chosen } from './internal/application/chosen.ts';
 import { Guest } from './internal/application/root/guest.ts';
 import type { Bounding } from './internal/application/root/guest.ts';
 import { Held } from './internal/application/root/held.ts';
@@ -33,6 +34,7 @@ import { aside, opened, standing } from './internal/infrastructure/local/local.t
 
 export { realKernel } from './internal/infrastructure/local/kernel.ts';
 export type { Ending } from './internal/infrastructure/local/kernel.ts';
+export { errNoGit } from './internal/application/chosen.ts';
 export { errAddress, errCommit, errCopy } from './internal/application/git.ts';
 export { errForeign, errNoClone, verbs } from './internal/application/clone.ts';
 export { errForged } from './internal/application/descent.ts';
@@ -171,6 +173,12 @@ export function confined(argv: readonly string[]): readonly string[] {
 // the lock a run cut short left in a copy is taken away through the files below that folder.
 export function git(runner: Runs, path: string, home: string, copies: Copies): Typed {
     return new Git(runner, path, home, copies);
+}
+
+// value: the programs of this computer with git chosen on a Mac as every script of Spwn chooses it, so Apple's stand-in
+// is never run; on any other system, the programs as they are.
+export function chosen(runner: Runs, platform: NodeJS.Platform): Runs {
+    return platform === 'darwin' ? new Chosen(runner) : runner;
 }
 
 // value: git in a clone the owner keeps, run by the runner it is handed as a read-only typed program of three verbs,

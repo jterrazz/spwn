@@ -284,9 +284,9 @@ describe('lockdown', () => {
             { exit: 1, output: '' },
             { exit: 0, output: '' },
         ];
-        l.technology.inside = async (name, command) => {
+        l.technology.inside = async (name, command, signal) => {
             const first = command.includes('/bin/cat') ? early.shift() : undefined;
-            return first ?? (await inside(name, command));
+            return first ?? (await inside?.(name, command, signal)) ?? { exit: 1, output: '' };
         };
         const taken = l.host.keys;
         let dials = 0;

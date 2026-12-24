@@ -65,6 +65,14 @@ export const unreadable = new Mode({
     when: 'the files of a source could not be read or written',
 });
 
+class NoGit extends Mode {
+    override readonly repair =
+        "install Apple's developer tools with `xcode-select --install`, then run it again; Homebrew's Git does as well";
+    override readonly when = 'this Mac has no Git that Spwn can use, so nothing of the source was read';
+}
+
+export const noGit = new NoGit(unreadable);
+
 export const reserved = new Mode({
     code: 'library.reserved',
     repair: 'give the shared source another name',
