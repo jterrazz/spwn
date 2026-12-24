@@ -3,31 +3,19 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Copied } from '../../contract/documents.ts';
 import type { CopyInput } from '../../contract/inputs.ts';
 import { badPath, exists, hostFailed, unpinned, unreached } from '../../contract/modes.ts';
-import {
-    aFile,
-    chunk,
-    ended,
-    homed,
-    keptApart,
-    landed,
-    mostCopied,
-    noFile,
-    nothingThere,
-    packer,
-    reader,
-    readName,
-    taken,
-    unreachable,
-    writer,
-} from '../domain/copy.ts';
+import { ended, homed, keptApart, readName, unreachable } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { unshared } from '../domain/machine.ts';
 import { runs } from '../domain/made.ts';
 import { base, clean, isAbsolute } from '../domain/paths.ts';
-import type { Guests, Said, Shell } from './gateway/guest.ts';
+import { unproved } from './carried.ts';
+import type { Load } from './carried.ts';
+import { fetched } from './fetched.ts';
+import type { Guests, Shell } from './gateway/guest.ts';
 import type { Machines } from './machines.ts';
-import { held, is, isFolder, packed, unpacked } from './packed.ts';
-import type { Load } from './packed.ts';
+import type { Marks } from './marks.ts';
+import { is, isFolder, packed, unpacked } from './packed.ts';
+import { sent } from './sent.ts';
 
 // value: the owner's home as a copy reaches it: its absolute path, and the door of its files, which follows no link.
 export type Home = { readonly files: Files; readonly path: string };
@@ -35,99 +23,13 @@ export type Home = { readonly files: Files; readonly path: string };
 // value: one end of a copy: a machine and a path in it, or a path of this Mac below the home, the machine then empty.
 export type End = { readonly machine: string; readonly path: string };
 
-const decoder = new TextDecoder();
-
-export function words(said: Said): Error {
-    return new Error(said.errors.trim());
-}
-
-// value: a command run in a machine through its shell: one that could not run is the machine unreached.
-export async function ran(
-    context: Context,
-    shell: Shell,
-    asked: {
-        readonly input?: Uint8Array;
-        readonly machine: string;
-        readonly words: readonly string[];
-    },
-): Promise<Said> {
-    try {
-        return await shell.run(context, asked.words, asked.input);
-    } catch (error) {
-        throw unreached.because(asked.machine, error);
-    }
-}
-
-function joinedBytes(one: Uint8Array, other: Uint8Array): Uint8Array {
-    const whole = new Uint8Array(one.length + other.length);
-    whole.set(one);
-    whole.set(other, one.length);
-    return whole;
-}
-
-// value: a file of a machine, read whole in parts of 512 KiB, held to the bound of a copy.
-async function chunks(
-    context: Context,
-    shell: Shell,
-    machine: string,
-    at: string,
-): Promise<Uint8Array> {
-    let read: Uint8Array = new Uint8Array();
-    for (let part = 0; ; part += 1) {
-        const said = await ran(context, shell, {
-            machine,
-            words: ['sh', '-c', reader, 'sh', at, String(part)],
-        });
-        if (said.exit === noFile) {
-            throw badPath.of(`${machine}:${at}: ${nothingThere}`);
-        }
-        if (said.exit !== 0) {
-            throw hostFailed.because(machine, words(said));
-        }
-        read = joinedBytes(read, said.output);
-        if (read.length > mostCopied) {
-            throw badPath.of(`${machine}:${at}: past ${String(mostCopied / 1024 / 1024)} MB`);
-        }
-        if (said.output.length < chunk) {
-            return read;
-        }
-    }
-}
-
-// value: what a machine's path holds, read whole: a file as it is, a folder through the archive a script made of it
-// in the machine, taken away once read.
-async function fetched(context: Context, shell: Shell, from: End, name: string): Promise<Load> {
-    const { machine, path } = from;
-    const said = await ran(context, shell, { machine, words: ['sh', '-c', packer, 'sh', path] });
-    if (said.exit === noFile) {
-        throw badPath.of(`${machine}:${path}: ${nothingThere}`);
-    }
-    if (said.exit === aFile) {
-        const read = await chunks(context, shell, machine, path);
-        return { bytes: read, folder: false, name, size: read.length };
-    }
-    if (said.exit !== 0) {
-        throw hostFailed.because(machine, words(said));
-    }
-    const archive = decoder.decode(said.output);
-    let read: Uint8Array;
-    try {
-        read = await chunks(context, shell, machine, archive);
-    } finally {
-        await ran(context, shell, { machine, words: ['rm', '-f', '--', archive] });
-    }
-    try {
-        return { bytes: read, folder: true, name, size: held(read) };
-    } catch (error) {
-        throw badPath.because(`${machine}:${path}`, error);
-    }
-}
-
 // value: what a copy needs: the machines, to find the ones it names; the way into them, under the host key pinned for
-// each; the owner's home; and the folder a path of this Mac that is not absolute is read from.
+// each; what names what a copy lays in one; the owner's home; and the folder a path of this Mac that is not absolute is read from.
 //
-// invariant: a copy reads its source whole, a file or a folder, held to its bounds, then writes it at its destination,
-// and never touches what is there unless it is asked (`--overwrite`), when what is there, a file or a folder, is
+// invariant: a copy carries its source whole, a file or a folder, held to its bounds, its bytes never read as text, and
+// says that it is done only once what landed has the size and the sum of what was read; one cut or altered on its way
+// is refused, with nothing at its destination's name but what was there. A file keeps its bits of permission, 0755 at
+// most. It never touches what is there unless it is asked (`--overwrite`), when what is there, a file or a folder, is
 // replaced whole, never merged, and only once what came has landed whole beside it: a file of this Mac is written
 // through the door of the home; a file of a machine by its user `admin`, never root. A folder carries folders and
 // files alone, each by a clean path below it: a link, a device or a path that climbs out refuses the whole copy before
@@ -139,17 +41,20 @@ export class Copier {
     readonly guests: Guests;
     readonly home: ((context: Context) => Promise<Home>) | undefined;
     readonly machines: Machines;
+    readonly marks: Marks;
     readonly project: string;
 
     constructor(given: {
         readonly guests: Guests;
         readonly home: ((context: Context) => Promise<Home>) | undefined;
         readonly machines: Machines;
+        readonly marks: Marks;
         readonly project: string;
     }) {
         this.guests = given.guests;
         this.home = given.home;
         this.machines = given.machines;
+        this.marks = given.marks;
         this.project = given.project;
     }
 
@@ -165,9 +70,27 @@ export class Copier {
 
     async copy(context: Context, input: CopyInput): Promise<Copied> {
         const [from, to] = await this.ends(context, input);
-        const read = await this.read(context, from);
-        const destination = await this.write(context, to, read, input.overwrite === 'true');
-        return { source: input.source, destination, bytes: read.size };
+        const over = async (read: Load): Promise<Copied> => {
+            const overwrite = input.overwrite === 'true';
+            const { destination, notes } = await this.write(context, to, read, overwrite);
+            const said = [...new Set([...unproved(read), ...notes])].join('; ');
+            const note = said === '' ? {} : { note: said };
+            return { source: input.source, destination, bytes: read.size, ...note };
+        };
+        if (from.machine === '') {
+            return await over(await this.read(context, from.path));
+        }
+        const name = readName(from.machine, from.path, base(from.path.replace(/\/$/u, '')));
+        const shell = await this.dial(context, from.machine);
+        try {
+            return await this.marks.marking(
+                context,
+                from.machine,
+                async (mark) => await over(await fetched(context, { mark, shell }, from, name)),
+            );
+        } finally {
+            await shell.close();
+        }
     }
 
     async opened(context: Context, raw: string): Promise<Home> {
@@ -213,21 +136,13 @@ export class Copier {
         return { machine: '', path: below };
     }
 
-    async read(context: Context, from: End): Promise<Load> {
-        if (from.machine === '') {
-            const home = await this.opened(context, from.path);
-            try {
-                return await packed(context, home.files, from.path);
-            } catch (error) {
-                throw badPath.because(from.path, error);
-            }
-        }
-        const name = readName(from.machine, from.path, base(from.path.replace(/\/$/u, '')));
-        const shell = await this.dial(context, from.machine);
+    // value: what a path of this Mac holds, as a copy carries it.
+    async read(context: Context, path: string): Promise<Load> {
+        const home = await this.opened(context, path);
         try {
-            return await fetched(context, shell, from, name);
-        } finally {
-            await shell.close();
+            return await packed(context, home.files, path);
+        } catch (error) {
+            throw badPath.because(path, error);
         }
     }
 
@@ -236,7 +151,7 @@ export class Copier {
         to: End,
         carried: Load,
         overwrite: boolean,
-    ): Promise<string> {
+    ): Promise<{ readonly destination: string; readonly notes: readonly string[] }> {
         if (to.machine === '') {
             const home = await this.opened(context, to.path);
             const at = (await isFolder(context, home.files, to.path))
@@ -245,36 +160,22 @@ export class Copier {
             try {
                 await unpacked({ context, files: home.files }, at, carried, overwrite);
             } catch (error) {
+                if (is(error, hostFailed) || is(error, unreached)) {
+                    throw error;
+                }
                 throw is(error, exists)
                     ? exists.of(joined(home.path, at))
                     : badPath.because(joined(home.path, at), error);
             }
-            return joined(home.path, at);
+            return { destination: joined(home.path, at), notes: [] };
         }
         const shell = await this.dial(context, to.machine);
         try {
-            const keep = overwrite ? 'replace' : 'keep';
-            const said = await ran(context, shell, {
-                input: carried.bytes,
-                machine: to.machine,
-                words: [
-                    'sh',
-                    '-c',
-                    writer,
-                    'sh',
-                    to.path,
-                    carried.name,
-                    keep,
-                    carried.folder ? 'folder' : 'file',
-                ],
-            });
-            if (said.exit === taken) {
-                throw exists.of(landed(to.machine, decoder.decode(said.output)));
-            }
-            if (said.exit !== 0) {
-                throw hostFailed.because(to.machine, words(said));
-            }
-            return landed(to.machine, decoder.decode(said.output));
+            return await this.marks.marking(
+                context,
+                to.machine,
+                async (mark) => await sent(context, { mark, shell }, to, { carried, overwrite }),
+            );
         } finally {
             await shell.close();
         }

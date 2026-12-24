@@ -1,0 +1,23 @@
+description: a preview of a file that names no system says it assumed Linux
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/planned/, ./__fixtures__/targeted/]
+
+runs:
+    - command: machinefile preview hello.yaml
+      exit: 0
+      stdout: |
+          file	$PROJECT/hello.yaml
+          for	linux, assumed: neither the file nor its image names a system
+          one yes can cover it	yes
+          preview	{{any}}
+          hello	Say hello	a script	user		
+          plugins	run the install script of hello:
+          inline command from plugin sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece:
+          +echo hello
+          plugins	["hello"]	$PROJECT/hello.yaml
+          file	$PROJECT/hello.yaml	sha256:75b3df2c6893d91ebee68928b190b85dcec3868c93052819ccd2a3ccdf9d12b7
+          plugin	hello	sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece
+          	what the image already holds: a step it makes needless is left out of the plan
+          	the system: the file names none, nor does its image, so Linux is assumed
+          	the version and the architecture of the system: none was given
+          create it: `spwn-next machines create <name> --from $PROJECT/hello.yaml --preview {{any}} --press <word>`

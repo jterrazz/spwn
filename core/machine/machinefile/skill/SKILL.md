@@ -20,9 +20,9 @@ spwn-next machinefile preview @spwn/developer --system ubuntu --release 24.04 --
 Usage: `spwn-next machinefile preview <machinefile> [--system <system>] [--release <release>] [--arch <arch>] [--json]`
 
 - `<machinefile>`: the Machinefile, by its Library name or a path of the project, as `spwn machines create --from` names it
-- `--system`: the system of the machine it would make: ubuntu, debian, linux or macos; linux when left out
-- `--release`: the version of that system, like 24.04; not checked when left out
-- `--arch`: the architecture, like arm64; not checked when left out
+- `--system`: the system of the machine it would make: ubuntu, debian, linux or macos; the one its image runs when left out, or linux when nothing says it
+- `--release`: the version of that system, like 24.04; when left out, the one its image says, or not checked
+- `--arch`: the architecture, like arm64; when left out, the one its image says, or not checked
 
 When it fails:
 
@@ -136,7 +136,7 @@ When it fails:
 - `machinefile.unseen` (needs-confirmation, exit 2): nothing ran: the apply names no plan that was read, and here is the plan it would run, after its digest. Repair: read the plan, then run the same command again with `--seen` and its digest: only that plan runs.
 - `machinefile.plan-changed` (refused, exit 2): the plan is no longer the one you read: the file or the machine changed since, so nothing ran. Repair: review a fresh preview on the same machine with the same options. For a normal apply, run `spwn machinefile plan --on <machine>` and use the new digest with --seen if you approve.
 - `machinefile.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then apply again and give the rights when the plan asks for them, or remove the admin steps from the file.
-- `machinefile.root-kept` (failed, exit 1): every step ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: give them back yourself with `sudo -k` in a terminal on the machine.
+- `machinefile.root-kept` (failed, exit 1): every step ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: clear every sudo ticket of your account with `sudo -K` in a terminal on the machine, or wait five minutes.
 - `machinefile.root-unsupervised` (failed, exit 1): the guard of an admin step was killed before it ended what the step started, so some of it may still run as root; no step of the plan ran after it, and the rights were given back. Repair: look for what the step started with `ps -U 0` in a terminal on the machine, end it with `sudo kill`, then plan again: the plan holds only what is left.
 - `machinefile.applying` (refused, exit 2): another apply, an update or the night acts on the machine now, and a machine takes one at a time, so nothing was read or run. Repair: wait for it to end, then run it again: `spwn machinefile list` says what the night left.
 - `machinefile.bad-phase` (refused, exit 2): the phase named is no part of a machine's life. Repair: name image, boot or apply, or leave --phase out for apply.
@@ -180,7 +180,7 @@ When it fails:
 - `machinefile.unseen` (needs-confirmation, exit 2): nothing ran: the apply names no plan that was read, and here is the plan it would run, after its digest. Repair: read the plan, then run the same command again with `--seen` and its digest: only that plan runs.
 - `machinefile.plan-changed` (refused, exit 2): the plan is no longer the one you read: the file or the machine changed since, so nothing ran. Repair: run `spwn machinefile update` again on the same machine and file without --seen to review the update. If you approve it, repeat with --seen <update digest> and --yes.
 - `machinefile.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then apply again and give the rights when the plan asks for them, or remove the admin steps from the file.
-- `machinefile.root-kept` (failed, exit 1): every step ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: give them back yourself with `sudo -k` in a terminal on the machine.
+- `machinefile.root-kept` (failed, exit 1): every step ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: clear every sudo ticket of your account with `sudo -K` in a terminal on the machine, or wait five minutes.
 - `machinefile.root-unsupervised` (failed, exit 1): the guard of an admin step was killed before it ended what the step started, so some of it may still run as root; no step of the plan ran after it, and the rights were given back. Repair: look for what the step started with `ps -U 0` in a terminal on the machine, end it with `sudo kill`, then plan again: the plan holds only what is left.
 - `machinefile.applying` (refused, exit 2): another apply, an update or the night acts on the machine now, and a machine takes one at a time, so nothing was read or run. Repair: wait for it to end, then run it again: `spwn machinefile list` says what the night left.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.

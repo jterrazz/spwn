@@ -1,0 +1,29 @@
+description: a preview of an image plans for the system the image says it is
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/planned/, ./__fixtures__/targeted/]
+
+runs:
+    - command: machinefile preview @spwn/macos
+      exit: 0
+      stdout: |
+          file	@spwn/macos
+          for	macos arm64, as the file says
+          one yes can cover it	yes
+          preview	{{any}}
+          vm	{"image":{"bake":[],"system":"macos"}}	@spwn/macos
+          file	@spwn/macos	sha256:beb3fd36568a43cee9b67da3e2975d34b7a9b3b189fc2d3538eba6761d9d38ed
+          	what the image already holds: a step it makes needless is left out of the plan
+          	the version of the system: none was given
+          create it: `spwn-next machines create <name> --from @spwn/macos --preview {{any}} --press <word>`
+    - command: machinefile preview built.yaml
+      exit: 0
+      stdout: |
+          file	$PROJECT/built.yaml
+          for	macos, as the file says
+          one yes can cover it	yes
+          preview	{{any}}
+          vm	{"image":{"system":"macos"}}	$PROJECT/built.yaml
+          file	$PROJECT/built.yaml	sha256:60c88cb904dba9b44b797e318e4fa7c2914249f3806a03134c929a4dd1e5dfe0
+          	what the image already holds: a step it makes needless is left out of the plan
+          	the version and the architecture of the system: none was given
+          create it: `spwn-next machines create <name> --from $PROJECT/built.yaml --preview {{any}} --press <word>`

@@ -8,3 +8,6 @@ the maker of a story, by `make port-stories`: it runs the stories owed as well, 
     make port-stories
 a maker who has no time for the stories, by `make skeleton`: every command of it is in `make test`, which Check runs
     make skeleton
+a marked Mac guest, by `make attest-mac`: it asks the real programs of a Mac beside the model, and a runner of GitHub carries no marker of a throwaway guest
+    packages/test/specs/oracle/attest/mac.guest.test.ts
+    make attest-mac

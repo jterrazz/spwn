@@ -46,6 +46,7 @@ const fixtures = [
     'storage/occupied',
     'storage/plans',
     'storage/relative',
+    'storage/unread',
 ];
 
 // value: the stories a fixture belongs to: those of the command line for the plugins, else its extension's.

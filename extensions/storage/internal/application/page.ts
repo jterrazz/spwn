@@ -88,7 +88,8 @@ function aside(read: Usage): string {
 
 // invariant: the presenter is pure: it folds what `storage.show` answered into the document of the Storage page as
 // the accepted target draws it, in gigabytes: the machine's own disk cut in what was read of it, then what can be
-// rebuilt, by plugin. The images the host keeps are on the host's disk, not this one, so they are no share of it. It
+// rebuilt, by plugin. A sum of the caches that lacks a folder says so, in its share and on the button that frees it.
+// The images the host keeps are on the host's disk, not this one, so they are no share of it. It
 // says nothing the answer did not give: what no read sorted is said so, never named as anyone's, and a folder that
 // could not be read or was too slow to size is named under the table, by why, never sized. Whether a disk is nearly
 // full is the check's to say, never a share's. The free figure is the disk's alone: a free of no cache is not offered,
@@ -109,7 +110,7 @@ function actions(read: Usage, caches: number): readonly Button[] {
                   ask({
                       asks: yes,
                       call: free.name,
-                      label: `Free ${figure(caches)} GB`,
+                      label: `Free ${figure(caches)} GB${read.unread.length === 0 ? '' : ' or more'}`,
                       target: read.machine,
                       weight: 'primary',
                   }),
@@ -132,7 +133,10 @@ function parts(read: Usage, caches: number): Shares {
     const left = inGigabytes(read.free);
     return shares({
         parts: [
-            share({ amount: cached, label: 'Caches' }),
+            share({
+                amount: cached,
+                label: read.unread.length === 0 ? 'Caches' : 'Caches, not all sized',
+            }),
             share({ amount: unsorted, label: 'Not sorted yet' }),
         ],
         rest: share({ amount: left, label: 'Free' }),
@@ -144,7 +148,10 @@ function rebuildable(read: Usage): Table {
     return table({
         aside: said,
         columns: ['Plugin', 'What goes', 'Size', ''],
-        none: 'Nothing can be rebuilt.',
+        none:
+            read.unread.length === 0
+                ? 'Nothing can be rebuilt.'
+                : 'No folder that can be rebuilt was sized.',
         rows: read.rebuilt.map((cache) => rebuildRow(cache)),
         title: 'Can be rebuilt',
     });
@@ -158,7 +165,10 @@ function erasable(read: Usage): Table {
     return table({
         aside: said,
         columns: ['Plugin', 'What goes', ''],
-        none: 'Nothing to erase.',
+        none:
+            read.unread.length === 0
+                ? 'Nothing to erase.'
+                : 'Nothing found to erase, but not every folder was read.',
         rows: read.rebuilt
             .filter((cache) => keeps.some((one) => one.plugin === cache.plugin))
             .map((cache) => eraseRow(read.machine, cache)),

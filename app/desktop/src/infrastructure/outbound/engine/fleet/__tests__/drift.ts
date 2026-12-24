@@ -4,6 +4,7 @@ import { line } from './bench.ts';
 // value: a row of a Machinefile (core/machine/overview/contract/rows.ts, `Row`), of what the window reads of it.
 type Row = {
     readonly fix?: string;
+    readonly handmade?: Readonly<Record<'fix' | 'state' | 'why', string>>;
     readonly have?: string;
     readonly item: string;
     readonly kind: 'check' | 'item' | 'key' | 'later';

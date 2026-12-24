@@ -137,11 +137,15 @@ function failing(files: Files, why: Error): Files {
             await files.exchange(context, one, other);
         },
         identity: async (context, folder) => await files.identity(context, folder),
+        folderMode: async (context, folder) => await files.folderMode(context, folder),
         list: async (context, folder) => await files.list(context, folder),
         make: async () => {
             await Promise.reject(why);
         },
         move: async () => {
+            await Promise.reject(why);
+        },
+        pour: async () => {
             await Promise.reject(why);
         },
         private: async (context, folder) => {
@@ -151,6 +155,7 @@ function failing(files: Files, why: Error): Files {
         remove: async (context, name, seen) => {
             await files.remove(context, name, seen);
         },
+        stream: async (context, name, most) => await files.stream(context, name, most),
         tighten: async (context, name) => {
             await files.tighten(context, name);
         },

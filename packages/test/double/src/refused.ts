@@ -30,7 +30,7 @@ export function unread(): string[] {
 }
 
 // value: the attestation a system's answers are held to: the scenarios each system's attested cases ran, and the lines
-// of `unattested.txt`.
+// of `unattested.txt` and of `shaped.txt`.
 
 export interface Held {
     readonly scenarios: Readonly<Record<string, readonly string[]>>;

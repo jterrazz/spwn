@@ -5,6 +5,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Default } from '../../../../../plugin/manifest.ts';
 import { acted } from '../../../internal/application/giving.ts';
 import { consented } from '../../../internal/application/judged.ts';
+import { carriedOn } from '../../../internal/application/marked.ts';
 import { markAt } from '../../../internal/application/marking.ts';
 import { isSaid } from '../../../internal/domain/agented.ts';
 import { unwritesDefault } from '../../../internal/domain/defaulted.ts';
@@ -13,6 +14,7 @@ import { home, owner, plugin, roots } from './__setup__/home.ts';
 import {
     applied,
     autohide,
+    fakeMac,
     held,
     keyOf,
     mac,
@@ -256,5 +258,22 @@ describe('defaults', () => {
         expect(refused).toBe(
             `plugins.source-changed: ${plugin}: it restarts Dock, a step that runs only on the word given to the day's apply of the plan that shows it, which the night never gives`,
         );
+    });
+
+    test('a plugin that only writes a setting of macOS is there by it until the setting is given back', async () => {
+        // Given - a plugin of one default, its steps run by a real shell on a Mac whose defaults are files
+        const at = mac();
+        const { exits } = await applied(at, manifestOf([autohide]));
+
+        // When - what is placed on the Mac is read, then read again once the setting is given back
+        const { plugins: there } = await carriedOn(background(), fakeMac(at), []);
+        await removed(at);
+        const { plugins: after } = await carriedOn(background(), fakeMac(at), []);
+
+        // Then - it is there once, by the setting it wrote, then no more
+        const key = ['com.apple.dock/autohide'];
+        expect(exits).toContain(0);
+        expect(there).toStrictEqual([{ added: key, names: key, plugin, way: 'defaults' }]);
+        expect(after).toStrictEqual([]);
     });
 });

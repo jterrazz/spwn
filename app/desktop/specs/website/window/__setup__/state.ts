@@ -11,7 +11,7 @@ export type Part = readonly [name: string, reference: string, built: string, wor
 export type Decided = readonly [part: string, reason: string];
 
 /**
- * The keys of ADR-023 asked of the confirmation a state opens: the name of its verb, the name to type when the act is
+ * The keys asked of the confirmation a state opens: the name of its verb, the name to type when the act is
  * dangerous, and the selector found on the page once the act was carried out.
  */
 export type Keys = { readonly done: string; readonly typed?: string; readonly verb: string };
@@ -37,7 +37,8 @@ export function budgetAt(budget: Budget, width: Width): number {
  * decided, the most words its page may show (at each width when they differ), `built` when its reference is recorded from the built page itself rather
  * than from the demo, the layer drawn beside the frame that it measures (`over`), the words that layer may show, and the
  * keys its confirmation keeps. A state whose page draws a part of it from a later answer names that part, by its
- * selector in the built page (`awaits`), and is measured once it is drawn.
+ * selector in the built page (`awaits`), and is measured once it is drawn. `scheme` is the one its system prefers, dark
+ * unless said.
  */
 export type State = {
     readonly awaits?: string;
@@ -52,6 +53,7 @@ export type State = {
     readonly parts: readonly Part[];
     readonly press?: readonly string[];
     readonly route: string;
+    readonly scheme?: 'light';
     readonly source?: 'built' | 'demo';
     readonly widths: readonly Width[];
 };

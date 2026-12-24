@@ -1,6 +1,9 @@
 import { imageFiles } from '@spwn/core';
 import { isAbsolute, join, resolve } from 'node:path';
 
+// value: the calls whose path may be a name of the Library instead, which is sent as it is typed.
+const named = /^(?:library\.|machinefile\.|machines\.create$)/u;
+
 // invariant: an image recipe keeps its project separate from the path the engine must check.
 export function placing(
     folder: string,
@@ -15,7 +18,7 @@ export function placing(
             word === '' ||
             isAbsolute(word) ||
             word.includes(':') ||
-            (call.startsWith('machinefile.') && library(word))
+            (named.test(call) && library(word))
         ) {
             return word;
         }

@@ -537,7 +537,17 @@ does. Its install goes through on a machine with none, and its
 [last line](internal/application/browsing.ts) gives the command that adds one.
 It never installs a browser you did not ask for.
 
-`spwn plugins list --on dev` shows records, a script by how many lines it has.
+`spwn plugins list --on dev` shows records, a script by how many lines it has. A
+plugin that installs no app has no record. The list and `spwn plugins show`
+[read what it placed](internal/application/marked.ts) in the home: its files,
+its skills, its MCP servers and the macOS defaults it wrote. One that only
+offers settings or checks places nothing, so neither says it is installed.
+
+A file, a block or a skill you deleted or changed by hand
+[is said](internal/application/handmade.ts) in both, and on the plugin's
+row of its Machinefile, with what brings the plugin's own back. A removal
+leaves what you changed.
+
 For APT and Homebrew,
 `spwn plugins show` checks the current method against the machine. At
 [settlement](internal/application/settling.ts) every required package

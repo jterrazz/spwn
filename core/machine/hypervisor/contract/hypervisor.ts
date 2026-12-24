@@ -48,7 +48,12 @@ export type Lockdown = {
 };
 
 // value: what a command run in a guest printed, and the status it ended with.
-export type Ran = { readonly errors?: string; readonly exit: number; readonly output: string };
+export type Ran = {
+    readonly bytes?: Uint8Array;
+    readonly errors?: string;
+    readonly exit: number;
+    readonly output: string;
+};
 
 // value: the system a guest runs: macOS or Linux.
 export type System = 'linux' | 'macos';

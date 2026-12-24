@@ -159,6 +159,7 @@ const long = 'x'.repeat(65);
 const lines = [
     'machines.keep | done | retained | machines keep dev | 0 | {"id":"dev","name":"Workshop","state":"stopped","disk":40,"system":"linux"} | ',
     'machines.keep | machine.no-machine | onHost | machines keep gone | 2 |  | machine.no-machine: gone',
+    'machines.keep | machine.unmade | onReach | machines keep half | 2 |  | machine.unmade: half',
     `machines.keep | machine.bad-name | onHost | machines keep ${long} | 2 |  | machine.bad-name: ${long}`,
     'machines.keep | machine.host-failed | offHost | machines keep dev | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.rebuild | machine.rebuild-unavailable | offHost | machines rebuild dev --confirm dev | 2 |  | machine.rebuild-unavailable',
@@ -204,6 +205,7 @@ const lines = [
     'machines.stop | confirmation.needed | onHost | machines stop lab | 2 |  | confirmation.needed: what runs on the machine lab and was not saved',
     'machines.stop | done | onHost | machines stop lab --yes | 0 | {"id":"lab","name":"lab","state":"stopped"} | ',
     'machines.stop | machine.no-machine | onHost | machines stop ghost --yes | 2 |  | machine.no-machine: ghost',
+    'machines.stop | machine.unmade | onReach | machines stop half --yes | 2 |  | machine.unmade: half',
     `machines.stop | machine.bad-name | onHost | machines stop ${long} --yes | 2 |  | machine.bad-name: ${long}`,
     'machines.stop | machine.host-failed | offHost | machines stop dev --yes | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.delete | done | onHost | machines delete lab --confirm lab | 0 | {"id":"lab","name":"lab"} | ',
@@ -240,6 +242,7 @@ const lines = [
     'machines.edit | machine.bad-size | onHost | machines edit dev --cpus zero | 2 |  | machine.bad-size: zero',
     'machines.edit | machine.unasked | onHost | machines edit dev | 2 |  | machine.unasked: dev',
     'machines.edit | machine.no-machine | onHost | machines edit ghost --memory 8G | 2 |  | machine.no-machine: ghost',
+    'machines.edit | machine.unmade | onReach | machines edit half --memory 8G | 2 |  | machine.unmade: half',
     `machines.edit | machine.bad-name | onHost | machines edit ${long} --memory 8G | 2 |  | machine.bad-name: ${long}`,
     'machines.edit | machine.running | onMacs | machines edit one --memory 8G | 2 |  | machine.running: one',
     'machines.edit | machine.host-failed | offHost | machines edit dev --memory 8G | 1 |  | machine.host-failed: dev: the host is unplugged',

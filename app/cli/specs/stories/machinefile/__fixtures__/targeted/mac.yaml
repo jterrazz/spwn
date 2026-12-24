@@ -1,0 +1,3 @@
+image: '@spwn/macos'
+plugins:
+    - hello

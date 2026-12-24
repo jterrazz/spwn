@@ -24,8 +24,11 @@ The check can report that it could not read the disk, or that the disk is
 nearly full with the free and total sizes. The default threshold is less
 than 10% free. Each folder gets
 [30 seconds](internal/infrastructure/timer/bound.ts) for `/usr/bin/du -skPx` on its
-own file system, without following links. An absent folder can have no row.
-An unreadable or slow folder has a reason instead of a size. For host images
+own file system, without following links.
+
+An absent folder can have no row.
+An unreadable or slow folder has a reason instead of a size, and a sum of
+the caches that lacks one says so. For host images
 the [local reader](internal/infrastructure/local/folder.ts) counts a link
 itself and checks for cancellation between entries. A missing path can
 give a total of zero. That folder holds no image of a machine: `spwn images list`

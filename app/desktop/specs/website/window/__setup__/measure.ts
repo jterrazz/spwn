@@ -112,6 +112,7 @@ export async function demoed(page: Page, demo: string, state: State): Promise<vo
 
 /** The built page served at `origin` opened on a state, settled. */
 export async function builtAt(page: Page, origin: string, state: State): Promise<void> {
+    await page.emulateMedia({ colorScheme: state.scheme ?? DRAWN.colorScheme });
     await page.goto(`${origin}/proof.html${state.route}`, { waitUntil: 'load' });
     await settled(page);
     if (state.awaits !== undefined) {

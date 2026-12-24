@@ -79,6 +79,7 @@ function ledgerLines(documented: Documented, corpus: Corpus): string[] {
     return [
         `pending.txt: ${many(corpus.attested.waiting.length, 'case')}, each counted once, that no real run attested on some system that runs it`,
         `unattested.txt: ${many(corpus.attested.listed.length, 'answer')} an emulated system gives that no real run attested`,
+        `shaped.txt: ${many(corpus.attested.shaped.length, 'answer')} whose values are the machine's own, compared with the real program by shape`,
         `declared.txt: ${many(declared.length, 'stand-in')} a proof may declare${declared.length === 0 ? '' : `, ${declared.map((each) => code(each)).join(', ')}`}`,
     ];
 }

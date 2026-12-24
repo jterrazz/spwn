@@ -176,7 +176,10 @@ function diskUnits(): void {
         images: 0,
         machine: 'This Mac',
         rebuilt: [{ goes: 'npm cache', plugin: 'npm', size: 907 }],
-        unread: [{ folder: '.cache/go-build', why: 'too-slow' }],
+        unread: [
+            { folder: '.cache/go-build', why: 'too-slow' },
+            { folder: 'Library/Developer/Xcode/DerivedData', why: 'unreadable' },
+        ],
         used: 469_217,
     };
 
@@ -187,7 +190,8 @@ function diskUnits(): void {
 
     expect(told).toStrictEqual([
         'machine\tThis Mac\nused\t458.2 GB\nfree\t433.7 GB\nimages\t0 GB\n' +
-            'npm\tnpm cache\t0.9 GB\n.cache/go-build\ttoo slow to size\n',
+            'npm\tnpm cache\t0.9 GB\n.cache/go-build\ttoo slow to size\n' +
+            'Library/Developer/Xcode/DerivedData\tnot read\n',
         'machine\tThis Mac\nfree\t434.6 GB\n',
     ]);
 }

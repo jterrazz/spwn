@@ -1,14 +1,13 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Machine } from '../../contract/documents.ts';
-import { hostFailed, noMachine, unavailable } from '../../contract/modes.ts';
+import { hostFailed, unavailable } from '../../contract/modes.ts';
+import { whole } from '../domain/made.ts';
 import type { Machines } from './machines.ts';
 import { hosting, shown } from './shown.ts';
 
 export async function retain(context: Context, machines: Machines, name: string): Promise<Machine> {
     const machine = await machines.machine(context, name);
-    if (machine.state === 'not-made') {
-        throw noMachine.of(name);
-    }
+    whole(machine);
     if (machine.ephemeral !== true) {
         return shown(machine);
     }

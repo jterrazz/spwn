@@ -3,7 +3,9 @@
 # a person uses: `zsh -l specs/acceptance/beside-today/measure.sh`, from a clone of the tree whose pnpm install ran.
 # The program measured is the engine and the command line `make darwin` builds. IDLE, LOOKING and PAGES set three phases in
 # seconds (1800, 300 and 300); OUT the folder the run writes (~/beside-today); its summary is `summary.txt` there,
-# written by `count.py`.
+# written by `count.py`, and a run that followed no engine it started ends red.
+# invariant: the engine's place in its app is read from the one line that declares it, and the names the trace follows
+# are the names of the files run, so a program renamed is still the one measured.
 # invariant: the programs a read of This Mac may run by a bare name are stood in for by recorders that answer as a
 # person signed in to nothing would and write their words down: `gh` and `npm` (the accounts read, the owner's ruling
 # on `gh api user` and `npm whoami`), each in the fake home's `.local/bin`, the one folder of it a PATH may name.
@@ -19,13 +21,15 @@ PAGES=${PAGES:-300}
 R=${OUT:-$HOME/beside-today}
 H=/private/tmp/beside-today-home
 APP="$R/Applications/Spwn Next.app"
-BIN="$APP/Contents/Resources/bin/spwn-engine"
+INSIDE=$(sed -n "s/^export const inside = '\(.*\)';\$/\1/p" "$TREE/app/engine/shipped.ts")
+[ -n "$INSIDE" ] || { echo "app/engine/shipped.ts no longer says where the engine lies" >&2; exit 2; }
+BIN="$APP/$INSIDE"
 CLI="$R/cli/spwn-next"
 RUNS=/private/tmp/beside-today-stand-in-runs.log
 FIFO=/private/tmp/beside-today-stdin
 ENV=(env -i HOME=$H LANG=en_US.UTF-8 PATH=/usr/bin:/bin:/usr/sbin:/sbin)
 rm -rf $R $H $RUNS $FIFO
-mkdir -p $R "$APP/Contents/Resources/bin" "${CLI:h}"
+mkdir -p $R "${BIN:h}" "${CLI:h}"
 mark() { print -r -- "$(date +%s) $*" >> $R/phases.txt }
 
 case $PROGRAM in
@@ -60,7 +64,7 @@ listing() {
 }
 listing before
 
-sudo -n sh -c "echo \$\$ > $R/dtrace.pid; exec dtrace -s $HERE/measure.d -o $R/trace.txt" > $R/dtrace.log 2>&1 &
+sudo -n sh -c "echo \$\$ > $R/dtrace.pid; exec dtrace -s $HERE/measure.d -o $R/trace.txt ${BIN:t} ${CLI:t}" > $R/dtrace.log 2>&1 &
 WAITED=$!
 sleep 8
 DTRACE=$(< $R/dtrace.pid)
@@ -88,7 +92,6 @@ mark idle-start
 end=$(( $(date +%s) + IDLE ))
 while [ $(date +%s) -lt $end ]; do
   tell engine beat 'This Mac'
-  tell engine beat dev
   sleep 30
 done
 mark idle-end
@@ -99,18 +102,15 @@ while [ $(date +%s) -lt $end ]; do
   tell status
   tell needs list
   tell permissions list
-  for on in dev 'This Mac'; do
-    tell overview read --on $on
-    tell storage show --on $on
-    tell accounts list --on $on
-  done
+  tell overview read --on 'This Mac'
+  tell storage show --on 'This Mac'
+  tell accounts list --on 'This Mac'
   tell activity show --on 'This Mac'
   tell automations list --on 'This Mac' --all
   tell awake show --on 'This Mac'
   tell ports list --on 'This Mac'
   tell servers list --on 'This Mac'
   tell engine beat 'This Mac'
-  tell engine beat dev
   sleep 30
 done
 mark looking-end
@@ -151,6 +151,7 @@ mark done
   print "commit $(< $R/commit.txt)"
   print "binary $(< $R/binary.sha)"
   python3 -I $HERE/count.py $R $H $RUNS
+  COUNTED=$?
   print "== what each call that did not exit 0 said"
   [ -f $R/refusals.txt ] && sort $R/refusals.txt | uniq -c
   print "== the stand-ins' runs, by their words"
@@ -161,3 +162,5 @@ mark done
   cat $R/home.diff $R/tmp.diff $R/real.diff $R/sudo.diff
 } > $R/summary.txt 2>&1
 print -r -- "$R/summary.txt"
+[ $COUNTED = 0 ] || grep '^red:' $R/summary.txt >&2
+exit $COUNTED

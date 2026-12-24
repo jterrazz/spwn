@@ -1,106 +1,18 @@
 import { drawer } from '../../../__tests__/__setup__/shapes.ts';
 import type { Draw } from '../../../__tests__/__setup__/shapes.ts';
 import { unmade } from '../__setup__/homes.ts';
-import type { Place } from '../__setup__/homes.ts';
 import { call } from '../__setup__/life.ts';
+import { acts, ended, endOf, journaled, listed, listing, rows } from './__setup__/acts.ts';
+import type { Fleet } from './__setup__/acts.ts';
 import { openedOver } from './__setup__/fleet.ts';
-
-type State = 'absent' | 'running' | 'stopped';
-
-// value: what a machine is known to be, by its name.
-type Fleet = Readonly<Record<string, State>>;
-
-// value: what one call does to a machine in each state it can be in: the state it leaves, or the code it is refused with,
-// which leaves the machine as it was; `kept` says the journal holds a line of it.
-interface Act {
-    readonly call: string;
-    readonly from: Readonly<Record<State, { readonly code: string } | { readonly to: State }>>;
-    readonly kept: boolean;
-    readonly line: (name: string) => string;
-}
 
 // value: one call drawn: its line, how it must end, the fleet after it, and its line of the journal if it has one.
 interface Step {
     readonly after: Fleet;
     readonly ends: string;
-    readonly journaled?: string;
+    readonly journaled: readonly string[];
     readonly line: string;
 }
-
-const none = { code: 'machine.no-machine' };
-
-function line(name: string, input: Readonly<Record<string, string>>, word = {}): string {
-    return JSON.stringify({ call: name, input, ...word });
-}
-
-const yes = { confirmed: true };
-
-function unanswered(code: string): Act['from'] {
-    return { absent: { code }, running: { code }, stopped: { code } };
-}
-
-const acts: readonly Act[] = [
-    {
-        call: 'machines.create',
-        from: {
-            absent: { to: 'stopped' },
-            running: { code: 'machine.taken' },
-            stopped: { code: 'machine.taken' },
-        },
-        kept: true,
-        line: (name) => line('machines.create', { image: 'base', name }),
-    },
-    {
-        call: 'machines.start',
-        from: {
-            absent: none,
-            running: { code: 'machine.already-running' },
-            stopped: { to: 'running' },
-        },
-        kept: false,
-        line: (name) => line('machines.start', { name }),
-    },
-    {
-        call: 'machines.stop',
-        from: { absent: none, running: { to: 'stopped' }, stopped: { to: 'stopped' } },
-        kept: true,
-        line: (name) => line('machines.stop', { machine: name }, yes),
-    },
-    {
-        call: 'machines.restart',
-        from: { absent: none, running: { to: 'running' }, stopped: { to: 'running' } },
-        kept: true,
-        line: (name) => line('machines.restart', { machine: name }, yes),
-    },
-    {
-        call: 'machines.keep',
-        from: { absent: none, running: { to: 'running' }, stopped: { to: 'stopped' } },
-        kept: false,
-        line: (name) => line('machines.keep', { machine: name }),
-    },
-    {
-        call: 'machines.delete',
-        from: {
-            absent: none,
-            running: { code: 'machine.running' },
-            stopped: { to: 'absent' },
-        },
-        kept: true,
-        line: (name) => line('machines.delete', { name }, { ...yes, typed: name }),
-    },
-    {
-        call: 'machines.stop',
-        from: unanswered('confirmation.needed'),
-        kept: false,
-        line: (name) => line('machines.stop', { machine: name }),
-    },
-    {
-        call: 'machines.delete',
-        from: { ...unanswered('confirmation.mismatch'), absent: none },
-        kept: true,
-        line: (name) => line('machines.delete', { name }, { ...yes, typed: 'another' }),
-    },
-];
 
 // value: as many calls as asked, each drawn on a machine of the fleet, with what each must answer and leave.
 function ordered(draw: Draw, names: readonly string[], count: number): readonly Step[] {
@@ -108,60 +20,21 @@ function ordered(draw: Draw, names: readonly string[], count: number): readonly 
     return Array.from({ length: count }, () => {
         const act = acts[draw(acts.length)];
         const name = names[draw(names.length)] ?? '';
-        const end = act?.from[fleet[name] ?? 'absent'];
-        if (act === undefined || end === undefined) {
+        if (act === undefined) {
             throw new Error('the draw fell outside the acts');
         }
-        const code = 'code' in end ? end.code : 'answer';
-        fleet = 'to' in end ? { ...fleet, [name]: end.to } : fleet;
+        const { ends, to } = endOf(act, name, fleet[name] ?? 'absent');
+        fleet = { ...fleet, [name]: to };
         return {
             after: fleet,
-            ends: code,
-            ...(act.kept
-                ? { journaled: `${act.call} ${'to' in end ? 'done' : `refused ${end.code}`}` }
-                : {}),
+            ends,
+            journaled: journaled(act, ends),
             line: act.line(name),
         };
     });
 }
 
-// value: the machines a fleet lists, each with its state, in the order of their names.
-function listing(fleet: Fleet): readonly string[] {
-    return Object.entries(fleet)
-        .filter(([, state]) => state !== 'absent')
-        .map(([name, state]) => `${name} ${state}`)
-        .toSorted();
-}
-
 const names = ['one', 'two'];
-
-function at(value: unknown, name: string): unknown {
-    return typeof value === 'object' && value !== null ? Reflect.get(value, name) : undefined;
-}
-
-// value: the objects a call answered under the name given, each field asked of them written, one line for each.
-async function rows(
-    place: Place,
-    asked: string,
-    under: string,
-    fields: readonly string[],
-): Promise<readonly string[]> {
-    const read: unknown = JSON.parse(await call(place, `{"call":"${asked}","input":{}}`));
-    const held = at(at(read, 'answer'), under);
-    return (Array.isArray(held) ? held : []).map((row: unknown) =>
-        fields
-            .map((field) => at(row, field))
-            .filter((word) => typeof word === 'string')
-            .join(' '),
-    );
-}
-
-// value: how a call ended: `answer`, or the code of its failure.
-function ended(answered: string): string {
-    return answered.startsWith('{"answer":')
-        ? 'answer'
-        : (/^\{"failure":\{"code":"(?<code>[^"]+)"/u.exec(answered)?.groups?.code ?? answered);
-}
 
 describe('order', () => {
     afterAll(async () => {
@@ -181,9 +54,7 @@ describe('order', () => {
             for (const step of steps) {
                 asked.push(step.line);
                 const end = ended(await call(place, step.line));
-                const listed = await rows(place, 'machines.list', 'machines', ['name', 'state']);
-                const fleet = listed.filter((row) => !row.startsWith('This Mac')).toSorted();
-                heard.push([end, ...fleet].join(', '));
+                heard.push([end, ...(await listed(place))].join(', '));
                 meant.push([step.ends, ...listing(step.after)].join(', '));
                 if (heard.at(-1) !== meant.at(-1)) {
                     break;
@@ -203,7 +74,7 @@ describe('order', () => {
                 'outcome',
                 'failure',
             ]);
-            expect(lines).toStrictEqual(steps.flatMap(({ journaled }) => journaled ?? []));
+            expect(lines).toStrictEqual(steps.flatMap((step) => step.journaled));
             await engine.stdin.end();
         },
         60_000,

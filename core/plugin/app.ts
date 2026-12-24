@@ -28,7 +28,7 @@ export type Script = {
     readonly shell?: 'bash' | 'sh' | undefined;
 };
 
-// value: how Spwn sees that an app is already on a machine, one way of three (ADR-030): the command it answers to on
+// value: how Spwn sees that an app is already on a machine, one way of three: the command it answers to on
 // the user's PATH, the path the system holds it at, or one of several, or a script that answers 0 once it is there.
 export type InstalledIf = {
     readonly command?: string;
@@ -37,7 +37,7 @@ export type InstalledIf = {
 };
 
 // value: one script of an app, for the system it names or for every system when it names none, whether it runs as an
-// administrator, and how drift sees what it did (ADR-021: a script drift cannot see is refused; ADR-030: one key says
+// administrator, and how drift sees what it did (a script drift cannot see is refused; one key says
 // it, `installed-if`).
 export type Scripted = Script & {
     readonly os?: 'macos' | undefined;

@@ -1,25 +1,10 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { admittedFor } from '../../../device/contract/presented.ts';
-import { forgetRoot as forgetRootOf } from '../../../system/composition.ts';
 import { rootRefused } from '../../../system/contract/errors.ts';
-import type { Kernel } from '../../../system/contract/kernel.ts';
 import type { Root } from '../../../system/contract/root.ts';
 import type { Port } from './handle.ts';
 import type { Made } from './spaces.ts';
-
-// value: whether a plan with an admin step can run on This Mac, so that a child of one may have been killed holding
-// sudo's ticket: only where a face names the program that asks the owner. Where none does, the engine has no ticket to
-// give back, and runs no `sudo` at its start.
-export function rootOnThisMac(askpass: string): boolean {
-    return askpass.length > 0;
-}
-
-// value: what the engine runs at its start to give back the rights of an administrator a killed child of a plan may
-// have left: nothing where no face names the program that asks the owner, so no plan with an admin step runs.
-export function forgetRoot(askpass: string): ((kernel: Kernel) => Promise<void>) | undefined {
-    return rootOnThisMac(askpass) ? forgetRootOf : undefined;
-}
 
 // invariant: root is asked of a machine only by This Mac's own engine: a far call a paired device asked is refused,
 // whatever asks root on its behalf, before anything is read or asked.

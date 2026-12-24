@@ -167,7 +167,7 @@ Usage: `spwn-next sources add <name> [<url>] [--folder <folder>] [--clone <clone
 - `<name>`: the name its files are then given, @<name>/...
 - `<url>`: its git address, over https or ssh; with --clone, the address its origin must have
 - `--folder`: the folder of the repository the Library is under; its root when absent
-- `--clone`: the absolute path of a clone of yours, read at its commit and never fetched nor written
+- `--clone`: the path of a clone of yours, read at its commit and never fetched nor written
 
 When it fails:
 

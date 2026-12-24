@@ -6,6 +6,7 @@ import type {
     Port,
     Shared,
     Storage,
+    Unsized,
 } from '../../../../application/fleet/exposed.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { hm } from '../../../../application/fleet/said.ts';
@@ -31,6 +32,15 @@ function rebuiltOf(answer: unknown) {
         }));
 }
 
+// value: the folders with no size: the machine could not read one, or it took too long to size.
+function unsizedOf(answer: unknown): readonly Unsized[] {
+    const rows = listOf(answer, 'unread');
+    return (Array.isArray(rows) ? rows : []).map((one: unknown) => ({
+        name: textOf(one, 'folder') ?? 'A folder',
+        ...(textOf(one, 'why') === 'too-slow' ? { slow: true as const } : {}),
+    }));
+}
+
 // value: what a disk holds as storage.show answers it (extensions/storage/contract/storage.ts, `usage`), megabytes
 // value: said in GB: what its tools rebuild as its caches, everything else it holds, and what is free. Its
 // value: `images` counts one folder that no image of a machine is in, so it is not read: `images.list` says their sizes,
@@ -46,11 +56,11 @@ export function storageOf(answer: unknown): Storage | undefined {
         rebuilt.reduce((sum, size) => sum + size, 0),
     );
     const goes = rebuiltOf(answer);
-    const unsized = listOf(answer, 'unread');
+    const unsized = unsizedOf(answer);
     const volume = textOf(answer, 'volume');
     return {
         ...(goes.length === 0 ? {} : { rebuilt: goes }),
-        ...(Array.isArray(unsized) && unsized.length > 0 ? { unsized: unsized.length } : {}),
+        ...(unsized.length === 0 ? {} : { unsized }),
         free: gbOf(free),
         parts: caches > 0 ? [{ name: 'Caches', size: gbOf(caches) }] : [],
         rest: { name: caches > 0 ? 'Everything else' : 'Used', size: gbOf(used - caches) },

@@ -20,7 +20,7 @@ type At = { readonly handed: Handed; readonly machine: Machine };
 export async function removing(context: Context, at: At, input: RemoveInput) {
     const { handed, machine } = at;
     const records = await recordsOf(context, handed, machine);
-    const typed = { names: words(input.plugin), removes: true };
+    const typed = { names: words(input.plugin) };
     const { named, seen, unread } = await typedOf(context, at, records, typed);
     const plan = await removals(context, handed, machine, { names: named, records });
     wholly(plan);

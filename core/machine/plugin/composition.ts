@@ -110,9 +110,9 @@ function namesOf(document: readonly unknown[]): readonly string[] {
 }
 
 // value: a key of the policy over managers, which plans nothing: `plugins` and `packs` read it (`policiesOf`). Its
-// leaves are read one by one over the chain (`byLeaf`), as `prefer` and `deny` were two keys before ADR-030: a file
+// leaves are read one by one over the chain (`byLeaf`), as `prefer` and `deny` were two keys before: a file
 // that writes `managers.prefer` alone keeps the denials its base wrote, and one that writes `managers.deny` alone
-// keeps the base's order (ADR-023).
+// keeps the base's order.
 function policyKey(): Key {
     return byLeaf(
         defineKey({
@@ -125,7 +125,7 @@ function policyKey(): Key {
 
 // value: the keys of a Machinefile the brick gives: `plugins` and `packs`, one union in order, `packs` waiting on
 // `plugins`, the record of each keeping its plugins until they are taken back, which `recordedPlugins` reads back
-// (`keeps`, a seam of the core off the API); and `managers`, the chain's policy over managers both read (ADR-022, ADR-030). A document of
+// (`keeps`, a seam of the core off the API); and `managers`, the chain's policy over managers both read. A document of
 // `plugins` is accepted only once each entry reads as a name or a pin. `plugins` carries out the update of every
 // record of the file's plugins, of both keys (`moving`, the same seam), as `machinefile update` and the night ask it.
 function keysOf(handed: Handed): readonly Key[] {

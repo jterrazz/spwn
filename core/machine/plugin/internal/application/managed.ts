@@ -115,7 +115,7 @@ export function movable(policies: Policies | undefined, plugin: string, manager:
 
 // invariant: an update never runs the upgrade of a manager the file the machine follows forbids for a record's
 // plugin, a `deny` of it or a `via` to another: the update is refused before anything runs, and the item moves only
-// once the owner removes it and applies (ADR-022).
+// once the owner removes it and applies.
 export function updatable(policies: Policies | undefined, records: readonly Install[]): void {
     for (const record of records) {
         const forbidden = forbiddenBy(policies, record.plugin, record.way);

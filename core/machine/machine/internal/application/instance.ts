@@ -22,7 +22,7 @@ const untied: Readonly<Record<Untied, Mode>> = {
     unread: previewUnread,
 };
 
-// invariant: a machine is an instance of the Machinefile it is made from (ADR-029, I1): `--from` reads the file's
+// invariant: a machine is an instance of the Machinefile it is made from: `--from` reads the file's
 // `image:` and `size:` once, as defaults (K7), each flag typed winning over its default, before anything is made; makes
 // the machine; then has it follow that file, so nothing is applied until the owner asks. A file that cannot be read,
 // or that the machine could not follow, is refused as `machine.bad-machinefile`, why said, and makes nothing, as does

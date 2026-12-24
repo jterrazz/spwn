@@ -5,7 +5,7 @@ import type { Kind } from './kind.ts';
 import { named } from './name.ts';
 
 // value: one file of a source, found by its kind and its name: `<folder>/<base>.yaml`, or, for a plugin written as its own
-// folder (ADR-028), its manifest inside it, `plugins/<base>/plugin.yaml` (`inside`).
+// folder, its manifest inside it, `plugins/<base>/plugin.yaml` (`inside`).
 export type Entry = { readonly base: string; readonly kind: Kind; readonly inside?: boolean };
 
 export type ListedEntry = Entry & { readonly summary: string; readonly title: string };
@@ -16,8 +16,8 @@ export function fileOf(entry: Entry): string {
         : `${entry.kind.folder}/${entry.base}.yaml`;
 }
 
-// value: the kind whose entry may be a folder holding its manifest (ADR-028), and the folders that folder holds beside
-// it: what it places (`files/`), what runs (`scripts/`, ADR-031) and the programs it puts on a machine (`bin/`).
+// value: the kind whose entry may be a folder holding its manifest, and the folders that folder holds beside
+// it: what it places (`files/`), what runs (`scripts/`) and the programs it puts on a machine (`bin/`).
 export const foldered = 'plugin';
 export const besideManifest: readonly string[] = ['bin', 'files', 'scripts'];
 

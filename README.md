@@ -126,4 +126,4 @@ and changes nothing.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The parts made by other people [keep their own](docs/concepts/licenses.md).

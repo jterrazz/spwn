@@ -65,6 +65,11 @@ export async function onOldNode(
     return await saidOld(context, machine, { acts, chosen, policies, records, wait });
 }
 
+// value: what an update says of a plugin that is there by what it placed alone.
+function saidPlaced(plugin: string): string {
+    return `${plugin}: no app of it is recorded here, so an update moves nothing. Installing it again places what its file gives now`;
+}
+
 // value: what an update of the names typed, or of every record, would run, what it leaves, and what it says beside: the
 // tools no record names are read when it is asked, as they then stand.
 export async function updatingOf(context: Context, at: At, input: UpdateInput) {
@@ -72,11 +77,12 @@ export async function updatingOf(context: Context, at: At, input: UpdateInput) {
     const records = await recordsOf(context, handed, machine);
     const typed = words(input.plugin ?? '');
     const {
+        marked,
         named: only,
         seen,
         unread,
     } = typed.length === 0
-        ? { named: [], ...(await sightedHere(context, at, records)) }
+        ? { marked: [], named: [], ...(await sightedHere(context, at, records)) }
         : await typedOf(context, at, records, { names: typed });
     const covered = await keysOf(context, handed.library, input.manager);
     const { keys } = covered;
@@ -107,6 +113,7 @@ export async function updatingOf(context: Context, at: At, input: UpdateInput) {
     const older = await onOldNode(context, at, { acts, policies, records });
     const told = async () => [
         ...[...gone, ...besides].map((one) => one.says),
+        ...marked.map(saidPlaced),
         ...older,
         ...(await saidLeft(context, machine, there)),
         ...(keys.length === 0 ? unread : saidUnread(input.manager, covered)),

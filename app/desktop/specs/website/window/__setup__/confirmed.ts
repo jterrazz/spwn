@@ -27,10 +27,10 @@ function openingOf(asked: Confirmation): () => Promise<void> {
     );
 }
 
-// invariant: ADR-023's keys: Escape cancels and gives the focus back to the opener; Enter confirms what is not
+// invariant: the keys of a confirmation: Escape cancels and gives the focus back to the opener; Enter confirms what is not
 // invariant: dangerous; a dangerous act focuses its name field, keeps its verb disabled and ignores Enter until the
 // invariant: name is typed, then Enter carries it out.
-/** What breaks ADR-023's keyboard rules on a confirmation, each as one line; none when it keeps them all. */
+/** What breaks these keyboard rules on a confirmation, each as one line; none when it keeps them all. */
 export async function confirmKeys(page: Page, asked: Confirmation): Promise<string[]> {
     const failures: string[] = [];
     const sheet = page.locator(asked.sheet);

@@ -6,11 +6,11 @@ import { itemIn, itemName } from '../domain/item.ts';
 import { plain } from '../domain/tooled.ts';
 import type { Policies } from './resolving.ts';
 
-// value: the key of a Machinefile that says the chain's policy over managers (ADR-030), and the key of its accounts.
+// value: the key of a Machinefile that says the chain's policy over managers, and the key of its accounts.
 export const managersKey = 'managers';
 export const accountsKey = 'accounts';
 
-// value: every manager a file may name in its policy: the nine ADR-021 names, those this build compiles a provider
+// value: every manager a file may name in its policy: the nine managers known, those this build compiles a provider
 // for and those it does not yet, so a file written for the managers to come reads now, and a manager it names that
 // no provider here installs is one no plugin of this build can be resolved to.
 const managerWord = wire.words('apt', 'brew', 'bun', 'cask', 'mas', 'mise', 'pkg', 'script', 'uv');

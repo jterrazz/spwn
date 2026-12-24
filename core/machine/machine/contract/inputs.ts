@@ -18,6 +18,7 @@ export const createInput = {
     from: {
         help: 'the Machinefile it is an instance of, by its Library name or a path of the project: its image and size are the defaults, and the machine follows it once made',
         how: 'flag',
+        path: true,
     },
     image: {
         help: "the image it is made from, an image of this Mac; the Machinefile's when left out",

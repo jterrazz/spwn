@@ -57,7 +57,7 @@ function kept(to: string): boolean {
     return own.test(to.slice(home.length).toLowerCase());
 }
 
-// invariant: the files of the owner Spwn keeps a managed block in are these four and no other (ADR-024), each
+// invariant: the files of the owner Spwn keeps a managed block in are these four and no other, each
 // written exactly so: no other spelling, case or path names one. A fifth is a new record, never an edit here.
 export const included: readonly string[] = [
     '~/.zshrc',

@@ -10,17 +10,21 @@ import { managed } from '../domain/steps.ts';
 import { own } from './archive.ts';
 import { newest } from './exact.ts';
 import { followedPolicies } from './followed.ts';
+import { madeOf, saidOf } from './handmade.ts';
 import { created, heldOf, heldUnlessAbsent, lost, seenBy } from './held.ts';
 import { globallyKept } from './later.ts';
+import { carriedOn } from './marked.ts';
+import type { On } from './marked.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Chosen, Handed } from './reading.ts';
-import { reasonOf } from './saying.ts';
+import { reasonOf, shownNames } from './saying.ts';
 import { leftNow } from './sharing.ts';
 
 function keptOf(at: Install): NonNullable<Standing['kept']> {
     const [pkg = ''] = at.names;
     const version = at.versions?.find((one) => one.name === pkg)?.version;
-    return { manager: at.way, pkg, ...(version === undefined ? {} : { version }) };
+    const [shown = ''] = shownNames(at);
+    return { manager: at.way, pkg: shown, ...(version === undefined ? {} : { version }) };
 }
 
 // value: the newest version each recorded app's manager names, by the plugin that recorded it.
@@ -147,7 +151,7 @@ async function gone(
 
 // invariant: a plugin is shown as installed when its script ran whole and what it brought is there still, or when the
 // machine holds it, whoever installed it.
-export async function present(
+async function present(
     context: Context,
     machine: Machine,
     one: Chosen,
@@ -186,7 +190,8 @@ async function unheld(context: Context, machine: Machine, one: Chosen): Promise<
 // and how an app says it is seen; no step is planned, nothing is fetched and no record is written. The apps are those
 // of every plugin the file the machine follows names, under `plugins` and in its packs, with what they require, each
 // read against the policy of that file as its plan reads it; then every app a record of the machine holds that the
-// file names no longer. A plugin with no app has no standing: it installs nothing. A machine that follows no file
+// file names no longer. A plugin the file names says what a person did by hand to what it placed (`handmade`); one with no
+// app installs nothing, and has a standing only then. A home that cannot be read is said by the list and the page. A machine that follows no file
 // lists only what Spwn installed on it, none of it named.
 export async function standings(
     context: Context,
@@ -206,24 +211,62 @@ export async function standings(
         machine,
         records.filter((record) => apps.some((one) => one.name === record.plugin)),
     );
+    const { handmade } = await carriedOn(context, machine, records);
     const standing: Standing[] = [];
-    for (const one of apps) {
-        const at = records.find((record) => record.plugin === one.name);
-        if (at === undefined) {
-            standing.push(await unheld(context, machine, one));
+    for (const one of chosen) {
+        const made = madeOf(handmade, one.name);
+        if (one.manifest.app === undefined) {
+            if (made.handmade !== undefined) {
+                standing.push({ ...made, named: true, placed: true, plugin: one.name });
+            }
             continue;
         }
-        const away = await gone(context, machine, one, at);
-        const now = held(one, at, latest);
-        standing.push(
-            away
+        const at = records.find((record) => record.plugin === one.name);
+        const stands = async (): Promise<Standing> => {
+            if (at === undefined) {
+                return await unheld(context, machine, one);
+            }
+            const now = held(one, at, latest);
+            return (await gone(context, machine, one, at))
                 ? { ...now, gone: true }
-                : { ...now, ...(await leaving(context, { handed, machine }, at, now)) },
-        );
+                : { ...now, ...(await leaving(context, { handed, machine }, at, now)) };
+        };
+        standing.push({ ...(await stands()), ...made });
     }
     const listed = new Set(chosen.map((one) => one.name));
     for (const at of records.filter((record) => !listed.has(record.plugin))) {
         standing.push({ kept: keptOf(at), named: false, plugin: at.plugin });
     }
     return standing;
+}
+
+// value: what the page of a plugin says beside what it is there by: what a person changed by hand of it, an app of its
+// file that is not there though what it placed is, and a home that could not be read.
+function besideIt({ name, method }: Chosen, on: On, partly: boolean): readonly string[] {
+    return [
+        ...on.handmade.filter((each) => each.plugin === name).map(saidOf),
+        ...(partly && method !== undefined
+            ? [
+                  `${name}: only what it placed in the home is there, its app is not. Installing the plugin again brings it`,
+              ]
+            : []),
+        ...on.unread,
+    ];
+}
+
+// invariant: a plugin is told there by its page as the list tells it (`carriedOn`): by its record, else by what it
+// placed, though its file gives an app no record holds, which is then said. An app that is there with neither is told by
+// the way its file picks.
+export async function toldBy(
+    context: Context,
+    machine: Machine,
+    { at, on, one }: { readonly at: Install | undefined; readonly on: On; readonly one: Chosen },
+) {
+    const there = await present(context, machine, one, at);
+    const picked = one.method === undefined ? '' : way(one.method);
+    const told = on.plugins.find((each) => each.plugin === one.name);
+    const alone = at === undefined && told !== undefined;
+    const { added, names, way: by } = told ?? { added: [], names: [], way: picked };
+    const notices = besideIt(one, on, alone && !there);
+    return { added, installed: there || alone, names, notices, way: by };
 }

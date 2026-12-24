@@ -116,6 +116,11 @@ a script fetched from its address, a key planned on the machine alone.
 Each has a `kind`. `coverable` is false when one of them leaves a step
 unread, and the plan of such a preview is never covered.
 
+It plans [for the system the file asks for](internal/application/targets.ts):
+the one its image says, or the one it builds. `--system` wins over both.
+A file that names neither is planned for Linux, and the preview says it
+assumed it.
+
 `spwn machines create --from <file> --preview <digest> --press <word>` ties the
 preview to the machine it makes, in this engine's memory. It makes nothing
 when the file no longer reads as that preview, when that preview is not
@@ -193,8 +198,8 @@ marks, selection if present and [source pins](internal/application/chain.ts)
 from the file chain. It does not separately cover notices,
 raw file contents or a plugin's own source outside that chain. A step
 can reflect those inputs. [Plugin planning](../plugin/README.md#what-does-a-direct-plugin-plan-cover)
-can download a script before approval. Its text can appear in the step
-arguments and affect this digest. A direct `spwn plugins plan` reads no body.
+downloads a script behind a web address before approval. The step shows
+the address, never the text, and the digest covers the bytes.
 
 `spwn sources update` can change a followed file's pin and invalidate a
 preview even when the steps look identical. A [clone](../../../primitives/library/README.md)
@@ -351,7 +356,7 @@ selection. A revision change during the job stops it. The
 job never runs `spwn sources update` or requests removals.
 
 An engine beat gives the job up to three hours. It withholds consent
-even on `spwn engine beat --yes`. Admin work waits for daytime. An update
+even on `spwn engine beat <machine> --yes`. Admin work waits for daytime. An update
 failure stops the night before apply. Right before each act the night
 reads the association again. Following another file, changing the hour,
 unfollowing or recreating the machine stops it there, and leaves you

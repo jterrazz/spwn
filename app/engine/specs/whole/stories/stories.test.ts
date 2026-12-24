@@ -1,4 +1,3 @@
-import { forgetRoot, rootOnThisMac } from '@spwn/core/engine/engine';
 import { chmodSync, linkSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
@@ -366,12 +365,11 @@ describe('stories', () => {
         ]);
     });
 
-    test('testTheEngineRunsNoSudoWhileNoPlanRunsOnThisMac: an engine run from no app names no program that asks the owner, so no plan of an admin step runs on This Mac and it hands its start nothing to give back', () => {
+    test('testTheEngineRunsNoSudoWhileNoPlanRunsOnThisMac: an engine run from no app names no program that asks the owner, so no plan of an admin step runs on This Mac', () => {
         // Given - the program an engine run from the sources, from no app, names to ask the owner through
         const askpass = askpassOf({ mac: true, resolved: process.execPath });
-        const handed = [askpass, rootOnThisMac(askpass), forgetRoot(askpass) === undefined];
 
-        // Then - none, no plan runs one, and no right to give back is handed
-        expect(handed).toStrictEqual(['', false, true]);
+        // Then - none, which refuses every plan with an admin step before its child starts
+        expect(askpass).toBe('');
     });
 });

@@ -50,7 +50,7 @@ export type Diagram = {
     readonly name: string;
 };
 
-// value: what a confirmation says (ADR-023): its verb and title, what it is made on, whether it is dangerous, the name
+// value: what a confirmation says: its verb and title, what it is made on, whether it is dangerous, the name
 // value: to type, whether something blocks it, its short sentence and its body, what it changes, the exact steps behind
 // value: it and their file when those are said plainly, its drawing, and how long it usually takes.
 export type Said = {

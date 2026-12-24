@@ -5,6 +5,7 @@ import {
     nearlyFull,
     read,
     size,
+    sizing,
     unread,
 } from '../../../internal/domain/disk.ts';
 import { placed } from '../../../internal/domain/settings.ts';
@@ -82,47 +83,35 @@ describe('domain', () => {
     });
 
     test('testAFolderIsSizedAbsentOrUnreadNeverZeroForAGap: absent when du says it is not there, unread for every other failure, whole megabytes otherwise', () => {
-        // Given - what du ends with and prints, for a folder sized, absent, partly lost, refused and unanswered
-        const reads: readonly (readonly [number, string, number])[] = [
-            [0, '3072\t.npm/_cacache\n', 3],
-            [0, '1\t.npm/_cacache\n', 1],
-            [1, "du: cannot access '/guest/.npm/_cacache': No such file or directory\n", absent],
-            [1, 'du: /guest/.npm/_cacache: No such file or directory\n', absent],
-            [
-                1,
-                "8\t/guest/.npm/_cacache\ndu: cannot access '/guest/.npm/_cacache/x': No such file or directory\n",
-                unread,
-            ],
-            [
-                1,
-                "16\t/guest/.npm/_cacache\ndu: cannot read directory '/guest/.npm/_cacache/x': Permission denied\n",
-                unread,
-            ],
-            [1, "du: cannot read directory '.npm/_cacache/x': Permission denied\n", unread],
-            [0, '', unread],
-            [0, 'total\n', unread],
-            [127, '', unread],
+        // Given - what du ends with, prints and says on its errors, for a folder sized, absent, partly lost and refused
+        const at = '/guest/.npm/_cacache';
+        const reads: readonly (readonly [number, string, string, number])[] = [
+            [0, '3072\t.npm/_cacache\n', '', 3],
+            [0, '1\t.npm/_cacache\n', '', 1],
+            [1, '', `du: cannot access '${at}': No such file or directory\n`, absent],
+            [1, '', `du: ${at}: No such file or directory\n`, absent],
+            [1, `8\t${at}\n`, `du: cannot access '${at}/x': No such file or directory\n`, unread],
+            [1, `16\t${at}\n`, `du: cannot read directory '${at}/x': Permission denied\n`, unread],
+            [1, `4\t${at}\n`, `du: cannot read directory '${at}': Permission denied\n`, unread],
+            [1, '', `du: ${at}: Permission denied\n`, unread],
+            [1, '', '', unread],
+            [0, '', '', unread],
+            [0, 'total\n', '', unread],
+            [127, '', '', unread],
         ];
 
-        // Then - each is sized as it ended, and a gap is never a zero
-        expect(reads.map(([exit, said]) => size(exit, said))).toStrictEqual(
-            reads.map((one) => one[2]),
+        // Then - each is sized as it ended, and a gap is never a zero nor an absence
+        expect(reads.map(([exit, output, errors]) => size(exit, output, errors))).toStrictEqual(
+            reads.map((one) => one[3]),
         );
     });
 
-    test('a folder du ends 1 on and prints nothing of is absent: a machine hands the output alone, never what du said on stderr', () => {
-        // Given - what a guest hands of a du of a folder not there: its exit, and an output with nothing in it
-        const reads: readonly (readonly [number, string, number])[] = [
-            [1, '', absent],
-            [1, '\n', absent],
-            [2, '', unread],
-            [127, '', unread],
-        ];
+    test('a folder is sized by a du asked in English, whose words alone tell one not there from one not read', () => {
+        // Given - the folder of a home
+        const asked = sizing('/guest/.cache');
 
-        // Then - absent when it ended 1 with nothing, unread for any other end
-        expect(reads.map(([exit, said]) => size(exit, said))).toStrictEqual(
-            reads.map((one) => one[2]),
-        );
+        // Then - the locale is set for the one run
+        expect(asked.join(' ')).toBe('/usr/bin/env LC_ALL=C /usr/bin/du -skPx /guest/.cache');
     });
 
     test('testAHomeIsOneWholePath: a home is the one line a machine printed, a whole clean path', () => {

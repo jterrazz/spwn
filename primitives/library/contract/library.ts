@@ -80,6 +80,7 @@ export const validate: Reads<typeof validateInput, Validated> = {
     answers: validated,
     errors: [badName, noFile, noSource, invalid, ...unread],
     example: 'library validate ./my-source',
+    here: (input) => input.name !== '',
     inputs: validateInput,
     mark: 'reads',
     name: 'library.validate',

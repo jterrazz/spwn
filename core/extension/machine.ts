@@ -6,7 +6,10 @@ import type { Step, Values } from './vocabulary.ts';
 // it: a machine's id is a slug, which has no capital and no space, and a name whose slug is This Mac's is refused.
 export const thisMac = 'This Mac';
 
+// value: what a command answered and how it ended. `bytes` is there only when what it printed is no UTF-8 text, which
+// `output` then holds altered: they are what it printed, exactly.
 export type Ran = {
+    readonly bytes?: Uint8Array;
     readonly errors?: string;
     readonly output: string;
     readonly exit: number;

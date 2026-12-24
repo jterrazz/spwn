@@ -6,7 +6,7 @@ Runs on macos.
 
 ## Scenarios
 
-- `brew list --cask`: unattested on macos
+- `brew list --cask`: attested on macos
 
 ## Cases
 
@@ -23,4 +23,4 @@ Run 1: `brew list --cask`, which answers exit 0.
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z

@@ -84,7 +84,7 @@ const refusedSignedOut = (output: string): boolean =>
 // invariant: an install by mas is an admin step. mas 7 (`AppStoreAction.apps`, `Sudo.swift`) runs `install` as root
 // alone: asked as the user it starts `/usr/bin/sudo mas install --force <ids>` itself, with the sudo credentials it
 // finds or a password it asks, and leaves those credentials valid once it ends. So Spwn runs it as root itself, named
-// in the plan and given by the plan's one authorization (ADR-027), never as the user: mas, seeing root, starts no sudo,
+// in the plan and given by the plan's one authorization, never as the user: mas, seeing root, starts no sudo,
 // and acts for the user sudo names (`SUDO_UID`). The path is resolved when mas is present as the plan is read: root
 // runs the very mas the plan names by its absolute path, read as the user in the folders root looks in (`found`). A
 // step checked once mas is installed by the same plan (`later`) finds it in those folders as it runs, and its plan's

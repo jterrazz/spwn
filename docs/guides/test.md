@@ -134,6 +134,20 @@ Product code reaches time, randomness, processes, files and sockets through the 
 touches the system. A green fake proves the behavior against the model. The
 [system cases](../../packages/test/systems/README.md) say where a real run agreed with it.
 
+### How many tests rest on simulated programs?
+
+About 37 in 100 test files. `bun specs/architecture/ceilings/__setup__/simulated.ts` counts them again, part by part:
+every file named `.test.ts`, `.test.tsx` or `.spec.ts`.
+
+A file counts when it, or a file it loads, holds the emulator or writes a program that stands in for a real one, such as
+`tart` or `apt-get`. When such a file is green, Spwn does the right thing if the real program answers as the simulated one
+does. The other files need no such program: they prove rules, texts and files alone. The number leaves out the tests of the
+emulator itself, the desktop app's Swift tests and the [stories](../../app/cli/specs/stories/). It is no target: a higher
+number says that more of the behavior waits for a [real system](test-on-a-real-system.md) to agree.
+
+[A check](../../specs/architecture/ceilings/simulated.test.ts) goes red when the number above is more than five away from
+the count.
+
 ## How do I check the manual?
 
 Use a Linux checkout with its full history, and fetch `main`: the [ledger test](../../specs/port/ledger/ledger.test.ts)

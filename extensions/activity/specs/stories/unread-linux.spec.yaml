@@ -46,6 +46,7 @@ runs:
           checks.last
           engine.facts
           engine.operations
+          machine.copies
           rules.nights
           servers.watched
       stderr: ''

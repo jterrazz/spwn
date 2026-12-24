@@ -17,8 +17,10 @@ import { realSystem } from '../../../../../engine/system/specs/__setup__/install
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { Copier } from '../../../internal/application/copy.ts';
 import type { Home } from '../../../internal/application/copy.ts';
+import type { Copies } from '../../../internal/application/gateway/copies.ts';
 import type { Guests, Shell } from '../../../internal/application/gateway/guest.ts';
 import { Machines } from '../../../internal/application/machines.ts';
+import { Marks, unkept } from '../../../internal/application/marks.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
 import { Host } from './host.adapter.ts';
 import { sh, Sshd } from './shell.adapter.ts';
@@ -86,6 +88,7 @@ export const ownTree: Readonly<Record<string, string>> = {
 // project among them, and a link to his keys.
 export type Copying = {
     copier: Copier;
+    readonly copies: Copies;
     readonly dialed: string[];
     readonly files: Files;
     readonly guests: Guests;
@@ -109,9 +112,18 @@ function laidHome(mac: string): void {
     symlinkSync('../.ssh', join(mac, 'Documents/keys'));
 }
 
+type Answered = 'real' | 'sshd' | ((home: string) => Copying['shells'][number]);
+
+function answering(answered: Answered, root: string): (home: string) => Copying['shells'][number] {
+    if (typeof answered === 'function') {
+        return answered;
+    }
+    return (home) => (answered === 'real' ? sh(home, root) : new Sshd(home, scratchFolder()));
+}
+
 // value: the copy of the proofs, its machines answered by the proofs' sshd, or by the system's own `sh` running the
-// scripts as they are written.
-export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copying> {
+// scripts as they are written, or by the shell a proof reaches.
+export async function copying(answered: Answered = 'sshd'): Promise<Copying> {
     const root = mkdtempSync(join(scratchFolder(), 'proof-'));
     const mac = join(root, 'someone');
     const homes = new Map<string, string>();
@@ -134,7 +146,6 @@ export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copyi
     );
     const dialed: string[] = [];
     const shells: Copying['shells'] = [];
-    const working = mkdtempSync(join(root, 'working-'));
     const guests: Guests = {
         dial: async (_context: Context, name: string, fingerprint: string): Promise<Shell> => {
             if (fingerprint !== `SHA256:pinned-${name}`) {
@@ -144,10 +155,8 @@ export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copyi
                 throw new Error('no route to it');
             }
             dialed.push(name);
-            const shell =
-                answered === 'real'
-                    ? sh(homes.get(name) ?? '', working)
-                    : new Sshd(homes.get(name) ?? '', scratchFolder());
+            const home = homes.get(name) ?? '';
+            const shell = answering(answered, root)(home);
             shells.push(shell);
             return await Promise.resolve(shell);
         },
@@ -156,8 +165,11 @@ export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copyi
     };
     const machines = new Machines({ host, pages: [], unshared });
     const home = async (): Promise<Home> => await Promise.resolve({ files, path: mac });
+    const copies = unkept();
+    const marks = new Marks(copies);
     return {
-        copier: new Copier({ guests, home, machines, project: `${mac}/Documents` }),
+        copier: new Copier({ guests, home, machines, marks, project: `${mac}/Documents` }),
+        copies,
         dialed,
         files,
         guests,

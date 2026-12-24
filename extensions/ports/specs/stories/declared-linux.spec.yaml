@@ -32,6 +32,21 @@ runs:
           *	22	needs-you
           at	{{any}}
       stderr: ''
+    - command: ports --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          none
+          declared
+          3000	lan	https://example.com
+          owed
+          none
+          listening
+          *	22	needs-you
+          at	{{any}}
+      stderr: ''
     - command: ports list --all --on dev
       exit: 0
       stdout: |

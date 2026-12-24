@@ -98,10 +98,15 @@ export class Guest {
         await Promise.resolve();
     }
 
-    async run(context: Context, words: readonly string[], input?: Uint8Array): Promise<Said> {
+    async run(
+        context: Context,
+        words: readonly string[],
+        input?: AsyncIterable<Uint8Array> | Uint8Array,
+    ): Promise<Said> {
         if (context.signal.aborted) {
             throw new Error('context canceled');
         }
+        const given = input instanceof Uint8Array ? input : new Uint8Array();
         this.asked.push([...words]);
         if (same(words, sum('linux')) || same(words, sum('macos'))) {
             return await this.#summed(staged);
@@ -114,7 +119,7 @@ export class Guest {
         }
         const steps: readonly (readonly [readonly string[], () => Said])[] = [
             [hello(), () => this.#hello()],
-            [write(), () => this.#write(input ?? new Uint8Array())],
+            [write(), () => this.#write(given)],
             [swap(), () => this.#swap(true)],
             [replace(), () => this.#swap(false)],
             [back(), () => this.#back()],

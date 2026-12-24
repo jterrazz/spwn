@@ -18,16 +18,20 @@ export const previewInput = {
     machinefile: {
         help: 'the Machinefile, by its Library name or a path of the project, as `spwn machines create --from` names it',
         how: 'argument',
+        path: true,
     },
     system: {
-        help: 'the system of the machine it would make: ubuntu, debian, linux or macos; linux when left out',
+        help: 'the system of the machine it would make: ubuntu, debian, linux or macos; the one its image runs when left out, or linux when nothing says it',
         how: 'flag',
     },
     release: {
-        help: 'the version of that system, like 24.04; not checked when left out',
+        help: 'the version of that system, like 24.04; when left out, the one its image says, or not checked',
         how: 'flag',
     },
-    arch: { help: 'the architecture, like arm64; not checked when left out', how: 'flag' },
+    arch: {
+        help: 'the architecture, like arm64; when left out, the one its image says, or not checked',
+        how: 'flag',
+    },
 } as const;
 
 export const coveredInput = {
@@ -42,8 +46,10 @@ export type PreviewInput = InputOf<typeof previewInput>;
 export type CoveredInput = InputOf<typeof coveredInput>;
 
 // value: the system a preview is read for: its family, the distribution, and the version and the architecture asked,
-// each left out when none was.
+// each left out when none was. `by` says who named the system: `flag` the person who asked, `image` the image the file
+// names, `file` the file itself, when it is an image or builds one, and `assumed` nobody, so it is Linux.
 export type Target = {
+    readonly by: 'assumed' | 'file' | 'flag' | 'image';
     readonly system: string;
     readonly distro?: string;
     readonly release?: string;
@@ -51,6 +57,7 @@ export type Target = {
 };
 
 const target = wire.document('PreviewTarget', {
+    by: wire.words('assumed', 'file', 'flag', 'image'),
     system: wire.text(),
     distro: wire.sometimes(wire.text()),
     release: wire.sometimes(wire.text()),
@@ -212,6 +219,7 @@ export const previewOf: Reads<typeof previewInput, Preview> = {
         noTarget,
     ],
     example: 'machinefile preview @spwn/developer --system ubuntu --release 24.04 --arch arm64',
+    here: () => true,
     inputs: previewInput,
     mark: 'reads',
     name: 'machinefile.preview',

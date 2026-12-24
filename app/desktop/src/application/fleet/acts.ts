@@ -28,7 +28,7 @@ import {
     text,
 } from './viewed.ts';
 
-// value: an act as its confirmation says it (ADR-023), with the call that runs once it is confirmed (the call the page
+// value: an act as its confirmation says it, with the call that runs once it is confirmed (the call the page
 // value: formed, and for an apply the digest of each plan drawn) and the command line that call is.
 export type Act = Said & { readonly call: Call; readonly command: Command };
 

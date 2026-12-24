@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 import { endedWithin, soon, unmade } from '../__setup__/homes.ts';
 import { call, madeByHand } from '../__setup__/life.ts';
@@ -65,5 +65,41 @@ describe('unmade', () => {
             false,
             0,
         ]);
+    }, 60_000);
+
+    test('testNoActOnAMachineBeingMadeIsSaidDone: each act that names a machine whose make still runs is refused as not made yet, and the make goes on to its end', async () => {
+        // Given - an engine whose own `tart` holds its pull of macos, and a make of dev from it
+        const { engine, place, release, runs } = await pullHeld();
+        const making = call(
+            place,
+            '{"call":"machines.create","input":{"name":"dev","image":"macos"}}',
+        );
+        const pulled = await soon(() => pulls(runs) > 0);
+
+        // When - every act on a machine is asked of dev, then the pull is let go
+        const refused: string[] = [];
+        for (const line of [
+            '{"call":"machines.stop","input":{"machine":"dev"},"confirmed":true}',
+            '{"call":"machines.restart","input":{"machine":"dev"},"confirmed":true}',
+            '{"call":"machines.start","input":{"name":"dev"}}',
+            '{"call":"machines.exec","input":{"machine":"dev","command":["true"]}}',
+            '{"call":"machines.edit","input":{"machine":"dev","name":"other"}}',
+            '{"call":"machines.edit","input":{"machine":"dev","memory":"8G"}}',
+            '{"call":"machines.keep","input":{"machine":"dev"}}',
+        ]) {
+            refused.push(codeOf(await call(place, line)));
+        }
+        writeFileSync(release, '');
+        const made = await making;
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - none was said done, and dev is made under its own name
+        expect({ ended, made: made.slice(0, 53), pulled, refused }).toStrictEqual({
+            ended: 0,
+            made: '{"answer":{"id":"dev","name":"dev","state":"stopped",',
+            pulled: true,
+            refused: Array.from({ length: 7 }, () => 'machine.unmade'),
+        });
     }, 60_000);
 });

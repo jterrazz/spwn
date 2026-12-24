@@ -2,7 +2,7 @@ import { leaf } from '../../../../kernel/configuration/place.ts';
 import { included } from './landed.ts';
 
 // value: the folder of the home Spwn keeps its own files in, from `$HOME`: the marks of what it placed, and the files
-// its blocks load (ADR-024: a block loads a file Spwn wrote under its folder of `~/.config`).
+// its blocks load (a block loads a file Spwn wrote under its folder of `~/.config`).
 const own = `.config/${leaf}`;
 
 export const marks = `${own}/placed`;

@@ -78,7 +78,6 @@ export const wholeTurn: Readonly<Record<string, string>> = {
     'accounts.sign-in':
         'it waits for a person at a page, and an apply of the same machine would wait as long',
     'engine.beat': "it runs the jobs of every part, and what each writes is no one machine's",
-    'machines.create': 'it makes a machine nobody can name yet, and waits as long as it must',
     'machines.rebuild': 'it is not available yet: its keys are chosen with what it will do',
     'vault.grant': 'the vault is one book for every machine, written whole',
     'vault.revoke': 'the vault is one book for every machine, written whole',

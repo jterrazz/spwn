@@ -36,7 +36,12 @@ the store uses on Linux (APT, a script, mise, uv, Bun) from its real source.
 It starts the command, asks for the plan again and removes the plugin. Run it
 by `make store-installs`. It needs Docker and the network, and works in a
 container of its own, so the host needs no marker. A source that is down
-makes it red. Every other plugin of the store is held to the model alone.
+makes it red.
+
+[The browser test](store/browser.guest.test.ts) installs what the customer
+support job asks for and opens a page in its Chromium, its sandbox on. It
+reads the AppArmor profile and loads none, since a container shares its
+host's. Every other plugin of the store is held to the model alone.
 
 ## Where is the real SSH server tested?
 

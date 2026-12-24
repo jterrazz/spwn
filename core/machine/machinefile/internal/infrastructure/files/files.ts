@@ -11,7 +11,7 @@ import { plain } from '../../../../../kernel/schema/schema.ts';
 import type { Plain } from '../../../../../kernel/schema/schema.ts';
 import { libraryName, projectPrefix } from '../../../contract/machinefile.ts';
 import { unreadable } from '../../../contract/modes.ts';
-import type { Files } from '../../application/gateway/files.ts';
+import type { Files, Holds } from '../../application/gateway/files.ts';
 
 // value: the most bytes of a Machinefile that is read.
 const most = 1_048_576;
@@ -185,10 +185,28 @@ function imaged(name: string, keys: ReadonlyMap<string, string>): ReadonlyMap<st
     return new Map([['vm', JSON.stringify({ image: { ...image, system: family } })]]);
 }
 
-function systemOf(keys: ReadonlyMap<string, string>): string | undefined {
+// value: what an image says of its system, each word that is text.
+function holdsOf(keys: ReadonlyMap<string, string>): Holds | undefined {
     const system: unknown = JSON.parse(keys.get('system') ?? 'null');
-    const os =
-        typeof system === 'object' && system !== null && 'os' in system ? system.os : undefined;
+    const said = new Map(
+        typeof system === 'object' && system !== null ? Object.entries(system) : [],
+    );
+    const word = (key: string): string | undefined => {
+        const value: unknown = said.get(key);
+        return typeof value === 'string' && value !== '' ? value : undefined;
+    };
+    const [os, arch, version] = [word('os'), word('arch'), word('version')];
+    return os === undefined
+        ? undefined
+        : {
+              os,
+              ...(arch === undefined ? {} : { arch }),
+              ...(version === undefined ? {} : { version }),
+          };
+}
+
+function systemOf(keys: ReadonlyMap<string, string>): string | undefined {
+    const os = holdsOf(keys)?.os;
     const family =
         os === 'ubuntu' || os === 'debian' || os === 'linux'
             ? 'linux'
@@ -225,6 +243,14 @@ export function imaging(files: Files): Files {
 // of what it declares. With no Library, a Library name is a file nobody gives.
 export function sourced(project: Files, library: Library | undefined): Files {
     return {
+        holds: async (context, name) => {
+            const [raw, found] =
+                libraryName(name) && library !== undefined
+                    ? await library(context, name)
+                    : [new Uint8Array(), false];
+            const keys = found ? keyed(raw) : new Map<string, string>();
+            return keys.get('kind') === '"image"' ? holdsOf(keys) : undefined;
+        },
         read: async (context, name) => {
             if (!libraryName(name)) {
                 return await project.read(context, pathOf(name));

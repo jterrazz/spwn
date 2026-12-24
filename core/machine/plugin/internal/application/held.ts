@@ -244,7 +244,7 @@ export async function lost(
 
 // invariant: an item kept by a manager the policy now forbids, a `deny` of it or a `via` to another, that would run a
 // step refuses the whole plan: the forbidden manager never acts, no second one installs a copy, and the item moves only
-// once the owner removes it and applies (ADR-022). One that would run no step refuses nothing.
+// once the owner removes it and applies. One that would run no step refuses nothing.
 export function forbids(one: Kept, steps: boolean): void {
     if (!steps || one.forbidden === undefined) {
         return;

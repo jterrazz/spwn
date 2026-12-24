@@ -88,6 +88,7 @@ describe('home', () => {
                 return name === 'a/b'
                     ? await Promise.resolve({
                           bytes: new TextEncoder().encode('kept'),
+                          mode: 0o600,
                           owner: 0,
                           seen: { sum: 'abc', there: true },
                       })

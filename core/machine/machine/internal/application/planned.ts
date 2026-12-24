@@ -23,7 +23,7 @@ import {
 
 // value: what a make or a rename reads beside the machines.
 export type Making = {
-    // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
+    // value: the reader and the follow of a Machinefile a create `--from` is an instance of.
     readonly machinefiles?: Machinefiles | undefined;
     // value: the name This Mac's first run gave it, and whether it gave one; none where no first run names This Mac.
     readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;

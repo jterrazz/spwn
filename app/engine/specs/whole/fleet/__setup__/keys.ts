@@ -130,7 +130,7 @@ function filesUnder(folder: string): readonly string[] {
     });
 }
 
-// invariant: the rewrite of lot KEYS (ADR-030) is one pass over the tree: a YAML file as a document and by its block
+// invariant: the rewrite of lot KEYS is one pass over the tree: a YAML file as a document and by its block
 // scalars, a TypeScript file by its literals; a file is written only when it changed, and each written is said, with
 // what it could not read whole.
 if (import.meta.main) {

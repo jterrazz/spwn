@@ -24,8 +24,7 @@ import { leaseOf } from './machine/hypervisor/contract/lease.ts';
 import {
     store as images,
     keyOf,
-    knows,
-    locks,
+    knowing,
     own as ownImages,
     reclaimable,
     underway,
@@ -38,7 +37,7 @@ import {
     inventory,
     listedFirst,
     macCalls,
-    store as machines,
+    stores as machines,
     own,
     pairedMacs,
     shipped,
@@ -104,7 +103,7 @@ export type Question = { readonly call: string; readonly input: string; readonly
 
 export const questions: readonly Question[] = [naming];
 
-const stores = [machines, images, installs, setups, store, levelStore, ...ruleStores];
+const stores = [...machines, images, installs, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
 // value: the calls that read the Library, whose refusal of a read (`unread`) each says as its own.
 const readers = /^(?:checks|images|machinefile|plugins|settings)\.|^machines\.create$/u;
@@ -212,7 +211,8 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 ...[{ keys: defaultKeys() }, plugins, prefs, read].flatMap((one) => one.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
-            const [judges, seer] = [judging(checked), foreseeing(blanks, born, given)];
+            const judges = judging(checked);
+            const seer = foreseeing({ ...blanks, known: knowing(given.shelf).system }, born, given);
             const files = machinefile({ journal, judges, keys, library, project, root, seer });
             builds.by = forFleet({ folder, keys, library, open: open(files), project, root, seer });
             const inspect = judging({ ...besides(given), ...held, declared, clock: given.now });
@@ -240,8 +240,8 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         home: homeOf(grounds.home),
         journal: given.builds.upkeep.journal,
         key: reach.own,
-        knows: knows(reach.shelf),
-        locks: locks(reach.shelf),
+        knows: knowing(reach.shelf).knows,
+        locks: knowing(reach.shelf).locks,
         mac: grounds.system.programs,
         machinefiles: given.builds.by?.instances,
         monotonic: grounds.kernel.clock.monotonic,

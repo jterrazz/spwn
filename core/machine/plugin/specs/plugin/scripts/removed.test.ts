@@ -53,7 +53,7 @@ describe('removed', () => {
             const plan = await key?.prepare?.(context, dev, '[]', [name]);
             const step = plan?.removes
                 .flatMap((one) => one.steps)
-                .find((one) => scriptOf(one) === back);
+                .find((one) => scriptOf(one).toString() === back);
 
             // Then - one step, with those rights, every line of it shown
             expect([installed, step?.root(), step?.unknown()[1]]).toStrictEqual([0, root, true]);

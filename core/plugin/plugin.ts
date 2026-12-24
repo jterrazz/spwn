@@ -53,7 +53,7 @@ export class Effect {
     // taken back by it; a value it does not take is refused in a sentence. An effect has `set` or `blocks`, never both.
     readonly blocks: ((value: string) => readonly Block[]) | undefined;
     // value: whether its steps are admin steps: each runs as root, through the one authorization of a Machinefile's plan
-    // that names it with its exact command, asked of the owner by day (ADR-027, repo ADR-011 and ADR-038). Its plugin's
+    // that names it with its exact command, asked of the owner by day (ADR-011 and ADR-038). Its plugin's
     // manifest says so beside the setting, `sudo: true`.
     readonly admin: boolean;
     // value: whether it may change This Mac: it writes settings macOS keeps for the system or for the Dock, and never a

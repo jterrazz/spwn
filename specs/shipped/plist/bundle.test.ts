@@ -9,6 +9,7 @@ import {
     catalogue,
     everySaid,
     fixtureSaid,
+    notices,
     sentence,
     stringOf,
 } from './__setup__/plist.ts';
@@ -88,6 +89,21 @@ describe('bundle', () => {
             expect(stringOf(plist, 'CFBundleIconName')).toBe('AppIcon');
             expect(stringOf(plist, 'CFBundleIconFile')).toBe('icon.icns');
             expect(existsSync(`${app}/Contents/Resources/icon.icns`)).toBe(true);
+        },
+    );
+
+    // invariant: the license of each part of another person ships inside the app, under the name macOS shows in the
+    // About window, and the signature of the app covers it.
+    test.each(all)(
+        '%s: the bundle holds the licenses of others, and its signature names their file',
+        (channel) => {
+            // Given - the file of the app the channel's script built, and the files its signature seals
+            const { app, bundledNotices } = bundleOf(channel);
+            const sealed = readFileSync(`${app}/Contents/_CodeSignature/CodeResources`, 'utf8');
+
+            // Then - it is the committed one, sealed with the rest
+            expect(readFileSync(bundledNotices).equals(readFileSync(notices))).toBe(true);
+            expect(sealed).toContain('<key>Resources/Credits.rtf</key>');
         },
     );
 

@@ -12,7 +12,6 @@ import type {
     ShowInput,
     UpdateInput,
 } from '../../contract/inputs.ts';
-import { way } from '../domain/method.ts';
 import { afterwards } from './allowing.ts';
 import { appsApart } from './apart.ts';
 import { movingOf, updatingOf } from './choosing.ts';
@@ -21,6 +20,8 @@ import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { foretold } from './foretelling.ts';
 import type { Foresees } from './foretelling.ts';
+import { saidOf } from './handmade.ts';
+import { carriedOn } from './marked.ts';
 import { missingPlugin, sourcedNames } from './naming.ts';
 import { vacant } from './occupied.ts';
 import { tellMoved } from './parting.ts';
@@ -31,10 +32,10 @@ import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { removing } from './removing.ts';
 import { asked, doneOf, run } from './running.ts';
-import { saidLeft, shownNames } from './saying.ts';
+import { saidLeft } from './saying.ts';
 import { boundOf, digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
-import { present, versionsOf } from './standing.ts';
+import { toldBy, versionsOf } from './standing.ts';
 import { foreseen, switched } from './switching.ts';
 import { unlooked } from './terminal.ts';
 import { sightedHere } from './typed.ts';
@@ -67,21 +68,18 @@ export class Plugins {
     async list(context: Context, machine: Machine, _input: ListInput): Promise<Carries> {
         const records = await recordsOf(context, this.#handed, machine);
         const at = { handed: this.#handed, machine };
-        const [{ seen, unread }, others] = await Promise.all([
+        const [{ seen, unread }, others, carried] = await Promise.all([
             sightedHere(context, at, records),
             appsApart(context, at, records),
+            carriedOn(context, machine, records),
         ]);
         const left = seen.filter((one) => !others.apps.some((app) => app.plugin === one.plugin));
-        const notices = [...(await saidLeft(context, machine, left)), ...unread, ...others.unread];
+        const said = await saidLeft(context, machine, left);
+        const handmade = carried.handmade.map(saidOf);
+        const notices = [...said, ...unread, ...others.unread, ...handmade, ...carried.unread];
         return {
             machine: machine.name(),
-            plugins: records.map((record) => ({
-                added: shownNames({ names: record.added, way: record.way }),
-                ...(record.begun === true ? { begun: true } : {}),
-                names: shownNames(record),
-                plugin: record.plugin,
-                way: record.way,
-            })),
+            plugins: carried.plugins,
             ...(others.apps.length === 0 ? {} : { apps: others.apps }),
             ...(notices.length === 0 ? {} : { notices }),
         };
@@ -98,16 +96,16 @@ export class Plugins {
             throw await missingPlugin(context, this.#handed.library, input.plugin);
         }
         const at = records.find((record) => record.plugin === one.name);
-        const installed = await present(context, machine, one, at);
+        const on = await carriedOn(context, machine, records);
+        const { notices, way: by, ...told } = await toldBy(context, machine, { at, on, one });
         return {
-            added: at === undefined ? [] : shownNames({ names: at.added, way: at.way }),
-            installed,
-            names: at === undefined ? [] : shownNames(at),
+            ...told,
             plugin: one.name,
             requires: [...(one.manifest.requires ?? [])],
             summary: one.manifest.summary,
             ...(await versionsOf(context, machine, at)),
-            way: at?.way ?? (one.method === undefined ? '' : way(one.method)),
+            way: by,
+            ...(notices.length === 0 ? {} : { notices }),
         };
     }
 

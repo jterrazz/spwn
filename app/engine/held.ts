@@ -103,13 +103,16 @@ function filed(named: Named, name: string, input: Given): readonly Key[] {
         : [alone, ...machines.map((one) => exclusive(guest(one))), shared(steps)];
 }
 
-// invariant: a make never runs beside a fetch of an image named as its id, or of its own image.
+// invariant: a make names its own machine as every act that names one does, so it shares the steps: it waits for what an
+// act on another machine writes, never for the commands that act runs inside its guest. It never runs beside a fetch of
+// an image named as its id, or of its own image.
 function made(id: string, input: Given): readonly Key[] {
     return [
         alone,
         exclusive(guest(id)),
         shared(guest(word(input, 'image'))),
         shared(images),
+        shared(steps),
         registered,
     ];
 }
@@ -132,18 +135,23 @@ export const across: readonly Key[] = [registered];
 
 // invariant: a make claims under the turn and its id's guest exclusive, fetches the image it names, absent, holding
 // nothing, by the one images.update that fetches a pinned image or builds one of the Library (LA-L8 F1), and makes
-// under the turn, its own guest exclusive and its image's guest and the image store shared: the keys
+// under the turn, its own guest exclusive and its image's guest, the image store and the steps shared: the keys
 // of `made`, its row, split, so a make never holds a key while it waits for a fetch.
 export function staged(named: Named): Staged {
     const stages: Readonly<Record<string, Stage>> = {
         'machines.create': {
             claim: (input) => {
                 const id = named.idOf(word(input, 'name'));
-                return whole([alone, exclusive(guest(id))]);
+                return [alone, exclusive(guest(id)), shared(steps)];
             },
             fetches: (image) => image !== '',
-            make: ({ id, image }) =>
-                whole([alone, exclusive(guest(id)), shared(guest(image)), shared(images)]),
+            make: ({ id, image }) => [
+                alone,
+                exclusive(guest(id)),
+                shared(guest(image)),
+                shared(images),
+                shared(steps),
+            ],
         },
     };
     return (name) => stages[name];

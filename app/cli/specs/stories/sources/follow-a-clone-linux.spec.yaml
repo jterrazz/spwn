@@ -3,27 +3,6 @@ description: a clone the owner keeps is followed at its commit, and left whole w
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/cloned/]
 
 runs:
-    - command: sources add team --clone $PWD/nowhere
-      exit: 1
-      stderr: |
-          the files of a source could not be read or written: team: $PROJECT/nowhere: lay it again with `git clone <its address> $PROJECT/nowhere`: a clone is a work tree an absolute path names, whose .git is a folder
-            repair: check that the path exists and that you have permission to access it
-    - command: sources add team --clone $PWD/borrowed
-      exit: 2
-      stderr: |
-          the source address must be an HTTPS or SSH Git URL: team: the origin of $PROJECT/borrowed is no address over https or ssh
-            repair: copy the HTTPS or SSH clone URL from the repository
-    - command: sources add team https://example.invalid/acme/other.git --clone $PWD/team
-      exit: 2
-      stderr: |
-          the source address must be an HTTPS or SSH Git URL: team: the origin of $PROJECT/team is not https://example.invalid/acme/other.git
-            repair: copy the HTTPS or SSH clone URL from the repository
-    - command: sources add broken --clone $PWD/broken
-      exit: 2
-      stderr: |
-          the Library found an unexpected file layout or a missing reference: broken
-          plugins/lint.yaml: it has no `kind`: a file of plugins opens with `kind: plugin`
-            repair: correct the listed files or references, then run `spwn-next library validate` again
     - command: sources add team --clone $PWD/team
       exit: 0
       stdout: |

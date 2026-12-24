@@ -74,14 +74,15 @@ export class Machine implements Handle {
     }
 
     // invariant: a command the machine was not told answers exit 127, as a shell does for a program it does not have.
-    answer(output: string, exit: number, ...command: readonly string[]): this {
-        this.#answers.set(command.join(' '), { exit, output });
+    answer(said: Omit<Ran, 'exit'> | string, exit: number, ...command: readonly string[]): this {
+        const ran = typeof said === 'string' ? { output: said } : said;
+        this.#answers.set(command.join(' '), { exit, ...ran });
         return this;
     }
 
     // invariant: a machine on a system answers every command by the model of its program, from the state the runs
-    // before it left, and writes what it printed on its two streams, in that order; a run no case has said is an error
-    // that names it, never an answer. What a proof lays is the state, never what a program prints.
+    // before it left, its two streams apart as a real machine hands them; a run no case has said is an error that
+    // names it, never an answer. What a proof lays is the state, never what a program prints.
     on(system: System): this {
         this.#on = system;
         this.#system = undefined;
@@ -223,8 +224,8 @@ export class Machine implements Handle {
         this.ran.push(line);
         const system = this.#booted();
         if (system !== undefined) {
-            const answer = system.run(command);
-            return { exit: answer.exit, output: answer.stdout + answer.stderr };
+            const { exit, stderr, stdout } = system.run(command);
+            return { exit, output: stdout, ...(stderr === '' ? {} : { errors: stderr }) };
         }
         return await Promise.resolve(this.#answers.get(line) ?? { exit: 127, output: '' });
     };

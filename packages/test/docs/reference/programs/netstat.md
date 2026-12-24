@@ -6,7 +6,7 @@ Runs on macos.
 
 ## Scenarios
 
-- `netstat -ib`: unattested on macos
+- `netstat -ib`: compared by its shape on macos
 
 ## Cases
 

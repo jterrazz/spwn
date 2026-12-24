@@ -167,8 +167,13 @@ Authorization covers only the listed programs and arguments.
   permanent sudo rule.
 - The child rechecks the supervisor before each `sudo -n` step. It tries
   `sudo -k` on exit, including handled signals. A killed child or failed
-  cleanup can leave work running or a ticket behind. An engine configured
-  for host admin plans attempts to invalidate the ticket at startup.
+  cleanup can leave work running or a ticket behind. The engine does not
+  clear that ticket, since `sudo -k` reaches only the tickets of its own
+  terminal or parent process. `sudo -K` in a terminal clears every ticket
+  of your account. Otherwise it stays valid until sudo's timeout, five
+  minutes by default. sudo ties it to the child that ended, so no other
+  process can use it. If you set `timestamp_type=global` in sudoers, every
+  process of your account can use it until then.
   See [the supervisor's limits](../../../native/door/README.md#where-does-the-guarantee-end).
 - A [guest](internal/application/root/guest.ts) must have host evidence
   that Spwn made it. Its noninteractive `sudo -n` receives neither a

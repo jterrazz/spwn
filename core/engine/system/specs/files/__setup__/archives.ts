@@ -4,8 +4,9 @@ import { crc32 } from '../../../internal/domain/crc.ts';
 
 // value: one entry a suite writes into an archive: a folder when its name ends in a slash, a link when it names one,
 // a second name of a file before it when it names one in `hard`, which a tar alone can say, else a file of its body;
-// `setuid` asks the setuid and setgid bits beside the bits it runs with.
+// `setuid` asks the setuid and setgid bits beside the bits it runs with, and `bits` says its own bits of permission.
 export type Entry = {
+    readonly bits?: number;
     readonly body?: string;
     readonly hard?: string;
     readonly link?: string;
@@ -19,12 +20,12 @@ const encoder = new TextEncoder();
 function modeOf(entry: Entry): number {
     const raised = entry.setuid === true ? 0o6000 : 0;
     if (entry.name.endsWith('/')) {
-        return 0o4_0755 + raised;
+        return 0o4_0000 + (entry.bits ?? 0o755) + raised;
     }
     if (entry.link !== undefined) {
         return 0o12_0777 + raised;
     }
-    return (entry.runs === true ? 0o10_0755 : 0o10_0644) + raised;
+    return 0o10_0000 + (entry.bits ?? (entry.runs === true ? 0o755 : 0o644)) + raised;
 }
 
 class Written {
@@ -92,16 +93,16 @@ function octal(value: number, width: number): string {
 function header(entry: Entry, size: number): Uint8Array {
     const block = new Uint8Array(512);
     let flag = '0';
-    let mode = entry.runs === true ? 0o755 : 0o644;
+    const mode = modeOf(entry) % 0o1_0000;
     if (entry.name.endsWith('/')) {
-        [flag, mode] = ['5', 0o755];
+        flag = '5';
     } else if (entry.link !== undefined) {
         flag = '2';
     } else if (entry.hard !== undefined) {
         flag = '1';
     }
     field(block, 0, 100, entry.name);
-    field(block, 100, 8, octal(mode + (entry.setuid === true ? 0o6000 : 0), 8));
+    field(block, 100, 8, octal(entry.link === undefined ? mode : 0o644, 8));
     field(block, 108, 8, octal(0, 8));
     field(block, 116, 8, octal(0, 8));
     field(block, 124, 12, octal(size, 12));

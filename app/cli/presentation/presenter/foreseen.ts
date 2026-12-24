@@ -11,13 +11,21 @@ function table(columns: readonly string[], rows: readonly (readonly ReturnType<t
     return rows.length === 0 ? [] : [{ columns: [...columns], kind: 'table' as const, rows }];
 }
 
-// value: the system a preview was read for, its parts a word apart.
+// value: who named the system a preview was read for.
+const named = new Map([
+    ['assumed', ', assumed: neither the file nor its image names a system'],
+    ['file', ', as the file says'],
+    ['flag', ', as asked'],
+    ['image', ', as its image says'],
+]);
+
+// value: the system a preview was read for, its parts a word apart, and who named it.
 function targeted(document: unknown): string {
     const target = held(document, 'target');
     const [distro, system] = [text(target, 'distro'), text(target, 'system')];
-    return [distro === system ? '' : distro, system, text(target, 'release'), text(target, 'arch')]
-        .filter((word) => word !== '')
-        .join(' ');
+    const parts = [distro === system ? '' : distro, system, text(target, 'release')];
+    const said = [...parts, text(target, 'arch')].filter((word) => word !== '').join(' ');
+    return `${said}${named.get(text(target, 'by')) ?? ''}`;
 }
 
 // value: what a manager is asked for a plugin: each name with its version, or none for a plugin with no package.

@@ -29,7 +29,7 @@ describe('provider', () => {
     });
 
     // invariant: a manager the machine lacks, which no system gives, is brought only when a file of the plan names a
-    // plugin that brings it; with none naming it the plan is refused with each candidate and why (ADR-022). While a plugin of
+    // plugin that brings it; with none naming it the plan is refused with each candidate and why. While a plugin of
     // the Library cannot be read, it may be the one that brings it, so the refusal does not say that none does.
     test('a plugin by Bun that no file of the plan brings Bun to is refused, its candidates named', async () => {
         // Given - a fresh Ubuntu of the world whose Library holds a plugin by Bun and an unreadable plugin, and no Bun

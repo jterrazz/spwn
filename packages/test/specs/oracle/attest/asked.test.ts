@@ -19,7 +19,8 @@ const ready: Standing = {
     committed: true,
     has: () => true,
     left: [],
-    listens: false,
+    listens: 'nowhere',
+    locks: false,
     made: undefined,
     marker: 'tmp-bench3 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01\n',
     request: `${file}\n`,
@@ -145,9 +146,38 @@ describe('asked', () => {
         ]);
     });
 
+    test('a guest lays a listener at its loopback alone, and the lock of a machine where it can', () => {
+        // Given - a Mac guest that lays both, and a case of each: the loopback, every interface, a lock
+        const guest = {
+            listens: 'loopback',
+            locks: true,
+            marker: 'tour-mac throwaway guest, marked for T0-KIT by amendment 10, 2026-12-23\n',
+            system: 'macos',
+        } as const;
+        const loopback = 'programs/lsof/cases/listening.spec.yaml';
+        const everywhere = 'programs/lsof/cases/every-interface.spec.yaml';
+        const lock = 'programs/tart/cases/held-list.spec.yaml';
+        const why = 'starts from a service or a state this runner does not supply';
+
+        // Then - the loopback and the lock are laid, and an address the guest is reached at is not
+        expect([
+            refused({ ...guest, request: `${loopback}\n${lock}` }).filter((one) =>
+                one.startsWith('case:'),
+            ),
+            refused({ ...guest, request: everywhere }),
+            refused({ ...guest, locks: false, request: lock }),
+            refused({ ...guest, listens: 'nowhere', request: loopback }),
+        ]).toStrictEqual([
+            [],
+            [`case: ${everywhere} ${why}`],
+            [`case: ${lock} ${why}`],
+            [`case: ${loopback} ${why}`],
+        ]);
+    });
+
     test('a container the run made for itself needs no marker, and may start the listeners of a case alone', () => {
         // Given - a container, a case that starts from a listener, and one that starts from a state
-        const made = { listens: true, made: 'ubuntu:24.04', marker: undefined };
+        const made = { listens: 'anywhere', made: 'ubuntu:24.04', marker: undefined } as const;
         const listening = 'programs/ss/cases/loopback.spec.yaml';
         const given = 'programs/df/emulated/root-seeded-on-darwin.spec.yaml';
 

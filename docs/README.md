@@ -22,6 +22,7 @@ without changing anything.
 - [The words of Spwn](concepts/words.md): machine, Machinefile, image, plugin, pack and extension, on one example.
 - [Architecture](concepts/architecture.md): one command followed from the terminal to the machine.
 - [What Spwn trusts](concepts/trust.md): the Mac account, the build, and what a pairing gives.
+- [Licenses](concepts/licenses.md): the work of other people that a release holds, and its terms.
 
 Two designs that are not built:
 

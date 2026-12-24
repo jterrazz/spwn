@@ -204,7 +204,7 @@ export function unplacesFile(plugin: string, rel: string, mark: string): Step {
 }
 
 // value: the step that keeps a plugin's block in one of the owner's four files; its words show the very lines written
-// between the markers, so the plan shows the block (ADR-024).
+// between the markers, so the plan shows the block.
 export function blocksFile(
     owner: { readonly plugin: string; readonly sum: string },
     given: {
