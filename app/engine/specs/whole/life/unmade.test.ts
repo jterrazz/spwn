@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 import { endedWithin, soon, unmade } from '../__setup__/homes.ts';
 import { call, madeByHand } from '../__setup__/life.ts';
@@ -12,16 +12,16 @@ afterAll(async () => {
 // its record, and a make touches only the record its own claim wrote (plan amendment 179, long-actions-e-results.md
 // REFUSE 1 and 2), on the built engine.
 describe('unmade', () => {
-    test('testADeleteDuringAMakeCancelsIt: a not-made machine deleted while its make follows a pull, then made again from base, is kept whole once the pull ends', async () => {
+    test('testADeleteDuringAMakeCancelsIt: a not-made machine deleted while its make follows a pull ends that pull, and made again from base is kept whole', async () => {
         // Given - a marked home whose engine's own `tart` holds its pull of macos, and a make of dev from it
-        const { engine, opening, place, release, runs } = await pullHeld();
+        const { engine, opening, place, runs } = await pullHeld();
         const making = call(
             place,
             '{"call":"machines.create","input":{"name":"dev","image":"macos"}}',
         );
         const pulled = await soon(() => pulls(runs) > 0);
 
-        // When - the not-made dev is deleted, dev is made again from base, and the pull is let go
+        // When - the not-made dev is deleted, and dev is made again from base
         const deleted = await call(
             place,
             '{"call":"machines.delete","input":{"name":"dev"},"confirmed":true,"typed":"dev"}',
@@ -31,10 +31,9 @@ describe('unmade', () => {
             '{"call":"machines.create","input":{"name":"dev","image":"base"}}',
         );
         const first = await Promise.race([making, heldPast(10_000)]);
-        writeFileSync(release, '', { mode: 0o600 });
         const fetched = await soon(async () =>
             operationsIn(await call(place, '{"call":"operations.list","input":{}}')).includes(
-                'images.update done',
+                'images.update cancelled',
             ),
         );
         const listed = await call(place, '{"call":"machines.list","input":{}}');
@@ -42,7 +41,7 @@ describe('unmade', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - the delete cancelled the first make at once; the second dev is listed, and no tart run deleted it
+        // Then - the delete cancelled the first make and its pull; the second dev is listed, and no tart run deleted it
         expect([
             opening,
             pulled,

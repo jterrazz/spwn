@@ -12,7 +12,7 @@ export const notRunning = new Mode({
 
 export const unmade = new Mode({
     code: 'machine.unmade',
-    repair: 'wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it again',
+    repair: 'wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`',
     resting: 'unmade',
     type: refused,
     when: 'the machine is not made yet, so nothing runs on it',

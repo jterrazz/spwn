@@ -948,6 +948,7 @@ export type Home = {
     readonly erase: (context: Context, folder: string, identity?: string) => Promise<void>;
     readonly identity: (context: Context, folder: string) => Promise<{
         readonly is: string;
+        readonly spelled?: string;
         readonly sure: boolean;
     }>;
     readonly move: (context: Context, from: string, to: string) => Promise<void>;
@@ -1293,7 +1294,9 @@ export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 export type Unit = 'B' | 'cores' | 'count' | 'days' | 'GB' | 'h' | 'KB' | 'MB' | 'MB/s' | 'min' | 'ms' | 'percent' | 's' | 'TB';
 
 file core/kernel/call/awaited.ts
-export type Sight = (Partial<Marked> & Pick<Marked, 'seen'>) | string;
+export type Sight = (Partial<Marked> & Pick<Marked, 'seen'> & {
+    readonly repair?: string;
+}) | string;
 
 file core/kernel/call/declaration.ts
 export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {

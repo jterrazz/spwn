@@ -32,7 +32,7 @@ const shown: Commanded = {
     far: true,
     inputs: [{ as: asSwitch, name: 'all', owed: true }],
     on: onMachine,
-    refuses: ['storage.unreadable'],
+    refuses: ['storage.unreadable', 'storage.machine-unmade'],
 };
 
 const freeing: Commanded = {
@@ -49,7 +49,12 @@ const freeing: Commanded = {
         loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache. Close what uses it first.',
         title: 'Free this space?',
     },
-    refuses: ['storage.unreadable', 'storage.not-freed', 'storage.home-cache'],
+    refuses: [
+        'storage.unreadable',
+        'storage.machine-unmade',
+        'storage.not-freed',
+        'storage.home-cache',
+    ],
 };
 
 const erasingData: Commanded = {
@@ -69,6 +74,7 @@ const erasingData: Commanded = {
         'storage.linked',
         'storage.no-home',
         'storage.untold',
+        'storage.other-spelling',
         'storage.replaced',
         'storage.not-erased',
     ],

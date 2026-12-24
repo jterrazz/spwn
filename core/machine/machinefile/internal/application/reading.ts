@@ -57,7 +57,7 @@ export async function selected(context: Context, at: At, input: ApplyInput) {
     const [all, pins] = await planKeys(context, at, file, asked);
     const pick = picked(all, input.only, at.owners);
     requiredRows(pick);
-    return { file, ...pick, pins, ...asked };
+    return { file, ...pick, pins, ...asked, typed: input };
 }
 
 // value: the items an update would move, of the file the machine follows.

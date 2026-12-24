@@ -70,10 +70,10 @@ describe('alongside', () => {
         const [exit] = await dev.command(...installing(two));
 
         // Then - each package came by its own command, after one question for them all
-        const asked = dev.ran.filter((line) => line.startsWith('apt-get -s install'));
+        const asked = dev.ran.filter((line) => line.startsWith('apt-get -V --print-uris install'));
         expect([exit, asked]).toStrictEqual([
             0,
-            ['apt-get -s install --no-remove a=1.0 b=1.0 c=1.0 d=1.0'],
+            ['apt-get -V --print-uris install --no-remove a=1.0 b=1.0 c=1.0 d=1.0'],
         ]);
     });
 
@@ -91,11 +91,16 @@ describe('alongside', () => {
         Object.defineProperty(dev, 'run', {
             value: async (...args: Parameters<typeof run>) => {
                 const line = wordsOf(args).join(' ');
-                if (!line.startsWith('apt-get -s install')) {
+                if (!line.startsWith('apt-get -V --print-uris install')) {
                     return await run(...args);
                 }
                 asked.push(line);
-                return { exit: 0, output: line.includes('a=1.0 b=1.0') ? 'Remv held [1.0]\n' : '' };
+                return {
+                    exit: 0,
+                    output: line.includes('a=1.0 b=1.0')
+                        ? 'The following packages will be REMOVED:\n   held (1.0)\n'
+                        : '',
+                };
             },
         });
 
@@ -106,9 +111,9 @@ describe('alongside', () => {
         expect([exit, asked]).toStrictEqual([
             0,
             [
-                'apt-get -s install --no-remove a=1.0 b=1.0',
-                'apt-get -s install --no-remove a=1.0',
-                'apt-get -s install --no-remove b=1.0',
+                'apt-get -V --print-uris install --no-remove a=1.0 b=1.0',
+                'apt-get -V --print-uris install --no-remove a=1.0',
+                'apt-get -V --print-uris install --no-remove b=1.0',
             ],
         ]);
     });

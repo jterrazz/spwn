@@ -21,6 +21,7 @@ import type { Holder } from './locks.ts';
 import { operated, operationsCalls } from './operations.ts';
 import type { Operations } from './operations.ts';
 import { beside, reads } from './reading.ts';
+import type { ReadBound } from './reading.ts';
 import { started } from './running.ts';
 import { write } from './serve.ts';
 import type { Logged } from './serve.ts';
@@ -41,7 +42,7 @@ export type Guards = Acts &
         // value: the keys an act holds in place of its own while its long part runs; none holds its own to its end.
         // value: the acts that take their keys one phase at a time; none takes every act's keys whole.
         readonly staged?: Staged | undefined;
-        readonly read?: Bound | undefined;
+        readonly read?: ReadBound | undefined;
         // value: the input of an act with its machine under its id; none reads it as it was typed.
         readonly spelled?: Spelled | undefined;
         readonly turn?: Bound | undefined;
@@ -54,8 +55,8 @@ type Running = { readonly cancel: () => void; cancelled: boolean; readonly label
 // value: the engine's turn, one key of its lock table, `Locks` (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4):
 // an act takes the keys it names, the turn exclusive unless it is narrowed out of it, and holds them to its own end.
 // invariant: a call that waited the bound of its keys is refused `engine.busy`, by the name of the call that holds what
-// it waits for and the moment it took it, and keeps its place, so no call asked after it on those keys runs before the
-// holder ended. With no bound, the keys are waited for whole.
+// it waits for and the moment it took it, and leaves its place at once: it never runs after, and holds back no call
+// asked after it. With no bound, the keys are waited for whole.
 // invariant: a table closed is taken by no call after: each is refused `engine.busy` in the words it was closed with.
 // invariant: an act that runs beside the turn, narrowed out of it, is listed while it runs; a close cancels each, and
 // each that then fails is refused `engine.interrupted` by its label and the words of the close, so its caller is
@@ -252,6 +253,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
         operations === undefined ? asked.calls : [...asked.calls, ...operationsCalls(operations)];
     const answered: { all: readonly Handler[] } = { all: [] };
     const fetches = new Fetches({
+        bound: asked.bound,
         engine: watching,
         registry: operations,
         show: () => answered.all.find((handler) => handler.meta().name === knownCall),

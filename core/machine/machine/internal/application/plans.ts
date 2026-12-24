@@ -12,6 +12,7 @@ import type {
 import { doubtful } from '../domain/doubt.ts';
 import { deletable, room } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
+import { whole } from '../domain/made.ts';
 import { leaving } from './leaving.ts';
 import type { Machines } from './machines.ts';
 import { hosting } from './shown.ts';
@@ -189,6 +190,7 @@ export async function restarting(
     input: MachineInput,
 ): Promise<Plan> {
     const machine = await machines.machine(context, input.machine);
+    whole(machine);
     room(await hosting(machine.name, machines.host.machines(context)), machine);
     const booted =
         machines.host.previewStart === undefined

@@ -165,11 +165,17 @@ and refusals to stderr. A watch can print several results. Without a presenter,
 the terminal can fall back to [JSON](infrastructure/outbound/data/json.ts).
 Text can shorten step output or round sizes. `--json` writes the document
 directly under `data`, with `citation` currently null and `machine` null when
-unnamed. Read the answer or `error` from stdout and check the
+unnamed. When the reader of stdout closes it early, as `spwn --help | head`
+does, the command [ends quietly](infrastructure/outbound/terminal/streams.ts)
+with exit 141. When only stderr is closed, it goes on to its own exit. Read the answer or `error` from stdout and check the
 [exit status](../../docs/reference/commands.md#what-can-a-script-rely-on).
 A [header adapter](infrastructure/outbound/terminal/header.ts) can announce
 the chosen machine on stderr, in color when stderr is a terminal. Help, opening notices
 and completion scripts are plain text.
+
+A long call such as `spwn images build` or `spwn apply` says each step on stderr
+as it begins, such as `14:02 fetch macos`. The answer stays alone on stdout, and
+`--json` says no step.
 
 For [guest sessions](application/command/reach.ts), `--json` can format a
 Spwn refusal before launch. Once SSH starts, even noninteractive

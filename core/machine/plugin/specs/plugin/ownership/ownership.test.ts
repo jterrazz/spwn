@@ -179,7 +179,7 @@ describe('ownership', () => {
         // Given - the manager reports success without supplying the requested package
         const calls = await control(by, 'install');
         const at = calls.findIndex(
-            (line) => line.includes(' install ') && !/ -s | --dry-run /u.test(line),
+            (line) => line.includes(' install ') && !/ -s | --print-uris | --dry-run /u.test(line),
         );
 
         // Then - the final inventory refuses success

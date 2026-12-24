@@ -14,10 +14,10 @@ function stepsOf(operation: unknown): readonly string[] {
     return Array.isArray(steps) ? steps.map((step) => field(step, 'name')) : [];
 }
 
-// invariant: a call that lasts and is one of those `told` says each step it begins, once, on the stream of refusals, so
+// invariant: a call that lasts and is one of those `told` says each step it begins, once, with the hour, on the stream of refusals, so
 // its answer stays what it is; a program that reads data is told none.
 export function telling(run: Run, context: Context, out: Output, args: readonly string[]): Context {
-    const { drawn, header, named, told = [] } = run.composed;
+    const { drawn, header, named, now = () => new Date(), told = [] } = run.composed;
     const [call = ''] = named?.(args) ?? [];
     if (out !== drawn || header === undefined || !told.includes(call)) {
         return context;
@@ -26,7 +26,7 @@ export function telling(run: Run, context: Context, out: Output, args: readonly 
     return operatingOn(context, (operation) => {
         const names = stepsOf(operation);
         for (const name of names.slice(said)) {
-            header.step(name);
+            header.step(name, now());
         }
         said = Math.max(said, names.length);
     });

@@ -1,3 +1,5 @@
+import { kept } from '../../../../kernel/secret/screen.ts';
+
 // value: the most cells a table of two texts' lines may hold: past it the lines between what both texts open and end
 // with are drawn all gone, then all come, which is still the whole change.
 const most = 4_000_000;
@@ -86,7 +88,8 @@ function between(a: readonly string[], b: readonly string[]): readonly string[] 
 
 // invariant: the change of a text is every line that goes, drawn `-`, and every line that comes, drawn `+`, in the
 // order of the file; a line both texts hold is not drawn. Two texts that differ by one byte differ by one line drawn,
-// a line end at the end of the file among them.
+// a line end at the end of the file among them. A token one holds is withheld as it is drawn, and the digest of the plan
+// still covers it: a line changed by its token alone is drawn gone and come.
 export function changeOf(from: string, to: string): readonly string[] {
     const a = cut(from);
     const b = cut(to);
@@ -102,5 +105,6 @@ export function changeOf(from: string, to: string): readonly string[] {
     ) {
         tail += 1;
     }
-    return between(a.slice(head, a.length - tail), b.slice(head, b.length - tail));
+    const lines = between(a.slice(head, a.length - tail), b.slice(head, b.length - tail));
+    return lines.length === 0 ? [] : kept(lines.join('\n')).split('\n');
 }

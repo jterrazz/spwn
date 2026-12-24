@@ -1,10 +1,17 @@
+import { planning } from '@spwn/core/engine/engine/contract/planning';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { unfinished } from '@spwn/core/kernel/confirmation/counting';
+import {
+    diffOf,
+    list,
+    planOf,
+    validate,
+} from '@spwn/core/machine/machinefile/contract/machinefile';
 
 import { guarded, One } from '../guarded.ts';
 import { kept } from './__setup__/ground.ts';
-import { read, settled, soon, waitsOn } from './__setup__/specimens.ts';
+import { names, read, settled, soon, waitsOn } from './__setup__/specimens.ts';
 
 // value: a bound that is never reached.
 async function never(): Promise<void> {
@@ -37,6 +44,53 @@ describe('reading', () => {
             expect(String(refused)).not.toMatch(/own|secret/u);
         },
     );
+
+    test.each([
+        ['machinefile.plan', 'dev', 90_000],
+        ['machinefile.list', 'dev', 90_000],
+        ['machinefile.diff', 'dev', 90_000],
+        ['machinefile.validate', 'dev', 90_000],
+        ['machinefile.list', 'This Mac', 30_000],
+        ['machinefile.plan', 'This Mac', 30_000],
+        ['machinefile.plan', 'this mac', 30_000],
+        ['machinefile.plan', '', 30_000],
+        ['machinefile.show', 'dev', 30_000],
+    ])('%s of « %s » is cut after %i ms', async (name, machine, bound) => {
+        // Given - a read that never ends, and the time each wait was given
+        const waited: number[] = [];
+        const silent = read(name, never);
+        const [cut] = guarded(new One(), background(), {
+            calls: [{ ...silent, meta: () => ({ ...silent.meta(), name }) }],
+            log: kept(),
+            now: () => 0,
+            read: {
+                grace: 30_000,
+                guest: 90_000,
+                idOf: names.idOf,
+                wait: async (ms) => {
+                    waited.push(ms);
+                    await Promise.resolve();
+                },
+            },
+        });
+
+        // When - it is asked
+        const refused = await settled(cut?.invoke(background(), JSON.stringify({ machine })));
+
+        // Then - it waited its own bound, and says it
+        expect([
+            waited,
+            String(refused).includes(`${name} after ${String(bound)} ms`),
+        ]).toStrictEqual([[bound], true]);
+    });
+
+    test('the reads given the longer bound are the calls that plan a file, by the names their contract gives them', () => {
+        // Given - the calls of a Machinefile that read it whole against its machine
+        const calls = [planOf, diffOf, list, validate];
+
+        // Then - the names the engine and the terminal go by are theirs
+        expect([...planning]).toStrictEqual(calls.map(({ name }) => name));
+    });
 
     test('a read that could not finish in time ends with why, even when its parts made an answer of it', async () => {
         // Given - a read whose part says its work goes on, then answers as if it had read everything

@@ -21,6 +21,7 @@ commands:
             owed: true
       refuses:
           - storage.unreadable
+          - storage.machine-unmade
     - call: storage.free
       on: machine
       far: true
@@ -38,6 +39,7 @@ commands:
                 - '.cache'
       refuses:
           - storage.unreadable
+          - storage.machine-unmade
           - storage.not-freed
           - storage.home-cache
       question:
@@ -60,6 +62,7 @@ commands:
           - storage.linked
           - storage.no-home
           - storage.untold
+          - storage.other-spelling
           - storage.replaced
           - storage.not-erased
       question:

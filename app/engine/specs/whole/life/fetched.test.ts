@@ -166,6 +166,14 @@ describe('fetched', () => {
         const navigated = await call(place, '{"call":"navigation.read","input":{}}');
         const during = await call(place, '{"call":"machines.list","input":{}}');
         const needs = await call(place, '{"call":"needs.list","input":{}}');
+        const refusals = [
+            await call(place, '{"call":"machines.start","input":{"name":"dev"}}'),
+            await call(
+                place,
+                '{"call":"machines.restart","input":{"machine":"dev"},"confirmed":true}',
+            ),
+            await call(place, '{"call":"storage.show","input":{"machine":"dev"}}'),
+        ].map((said) => /"code":"(?<code>[^"]+)"/u.exec(said)?.groups?.code ?? said);
         const held = !existsSync(join(place.machines, 'vms', 'macos', 'config.json'));
         writeFileSync(release, '', { mode: 0o600 });
         const answered = await Promise.race([made, heldPast(30_000)]);
@@ -180,6 +188,7 @@ describe('fetched', () => {
             queued,
             reads,
             navigated.startsWith('{"answer":'),
+            refusals,
             held,
             needs.replace(/"at":"20[^"]+Z"/u, '"at":"now"'),
             /"id":"dev","name":"dev","state":"not-made"/u.test(during),
@@ -198,6 +207,7 @@ describe('fetched', () => {
                 [true, true],
             ],
             true,
+            ['machine.unmade', 'machine.unmade', 'storage.machine-unmade'],
             true,
             '{"answer":{"needs":[],"counts":[],"at":"now"}}',
             true,
@@ -207,7 +217,13 @@ describe('fetched', () => {
                 '{"answer":{"id":"lab","name":"lab","state":"stopped","disk":50,"system":"macos"}}',
             ],
             1,
-            ['images.update done', 'machines.create done', 'machines.create done'],
+            [
+                'images.update done',
+                'machines.create done',
+                'machines.create done',
+                'machines.restart failed',
+                'machines.start failed',
+            ],
             0,
         ]);
     }, 120_000);

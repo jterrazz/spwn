@@ -146,7 +146,7 @@ export type Opened = { readonly local: Local } | { readonly refused: string };
 // in `args`, where any process of the computer reads it. `heard` is told what the program says on its output as each
 // chunk is read, decoded, before the run answers, its errors never: a hearer that throws is passed over. `bytes` asks
 // for its output as the bytes it said too, for a program whose output is no text. `talk` asks a program as it runs,
-// in place of an `input`.
+// in place of an `input`. `started` is told the pid of the program as soon as it runs, which leads a group of its own.
 export type Command = {
     readonly args?: readonly string[];
     readonly bytes?: boolean;
@@ -156,6 +156,7 @@ export type Command = {
     readonly input?: Value;
     readonly most?: number;
     readonly program: string;
+    readonly started?: (pid: number) => void;
     readonly talk?: Talk;
 };
 
@@ -176,12 +177,20 @@ export type Ran = {
     readonly output: string;
 };
 
+// value: how a program is told to end, or is ended.
+export type Ending = 'SIGKILL' | 'SIGTERM';
+
 // value: the one door a program of a computer is run through. A program that ran and failed is an answer, with its exit
 // status; a failure thrown is a program that could not run, was interrupted, or said more than its bound; it is an
 // `UnstartedError` when the program was never started. It answers
 // once every process it started has ended, and it never waits on a question: what the program reads is its input, or
 // what its talk answers, and nothing past it.
-export type Runner = { readonly run: (context: Context, command: Command) => Promise<Ran> };
+// invariant: `signalled` tells the whole group a program leads to end, by the number of that program, one an ended
+// engine started among them. A group already gone is no failure: whoever asks reads the program again.
+export type Runner = {
+    readonly run: (context: Context, command: Command) => Promise<Ran>;
+    readonly signalled?: (leader: number, signal: Ending) => Promise<void>;
+};
 
 // value: who owns a file: the system's root, the account the engine runs as, or another account.
 export type Owner = 'other' | 'root' | 'self';

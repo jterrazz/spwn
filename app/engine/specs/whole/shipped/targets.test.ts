@@ -26,7 +26,10 @@ function composed(first: string) {
         {
             console: unexpected,
             create: unexpected,
-            delete: done,
+            delete: async (): Promise<undefined> => {
+                await Promise.resolve();
+                return undefined;
+            },
             machines: async () =>
                 await Promise.resolve(first === 'Alpha' ? [alpha, beta] : [beta, alpha]),
             rename: unexpected,

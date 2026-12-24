@@ -131,7 +131,7 @@ export type Resolved = {
     readonly seen: boolean;
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
-    readonly theirs?: boolean;
+    readonly theirs?: string | undefined;
 };
 
 // invariant: an item neither a record nor a manager's globals hold is resolved once by the policy, then, where the
@@ -178,16 +178,16 @@ async function stays(
     name: string,
     { provides = [] }: Manifest,
     { machine, wait }: Resolving,
-): Promise<boolean> {
+): Promise<string | undefined> {
     const [command] = provides;
     if (command === undefined) {
-        return false;
+        return undefined;
     }
     const { answered, found } = await finding(context, machine, command, wait);
     if (!answered && found.length === 0) {
         throw shellUnanswered.of(`${name} on ${machine.name()}: ${command}`);
     }
-    return found.length > 0;
+    return found[0]?.at;
 }
 
 // invariant: the managers of an item are read off the machine before it is resolved, and the plugins its plan names are
@@ -235,8 +235,9 @@ async function resolved(
         { app, facts, name, ways },
         ruled,
     );
-    if (alone && (await stays(context, name, manifest, given))) {
-        return { method: undefined, seen: true, theirs: true };
+    const theirs = alone ? await stays(context, name, manifest, given) : undefined;
+    if (theirs !== undefined) {
+        return { method: undefined, seen: true, theirs };
     }
     return { forbidden, method, moves, seen: found.includes(method.manager) };
 }
@@ -253,7 +254,7 @@ export type Loaded =
           readonly moves?: string | undefined;
           readonly forbidden?: string | undefined;
           readonly runs: string;
-          readonly theirs?: boolean;
+          readonly theirs?: string | undefined;
           readonly source: string;
       };
 

@@ -5,7 +5,9 @@ provides:
 requires:
     - '@spwn/bun'
     - '@spwn/node'
-needs: { node: '22.0.0' }
+needs:
+    node: '22.0.0'
+    browser: { linux-arm64: '@spwn/browser-shell', macos: '@spwn/google-chrome' }
 app:
     install:
         bun: agent-browser

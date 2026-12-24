@@ -47,12 +47,14 @@ type Private = {
 export class Hypervisor implements Contract {
     readonly technology: Technology;
     readonly nativeGuests: boolean;
+    readonly works: Contract['works'];
     readonly #runs = new Map<string, number>();
     readonly #proofs = new Map<string, Proof>();
     readonly #booted = new Booted();
 
     constructor(technology: Technology) {
         this.technology = technology;
+        this.works = technology.works;
         this.nativeGuests = technology.nativeGuests !== false;
     }
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Read } from '../../../../application/fleet/read.ts';
+import { DEADLINE, PLAN_DEADLINE, request, sealed } from '../deadline.ts';
 import { clock, FLEET, heard, holding, last, line, valueOf } from '../fleet/__tests__/bench.ts';
 import { told } from '../fleet/__tests__/told.ts';
 import { engineFleet } from '../fleet/fleet.ts';
@@ -41,6 +42,35 @@ describe('deadline', () => {
             kind: 'unread',
             said: `The engine did not finish the read in time${tail}`,
         });
+    });
+
+    test.each([
+        ['machinefile.plan', 'dev', PLAN_DEADLINE],
+        ['machinefile.list', 'dev', PLAN_DEADLINE],
+        ['machinefile.plan', 'This Mac', DEADLINE],
+    ])('a silent %s of %s is unread after %i ms, and not before', (call, machine, deadline) => {
+        // Given - a plan nobody answers
+        const engine = holding();
+        const timer = clock();
+        const said: string[] = [];
+        request(
+            { timer, transport: sealed(engine.transport) },
+            { call, input: { machine } },
+            () => undefined,
+            {
+                expired: (why) => {
+                    said.push(why);
+                },
+            },
+        );
+
+        // When - its time all but passes, then passes
+        timer.pass(deadline - 1);
+        const early = [...said];
+        timer.pass(1);
+
+        // Then - it is unread at its own deadline
+        expect([early, said]).toStrictEqual([[], ['No response.']]);
     });
 
     test('an engine read timeout and the local deadline offer the same single retry', () => {

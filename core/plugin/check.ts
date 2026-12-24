@@ -39,7 +39,11 @@ export const check: Type<Check> = object(
             'Each value it answers, with the text the read prints when that value holds; the first written whose text is printed is the value read.',
             effect,
         ),
-        fix: required(filled, 'One sentence, which says how a person brings it back.', label),
+        fix: required(
+            filled,
+            'One sentence, which says how a person brings it back. In a check that names its `read`, `<machine>` becomes the name of the machine, and `<@spwn/name and what needs it>` that plugin with each installed one that needs it.',
+            label,
+        ),
         'sign-in': optional(
             name,
             'The service a person signs in to when it reads `signed-out`, by the name the list of accounts gives it, never a command. The check answers `signed-in` and `signed-out`.',

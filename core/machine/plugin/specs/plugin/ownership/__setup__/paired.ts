@@ -26,9 +26,7 @@ function renewed(held: Kept, item: string): void {
 // value: a package a manager would move, then one it moved, in the words each prints.
 function wouldMove(by: By, name: string): string {
     const [from, to] = versions[by];
-    return by === 'apt'
-        ? `Inst ${name} [${from}] (${to} repo [all])\n`
-        : `${name} ${from} -> ${to}\n`;
+    return by === 'apt' ? `   ${name} (${from} => ${to})\n` : `${name} ${from} -> ${to}\n`;
 }
 
 function moved(by: By, name: string): string {
@@ -71,8 +69,15 @@ function answering(by: By, held: Kept, behind: Set<string>) {
         const moving = names[by].some((name) => behind.has(name) && words.has(name))
             ? [...behind]
             : [];
-        if (/apt-get .*-s install|--dry-run/u.test(line)) {
-            return { exit: 0, output: moving.map((name) => wouldMove(by, name)).join('') };
+        if (/apt-get .*--print-uris install|--dry-run/u.test(line)) {
+            const heading =
+                by === 'apt' && moving.length > 0
+                    ? 'The following packages will be upgraded:\n'
+                    : '';
+            return {
+                exit: 0,
+                output: `${heading}${moving.map((name) => wouldMove(by, name)).join('')}`,
+            };
         }
         for (const name of moving) {
             behind.delete(name);

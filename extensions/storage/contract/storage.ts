@@ -8,7 +8,7 @@ import {
     wire,
 } from '@spwn/core/extension';
 
-import { cacheFolder, emptied, listed, moving } from './acts.ts';
+import { cacheFolder, emptied, listed, moving, spelled } from './acts.ts';
 
 // value: one folder of a machine's home its tool rebuilds that was not sized, by its path from the home, and why.
 export const unread = wire.document('', { folder: wire.text(), why: wire.text() });
@@ -138,9 +138,9 @@ export const machineOff = new Mode({
 
 export const machineUnmade = new Mode({
     code: 'storage.machine-unmade',
-    repair: 'wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it again',
+    repair: 'wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`',
     type: refused,
-    when: 'the machine is not made yet, so it has no home to read and nothing changed',
+    when: 'the machine is not made yet, so nothing of it could be read and nothing changed',
 });
 
 const resting = [machineOff, machineUnmade];
@@ -227,7 +227,7 @@ export type FolderInput = { readonly folder: string };
 
 export const usageOf = {
     answers: usage,
-    errors: [unreadable],
+    errors: [unreadable, machineUnmade],
     example: 'storage show dev',
     inputs: {},
     mark: 'reads',
@@ -258,7 +258,7 @@ export const free = {
     confirm: (input: FolderInput) => ({
         consequence: `everything in ${emptied(input.folder).join(', ')} of the home, which its tools fetch or build again${emptied(input.folder).includes(cacheFolder) ? '; every program of the user shares .cache' : ''}; close what uses it first`,
     }),
-    errors: [unreadable, notFreed, homeCache, changed],
+    errors: [unreadable, machineUnmade, notFreed, homeCache, changed],
     example: 'storage free --on dev --yes',
     here: (input: FolderInput) => input.folder !== '',
     inputs: folderInput,
@@ -272,7 +272,7 @@ export const erase = {
     confirm: (input: PluginInput) => ({
         consequence: `what ${input.plugin} keeps in the home, which nothing rebuilds: ${listed(input.plugin)}`,
     }),
-    errors: [noData, ...resting, linked, homeless, untold, replaced, notErased, changed],
+    errors: [noData, ...resting, linked, homeless, untold, spelled, replaced, notErased, changed],
     example: 'storage erase npm --confirm npm',
     inputs: pluginInput,
     mark: 'plans',

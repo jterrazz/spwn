@@ -327,7 +327,7 @@
                 "description": "A state of a machine the plugin reads and never sets, which a Machinefile expects a value of under `checks:`.",
                 "properties": {
                     "fix": {
-                        "description": "One sentence, which says how a person brings it back.",
+                        "description": "One sentence, which says how a person brings it back. In a check that names its `read`, `<machine>` becomes the name of the machine, and `<@spwn/name and what needs it>` that plugin with each installed one that needs it.",
                         "minLength": 1,
                         "type": "string",
                         "x-spwn-role": "label"
@@ -542,8 +542,29 @@
         },
         "needs": {
             "additionalProperties": false,
-            "description": "The oldest version it runs on of what another plugin gives, as its makers say it: the plan is refused before anything is installed on a machine that has an older one. A Spwn older than this key refuses the plugin.",
+            "description": "What it runs on that another plugin gives, as its makers say it. The plan is refused before anything is installed on a machine that has an older Node, and says it where a browser is missing. A Spwn older than a key refuses the plugin.",
             "properties": {
+                "browser": {
+                    "additionalProperties": false,
+                    "description": "Set it when the command drives a browser and brings none: its install says so at the end where none is found, with the command that adds one.",
+                    "properties": {
+                        "linux-arm64": {
+                            "description": "The plugin that brings one to a Linux on ARM.",
+                            "pattern": "^(@[a-z][a-z0-9-]*/)?[a-z0-9][a-z0-9.-]*$",
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "macos": {
+                            "description": "The plugin that brings one to a Mac.",
+                            "pattern": "^(@[a-z][a-z0-9-]*/)?[a-z0-9][a-z0-9.-]*$",
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        }
+                    },
+                    "required": [],
+                    "type": "object",
+                    "x-spwn-role": "effect"
+                },
                 "node": {
                     "description": "The oldest Node.js its command runs on, the one the `engines` of its own package names.",
                     "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$",

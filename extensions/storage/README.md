@@ -158,6 +158,10 @@ opened, expect `storage.no-home`. Check the
 machine and [folders](contract/acts.ts) before confirming. For example,
 `spwn storage erase npm --on dev --confirm npm` targets the guest's **whole** `.npm`.
 Erase checks the listed folders before it starts and skips missing ones.
+On a disk that ignores letter case, a folder spelled otherwise, such as
+`.NPM`, is not `.npm`: Spwn erases nothing, exits with `storage.other-spelling`
+and names the folder it found. Rename it or delete it yourself.
+
 A link at or above a target blocks it. A link inside an erased folder is
 removed as a name. A different owner or a nested folder on another
 disk can stop erasure. The folder can disappear from its old name

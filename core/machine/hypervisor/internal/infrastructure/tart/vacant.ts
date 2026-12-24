@@ -2,13 +2,12 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { machines } from '../../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { tartHeld, tartUntrusted, unplaced } from '../../../contract/modes.ts';
-import { programs } from './home.ts';
+import { lister, programs } from './home.ts';
 import { place, sumName } from './installed.ts';
 import type { Given } from './own.ts';
 import { placeName } from './place.ts';
 
-// value: the program that lists the runs of this Mac, by its absolute path, and the most of its list read.
-export const lister = '/bin/ps';
+// value: the most of the list of the runs of this Mac that is read.
 const listMost = 4 * 1024 * 1024;
 
 // value: what a placing leaves, folder by folder: what the release this build pins holds, and the sum recorded. A name

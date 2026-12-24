@@ -1,5 +1,7 @@
+import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type {
     Command,
+    Ending,
     Installed,
     Installs,
     Ran,
@@ -9,6 +11,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { echo, environment, neighbour, ports, route } from './home.ts';
 import { held } from './installed.ts';
 import type { On } from './installed.ts';
+import { writtenDown } from './orphans.ts';
 import { refusal } from './said.ts';
 
 // value: what a run of `tart` is held to beside its runner: the system it runs on, and the wait between two looks of a
@@ -32,6 +35,8 @@ export class Runs {
     readonly folder: string;
     readonly hosting: Hosting;
     readonly #runner: Runner;
+    // value: the door of the engine's folder of data, where a run for an image is written down while it lasts.
+    files: Files | undefined;
     #own: Own | undefined;
 
     constructor(runner: Runner, folder: string, binary: string, hosting: Hosting) {
@@ -60,6 +65,21 @@ export class Runs {
         if (before) {
             await before();
         }
+        const at = { files: this.files, runs: this };
+        return await writtenDown(
+            context,
+            at,
+            command,
+            async (asked) => await this.system(context, asked),
+        );
+    }
+
+    async signalled(leader: number, signal: Ending): Promise<void> {
+        await this.#runner.signalled?.(leader, signal);
+    }
+
+    // value: a program of the system's own, run as it is asked.
+    async system(context: Context, command: Command): Promise<Ran> {
         return await this.#runner.run(context, command);
     }
 

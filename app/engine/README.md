@@ -137,24 +137,40 @@ past 256 with no answer.
 Reads and watches can run beside changes. Changes can wait for shared or
 exclusive [locks](locks.ts). The default [60-second wait](bounded.ts) for
 a turn can end in `engine.busy`. It is not a deadline for the work itself.
-An earlier conflicting request has priority. A timed-out or cancelled waiter
-takes nothing, but no later request passes it before its turn would have come.
-An act of a Machinefile that waits for its machine holds back that machine only. Actions on independent resources may overlap. Once quit
-or restart closes the turn, even an ordinary read can get `engine.busy`.
+An earlier conflicting request has priority while it waits. One refused or
+cancelled leaves the queue at once: it never runs later and holds nothing
+back. Actions on independent resources may overlap. Once quit or restart
+closes the turn, even an ordinary read can get `engine.busy`.
 
-An act of a Machinefile holds the machine it names to its end. Each machine
+An act that names a machine, such as `machines ssh`, holds that machine to
+its end, and one that waits for it holds back that machine only. Each machine
 has one key, [its id](spelled.ts), whether you name it by its id or by its
-name. When the fleet cannot be read, the act takes the whole turn. It
-[lends the turn](lent.ts) while a step runs inside that guest, so acts on
-two machines wait only for each other's writes. The turn protects the
-engine's memory, the files of the project and of the Library, and this Mac.
-Every other act still waits for the whole apply. A `--plan` changes nothing
-and [takes no lock](foreseen.ts).
+name. An apply and an install [lend the turn](lent.ts) while a step runs
+inside their guest, so acts on two machines wait only for each other's
+writes. The turn protects the engine's memory, the files of the project and
+of the Library, and this Mac.
+
+An act takes the whole turn when it names no machine, when it names this Mac,
+or when the fleet cannot be read. The few that name a machine and still take
+it [say why](naming.ts). A `--plan` changes nothing and
+[takes no lock](foreseen.ts).
+
+A new machine whose image is absent [follows one fetch](fetches.ts) of it.
+Deleting the machine, or cancelling its creation, ends that fetch when a
+creation started it and no other machine waits for it. The delete answers
+once the fetch has ended. A fetch you asked for yourself, or one another
+machine waits for, goes on, and the answer of the delete says so with the
+reason. It also says when a fetch told to end had not ended in time.
 
 Ordinary reads have a [30-second deadline](bounded.ts), kept by the [read route](reading.ts). The
 [dispatcher](guarded.ts) checks the call declaration. For example,
 [`machinefile.plan`](../../core/machine/machinefile/contract/machinefile.ts)
-is marked `reads`, so its plan can time out. Handlers with `meta.plans`
+is marked `reads`, so its plan can time out: after 90 seconds on a guest,
+whose first plan can fetch its apt lists, and after 30 on this Mac. The
+[reads that plan a whole file](../../core/engine/engine/contract/planning.ts),
+as `machinefile list` does to say whether the machine matches, have the same.
+
+Handlers with `meta.plans`
 set, watches, follows and actions have no such deadline. On expiry the
 engine signals cancellation and returns `engine.read-timeout` with a
 repair. It names the machine whose command had not answered yet, that

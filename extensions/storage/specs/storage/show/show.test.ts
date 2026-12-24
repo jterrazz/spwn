@@ -8,6 +8,7 @@ import type { SystemDefinition } from '@spwn/test/double';
 import { configuration } from '../../../contract/storage.ts';
 import { Disk, nearlyFull, plan } from '../../../internal/application/disk.ts';
 import type { Bound } from '../../../internal/application/gateway/bound.ts';
+import { unmadeMachine } from '../__setup__/homes.ts';
 import { Images } from '../__setup__/images.adapter.ts';
 import { context, said } from '../__setup__/said.ts';
 import {
@@ -136,6 +137,28 @@ describe('show', () => {
             'storage.unreadable: dev: no disk is known of the system freebsd',
         ]);
         expect([...unnamed.ran, ...other.ran]).toStrictEqual([]);
+    });
+
+    test('a machine not made yet is said unmade, whether its facts name a system or none, and its check names the make', async () => {
+        // Given - two machines the engine asks nothing of, since neither is made: one whose record names no system
+        const bare = unmadeMachine(configured, '');
+        const named = unmadeMachine(configured, 'linux');
+
+        // When - each is read, and its check
+        const answers = [await shown(bare, open), await shown(named, open)];
+        const found = [...(await nearlyFull(context, bare)), ...(await nearlyFull(context, named))];
+
+        // Then - each is unmade, never unreadable, and nothing ran
+        expect(answers).toStrictEqual([
+            'storage.machine-unmade: dev',
+            'storage.machine-unmade: dev',
+        ]);
+        expect(found.map((one) => one.says)).toStrictEqual([
+            'dev is not made yet',
+            'dev is not made yet',
+        ]);
+        expect(found[0]?.repair).toMatch(/`spwn(?:-next)? machines create dev`$/u);
+        expect([...bare.ran, ...named.ran]).toStrictEqual([]);
     });
 
     test('testACommandThatStartsElsewhereThanTheHomeSizesTheSameCaches: the caches are sized from the home the machine named', async () => {

@@ -1,7 +1,7 @@
-import { marked, Mode, unchanged } from '@spwn/core/extension';
+import { marked, unchanged } from '@spwn/core/extension';
 import type { Context, Home, Machine, Sight } from '@spwn/core/extension';
 
-import { keeps, leaves, listed } from '../../contract/acts.ts';
+import { keeps, leaves, listed, spelled } from '../../contract/acts.ts';
 import type { Left } from '../../contract/acts.ts';
 import {
     held,
@@ -19,6 +19,7 @@ import {
 } from '../../contract/storage.ts';
 import type { Erased, Moved, PluginInput } from '../../contract/storage.ts';
 import { placed } from '../domain/settings.ts';
+import { restingOf } from './resting.ts';
 
 // invariant: a home is the one the machine hands, the one door of its files: This Mac's through the door of its files,
 // a virtual machine's through its own commands, and a machine that hands none is refused.
@@ -38,15 +39,9 @@ async function holds(context: Context, home: Home, folder: string): Promise<bool
     }
 }
 
-// value: why a folder of a machine could not be told: the machine is stopped or not made yet, as the reason the
-// engine gave in place of asking it says, or a link stands there.
+// value: why a folder of a machine could not be told: the machine is stopped or not made yet, or a link stands there.
 function untoldOf(machine: Machine, folder: string, error: unknown): Error {
-    const asked = error instanceof Error && 'unwrap' in error ? error.unwrap : undefined;
-    const reason: unknown = typeof asked === 'function' ? asked.call(error) : undefined;
-    const resting =
-        reason instanceof Error && 'mode' in reason && reason.mode instanceof Mode
-            ? reason.mode.resting
-            : undefined;
+    const resting = restingOf(error);
     if (machine.guest() && resting === 'stopped') {
         return machineOff.of(machine.name());
     }
@@ -97,7 +92,8 @@ type Found = { readonly folder: string; readonly identity: string };
 
 // invariant: an erase takes a plugin's folders of the table through the home of the door alone. Every folder is
 // judged before any goes: one that is a link, or behind one, or that its disk does not tell from another, refuses the
-// whole erase, however it is asked, and a folder not there is no folder to erase. The mark tells the machine and each
+// whole erase, however it is asked, and so does one its disk holds under another spelling, which may be the owner's
+// own. A folder not there is no folder to erase. The mark tells the machine and each
 // folder of the table by what it is, never by what it holds.
 export async function erasable(
     context: Context,
@@ -111,7 +107,10 @@ export async function erasable(
     const home = await homeOf(context, machine);
     const all: Found[] = [];
     for (const folder of kept.folders) {
-        const { is, sure } = await identityOf(context, machine, home, folder);
+        const { is, spelled: found, sure } = await identityOf(context, machine, home, folder);
+        if (found !== undefined) {
+            throw spelled.of(`found ${found}, expected ${folder}`);
+        }
         if (!sure) {
             throw untold.of(folder);
         }

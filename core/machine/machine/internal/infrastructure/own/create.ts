@@ -1,5 +1,6 @@
 import { phased } from '../../../../../kernel/call/phased.ts';
 import { stopping } from '../../../../../kernel/call/stopped.ts';
+import type { Left } from '../../../../../kernel/call/stopped.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
@@ -157,12 +158,17 @@ export async function created(
 
 // invariant: a machine not made is deleted only once the make its record names by its token, when one still runs, is
 // cancelled: that make never runs on without its record (plan amendment 179). Then its record alone is taken.
-export async function unclaimed(context: Context, book: Book<Record>, id: string): Promise<void> {
+// It answers the fetch that make followed that goes on, none when nothing does.
+export async function unclaimed(
+    context: Context,
+    book: Book<Record>,
+    id: string,
+): Promise<Left | undefined> {
     const [kept] = await book.get(context, id);
-    if (kept?.operation !== undefined) {
-        stopping(context)(kept.operation);
-    }
+    const left =
+        kept?.operation === undefined ? undefined : await stopping(context)(kept.operation);
     await book.delete(context, id);
+    return left;
 }
 
 // value: what a make is handed to make its guest: its claim, why its fetch failed, none when it did not, and its order.

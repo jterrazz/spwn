@@ -53,8 +53,11 @@ function moving() {
     const { run } = dev;
     Object.defineProperty(dev, 'run', {
         value: async (...args: Parameters<typeof run>) =>
-            /^apt-get .*-s install /u.test(wordsOf(args).join(' '))
-                ? { exit: 0, output: 'Inst libtool [1.0] (2.0 repo [all])\n' }
+            /^apt-get .*--print-uris install /u.test(wordsOf(args).join(' '))
+                ? {
+                      exit: 0,
+                      output: 'The following packages will be upgraded:\n   libtool (1.0 => 2.0)\n',
+                  }
                 : await run(...args),
     });
     return dev;

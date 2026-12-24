@@ -98,6 +98,7 @@ export const build: Plans<typeof buildInput, Built> = {
             .filter((word) => word !== '')
             .some((word) => !libraryName(word)),
     inputs: buildInput,
+    lasts: 'operation',
     mark: 'plans',
     name: 'images.build',
     summary:

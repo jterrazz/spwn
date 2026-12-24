@@ -1,5 +1,6 @@
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../kernel/secret/value.ts';
+import type { Works } from './work.ts';
 
 // value: where a run of a guest is: behind the Mac, on a network of the Mac's own that reaches nothing else of the
 // house, or bridged onto the network the Mac is on, where every device of the house reaches it.
@@ -137,6 +138,8 @@ export type Given = {
 export type Hypervisor = {
     // value: only native Tart guests use this Mac’s device identity. A Linux host runs no native Tart guests.
     readonly nativeGuests?: boolean;
+    // value: the programs an earlier engine left running for the images; none for a hypervisor that starts none.
+    readonly works?: undefined | Works;
     readonly space?: (
         context: Context,
     ) => Promise<undefined | { readonly device: string; readonly free: number }>;
@@ -183,21 +186,6 @@ export type Hypervisor = {
     readonly start: (context: Context, name: string, asked: Start) => Promise<void>;
     readonly stop: (context: Context, name: string, expected?: Expected) => Promise<void>;
 };
-
-// value: where a machine of the fleet runs behind its Mac, as its hypervisor leased it: the lease of a name that is an
-// image's own, opened only for such a name, and none for any other name or for a hypervisor that cannot say.
-export async function leaseOf(
-    open: (context: Context) => Promise<Hypervisor>,
-    context: Context,
-    name: string,
-): Promise<string> {
-    if (!anImage(name)) {
-        return '';
-    }
-    return await open(context)
-        .then(async (opened) => await opened.leased(context, name))
-        .catch(() => '');
-}
 
 export async function identityOf(
     opened: Pick<Hypervisor, 'identity'>,

@@ -4,17 +4,17 @@ import type { Machine } from '../../../../../engine/specs/extensiontest/__setup_
 import { compose } from '../../../composition.ts';
 import { greeter, machineOf, projectOf } from '../__setup__/proofs.ts';
 
-// value: what a step of the proofs is refused with, by a machine that answers its one command so.
-type Answer = { readonly errors?: string; readonly output: string };
+// value: what a step of the proofs answers, by a machine that ends its one command so, refused unless an exit is given.
+type Answer = { readonly errors?: string; readonly exit?: number; readonly output: string };
 
-// value: an apply of `shout` on dev, whose command ends 1 with the answer given.
+// value: an apply of `shout` on dev, whose command ends with the answer given.
 async function applied(answer: Answer, ...more: readonly string[]) {
     const project = await projectOf({ Machinefile: 'greeting: shout\n' });
     const dev: Machine = machineOf('dev', compose(project.files, [greeter('say')], undefined));
     const { run } = dev;
     Object.defineProperty(dev, 'run', {
         value: async (...args: Parameters<typeof run>) =>
-            args.at(-1) === 'shout' ? { ...answer, exit: 1 } : await run(...args),
+            args.at(-1) === 'shout' ? { exit: 1, ...answer } : await run(...args),
     });
     const plan = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
     const digest = /"digest":"(?<digest>[^"]+)"/u.exec(plan[1])?.groups?.digest ?? '';
@@ -84,5 +84,21 @@ describe('answered', () => {
             true,
         ]);
         expect([long.length, long.endsWith('n end')]).toStrictEqual([said.length + 602, true]);
+    });
+
+    test('a token a step that did its work printed is withheld from the answer of the apply', async () => {
+        // Given - an invented token, printed by a step that ends well
+        const token = `tk-${'4f9Zq7'.repeat(6)}`;
+
+        // When - its plan is applied
+        const [exit, answer] = await applied({
+            exit: 0,
+            output: `sent Authorization: Bearer ${token}\n`,
+        });
+
+        // Then - the answer holds what the step printed, but the token
+        expect(exit).toBe(0);
+        expect(answer).toContain('"output":"sent Authorization: Bearer withheld"');
+        expect(answer).not.toContain(token);
     });
 });

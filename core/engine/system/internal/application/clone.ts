@@ -6,6 +6,7 @@ import type { Entry, Judge, Standing, Clone as Typed } from '../../contract/git.
 import type { Ran, Runner, Talk } from '../../contract/local.ts';
 import { whole } from '../domain/objects.ts';
 import { trimmed } from '../domain/spaces.ts';
+import { Blobs } from './blobs.ts';
 import { Descent, errForged, nameOf, stepsOf } from './descent.ts';
 
 // value: the three verbs the typed program of a clone runs, and no other: none of them reaches an address, writes, or
@@ -93,6 +94,7 @@ function ownedIfAny(stand: Standing | undefined, uid: number): void {
 // value: git run in a clone the owner keeps, found on `path` alone, with `home` as its home and nothing else of the
 // process: before each run the clone is judged, and git never climbs above it to find a repository.
 export class Clone implements Typed {
+    readonly #blobs = new Map<string, Blobs>();
     readonly #home: string;
     readonly #judge: Judge;
     readonly #path: string;
@@ -163,15 +165,24 @@ export class Clone implements Typed {
     }
 
     // invariant: an object is answered only as the bytes whose sum, by the algorithm its name's length says, with its
-    // kind and its size, is its name; anything else in the store under that name is errForged, never answered.
+    // kind and its size, is its name; anything else in the store under that name is errForged, never answered. One this
+    // clone already gave is answered from what was kept of it, the clone judged as before a run, and git is not run.
     async blob(context: Context, clone: string, object: string): Promise<Uint8Array> {
         if (!whole.test(object)) {
             throw failed.of(`an object is named by its whole hash: ${object}`);
+        }
+        const blobs = this.#blobs.get(clone) ?? new Blobs();
+        const kept = blobs.of(object);
+        if (kept !== undefined) {
+            await this.#judged(clone);
+            return kept;
         }
         const { bytes } = await this.#run(context, clone, ['cat-file', 'blob', object]);
         if (bytes === undefined || nameOf('blob', bytes, object.length) !== object) {
             throw errForged;
         }
+        blobs.keep(object, bytes);
+        this.#blobs.set(clone, blobs);
         return bytes;
     }
 

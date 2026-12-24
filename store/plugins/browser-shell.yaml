@@ -18,4 +18,4 @@ checks:
       values:
           ok: 'browser-ready: works'
           broken: 'browser-ready: broken'
-      fix: 'Apply the job again. If the browser stays broken, on the Mac run `spwn plugins remove @spwn/browser-shell @spwn/browser-sandbox --on <machine> --confirm "@spwn/browser-shell @spwn/browser-sandbox"`, then apply the job again.'
+      fix: 'Apply the job again. If the browser stays broken, on the Mac run `spwn plugins remove <@spwn/browser-sandbox and what needs it> --on <machine> --confirm "<@spwn/browser-sandbox and what needs it>"`, then apply the job again.'

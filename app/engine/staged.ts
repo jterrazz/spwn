@@ -8,10 +8,11 @@ import { withCancel } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from './bounded.ts';
 import type { Fetches } from './fetches.ts';
-import { across, given, unnamed, word } from './held.ts';
+import { across, given, unnamed } from './held.ts';
 import type { Given, Holds, Key, Stage, Staged } from './held.ts';
 import { lending } from './lent.ts';
 import type { Lend, Lending } from './lent.ts';
+import { namedIn } from './naming.ts';
 import { unended } from './registry.ts';
 import type { Operations } from './registry.ts';
 import { claimedOf, operationOf } from './running.ts';
@@ -56,9 +57,11 @@ const awaited: ReadonlySet<string> = new Set(['plugins.update']);
 const makeCall = 'machines.create';
 
 // invariant: a stop cancels the running make of that token alone (plan amendment 179): a token of another call, of
-// no operation this engine runs, or of one that ended or is being cancelled already, cancels nothing.
-function stopOf(registry: Operations | undefined): Stop {
-    return (token) => {
+// no operation this engine runs, or of one that ended or is being cancelled already, cancels nothing. It answers what
+// goes on of the fetch that make followed, once a fetch nobody else waits for has ended; it never waits for the make,
+// whose undoing takes the keys the stop holds.
+function stopOf(registry: Operations | undefined, fetches: Fetches | undefined): Stop {
+    return async (token) => {
         const making = registry?.list().find((one) => one.id === token);
         if (
             making?.call === makeCall &&
@@ -67,6 +70,7 @@ function stopOf(registry: Operations | undefined): Stop {
         ) {
             registry?.cancel(token);
         }
+        return making?.call === makeCall ? await fetches?.left(token) : undefined;
     };
 }
 
@@ -95,7 +99,11 @@ function phasesOf(
         },
         fetched: async (image) =>
             stage.fetches(image)
-                ? await fetches.followed(image, asking.name, asking.signal)
+                ? await fetches.followed(image, {
+                      name: asking.name,
+                      signal: asking.signal,
+                      token: asked.token,
+                  })
                 : undefined,
         made: async (guests, work) => await one.under(stage.make(guests), work, inner),
         token: asked.token,
@@ -122,7 +130,7 @@ async function spelt(
         const lent = { input, keys: act.keys(name, input), name };
         const under = async (lend: Lend): Promise<{ answer: unknown } | { moved: Given }> => {
             const now = await act.named();
-            return word(now, 'machine') === word(input, 'machine')
+            return String(namedIn(name, now)) === String(namedIn(name, input))
                 ? { answer: await act.invoke(lend, lent) }
                 : { moved: now };
         };
@@ -144,7 +152,7 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
     const keys = asked.keyed ?? unnamed;
     const stage = lasts ? asked.staged?.(name) : undefined;
     const { fetches } = asked;
-    const stop = stopOf(asked.operations);
+    const stop = stopOf(asked.operations, fetches);
     return {
         invoke: async (context, input, each) => {
             const [acting, cancel] = withCancel(stoppingOn(context, stop));

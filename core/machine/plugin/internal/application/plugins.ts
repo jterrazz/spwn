@@ -15,28 +15,29 @@ import type {
 import { way } from '../domain/method.ts';
 import { afterwards } from './allowing.ts';
 import { appsApart } from './apart.ts';
-import { movingOf, updatingOf, words } from './choosing.ts';
+import { movingOf, updatingOf } from './choosing.ts';
 import { confirmed, confirming, withAgreed } from './confirming.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { foretold } from './foretelling.ts';
 import type { Foresees } from './foretelling.ts';
 import { missingPlugin, sourcedNames } from './naming.ts';
+import { vacant } from './occupied.ts';
 import { tellMoved } from './parting.ts';
-import { installs, removals } from './planning.ts';
+import { installs } from './planning.ts';
 import type { Act, Planned as Installing } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
+import { removing } from './removing.ts';
 import { asked, doneOf, run } from './running.ts';
-import { saidLeft, saidStays } from './saying.ts';
+import { saidLeft, shownNames } from './saying.ts';
 import { boundOf, digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
 import { present, versionsOf } from './standing.ts';
 import { foreseen, switched } from './switching.ts';
 import { unlooked } from './terminal.ts';
-import { sightedHere, typedOf } from './typed.ts';
-import { wholly } from './undoing.ts';
+import { sightedHere } from './typed.ts';
 import { updatePlan } from './updateplan.ts';
 
 // value: what a plan that begins no record, or asks no manager again, does in its place: nothing.
@@ -75,9 +76,9 @@ export class Plugins {
         return {
             machine: machine.name(),
             plugins: records.map((record) => ({
-                added: record.added,
+                added: shownNames({ names: record.added, way: record.way }),
                 ...(record.begun === true ? { begun: true } : {}),
-                names: record.names,
+                names: shownNames(record),
                 plugin: record.plugin,
                 way: record.way,
             })),
@@ -99,9 +100,9 @@ export class Plugins {
         const at = records.find((record) => record.plugin === one.name);
         const installed = await present(context, machine, one, at);
         return {
-            added: at?.added ?? [],
+            added: at === undefined ? [] : shownNames({ names: at.added, way: at.way }),
             installed,
-            names: at?.names ?? [],
+            names: at === undefined ? [] : shownNames(at),
             plugin: one.name,
             requires: [...(one.manifest.requires ?? [])],
             summary: one.manifest.summary,
@@ -168,6 +169,7 @@ export class Plugins {
     async #seen(context: Context, machine: Machine, input: InstallInput) {
         const planning = await this.#installing(context, machine, input.plugin);
         const { needed, acts: planned } = planning.planned;
+        vacant(planning.planned);
         const acts = refreshed(planned);
         const waiting = input.seen === null ? [] : needed;
         const asking = await confirming(context, machine, planning.records, waiting);
@@ -231,26 +233,9 @@ export class Plugins {
             : { ...moved, notices: [...says, ...(moved.notices ?? [])] };
     }
 
-    async #removing(context: Context, machine: Machine, input: RemoveInput) {
-        const records = await recordsOf(context, this.#handed, machine);
-        const at = { handed: this.#handed, machine };
-        const typed = { names: words(input.plugin), removes: true };
-        const { named, seen, unread } = await typedOf(context, at, records, typed);
-        const plan = await removals(context, this.#handed, machine, { names: named, records });
-        wholly(plan);
-        seenOf(input.seen, machine, plan.acts);
-        // value: what it says beside its steps, the tools it leaves read as they then stand.
-        const told = async () => [
-            ...plan.notices,
-            ...(await saidStays(context, machine, seen, [])),
-            ...unread.map((says) => ({ plugin: '', says })),
-        ];
-        return { plan, told };
-    }
-
     async remove(context: Context, machine: Machine, input: RemoveInput): Promise<Changed> {
         const at = { handed: this.#handed, machine };
-        const { plan, told } = await this.#removing(context, machine, input);
+        const { plan, told } = await removing(context, at, input);
         const carried = await run(context, this.#handed, machine, {
             acts: plan.acts,
             begun: nothing,
@@ -284,7 +269,7 @@ export class Plugins {
                 return await told(context, moved.acts, moved.notices);
             },
             remove: async (context, input) => {
-                const { plan, told: says } = await this.#removing(context, machine, input);
+                const { plan, told: says } = await removing(context, at, input);
                 const notices = await says();
                 return await told(context, plan.acts, [
                     ...notices.map((one) => one.says),

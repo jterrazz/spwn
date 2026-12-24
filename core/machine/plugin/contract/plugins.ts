@@ -56,7 +56,7 @@ import {
     versionAlias,
     widens,
 } from './modes.ts';
-import { stillNeeded } from './needed.ts';
+import { alreadyThere, stillNeeded } from './needed.ts';
 
 const reading = [
     unknown,
@@ -173,7 +173,7 @@ export const installOf: Plans<typeof installInput, Changed> = {
     confirm: (input) => ({
         consequence: `${input.plugin} and what it requires is installed on the machine, a script among them running what it alone says`,
     }),
-    errors: [...acting, planChanged],
+    errors: [...acting, alreadyThere, planChanged],
     example: 'plugins install @spwn/git --confirm @spwn/git',
     inputs: installInput,
     lasts: 'operation',

@@ -17,7 +17,7 @@ const files = {
         "kind: plugin\nsummary: 'A tool apt installs.'\napp:\n    install:\n        apt: tool\n",
 };
 
-function line(name: string, input: Readonly<Record<string, string>>): string {
+function line(name: string, input: Readonly<Record<string, readonly string[] | string>>): string {
     return JSON.stringify({ call: name, confirmed: true, input });
 }
 
@@ -46,7 +46,7 @@ describe('lending', () => {
         const applying = asks('apply', line('machinefile.apply', { machine: 'Dev Box', seen }));
         const held = await soon(() => existsSync(reached));
 
-        // When - the same machine is followed by its id, then the other one, before the step ends
+        // When - the same machine is followed by its id, then the other one is followed, run and asked a plugin nobody holds, before the step ends
         const same = asks(
             'same',
             line('machinefile.follow', { machine: 'dev-box', machinefile: '@fleet/dev' }),
@@ -56,13 +56,16 @@ describe('lending', () => {
             'other',
             line('machinefile.follow', { machine: 'other', machinefile: '@fleet/dev' }),
         );
+        await asks('run', line('machines.exec', { command: ['true'], machine: 'other' }));
+        const install = { machine: 'other', plugin: ['@fleet/ghost'] };
+        await asks('install', line('plugins.install', install));
         const during = [...order];
         writeFileSync(go, '');
         await Promise.all([applying, same]);
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - the other alone was answered during the step, and the same one after the apply
+        // Then - the other alone was answered during the step, a command and an install of it alike, and the same one after the apply
         expect([made, refusal(follow), refusal(plan), held, ended]).toStrictEqual([
             [
                 [true, true],
@@ -73,6 +76,9 @@ describe('lending', () => {
             true,
             0,
         ]);
-        expect([during, order]).toStrictEqual([['other'], ['other', 'apply', 'same']]);
+        expect([during, order]).toStrictEqual([
+            ['other', 'run', 'install'],
+            ['other', 'run', 'install', 'apply', 'same'],
+        ]);
     }, 90_000);
 });

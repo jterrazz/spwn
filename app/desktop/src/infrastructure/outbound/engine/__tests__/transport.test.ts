@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Attempt, Follow, Pending } from '../../../../application/fleet/read.ts';
 import { working } from '../../../../application/gateway/work.ts';
-import { request } from '../deadline.ts';
+import { DEADLINE, PLAN_DEADLINE, request } from '../deadline.ts';
 import { nextEngine } from '../engine.ts';
 import { clock, FLEET, holding, line, lined } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
@@ -240,7 +240,11 @@ async function stall(on: ReturnType<typeof exercise>, expire: boolean) {
     on.timer.pass(1);
     const slow = on.notice();
     if (expire) {
-        on.timer.pass(28_000);
+        on.timer.pass(
+            (['machinefile.list', 'machinefile.plan'].includes(on.call)
+                ? PLAN_DEADLINE
+                : DEADLINE) - 4000,
+        );
     }
     const expired = on.notice()?.kind;
     const cancelled = stale.hung();

@@ -1,3 +1,5 @@
+import type { Left } from '../../../../kernel/call/stopped.ts';
+import { program } from '../../../../kernel/configuration/place.ts';
 import { recordTarget } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
@@ -12,6 +14,18 @@ import { hosting } from './shown.ts';
 // value: what a delete says when no guest was left to delete, and when only its name is no longer found.
 const already = 'Its machine is already gone. Spwn forgot it.';
 const unfound = 'No machine of that name is found any more. Spwn forgot its own record.';
+
+// value: why the fetch of the image a machine was to be made from goes on once the machine is deleted.
+const whys: Readonly<Record<Left['why'], string>> = {
+    asked: 'it was asked for on its own',
+    awaited: 'another machine waits for it',
+    ending: 'it was told to end and has not ended yet',
+};
+
+// value: what a delete says of a fetch it did not end, by its image and why.
+function goesOn({ image, why }: Left): string {
+    return `The fetch of ${image} goes on: ${whys[why]}. \`${program} images list\` shows it.`;
+}
 
 // value: the machine a delete names, and whether only what Spwn kept of it is left: its guest is `gone`, or `unfound`
 // where nothing kept can tell it from one that has another name now. None for a machine of the fleet.
@@ -43,9 +57,10 @@ export async function gone(
     const { left, machine } = await leaving(machines, context, input.name);
     const { id, name } = machine;
     recordTarget(context, remove.name, name);
-    await hosting(name, machines.host.delete(context, id));
+    const fetching = await hosting(name, machines.host.delete(context, id));
     await machines.reaching.spell(context).catch(() => undefined);
-    return left === undefined
-        ? { id, name }
-        : { id, name, note: left === 'gone' ? already : unfound };
+    if (left !== undefined) {
+        return { id, name, note: left === 'gone' ? already : unfound };
+    }
+    return fetching ? { id, name, note: goesOn(fetching) } : { id, name };
 }

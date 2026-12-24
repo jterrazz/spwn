@@ -29,3 +29,11 @@ export type Shelf = {
 // value: what is known of every app the file a machine follows names, and of every app Spwn installed on it, as the
 // plugin brick reads them.
 export type Items = (context: Context, machine: Machine) => Promise<readonly Standing[]>;
+
+// value: a plugin of a machine with every plugin recorded there that needs it, so the removal of them all is refused for
+// none of them.
+export type Needing = (
+    context: Context,
+    machine: Machine,
+    plugin: string,
+) => Promise<readonly string[]>;

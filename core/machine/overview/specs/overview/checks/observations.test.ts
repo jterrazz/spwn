@@ -40,6 +40,40 @@ checks:
         expect(result.rows[0]?.state).toBe(state);
     });
 
+    // invariant: the repair a check prints works as it is pasted: a removal names every plugin that needs what it takes back.
+    test.each([
+        [['@spwn/shell', '@spwn/agent', '@spwn/box'], '@spwn/shell @spwn/agent @spwn/box'],
+        [[], '@spwn/box'],
+    ] as const)('a fix that takes a plugin back names %j', async (installed, names) => {
+        // Given - a check whose fix removes a plugin others need
+        const shelf = library({
+            '@spwn/job': `kind: plugin
+summary: Job.
+checks:
+    - name: job
+      summary: Read the result.
+      read: [job, status]
+      values: { ready: ready, broken: broken }
+      fix: 'Run remove <@spwn/box and what needs it> --on <machine> --confirm "<@spwn/box and what needs it>"'
+`,
+        });
+        const dev = newMachine('dev', part).answer('broken', 0, 'job', 'status');
+        const asked: string[] = [];
+        const { rows } = await judging({
+            ...shelf,
+            declared: expecting({ job: 'ready' }),
+            needing: async (_context, machine, plugin) => {
+                asked.push(`${plugin} on ${machine.name()}`);
+                return await Promise.resolve(installed);
+            },
+            plugins: async () => await Promise.resolve(['@spwn/job']),
+        })(context, dev);
+
+        // Then - the fix names the machine and each of them, in both places
+        expect(asked).toStrictEqual(['@spwn/box on dev']);
+        expect(rows[0]?.fix).toBe(`Run remove ${names} --on dev --confirm "${names}"`);
+    });
+
     test.each([
         ['AC Power:\n sleep 0\n', 0, 'as expected'],
         ['Battery Power:\n sleep 5\nAC Power:\n sleep 0\n', 0, 'needs a look'],

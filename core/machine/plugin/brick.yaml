@@ -116,6 +116,7 @@ publishes:
             ]
         plugins.install:
             [
+                plugins.already-there,
                 plugins.unknown,
                 plugins.unfit,
                 plugins.cycle,

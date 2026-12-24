@@ -2,7 +2,7 @@ import { packageData } from '@spwn/test/data';
 import { grounds, settled } from '@spwn/test/double';
 
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { taken } from '../../../contract/modes.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import type { Tart } from '../../../internal/infrastructure/tart/tart.ts';
@@ -177,4 +177,34 @@ describe('clone', () => {
             false,
         ]);
     });
+
+    test.each([true, false])(
+        'a fetch of an image that is cancelled is followed by one list of the guests, before which `tart` takes back what it had fetched, and one that fails by itself is not: cancelled %s',
+        async (cancelled) => {
+            // Given - a `tart` whose clone is cancelled, or fails by itself, while it runs
+            const [asked, cancel] = withCancel(context);
+            const [technology, runner] = told((command) => {
+                if (command.args?.[0] !== 'clone') {
+                    return none(command);
+                }
+                if (cancelled) {
+                    cancel();
+                }
+                return failing('exits');
+            });
+            await reading(technology, 'macos', 'darwin');
+
+            // When - an image is fetched
+            const said = await code(technology.fetch(asked, 'macos', macSource, 'image'));
+
+            // Then - it failed, no guest was deleted, and the guests were listed once more after a cancel alone
+            const [before, clone, ...after] = argsOf(runner);
+            expect([said !== '', before, clone?.[0], after]).toStrictEqual([
+                true,
+                listing,
+                'clone',
+                cancelled ? [listing] : [],
+            ]);
+        },
+    );
 });

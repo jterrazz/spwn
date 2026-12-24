@@ -441,14 +441,20 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
                 .join(''),
         };
     }
-    if (/^apt-get (?:-o \S+ )*-s install /u.test(line)) {
+    if (/^apt-get (?:-o \S+ )*-V --print-uris install /u.test(line)) {
         const words = args.slice(args.indexOf('install') + 1).filter((one) => !one.startsWith('-'));
-        const told = words.flatMap((one) => {
+        const upgraded = ['The following packages will be upgraded:\n'];
+        const fresh = ['The following NEW packages will be installed:\n'];
+        for (const one of words) {
             const [name = one, version = '1.0'] = one.split('=');
-            const there = state.held.includes(`apt:${name}`);
-            const at = there ? ` [${aptAt(state, 'apt-at', name)}]` : '';
-            return at === ` [${version}]` ? [] : [`Inst ${name}${at} (${version} proof [all])\n`];
-        });
+            const at = aptAt(state, 'apt-at', name);
+            if (!state.held.includes(`apt:${name}`)) {
+                fresh.push(`   ${name} (${version})\n`);
+            } else if (at !== version) {
+                upgraded.push(`   ${name} (${at} => ${version})\n`);
+            }
+        }
+        const told = [fresh, upgraded].filter((lines) => lines.length > 1).flat();
         return { exit: 0, output: told.join('') };
     }
     if (program === 'apt-get' && args[0] === 'install') {
@@ -564,20 +570,24 @@ function created(state: State, argv: readonly string[]): Ran | undefined {
     return reads ? { exit: 1, output: '' } : undefined;
 }
 
-// value: what the shell answers when asked to print a word for a program it does not find: that word, unless the guest
-// holds the program or ships it.
+// value: what the shell answers when asked for a program: its path or an exit of one, or, where a word is asked for in
+// its absence, that word. A program is there when the guest holds it or ships it.
 function sought(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, line, , name = ''] = argv;
     if (
         (program !== 'sh' && program !== '/bin/sh') ||
         flag !== '-c' ||
-        line !== 'command -v "$1" >/dev/null 2>&1 || echo absent'
+        (line !== 'command -v "$1"' &&
+            line !== 'command -v "$1" >/dev/null 2>&1 || echo absent')
     ) {
         return undefined;
     }
     const ships = shipped[state.system];
     const there =
         state.held.includes(name) || ships.has(name) || ships.has(`/opt/homebrew/bin/${name}`);
+    if (line === 'command -v "$1"') {
+        return there ? { exit: 0, output: `/usr/bin/${name}\n` } : { exit: 1, output: '' };
+    }
     return { exit: 0, output: there ? '' : 'absent\n' };
 }
 

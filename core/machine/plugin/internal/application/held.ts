@@ -16,6 +16,8 @@ const format = ['--showformat=$', String.raw`{Package}\t$`, String.raw`{Status}\
 const status =
     /^(?:unknown|install|hold|deinstall|purge) (?:ok|reinstreq) (?:not-installed|config-files|half-installed|unpacked|half-configured|triggers-awaited|triggers-pending|installed)$/u;
 
+// invariant: a package whose settings alone remain, as `apt-get remove` leaves it, is not installed: an install of Spwn
+// brings it, and its receipt is Spwn's.
 function packages(output: string): Inventory {
     const states = new Map<string, string>();
     const multiple = new Set<string>();
@@ -30,7 +32,7 @@ function packages(output: string): Inventory {
         if (states.has(name)) {
             multiple.add(name);
         }
-        if (!value.endsWith(' not-installed')) {
+        if (!/ (?:not-installed|config-files)$/u.test(value)) {
             states.set(name, value);
         }
     }

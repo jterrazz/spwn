@@ -7,9 +7,11 @@ import {
     taken,
     thisMacName,
     twoMacs,
+    unmade,
 } from '../../../contract/modes.ts';
-import { deletable, find, macOS, room, runs, start } from '../machine.ts';
+import { deletable, find, macOS, room, start } from '../machine.ts';
 import type { Machine } from '../machine.ts';
+import { runs } from '../made.ts';
 import { free, idFor, idOf, named, unheld } from '../name.ts';
 
 function code(thrown: () => unknown): string {
@@ -59,6 +61,18 @@ describe('machine', () => {
         // Then - the first start runs it, the second is refused
         expect(started.state).toBe('running');
         expect(code(() => start(started))).toBe(alreadyRunning.code);
+    });
+
+    test('a machine not made yet is not started: it is said unmade, with the command that makes it', () => {
+        // Given - a machine recorded that no guest answers for
+        const half: Machine = { id: 'dev', name: 'Dev', state: 'not-made' };
+
+        // When - it is started
+        const refused = code(() => start(half));
+
+        // Then - it is refused as a command of it is, and its repair names the make
+        expect(refused).toBe('machine.unmade');
+        expect(unmade.repair).toMatch(/`spwn(?:-next)? machines create <machine>`$/u);
     });
 
     test("a machine's name is the owner's words, NFC, its spaces tidied, 1 to 64 code points with nothing invisible", () => {

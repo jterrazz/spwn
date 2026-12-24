@@ -96,6 +96,9 @@ with the sum of its download. A newer one comes with a newer Spwn, as an
 administrator step in the plan of your next apply. It replaces the profile
 first, then removes the older browser. The night's updates never do it.
 
+It stays while another plugin of the job needs it. When `browser-ready` says the
+browser is broken, its repair names every plugin to remove with it.
+
 Removing `@spwn/browser-sandbox` shows one more administrator step,
 [its removal script](../plugins/browser-sandbox/scripts/remove.sh). It unloads the
 profile, then deletes the profile and the browser. If the unload fails, it

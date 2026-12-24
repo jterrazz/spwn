@@ -79,7 +79,7 @@ export class Host implements Port {
         await Promise.resolve();
     }
 
-    async delete(_context: Context, id: string): Promise<void> {
+    async delete(_context: Context, id: string): Promise<undefined> {
         if (this.#fleet.some((one) => one.id === id && one.state === 'running')) {
             throw running.of(id);
         }
@@ -89,6 +89,7 @@ export class Host implements Port {
         }
         this.#fleet = this.#fleet.filter((one) => one.id !== id);
         await Promise.resolve();
+        return undefined;
     }
 
     // invariant: a machine is made with the disk its order gives, else the one of the image, under the order's id or

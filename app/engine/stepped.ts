@@ -15,12 +15,14 @@ export type End =
 // named its machine yet makes "a new machine".
 export function labelOf(call: string, target: Target): string {
     const doing: Readonly<Record<string, string>> = {
+        'images.build': 'Building',
         'images.update': 'Fetching',
         'machines.create': 'Making',
         'plugins.install': 'Installing plugins on',
         'plugins.update': 'Updating plugins on',
     };
-    const unnamed = target.kind === 'machine' ? 'a new machine' : 'every image';
+    const every = call === 'images.build' ? 'images' : 'every image';
+    const unnamed = target.kind === 'machine' ? 'a new machine' : every;
     const named = target.name === '' ? unnamed : target.name;
     return `${doing[call] ?? call} ${named}`;
 }
