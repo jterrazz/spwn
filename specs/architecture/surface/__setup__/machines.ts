@@ -9,6 +9,8 @@ export const machineGuidance = {
     'hypervisor.self-assigned':
         'Only a link-local address is available. The guest has no network lease.',
     'hypervisor.silent': 'The guest agent did not answer in time. Check for surviving work.',
+    'hypervisor.stalled':
+        'Tart hung and Spwn ended it. The message says what was left undone. Read the state before a retry.',
     'hypervisor.tart-held':
         'The file of Tart is gone, but `ps` lists a run of it. Shut the machine down from inside it. Nothing was placed.',
     'hypervisor.tart-unplaced':

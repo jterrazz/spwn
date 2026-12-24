@@ -28,6 +28,24 @@ They do not establish the guarantees required to rebuild a machine.
 [ADR-042](../../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
 keeps that operation closed.
 
+## How long may a run of `tart` go quiet?
+
+A run that shows no sign of progress for its time is ended, and the message
+says what was left undone (`hypervisor.stalled`).
+
+| Run                       | Time with no sign                                    |
+| ------------------------- | ---------------------------------------------------- |
+| `list`                    | 20 s, then the guests' folder and locks are read     |
+| `stop`                    | 60 s                                                 |
+| `ip`                      | its own wait, and 30 s more                          |
+| `clone`                   | 5 min with no word and no growth on the disk         |
+| `set`, `rename`, `delete` | 5 min                                                |
+| `exec` with no time       | three unanswered signs of life in a row, about 3 min |
+| `run`                     | none: it is the machine                              |
+
+A run the system cannot end is let go of after 10 s. The
+[limits](internal/infrastructure/tart/limits.ts) hold these values.
+
 ## What does a bridged boot require?
 
 The default network is `nat`, behind the Mac. The [machine owner](../machine/internal/infrastructure/own/host.ts)

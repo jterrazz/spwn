@@ -11,13 +11,18 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { echo, environment, neighbour, ports, route } from './home.ts';
 import { held } from './installed.ts';
 import type { On } from './installed.ts';
+import { limited, limitOf } from './limits.ts';
+import type { Pace } from './limits.ts';
+import { fetchedIn } from './listing.ts';
 import { writtenDown } from './orphans.ts';
 import { refusal } from './said.ts';
 
 // value: what a run of `tart` is held to beside its runner: the system it runs on, and the wait between two looks of a
-// boot, which ends at once when its signal is aborted.
+// boot, which ends at once when its signal is aborted; `pace` waits the same way between two looks for a sign
+// of progress, none where no run is held to a time.
 export type Hosting = {
     readonly on: On;
+    readonly pace: Pace | undefined;
     readonly wait: (ms: number, cancelled?: AbortSignal) => Promise<void>;
 };
 
@@ -65,6 +70,21 @@ export class Runs {
         if (before) {
             await before();
         }
+        const { pace } = this.hosting;
+        const limit = limitOf(command);
+        if (limit === undefined || pace === undefined) {
+            return await this.#written(context, command);
+        }
+        const moved = async (): Promise<number | undefined> =>
+            command.args?.[0] === 'clone' ? await fetchedIn(context, this.files) : undefined;
+        return await limited(
+            context,
+            { command, limit, moved, pace },
+            async (within, asked) => await this.#written(within, asked),
+        );
+    }
+
+    async #written(context: Context, command: Command): Promise<Ran> {
         const at = { files: this.files, runs: this };
         return await writtenDown(
             context,

@@ -23,9 +23,12 @@ function later(look: () => void, ms: number): () => void {
 // seven signs of life asked of it meanwhile.
 export const usual: Pulse = { every: 5000, most: 8, next: later, now: Date.now };
 
+// value: a count never reached: ssh's server refuses an endless one, and counts three in its place.
+const uncounted = Number.MAX_SAFE_INTEGER;
+
 // value: ssh asks the signs of life and never counts them, since it would count the time this Mac slept.
 export function asking({ every }: Pulse) {
-    return { keepaliveCountMax: Number.POSITIVE_INFINITY, keepaliveInterval: every };
+    return { keepaliveCountMax: uncounted, keepaliveInterval: every };
 }
 
 // invariant: a connection whose far end is gone without closing is ended here, once for whoever crosses it, and a

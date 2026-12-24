@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import { Duplex } from 'node:stream';
 
 import { background, withCancel } from '../../../../../../kernel/confirmation/context.ts';
@@ -160,6 +161,40 @@ describe('life', () => {
         expect(woken).toBeUndefined();
         expect(life.why()).toBeInstanceOf(SilentError);
         expect(stream.destroyed).toBe(true);
+    });
+
+    test('a connection that closed by itself is looked at no more, and is not said gone', async () => {
+        // Given - a living connection, whose next look is to come
+        const { pulse, waits } = byHand();
+        const { stream } = stalled();
+        const life = new Life(stream, 'the machine', pulse);
+        const before = waits();
+
+        // When - it closes as it should
+        const closed = once(stream, 'close');
+        stream.destroy();
+        await closed;
+
+        // Then - the look to come was called off
+        expect([before, waits(), life.why()]).toStrictEqual([true, false, undefined]);
+    });
+
+    test('a Mac that dialed and vanished is let go of by the door, which says why', async () => {
+        // Given - a door a Mac dialed, both keys proved
+        const [mini, studio] = [new Held(), new Held()];
+        const on = await line();
+        const door = { key: mini.key, pulse: brisk, recognize: book(studio) };
+        const answered = outcome(answer(door, background(), on.far));
+        await dialing(usual)(background(), on.near, studio.key, mini.fingerprint);
+
+        // When - that Mac is gone and closes nothing
+        on.cut();
+        const ended = await answered;
+
+        // Then - the door lets its connection go
+        expect(ended).toBeInstanceOf(SilentError);
+        expect(on.far.destroyed).toBe(true);
+        on.near.destroy();
     });
 
     test('a line that only takes a big copy, slowly, is living, and gone once it takes no more', () => {

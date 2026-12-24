@@ -98,7 +98,11 @@ function declaring(
         folder: async () => await door('folder'),
         guests: [],
         home: { path: '' },
-        hosting: { on: 'linux', wait: async () => await door('wait') },
+        hosting: {
+            on: 'linux',
+            pace: async () => await door('wait'),
+            wait: async () => await door('wait'),
+        },
         kernel,
         lists: composed.lists,
         project: { files: closedBy(door), path: '' },

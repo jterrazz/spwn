@@ -65,10 +65,12 @@ describe('attended', () => {
         expect([first, next, closed()]).toStrictEqual([halted, halted, true]);
     });
 
-    test('a list that cannot be read, or that still names the machine running, ends no command', async () => {
-        // Given - a command that runs in a machine, on a hypervisor whose list fails the first time it is read
+    test('a list that cannot be read, or that still names the machine running, ends no command and refuses no next one', async () => {
+        // Given - two commands of one shell in a machine, on a hypervisor whose list fails the first time it is read
         const technology = new Technology({ name: 'dev', running: true });
         const ending = Promise.withResolvers<Said>();
+        const [lookedOnce, again] = [Promise.withResolvers<true>(), Promise.withResolvers<true>()];
+        const lookedTwice = Promise.withResolvers<true>();
         let looks = 0;
         const looked: boolean[] = [];
         const opened = fake(technology);
@@ -85,8 +87,11 @@ describe('attended', () => {
                     },
                 }),
             watch: async (_asked: Context, changed: () => Promise<boolean>) => {
-                looked.push(await changed(), await changed());
-                ending.resolve({ errors: '', exit: 0, output: new Uint8Array() });
+                looked.push(await changed());
+                lookedOnce.resolve(true);
+                await again.promise;
+                looked.push(await changed());
+                lookedTwice.resolve(true);
             },
             watchSignal: () => new AbortController().signal,
         };
@@ -102,10 +107,15 @@ describe('attended', () => {
         );
         const run = said(shell.run(context, ['make']));
 
-        // When - the watch has looked twice, and the command ends after
-        const ended = await run;
+        // When - one more is asked once the list failed, and both end after the list was read
+        await lookedOnce.promise;
+        const next = said(shell.run(context, ['make', 'again']));
+        again.resolve(true);
+        await lookedTwice.promise;
+        ending.resolve({ errors: '', exit: 0, output: new Uint8Array() });
+        const ended = await Promise.all([run, next]);
 
-        // Then - neither look was a proof, and the command ends as it chose to
-        expect([ended, looked]).toStrictEqual(['ended', [false, false]]);
+        // Then - no look was a proof, and both commands end as they chose to
+        expect([ended, new Set(looked)]).toStrictEqual([['ended', 'ended'], new Set([false])]);
     });
 });

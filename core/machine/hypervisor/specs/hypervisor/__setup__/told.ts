@@ -12,9 +12,10 @@ import { realInstalls } from './disk.adapter.ts';
 import { binary, data } from './places.ts';
 
 // value: a Mac as a proof hosts `tart` on it: its system, and a wait between two looks of a boot that only lets what is
-// pending go first.
+// pending go first; no run is held to a time.
 export const hosting: Hosting = {
     on: 'darwin',
+    pace: undefined,
     wait: async () => {
         await Promise.resolve();
     },

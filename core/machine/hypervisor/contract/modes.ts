@@ -142,6 +142,13 @@ export const noInput = new Mode({
     when: "the machine did not take the private input of a command, so the command did not run; the input was given in no other way, since a command's words are read by other programs and kept in the machine's log",
 });
 
+export const stalled = new Mode({
+    code: 'hypervisor.stalled',
+    repair: 'check the machine it names, then ask again; when it comes back, restart this Mac',
+    type: failed,
+    when: 'the program that runs the machines gave no sign of progress in its time, so it was ended, and what it was asked may be undone',
+});
+
 export const silent = new Mode({
     code: 'hypervisor.silent',
     repair: 'open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `spwn machines exec` reaches it, then run it again',

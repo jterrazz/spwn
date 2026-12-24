@@ -158,6 +158,8 @@ declare module 'ssh2' {
         algorithms: Algorithms;
         debug?: (line: string) => void;
         hostKeys: { key: ParsedKey }[];
+        keepaliveCountMax?: number;
+        keepaliveInterval?: number;
         ident: string;
     }
 

@@ -122,8 +122,13 @@ export async function stood(): Promise<{ begun: Promise<true>; fingerprint: stri
     return { begun: begun.promise, fingerprint, on };
 }
 
-// value: a clock turned by hand: each look comes when the proof brings it, after the time it says passed.
-export function byHand(): { look: (passed?: number) => void; pulse: Pulse } {
+// value: a clock turned by hand: each look comes when the proof brings it, after the time it says passed; `waits`
+// says whether one is still to come.
+export function byHand(): {
+    look: (passed?: number) => void;
+    pulse: Pulse;
+    waits: () => boolean;
+} {
     let at = 0;
     let next: (() => void) | undefined;
     return {
@@ -143,5 +148,6 @@ export function byHand(): { look: (passed?: number) => void; pulse: Pulse } {
             },
             now: () => at,
         },
+        waits: () => next !== undefined,
     };
 }
