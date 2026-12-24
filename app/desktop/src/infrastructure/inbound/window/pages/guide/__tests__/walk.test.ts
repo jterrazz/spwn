@@ -4,10 +4,7 @@ import { factsOf, headOf, poseOf, stepsOf, summed } from '../walk.ts';
 import { ALLOWED, FIRST, NOT_YET, REFUSED } from './walked.ts';
 
 describe('walk', () => {
-    test(
-        'the Guide has four steps, the same for every account',
-        guideSteps,
-    );
+    test('the Guide has four steps, the same for every account', guideSteps);
 
     test('the name step says what was checked of this device, one fact per thing read', () => {
         // Given - a device that passes, one short of room, one that is not Apple silicon, and one never read

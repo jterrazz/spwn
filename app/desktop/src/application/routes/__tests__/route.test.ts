@@ -76,16 +76,12 @@ describe('route', () => {
 
     test('takes a bare Library, a bare machine and an address it does not know to a page', () => {
         // Given - the short forms, and an address of nothing
-        const short = [
-            '#/library',
-            '#/machine/web-server',
-            '',
-            '#/',
-            '#/nowhere/at/all',
-        ];
+        const short = ['#/library', '#/machine/web-server', '', '#/', '#/nowhere/at/all'];
 
         // Then - each lands on its page and says the address moved, so the window replaces it
-        expect(short.map((each) => [address(parsed(each).route), parsed(each).moved])).toStrictEqual([
+        expect(
+            short.map((each) => [address(parsed(each).route), parsed(each).moved]),
+        ).toStrictEqual([
             ['#/library/gallery', true],
             ['#/machine/web-server/overview', true],
             ['#/overview', true],

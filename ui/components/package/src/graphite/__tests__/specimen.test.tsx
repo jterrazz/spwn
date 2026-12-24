@@ -237,11 +237,14 @@ describe('specimen', () => {
         expect(phone.breakpoints).toStrictEqual({ gutter: '16px', stack: '24px' });
     });
 
-    test.each(COMPONENTS)('the component row %s is drawn at its measures', async (row, expected) => {
-        // Given - the specimen drawn at 1440
-        const at = await measured(1440, componentsOf);
+    test.each(COMPONENTS)(
+        'the component row %s is drawn at its measures',
+        async (row, expected) => {
+            // Given - the specimen drawn at 1440
+            const at = await measured(1440, componentsOf);
 
-        // Then - the row computes to its values
-        expect(at[row]).toBe(expected);
-    });
+            // Then - the row computes to its values
+            expect(at[row]).toBe(expected);
+        },
+    );
 });
