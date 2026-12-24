@@ -4,7 +4,7 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 # invariant: it writes two things: the folder below, of root, which no other account can change, and the profile that
 # names the program in it by its exact path. A program a person can replace, or a path a person can invent, would hand
 # the right to any other program of theirs.
-root=/opt/spwn/browser-shell-1208-904ca18b
+root=/opt/spwn/browser-shell-1208-86688626
 profile=/etc/apparmor.d/spwn-browser-shell
 limit=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
 stop() { echo "browser-sandbox: $1" >&2; exit 1; }
@@ -36,7 +36,8 @@ mv "$d/browser" "$root"
 # stays on for every other program, and a profile that does not load is not kept.
 if [ -r "$limit" ] && [ "$(cat "$limit")" != 0 ]; then
     apparmor_parser -r "$d/profile" || stop 'AppArmor did not take the profile, so the browser still opens no page'
-    install -m 644 "$d/profile" "$profile"
+    cp "$d/profile" "$profile"
+    chmod 644 "$profile"
 fi
 # invariant: the mark comes last, and says that all of this is done. Only then do the browsers of older pins go.
 : > "$root/.whole"

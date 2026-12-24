@@ -11,4 +11,4 @@ app:
               from: scripts/install.sh
               removed-by: scripts/remove.sh
               sudo: true
-              installed-if: { path: /opt/spwn/browser-shell-1208-904ca18b/.whole }
+              installed-if: { path: /opt/spwn/browser-shell-1208-86688626/.whole }

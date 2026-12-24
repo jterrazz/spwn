@@ -14,12 +14,14 @@ const scripts = join(import.meta.dir, '../../../plugins/browser-sandbox/scripts'
 const made: string[] = [];
 
 // value: the programs of the system the scripts ask, each noting its words; the parser of AppArmor loads and unloads a
-// profile as the kernel's list then says it, and refuses while a file `refuses` is there.
+// profile as the kernel's list then says it, and refuses while a file `refuses` is there. A hardened Ubuntu may refuse
+// `install` to an account, as the runner of GitHub does, so no script may ask it.
 const doubles: Readonly<Record<string, string>> = {
     apparmor_parser: `test ! -e "$at/refuses"
 if [ "$1" = -r ]; then echo 'spwn-browser-shell (unconfined)' > "$at/loaded"; else : > "$at/loaded"; fi`,
     chown: ':',
     curl: 'while [ "$1" != -o ]; do shift; done; echo zip > "$2"',
+    install: 'echo "install: Permission denied" >&2; exit 126',
     sha256sum: 'cat > /dev/null; test ! -e "$at/other"',
     uname: 'echo aarch64',
     unzip: `while [ "$1" != -d ]; do shift; done
@@ -44,6 +46,7 @@ function machine(limit: string | undefined) {
     if (limit !== undefined) {
         writeFileSync(join(at, 'limit'), `${limit}\n`);
     }
+    // value: 0 once a script passes, or the code it ends with and what it said, so a failure shows its cause.
     const run = (script: string, change: (text: string) => string = (text) => text) => {
         const text = readFileSync(join(scripts, script), 'utf8');
         const here = change(text)
@@ -53,7 +56,8 @@ function machine(limit: string | undefined) {
             .replace(/^limit=.*$/mu, `limit=${at}/limit`)
             .replace(/^loaded=.*$/mu, `loaded=${at}/loaded`)
             .replace(/^enabled=.*$/mu, `enabled=${at}/enabled`);
-        return Bun.spawnSync(['sh', '-c', here]).exitCode;
+        const { exitCode, stderr } = Bun.spawnSync(['sh', '-c', here]);
+        return exitCode === 0 ? 0 : `${exitCode}: ${stderr.toString().trim()}`;
     };
     const there = () => (existsSync(join(at, 'opt/spwn')) ? readdirSync(join(at, 'opt/spwn')) : []);
     const parsed = () =>
@@ -197,7 +201,12 @@ describe('laid', () => {
         writeFileSync(join(at, 'enabled'), 'Y\n');
 
         // Then - it fails with everything in place, and passes where AppArmor is off
-        expect([run('remove.sh'), existsSync(profile), there()]).toStrictEqual([1, true, [root]]);
+        const says = `1: browser-sandbox: ${at}/loaded cannot be read, so nothing says whether the profile is still loaded, and nothing was removed`;
+        expect([run('remove.sh'), existsSync(profile), there()]).toStrictEqual([
+            says,
+            true,
+            [root],
+        ]);
         writeFileSync(join(at, 'enabled'), 'N\n');
         expect([run('remove.sh'), existsSync(profile), there()]).toStrictEqual([0, false, []]);
     });

@@ -3,10 +3,10 @@ umask 077
 # invariant: a command is the system's before it is one in the home, where only the job's own tools are looked for.
 export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 test "$(uname -m)" = aarch64
-root=browser-shell-1208-d5246fca
+root=browser-shell-1208-e257cbee
 names='chromium'
 # invariant: the browser itself is in the folder of the administrator, laid by @spwn/browser-sandbox: here is a link to it.
-browser=/opt/spwn/browser-shell-1208-904ca18b/chrome-linux/headless_shell
+browser=/opt/spwn/browser-shell-1208-86688626/chrome-linux/headless_shell
 build() {
     test -x "$browser" || stop "The browser is not at $browser. Apply the job again."
     ln -s "$browser" tools/bin/chromium

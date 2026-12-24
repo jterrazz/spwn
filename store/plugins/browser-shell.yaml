@@ -10,7 +10,7 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/browser-shell-1208-d5246fca/.whole }
+              installed-if: { path: ~/.local/share/browser-shell-1208-e257cbee/.whole }
 checks:
     - name: browser-ready
       summary: 'Whether the browser opens a page and runs its script.'
