@@ -56,7 +56,9 @@ describe('installer', () => {
         expect(steps.map((step) => run(at, step))).toStrictEqual([0, 0]);
 
         // Then - only the declared file and its mark are known, the script warns about the rest
-        expect(steps.filter((step) => step.unknown()[1]).map(scriptOf)).toStrictEqual([body]);
+        expect(
+            steps.filter((step) => step.unknown()[1]).map((step) => scriptOf(step).toString()),
+        ).toStrictEqual([body]);
         expect([declared.includes('~/.config/tool.conf'), files(at)]).toStrictEqual([
             true,
             [...declared, '~/.tool'].toSorted(),

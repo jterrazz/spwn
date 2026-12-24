@@ -100,4 +100,29 @@ onGuest('filed', () => {
         // Then - nothing was answered within the turn, and the bytes came after it
         expect([within, said]).toStrictEqual([false, { value: new TextEncoder().encode('bytes') }]);
     });
+
+    test('a read handed a buffer puts its bytes there, and one too short for the count is refused', async () => {
+        // Given - a file of the proof's own, opened by the real kernel, and a buffer of four bytes
+        const kernel = realKernel(ending);
+        const { state } = await kernelDoor(kernel, temporaryFolder);
+        states.push(state);
+        writeFileSync(join(state, 'into'), 'abcdef');
+        const opened = await kernel.boot.openFile(join(state, 'into'));
+        const fd = 'value' in opened ? opened.value : -1;
+        const one = new Uint8Array(4);
+
+        // When - it is read into that buffer twice, then for more than the buffer holds
+        const first = await kernel.boot.read(fd, 4, one);
+        const firstly = 'value' in first && [first.value.buffer === one.buffer, [...first.value]];
+        const then = await kernel.boot.read(fd, 4, one);
+        const past = await kernel.boot.read(fd, 5, one);
+        await kernel.boot.close(fd);
+
+        // Then - the same buffer held each answer in turn, and the longer count was refused
+        expect([
+            firstly,
+            'value' in then && [then.value.buffer === one.buffer, [...then.value]],
+            'errno' in past && kernel.named(past.errno),
+        ]).toStrictEqual([[true, [97, 98, 99, 100]], [true, [101, 102]], 'EINVAL']);
+    });
 });

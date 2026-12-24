@@ -1,11 +1,18 @@
+import { createHash } from 'node:crypto';
+
 import type { Folders } from '../../../../engine/system/specs/__setup__/installed.ts';
 import { tarGz } from '../../../../engine/system/specs/files/__setup__/archives.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
-import { programName, summed, sumName } from '../../internal/infrastructure/tart/installed.ts';
+import { programName, sumName } from '../../internal/infrastructure/tart/installed.ts';
 import { install, placeName } from '../../internal/infrastructure/tart/place.ts';
 import { code } from './contract.ts';
 import { diskIn } from './disk.ts';
 import { fetching, realBut } from './release.adapter.ts';
+
+// value: the sha256 of bytes in hand, as a release is pinned by.
+export function sumOf(bytes: Uint8Array): string {
+    return createHash('sha256').update(bytes).digest('hex');
+}
 
 // value: a release as `tart` publishes one, a gzipped tar of the app, its program holding the words handed.
 export function release(words: string): Uint8Array {
@@ -39,7 +46,7 @@ export async function placedFrom(folders: Folders, archive: Uint8Array): Promise
         install(
             background(),
             { data: folder.root, files: folder.files, runner },
-            { digest: summed(archive), url: 'https://example.test/tart.tar.gz' },
+            { digest: sumOf(archive), url: 'https://example.test/tart.tar.gz' },
         ),
     );
     const program = folder.holds(programName);

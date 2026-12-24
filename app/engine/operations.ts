@@ -79,6 +79,21 @@ function passed(each: ((document: unknown) => void) | undefined): (document: unk
 // value: the target of a make registered before its claim named its machine.
 const unclaimed: Target = { kind: 'machine', name: '' };
 
+// invariant: a make that waits before its claim tells its asker what it waits for, at once, on lines that name no machine
+// yet: its queued operation alone, never the end of one withdrawn, whose refusal its call answers.
+function awaiting(
+    registry: Operations,
+    asked: { readonly call: string; readonly cancel: () => void; readonly id: string },
+    tell: (operation: Operation) => void,
+): () => void {
+    registry.begun({ ...asked, target: unclaimed });
+    return registry.watched((one) => {
+        if (one.id === asked.id && one.state === 'queued' && one.target === unclaimed) {
+            toldTo(tell, one);
+        }
+    });
+}
+
 // invariant: an operation is begun once: its first line is told its asker, then each change of it, and one begun
 // once its claim took its keys is running at once. One registered before its claim is begun under the id the claim
 // took, the operation the registry already lists.
@@ -104,6 +119,7 @@ function beginner(
         if (begun === undefined) {
             return;
         }
+        acking.unwatch();
         acking.begun = begun;
         toldTo(tell, begun);
         acking.unwatch = registry.watched((one) => {
@@ -127,7 +143,8 @@ function beginner(
 // its input folds to, which may be another machine's (LA-L4 finding 1): one refused at its claim, its name taken, is
 // refused before any line, and leaves no operation. It is registered at once all the same, queued with no machine
 // named, so the tray cancels it and a quit counts it while it waits for the turn (LA-L4 read finding 5): cancelled
-// there it ends cancelled, ended by the engine interrupted, and refused at its claim it is withdrawn.
+// there it ends cancelled, ended by the engine interrupted, and refused at its claim it is withdrawn. What it waits
+// for before its claim is told its asker as it is begun to be waited for (`awaiting`).
 export function operated(
     handler: Handler,
     asked: {
@@ -158,7 +175,7 @@ export function operated(
                 { acking, tell },
             );
             if (asked.claims) {
-                registry.begun({ call: meta.name, cancel, id, target: unclaimed });
+                acking.unwatch = awaiting(registry, { call: meta.name, cancel, id }, tell);
             } else {
                 begin(target, false);
             }

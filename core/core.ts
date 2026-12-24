@@ -37,7 +37,7 @@ import {
     inventory,
     listedFirst,
     macCalls,
-    store as machines,
+    stores as machines,
     own,
     pairedMacs,
     shipped,
@@ -103,7 +103,7 @@ export type Question = { readonly call: string; readonly input: string; readonly
 
 export const questions: readonly Question[] = [naming];
 
-const stores = [machines, images, installs, setups, store, levelStore, ...ruleStores];
+const stores = [...machines, images, installs, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
 // value: the calls that read the Library, whose refusal of a read (`unread`) each says as its own.
 const readers = /^(?:checks|images|machinefile|plugins|settings)\.|^machines\.create$/u;

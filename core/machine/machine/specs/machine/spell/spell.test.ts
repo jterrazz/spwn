@@ -122,6 +122,26 @@ describe('spell', () => {
         ]);
     });
 
+    test('a file of his that is not UTF-8 keeps every one of its bytes when the block is led in it', async () => {
+        // Given - his own file, saved in another encoding, with a mark a text reader drops
+        const [host, , his] = await spelling();
+        const file = join(his, '.ssh/config');
+        const bytes = Buffer.concat([
+            Buffer.from([0xef, 0xbb, 0xbf, 0x23, 0x20]),
+            Buffer.from(Uint8Array.from({ length: 128 }, (_, at) => at + 128)),
+            Buffer.from(`\n${hisBuild}`),
+        ]);
+        writeFileSync(file, bytes);
+
+        // When - the block is led in his file
+        await host.spell(context);
+        await host.led(context);
+
+        // Then - the block leads it, and every byte of his follows
+        const led = Buffer.from('Include "/state/ssh/included"\n');
+        expect(readFileSync(file).equals(Buffer.concat([led, bytes]))).toBe(true);
+    });
+
     test('an ssh file or folder already loose is closed to everyone but the owner at every spell', async () => {
         // Given - Spwn's ssh folder at 0777, its known hosts already written at 0666, its configuration at 0644
         const [host, at] = await spelling();

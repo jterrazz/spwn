@@ -289,6 +289,39 @@ describe('unpack', () => {
     );
 
     test.each(held(marked))(
+        `%s: a folder lands at the bits it is asked, those it holds at their own, always its owner's (%s)`,
+        async (_title, kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - an archive of folders closed to others, open to all to write, and closed to their owner
+                const folders: readonly Entry[] = [
+                    { bits: 0o700, name: 'shut/' },
+                    { bits: 0o777, name: 'open/' },
+                    { bits: 0o050, name: 'lost/' },
+                    { bits: 0o600, body: 'x', name: 'shut/key' },
+                ];
+                const [files, disk] = await fresh(await open(kernelName, machines));
+                const kept = { ...bounds, folder: 0o700, rights: true };
+
+                // When - it is unpacked with its rights kept, and once as any archive is
+                await files.unpack(context, archived('tar.gz', ...folders), 'own', kept);
+                await files.unpack(context, archived('tar.gz', ...folders), 'plain', bounds);
+                const at = ['', '/shut', '/open', '/lost', '/shut/key'];
+                const own = await Promise.all(
+                    at.map(async (one) => await disk.modeOf(`own${one}`)),
+                );
+                return [
+                    own,
+                    await files.folderMode(context, 'own'),
+                    await disk.modeOf('plain/shut'),
+                ];
+            });
+
+            // Then - each is as closed as it was said, 0755 at most, and an archive of any other keeps none of it
+            expect(result.value).toStrictEqual([[0o700, 0o700, 0o755, 0o750, 0o600], 0o700, 0o755]);
+        },
+    );
+
+    test.each(held(marked))(
         `%s: bytes that are no archive are refused (%s)`,
         async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {

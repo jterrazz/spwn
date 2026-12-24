@@ -55,9 +55,10 @@ const state = (id: string, machine: string, press?: readonly string[]): State =>
     widths: [1440, 390],
 });
 
-// value: a plugin whose file a person deleted or changed, its row unfolded, on a system that prefers dark, then light.
+// value: a plugin whose file a person deleted or changed, its row unfolded, on a system that prefers dark, then light. Their
+// ids are short: vitest cuts a title past forty letters, and the check that every reference was measured reads it.
 function byHand(made: 'changed' | 'gone'): readonly State[] {
-    const drawn = state(`handmade-${made}`, 'mac-mini', ['hushlogin']);
+    const drawn = state(`hand-${made}`, 'mac-mini', ['hushlogin']);
     const dark = { ...drawn, route: `?handmade=${made}${drawn.route}` };
     return [dark, { ...dark, id: `${dark.id}-light`, scheme: 'light' }];
 }

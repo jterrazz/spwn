@@ -19,6 +19,7 @@ A plan with an admin step gets root on a host by one `sudo -A -v`, asked through
 ## Consequences
 
 - A plan with an admin step can run on your Mac from the app: Homebrew's package first, then the formulae of the same plan.
+- The engine of an app runs no `sudo` itself. Only the child of a plan does ([ADR-011](011-root-on-a-host-is-one-sudo-authorization-per-plan-given-back-at-its-end.md)).
 - The dialog carries the app's name in its title and no icon of Spwn.
 - Touch ID answers only where you enabled `pam_tid` for sudo yourself. Elsewhere you type your password.
 - A headless Mac, reached over ssh with no app open, cannot take an admin step.

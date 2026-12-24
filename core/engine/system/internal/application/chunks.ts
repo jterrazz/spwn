@@ -2,10 +2,15 @@ import { createHash } from 'node:crypto';
 
 import type { Reach } from './reach.ts';
 
+// value: how many bytes a read of a file, a copy or a sum asks for at a time.
+export const chunk = 1_048_576;
+
 // value: the bytes of a descriptor read whole, and their sum.
 type Whole = { readonly bytes: Uint8Array; readonly sum: string };
 
-// invariant: bounded chunks let the engine yield between reads without a second copy of the file.
+// invariant: a file is read one chunk at a time, so the engine yields between reads. With no parts to keep, every chunk
+// is read into one buffer: a chunk of its own for each stays until the runtime collects it, which it may do only once
+// the whole file was held.
 export async function chunks(
     reach: Reach,
     fd: number,
@@ -13,18 +18,19 @@ export async function chunks(
     { name, parts }: { readonly name: string; readonly parts?: Uint8Array[] },
 ): Promise<{ total: number; sum: string }> {
     const sum = createHash('sha256');
+    const one = parts === undefined ? new Uint8Array(Math.min(most, chunk)) : undefined;
     let total = 0;
     while (total < most) {
-        const chunk = reach.sure(
+        const bytes = reach.sure(
             name,
-            await reach.kernel.boot.read(fd, Math.min(most - total, 1_048_576)),
+            await reach.kernel.boot.read(fd, Math.min(most - total, chunk), one),
         );
-        if (chunk.length === 0) {
+        if (bytes.length === 0) {
             break;
         }
-        sum.update(chunk);
-        parts?.push(chunk);
-        total += chunk.length;
+        sum.update(bytes);
+        parts?.push(bytes);
+        total += bytes.length;
     }
     return { total, sum: sum.digest('hex') };
 }

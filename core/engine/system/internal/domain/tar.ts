@@ -1,10 +1,14 @@
+import { rights } from './rights.ts';
+
 // value: bytes taken from a stream as its reader asks: at most so many, fewer once it ended.
 export type Source = (count: number) => Uint8Array;
 
-// value: one entry of an archive, read whole: its clean name, whether it is a folder, its bytes and whether it runs.
+// value: one entry of an archive, read whole: its clean name, whether it is a folder, its bytes, whether it runs and
+// its bits of permission, 0755 at most.
 export type Entry = {
     readonly bytes: Uint8Array;
     readonly folder: boolean;
+    readonly mode: number;
     readonly name: string;
     readonly runs: boolean;
 };
@@ -173,6 +177,7 @@ function member(read: Source, entry: Said, carry: Carried, counting: Counting): 
     return {
         bytes,
         folder: flag === '5',
+        mode: rights(entry.mode),
         name: named,
         runs: Math.floor(entry.mode / 0o100) % 2 === 1,
     };

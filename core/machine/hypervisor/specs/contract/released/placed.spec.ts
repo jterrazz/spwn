@@ -1,6 +1,5 @@
 import { unplaced } from '../../../contract/modes.ts';
-import { summed } from '../../../internal/infrastructure/tart/installed.ts';
-import { placedFrom, release } from '../../__setup__/released.ts';
+import { placedFrom, release, sumOf } from '../../__setup__/released.ts';
 import { integration } from '../contract.specification.ts';
 
 describe('placed', () => {
@@ -16,7 +15,7 @@ describe('placed', () => {
             folder: true,
             program: 'a program\n',
             runs: true,
-            sum: summed(new TextEncoder().encode('a program\n')),
+            sum: sumOf(new TextEncoder().encode('a program\n')),
         });
     });
 

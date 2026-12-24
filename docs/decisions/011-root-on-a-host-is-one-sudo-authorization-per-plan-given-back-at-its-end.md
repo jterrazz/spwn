@@ -22,7 +22,7 @@ On a host, the one port of root in `core/engine/system` asks `sudo -A -v` once p
 - The question names every admin step of the plan and its exact command, word by word. The child runs those alone.
 - Each admin step runs behind `sudo -n --`, which never asks. A program that opens with `-` is no name by [ADR-003](003-a-name-that-reaches-root-or-a-path-is-checked-by-one-rule.md), and refuses the plan.
 - The child runs `sudo -k` on every way out: its end, a refusal, a failure, and a signal.
-- The engine runs `sudo -k` once when it starts, for a ticket a killed child may have left, and only where a plan with an admin step can run on This Mac. An engine that names no program to ask runs no `sudo` at all.
+- The engine itself runs no `sudo`, at its start or later. A ticket left by a child that was killed is out of its reach.
 - One plan holds root at a time. Another waits for it to end.
 - A refusal gives back whatever was given, and the plan refuses before its first step.
 
@@ -36,6 +36,8 @@ Rule W-01 holds the port to being the only way: sudo is spelled only in the port
 
 ## Consequences
 
-- An admin step past the life of the ticket fails behind `sudo -n` rather than asking a second time.
+- The ticket lives as long as the child, and no longer than sudo's timeout. An admin step past the life of the ticket fails behind `sudo -n` rather than asking a second time.
 - The program that asks is the app's own engine ([ADR-035](035-on-this-mac-the-apps-own-engine-asks-the-owner-for-root-by-a-dialog-of-macos.md)). An engine run from no app names none, so every admin step on such a host is refused.
-- That a ticket the child takes serves no other process, on macOS and without a terminal, is not proved yet. The case that settles it is [pending](../../specs/acceptance/README.md), to be run by hand in a throwaway macOS guest.
+- The child runs in a session of its own with no terminal, so sudo ties its ticket to that child. Measured on 2026-12-24 with sudo 1.9.17p2 on macOS 26.6.2, in a throwaway guest, for an engine started from a terminal and for one started by launchd: `sudo -n` failed from the engine and from another process of the same session while the ticket was valid.
+- With the engine and the child both killed, the ticket stays valid through a `sudo -k` run by the next engine or typed in the same terminal, so the engine does not try one at its start.
+- What a killed child leaves is a ticket valid until sudo's timeout, five minutes by default, for a parent process that is gone, so no process can use it. Where you set `timestamp_type=global` in sudoers, every process of your account can use it until then. Clearing it there would also take the ticket you hold yourself, so the engine does not. `sudo -K` in a terminal does.

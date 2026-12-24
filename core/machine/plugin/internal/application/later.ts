@@ -4,6 +4,7 @@ import type { Step } from '../../../../kernel/step/step.ts';
 import type { App } from '../../../../plugin/manifest.ts';
 import { noProgram, noUser } from '../../contract/modes.ts';
 import type { Globals, Pinned } from '../../contract/provider.ts';
+import type { Body } from '../domain/handed.ts';
 import { marked } from '../domain/marked.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
@@ -166,7 +167,7 @@ export async function actsOf(
     against: {
         readonly lists: Lists;
         readonly brought: ReadonlySet<string>;
-        readonly body: string;
+        readonly body: Body;
         readonly changed?: string;
     },
 ): Promise<Acts> {
