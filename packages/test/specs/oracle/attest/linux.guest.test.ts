@@ -15,6 +15,10 @@ const answers = resolve(import.meta.dir, '../../../../../.artifacts/attest');
 const store = resolve(import.meta.dir, '../../../../../store/plugins');
 const listed = readFileSync(join(import.meta.dir, '__fixtures__/ubuntu/cases.txt'), 'utf8');
 
+// value: how long the container of this file may take to go, in milliseconds: Docker removes a real one in seconds, and
+// a hook with no bound of its own ends at five.
+const leaving = 60_000;
+
 let held: Container | undefined;
 
 // value: the one container of this file, opened by the first test that asks for it.
@@ -64,7 +68,7 @@ describe('linux.guest', () => {
 
     afterAll(() => {
         held?.close();
-    });
+    }, leaving);
 
     test('every case listed for a container agrees with the real programs of Ubuntu', () => {
         // Given - the cases a container can hold, run each in a home of its own

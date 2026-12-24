@@ -129,6 +129,10 @@ async function opened(): Promise<Box> {
 
 const patience = 300_000;
 
+// value: how long the container of this file may take to go, in milliseconds: Docker removes a real one in seconds, and
+// a hook with no bound of its own ends at five.
+const leaving = 60_000;
+
 // value: one plugin of the store for each way it installs on Linux, a light one of each, the command it gives, and what
 // a login finds of that command once the plugin is removed: a removal does not reverse what a script wrote.
 const sample = [
@@ -156,7 +160,7 @@ describe('store.guest', () => {
     afterAll(async () => {
         const box = await held;
         box?.close();
-    });
+    }, leaving);
 
     test.each([...sample])(
         'a plugin installed from its real source by %s in a fresh Ubuntu, %s, starts, is planned no more, and is removed',
