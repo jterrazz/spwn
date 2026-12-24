@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import {
     changed,
@@ -22,17 +20,10 @@ export const mostHeld = 64 * 1_048_576;
 // value: how often a folder another holds is tried again, in milliseconds.
 const retried = 10;
 
-// value: what is seen of the bytes of a file there.
-export function saw(data: Uint8Array): Seen {
-    return { sum: createHash('sha256').update(data).digest('hex'), there: true };
-}
-
-// invariant: what is there is what was seen: both absent, or both there with the same bytes.
-export function same(seen: Seen, there: boolean, data: Uint8Array): boolean {
-    if (!there || !seen.there) {
-        return there === seen.there;
-    }
-    return saw(data).sum === seen.sum;
+// invariant: what is there, by the sum of its bytes or none, is what was seen: both absent, or both there with the
+// same bytes.
+export function same(seen: Seen, sum: string | undefined): boolean {
+    return sum === undefined || !seen.there ? (sum !== undefined) === seen.there : sum === seen.sum;
 }
 
 // value: a file opened under its folder for reading, never through a link and never waiting on a pipe, and what it
@@ -124,9 +115,8 @@ export function ownFolder(reach: Reach, folder: Described, name: string): void {
     }
 }
 
-// value: what was found at a name a write or a removal holds: whether a file was there, what it was, and its bytes.
+// value: what was found at a name a write or a removal holds: whether a file was there, and what it was.
 export type Found = {
-    readonly data: Uint8Array;
     readonly stat: Described | undefined;
     readonly there: boolean;
 };
@@ -136,7 +126,7 @@ export type Against = { readonly name: string; readonly seen: Seen };
 
 // invariant: a write or a removal holds its folder, by a lock on the folder itself that leaves no file, from the read
 // that holds what is there against what was seen to the rename; the folder must be the owner's and closed to others,
-// and what is there a plain file of one name, the owner's.
+// and what is there a plain file of one name, the owner's, summed as it is read and never held whole.
 export async function held(
     reach: Reach,
     context: Context,
@@ -150,11 +140,10 @@ export async function held(
         await hold(reach, context, dir, name);
         try {
             const file = await openedFile(reach, dir, base, name);
-            let data: Uint8Array = new Uint8Array();
+            let sum: string | undefined;
             if (file !== undefined) {
                 try {
-                    const whole = await readAll(reach, file.fd, mostHeld + 1, name);
-                    data = whole.bytes;
+                    ({ sum } = await chunks(reach, file.fd, mostHeld + 1, { name }));
                 } finally {
                     await reach.close(file.fd);
                 }
@@ -165,10 +154,10 @@ export async function held(
                     throw notOwner.of(name);
                 }
             }
-            if (!same(seen, file !== undefined, data)) {
+            if (!same(seen, sum)) {
                 throw changed.of(name);
             }
-            await act({ base, dir, name }, { data, stat: file?.stat, there: file !== undefined });
+            await act({ base, dir, name }, { stat: file?.stat, there: file !== undefined });
         } finally {
             await reach.door.flock(dir, reach.door.constants.LOCK_UN);
         }

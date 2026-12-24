@@ -154,8 +154,8 @@ export type Carried = { readonly bytes: Uint8Array; readonly digest: string };
 
 // value: the verbs a program has with no door, before it is loaded and after, each on a path or a descriptor it was
 // answered: a descriptor of the door's is read, written, flushed, changed and closed through them as well. A read
-// answers what follows the place the last one left, nothing at the end; a write puts its bytes at the place it is
-// given, so a descriptor opened to append, or a copy of one, is never written: EINVAL, on both systems, where Linux
+// answers what follows the place the last one left, nothing at the end, put in the buffer it is handed when it is handed
+// one, so a long file is summed in one buffer; a write puts its bytes at the place it is given, so a descriptor opened to append, or a copy of one, is never written: EINVAL, on both systems, where Linux
 // would append and macOS write at the place; `stat` and `realpath` follow every link, `lstat` and `openFile` none at
 // the end of the path, and `openFile`, `stat` and `realpath` take a path from the root alone, EINVAL otherwise.
 export type Boot = {
@@ -171,7 +171,7 @@ export type Boot = {
     readonly openExclusive: (path: string, mode: number) => Promise<Answer<number>>;
     readonly openFile: (path: string) => Promise<Answer<number>>;
     readonly openFolder: (path: string) => Promise<Answer<number>>;
-    readonly read: (fd: number, count: number) => Promise<Answer<Uint8Array>>;
+    readonly read: (fd: number, count: number, into?: Uint8Array) => Promise<Answer<Uint8Array>>;
     readonly readdir: (path: string) => Promise<Answer<readonly string[]>>;
     readonly realpath: (path: string) => Promise<Answer<string>>;
     readonly rm: (path: string) => Promise<Answer<undefined>>;
