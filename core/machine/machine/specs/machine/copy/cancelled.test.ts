@@ -74,6 +74,14 @@ async function* slow(): AsyncGenerator<Uint8Array> {
     }
 }
 
+// value: a file in so many parts, each its own bytes.
+async function* parted(count: number): AsyncGenerator<Uint8Array> {
+    for (let at = 0; at < count; at += 1) {
+        await Bun.sleep(1);
+        yield new Uint8Array(1024);
+    }
+}
+
 // value: this Mac, whose person leaves at the very moment what was copied stands whole on it.
 function leftOnceLanded(c: Copying, leave: () => void): void {
     const pour = c.files.pour.bind(c.files);
@@ -234,6 +242,38 @@ describe('cancelled', () => {
 
         // Then - no other part was sent
         expect(said.exit).toBe(1);
+    });
+
+    test('a part sent to a machine is let go before the copy ends', async () => {
+        // Given - a machine that takes a hundred parts and says how many are still held at the last
+        const kept: WeakRef<Uint8Array>[] = [];
+        const shell = {
+            close: async () => {
+                await Promise.resolve();
+            },
+            run: async (
+                _: Context,
+                _words: readonly string[],
+                input?: AsyncIterable<Uint8Array> | Uint8Array,
+            ) => {
+                for await (const one of input ?? []) {
+                    kept.push(new WeakRef(one instanceof Uint8Array ? one : new Uint8Array()));
+                }
+                Bun.gc(true);
+                const exit = kept.filter((one) => one.deref() !== undefined).length;
+                return { errors: '', exit, output: new Uint8Array() };
+            },
+        };
+        const mark = { ended: [], gone: shell.close, id: '0'.repeat(24), others: [] };
+
+        // When - they are sent
+        const to = { machine: 'build', path: 'report.pdf' };
+        const input = parted(100);
+        const said = await halting(background(), { mark, shell }, to, { input, words: ['sh'] });
+
+        // Then - next to none was
+        expect(kept).toHaveLength(100);
+        expect(said.exit).toBeLessThan(10);
     });
 
     test('what a copy took away is off the disk before the copy is done', async () => {

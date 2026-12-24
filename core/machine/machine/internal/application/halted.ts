@@ -1,4 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { unlessEnded } from '../../../../kernel/confirmation/racing.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
@@ -20,29 +21,6 @@ const pause = 200;
 
 const part = 256 * 1024;
 
-// value: what a race answers when nothing came yet.
-const none = 'none';
-
-async function gone(signal: AbortSignal): Promise<typeof none> {
-    const { promise, resolve } = Promise.withResolvers<typeof none>();
-    const leave = (): void => {
-        resolve(none);
-    };
-    signal.addEventListener('abort', leave, { once: true });
-    if (signal.aborted) {
-        leave();
-    }
-    return await promise;
-}
-
-async function paused(): Promise<typeof none> {
-    const { promise, resolve } = Promise.withResolvers<typeof none>();
-    setTimeout(() => {
-        resolve(none);
-    }, pause);
-    return await promise;
-}
-
 async function* sliced(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
     for (let at = 0; at < bytes.length; at += part) {
         yield await Promise.resolve(bytes.subarray(at, at + part));
@@ -55,12 +33,11 @@ async function* until(
     signal: AbortSignal,
     parts: AsyncIterable<Uint8Array>,
 ): AsyncGenerator<Uint8Array> {
-    const left = gone(signal);
     const reading = parts[Symbol.asyncIterator]();
     try {
         for (;;) {
-            const next = await Promise.race([left, reading.next()]);
-            if (next === none || signal.aborted || next.done === true) {
+            const next = await unlessEnded(signal, reading.next());
+            if (next === undefined || signal.aborted || next.done === true) {
                 return;
             }
             yield next.value;
@@ -105,20 +82,20 @@ export async function halting(
     const parts = input instanceof Uint8Array ? sliced(input) : input;
     const running = { input: until(signal, parts), machine: to.machine, words };
     const answer = settled(ran({ signal: own.signal, values }, reached.shell, running));
-    let done = await Promise.race([answer, gone(signal)]);
+    let done = await unlessEnded(signal, answer);
     let told: readonly string[] = [];
     const late = AbortSignal.timeout(longest);
-    while (done === none && !late.aborted) {
+    while (done === undefined && !late.aborted) {
         const { notes } = await swept(context, reached, to);
         told = notes;
-        done = await Promise.race([answer, paused()]);
+        done = await unlessEnded(AbortSignal.timeout(pause), answer);
     }
-    if (done !== none && 'said' in done) {
+    if (done !== undefined && 'said' in done) {
         return done.said;
     }
     own.abort();
     if (!signal.aborted) {
-        throw done === none ? undefined : done.error;
+        throw done?.error;
     }
     throw unknownCopy.of(told.join('; '));
 }
