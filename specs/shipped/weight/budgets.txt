@@ -16,6 +16,8 @@
 # engine-rss-idle linux: measured 41.9 to 77.4 MB, goal 80 MB
 # engine-rss-load linux: measured 163 to 187 MB, goal 115 MB
 # engine-rss-after-load linux: measured 40.1 to 92.1 MB, goal 95 MB
+# engine-rss-opening linux: the most held while the app's window opens on a home of 8 machines and a day of samples,
+# 6 runs: measured 123.2 to 129.4 MB, goal none (233.9 to 287.7 MB before its cause was repaired)
 # cli-version linux: measured 50.2 to 81 ms, goal 35 ms
 # cli-status linux: measured 101.4 to 114 ms, goal 45 ms
 # engine-size linux: measured 182.6 MB, goal 115 MB
@@ -24,6 +26,7 @@ engine-rss-start linux 93 MB
 engine-rss-idle linux 90 MB
 engine-rss-load linux 216 MB
 engine-rss-after-load linux 106 MB
+engine-rss-opening linux 149 MB
 engine-rss-one-machine-beating linux OWED no bench starts a machine: tmp-bench4 and tmp-bench6 have no KVM, the macOS VM runs no nested virtualisation, and on the mini only the app holds the Local Network grant, which a Dev app needs from the owner (plan amendment 176, ENGINE-MEM's proof)
 cli-version linux 94 ms
 cli-status linux 132 ms
@@ -37,6 +40,8 @@ cli-size linux 129 MB
 # engine-footprint-load macos: measured 45.6 to 87.4 MB, goal none (RESOURCES.md: 145 MB resident)
 # engine-footprint-after-load macos: measured 38.3 to 40.5 MB, goal none (RESOURCES.md: 145 MB resident)
 # engine-footprint-peak macos: measured 48.2 to 91.3 MB, goal none
+# engine-footprint-opening macos: the peak on that same home, 6 runs in a macOS guest: measured 90.9 to 95.7 MB, goal none
+# (190.3 to 201.3 MB before its cause was repaired); its limit is the peak's own, not 15 % above
 # cli-version macos: measured 48.2 to 48.9 ms, goal 45 ms
 # cli-status macos: measured 86.2 to 87.4 ms, goal 60 ms
 # engine-size macos: measured 162.2 MB, goal 95 MB
@@ -47,6 +52,7 @@ engine-footprint-idle macos 42 MB
 engine-footprint-load macos 101 MB
 engine-footprint-after-load macos 47 MB
 engine-footprint-peak macos 105 MB
+engine-footprint-opening macos 105 MB
 engine-footprint-one-machine-beating macos OWED no bench starts a machine: tmp-bench4 and tmp-bench6 have no KVM, the macOS VM runs no nested virtualisation, and on the mini only the app holds the Local Network grant, which a Dev app needs from the owner (plan amendment 176, ENGINE-MEM's proof)
 cli-version macos 57 ms
 cli-status macos 101 ms

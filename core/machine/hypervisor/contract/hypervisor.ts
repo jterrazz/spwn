@@ -1,5 +1,6 @@
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../kernel/secret/value.ts';
+import type { Pulls } from './pulls.ts';
 import type { Works } from './work.ts';
 
 // value: where a run of a guest is: behind the Mac, on a network of the Mac's own that reaches nothing else of the
@@ -145,6 +146,8 @@ export type Hypervisor = {
     readonly nativeGuests?: boolean;
     // value: the programs an earlier engine left running for the images; none for a hypervisor that starts none.
     readonly works?: undefined | Works;
+    // value: the images kept as they came from a registry; none for a hypervisor that keeps none.
+    readonly pulls?: Pulls | undefined;
     readonly space?: (
         context: Context,
     ) => Promise<undefined | { readonly device: string; readonly free: number }>;

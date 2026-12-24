@@ -261,6 +261,12 @@ left, which it stops first, when each is proved. A copy beside the image goes to
 guest is never stopped for a delete. A guest no record holds is left alone.
 See [who holds a name](internal/infrastructure/own/naming.ts).
 
+The image it was fetched from goes too, when no other image, build or machine
+[uses it](internal/infrastructure/own/pulls.ts) and Spwn is proved to
+[have fetched it](../hypervisor/README.md#who-fetched-an-image). One that stays
+is listed by `spwn storage show`, and `spwn storage free --folder images`
+deletes it once nothing uses it. A failure there never fails the delete.
+
 [Rollback](internal/infrastructure/own/build.ts) checks the build guest
 and the final image separately. Each uses its own [receipt](../hypervisor/README.md#what-protects-a-clone-during-cleanup).
 A failed observation can be retried once without cancellation. The check

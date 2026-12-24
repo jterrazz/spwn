@@ -13,6 +13,10 @@ describe('eased', () => {
             'spwn-next storage free --on "This Mac" --folder .cache --yes',
         ],
         [
+            call('storage.free', { device: 'This Mac', folder: 'images' }),
+            'spwn-next storage free --on "This Mac" --folder images --yes',
+        ],
+        [
             call('storage.move', { on: 'dev', plugin: 'npm' }),
             'spwn-next storage move npm --on dev --confirm npm',
         ],
@@ -47,6 +51,7 @@ describe('eased', () => {
         const on = 'domekitchen-linux';
         const acts = [
             call('storage.free', { device: 'mac-mini', folder: '.cache' }),
+            call('storage.free', { device: 'mac-mini', folder: 'images' }),
             call('storage.free', { device: on }),
             call('storage.move', { on, plugin: 'npm' }),
             call('automations.remove', { label: 'com.example.sync', on }),
@@ -57,6 +62,7 @@ describe('eased', () => {
         // Then - the name typed, and the red button only where something goes for good
         expect(acts.map((act) => [act.typed, act.danger])).toStrictEqual([
             ['.cache', true],
+            [undefined, false],
             [undefined, false],
             ['npm', false],
             ['com.example.sync', true],

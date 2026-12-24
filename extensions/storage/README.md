@@ -35,6 +35,11 @@ give a total of zero. That folder holds no image of a machine: `spwn images list
 says the size of those. The host's answer names the `volume` it read, as that
 list does, so both can tell whether `used` holds them.
 
+On This Mac the answer also lists `left`: the [images fetched](internal/application/left.ts)
+from a registry that no image, build or machine uses any more, with their
+size and whether Spwn is proved to have fetched them. An answer without
+`left` could not read that list.
+
 `storage.images` selects the folder to count. The default `.spwn/images`
 is relative to the engine's working directory. The reader counts unrelated
 files there too. Tart keeps its disks under the channel's data directory.
@@ -54,13 +59,14 @@ The question asked before a cleanup names every folder it empties, and
 nothing outside those folders is removed. `spwn storage show --on dev`
 gives their sizes first. It can list a folder it could not size, which
 the cleanup still empties. The [Storage page](internal/application/page.ts)
-offers no Free action on This Mac.
+offers one Free action on This Mac, for the fetched images nothing uses.
 
 | Command                                               | Folders emptied under that user's home                              |
 | ----------------------------------------------------- | ------------------------------------------------------------------- |
 | `spwn storage free --on dev --yes`                    | `.cache`, `.npm/_cacache` and `Library/Developer/Xcode/DerivedData` |
 | `spwn storage free --on dev --folder .cache --yes`    | `.cache` alone                                                      |
-| `spwn storage free --folder .cache --yes` on This Mac | `.cache` alone. Without `--folder .cache` it is refused             |
+| `spwn storage free --folder .cache --yes` on This Mac | `.cache` alone. Without `--folder` it is refused                    |
+| `spwn storage free --folder images --yes` on This Mac | No folder: the fetched images nothing uses, those Spwn fetched      |
 
 `.cache` is shared by every program of the user, not only the ones Spwn knows.
 

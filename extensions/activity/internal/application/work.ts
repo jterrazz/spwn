@@ -12,9 +12,9 @@ import {
 import type { Activity, Sample, Shown } from '../../contract/activity.ts';
 import { due, overloaded as overloadedBy, streak } from '../domain/history.ts';
 import type { Meter } from './gateway/meter.ts';
-import { activityOf, inside, kept, moment, written } from './samples.ts';
+import { activityOf, inside, kept, moment, newest, spanned, written } from './samples.ts';
 
-const seconds: Readonly<Record<string, number>> = { '1h': 3600, '24h': 86_400, '6m': 360 };
+const secondsOf: Readonly<Record<string, number>> = { '1h': 3600, '24h': 86_400, '6m': 360 };
 
 function taken(at: string, reading: Awaited<ReturnType<Meter['read']>>): Sample {
     const { busy, cores, disk, memory, received, system, written: wrote } = reading;
@@ -62,7 +62,10 @@ export class Work {
     }
 
     async #sample(context: Context, machine: Machine, at: Date): Promise<void> {
-        const history = await historyOf(sampleOf, context, machine, samples);
+        const history = await historyOf(sampleOf, context, machine, {
+            chosen: newest(1),
+            name: samples,
+        });
         if (waiting(history.at(-1), at, configurationOf(configuration, machine).every)) {
             return;
         }
@@ -103,9 +106,13 @@ export async function read(context: Context, machine: Machine, shown: Shown): Pr
         throw unknownSpan.because(span, new Error(`the spans are [${spans.join(' ')}]`));
     }
     try {
-        const history = await historyOf(sampleOf, context, machine, samples);
+        const seconds = secondsOf[span] ?? 0;
+        const history = await historyOf(sampleOf, context, machine, {
+            chosen: spanned(seconds),
+            name: samples,
+        });
         return {
-            ...activityOf(machine.name(), span, inside(history, seconds[span] ?? 0)),
+            ...activityOf(machine.name(), span, inside(history, seconds)),
             ...judged(machine, history),
         };
     } catch (error) {
@@ -116,7 +123,10 @@ export async function read(context: Context, machine: Machine, shown: Shown): Pr
 export async function overloaded(context: Context, machine: Machine): Promise<readonly Finding[]> {
     let history: readonly Sample[];
     try {
-        history = await historyOf(sampleOf, context, machine, samples);
+        history = await historyOf(sampleOf, context, machine, {
+            chosen: newest(streak),
+            name: samples,
+        });
     } catch {
         return [
             {

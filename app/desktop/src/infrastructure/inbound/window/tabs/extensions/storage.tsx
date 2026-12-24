@@ -77,6 +77,50 @@ function Rebuilt({
     );
 }
 
+// value: the images fetched for machines that nothing uses any more, with one act for those Spwn fetched.
+function Fetched({
+    here,
+    fetched = [],
+}: {
+    readonly here: Here;
+    readonly fetched?: Held['fetched'];
+}): null | ReactElement {
+    if (fetched.length === 0) {
+        return null;
+    }
+    const call = {
+        inputs: { device: here.spot.id, folder: 'images' },
+        name: 'storage.free',
+    } as const;
+    return (
+        <Section
+            action={
+                fetched.every((one) => one.kept === true) ? undefined : (
+                    <Offer call={call} here={here} row>
+                        Free images…
+                    </Offer>
+                )
+            }
+            description="Fetched to make a System image, and used by nothing now."
+            title="Fetched images left"
+        >
+            {fetched.map((one, at) => (
+                <div className="row" key={`${one.name} ${String(at)}`}>
+                    <div className="tx">
+                        <span className="mono">{one.name}</span>
+                        {one.kept === true ? (
+                            <span className="t3">Kept: Spwn cannot tell who fetched it</span>
+                        ) : null}
+                    </div>
+                    {one.size === undefined ? null : (
+                        <span className="mono t2">{gb(one.size)}</span>
+                    )}
+                </div>
+            ))}
+        </Section>
+    );
+}
+
 // value: a folder a tool no longer uses, moved where the tool keeps it now; nothing is drawn when none was left.
 function Behind({
     follow,
@@ -236,6 +280,7 @@ export function Storage({ here }: { readonly here: Here }): ReactElement {
                     {storage.rebuilt === undefined && storage.unsized === undefined ? null : (
                         <Rebuilt here={here} rebuilt={storage.rebuilt} unsized={storage.unsized} />
                     )}
+                    <Fetched fetched={storage.fetched} here={here} />
                     {left === undefined ? null : <Behind follow={left} here={here} />}
                 </>
             )}

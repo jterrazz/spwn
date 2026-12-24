@@ -20,6 +20,10 @@ describe('exposed', () => {
                 answer: {
                     free: 51_200,
                     images: 0,
+                    left: [
+                        { ours: true, size: 5120, source: 'ghcr.io/x/ubuntu@sha256:aa' },
+                        { ours: false, source: 'ghcr.io/x/macos@sha256:bb' },
+                    ],
                     machine: 'domekitchen-linux',
                     rebuilt: [
                         { goes: 'the npm cache', plugin: 'npm', size: 2048 },
@@ -40,6 +44,10 @@ describe('exposed', () => {
         ]);
         expect(reads[0]).toStrictEqual({ kind: 'waiting' });
         expect(valueOf(last(reads))).toStrictEqual({
+            fetched: [
+                { name: 'ghcr.io/x/ubuntu', size: 5 },
+                { kept: true, name: 'ghcr.io/x/macos' },
+            ],
             free: 50,
             parts: [{ name: 'Caches', size: 3 }],
             rebuilt: [

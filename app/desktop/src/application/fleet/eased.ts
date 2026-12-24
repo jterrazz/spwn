@@ -8,12 +8,19 @@ const extensionName = (view: View, id: string): string =>
 
 const UNFETCHED = 'Some programs keep data in .cache that they cannot fetch again.';
 
-// value: a free of what a machine's tools rebuild, the one a need read on this Mac carries: no image, no disk left.
+// value: a free of what a machine's tools rebuild, the one a need read on this Mac carries, or of the fetched images
+// value: nothing uses.
 // invariant: This Mac empties one folder, whose name its owner types.
 export function emptied(call: Call, view: View): Said {
     const machine = text(call, 'device');
     const folder = text(call, 'folder');
     const words = { title: `Free space on ${seatName(view, machine)}?`, verb: 'Free space' };
+    if (folder === 'images') {
+        return plain(machine, {
+            ...words,
+            body: 'The fetched images nothing uses any more are deleted. One is fetched again when a System image needs it.',
+        });
+    }
     return folder === ''
         ? plain(machine, {
               ...words,

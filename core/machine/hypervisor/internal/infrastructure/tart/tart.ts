@@ -29,6 +29,8 @@ import { orphansIn } from './orphans.ts';
 import { pendingIn } from './pending.ts';
 import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
+import { pullsIn } from './pulls.ts';
+import type { Fetched } from './pulls.ts';
 import type { Own, Runs } from './run.ts';
 import { joined, quoted, refusal } from './said.ts';
 import { listed, sizeOf, stampOf, systemOf, takesOf } from './system.ts';
@@ -59,6 +61,7 @@ export class Tart implements Technology {
     readonly kept: Technology['kept'] = async (context, name) =>
         await recalledIn(context, this.#consoles.files, name);
 
+    readonly pulls: Fetched;
     readonly works: NonNullable<Technology['works']>;
 
     constructor(runs: Runs, data: string) {
@@ -66,6 +69,7 @@ export class Tart implements Technology {
         this.nativeGuests = runs.hosting.on === 'darwin';
         this.#runs = runs;
         this.#consoles = new Consoles(data);
+        this.pulls = pullsIn(() => runs.files, runs);
         this.works = orphansIn(
             () => runs.files,
             runs,
@@ -148,16 +152,15 @@ export class Tart implements Technology {
         if (!pinned(source)) {
             throw unpinned.of(source);
         }
-        return await this.#clone(
-            context,
-            name,
-            {
-                heard: pulled(progressOf(context)),
-                source,
-                subject: '',
-            },
-            purpose,
-        );
+        let pulls = false;
+        const heard = pulled(progressOf(context), () => {
+            pulls = true;
+        });
+        const made = await this.#clone(context, name, { heard, source, subject: '' }, purpose);
+        if (pulls) {
+            await this.pulls.mark(context, source);
+        }
+        return made;
     }
 
     async #clone(context: Context, name: string, from: Cloned, purpose?: 'image'): Promise<Made> {

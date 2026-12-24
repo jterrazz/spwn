@@ -15,6 +15,14 @@ export type Ran = {
     readonly exit: number;
 };
 
+// value: an image of a machine fetched from a registry that nothing uses any more: its source, the megabytes it
+// takes, left out when they cannot be read, and whether Spwn is proved to have fetched it.
+export type Fetched = {
+    readonly ours: boolean;
+    readonly source: string;
+    readonly taken?: number;
+};
+
 export type Entry = {
     readonly name: string;
     readonly document: string;
@@ -54,6 +62,14 @@ export type Home = {
     // not whole and clean are none, and one in a folder another program keeps in the home is refused. `make`, `erase`
     // and `move` refuse it too, so nothing of another program's folder changes.
     readonly within: (context: Context, path: string) => Promise<readonly [string, boolean]>;
+    // value: the images fetched for the machines that nothing uses any more, on This Mac alone, whose engine keeps
+    // them; none elsewhere.
+    // invariant: `free` takes, of the sources named, the ones Spwn is proved to have fetched, each read again right
+    // before it goes, and answers the ones that went; one whose owner cannot be told is listed, never freed.
+    readonly fetched?: {
+        readonly free: (context: Context, sources: readonly string[]) => Promise<readonly string[]>;
+        readonly list: (context: Context) => Promise<readonly Fetched[]>;
+    };
 };
 
 // value: a plan of admin steps an extension declares, as the manifest of a plugin says `sudo: true`: the steps that

@@ -11,7 +11,7 @@ import { closed, closedCommand, commandFields } from './closed.ts';
 import type { Call, Command } from './command.ts';
 import type { Kind } from './concepts.ts';
 import type { Machine } from './machine.ts';
-import { named, refusal, strict } from './strict.ts';
+import { named, readerOf, refusal, strict } from './strict.ts';
 import type { Handler, Section } from './vocabulary.ts';
 
 type Answers<I extends Inputs, Out> = {
@@ -127,12 +127,23 @@ export async function remember(
     await machine.remember(context, history, marshal(document));
 }
 
+// value: a history of which some documents alone are read: what `chosen` leaves out is neither read nor refused.
+export type Chosen = {
+    readonly chosen: (kept: readonly string[]) => readonly string[];
+    readonly name: string;
+};
+
 export async function historyOf<Document>(
     document: Wired<Document>,
     context: Context,
     machine: Machine,
-    history: string,
+    history: Chosen | string,
 ): Promise<Document[]> {
-    const kept = await machine.history(context, history);
-    return kept.map((raw) => named(history, () => strict(raw, document)));
+    const { chosen, name } =
+        typeof history === 'string'
+            ? { chosen: (all: readonly string[]) => all, name: history }
+            : history;
+    const kept = await machine.history(context, name);
+    const read = readerOf(document);
+    return chosen(kept).map((raw) => named(name, () => read(raw)));
 }

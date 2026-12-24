@@ -5,35 +5,16 @@ import {
     pasted,
     program,
     thisMac,
-    unchanged,
     writesUnknown,
 } from '@spwn/core/extension';
 import type { Context, Finding, Machine, Ran, Step } from '@spwn/core/extension';
 
 import { cacheFolder } from '../../contract/acts.ts';
-import {
-    configuration,
-    couldNotRead,
-    notFreed,
-    tooSlow,
-    unreadable,
-} from '../../contract/storage.ts';
-import type {
-    FolderInput,
-    Freed,
-    Rebuildable,
-    Unread,
-    Usage,
-    Wanted,
-} from '../../contract/storage.ts';
-import {
-    clearing,
-    clearingUnused,
-    emptiedOn,
-    leftBy,
-    notThere,
-    within,
-} from '../domain/clearing.ts';
+import { configuration, unreadable } from '../../contract/storage.ts';
+import type { Wanted } from '../../contract/storage.ts';
+import { couldNotRead, tooSlow } from '../../contract/usage.ts';
+import type { Rebuildable, Unread, Usage } from '../../contract/usage.ts';
+import { clearing, clearingUnused, emptiedOn, within } from '../domain/clearing.ts';
 import {
     absent,
     caches,
@@ -48,10 +29,9 @@ import {
     volume,
 } from '../domain/disk.ts';
 import type { Disk as Read, Sized } from '../domain/disk.ts';
-import { markOf } from './acts.ts';
-import { chosen } from './chosen.ts';
 import type { Bound } from './gateway/bound.ts';
 import type { Images } from './gateway/images.ts';
+import { fetchedOn, leftSaid } from './left.ts';
 import { isUnmade, nameless, unanswered, unborn } from './resting.ts';
 
 // invariant: the system is the one the machine's facts name, never asked of it, so a Mac's disk is read on the volume
@@ -69,7 +49,7 @@ async function volumeOf(context: Context, machine: Machine): Promise<string> {
     return at;
 }
 
-async function measured(context: Context, machine: Machine): Promise<Read> {
+export async function measured(context: Context, machine: Machine): Promise<Read> {
     const at = await volumeOf(context, machine);
     let ran: { readonly exit: number; readonly output: string };
     try {
@@ -132,6 +112,7 @@ export class Disk {
                 rows.push({ plugin: cache.plugin, goes: cache.goes, size });
             }
         }
+        const left = await fetchedOn(context, machine);
         return {
             machine: machine.name(),
             used: disk.used,
@@ -140,6 +121,7 @@ export class Disk {
             rebuilt: rows,
             unread: missed,
             ...(machine.guest() || disk.volume === undefined ? {} : { volume: disk.volume }),
+            ...(left === undefined ? {} : { left: leftSaid(left) }),
         };
     };
 
@@ -169,75 +151,6 @@ export class Disk {
             return slow;
         }
         return ran === undefined ? notRead : sizeOf(ran.exit, ran.output, ran.errors ?? '');
-    }
-}
-
-// value: what a free did so far, each folder by its whole path: the ones cleared, and the ones left, each with why.
-type Progress = { readonly cleared: readonly string[]; readonly left: readonly string[] };
-
-// value: the way out of a folder with a mount in it, which no later cleanup empties either.
-const byHand =
-    'emptying by hand the folder with something mounted in it, which Spwn never does, and lowering `storage` in a Machinefile that asks for its space';
-
-function told(machine: Machine, { cleared, left }: Progress): string {
-    const gone = cleared.length === 0 ? 'nothing else is gone' : `gone: ${cleared.join(', ')}`;
-    return `${machine.name()}: not cleared whole: ${left.join(', ')}; ${gone}`;
-}
-
-// invariant: every folder is tried whatever became of the one before it, and one left fails the free, by name; a
-// machine that stops answering ends it there, the folders after it said not tried.
-async function clear(
-    context: Context,
-    machine: Machine,
-    folders: readonly string[],
-    home: string,
-): Promise<readonly string[]> {
-    const cleared: string[] = [];
-    const left: string[] = [];
-    let mounted = false;
-    for (const [at, folder] of folders.entries()) {
-        const path = within(home, folder);
-        let ran: { readonly exit: number; readonly output: string };
-        try {
-            ran = await machine.run(context, ...clearing(home, folder));
-        } catch (error) {
-            const untried = folders.slice(at + 1).map((one) => `${within(home, one)} (not tried)`);
-            left.push(`${path} (no answer)`, ...untried);
-            throw notFreed.because(told(machine, { cleared, left }), error);
-        }
-        mounted ||= ran.exit === mountedIn;
-        if (ran.exit !== 0) {
-            left.push(`${path} (${leftBy(ran.exit)})`);
-        } else if (ran.output.trim() !== notThere) {
-            cleared.push(path);
-        }
-    }
-    if (left.length > 0) {
-        throw notFreed.of(told(machine, { cleared, left }), mounted ? byHand : undefined);
-    }
-    return cleared;
-}
-
-// invariant: the yes empties the folders its question showed: another one at the place of any asks again, and none goes.
-export async function free(context: Context, machine: Machine, input: FolderInput): Promise<Freed> {
-    const folders = chosen(machine, input);
-    const home = await asked(context, machine);
-    unchanged(
-        context,
-        `${folders.join(', ')} of the home of ${machine.name()}`,
-        await markOf(context, machine, folders),
-    );
-    const cleared = await clear(context, machine, folders, home);
-    const gone =
-        cleared.length === 0 ? 'nothing was there to empty' : `gone: ${cleared.join(', ')}`;
-    try {
-        const disk = await measured(context, machine);
-        return { machine: machine.name(), free: disk.free };
-    } catch (error) {
-        throw unreadable.because(
-            `${machine.name()}: ${gone}; the space free after is not known`,
-            error,
-        );
     }
 }
 

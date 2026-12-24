@@ -1,14 +1,9 @@
 import { mkdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
-import { connect } from 'node:net';
 import { join } from 'node:path';
 
 import { servedOf } from '../../../../app/desktop/src/application/fleet/read.ts';
 import { sealed } from '../../../../app/desktop/src/infrastructure/outbound/engine/deadline.ts';
 import { engineFleet } from '../../../../app/desktop/src/infrastructure/outbound/engine/fleet/fleet.ts';
-import type {
-    Timer,
-    Transport,
-} from '../../../../app/desktop/src/infrastructure/outbound/engine/watched.ts';
 import {
     homed,
     opened,
@@ -23,44 +18,7 @@ import {
     holding,
     ownTart,
 } from '../../../../app/engine/specs/whole/__setup__/life.ts';
-
-const timer: Timer = {
-    after: (ms, then) => {
-        const wait = setTimeout(then, ms);
-        return () => {
-            clearTimeout(wait);
-        };
-    },
-};
-
-function socketOf(place: Place, calls: string[]): Transport {
-    return (callName, input, heard) => {
-        calls.push(callName);
-        const socket = connect(place.socket);
-        let pending = '';
-        let closed = false;
-        socket.setEncoding('utf8');
-        socket.on('data', (text: string) => {
-            const lines = (pending + text).split('\n');
-            pending = lines.pop() ?? '';
-            for (const line of lines) {
-                if (!closed) {
-                    heard({ kind: 'line', line });
-                }
-            }
-        });
-        socket.on('close', () => {
-            if (!closed) {
-                heard({ kind: 'ended' });
-            }
-        });
-        socket.write(`${JSON.stringify({ call: callName, input })}\n`);
-        return () => {
-            closed = true;
-            socket.destroy();
-        };
-    };
-}
+import { socketOf, timer } from './socket.ts';
 
 const ignore = (): void => undefined;
 

@@ -8,6 +8,10 @@ export type StoragePart = { readonly name: string; readonly size: number };
 // value: a folder its tool fills again, or `.cache`, which every program shares and which may hold more than a cache.
 export type Rebuildable = StoragePart & { readonly shared?: true };
 
+// value: an image fetched for a machine that nothing uses any more, where it came from; `kept` when Spwn cannot tell who
+// value: fetched it, so never frees it.
+export type FetchedLeft = { readonly kept?: true; readonly name: string; readonly size?: number };
+
 export type Unsized = { readonly name: string; readonly slow?: true };
 
 export type Storage = {
@@ -15,6 +19,7 @@ export type Storage = {
     // value: size, by their path from the home, and why.
     readonly rebuilt?: readonly Rebuildable[];
     readonly unsized?: readonly Unsized[];
+    readonly fetched?: readonly FetchedLeft[];
     readonly free: number;
     readonly parts: readonly StoragePart[];
     readonly rest?: StoragePart;

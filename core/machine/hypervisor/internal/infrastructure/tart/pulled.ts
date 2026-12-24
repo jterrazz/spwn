@@ -34,15 +34,19 @@ function sizeOf(line: string): number | undefined {
 
 // invariant: a measure is told only from a whole line `tart` printed: a whole percent from 0 to 100, of the size its
 // disk line said when it said one; a line cut between two chunks is read once whole, and any other line measures
-// nothing, so a pull that prints no percent tells no measure.
-export function pulled(progress: Progress): (said: string) => void {
+// nothing, so a pull that prints no percent tells no measure. A disk line alone says that this very run pulls.
+export function pulled(progress: Progress, begun?: () => void): (said: string) => void {
     let held = '';
     let size: number | undefined;
     return (said) => {
         const lines = (held + said).split('\n');
         held = lines.pop() ?? '';
         for (const line of lines) {
-            size = sizeOf(line) ?? size;
+            const pulling = sizeOf(line);
+            if (pulling !== undefined) {
+                begun?.();
+            }
+            size = pulling ?? size;
             const value = Number(percent.exec(line)?.groups?.value ?? Number.NaN);
             if (value <= 100) {
                 progress.measure(

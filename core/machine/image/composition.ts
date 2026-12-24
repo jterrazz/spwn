@@ -20,6 +20,7 @@ import { finished, remainsOf, strangersOf } from './internal/infrastructure/own/
 import type { Remains } from './internal/infrastructure/own/interrupted.ts';
 import { buildsLeft, settled } from './internal/infrastructure/own/interrupted.ts';
 import { buildsEnded, fetchesLeft } from './internal/infrastructure/own/orphans.ts';
+import { pulledFreed, pulledLeft, sourceFreed } from './internal/infrastructure/own/pulls.ts';
 import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
@@ -91,6 +92,11 @@ export function over(
 // built from its file as read reads it.
 export type Recipes = { readonly images?: Library | undefined; readonly read: Read };
 
+// value: the machines of this Mac with the image each was made from, as their records on the shelf say; none unhanded.
+function inventoried({ inventory, shelf }: Pick<Parameters<typeof own>[0], 'inventory' | 'shelf'>) {
+    return inventory && (async (context: Context) => await inventory(shelf, context));
+}
+
 // value: the images the engine fetches and builds itself, as guests of the hypervisor open answers, each known by its
 // record kept on shelf. An image is built in a guest the builds make Spwn's, from the recipes the program reads.
 export function own(given: {
@@ -106,6 +112,7 @@ export function own(given: {
         book: opened(kept, document, given.shelf),
         builds: given.builds,
         clock: given.clock,
+        machines: inventoried(given),
         open: given.open,
     });
     const machines = madeFrom(given.inventory, given.shelf);
@@ -222,7 +229,7 @@ function urgent(all: readonly Remains[]) {
 // invariant: only a fetched system image with its own matching record and local guest can be reclaimed.
 export function reclaimable(given: Parameters<typeof own>[0]) {
     const book = opened(kept, document, given.shelf);
-    const leaving = { ...given.builds, book, open: given.open };
+    const leaving = { ...given.builds, book, machines: inventoried(given), open: given.open };
     const left = async (context: Context) => {
         const all = [
             ...(await fetchesLeft(context, leaving)),
@@ -241,6 +248,12 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         const halves = await finished(context, leaving, tell);
         return (await settled(context, leaving, tell)) && halves;
     };
+    // value: the images fetched that nothing here uses any more, and what frees the ones Spwn fetched.
+    const pulls = {
+        free: async (context: Context, sources: readonly string[]) =>
+            await pulledFreed(context, leaving, sources),
+        list: async (context: Context) => await pulledLeft(context, leaving),
+    };
     return {
         // invariant: even a fetch or build without a completion time already owns its guest name.
         claims: async (context: Context): Promise<ReadonlySet<string>> => {
@@ -256,11 +269,14 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         candidates: async (context: Context) =>
             await candidates(context, book, await given.open(context), pinned),
         left,
-        // value: what the engine asks of the images as it opens, and as its doctor is asked.
-        opening: { left: all, settle },
+        // value: what the engine asks of the images as it opens, as its doctor is asked, and of what it fetched.
+        opening: { left: all, pulls, settle },
+        pulls,
         settle,
         free: async (context: Context, image: Parameters<typeof reclaim>[3]) => {
+            const [record] = await book.get(context, image.name);
             await reclaim(context, book, await given.open(context), image);
+            await (record === undefined ? undefined : sourceFreed(context, leaving, record));
         },
     };
 }

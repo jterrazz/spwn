@@ -1,6 +1,7 @@
 import type {
     Account,
     Awake,
+    FetchedLeft,
     Network,
     Owed,
     Port,
@@ -41,6 +42,19 @@ function unsizedOf(answer: unknown): readonly Unsized[] {
     }));
 }
 
+// value: the images fetched for machines that nothing uses any more, by where they came from, with no digest.
+function fetchedOf(answer: unknown): readonly FetchedLeft[] {
+    const rows = listOf(answer, 'left');
+    return (Array.isArray(rows) ? rows : []).map((one: unknown) => {
+        const [source = '', size] = [textOf(one, 'source'), numberOf(one, 'size')];
+        return {
+            name: source.split('@')[0] ?? source,
+            ...(boolOf(one, 'ours') === true ? {} : { kept: true as const }),
+            ...(size === undefined ? {} : { size: gbOf(size) }),
+        };
+    });
+}
+
 // value: what a disk holds as storage.show answers it (extensions/storage/contract/storage.ts, `usage`), megabytes
 // value: said in GB: what its tools rebuild as its caches, everything else it holds, and what is free. Its
 // value: `images` counts one folder that no image of a machine is in, so it is not read: `images.list` says their sizes,
@@ -58,7 +72,9 @@ export function storageOf(answer: unknown): Storage | undefined {
     const goes = rebuiltOf(answer);
     const unsized = unsizedOf(answer);
     const volume = textOf(answer, 'volume');
+    const fetched = fetchedOf(answer);
     return {
+        ...(fetched.length === 0 ? {} : { fetched }),
         ...(goes.length === 0 ? {} : { rebuilt: goes }),
         ...(unsized.length === 0 ? {} : { unsized }),
         free: gbOf(free),

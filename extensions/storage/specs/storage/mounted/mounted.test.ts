@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { storage } from '../../../extension.ts';
-import { free } from '../../../internal/application/disk.ts';
+import { free } from '../../../internal/application/free.ts';
 import { clearing, clearingUnused } from '../../../internal/domain/clearing.ts';
 import { laid } from '../__setup__/homes.ts';
 import { context } from '../__setup__/said.ts';

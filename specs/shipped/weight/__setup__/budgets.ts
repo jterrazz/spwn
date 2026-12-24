@@ -14,7 +14,8 @@ export type Unit = 'MB' | 'ms';
 // it ships, 5 s after it first answers, 300 s idle after, what it kept of 100 calls a second for 30 s (the least read
 // over the 2 s after them), and 30 s after that load, counted as resident memory (rss) on Linux and as the physical footprint (`footprint <pid>`) on macOS,
 // where the resident size keeps the allocator's freed pages (LA-L8 read 1.3 GB resident against 55 to 71 MB of
-// footprint) and the footprint also gives the peak the engine reached; the command line's warm `--version` and
+// footprint) and the footprint also gives the peak the engine reached; the most it held while the app's window opened on a
+// home that has served, 8 machines and a day of samples, which `opening.ts` makes; the command line's warm `--version` and
 // `status`, the median of 50 runs; the size of each program and of the app bundle; and the engine's memory with one
 // machine started and beating for 10 minutes.
 export const measures: ReadonlyMap<
@@ -25,12 +26,14 @@ export const measures: ReadonlyMap<
     ['engine-rss-idle', { on: ['linux'], unit: 'MB' }],
     ['engine-rss-load', { on: ['linux'], unit: 'MB' }],
     ['engine-rss-after-load', { on: ['linux'], unit: 'MB' }],
+    ['engine-rss-opening', { on: ['linux'], unit: 'MB' }],
     ['engine-rss-one-machine-beating', { on: ['linux'], unit: 'MB' }],
     ['engine-footprint-start', { on: ['macos'], unit: 'MB' }],
     ['engine-footprint-idle', { on: ['macos'], unit: 'MB' }],
     ['engine-footprint-load', { on: ['macos'], unit: 'MB' }],
     ['engine-footprint-after-load', { on: ['macos'], unit: 'MB' }],
     ['engine-footprint-peak', { on: ['macos'], unit: 'MB' }],
+    ['engine-footprint-opening', { on: ['macos'], unit: 'MB' }],
     ['engine-footprint-one-machine-beating', { on: ['macos'], unit: 'MB' }],
     ['cli-version', { on: systems, unit: 'ms' }],
     ['cli-status', { on: systems, unit: 'ms' }],

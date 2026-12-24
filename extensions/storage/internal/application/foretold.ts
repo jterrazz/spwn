@@ -1,5 +1,6 @@
 import type { Context, Machine } from '@spwn/core/extension';
 
+import { fetchedImages } from '../../contract/acts.ts';
 import type { FolderInput, PluginInput } from '../../contract/storage.ts';
 import { unreadable } from '../../contract/storage.ts';
 import { leftBy, looking, notThere, within } from '../domain/clearing.ts';
@@ -10,6 +11,7 @@ import { erasable, markOf, movable } from './acts.ts';
 import { chosen } from './chosen.ts';
 import { asked } from './disk.ts';
 import type { Disk } from './disk.ts';
+import { foretoldImages } from './left.ts';
 
 type Plan = {
     readonly seen?: string;
@@ -34,6 +36,10 @@ export class Foretold {
         machine: Machine,
         input: FolderInput,
     ): Promise<Plan> => {
+        if (input.folder === fetchedImages) {
+            const { steps: said, ...images } = await foretoldImages(context, machine);
+            return { ...images, steps: [...said, rest] };
+        }
         const folders = chosen(machine, input);
         const home = await asked(context, machine);
         const seen = await markOf(context, machine, folders);

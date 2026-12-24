@@ -89,6 +89,8 @@ measure the shipped programs against [their budgets](../../specs/shipped/weight/
 - [What is measured](../../specs/shipped/weight/__setup__/weight.ts): the size of the programs, the start and `status` of the
   command line, and the engine's memory at start, idle, after load, and 30 seconds later.
 - Linux counts resident memory. macOS counts physical footprint, and its peak. Compare only runs on the same kind of guest.
+- The opening of the app is measured on a full home: a day of history, a journal, images, eight machines. Its highest reading has
+  a budget of its own on both systems.
 - Memory kept after load is the lowest reading of the two seconds that follow. The highest during load is only for information.
 - A missing measurement, a call with no answer or a budget passed fails the run. `OWED` marks a measure nobody can take yet, with
   a reason. A [test](../../specs/shipped/weight/weight.test.ts) refuses a budget raised above the base branch.

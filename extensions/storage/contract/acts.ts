@@ -3,6 +3,9 @@ import { Mode, refused } from '@spwn/core/extension';
 // value: the folder of the home every program of its user may keep a cache in, the word the owner types on This Mac.
 export const cacheFolder = '.cache';
 
+// value: the word typed at the place of a folder for the images fetched for machines that nothing uses any more.
+export const fetchedImages = 'images';
+
 // value: what a plugin keeps in a home that an erase takes back to nothing: its folders, by their path from the home.
 export type Kept = {
     readonly plugin: string;
