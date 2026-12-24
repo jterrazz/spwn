@@ -3,6 +3,8 @@
 **Status:** Proposed
 **Date:** 2026-12-14
 
+**Status note (2026-12-24):** the ledger of the memory has grown past its one release. See [the releases it knows](../../core/engine/memory/internal/domain/releases.ts).
+
 An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 ## Context

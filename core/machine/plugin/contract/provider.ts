@@ -125,7 +125,7 @@ export type Dumped = {
 };
 
 // value: how a manager says what a machine holds that its owner asked it for, never what those pulled in, asked as the
-// user for the import (ADR-036): the words it runs, which read and write nothing, and the packages its answer lists.
+// user for the import: the words it runs, which read and write nothing, and the packages its answer lists.
 export type Dump = {
     readonly asks: readonly string[];
     readonly holds: (output: string) => readonly Dumped[];
@@ -149,7 +149,7 @@ export type Exact = {
     readonly program?: string | undefined;
 };
 
-// value: a manager, first-party and compiled in, one module per manager listed in one registry (ADR-022). It names
+// value: a manager, first-party and compiled in, one module per manager listed in one registry. It names
 // itself (`key`, the key of `install:`), says how a sentence names it and one of its packages, where it runs, its rank
 // among the managers no file orders, whether it is the home manager of a system, which may be installed with no file
 // naming it, what it can do, the folders its steps write, and whether it keeps an install record or answers what it

@@ -84,7 +84,7 @@ export type Followed = {
     readonly seer?: Seer | undefined;
 };
 
-// value: what a create `--from` a file is handed (ADR-029, I1), over what an image build is handed, read as `compose`
+// value: what a create `--from` a file is handed, over what an image build is handed, read as `compose`
 // reads: each key the file declares, its chain resolved with no machine in mind, where its defaults are read, the file
 // refused there when the machine could not follow it, so it makes nothing; and the file followed by the machine once
 // made, as `machinefile follow` follows it, through the handle `open` answers, the hour of its nightly update left as

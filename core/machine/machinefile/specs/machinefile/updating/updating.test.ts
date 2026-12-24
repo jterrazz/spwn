@@ -117,7 +117,7 @@ describe('updating', () => {
     });
 
     // invariant: what the night leaves for a person is kept on the night, and the morning's listing says it by its key,
-    // behind and needing you by day (ADR-027); before any night, the listing says nothing left.
+    // behind and needing you by day; before any night, the listing says nothing left.
     test('what the night left is said the next morning by the listing, by its key', async () => {
         // Given - a machine that follows a file holding the key and a word, at 03:00, listed before any night
         const { dev, part } = await following('apps: all\nwords: [hello]\n', '03:00');

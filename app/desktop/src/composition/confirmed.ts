@@ -20,7 +20,7 @@ function ranOf(acted: Acted): Ran {
         : { kind: 'refused', said: acted.why };
 }
 
-// invariant: an act is confirmed by the word it asks and nothing else (ADR-023): none for one that asks none, the
+// invariant: an act is confirmed by the word it asks and nothing else: none for one that asks none, the
 // invariant: owner's yes for one that asks it, the name he typed for one that asks a name; any other answer is none.
 function confirmedOf(wanted: Calling['asks'], answer: Answer | undefined): Confirmed | undefined {
     if (wanted.kind === 'none') {

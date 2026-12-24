@@ -128,8 +128,9 @@ spwn plugins install git --on dev --confirm git
 - **A plugin can carry its own script.** Read the path, the digest and the lines the plan shows. If the
   [script](../../core/plugin/README.md#how-do-i-add-an-installer-file) that a step runs changes,
   the digest you had no longer counts.
-- **A script behind a web address can change after you read it.** `spwn plugins plan` does not
-  download it. A Machinefile plan can, and then shows it in the step, so keep those plans private.
+- **A script behind a web address can change after you read it.** Both plans download it, show its
+  address and never its text, and count its bytes in the digest. Give that digest with `--seen`, and
+  Spwn runs those bytes or refuses. Without it, Spwn runs what the address serves at that moment.
   See [what a plan covers](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover).
 - **`spwn plugins move` asks nothing.** It installs the new copy, checks it, then removes the old one.
   If it fails you may have both, and the answer names what is left. Check

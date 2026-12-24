@@ -203,6 +203,11 @@ disposable macOS VM. The story runner's `--write` option overwrites the expected
 drawings. The [test guide](../../../docs/guides/test.md) separates the native VM tests from the browser stories.
 [Release](../../../docs/guides/release.md) owns the signing and archive steps.
 
+### Where does the app keep the licenses of others?
+
+[The app bundle](tauri.conf.json) includes `Credits.rtf`, which macOS shows in the About window.
+`make licenses` writes it from the lockfiles. Run it when a dependency moves.
+
 ### Which icon files travel together?
 
 [The app bundle](tauri.conf.json) includes `icons/Assets.car`.

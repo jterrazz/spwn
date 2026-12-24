@@ -194,7 +194,7 @@ async function stays(
 // read for the managers they bring only when the resolution would bring one or refuse, so the verdict never depends on
 // the order the plugins are read in. An app that says how it is seen (`installed-if:`) and that no record and no manager's
 // globals hold plans no step and requires nothing where it is seen, whatever its `install:` names, so an app installed by
-// hand is never installed a second time (ADR-021); not seen, it is resolved by its `install:`, kept by the system's
+// hand is never installed a second time; not seen, it is resolved by its `install:`, kept by the system's
 // manager whose own list holds it (`handHeld`), and with none for the system it is refused, since no manager of this
 // build installs it.
 async function resolved(

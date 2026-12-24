@@ -28,7 +28,7 @@ export class Host implements RootPort {
     // root at a time; another waits for it to end. The question names every admin step of the plan and its exact
     // command before any runs; it is asked once, and a refusal gives back whatever was given and runs nothing. A run
     // nobody watches, as the night's, whose word is withheld, never asks the owner: it is refused before a child
-    // starts, whatever face names a program to ask through (ADR-027 of the product, "by day only").
+    // starts, whatever face names a program to ask through.
     async authorize(context: Context, steps: readonly Admin[]): Promise<Authorized> {
         sound(steps);
         if (isWithheld(context)) {

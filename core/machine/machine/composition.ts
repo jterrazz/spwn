@@ -37,7 +37,7 @@ async function none(): Promise<readonly never[]> {
     return await Promise.resolve([]);
 }
 
-// invariant: a Machinefile's `image:` and `size:` are the brick's keys (K7, ADR-029): each plans nothing on a machine
+// invariant: a Machinefile's `image:` and `size:` are the brick's keys: each plans nothing on a machine
 // that exists, since they are read once, as defaults, by a create `--from` the file; a document that is no image's
 // name or no size is refused when the file is read, by the words a create would refuse it with.
 export function keys(): readonly Key[] {
@@ -166,7 +166,7 @@ export type Owned = Reads & {
     readonly key?: (context: Context) => Promise<string>;
     readonly knows?: (context: Context, image: string) => Promise<boolean>;
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
-    // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
+    // value: the reader and the follow of a Machinefile a create `--from` is an instance of.
     readonly machinefiles?: Machinefiles | undefined;
     readonly open: (context: Context) => Promise<Hypervisor>;
     readonly pages?: readonly Page[];

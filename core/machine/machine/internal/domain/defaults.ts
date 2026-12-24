@@ -2,7 +2,7 @@ import { badSize, noImage } from '../../contract/modes.ts';
 import { gigabytes, InvalidQuantityError, megabytes } from './machine.ts';
 import type { Size } from './machine.ts';
 
-// value: the keys of a Machinefile a machine made from it reads once, at its create (ADR-029, K7): the image it is
+// value: the keys of a Machinefile a machine made from it reads once, at its create: the image it is
 // made from, and the size it starts with.
 export const imageKey = 'image';
 export const sizeKey = 'size';

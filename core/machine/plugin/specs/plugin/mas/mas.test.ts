@@ -204,7 +204,7 @@ describe('mas', () => {
         ]).toStrictEqual([0, true, 1, 'plugins.no-program', []]);
     });
 
-    // invariant: the night takes no admin step (ADR-027): the key `plugins` plans an app of the App Store as one, and
+    // invariant: the night takes no admin step: the key `plugins` plans an app of the App Store as one, and
     // carried with no right given, mas is never told to install it.
     test('at night, an install of the App Store is an admin step, and mas is never told to install', async () => {
         // Given - a Mac signed in to the App Store, following a file that names Final Cut Pro

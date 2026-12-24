@@ -10,7 +10,7 @@ Use `spwn-next` for [Spwn Next](../../README.md). For detailed help, add `--help
 - **Link eligibility** describes the protocol. A Yes still depends on the channel, trust and inputs. The shipped app does not open or dial the device-key transport. Its [SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route) checks build compatibility only.
 - [Paired Mac recovery](../../core/machine/machine/README.md#can-i-wake-or-unlock-a-paired-mac) is unavailable. Spwn cannot wake or unlock another Mac, nor tell you that one returned.
 - [Image builds](../../core/machine/image/README.md#which-command-changes-a-disk) require a file argument in the CLI. Building or updating makes the new copy beside the old image, and removes the old one only once the new one is whole.
-- [Plugin moves](../../core/machine/plugin/README.md#which-manager-wins) install the new copy first and can leave both copies. They ask for no typed confirmation. [A direct plugin digest](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) does not pin downloaded script bytes.
+- [Plugin moves](../../core/machine/plugin/README.md#which-manager-wins) install the new copy first and can leave both copies. They ask for no typed confirmation. [A direct plugin digest](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) covers the bytes of a downloaded script: give it with `--seen` to run those bytes or none.
 - Read [Approve a change](../guides/approve-a-change.md) for bare `--yes`, typed confirmation, plan digests and automatic deletion.
 
 ## What can a script rely on?

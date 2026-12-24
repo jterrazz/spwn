@@ -14,7 +14,7 @@ export default defineConfig({
                 'specs/whole/fleet/__setup__/target.ts':
                     "the judge of the owner's target fleet and the Library's launch jobs, run on demand by `make fleet-target` and `make library-target` and imported by no module",
                 'specs/whole/fleet/__setup__/keys.ts':
-                    'the one rewrite of lot KEYS (ADR-030): the old keys of every plugin, Machinefile, fixture and ledger case written in the new words, run once by hand and kept as the record of how they were',
+                    'the one rewrite of lot KEYS: the old keys of every plugin, Machinefile, fixture and ledger case written in the new words, run once by hand and kept as the record of how they were',
             },
         },
         tsconfig: {

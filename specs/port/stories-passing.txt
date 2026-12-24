@@ -130,6 +130,9 @@ app/cli/specs/stories/machines/unanswered-linux.spec.yaml
 app/cli/specs/stories/machines/unknown-linux.spec.yaml
 app/cli/specs/stories/machines/unlock-refused.spec.yaml
 app/cli/specs/stories/machines/wake-refused.spec.yaml
+app/cli/specs/stories/manuals/machinefile-linux.spec.yaml
+app/cli/specs/stories/manuals/reads-linux.spec.yaml
+app/cli/specs/stories/manuals/short-forms-linux.spec.yaml
 app/cli/specs/stories/needs/cleared-linux.spec.yaml
 app/cli/specs/stories/needs/closed-permissions.spec.yaml
 app/cli/specs/stories/needs/manual-repair-linux.spec.yaml

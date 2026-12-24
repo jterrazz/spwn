@@ -101,7 +101,7 @@ export function commandPage(tree: Tree, list: unknown, calls: readonly Handler[]
     text +=
         '- [Image builds](../../core/machine/image/README.md#which-command-changes-a-disk) require a file argument in the CLI. Building or updating makes the new copy beside the old image, and removes the old one only once the new one is whole.\n';
     text +=
-        '- [Plugin moves](../../core/machine/plugin/README.md#which-manager-wins) install the new copy first and can leave both copies. They ask for no typed confirmation. [A direct plugin digest](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) does not pin downloaded script bytes.\n';
+        '- [Plugin moves](../../core/machine/plugin/README.md#which-manager-wins) install the new copy first and can leave both copies. They ask for no typed confirmation. [A direct plugin digest](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) covers the bytes of a downloaded script: give it with `--seen` to run those bytes or none.\n';
     text +=
         '- Read [Approve a change](../guides/approve-a-change.md) for bare `--yes`, typed confirmation, plan digests and automatic deletion.\n\n';
     text += '## What can a script rely on?\n\n';

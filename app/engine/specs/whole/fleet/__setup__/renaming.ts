@@ -12,7 +12,7 @@ import {
 } from './yaml.ts';
 import type { Entry } from './yaml.ts';
 
-// value: the order ADR-030 gives the keys of an app; a key it does not name keeps its place after them.
+// value: the order of the keys of an app; a key it does not name keeps its place after them.
 const appOrder = ['bundle', 'updates', 'sudo', 'installed-if', 'install'];
 
 // invariant: `needs` holds the one word of an administrator alone, in a flow list or as one item; anything else is
@@ -262,7 +262,7 @@ function entriesOrNone(lines: readonly string[], column: number): [string[], Ent
     }
 }
 
-// invariant: a document is rewritten by its top-level keys alone: an `app` by ADR-030's words, `prefer` and `deny`
+// invariant: a document is rewritten by its top-level keys alone: an `app` by the new words, `prefer` and `deny`
 // under `managers`; a document that holds neither comes back as it was, and one it cannot read whole is said.
 export function rewritten(text: string): string {
     const lines = text.split('\n');

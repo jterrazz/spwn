@@ -214,7 +214,7 @@ describe('rules', () => {
         expect(told.at(-1)).toStartWith('templates/broken.yaml: it is no YAML: ');
     });
 
-    // invariant: a plugin may be its own folder holding `plugin.yaml` (ADR-028, E1'), with nothing beside its manifest
+    // invariant: a plugin may be its own folder holding `plugin.yaml`, with nothing beside its manifest
     // but `files/`, `scripts/` and `bin/`; the file beside a folder stays valid, one name written both ways is refused,
     // and no other kind's folder is an entry.
     test('a plugin written as its own folder is an entry, holding its manifest and its three folders alone', async () => {

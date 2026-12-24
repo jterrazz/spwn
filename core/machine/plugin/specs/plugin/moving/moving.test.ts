@@ -146,7 +146,7 @@ describe('moving', () => {
     });
 
     // invariant: by day an update whose manager runs as root is an admin step of the plan; at night, with the word
-    // withheld, it is left whole and said as behind, needing a person, so the night carries no admin step (ADR-027).
+    // withheld, it is left whole and said as behind, needing a person, so the night carries no admin step.
     test.each([
         ['by day', false],
         ['at night', true],
@@ -359,7 +359,7 @@ describe('moving', () => {
     });
 
     // invariant: an update never runs the upgrade of a manager the followed file forbids for the record's plugin: the
-    // record is left, said held, and moves only once removed and applied (ADR-022).
+    // record is left, said held, and moves only once removed and applied.
     test('a record whose manager the followed file denies is left, said held until removed', async () => {
         // Given - a Mac following a file that names jq and denies Homebrew, jq recorded at 0.9 by it, Homebrew at 1.0
         const { dev, shelf, update } = world('bare macos', ['@fleet/jq'], {

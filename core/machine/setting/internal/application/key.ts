@@ -18,7 +18,7 @@ import { managed } from './managed.ts';
 import type { Settings } from './settings.ts';
 
 // value: the admin steps and the restarts among steps, each shown beside its setting, an admin step with its exact
-// command, so the plan names it before the one authorization (ADR-027).
+// command, so the plan names it before the one authorization.
 function besideOf(steps: readonly Step[]): readonly [admin: Step[], restarts: Step[]] {
     return [
         steps.filter((step) => step.root()),

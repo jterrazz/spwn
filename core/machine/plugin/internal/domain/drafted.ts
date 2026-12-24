@@ -105,7 +105,7 @@ function quoted(text: string): string {
 // `plugins`, each plugin known that is no plumbing, once, by its Library name, in the order of those names, under what
 // it is said as a comment, which no reader of the file reads; no `kind:` and no `summary:`, which only a file of the
 // Library says. It pins no manager and no version: the owner's files say which manager he prefers, and a machine that
-// holds an item keeps it where it is (ADR-022).
+// holds an item keeps it where it is.
 export function draftOf(known: readonly Known[]): string {
     const names = [...new Set(known.filter((one) => !one.brought).map((one) => one.plugin))];
     const listed =

@@ -73,7 +73,7 @@ describe('policy', () => {
     afterEach(settled);
 
     // invariant: the policy a Machinefile says reaches the plan: `managers.prefer` picks, among the managers present, the one
-    // that installs; with none it is the rank, apt first on Ubuntu (ADR-022).
+    // that installs; with none it is the rank, apt first on Ubuntu.
     test.each([
         ['with no policy apt installs it', {}, 'install tool (1.0) with apt for @fleet/tool'],
         [
@@ -157,7 +157,7 @@ describe('policy', () => {
     });
 
     // invariant: a plugin recorded with a manager plans no install under a policy that now picks another: the item
-    // stays where it is, and no second copy is installed (ADR-022, never a second copy).
+    // stays where it is, and no second copy is installed (never a second copy).
     test('a tool installed by apt plans nothing when the file now prefers uv, present', async () => {
         // Given - an Ubuntu that holds uv and the tool, recorded as installed by apt from the plugin as it is
         const dev = world('linux', { '@fleet/tool': tool }, ['uv', 'apt:tool']);
@@ -233,7 +233,7 @@ describe('policy', () => {
     );
 
     // invariant: uv installs a tool written in Python at the version the Python index answers, asked as the user, and
-    // Spwn records it with the receipt of its copy: its plan asks the index first, and its step names the tool at that version (ADR-022: every
+    // Spwn records it with the receipt of its copy: its plan asks the index first, and its step names the tool at that version (every
     // provider ships its spec on the fake systems).
     test('uv on the machine installs a tool at the version the Python index answers', async () => {
         // Given - an Ubuntu of the world that holds uv, and a tool uv alone installs
@@ -266,7 +266,7 @@ describe('policy', () => {
     });
 
     // invariant: a tool uv already holds, though no record says so, stays with uv: the plan installs no second copy by
-    // another manager a file now prefers (ADR-022: the globals of a manager that keeps no record are its record).
+    // another manager a file now prefers (the globals of a manager that keeps no record are its record).
     test('a tool uv holds stays with uv when the file prefers apt', async () => {
         // Given - an Ubuntu that holds uv and the tool by uv, no record of it
         const dev = world('linux', { '@fleet/tool': tool }, ['uv', 'uv:tool']);
@@ -379,7 +379,7 @@ describe('policy', () => {
         ]);
     });
 
-    // invariant: apt takes one package written alone as the list of that one package, as ADR-021 writes it,
+    // invariant: apt takes one package written alone as the list of that one package,
     // `install: { apt: ripgrep }` (R4).
     test('a tool whose apt package is written alone plans that package with apt', async () => {
         // Given - an Ubuntu of the world, and a tool that names its one apt package alone

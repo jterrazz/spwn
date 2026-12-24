@@ -93,7 +93,7 @@ describe('mise', () => {
 
     // invariant: a version a file pins an item to reaches mise, which installs the very version it is asked: mise
     // resolves the pin to one exact version as the plan is read, the plan shows it, and the step asks mise for that one
-    // version alone, written into Spwn's own file of mise, never the owner's, as the user (ADR-022, RECONCILED U3).
+    // version alone, written into Spwn's own file of mise, never the owner's, as the user.
     test.each([
         [
             'a pin to mise at 22',

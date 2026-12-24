@@ -32,7 +32,7 @@ function unfit(sentence: string): readonly unknown[] {
 describe('landed', () => {
     afterEach(settled);
 
-    // invariant: the files a block is kept in are four, written exactly so (ADR-024): every other file a shell, git
+    // invariant: the files a block is kept in are four, written exactly so: every other file a shell, git
     // or ssh reads, another spelling of one of the four, and any path at all, is refused before anything is read.
     test.each([
         ['~/.bashrc'],

@@ -11,7 +11,7 @@ export type Part = readonly [name: string, reference: string, built: string, wor
 export type Decided = readonly [part: string, reason: string];
 
 /**
- * The keys of ADR-023 asked of the confirmation a state opens: the name of its verb, the name to type when the act is
+ * The keys asked of the confirmation a state opens: the name of its verb, the name to type when the act is
  * dangerous, and the selector found on the page once the act was carried out.
  */
 export type Keys = { readonly done: string; readonly typed?: string; readonly verb: string };

@@ -84,7 +84,7 @@ describe('held', () => {
     afterEach(settled);
 
     // invariant: an install cut short is finished by the manager that began it: a manager that appeared since, and
-    // would win now, never installs a second copy (ADR-022, a begun record holds its manager as a settled one does).
+    // would win now, never installs a second copy (a begun record holds its manager as a settled one does).
     test('an install by a script cut short is finished by the script once Bun appeared', async () => {
         // Given - an Ubuntu that holds Bun now, and a record begun by the script while Bun was absent
         const dev = holding('linux', { '@fleet/tool': bunOrScript }, ['bun']);
@@ -109,7 +109,7 @@ describe('held', () => {
 
     // invariant: a policy edited between an install cut short and the next plan never moves the item: a `managers.prefer` of
     // another manager finishes it by the one that began it, and a `managers.deny` of that one refuses the plan rather than run
-    // it or a second one (ADR-022: it moves only once removed).
+    // it or a second one (it moves only once removed).
     test.each([
         [
             'managers.prefer: [uv] finishes it by apt',
@@ -135,7 +135,7 @@ describe('held', () => {
 
     // invariant: a recorded item whose file changed is planned again by the manager it is held by while the policy
     // only ranks another first; a `managers.deny` of that manager or a `via:` to another refuses the plan by name, so a
-    // forbidden manager never acts and a pin is never silently ignored (ADR-022).
+    // forbidden manager never acts and a pin is never silently ignored.
     test.each([
         [
             'managers.prefer: [uv] plans it again by apt',
@@ -209,7 +209,7 @@ describe('held', () => {
     );
 
     // invariant: a script no record holds whose path it `creates` is already on the machine plans no step and begins
-    // no record, read as the user and only read; with the path absent it runs (ADR-021, the script's `installed-if: { path }`).
+    // no record, read as the user and only read; with the path absent it runs (the script's `installed-if: { path }`).
     test.each([
         ['linux', '~/.made'],
         ['linux', '/opt/made/bin/made'],
@@ -287,7 +287,7 @@ describe('held', () => {
 
     // invariant: an app that says how it is seen (`installed-if:`) beside the managers that install it, and that nothing of
     // Spwn holds, plans no step where it is seen, so an app installed by hand is never installed again; where it is not
-    // seen, its `install:` installs it (ADR-021, decided question 8).
+    // seen, its `install:` installs it (decided question 8).
     test.each([
         ['linux', 'install seen (1.0) with apt for @fleet/seen'],
         ['macos', 'install the formula seen (1.0) for @fleet/seen'],

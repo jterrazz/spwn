@@ -234,7 +234,7 @@ export const move: Plans<typeof moveInput, Changed> = {
 
 // invariant: an import reads a machine and never changes it: it asks each manager the machine holds what it holds, as
 // the user, by words that write nothing, installs nothing and removes nothing; what it writes is two files in the
-// folder named, on the Mac that answers, and nothing anywhere else (ADR-036).
+// folder named, on the Mac that answers, and nothing anywhere else.
 export const importOf: Acts<typeof importInput, Imported> = {
     answers: imported,
     errors: [

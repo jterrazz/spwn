@@ -8,7 +8,7 @@ afterAll(async () => {
     await unmade();
 });
 
-// value: a fleet of the proof whose Machinefiles say the policy over managers (ADR-022, under `managers:` by ADR-030):
+// value: a fleet of the proof whose Machinefiles say the policy over managers:
 // `base` prefers a cask, then Bun; `heir` extends it and wants the tool; `child` extends it, denies casks under
 // `managers.deny` alone and pins the kit to Bun; `versioned` pins the kit to Bun at a version; `own` extends it and
 // writes its own `managers.prefer`, which no manager of the tool is in; `wary` extends the child and writes its own
@@ -138,10 +138,10 @@ async function judged(system: 'linux' | 'macos'): Promise<Readonly<Record<string
 
 describe('policy', () => {
     // invariant: `managers` and an entry `{ name, via, version }` are keys a Machinefile writes, read through the chain
-    // of its `extends`, each leaf of `managers` on its own (ADR-023): an inherited `managers.prefer` orders the managers
+    // of its `extends`, each leaf of `managers` on its own: an inherited `managers.prefer` orders the managers
     // present, a `managers.deny` drops one whatever the order, `via` holds one plugin to a manager, a version is one no
     // manager of today installs, a file that writes its own `managers.prefer` replaces the base's order whole, and one
-    // that writes one leaf keeps the other its chain gave (ADR-022, ADR-030).
+    // that writes one leaf keeps the other its chain gave.
     test('testThePolicyOfAChainOrdersDeniesAndPinsOnUbuntu: prefer from the base, deny and via from the child, own prefer replaces, the deny of the child kept under the prefer of its heir', async () => {
         // Given - a fresh Ubuntu holding apt and Bun, and the fleet of the policy added as a source
         const system = 'linux';

@@ -39,6 +39,10 @@ export default defineConfig({
                     'the command line and the engine as one program, an experiment one.test.ts runs and measure.sh builds',
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
+                'shipped/licenses/__setup__/generate.ts':
+                    'the writer `make licenses` runs: the licenses of others the app carries, and the tables of their page',
+                'shipped/licenses/__setup__/inside.ts':
+                    'the reader `make bun-parts` runs: the licenses of the parts inside Bun, from the sources of the version pinned',
                 'shipped/weight/__setup__/idle.ts':
                     'the Linux idle budget for a window connected to the engine and its emulated Tart',
                 'shipped/weight/__setup__/weight.ts':

@@ -96,7 +96,7 @@ function refusalOf(error: unknown): string {
 
 // invariant: an admin effect's steps are each an admin step of its own, by the absolute path of its program, which
 // never reaches root by itself and never opens with a dash: the Machinefile's plan names each with its exact command and
-// runs it only through the one authorization the owner gives by day (ADR-027, repo ADR-011, ADR-035 and ADR-038).
+// runs it only through the one authorization the owner gives by day (ADR-011, ADR-035 and ADR-038).
 function asAdmin(effect: Effect, steps: readonly Step[]): void {
     for (const step of steps) {
         const wrong = effect.rooted(step);

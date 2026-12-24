@@ -21,3 +21,9 @@ runs:
           servers
           none
       stderr: ''
+    - command: servers --on dev
+      exit: 0
+      stdout: |
+          servers
+          none
+      stderr: ''
