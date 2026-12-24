@@ -5,9 +5,31 @@ import type { FolderIdentity, Identity } from './local.ts';
 // against what is there when they act.
 export type Seen = { readonly sum: string; readonly there: boolean };
 
-// value: a file read, its bytes, what was seen of it, and the user it belongs to, as the descriptor it was read
-// through says.
-export type Read = { readonly bytes: Uint8Array; readonly owner: number; readonly seen: Seen };
+// value: a file read, its bytes, its bits of permission, 0755 at most, what was seen of it, and the user it belongs to, as the
+// descriptor it was read through says.
+export type Read = {
+    readonly bytes: Uint8Array;
+    readonly mode: number;
+    readonly owner: number;
+    readonly seen: Seen;
+};
+
+// value: a file carried in parts, never held whole: its bits of permission, 0755 at most, how many bytes it holds, their sum, and
+// its bytes read again each time they are asked, which may have changed since, so who carries them holds them to both.
+export type Stream = {
+    readonly mode: number;
+    readonly parts: () => AsyncIterable<Uint8Array>;
+    readonly size: number;
+    readonly sum: string;
+};
+
+// value: what a write in parts puts at a name: its parts, the mode a new file takes, and what was seen of the file it
+// replaces.
+export type Pour = {
+    readonly mode: number;
+    readonly parts: AsyncIterable<Uint8Array>;
+    readonly seen: Seen;
+};
 
 // value: what a write puts at a name: the bytes, the mode a new file takes, and what was seen of the file it replaces.
 export type Put = { readonly data: Uint8Array; readonly mode: number; readonly seen: Seen };
@@ -17,6 +39,9 @@ export type Bounds = {
     readonly entries?: number;
     readonly most?: number;
     readonly mostEach?: number;
+    // value: whether each file keeps the bits of permission its archive says, 0755 at most, rather than its right to
+    // run alone.
+    readonly rights?: boolean;
 };
 
 // value: a regular file and its parent held open until release. A match also requires the
@@ -37,6 +62,10 @@ export type HeldFile = {
 // - `write`: the file is replaced whole, or left as it was. It is refused when what is there is not what was seen,
 //   when it has a second name, when it or its folder is not the owner's, when others can write its folder, and when
 //   its folder is not there: a write makes no folder. A file kept keeps its mode; a new one takes mode.
+// - `stream`: a file under the rules of `read`, summed then read again in parts of a mebibyte at most, so a big one
+//   fills no memory.
+// - `pour`: a write whose bytes come in parts, under the rules of `write`: when a part does not come, its refusal is
+//   thrown and what is at the name is left as it was, with nothing beside it.
 // - `remove`: a plain file is removed when what is there is what was seen, and nothing else is ever removed.
 // - `list`: the names right under a folder, sorted, with `.` the root; every folder on its way and the folder itself
 //   are opened with no link followed, and only by the name it has.
@@ -79,9 +108,11 @@ export type Files = {
     readonly list: (context: Context, folder: string) => Promise<readonly string[]>;
     readonly make: (context: Context, folder: string) => Promise<void>;
     readonly move: (context: Context, from: string, to: string) => Promise<void>;
+    readonly pour: (context: Context, name: string, put: Pour) => Promise<void>;
     readonly private: (context: Context, folder: string) => Promise<void>;
     readonly read: (context: Context, name: string, most: number) => Promise<Read>;
     readonly remove: (context: Context, name: string, seen: Seen) => Promise<void>;
+    readonly stream: (context: Context, name: string, most: number) => Promise<Stream>;
     readonly tighten: (context: Context, name: string) => Promise<void>;
     readonly under: (
         context: Context,

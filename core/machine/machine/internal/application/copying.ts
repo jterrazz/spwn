@@ -2,19 +2,11 @@ import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { CopyInput } from '../../contract/inputs.ts';
 import { badPath, exists, hostFailed } from '../../contract/modes.ts';
-import {
-    landed,
-    looker,
-    mostCopied,
-    mostEntries,
-    noFile,
-    nothingThere,
-    placer,
-    readName,
-} from '../domain/copy.ts';
+import { landed, mostCopied, mostEntries, noFile, nothingThere, readName } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
-import { ran, words } from './copy.ts';
+import { looker, placer } from '../domain/scripts.ts';
+import { ran, words } from './carried.ts';
 import type { Copier, End } from './copy.ts';
 import type { Said } from './gateway/guest.ts';
 import { is, isFolder, standing } from './packed.ts';
@@ -46,7 +38,7 @@ async function asked(
 async function sourceOf(copier: Copier, context: Context, from: End): Promise<Source> {
     const { machine, path } = from;
     if (machine === '') {
-        return await copier.read(context, from);
+        return await copier.read(context, path);
     }
     const name = readName(machine, path, base(path.replace(/\/$/u, '')));
     const said = await asked(copier, context, machine, [looker, path, String(mostEntries)]);

@@ -292,11 +292,16 @@ follow links at the path itself. Use trusted paths.
 - A [linked request](contract/machines.ts) must spell both ends as guest
   paths on the receiving Mac. Even a malformed guest end can make the
   request local-only (`link.local`). The shipped device transport is unavailable.
-- The copy uses the pinned guest connection. Allow at most 256 MiB of
-  file data and 10,000 entries per folder tree. Guest reads use 512 KiB
-  chunks. The guest archive itself also has to fit. [Archive entries](internal/domain/archive.ts)
+- The copy uses the pinned guest connection. Bytes cross as they are and are
+  never read as text. Allow at most 256 MiB, for one file as for a whole
+  folder, and 10,000 entries per folder tree. A single file crosses in parts. [Archive entries](internal/domain/archive.ts)
   must be files or folders. Links, devices and paths escaping the root
-  are refused.
+  are refused. Files keep their read, write and run permissions.
+- A copy says it is done only once the size and the SHA-256 sum of what
+  landed match what was sent. It lands beside the destination under a hidden
+  name first. If it is cut or altered it is refused, no file takes the final
+  name, and the file already there stays. A guest with no SHA-256 program is
+  checked by size alone.
 
 An existing directory takes the source under its own name. An occupied
 target requires `--overwrite`. **Overwrite replaces the destination
@@ -400,7 +405,9 @@ before changing the record of a creation or the checks around removal.
 [Machine specs](specs/machine/) use doubles for guest behavior.
 The [OpenSSH story](../../../specs/port/ssh-settle/story.guest.test.ts)
 in `make port-ssh` checks the guest dial and agent against a real SSH
-server. It cannot establish how Tart or a particular guest runs the
+server. The [copy story](../../../specs/port/ssh-settle/copy.guest.test.ts)
+beside it copies files and folders to that server and back, byte for byte.
+Neither can establish how Tart or a particular guest runs the
 [copy scripts](specs/machine/scripts/). Older disks may still share
 their source's hardware address. The [clone step](../hypervisor/README.md#what-protects-a-clone-during-cleanup)
 requests a new address for new clones only.

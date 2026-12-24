@@ -127,4 +127,38 @@ describe('memory', () => {
         },
         movingTheFile,
     );
+
+    test.each(realKernels())(
+        'real-only: a file many times the chunk is read and written in parts, new then over itself, in bounded memory (%s)',
+        async (_name, open) => {
+            // Given - a file of 256 MiB of random bytes in the root
+            const ground = await open();
+            const state = await ground.folder('state-');
+            const root = await ground.folder('root-');
+            const big = join(root, 'big');
+            const made = Bun.spawnSync(
+                ['dd', 'if=/dev/urandom', `of=${big}`, 'bs=1048576', `count=${String(size)}`],
+                { cwd: root },
+            );
+
+            // When - a program of its own writes it in parts, and says the most memory it held
+            const home = state.slice(0, state.lastIndexOf('/'));
+            const program = join(import.meta.dir, './__fixtures__/poured.ts');
+            const poured = Bun.spawnSync([process.execPath, program, state, home, root], {
+                cwd: root,
+            });
+            const told: unknown = JSON.parse(poured.stdout.toString() || '{}');
+            const peak: unknown =
+                typeof told === 'object' && told !== null ? Reflect.get(told, 'peak') : 0;
+
+            // Then - the copy is the file, and the program held less than it
+            expect([
+                made.exitCode,
+                poured.stderr.toString(),
+                await sumOf(join(root, 'copy')),
+                typeof peak === 'number' && peak > 0 && peak < ceiling * 1024,
+            ]).toStrictEqual([0, '', await sumOf(big), true]);
+        },
+        movingTheFile,
+    );
 });

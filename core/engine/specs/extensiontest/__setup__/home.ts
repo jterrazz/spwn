@@ -144,6 +144,9 @@ function failing(files: Files, why: Error): Files {
         move: async () => {
             await Promise.reject(why);
         },
+        pour: async () => {
+            await Promise.reject(why);
+        },
         private: async (context, folder) => {
             await files.private(context, folder);
         },
@@ -151,6 +154,7 @@ function failing(files: Files, why: Error): Files {
         remove: async (context, name, seen) => {
             await files.remove(context, name, seen);
         },
+        stream: async (context, name, most) => await files.stream(context, name, most),
         tighten: async (context, name) => {
             await files.tighten(context, name);
         },

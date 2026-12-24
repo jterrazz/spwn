@@ -20,6 +20,17 @@ const mebi = 2 ** 20;
 
 const sum = (data: Buffer): string => createHash('sha256').update(data).digest('hex');
 
+const textOf = (data: Uint8Array): string => Buffer.from(data).toString();
+
+const refusalOf = async (act: () => Promise<unknown>): Promise<string> => {
+    try {
+        await act();
+        return 'none';
+    } catch (error) {
+        return messageOf(error);
+    }
+};
+
 const refusedPrint = async (sshd: Sshd, key: DeviceKey): Promise<Check> => {
     const name = "a print not the sshd's is refused before any signature";
     try {
@@ -39,22 +50,25 @@ const words = 'a\'b; echo pwned $(id) "c" `x` \\ *';
 
 const wordsAndBound = async (shell: Shell): Promise<Check[]> => {
     const printed = await shell.run({ input: empty, most: mebi, words: ['printf', '%s', words] });
-    const zeros = await shell.run({
-        input: empty,
-        most: 1000,
-        words: ['head', '-c', '100000', '/dev/zero'],
-    });
+    const zeros = await refusalOf(
+        async () =>
+            await shell.run({
+                input: empty,
+                most: 1000,
+                words: ['head', '-c', '100000', '/dev/zero'],
+            }),
+    );
     const exited = await shell.run({ input: empty, most: mebi, words: ['sh', '-c', 'exit 7'] });
     return [
         check(
             "a command's words reach the guest unchanged",
-            printed.exit === 0 && printed.output === words,
-            JSON.stringify(printed),
+            printed.exit === 0 && textOf(printed.output) === words,
+            JSON.stringify(textOf(printed.output)),
         ),
         check(
-            'output past the bound is kept to the bound',
-            zeros.output.length === 1000,
-            `${zeros.output.length} bytes`,
+            'output past the bound is refused, never cut',
+            zeros === 'the command printed more than 1000 bytes',
+            zeros,
         ),
         check("a command's exit is read", exited.exit === 7, String(exited.exit)),
     ];
@@ -72,7 +86,7 @@ const cutOff = async (shell: Shell): Promise<Check> => {
         });
         return check(name, false, 'it ended by itself');
     } catch (error) {
-        const printed = error instanceof CutError ? error.ran.output : undefined;
+        const printed = error instanceof CutError ? textOf(error.ran.output) : undefined;
         const took = performance.now() - began;
         return check(
             name,
@@ -98,16 +112,23 @@ const throughStdin = async (shell: Shell): Promise<Check[]> => {
             String.raw`cat blob.bin | od -An -v -tx1 | tr -d " \n" | head -c 64; rm blob.bin`,
         ],
     });
+    const every = Buffer.from(Uint8Array.from({ length: 1024 }, (_, at) => at % 256));
+    const raw = await shell.run({ input: every, most: mebi, words: ['cat'] });
     return [
         check(
             'a MiB and more crosses stdin byte for byte',
-            stored.output.startsWith(sum(blob)),
-            stored.output,
+            textOf(stored.output).startsWith(sum(blob)),
+            textOf(stored.output),
         ),
         check(
             'and it comes back as it went',
-            back.output === blob.subarray(0, 32).toString('hex'),
-            back.output,
+            textOf(back.output) === blob.subarray(0, 32).toString('hex'),
+            textOf(back.output),
+        ),
+        check(
+            'every value of a byte comes back as it is, never as text',
+            every.equals(raw.output),
+            `${raw.output.length} bytes`,
         ),
     ];
 };
@@ -222,17 +243,18 @@ export const storyNames: readonly string[] = [
     "a print not the sshd's is refused before any signature",
     'the pinned print lets the device key in',
     "a command's words reach the guest unchanged",
-    'output past the bound is kept to the bound',
+    'output past the bound is refused, never cut',
     "a command's exit is read",
     'a command cut by its context ends at once with what it printed',
     'a MiB and more crosses stdin byte for byte',
     'and it comes back as it went',
+    'every value of a byte comes back as it is, never as text',
     ...steps.map((step) => step.name),
 ];
 
 // invariant: `specs/adapters/sshd/main.go`'s `reached` and `owners`, on ssh2, against the same real sshd: a print not
 // the sshd's is refused before any signature; the pinned print lets the device key in; a command's words arrive
-// unchanged; output past the bound is kept to the bound; a command cut ends at once with what it printed; a MiB and
+// unchanged; output past the bound is refused; a command cut ends at once with what it printed; a MiB and
 // more crosses stdin and comes back byte for byte (what `machines cp` asks of the shell); and the owner's own
 // `/usr/bin/ssh` logs in through the agent of `agent.ts` to the pinned host, and is refused before any signature where
 // no record pins the host.

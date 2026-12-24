@@ -110,8 +110,10 @@ function laidHome(mac: string): void {
 }
 
 // value: the copy of the proofs, its machines answered by the proofs' sshd, or by the system's own `sh` running the
-// scripts as they are written.
-export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copying> {
+// scripts as they are written, or by the shell a proof reaches.
+export async function copying(
+    answered: 'real' | 'sshd' | ((home: string) => Copying['shells'][number]) = 'sshd',
+): Promise<Copying> {
     const root = mkdtempSync(join(scratchFolder(), 'proof-'));
     const mac = join(root, 'someone');
     const homes = new Map<string, string>();
@@ -134,7 +136,10 @@ export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copyi
     );
     const dialed: string[] = [];
     const shells: Copying['shells'] = [];
-    const working = mkdtempSync(join(root, 'working-'));
+    const answers = {
+        real: (home: string) => sh(home, root),
+        sshd: (home: string) => new Sshd(home, scratchFolder()),
+    };
     const guests: Guests = {
         dial: async (_context: Context, name: string, fingerprint: string): Promise<Shell> => {
             if (fingerprint !== `SHA256:pinned-${name}`) {
@@ -144,10 +149,8 @@ export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copyi
                 throw new Error('no route to it');
             }
             dialed.push(name);
-            const shell =
-                answered === 'real'
-                    ? sh(homes.get(name) ?? '', working)
-                    : new Sshd(homes.get(name) ?? '', scratchFolder());
+            const home = homes.get(name) ?? '';
+            const shell = typeof answered === 'function' ? answered(home) : answers[answered](home);
             shells.push(shell);
             return await Promise.resolve(shell);
         },

@@ -67,23 +67,26 @@ export function absent(error: unknown): boolean {
     return code === noFile.code || code === noFolder.code;
 }
 
+// value: bytes as letters one for one, whatever their encoding, so a text edited around them keeps every one of his.
+const lettered = (bytes: Uint8Array): string => Buffer.from(bytes).toString('latin1');
+
 // value: the owner's own ssh configuration as his home's door reads it, how it was seen, and the home; empty, and
 // seen not there, when he has none or no home is handed.
 export async function his(
     context: Context,
     home: ((context: Context) => Promise<Home>) | undefined,
-): Promise<readonly [text: string, seen: Seen, home: Home | undefined]> {
+): Promise<readonly [bytes: Uint8Array, seen: Seen, home: Home | undefined]> {
     const nothing: Seen = { sum: '', there: false };
     if (home === undefined) {
-        return ['', nothing, undefined];
+        return [new Uint8Array(), nothing, undefined];
     }
     const opened = await home(context);
     try {
         const got = await opened.files.read(context, hisFile, most);
-        return [decoder.decode(got.bytes), got.seen, opened];
+        return [got.bytes, got.seen, opened];
     } catch (error) {
         if (absent(error)) {
-            return ['', nothing, opened];
+            return [new Uint8Array(), nothing, opened];
         }
         throw error;
     }
@@ -109,10 +112,15 @@ export async function spelled(
         hostKey: entry.document.host_key ?? '',
         name: entry.key,
     }));
-    const [text] = await his(context, home);
+    const [bytes] = await his(context, home);
     const device = s.own === undefined ? '' : await s.own(context).catch(() => '');
     const state = await s.state();
-    await spell(context, state, { device, his: text, machines, places: places(s) });
+    await spell(context, state, {
+        device,
+        his: decoder.decode(bytes),
+        machines,
+        places: places(s),
+    });
 }
 
 // invariant: the block is led first, or taken back, in the owner's file, a file made when he has none, in a folder
@@ -126,8 +134,10 @@ export async function edited(
     if (s === undefined || home === undefined) {
         return;
     }
-    const [text, seen, opened] = await his(context, home);
-    const body = include(included(s));
+    const [bytes, seen, opened] = await his(context, home);
+    const text = lettered(bytes);
+    const line = include(included(s));
+    const body = lettered(encoder.encode(line));
     const changed = lead ? s.lead(text, body) : s.unlead(text, body);
     if (changed === text || opened === undefined) {
         return;
@@ -136,7 +146,7 @@ export async function edited(
         await opened.files.private(context, hisFolder);
     }
     await opened.files.write(context, hisFile, {
-        data: encoder.encode(changed),
+        data: new Uint8Array(Buffer.from(changed, 'latin1')),
         mode: 0o600,
         seen,
     });

@@ -13,6 +13,9 @@ const encoder = new TextEncoder();
 // value: the exit of curl for an answer past its size limit.
 const tooLarge = 63;
 
+// value: the letter bytes that are no text are read as: a script that holds one would run altered, so it never runs.
+const unread = '\u{FFFD}';
+
 // value: a script is fetched while a plan waits for it: one minute, and the most a machine takes in one word.
 const bound = { bytes: mostBody, seconds: 60 };
 
@@ -54,6 +57,11 @@ export async function fetched(
     if (size > mostBody) {
         throw scriptTooLarge.of(
             `${plugin}: ${said} serves ${String(size)} bytes, past the ${String(mostBody)} (128 KiB) a machine takes in one word`,
+        );
+    }
+    if (got.output.includes(unread)) {
+        throw stepFailed.of(
+            `${plugin}: ${said} serves a script whose bytes cannot be read whole as text`,
         );
     }
     return got.output;

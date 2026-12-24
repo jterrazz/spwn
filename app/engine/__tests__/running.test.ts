@@ -123,14 +123,14 @@ describe('running', () => {
         first.release();
         await deleting;
 
-        // Then - listed while it waited, refused with no line, told failed, and gone from the registry
+        // Then - listed while it waited, once more as it named the act it waits for, refused with no line, told failed, and gone from the registry
         expect([
             during,
             String(await refused).endsWith('machine.taken: Dev'),
             lines,
             seen,
             makes(registry),
-        ]).toStrictEqual([1, true, [], ['queued ', 'failed '], []]);
+        ]).toStrictEqual([1, true, [], ['queued ', 'queued ', 'failed '], []]);
     });
 
     // invariant: LA-L4B read finding 2: a make the engine's end stops while it waits for the turn was the owner's make:

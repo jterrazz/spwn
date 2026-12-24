@@ -26,6 +26,9 @@ function withUnder(door: Files, under: Files['under']): Files {
         move: async (c, from, to) => {
             await door.move(c, from, to);
         },
+        pour: async (c, name, put) => {
+            await door.pour(c, name, put);
+        },
         private: async (c, folder) => {
             await door.private(c, folder);
         },
@@ -33,6 +36,7 @@ function withUnder(door: Files, under: Files['under']): Files {
         remove: async (c, name, seen) => {
             await door.remove(c, name, seen);
         },
+        stream: async (c, name, most) => await door.stream(c, name, most),
         tighten: async (c, name) => {
             await door.tighten(c, name);
         },

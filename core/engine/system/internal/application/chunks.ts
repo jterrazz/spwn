@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto';
 
 import type { Reach } from './reach.ts';
 
+// value: the most bytes one read of a file asks.
+export const mebibyte = 1_048_576;
+
 // value: the bytes of a descriptor read whole, and their sum.
 type Whole = { readonly bytes: Uint8Array; readonly sum: string };
 
@@ -17,7 +20,7 @@ export async function chunks(
     while (total < most) {
         const chunk = reach.sure(
             name,
-            await reach.kernel.boot.read(fd, Math.min(most - total, 1_048_576)),
+            await reach.kernel.boot.read(fd, Math.min(most - total, mebibyte)),
         );
         if (chunk.length === 0) {
             break;

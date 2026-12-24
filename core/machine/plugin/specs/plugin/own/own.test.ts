@@ -114,6 +114,26 @@ describe('own', () => {
         },
     );
 
+    test('a script served with bytes that are no text is refused, never run altered', async () => {
+        // Given - a machine whose curl reads a body that holds a byte of another encoding
+        const dev = inWorld('linux', { beside: new Map(), store: false });
+        const body = new TextDecoder().decode(Uint8Array.of(0x65, 0x63, 0x68, 0x6f, 0x20, 0xe9));
+        Object.defineProperty(dev, 'runGiven', {
+            value: async () => await Promise.resolve({ errors: '', exit: 0, output: body }),
+        });
+
+        // When - it is fetched
+        let why = '';
+        try {
+            await fetched(background(), dev, 'tool', 'https://tools.example/install.sh');
+        } catch (error) {
+            why = String(error);
+        }
+
+        // Then - it is refused, and says why
+        expect(why).toContain('bytes cannot be read whole as text');
+    });
+
     test('a fetch, a read of a manager and the read of apt name their programs', async () => {
         // Given - a machine that keeps the words it is handed
         const dev = inWorld('linux', { beside: new Map(), store: false });

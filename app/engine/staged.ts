@@ -2,6 +2,7 @@ import { cancelledOperation, cancelledRunning } from '@spwn/core/engine/engine/c
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phasedOn } from '@spwn/core/kernel/call/phased';
 import type { Phases } from '@spwn/core/kernel/call/phased';
+import { progressOf } from '@spwn/core/kernel/call/progress';
 import { stoppingOn } from '@spwn/core/kernel/call/stopped';
 import type { Stop } from '@spwn/core/kernel/call/stopped';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
@@ -27,6 +28,8 @@ export type Asking = {
     // value: what ends the wait for the keys, an operation's own cancel; none waits to the bound.
     readonly signal?: AbortSignal | undefined;
     readonly turn: Bound | undefined;
+    // value: what is told once, by the act that holds its keys, when it has to wait for them; none tells nobody.
+    readonly waits?: ((step: string) => void) | undefined;
 };
 
 // value: the work of an act, handed what lends its keys.
@@ -163,6 +166,7 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
                 now: asked.now,
                 signal: lasts ? context.signal : undefined,
                 turn: lasts && !awaited.has(name) ? undefined : asked.turn,
+                waits: progressOf(context).step,
             };
             const token = operationOf(context);
             if (stage === undefined || fetches === undefined || token === undefined) {

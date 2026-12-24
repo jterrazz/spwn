@@ -3,7 +3,7 @@ import { mountedAt, readingMounts, systemDisk } from '@spwn/test/mounted';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { writer } from '../../../internal/domain/copy.ts';
+import { writer } from '../../../internal/domain/scripts.ts';
 import { cleaned, fresh, names, text } from '../__setup__/copying.ts';
 
 const swapped = 'mv -- "$t/new" "$p" || back';
@@ -25,12 +25,15 @@ async function over(
     writeFileSync(lines, list(site));
     const [from, to] = change;
     const script = readingMounts(writer, lines).replace(from, () => to.replaceAll('LIST', lines));
-    const done = Bun.spawnSync(['sh', '-c', script, 'sh', at, 'site', 'replace', 'file'], {
-        env: { HOME: at, PATH: '/usr/bin:/bin' },
-        stderr: 'pipe',
-        stdin: new TextEncoder().encode('new'),
-        stdout: 'pipe',
-    });
+    const done = Bun.spawnSync(
+        ['sh', '-c', script, 'sh', at, 'site', 'replace', 'file', '3', '-', '644'],
+        {
+            env: { HOME: at, PATH: '/usr/bin:/bin' },
+            stderr: 'pipe',
+            stdin: new TextEncoder().encode('new'),
+            stdout: 'pipe',
+        },
+    );
     return { at, exit: done.exitCode, said: done.stderr.toString() };
 }
 

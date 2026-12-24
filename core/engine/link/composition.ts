@@ -169,13 +169,14 @@ function doorOf(given: Given, link: Joined, key: Key): Door {
     };
 }
 
-// value: a guest's sshd as a machine is run through: one command's output as the bytes it wrote, kept up to the most.
+// value: a guest's sshd as a machine is run through: one command's output as the very bytes it wrote, whole or
+// refused past the most.
 export type Guest = {
     readonly close: () => Promise<void>;
     readonly run: (
         context: Context,
         words: readonly string[],
-        input?: Uint8Array,
+        input?: AsyncIterable<Uint8Array> | Uint8Array,
     ) => Promise<{ readonly errors: string; readonly exit: number; readonly output: Uint8Array }>;
 };
 
@@ -185,7 +186,6 @@ export function guestDial(
     key: Key,
     login: { readonly most: number; readonly user: string },
 ): (context: Context, address: string, fingerprint: string) => Promise<Guest> {
-    const encoder = new TextEncoder();
     return async (context, address, fingerprint) => {
         const at = address.includes(':') ? `[${address}]:22` : `${address}:22`;
         const reached = await reachGuestDoor(context, at, key, { fingerprint, user: login.user });
@@ -194,14 +194,8 @@ export function guestDial(
                 reached.close();
                 await Promise.resolve();
             },
-            run: async (ran, words, input) => {
-                const said = await reached.run(ran, words, input ?? new Uint8Array(), login.most);
-                return {
-                    errors: said.errors,
-                    exit: said.exit,
-                    output: encoder.encode(said.output),
-                };
-            },
+            run: async (ran, words, input) =>
+                await reached.run(ran, words, input ?? new Uint8Array(), login.most),
         };
     };
 }

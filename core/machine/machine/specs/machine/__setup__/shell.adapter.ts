@@ -1,10 +1,10 @@
+import { createHash } from 'node:crypto';
 import {
+    chmodSync,
     lstatSync,
     mkdirSync,
     mkdtempSync,
-    readdirSync,
     readFileSync,
-    readlinkSync,
     renameSync,
     rmSync,
     writeFileSync,
@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Said, Shell } from '../../../internal/application/gateway/guest.ts';
 import { entered } from '../../../internal/domain/archive.ts';
+import { joinedBytes, tarred } from './tarred.ts';
 
 // value: the bytes one read of a guest's file answers, as `dd bs=524288` reads them.
 const part = 512 * 1024;
@@ -24,80 +25,10 @@ function said(exit: number, output = '', errors = ''): Said {
     return { errors, exit, output: encoder.encode(output) };
 }
 
-function octal(value: number, width: number): string {
-    return `${value.toString(8).padStart(width - 1, '0')}\0`;
-}
-
-// value: one ustar header of the proofs, a link among the kinds it writes, as a guest's own tar writes one.
-function header(name: string, flag: string, size: number, link = ''): Uint8Array {
-    const block = new Uint8Array(512);
-    const field = (at: number, width: number, value: string): void => {
-        block.set(encoder.encode(value).subarray(0, width), at);
-    };
-    field(0, 100, name);
-    field(100, 8, octal(flag === '5' ? 0o755 : 0o644, 8));
-    field(108, 8, octal(0, 8));
-    field(116, 8, octal(0, 8));
-    field(124, 12, octal(size, 12));
-    field(136, 12, octal(0, 12));
-    field(148, 8, '        ');
-    field(156, 1, flag);
-    field(157, 100, link);
-    field(257, 8, 'ustar\u000000');
-    field(
-        148,
-        8,
-        octal(
-            block.reduce((sum, one) => sum + one, 0),
-            7,
-        ),
-    );
-    return block;
-}
-
-function joinedBytes(parts: readonly Uint8Array[]): Uint8Array {
-    const whole = new Uint8Array(parts.reduce((sum, one) => sum + one.length, 0));
-    let at = 0;
-    for (const one of parts) {
-        whole.set(one, at);
-        at += one.length;
-    }
-    return whole;
-}
-
-// value: a folder archived as a guest's `tar -cf - .` archives it: `./` first, each folder by its name and a slash,
-// each file with its bytes, a link as the link it is.
-function tarred(root: string): Uint8Array {
-    const parts: Uint8Array[] = [header('./', '5', 0)];
-    const walk = (below: string): void => {
-        for (const name of readdirSync(join(root, below)).toSorted()) {
-            const inner = below === '' ? name : `${below}/${name}`;
-            const at = join(root, inner);
-            const held = lstatSync(at);
-            if (held.isSymbolicLink()) {
-                parts.push(header(`./${inner}`, '2', 0, readlinkSync(at)));
-            } else if (held.isDirectory()) {
-                parts.push(header(`./${inner}/`, '5', 0));
-                walk(inner);
-            } else {
-                const data = readFileSync(at);
-                parts.push(
-                    header(`./${inner}`, '0', data.length),
-                    data,
-                    new Uint8Array((512 - (data.length % 512)) % 512),
-                );
-            }
-        }
-    };
-    walk('');
-    parts.push(new Uint8Array(1024));
-    return joinedBytes(parts);
-}
-
 function unpacked(into: string, archive: Uint8Array): void {
     entered(archive, {
-        file: (name, bytes) => {
-            writeFileSync(join(into, name), bytes, { mode: 0o644 });
+        file: (name, bytes, mode) => {
+            writeFileSync(join(into, name), bytes, { mode });
         },
         folder: (name) => {
             mkdirSync(join(into, name), { recursive: true });
@@ -114,12 +45,13 @@ function there(at: string): ReturnType<typeof lstatSync> | undefined {
 }
 
 // value: one write a copy asks of a guest: where, under what name, keeping what is there or replacing it, a folder or
-// a file, and its bytes.
+// a file, its bytes and its bits of permission.
 type Write = {
     readonly at: string;
     readonly bytes: Uint8Array;
     readonly folder: boolean;
     readonly keep: boolean;
+    readonly mode: number;
     readonly name: string;
 };
 
@@ -129,7 +61,8 @@ function landedNew(at: string, write: Write): void {
         unpacked(at, write.bytes);
         return;
     }
-    writeFileSync(at, write.bytes, { flag: 'wx', mode: 0o644 });
+    writeFileSync(at, write.bytes, { flag: 'wx' });
+    chmodSync(at, write.mode);
 }
 
 // value: what came landed beside the name first, then put in its place, what was there moved aside and taken away.
@@ -138,7 +71,10 @@ function replaced(at: string, write: Write): void {
     const aside = mkdtempSync(join(dirname(at), '.spwn-copy.'));
     try {
         const landing = join(aside, 'new');
-        landedNew(landing, write);
+        landedNew(landing, {
+            ...write,
+            mode: held?.isFile() === true ? Number(held.mode) : write.mode,
+        });
         if (held !== undefined && (write.folder || !held.isFile())) {
             renameSync(at, join(aside, 'old'));
         }
@@ -146,6 +82,31 @@ function replaced(at: string, write: Write): void {
     } finally {
         rmSync(aside, { force: true, recursive: true });
     }
+}
+
+type Input = AsyncIterable<Uint8Array> | Uint8Array;
+
+// value: what a command is handed on its input, whole.
+async function gathered(input: Input | undefined): Promise<Uint8Array> {
+    if (input === undefined || input instanceof Uint8Array) {
+        return input ?? new Uint8Array();
+    }
+    const parts: Uint8Array[] = [];
+    for await (const one of input) {
+        parts.push(one);
+    }
+    return joinedBytes(parts);
+}
+
+function summed(bytes: Uint8Array): string {
+    return createHash('sha256').update(bytes).digest('hex');
+}
+
+// value: what the packer says of a file: its size, its sum and its bits of permission.
+function told(at: string): string {
+    const bytes = readFileSync(at);
+    const mode = (lstatSync(at).mode % 0o1000).toString(8).padStart(3, '0');
+    return `${String(bytes.length)} ${summed(bytes)} ${mode}`;
 }
 
 // value: a guest's sshd as the proofs stand it, a folder its user's home: the scripts a copy sends answered here as a
@@ -166,7 +127,7 @@ export class Sshd implements Shell {
         await Promise.resolve();
     }
 
-    async run(_context: Context, words: readonly string[], input?: Uint8Array): Promise<Said> {
+    async run(_context: Context, words: readonly string[], input?: Input): Promise<Said> {
         this.asked.push([...words]);
         if (words.length > 2 && words[0] === 'rm') {
             for (const name of words.slice(2).filter((one) => one !== '--')) {
@@ -177,24 +138,29 @@ export class Sshd implements Shell {
         if (words.length < 5 || words[0] !== 'sh' || words[1] !== '-c' || words[3] !== 'sh') {
             throw new Error('this guest answers the scripts of a copy alone');
         }
-        return await Promise.resolve(this.#script(words.slice(4), input ?? new Uint8Array()));
+        return this.#script(words.slice(4), await gathered(input));
     }
 
     #script(parameters: readonly string[], bytes: Uint8Array): Said {
-        const [path = '', name = '', keep = '', kind = ''] = parameters;
-        const at = this.#placed(path);
-        if (parameters.length === 1) {
+        const [path, name, ...rest] = parameters;
+        const at = this.#placed(path ?? '');
+        if (name === undefined) {
             return this.#packed(at);
         }
-        if (parameters.length === 2) {
+        if (rest.length === 0) {
             return this.#read(at, Number(name));
         }
-        if (parameters.length === 4) {
+        if (rest.length === 5) {
+            const [keep, kind, size, sum, mode] = rest;
+            if (String(bytes.length) !== size || summed(bytes) !== sum) {
+                return said(1, '', `only ${String(bytes.length)} of ${String(size)} bytes came`);
+            }
             return this.#written({
                 at,
                 bytes,
                 folder: kind === 'folder',
                 keep: keep === 'keep',
+                mode: Number.parseInt(String(mode), 8),
                 name,
             });
         }
@@ -214,14 +180,14 @@ export class Sshd implements Shell {
     #packed(at: string): Said {
         const held = there(at);
         if (held?.isFile() === true) {
-            return said(23);
+            return said(23, told(at));
         }
         if (held?.isDirectory() !== true) {
             return said(20);
         }
         const file = join(mkdtempSync(join(this.#scratch, 'guest-archive-')), 'archive.tar');
         writeFileSync(file, tarred(at));
-        return said(0, file);
+        return said(0, `${told(file)} ${file}`);
     }
 
     #read(at: string, number: number): Said {
@@ -273,13 +239,13 @@ export function sh(
         close: async () => {
             await Promise.resolve();
         },
-        run: async (_context: Context, words: readonly string[], input?: Uint8Array) => {
+        run: async (_context: Context, words: readonly string[], input?: Input) => {
             asked.push([...words]);
             const ran = Bun.spawn([...words], {
                 cwd: working,
                 env: { HOME: home, PATH: '/usr/bin:/bin' },
                 stderr: 'pipe',
-                stdin: input ?? new Uint8Array(),
+                stdin: await gathered(input),
                 stdout: 'pipe',
             });
             const [output, errors, exit] = await Promise.all([

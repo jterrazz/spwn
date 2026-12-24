@@ -239,18 +239,15 @@ describe('copy', () => {
         const c = await copying();
         lay(homeOf(c, 'build'), 'site/index.html', '<p>site</p>\n');
         lay(c.mac, 'Archive/site/other.txt', 'other\n');
+        const files = new Proxy(c.files, {
+            get: (door, verb) =>
+                verb === 'exchange'
+                    ? async () => await Promise.reject(new Error('the Mac lost power'))
+                    : (Reflect.get(door, verb) as unknown),
+        });
         c.copier = new Copier({
             guests: c.guests,
-            home: async () =>
-                await Promise.resolve({
-                    files: {
-                        ...c.files,
-                        exchange: async () => {
-                            await Promise.reject(new Error('the Mac lost power'));
-                        },
-                    },
-                    path: c.mac,
-                }),
+            home: async () => await Promise.resolve({ files, path: c.mac }),
             machines: c.machines,
             project: '',
         });

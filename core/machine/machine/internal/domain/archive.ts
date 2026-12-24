@@ -1,13 +1,20 @@
 import { badPath } from '../../contract/modes.ts';
 import { clean, isAbsolute } from './paths.ts';
+import { rights } from './rights.ts';
 
-// value: one entry of the archive a copy carries: a folder, or a file and its bytes, by its clean path below the
-// folder copied.
-export type Entry = { readonly bytes: Uint8Array; readonly folder: boolean; readonly name: string };
+// value: one entry of the archive a copy carries: a folder, or a file, its bytes and its bits of permission, by its
+// clean path below the folder copied.
+export type Entry = {
+    readonly bytes: Uint8Array;
+    readonly folder: boolean;
+    readonly mode: number;
+    readonly name: string;
+};
 
 const block = 512;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+const strict = new TextDecoder('utf-8', { fatal: true });
 
 function octal(value: number, width: number): string {
     return `${value.toString(8).padStart(width - 1, '0')}\0`;
@@ -17,13 +24,13 @@ function padded(size: number): Uint8Array {
     return new Uint8Array((block - (size % block)) % block);
 }
 
-function headerOf(name: string, flag: string, size: number): Uint8Array {
+function headerOf(name: string, flag: string, mode: number, size: number): Uint8Array {
     const header = new Uint8Array(block);
     const field = (at: number, width: number, value: string): void => {
         header.set(encoder.encode(value).subarray(0, width), at);
     };
     field(0, 100, name);
-    field(100, 8, octal(flag === '5' ? 0o755 : 0o644, 8));
+    field(100, 8, octal(mode, 8));
     field(108, 8, octal(0, 8));
     field(116, 8, octal(0, 8));
     field(124, 12, octal(size, 12));
@@ -61,10 +68,14 @@ export function archived(entries: readonly Entry[]): Uint8Array {
         const name = entry.folder ? `${entry.name}/` : entry.name;
         if (encoder.encode(name).length > 100) {
             const record = pathRecord(name);
-            parts.push(headerOf('PaxHeader', 'x', record.length), record, padded(record.length));
+            parts.push(
+                headerOf('PaxHeader', 'x', 0o644, record.length),
+                record,
+                padded(record.length),
+            );
         }
         const size = entry.folder ? 0 : entry.bytes.length;
-        parts.push(headerOf(name, entry.folder ? '5' : '0', size));
+        parts.push(headerOf(name, entry.folder ? '5' : '0', entry.mode, size));
         if (size > 0) {
             parts.push(entry.bytes, padded(size));
         }
@@ -79,14 +90,23 @@ export function archived(entries: readonly Entry[]): Uint8Array {
     return whole;
 }
 
+function hostile(why: string): Error {
+    return badPath.of(`the archive: ${why}`);
+}
+
+// invariant: a name that is not text is refused, since it could land under another name alone.
+function worded(name: Uint8Array): string {
+    try {
+        return strict.decode(name);
+    } catch {
+        throw hostile(`the name ${JSON.stringify(decoder.decode(name))} is not UTF-8`);
+    }
+}
+
 function text(header: Uint8Array, at: number, width: number): string {
     const field = header.subarray(at, at + width);
     const end = field.indexOf(0);
-    return decoder.decode(end === -1 ? field : field.subarray(0, end));
-}
-
-function hostile(why: string): Error {
-    return badPath.of(`the archive: ${why}`);
+    return worded(end === -1 ? field : field.subarray(0, end));
 }
 
 // invariant: a number of a header is octal, spaces and NULs around it trimmed, or base 256 when its first bit is set;
@@ -118,33 +138,36 @@ function summed(header: Uint8Array): void {
     }
 }
 
-// value: the path an extended header gives the entry after it, when it gives one.
+// value: the path an extended header gives the entry after it, when it gives one, each record as long as it says in
+// bytes, never in letters.
 function extendedPath(body: Uint8Array): string | undefined {
-    let rest = decoder.decode(body);
+    let rest = body;
     let path: string | undefined;
-    while (rest !== '') {
-        const space = rest.indexOf(' ');
-        const length = Number.parseInt(rest.slice(0, space), 10);
-        const record = rest.slice(space + 1, length);
+    while (rest.length > 0) {
+        const space = rest.indexOf(0x20);
+        const written = decoder.decode(rest.subarray(0, Math.max(space, 0)));
+        const length = Number.parseInt(written, 10);
+        const record = rest.subarray(space + 1, length);
         if (
             space < 1 ||
             !Number.isSafeInteger(length) ||
             length > rest.length ||
-            !record.endsWith('\n')
+            record.at(-1) !== 0x0a
         ) {
             throw hostile('an extended header is not one');
         }
-        if (record.startsWith('path=')) {
-            path = record.slice('path='.length, -1);
+        if (decoder.decode(record.subarray(0, 5)) === 'path=') {
+            path = worded(record.subarray(5, -1));
         }
-        rest = rest.slice(length);
+        rest = rest.subarray(length);
     }
     return path;
 }
 
-// value: what an archive read hands each of its entries to: a folder by its name, a file by its name and its bytes.
+// value: what an archive read hands each of its entries to: a folder by its name, a file by its name, its bytes and its
+// bits of permission.
 export type Handed = {
-    readonly file: (name: string, bytes: Uint8Array) => void;
+    readonly file: (name: string, bytes: Uint8Array, mode: number) => void;
     readonly folder: (name: string) => void;
 };
 
@@ -176,10 +199,15 @@ function carriedBy(record: Stored, carried: string | undefined): string | undefi
     return record.flag === 'L' ? text(record.body, 0, record.body.length) : carried;
 }
 
+// invariant: the name an entry was given before it is its name: its own header then holds that name cut at a hundred
+// bytes, in the middle of a letter as may be, and is not read.
 function nameOf(header: Uint8Array, carried: string | undefined): string {
+    if (carried !== undefined) {
+        return carried;
+    }
     const prefix = text(header, 257, 6) === 'ustar' ? text(header, 345, 155) : '';
     const name = text(header, 0, 100);
-    return carried ?? (prefix === '' ? name : `${prefix}/${name}`);
+    return prefix === '' ? name : `${prefix}/${name}`;
 }
 
 function landed(raw: string, record: Stored, handed: Handed): void {
@@ -197,7 +225,7 @@ function landed(raw: string, record: Stored, handed: Handed): void {
     if (kind !== '0') {
         throw badPath.of(`${raw}: neither a folder nor a file, a link or a device`);
     }
-    handed.file(name, record.body);
+    handed.file(name, record.body, rights(numeric(record.header, 100, 8)));
 }
 
 function ended(archive: Uint8Array, at: number): boolean {

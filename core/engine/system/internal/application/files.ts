@@ -1,25 +1,29 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import {
-    apart,
-    changed,
-    elsewhere,
-    link,
-    noFile,
-    notAFile,
-    notOwner,
-} from '../../contract/errors.ts';
-import type { Bounds, Files as Door, Opening, Put, Read, Seen } from '../../contract/files.ts';
+import { apart, link, noFile, notAFile, notOwner } from '../../contract/errors.ts';
+import type {
+    Bounds,
+    Files as Door,
+    Opening,
+    Pour,
+    Put,
+    Read,
+    Seen,
+    Stream,
+} from '../../contract/files.ts';
 import type { Kernel, Door as Verbs } from '../../contract/kernel.ts';
 import type { FolderIdentity, Identity } from '../../contract/local.ts';
-import { besides, clean, kept } from '../domain/name.ts';
+import { besides, clean } from '../domain/name.ts';
 import { discarded } from './discard.ts';
 import { fileIdentity, fileStamp, fileTakes, folderIdentity, holdFile } from './identity.ts';
 import { moved } from './move.ts';
-import { digestFile, held, land, ownFolder, readFile, still } from './named.ts';
+import { held, ownFolder, still } from './named.ts';
 import { Reach } from './reach.ts';
 import type { Spot } from './reach.ts';
+import { digestFile, readFile, streamFile } from './reading.ts';
 import { tightened } from './tighten.ts';
+import { unlinked } from './unlink.ts';
 import { unpacked } from './unpack.ts';
+import { written } from './written.ts';
 
 // invariant: a name traded is there by the name it has, a file or a folder of the owner's, and no link.
 async function traded(reach: Reach, spot: Spot): Promise<void> {
@@ -58,38 +62,16 @@ export class Files implements Door {
         return await readFile(this.#reach, name, most);
     }
 
+    readonly stream = async (_context: Context, name: string, most: number): Promise<Stream> =>
+        await streamFile(this.#reach, name, most);
+
     async write(context: Context, name: string, put: Put): Promise<void> {
-        const reach = this.#reach;
-        await held(reach, context, { name, seen: put.seen }, async (spot, found) => {
-            const { base, dir } = spot;
-            const temporary = await land(
-                reach,
-                spot,
-                put.data,
-                kept(found.stat?.mode ?? 0, found.there, put.mode),
-            );
-            const numbers = reach.door.constants;
-            try {
-                await still(reach, spot, found);
-            } catch (error) {
-                await reach.door.unlinkat(dir, temporary, 0);
-                throw error;
-            }
-            const renamed = await reach.door.renameat(
-                dir,
-                temporary,
-                base,
-                found.there ? 0 : numbers.RENAME_EXCLUSIVE,
-            );
-            if ('errno' in renamed) {
-                await reach.door.unlinkat(dir, temporary, 0);
-                throw renamed.errno === numbers.EEXIST
-                    ? changed.of(name)
-                    : reach.failed(name, renamed.errno);
-            }
-            await reach.kernel.boot.fsync(dir);
-        });
+        await written(this.#reach, context, name, { ...put, parts: put.data });
     }
+
+    readonly pour = async (context: Context, name: string, put: Pour): Promise<void> => {
+        await written(this.#reach, context, name, put);
+    };
 
     async remove(context: Context, name: string, seen: Seen): Promise<void> {
         const reach = this.#reach;
@@ -195,30 +177,7 @@ export class Files implements Door {
     }
 
     async unlink(_context: Context, name: string, target: string): Promise<void> {
-        const reach = this.#reach;
-        const numbers = reach.door.constants;
-        const [dir, base] = await reach.folder(name);
-        try {
-            const stat = await reach.door.fstatat(dir, base, numbers.AT_SYMLINK_NOFOLLOW);
-            if ('errno' in stat) {
-                throw stat.errno === numbers.ENOENT
-                    ? noFile.of(name)
-                    : reach.failed(name, stat.errno);
-            }
-            if (stat.value.kind !== 'link') {
-                throw elsewhere.of(name);
-            }
-            if (stat.value.uid !== reach.kernel.self.uid) {
-                throw notOwner.of(name);
-            }
-            if (reach.sure(name, await reach.door.readlinkat(dir, base)) !== target) {
-                throw elsewhere.of(name);
-            }
-            reach.sure(name, await reach.door.unlinkat(dir, base, 0));
-            await reach.kernel.boot.fsync(dir);
-        } finally {
-            await reach.close(dir);
-        }
+        await unlinked(this.#reach, name, target);
     }
 
     // invariant: compare the deepest existing directory and its ancestors by device and inode without writes.
