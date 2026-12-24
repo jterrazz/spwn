@@ -2,11 +2,11 @@ import type { Acts, Confirms } from '../../../kernel/call/call.ts';
 import { machine } from './documents.ts';
 import type { Machine } from './documents.ts';
 import { machineInput } from './inputs.ts';
-import { badName, hostFailed, noMachine, unavailable } from './modes.ts';
+import { badName, hostFailed, noMachine, unavailable, unmade } from './modes.ts';
 
 export const keep: Acts<typeof machineInput, Machine> = {
     answers: machine,
-    errors: [badName, noMachine, hostFailed],
+    errors: [badName, noMachine, unmade, hostFailed],
     example: 'machines keep dev',
     far: true,
     inputs: machineInput,

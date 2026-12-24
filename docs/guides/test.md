@@ -136,7 +136,8 @@ touches the system. A green fake proves the behavior against the model. The
 
 ### How many tests rest on simulated programs?
 
-About 38 in 100 test files. `bun specs/architecture/ceilings/__setup__/simulated.ts` counts them again, part by part.
+About 37 in 100 test files. `bun specs/architecture/ceilings/__setup__/simulated.ts` counts them again, part by part:
+every file named `.test.ts`, `.test.tsx` or `.spec.ts`.
 
 A file counts when it, or a file it loads, holds the emulator or writes a program that stands in for a real one, such as
 `tart` or `apt-get`. When such a file is green, Spwn does the right thing if the real program answers as the simulated one

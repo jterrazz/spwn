@@ -209,6 +209,8 @@ describe('foretold', () => {
     test.each([
         ['machines.start', { name: 'half' }],
         ['machines.restart', { machine: 'half' }],
+        ['machines.stop', { machine: 'half' }],
+        ['machines.edit', { machine: 'half', name: 'Other' }],
     ])(
         '%s of a machine declared and not made is refused by its plan as by itself',
         async (name, input) => {
@@ -217,11 +219,15 @@ describe('foretold', () => {
             keep(shelf, 'half', unread);
             const { ask } = over(shelf, new Technology());
 
-            // Then - one refusal for both
-            expect([await ask(name, input, true), await ask(name, input, false)]).toStrictEqual([
-                'machine.unmade',
-                'machine.unmade',
-            ]);
+            const before = await shelf.all(context);
+
+            // When - it is foretold, then asked
+            const answers = [await ask(name, input, true), await ask(name, input, false)];
+            const after = await shelf.all(context);
+
+            // Then - one refusal for both, and nothing written
+            expect(answers).toStrictEqual(['machine.unmade', 'machine.unmade']);
+            expect(after).toStrictEqual(before);
         },
     );
 

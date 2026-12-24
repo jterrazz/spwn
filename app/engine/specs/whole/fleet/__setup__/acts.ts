@@ -13,7 +13,12 @@ export interface Act {
     readonly from: Readonly<Record<State, { readonly code: string } | { readonly to: State }>>;
     readonly kept: boolean;
     readonly line: (name: string) => string;
+    // value: said of an act whose answer names its machine and no state.
+    readonly stateless?: boolean;
 }
+
+// value: how an install ends on a machine at rest: a failure, where every other code here is a refusal.
+const unreachable = 'extension.machine-unreachable';
 
 const none = { code: 'machine.no-machine' };
 
@@ -90,6 +95,35 @@ export const acts: readonly Act[] = [
     },
 ];
 
+// value: a plugin of a tool apt installs, its file by its path.
+export function tool(name: string): readonly [string, string] {
+    return [
+        `plugins/${name}.yaml`,
+        `kind: plugin\nsummary: 'A tool apt installs.'\napp:\n    install:\n        apt: ${name}\n`,
+    ];
+}
+
+const power = new Set(['machines.restart', 'machines.start', 'machines.stop']);
+
+// value: the acts drawn on a machine whose guest is at work: installs of one tool, whose steps run in the guest while
+// other calls have the engine's turn, and what starts and stops that guest.
+export function working(name: string): readonly Act[] {
+    const plugin = `@fleet/${name}`;
+    const install: Act = {
+        call: 'plugins.install',
+        from: {
+            absent: { code: 'extension.no-machine' },
+            running: { to: 'running' },
+            stopped: { code: unreachable },
+        },
+        kept: true,
+        line: (machine) => line('plugins.install', { machine, plugin }, { ...yes, typed: plugin }),
+        stateless: true,
+    };
+    const powering = acts.filter((act) => power.has(act.call) && 'to' in act.from.stopped);
+    return [install, install, ...powering];
+}
+
 // value: the machines a fleet lists, each with its state, in the order of their names.
 export function listing(fleet: Fleet): readonly string[] {
     return Object.entries(fleet)
@@ -119,22 +153,40 @@ export async function rows(
     );
 }
 
-// value: the code an act ends with from a state, `answer` when it is done, and the state it leaves.
-export function endOf(act: Act, state: State): { readonly ends: string; readonly to: State } {
+// value: how an act ends from a state, by its code or by its answer, which names the machine and the state it leaves.
+export function endOf(
+    act: Act,
+    name: string,
+    state: State,
+): { readonly ends: string; readonly to: State } {
     const end = act.from[state];
-    return 'code' in end ? { ends: end.code, to: state } : { ends: 'answer', to: end.to };
+    if ('code' in end) {
+        return { ends: end.code, to: state };
+    }
+    const said = act.stateless === true || end.to === 'absent' ? '' : ` ${end.to}`;
+    return { ends: `answer ${name}${said}`, to: end.to };
+}
+
+export function done(ends: string): boolean {
+    return ends.startsWith('answer ');
 }
 
 // value: the line the journal keeps of an act that ended so; none for an act it keeps no line of.
 export function journaled(act: Act, ends: string): readonly string[] {
-    return act.kept ? [`${act.call} ${ends === 'answer' ? 'done' : `refused ${ends}`}`] : [];
+    const outcome = ends === unreachable ? 'failed' : 'refused';
+    return act.kept ? [`${act.call} ${done(ends) ? 'done' : `${outcome} ${ends}`}`] : [];
 }
 
-// value: how a call ended: `answer`, or the code of its failure.
+// value: how a call ended: the machine its answer names, and its state when it says one, or the code of its failure.
 export function ended(answered: string): string {
-    return answered.startsWith('{"answer":')
-        ? 'answer'
-        : (/^\{"failure":\{"code":"(?<code>[^"]+)"/u.exec(answered)?.groups?.code ?? answered);
+    const read: unknown = answered.startsWith('{') ? JSON.parse(answered) : {};
+    const { answer, code } = { answer: at(read, 'answer'), code: at(at(read, 'failure'), 'code') };
+    if (answer === undefined) {
+        return typeof code === 'string' ? code : answered;
+    }
+    const state = at(answer, 'state');
+    const said = typeof state === 'string' ? ` ${state}` : '';
+    return `answer ${String(at(answer, 'name') ?? at(answer, 'machine'))}${said}`;
 }
 
 // value: the machines Spwn made, each with its state, as the engine lists them after a call; this Mac is left out.

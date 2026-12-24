@@ -16,16 +16,22 @@ function standsIn(file: string): boolean {
     );
 }
 
-const transpiler = new Bun.Transpiler({ loader: 'ts' });
+// value: the reader of a window's file; read as classic JSX, since Bun 1.4 refuses to scan a key after a spread otherwise.
+const marked = new Bun.Transpiler({
+    loader: 'tsx',
+    tsconfig: { compilerOptions: { jsx: 'react' } },
+});
+const typed = new Bun.Transpiler({ loader: 'ts' });
 
 // value: the files of the repository a file loads, a type alone left out.
 function loaded(file: string): readonly string[] {
-    return transpiler.scanImports(readFileSync(file, 'utf8')).flatMap(({ path }) => {
+    const read = file.endsWith('.tsx') ? marked : typed;
+    return read.scanImports(readFileSync(file, 'utf8')).flatMap(({ path }) => {
         if (!path.startsWith('.') && !path.startsWith('@spwn/')) {
             return [];
         }
         const found = Bun.resolveSync(path, dirname(file));
-        return found.endsWith('.ts') ? [found] : [];
+        return /\.tsx?$/u.test(found) ? [found] : [];
     });
 }
 
@@ -57,7 +63,7 @@ function shares(files: readonly string[]): ReadonlyMap<string, Share> {
     const parts = new Map<string, Share>();
     for (const file of files) {
         const part = file.split('/')[0] ?? '';
-        if (!file.endsWith('.test.ts') || ['packages', '__drafts__'].includes(part)) {
+        if (!/\.(?:spec|test)\.tsx?$/u.test(file) || ['packages', '__drafts__'].includes(part)) {
             continue;
         }
         const { of, on } = parts.get(part) ?? { of: 0, on: 0 };
@@ -74,18 +80,21 @@ function percent(parts: ReadonlyMap<string, Share>): number {
     return Math.round((100 * on) / of);
 }
 
+// value: the names of a test file.
+const named = ['*.test.ts', '*.test.tsx', '*.spec.ts', '*.spec.tsx'];
+
 // value: every test file git holds or would hold.
 function testFiles(): readonly string[] {
     const listed = Bun.spawnSync(
-        ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '--', '*.test.ts'],
+        ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '--', ...named],
         { cwd: root },
     );
     return [...new Set(listed.stdout.toString().split('\n').filter(Boolean))].toSorted();
 }
 
 // value: the test files named, or every one of the repository when none is.
-const named = process.argv.slice(2);
-const parts = shares(named.length > 0 ? named : testFiles());
+const asked = process.argv.slice(2);
+const parts = shares(asked.length > 0 ? asked : testFiles());
 for (const [part, { of, on }] of parts) {
     process.stdout.write(`${part}: ${String(on)} of ${String(of)}\n`);
 }

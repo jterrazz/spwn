@@ -156,6 +156,7 @@ export const edit: Plans<typeof editInput, Machine> = {
         badName,
         thisMacName,
         noMachine,
+        unmade,
         unasked,
         badSize,
         smallDisk,
@@ -209,7 +210,7 @@ export const stop: Plans<typeof machineInput, Machine> = {
     confirm: (input) => ({
         consequence: `what runs on the machine ${input.machine} and was not saved`,
     }),
-    errors: [badName, noMachine, hostFailed],
+    errors: [badName, noMachine, unmade, hostFailed],
     example: 'machines stop dev --yes',
     inputs: machineInput,
     lasts: 'operation',

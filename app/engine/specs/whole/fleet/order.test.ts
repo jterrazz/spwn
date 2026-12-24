@@ -23,7 +23,7 @@ function ordered(draw: Draw, names: readonly string[], count: number): readonly 
         if (act === undefined) {
             throw new Error('the draw fell outside the acts');
         }
-        const { ends, to } = endOf(act, fleet[name] ?? 'absent');
+        const { ends, to } = endOf(act, name, fleet[name] ?? 'absent');
         fleet = { ...fleet, [name]: to };
         return {
             after: fleet,

@@ -33,6 +33,7 @@ describe('simulated', () => {
         ['loads the emulator', 'app/engine/specs/whole/imported/imported.test.ts', 100],
         ['loads a file that writes a program', 'app/engine/specs/whole/fleet/order.test.ts', 100],
         ['proves a rule alone', 'core/machine/plugin/specs/plugin/resolve/resolve.test.ts', 0],
+        ['draws a part of the window', 'ui/components/package/src/__tests__/blocks.test.tsx', 0],
     ])('a test file that %s is counted as it should be', (_does, file, share) => {
         // Given - a file of the tree
 
