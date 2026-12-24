@@ -45,7 +45,7 @@
     "argv": [
       "/bin/sh",
       "-c",
-      "cd / && /bin/rm -rf -- \"$d\" && exit 0; if [ -e \"$d\" ] || [ -L \"$d\" ]; then printf %s \"$$\"; exit 88; fi; exit 82",
+      "cd / && removed \"$d\" && exit 0; if [ -e \"$d\" ] || [ -L \"$d\" ]; then printf %s \"$$\"; exit 88; fi; exit 82",
       "spwn-door",
       ".npm",
       "1:2:3"
