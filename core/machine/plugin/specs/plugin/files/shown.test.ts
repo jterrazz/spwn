@@ -4,8 +4,15 @@ import { join } from 'node:path';
 
 import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import type { Step } from '../../../../../kernel/step/step.ts';
 import { digestOf } from '../../../internal/application/seen.ts';
+import { blocksFile } from '../../../internal/domain/placed.ts';
 import { applied, guarded, home, manifestOf, planned, plugin, roots } from './__setup__/home.ts';
+
+// value: what a step is handed on its input, as text.
+function handedOf(step: Step | undefined): string {
+    return new TextDecoder().decode(step?.input()?.reveal());
+}
 
 function sum(text: string): string {
     return createHash('sha256').update(text).digest('hex');
@@ -15,6 +22,9 @@ function sum(text: string): string {
 function digest(does: string): string {
     return digestOf(machineOf(), [{ plugin, step: writes(does, ['true']) }]);
 }
+
+// value: an invented token, as a header carries it.
+const token = `tk-${'4f9Zq7'.repeat(6)}`;
 
 describe('shown', () => {
     afterEach(() => {
@@ -66,6 +76,31 @@ describe('shown', () => {
                 ].join('\n'),
             ],
             [],
+        ]);
+    });
+
+    test('a file and a block that hold a token are shown with it withheld, and land whole', async () => {
+        // Given - a file of three lines, one of them a header, and a block with the same line
+        const header = `Authorization: Bearer ${token}`;
+        const given = [{ from: 'tool.conf', to: '~/.config/tool.conf' }];
+
+        // When - the step that places the file and the one that keeps the block are read
+        const [act] = await planned(home(), manifestOf(given, [`first\n${header}\nlast\n`]));
+        const block = blocksFile(
+            { plugin, sum: '' },
+            { body: [`export H="${header}"`], into: '~/.zshrc', mark: '.mark', was: '' },
+        );
+
+        // Then - the lines are there, the token is not, and what each step is handed holds it
+        expect(act?.step.does().split('\n').slice(1)).toStrictEqual([
+            '+first',
+            '+Authorization: Bearer withheld',
+            '+last',
+        ]);
+        expect(block.does()).toContain('`export H="Authorization: Bearer withheld"`');
+        expect([act?.step, block].map((step) => handedOf(step).includes(token))).toStrictEqual([
+            true,
+            true,
         ]);
     });
 

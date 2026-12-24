@@ -45,6 +45,19 @@ describe('occupied', () => {
         },
     );
 
+    test('a plan asks the machine once where the command of a plugin is', async () => {
+        // Given - a Linux with a uv of the person
+        const dev = inWorld('linux');
+        dev.held.add('path:~/.local/bin/uv');
+
+        // When - uv is planned
+        await planOf(dev, '@spwn/uv');
+
+        // Then - one command asked for that file, with all the others the plan looks for
+        const asked = dev.ran.filter((line) => line.includes('.local/bin/uv'));
+        expect(asked).toHaveLength(1);
+    });
+
     test('its plan says it, and the copy moved away lets the install through', async () => {
         // Given - a Linux with a uv of the person
         const dev = inWorld('linux');

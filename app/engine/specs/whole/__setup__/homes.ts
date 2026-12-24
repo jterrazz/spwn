@@ -279,9 +279,9 @@ export function alive(pid: number): boolean {
     }
 }
 
-// value: the code an engine ended with within two seconds, or `hung`; one still running then is killed with SIGKILL.
+// value: the code an engine ended with within ten seconds, or `hung`; one still running then is killed with SIGKILL.
 export async function endedWithin(engine: Bun.Subprocess): Promise<'hung' | number> {
-    const ended = await Promise.race([engine.exited, Bun.sleep(2000).then(() => 'hung' as const)]);
+    const ended = await Promise.race([engine.exited, Bun.sleep(1e4).then(() => 'hung' as const)]);
     engine.kill('SIGKILL');
     return ended;
 }

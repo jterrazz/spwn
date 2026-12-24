@@ -1,5 +1,6 @@
 import { thisMac } from '@spwn/core/extension';
 
+import { namedIn, naming } from './naming.ts';
 import { spelled } from './spelled.ts';
 import type { Identified, Spelled } from './spelled.ts';
 
@@ -28,7 +29,7 @@ export type Hold = (input: Given) => readonly Key[];
 // JUDGEMENT-2026-12-05 section 1.4).
 export const turn = 'turn';
 
-// value: the steps an act runs inside one guest: shared by the acts of a Machinefile, each beside the guest it acts on,
+// value: the steps an act runs inside one guest: shared by every act that names its machine, each beside that guest,
 // and exclusive for every other act that takes the turn, so none of those runs while such an act lent the turn.
 export const steps = 'steps';
 
@@ -90,15 +91,16 @@ function updated(named: Named, input: Given): readonly Key[] {
     ];
 }
 
-// invariant: an act of a Machinefile, an install and an exec hold the machine each names to its end, and the turn but
-// for the steps it runs inside a guest (`lending`), so each writes the engine's memory alone and a second machine waits
-// for none of the commands of the first. The machine is named by its id, whatever word was typed (`spelled`). One on
-// this Mac, which every machine stands on, or whose input names no machine, takes the turn whole.
-function filed(named: Named, input: Given): readonly Key[] {
-    const machine = word(input, 'machine');
-    return machine === '' || named.idOf(machine) === named.idOf(thisMac)
+// invariant: an act that names its machines holds each to its end, and the turn but for the steps it runs inside a
+// guest (`lending`), so each writes the engine's memory alone and an act on one machine waits for none of the commands
+// of another's. A machine is named by its id, whatever word was typed (`spelled`). An act on this Mac, which every
+// machine stands on, or whose input names no machine, takes the turn whole.
+function filed(named: Named, name: string, input: Given): readonly Key[] {
+    const machines = [...new Set(namedIn(name, input))];
+    const every = machines.some((one) => one === '' || named.idOf(one) === named.idOf(thisMac));
+    return machines.length === 0 || every
         ? [alone]
-        : [alone, exclusive(guest(machine)), shared(steps)];
+        : [alone, ...machines.map((one) => exclusive(guest(one))), shared(steps)];
 }
 
 // invariant: a make never runs beside a fetch of an image named as its id, or of its own image.
@@ -150,7 +152,12 @@ export function staged(named: Named): Staged {
 // value: the rows of the lock table that take more than the turn: each call that writes a resource a narrowed act
 // writes, with the key it takes for it (specs/architecture/locks/resources.txt).
 function rowsOf(named: Named): Readonly<Record<string, Hold>> {
+    const filing = Object.keys(naming).map((name): [string, Hold] => [
+        name,
+        (input) => filed(named, name, input),
+    ]);
     return {
+        ...Object.fromEntries(filing),
         'devices.key': () => [shared(deviceKey)],
         'devices.link': () => [alone, shared(deviceKey)],
         'devices.pair': () => [alone, shared(deviceKey)],
@@ -162,17 +169,12 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
             return [alone, ...guests.map((name) => exclusive(guest(name))), shared(images)];
         },
         'images.update': (input) => updated(named, input),
-        'machinefile.apply': (input) => filed(named, input),
-        'machinefile.follow': (input) => filed(named, input),
-        'machinefile.unfollow': (input) => filed(named, input),
-        'machinefile.update': (input) => filed(named, input),
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
-        'machines.exec': (input) => filed(named, input),
         'memory.reset': () => [alone, exclusive(images), registered],
         'operations.cancel': () => [registered],
         'permissions.tell': () => [exclusive(heard)],
-        'plugins.install': (input) => [...filed(named, input), registered],
-        'plugins.update': (input) => [alone, exclusive(guest(word(input, 'machine'))), registered],
+        'plugins.install': (input) => [...filed(named, 'plugins.install', input), registered],
+        'plugins.update': (input) => [...filed(named, 'plugins.update', input), registered],
     };
 }
 
@@ -180,59 +182,25 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
 export const turned: readonly string[] = [
     'rules.enable',
     'rules.disable',
-    'rules.choose',
     'upkeep.set',
     'accounts.sign-in',
-    'accounts.sign-out',
-    'automations.remove',
-    'awake.keep',
-    'awake.off',
     'devices.forget',
     'engine.beat',
     'engine.open',
     'engine.quit',
     'engine.restart',
     'engine.use',
-    'extensions.off',
-    'extensions.on',
-    'extensions.unset',
     'library.copy',
     'library.new',
-    'machines.cleanup',
-    'machines.cp',
-    'machines.delete',
-    'machines.edit',
-    'machines.keep',
     'machines.rebuild',
-    'machines.restart',
-    'machines.ssh',
-    'machines.start',
-    'machines.stop',
     'machines.wake',
     'needs.clear',
     'needs.fix',
-    'plugins.allow',
-    'plugins.import',
-    'plugins.move',
-    'plugins.remove',
-    'ports.declare',
-    'ports.https',
-    'ports.share',
-    'ports.undeclare',
-    'ports.unshare',
     'preferences.edit',
-    'servers.disable',
-    'servers.enable',
-    'settings.refresh',
-    'settings.set',
-    'settings.unset',
     'setup.init',
     'sources.add',
     'sources.remove',
     'sources.update',
-    'storage.erase',
-    'storage.free',
-    'storage.move',
     'vault.add',
     'vault.grant',
     'vault.remove',

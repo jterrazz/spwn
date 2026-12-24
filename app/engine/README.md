@@ -137,20 +137,23 @@ past 256 with no answer.
 Reads and watches can run beside changes. Changes can wait for shared or
 exclusive [locks](locks.ts). The default [60-second wait](bounded.ts) for
 a turn can end in `engine.busy`. It is not a deadline for the work itself.
-An earlier conflicting request has priority. A timed-out or cancelled waiter
-takes nothing, but no later request passes it before its turn would have come.
-An act of a Machinefile that waits for its machine holds back that machine only. Actions on independent resources may overlap. Once quit
-or restart closes the turn, even an ordinary read can get `engine.busy`.
+An earlier conflicting request has priority while it waits. One refused or
+cancelled leaves the queue at once: it never runs later and holds nothing
+back. Actions on independent resources may overlap. Once quit or restart
+closes the turn, even an ordinary read can get `engine.busy`.
 
-An act of a Machinefile, `plugins install` and `machines exec` hold the
-machine they name to their end. Each machine has one key,
-[its id](spelled.ts), whether you name it by its id or by its name. When the
-fleet cannot be read, the act takes the whole turn. An apply and an install
-[lend the turn](lent.ts) while a step runs inside that guest, so acts on two
-machines wait only for each other's writes. The turn protects the
-engine's memory, the files of the project and of the Library, and this Mac.
-Every other act still waits for the whole apply. A `--plan` changes nothing
-and [takes no lock](foreseen.ts).
+An act that names a machine, such as `machines ssh`, holds that machine to
+its end, and one that waits for it holds back that machine only. Each machine
+has one key, [its id](spelled.ts), whether you name it by its id or by its
+name. An apply and an install [lend the turn](lent.ts) while a step runs
+inside their guest, so acts on two machines wait only for each other's
+writes. The turn protects the engine's memory, the files of the project and
+of the Library, and this Mac.
+
+An act takes the whole turn when it names no machine, when it names this Mac,
+or when the fleet cannot be read. The few that name a machine and still take
+it [say why](naming.ts). A `--plan` changes nothing and
+[takes no lock](foreseen.ts).
 
 A new machine whose image is absent [follows one fetch](fetches.ts) of it.
 Deleting the machine, or cancelling its creation, ends that fetch when a

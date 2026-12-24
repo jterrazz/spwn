@@ -55,8 +55,8 @@ type Running = { readonly cancel: () => void; cancelled: boolean; readonly label
 // value: the engine's turn, one key of its lock table, `Locks` (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4):
 // an act takes the keys it names, the turn exclusive unless it is narrowed out of it, and holds them to its own end.
 // invariant: a call that waited the bound of its keys is refused `engine.busy`, by the name of the call that holds what
-// it waits for and the moment it took it, and keeps its place, so no call asked after it on those keys runs before the
-// holder ended. With no bound, the keys are waited for whole.
+// it waits for and the moment it took it, and leaves its place at once: it never runs after, and holds back no call
+// asked after it. With no bound, the keys are waited for whole.
 // invariant: a table closed is taken by no call after: each is refused `engine.busy` in the words it was closed with.
 // invariant: an act that runs beside the turn, narrowed out of it, is listed while it runs; a close cancels each, and
 // each that then fails is refused `engine.interrupted` by its label and the words of the close, so its caller is

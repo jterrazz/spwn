@@ -76,7 +76,7 @@ export class Plugins {
         return {
             machine: machine.name(),
             plugins: records.map((record) => ({
-                added: record.added,
+                added: shownNames({ names: record.added, way: record.way }),
                 ...(record.begun === true ? { begun: true } : {}),
                 names: shownNames(record),
                 plugin: record.plugin,
@@ -100,7 +100,7 @@ export class Plugins {
         const at = records.find((record) => record.plugin === one.name);
         const installed = await present(context, machine, one, at);
         return {
-            added: at?.added ?? [],
+            added: at === undefined ? [] : shownNames({ names: at.added, way: at.way }),
             installed,
             names: at === undefined ? [] : shownNames(at),
             plugin: one.name,

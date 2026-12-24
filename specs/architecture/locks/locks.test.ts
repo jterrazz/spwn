@@ -1,8 +1,11 @@
 import { buildGuestOf as built, idOf, nextGuestOf as next, pinned } from '@spwn/core';
+import { realKernel } from '@spwn/core/engine/system';
 import { join } from 'node:path';
 
-import { holds, keyed, turn, turned } from '../../../app/engine/held.ts';
+import { declared as composed } from '../../../app/engine/declared.ts';
+import { holds, keyed, steps, turn, turned } from '../../../app/engine/held.ts';
 import type { Key } from '../../../app/engine/held.ts';
+import { wholeTurn } from '../../../app/engine/naming.ts';
 import { declaredIn } from '../__setup__/declared/declared.ts';
 
 // value: one row of the resource table: what is written, the keys that cover it, and every call that writes it.
@@ -65,6 +68,38 @@ function covers(keys: readonly Key[], row: Resource, image: string): boolean {
     );
 }
 
+// value: a line that names dev in every word an act could name a machine by.
+const onDev = { destination: 'dev:/tmp/a', machine: 'dev', name: 'dev', source: './a' };
+
+// invariant: an act holds by machine when, of a machine it names, it takes that machine alone and shares the steps.
+function byMachine(name: string): boolean {
+    const keys = table(name, onDev);
+    return (
+        keys.some((key) => key.name === 'guest:dev' && !key.shared) &&
+        keys.some((key) => key.name === steps && key.shared)
+    );
+}
+
+// value: every act of the whole program that takes a machine: by `--on`, by a word named so, or by one its help says
+// is a machine.
+function namesMachine(): readonly string[] {
+    const kernel = realKernel(() => {
+        throw new Error('a contract is read and nothing is reached');
+    });
+    return composed(kernel)
+        .map((handler) => handler.meta())
+        .filter((meta) => meta.acts || meta.confirms || meta.plans)
+        .filter((meta) =>
+            meta.inputs.some(
+                (input) =>
+                    input.on ||
+                    input.name === 'machine' ||
+                    (!input.switch && /\bmachine\b/u.test(input.help)),
+            ),
+        )
+        .map((meta) => meta.name);
+}
+
 function narrowed(name: string, image: string): boolean {
     return !table(name, { image, machine: image, machinefile: '', name: image }).some(
         (key) => key.name === turn,
@@ -119,6 +154,18 @@ describe('locks', () => {
             });
         },
     );
+
+    test('an act that names a machine holds it alone, or says why it takes the whole turn', () => {
+        // Given - every act of the program that takes a machine
+        const acts = namesMachine();
+
+        // When - each is read from the table, and from the reasons kept for the others
+        const whole = acts.filter((name) => !byMachine(name));
+
+        // Then - each that takes the whole turn has its reason, and no reason is kept for another
+        expect(whole.toSorted()).toStrictEqual(Object.keys(wholeTurn).toSorted());
+        expect(acts).toContain('machines.ssh');
+    });
 
     // invariant: a make derives `<id>-2` and on when its id is held, so no pinned image may be named as such an id, or a
     // make could take a guest's name a fetch holds under a key it never names.

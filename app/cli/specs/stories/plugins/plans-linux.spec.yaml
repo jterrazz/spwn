@@ -42,4 +42,4 @@ runs:
     - command: plugins list --on dev --all --json
       exit: 0
       stdout: |
-          {"data":{"machine":"dev","plugins":[{"added":["held"],"names":["held"],"plugin":"held","way":"script"}]},"citation":null,"machine":"dev"}
+          {"data":{"machine":"dev","plugins":[{"added":["a script of 1 line"],"names":["a script of 1 line"],"plugin":"held","way":"script"}]},"citation":null,"machine":"dev"}

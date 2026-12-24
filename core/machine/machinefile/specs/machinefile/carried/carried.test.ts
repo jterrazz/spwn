@@ -76,6 +76,26 @@ describe('carried', () => {
         ]);
     });
 
+    test('a token a carried step printed is withheld from the answer of the apply', async () => {
+        // Given - a key that carries its own step, on a machine whose command prints an invented token
+        const token = `tk-${'4f9Zq7'.repeat(6)}`;
+        const project = await projectOf({ Machinefile: 'carried: [hello]\n' });
+        const dev = machineOf('dev', compose(project.files, [new Carrier().key()], undefined));
+        const output = `Authorization: Bearer ${token}`;
+        Object.defineProperty(dev, 'run', {
+            value: async () => await Promise.resolve({ errors: '', exit: 0, output }),
+        });
+
+        // When - its plan is applied
+        const [exit, answered] = await approved(dev);
+
+        // Then - what it printed is there, but the token
+        expect([exit, strict(answered, applied).steps[0]?.output]).toStrictEqual([
+            0,
+            'Authorization: Bearer withheld',
+        ]);
+    });
+
     // invariant: what a key's plan says with no step is shown in the plan by its key, and never digested: a plan that
     // says it names the very steps, and so the digest, of the same plan that says nothing.
     test('what a carried key says with no step is shown in the plan by its key, outside its digest', async () => {

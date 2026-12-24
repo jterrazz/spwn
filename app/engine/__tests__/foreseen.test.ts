@@ -58,7 +58,9 @@ function ground(gates: Readonly<Record<string, Gate>>, identified?: Identified) 
             'machinefile.follow',
             'machinefile.update',
             'machines.exec',
+            'machines.ssh',
             'machines.stop',
+            'needs.clear',
             'plugins.install',
         ].map((name) => filing(name, gates, ran)),
         keyed: holds(names),
@@ -129,7 +131,7 @@ describe('foreseen', () => {
         ]);
     });
 
-    test.each(['machines.exec', 'plugins.install'])(
+    test.each(['machines.exec', 'machines.ssh', 'machines.stop', 'plugins.install'])(
         '%s of another machine answers while a step of an apply runs, and of the same machine is refused by the apply',
         async (name) => {
             // Given - an apply of a machine, asked by its name, held in its step
@@ -172,7 +174,8 @@ describe('foreseen', () => {
     });
 
     test.each([
-        ['machines.stop', 'b'],
+        ['needs.clear', 'b'],
+        ['machines.stop', 'This Mac'],
         ['plugins.install', 'This Mac'],
         ['machines.exec', ''],
         ['machinefile.apply', 'This Mac'],
@@ -196,13 +199,41 @@ describe('foreseen', () => {
         },
     );
 
+    test.each([
+        ['needs.clear', 'b'],
+        ['machines.stop', 'a'],
+    ])(
+        '%s of « %s » refused after its wait holds back no act that follows, and never runs, even once the apply ended',
+        async (name, machine) => {
+            // Given - an act refused after its whole wait for an apply of a, held in its step
+            const gates = { a: gate() };
+            const { ask, ran } = ground(gates);
+            const applying = ask('machinefile.apply', 'a');
+            await gates.a.reached;
+            const refused = await ask(name, machine);
+
+            // When - an act of b is asked while the apply still runs, then the apply ends
+            const next = await ask('machines.ssh', 'b');
+            gates.a.letGo();
+            await applying;
+            await Bun.sleep(100);
+
+            // Then - the act of b answered at once, and the refused one had no effect
+            expect([refused, next, ran]).toStrictEqual([
+                busyOfApply,
+                'b',
+                ['read a', 'step a', 'read b', 'step b', 'record b', 'record a'],
+            ]);
+        },
+    );
+
     test('a plan asked while an apply runs a step of the same machine answers at once', async () => {
-        // Given - an apply of a held in its step, and a stop of c that waits for it
+        // Given - an apply of a held in its step, and an act of the whole turn that waits for it
         const held = gate();
         const { ask } = ground({ a: held });
         const applying = ask('machinefile.apply', 'a');
         await held.reached;
-        const stopping = ask('machines.stop', 'c');
+        const stopping = ask('needs.clear', 'c');
 
         // When - a plan of b is asked behind an act that waits
         const planned = await ask('machinefile.update', 'b', planning(background()));

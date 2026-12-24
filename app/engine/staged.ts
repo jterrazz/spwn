@@ -8,10 +8,11 @@ import { withCancel } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from './bounded.ts';
 import type { Fetches } from './fetches.ts';
-import { across, given, unnamed, word } from './held.ts';
+import { across, given, unnamed } from './held.ts';
 import type { Given, Holds, Key, Stage, Staged } from './held.ts';
 import { lending } from './lent.ts';
 import type { Lend, Lending } from './lent.ts';
+import { namedIn } from './naming.ts';
 import { unended } from './registry.ts';
 import type { Operations } from './registry.ts';
 import { claimedOf, operationOf } from './running.ts';
@@ -129,7 +130,7 @@ async function spelt(
         const lent = { input, keys: act.keys(name, input), name };
         const under = async (lend: Lend): Promise<{ answer: unknown } | { moved: Given }> => {
             const now = await act.named();
-            return word(now, 'machine') === word(input, 'machine')
+            return String(namedIn(name, now)) === String(namedIn(name, input))
                 ? { answer: await act.invoke(lend, lent) }
                 : { moved: now };
         };

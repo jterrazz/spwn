@@ -4,6 +4,7 @@ import { aside, ranStep } from '../../../../extension/given.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { exitSaid } from '../../../../kernel/secret/said.ts';
+import { kept } from '../../../../kernel/secret/screen.ts';
 import type { Applied, Done, Notice } from '../../contract/documents.ts';
 import { rootKept, rootRefused, rootUnsupervised, stepFailed } from '../../contract/modes.ts';
 import { authorize, unsupervised } from './authorizing.ts';
@@ -125,7 +126,7 @@ async function carried(context: Context, given: Given, k: Keyed): Promise<void> 
         rights(authorized, k, machine),
     );
     carrying.done.push(
-        ...did.map((one) => ({ key: k.key, does: one.does, output: one.output.trim() })),
+        ...did.map((one) => ({ key: k.key, does: one.does, output: kept(one.output.trim()) })),
     );
     carrying.left.push(...left.map((says) => ({ key: k.key, says })));
     if (error === undefined) {
@@ -173,7 +174,7 @@ async function stepped(context: Context, given: Given, p: Planned): Promise<void
         carrying.stopped.add(p.key);
         return;
     }
-    carrying.done.push({ key: p.key, does: p.step.does(), output: ran.output.trim() });
+    carrying.done.push({ key: p.key, does: p.step.does(), output: kept(ran.output.trim()) });
     const says = given.keys.find((k) => k.key === p.key)?.left?.(ran.output);
     if (says !== undefined) {
         carrying.left.push({ key: p.key, says });

@@ -9,7 +9,6 @@ type Hands = { readonly shared: Holder[]; sole: Holder | undefined };
 
 // value: a call waiting for its keys: the keys, who asks, and what lets it go once it holds them all.
 type Waiter = {
-    gone: boolean;
     readonly grant: () => void;
     readonly holder: Holder;
     readonly keys: readonly Key[];
@@ -27,8 +26,8 @@ function crosses(before: readonly Key[], after: readonly Key[]): boolean {
 // invariant: a key is held exclusive by one call, or shared by any number; a call is let go only once every key it
 // names is free for it and no call that asked before it still waits for one of them in a way it would cross, so a
 // waiting exclusive is never overtaken and no call holds a key while it waits for another, but one: a call that lent
-// one of its keys takes it back first, before every call that waits, so it waits only for those that hold it now. An act of
-// a Machinefile that waits for its machine keeps its place for that machine alone (`#kept`).
+// one of its keys takes it back first, before every call that waits, so it waits only for those that hold it now. An act
+// that names its machine and waits for it keeps its place for that machine alone (`#kept`).
 export class Locks {
     readonly #keys = new Map<string, Hands>();
     #waiting: Waiter[] = [];
@@ -40,7 +39,6 @@ export class Locks {
     async asked(keys: readonly Key[], holder: Holder, first = false): Promise<void> {
         const { promise, resolve } = Promise.withResolvers<undefined>();
         const waiter = {
-            gone: false,
             grant: () => {
                 resolve(undefined);
             },
@@ -63,15 +61,16 @@ export class Locks {
         return true;
     }
 
-    // invariant: a call that stops waiting keeps its place until its keys would be its own, then takes nothing, so no
-    // call asked after it passes it; one already let go frees what it took.
+    // invariant: a call that stops waiting leaves its place at once, so it holds back no call asked after it and is
+    // never let go later; one already let go frees what it took.
     left(keys: readonly Key[], holder: Holder): void {
-        const waiting = this.#waiting.find((one) => one.holder === holder);
-        if (waiting === undefined) {
+        const still = this.#waiting.filter((one) => one.holder !== holder);
+        if (still.length === this.#waiting.length) {
             this.free(keys, holder);
             return;
         }
-        waiting.gone = true;
+        this.#waiting = still;
+        this.#let();
     }
 
     free(keys: readonly Key[], holder: Holder): void {
@@ -139,10 +138,8 @@ export class Locks {
         for (const one of this.#waiting) {
             const crossed = still.some((before) => crosses(this.#kept(before), one.keys));
             if (!crossed && one.keys.every((key) => this.#fits(key))) {
-                if (!one.gone) {
-                    this.#take(one.keys, one.holder);
-                    one.grant();
-                }
+                this.#take(one.keys, one.holder);
+                one.grant();
             } else {
                 still.push(one);
             }
