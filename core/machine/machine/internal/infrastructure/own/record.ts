@@ -150,7 +150,7 @@ function filledOr(key: string, value: unknown, empty: boolean): object {
     return value === undefined || empty ? {} : { [key]: value };
 }
 
-// value: a record as the memory keeps it: its kind, then its fields in the oracle's order, the id before the name,
+// value: a record as the memory keeps it: its kind, then its fields in one order, the id before the name,
 // each optional one left out when it holds nothing.
 export function written(one: Record): Uint8Array {
     return encoder.encode(

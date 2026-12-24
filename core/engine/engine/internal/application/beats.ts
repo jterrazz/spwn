@@ -6,8 +6,7 @@ import type { Job } from './life.ts';
 import type { Parts } from './parts.ts';
 import { settling } from './settling.ts';
 
-// value: the oracle's cadence (`E/activity/tiers.go:12-13`, `E/engine/jobs/sample.go:52-58`): a machine a window
-// watches is beaten every 2 s, any other every minute, in milliseconds.
+// value: the cadence: a machine a window watches is beaten every 2 s, any other every minute, in milliseconds.
 export const watchedEvery = 2000;
 export const idleEvery = 60_000;
 
@@ -106,7 +105,7 @@ export class Beats {
     }
 
     // invariant: a page read marks its machine watched from the next tick, for `watchedFor`: what a window reads is
-    // what it watches (the oracle held a watch open on the machine instead, `E/engine/process/watching.go:36-51`).
+    // what it watches.
     seen(page: string, scope: string): void {
         const machine = watchedBy(page, scope);
         if (machine !== undefined) {

@@ -111,7 +111,7 @@ export const tell: Acts<typeof tellInput, Permissions> = {
 };
 
 // invariant: asking changes nothing of a machine: it shows the owner a pane of this Mac's settings and gives nothing,
-// so it is marked as the oracle marks it, acting on no machine.
+// so it is marked, acting on no machine.
 export const ask: Reads<typeof permissionInput, Asked> = {
     answers: asked,
     errors: [noPermission, alreadyGranted, notOpened],

@@ -67,10 +67,10 @@ export function installedAt(
     return { app: basename(bundle), at: dirname(bundle) };
 }
 
-// invariant: the uninstall is handed where the program is installed as the oracle's program hands it
-// (Go `program.go:123`): the folder of its app opened through the system's door, and the folder that holds that one,
-// which tells whether the folder of the apps is itself a link when the uninstall runs. A program installed nowhere is
-// handed nothing; a folder of the apps the door cannot open refuses the composition, as the oracle's does.
+// invariant: the uninstall is handed where the program is installed: the folder of its app opened through the system's
+// door, and the folder that holds that one, which tells whether the folder of the apps is itself a link when the
+// uninstall runs. A program installed nowhere is handed nothing; a folder of the apps the door cannot open refuses the
+// composition.
 export async function installOf(
     kernel: Kernel,
     local: Pick<Local, 'files'>,
@@ -161,12 +161,12 @@ export function anew(given: Shipping) {
 
 // value: one run's composition: the data home looked at, then its system opened, where the program is installed read
 // through its door, and the program grounded in the folder it was started from, with the configuration.yaml of that
-// folder read through its door (Go `composition.go:507`), a file that holds no sections refusing the start; with
-// neither, the engine is composed for its own calls alone. Either way its link is joined. A place whose socket no one
-// could dial opens nothing, so the start it refuses has made nothing in the home (Go `app/specs/engine_test.go:574`).
-// The grounded core is handed the guest programs the build ships, listed once for the process, the journal and the
-// Library beside it, the extensions the program lists, and the store the engine carries, embedded when it was built;
-// the run's keep hands the journal every act that ended through. With no project, it keeps none.
+// folder read through its door, a file that holds no sections refusing the start; with neither, the engine is composed
+// for its own calls alone. Either way its link is joined. A place whose socket no one could dial opens nothing, so the
+// start it refuses has made nothing in the home. The grounded core is handed the guest programs the build ships, listed
+// once for the process, the journal and the Library beside it, the extensions the program lists, and the store the
+// engine carries, embedded when it was built; the run's keep hands the journal every act that ended through. With no
+// project, it keeps none.
 export async function composing(
     given: Shipping,
     made: ReturnType<typeof anew>,
@@ -221,9 +221,8 @@ export const library = 'library';
 
 // invariant: an engine with no project, started in the root of the computer as the app starts it, keeps the owner's
 // own files of the Library in the folder `library` of its data folder, made through the door of the home when a file
-// of his is first made there, never in `/`; an engine started in a project keeps them in the project, as the oracle
-// does (`app/program.go` `Shelve`; plan amendment 138 (Q1)). A home that
-// gives no data folder keeps the project's.
+// of his is first made there, never in `/`; an engine started in a project keeps them in the project
+// (plan amendment 138 (Q1)). A home that gives no data folder keeps the project's.
 export function yoursOf(
     local: Pick<Local, 'files'>,
     at: { readonly data: string; readonly home: string; readonly project: string },

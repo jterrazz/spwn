@@ -7,9 +7,8 @@ import { tree } from '../tree.ts';
 import { attacks, byteAttacks } from './__setup__/attacks.ts';
 import { recipes } from './__setup__/recipes.ts';
 
-// value: what the Go oracle's driver and its laid tests wrote, frozen when the Go was deleted (tag `legacy-go`, at
-// `__legacy__/go/specs/port/schema-fuzz`): each document it wrote, its bytes and the oracle's reading of it, gzipped.
-const frozen = join(import.meta.dir, '__fixtures__/oracle');
+// value: the frozen documents, each its bytes and its reading, gzipped.
+const frozen = join(import.meta.dir, '__fixtures__/frozen');
 
 type Tree = {
     readonly column: number;
@@ -52,12 +51,12 @@ function shown(said: readonly Said[]): string {
     );
 }
 
-// value: a yes or no the port refuses and the oracle read as no.
+// value: a yes or no that is refused, frozen as a no.
 function worded(one: Said): boolean {
     return one.rule === 'wrong-type' && one.says.includes(' is a yes or no written `');
 }
 
-// value: what the port answers for a document the oracle judged: the tree and the refusals, those of the reading
+// value: what is answered for a frozen document: the tree and the refusals, those of the reading
 // itself alone for a document that is no recipe.
 function read(judged: Judged): readonly [Node | null, readonly Said[]] {
     const raw = Uint8Array.from(atob(judged.raw), (character) => character.codePointAt(0) ?? 0);
@@ -69,14 +68,13 @@ function read(judged: Judged): readonly [Node | null, readonly Said[]] {
     return [tree(raw, reading), reading.sorted().list];
 }
 
-// invariant: the port reads every document as the oracle did: the same tree with every place, and the same refusals
-// at the same places in the same words, go-yaml's own included. One difference is let through:
-// a yes or no written otherwise than `true` or `false`, which the port refuses where the oracle read
-// no, and then judged no rule across the keys.
+// invariant: a document reads as its frozen reading: the same tree with every place, and the same refusals at the same
+// places in the same words, go-yaml's own included. One difference is let through: a yes or no written otherwise than
+// `true` or `false`, which is refused, and then judged no rule across the keys.
 function compared(judged: Judged): string {
-    const [node, port] = read(judged);
+    const [node, said] = read(judged);
     const mine = judged.kind === 'recipe' ? judged.refusals : judged.refusals.filter(structural);
-    const strict = port.some(worded);
+    const strict = said.some(worded);
     const go = strict ? mine.filter((one) => !one.rule.startsWith('rule.')) : mine;
     const said = strict ? port.filter((one) => !worded(one)) : port;
     const trees = JSON.stringify(grown(node)) === JSON.stringify(judged.tree);
@@ -106,39 +104,39 @@ function differences(written: string): string[] {
         .filter((one) => one !== '');
 }
 
-// value: the documents the oracle judged into a frozen file, as it wrote them.
+// value: the documents of a frozen file.
 function unzipped(name: string): string {
     const zipped = readFileSync(join(frozen, `${name}.jsonl.gz`));
     return new TextDecoder().decode(Bun.gunzipSync(zipped));
 }
 
-// value: the documents of a frozen file, counted, and each the port reads otherwise than the oracle did.
+// value: the documents of a frozen file, counted, and each read otherwise than frozen.
 function replayed(name: string): readonly [number, string[]] {
     const written = unzipped(name);
     return [written.split('\n').filter((line) => line !== '').length, differences(written)];
 }
 
 describe('composer', () => {
-    test('the port reads 6,000 seeded documents exactly as the oracle reads them', () => {
-        // Given - the Go driver's documents from seed 1: printed, written as the engine writes its state, and mutated
+    test('6,000 seeded documents are read as frozen', () => {
+        // Given - the documents from seed 1: printed, written as the engine writes its state, and mutated
         const [count, found] = replayed('seeded');
 
-        // Then - the port says the same, document by document, in the same words
+        // Then - the same is said, document by document, in the same words
         expect(found.slice(0, 10)).toStrictEqual([]);
         expect(count).toBe(6000);
     });
 
-    test('the port resolves every word of the resolver and 4,000 seeded scalars as the oracle does', () => {
+    test('every word of the resolver and 4,000 seeded scalars are resolved as frozen', () => {
         // Given - the words go-yaml's resolver decides, then one scalar a seed in one of seven frames
         const [count, found] = replayed('scalars');
 
-        // Then - each is nothing, a yes or no, a number or a text as the oracle says, at the same place
+        // Then - each is nothing, a yes or no, a number or a text, at the same place
         expect(found.slice(0, 10)).toStrictEqual([]);
         expect(count).toBeGreaterThan(4200);
     });
 
-    test('the port reads the documents that were read wrong, or refused, before it', () => {
-        // Given - the documents a reader that is not go-yaml reads otherwise, judged by the oracle
+    test('the documents a reader easily gets wrong are read as frozen', () => {
+        // Given - the documents a reader that is not go-yaml reads otherwise
         const asked = [...attacks, ...byteAttacks].map((one) =>
             Buffer.from(one).toString('base64'),
         );
@@ -148,14 +146,14 @@ describe('composer', () => {
             .filter((line) => line !== '')
             .map((line) => parsed(line).raw);
 
-        // Then - the oracle judged every attack, and the port answers each as the oracle does
+        // Then - every attack is a frozen one, and each is answered as frozen
         expect(raws).toStrictEqual(asked);
         expect(found.slice(0, 10)).toStrictEqual([]);
         expect(count).toBe(attacks.length + byteAttacks.length);
     });
 
-    test('the port reads the two state files the oracle keeps under internal as the oracle does', () => {
-        // Given - the machine's record and the image store, as the oracle wrote and judged each
+    test('the two state files are read as frozen', () => {
+        // Given - the machine's record and the image store
         const records = ['image-record', 'machine-record'].map(replayed);
 
         // Then - both are read alike, 1,200 documents each

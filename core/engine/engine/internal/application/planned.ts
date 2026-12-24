@@ -250,8 +250,7 @@ export function opensOf(
 }
 
 // invariant: as the engine ends, every part that lets something go does, in the order the parts are held, each waited
-// for before the next; what one fails with is no reason to skip the next, and nothing of it is said (Go
-// `composition.go:985`).
+// for before the next; what one fails with is no reason to skip the next, and nothing of it is said.
 export function endsOf(parts: readonly Extension[]): (context: Context) => Promise<void> {
     return async (context) => {
         for (const { ends } of parts) {
@@ -264,8 +263,7 @@ export function endsOf(parts: readonly Extension[]): (context: Context) => Promi
 }
 
 // invariant: as the engine opens, the owner's ssh files are written again first, then every part sets right what it
-// sets on This Mac; a failure of the first is said once every part had its turn, as the oracle does
-// (`composition.go:957`).
+// sets on This Mac; a failure of the first is said once every part had its turn.
 export function spelledFirst(
     spell: ((context: Context) => Promise<void>) | undefined,
     opens: (context: Context) => Promise<void>,

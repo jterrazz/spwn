@@ -204,7 +204,7 @@ describe('composition', () => {
         );
     });
 
-    test('a reset takes the fresh input the oracle refuses, asks its word for it, and refuses any other field as unread', async () => {
+    test('a reset takes a fresh input, asks its word for it, and refuses any other field as unread', async () => {
         // Given - a memory the engine opened in a fresh folder
         const { place } = held();
         const shut = await memory.open(place);

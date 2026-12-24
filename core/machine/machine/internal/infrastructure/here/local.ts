@@ -137,14 +137,14 @@ async function inside(
     return ran;
 }
 
-// invariant: on a Mac, This Mac is a machine of the fleet whatever runs the others, marked or not, as the oracle's
-// `replaced.Local` held it: it is always found, and a command on it is its program and its words run through the
-// system's door as they were given, never through `ssh` nor a shell, with the home's two folders then the owner's
-// fixed folders as its PATH (`foldersOf`) and the home as its HOME, `npm` its notifier off; a command of no words, to This Mac or a guest, is refused before
-// anything runs, and a program those folders do not hold ends 127
-// with nothing said, as a login's shell ends it on any other machine, so a page reads it as not installed alike. Any
-// other machine is the fleet's, its command run under the guest's own shell with the guest's fixed folders (`inGuest`).
-// Off a Mac, the fleet is handed as it is. Every command is counted for the call that runs it (`counted`).
+// invariant: on a Mac, This Mac is a machine of the fleet whatever runs the others, marked or not: it is always found,
+// and a command on it is its program and its words run through the system's door as they were given, never through
+// `ssh` nor a shell, with the home's two folders then the owner's fixed folders as its PATH (`foldersOf`) and the home
+// as its HOME, `npm` its notifier off; a command of no words, to This Mac or a guest, is refused before anything runs,
+// and a program those folders do not hold ends 127 with nothing said, as a login's shell ends it on any other machine,
+// so a page reads it as not installed alike. Any other machine is the fleet's, its command run under the guest's own
+// shell with the guest's fixed folders (`inGuest`). Off a Mac, the fleet is handed as it is. Every command is counted
+// for the call that runs it (`counted`).
 export function beside(
     here: {
         readonly home: { readonly path: string };

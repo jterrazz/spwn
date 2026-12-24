@@ -229,8 +229,8 @@ function empty(inputs: readonly Input[], declared: Inputs): Record<string, unkno
     return document;
 }
 
-// invariant: one input written twice in any case is refused before any value is read (WIRE-ONE-KEY): the oracle read
-// the last key, and what a guard read of the input was not what the call acted on.
+// invariant: one input written twice in any case is refused before any value is read (WIRE-ONE-KEY): were
+// one of them read, what a guard reads of the input could differ from what the call acts on.
 export function once(written: readonly Written[]): void {
     const again = twice(written);
     if (again !== undefined) {

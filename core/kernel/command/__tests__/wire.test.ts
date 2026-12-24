@@ -132,7 +132,7 @@ const targets = [
 const tidied = '"input":{"name":"letter","machine":"dev","Remove":"true"}';
 
 // value: the lines of `word_test.go:17`; its lines 23 and 24 write `name` twice, which the port refuses at the decode
-// as bad input (WIRE-ONE-KEY), where the oracle answered a mismatch and the answer.
+// as bad input (WIRE-ONE-KEY).
 const matched = [
     [
         '{"call":"specimen.erase","target":"letter","named":true}',
@@ -360,7 +360,7 @@ describe('wire', () => {
     });
 
     test('a target given with a null input is placed in an input of its own', async () => {
-        // Given - a target and the name typed, with an input written as null, where the oracle panics
+        // Given - a target and the name typed, with an input written as null
         const line = '{"call":"specimen.erase","input":null,"target":"letter","typed":"letter"}';
         const told = await judged([erase], [[line, '{"answer":{"name":"letter"}}']]);
 

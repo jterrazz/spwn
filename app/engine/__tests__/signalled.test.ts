@@ -222,7 +222,7 @@ describe('signalled', () => {
     });
 
     // invariant: SMOKE-REAL's F2 (plan amendment 108 (d)): an engine whose stdin is a named pipe ends once the one
-    // process that held its other end is gone, as the oracle's does (`__legacy__/go/app/engine/engine.go:110`).
+    // process that held its other end is gone.
     test('an engine held by a named pipe ends within its grace once the process that held the pipe is killed', async () => {
         // Given - a named pipe held open by a process, and the engine started reading it
         const home = heldFolder('c');

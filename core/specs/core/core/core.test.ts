@@ -83,9 +83,9 @@ function uncommanded(): readonly Call[] {
     );
 }
 
-// value: what the core cannot hold, each refused at composition in the words of the oracle's own case
-// (`__legacy__/go/core/specs/core_test.go:336`); a key planned in "dusk", and a page whose icon is "rocket" or none or
-// whose pattern is "wall", are closed out by the types `Phase`, `Icon` and `Pattern` before anything is composed.
+// value: what the core cannot hold, each refused at composition in its words; a key planned in "dusk", and a page whose
+// icon is "rocket" or none or whose pattern is "wall", are closed out by the types `Phase`, `Icon` and `Pattern` before
+// anything is composed.
 const cannotHold: readonly (readonly [string, readonly Extension[], string])[] = [
     [
         'a key whose extension did not declare the grant its steps need',

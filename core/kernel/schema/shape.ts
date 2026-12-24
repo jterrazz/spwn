@@ -99,7 +99,7 @@ function list<T>(
     return items.length === 0 && empty === 'null' ? null : items.map(each);
 }
 
-// value: the shape as Go's `encoding/json` writes the oracle's `schema.Shape`: its field names, in their order, a
+// value: the shape as the wire carries it: its field names, in their order, a
 // list with nothing in it written `null` as Go writes a list never made, or `[]` as the canonical form of a channel
 // writes every list.
 export function wireShape(shape: Shape, empty: '[]' | 'null'): unknown {

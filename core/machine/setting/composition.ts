@@ -162,13 +162,12 @@ export function composed(
     return part;
 }
 
-// invariant: the brick gives its calls through the same API an extension does, and is handed the effect of every
-// plugin of the store that has one; it reaches for neither, and names none. A setting is found in the plugins of the
-// Library when the program hands them, as the plugin brick finds a plugin, and else in the store of the project. The
-// values are kept in the data folder of an engine with no project when the program hands it, by the creation of each
-// machine (plan amendment 202), and else in the project's `.spwn/settings`, by its name, as the oracle keeps them;
-// each through the door it is handed, below that folder alone. Without a scoped home,
-// a setting that keeps blocks is refused before writing anything.
+// invariant: the brick gives its calls through the same API an extension does, and is handed the effect of every plugin
+// of the store that has one; it reaches for neither, and names none. A setting is found in the plugins of the Library
+// when the program hands them, as the plugin brick finds a plugin, and else in the store of the project. The values are
+// kept in the data folder of an engine with no project when the program hands it, by the creation of each machine (plan
+// amendment 202), and else in the project's `.spwn/settings`, by its name; each through the door it is handed, below
+// that folder alone. Without a scoped home, a setting that keeps blocks is refused before writing anything.
 
 export function compose(
     project: Files,

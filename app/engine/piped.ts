@@ -49,12 +49,12 @@ function said(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
-// invariant: `internal pipe <machine>` is the ProxyCommand of Spwn's own ssh configuration (Go `main.go:137`,
-// `reach.go:141`): the machine named is judged a machine's id before anything is asked, so no word of it is read as
-// a flag or a help; the engine of this user that answers on its socket is asked where the machine runs now, by
-// `machines.ssh` alone, then the session is carried between the standard streams and the machine's port 22, and
-// nothing else is printed: every refusal is told on the stream of refusals before the first byte. It verifies nothing
-// itself: the host key is the owner's ssh's to hold to the pin.
+// invariant: `internal pipe <machine>` is the ProxyCommand of Spwn's own ssh configuration: the machine named is judged
+// a machine's id before anything is asked, so no word of it is read as a flag or a help; the engine of this user that
+// answers on its socket is asked where the machine runs now, by `machines.ssh` alone, then the session is carried
+// between the standard streams and the machine's port 22, and nothing else is printed: every refusal is told on the
+// stream of refusals before the first byte. It verifies nothing itself: the host key is the owner's ssh's to hold to
+// the pin.
 export async function pipe(context: Context, machine: string, piping: Piping): Promise<Exit> {
     try {
         identified(machine);

@@ -166,9 +166,9 @@ function times(count: number, each: () => string): string {
     return Array.from({ length: count }, each).join('');
 }
 
-// invariant: a text is spelled from a pattern as the oracle spells it: a class by its first range, moved by the
-// variant; an open repeat as many times as the variant says, its body spelled plain; a bounded repeat its least, then
-// once more when the variant is not the first; a choice by the variant.
+// invariant: a text is spelled from a pattern: a class by its first range, moved by the variant; an open repeat as many
+// times as the variant says, its body spelled plain; a bounded repeat its least, then once more when the variant is not
+// the first; a choice by the variant.
 function spell(pattern: Pattern, variant: number): string {
     switch (pattern.kind) {
         case 'literal': {

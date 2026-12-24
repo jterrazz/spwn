@@ -45,9 +45,8 @@ function width(bytes: Uint8Array, at: number): number {
         : 0;
 }
 
-// invariant: a document is printed as the oracle prints it, Go's bytes held as a text and written as JSON: each
-// letter of UTF-8 as it is, and each byte that begins none as U+FFFD alone, where a decoder of the web would replace a
-// whole broken sequence once.
+// invariant: a document is printed, Go's bytes held as a text and written as JSON: each letter of UTF-8 as it is, and
+// each byte that begins none as U+FFFD alone, where a decoder of the web would replace a whole broken sequence once.
 export function text(bytes: Uint8Array): string {
     try {
         return valid.decode(bytes);

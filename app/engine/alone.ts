@@ -20,10 +20,9 @@ import { recall } from './recall.ts';
 import { refusedLast } from './refusing.ts';
 import { anew, installOf, placesOf } from './shipped.ts';
 
-// value: the calls the command line answers by itself with no engine, as the oracle's `Unheld` names them
-// (Go `core/engine/engine/composition.go:948`): the doctor, the log and the uninstall; and the status, which says Spwn
-// is not open as its answer and exits 0, never as a refusal (E2E-FIX-A #6); and the dump of the memory, read under the
-// engine's own lock.
+// value: the calls the command line answers by itself with no engine: the doctor, the log and the uninstall; and the
+// status, which says Spwn is not open as its answer and exits 0, never as a refusal (E2E-FIX-A #6); and the dump of the
+// memory, read under the engine's own lock.
 export const unheld: readonly string[] = [
     doctorOf.name,
     logsOf.name,
@@ -55,9 +54,8 @@ const looked = 200;
 
 // invariant: with no engine, the log is read from the folder of the program's state as a reader with no engine opens
 // it, held by its descriptor and never made: a folder not there holds no line, and one that is not the program's own
-// refuses the read, naming what stands there (Go `app/engine/engine.go:1003`). A follow of a folder not there keeps
-// following until it is interrupted, looking for the folder again at each tick and making nothing, and once it stands
-// answers what is written in it.
+// refuses the read, naming what stands there. A follow of a folder not there keeps following until it is interrupted,
+// looking for the folder again at each tick and making nothing, and once it stands answers what is written in it.
 function closedLog(given: Given, made: ReturnType<typeof anew>, state: string): Logged {
     return {
         file: () => (state === '' ? '' : join(state, logFolder, logFile)),
@@ -141,12 +139,11 @@ async function foreignTo(
     return '';
 }
 
-// invariant: the calls the command line answers alone are the engine's own, composed in the process of the command
-// line over the real system of this computer, as the oracle's command line composed the whole program (Go
-// `app/cli/main.go:63`): the process is no engine held open, so it answers no socket, holds no end and reads the log
-// from the folder of the state, which nothing here makes; where the program is installed is read as the engine reads
-// it, through the door of a state that stands. Only the unheld calls are handed back; a program that cannot be
-// composed, or an install that cannot be read, refuses them all.
+// invariant: the calls the command line answers alone are the engine's own, composed in the process of the command line
+// over the real system of this computer: the process is no engine held open, so it answers no socket, holds no end and
+// reads the log from the folder of the state, which nothing here makes; where the program is installed is read as the
+// engine reads it, through the door of a state that stands. Only the unheld calls are handed back; a program that
+// cannot be composed, or an install that cannot be read, refuses them all.
 export async function alone(given: Given): Promise<readonly Handler[]> {
     const made = anew(given);
     const { state } = placesOf(given.home);

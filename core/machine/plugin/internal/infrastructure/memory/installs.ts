@@ -21,7 +21,7 @@ function parted(kept: string): readonly [plugin: string, machine: string, found:
     return at === -1 ? [kept, '', false] : [kept.slice(0, at), kept.slice(at + on.length), true];
 }
 
-// value: a record as the memory keeps it, its fields in the order the oracle writes them, and `begun` written only
+// value: a record as the memory keeps it, its fields in one order, and `begun` written only
 // while the record is begun.
 function written(install: Install): Uint8Array {
     return encoder.encode(
@@ -91,7 +91,7 @@ export function installs(book: Book<Install>, born?: Born): Records {
     };
 }
 
-// value: a document's fields with one changed, every key sorted as the oracle's `json.Marshal` of a map sorts them.
+// value: a document's fields with one changed, every key sorted.
 function renamed(document: Uint8Array, to: string): Uint8Array | undefined {
     let fields: unknown;
     try {

@@ -127,7 +127,7 @@ describe('stored', () => {
         ]).toStrictEqual([true, false, 0]);
     }, 120_000);
 
-    // invariant: the module the engine imports holds the store's folder byte for byte, as the oracle's `go:embed` does
+    // invariant: the module the engine imports holds the store's folder byte for byte
     // (PLAN-TS amendment 103 (b) refined): a file of the store changed and not generated again is red here.
     test('testTheStoreTheProgramCarriesIsTheFolderByteForByte: the generated module holds every file the store carries, byte for byte as its folder', () => {
         // Given - the module's files, and the store's folder read as it is generated

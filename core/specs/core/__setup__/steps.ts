@@ -23,8 +23,8 @@ function homeless(command: readonly string[]): readonly string[] {
         : command;
 }
 
-// value: guests whose `motd` says its word of welcome, as the oracle's machines answer it, asked bare or from the home
-// through the guest's shell; any other command is one the guest does not have.
+// value: guests whose `motd` says its word of welcome, asked bare or from the home through the guest's shell; any other
+// command is one the guest does not have.
 export const welcoming: Guests = {
     answers: (_name, command) =>
         homeless(command).join(' ') === 'motd'

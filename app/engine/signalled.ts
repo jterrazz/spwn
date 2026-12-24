@@ -4,11 +4,11 @@ import type { Local } from '@spwn/core/engine/system/contract';
 // at once: one for the calls it took, one for its parts, one for the answers it closed, and one to spare.
 export const drainGraces = 4;
 
-// invariant: SIGTERM and SIGINT end the run as the end of its stream does (Go `engine.go:184`): `end` is called, and
-// the drain the run is handed then lets its parts go within the grace while the socket and the lock are still held. A
-// second signal, or a drain that takes past `drainGraces` from the first, ends the process at once, the socket then
-// the lock let go by the system with nothing awaited (`design/TEST-SYSTEM.md` 1.3: a graceful drain ends by `exit`).
-// Once the drain ended, the signals are let go and the bound with them.
+// invariant: SIGTERM and SIGINT end the run as the end of its stream does: `end` is called, and the drain the run is
+// handed then lets its parts go within the grace while the socket and the lock are still held. A second signal, or a
+// drain that takes past `drainGraces` from the first, ends the process at once, the socket then the lock let go by the
+// system with nothing awaited (`design/TEST-SYSTEM.md` 1.3: a graceful drain ends by `exit`). Once the drain ended, the
+// signals are let go and the bound with them.
 export function signalledEnd(
     local: Pick<Local, 'exit' | 'signalled' | 'wait'>,
     end: () => void,

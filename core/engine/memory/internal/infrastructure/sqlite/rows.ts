@@ -4,8 +4,8 @@ import { damaged } from '../../../../../kernel/record/record.ts';
 import type { Row } from '../../../../../kernel/record/record.ts';
 import type { Rows } from '../../domain/releases.ts';
 
-// value: the one statement each act of the memory runs, as the oracle runs it; a row's store and key are read as their
-// bytes, so a name that is no UTF-8 is never read as another.
+// value: the one statement each act of the memory runs; a row's store and key are read as their bytes, so a name that
+// is no UTF-8 is never read as another.
 export const statements = {
     all: 'SELECT CAST(store AS BLOB) AS store, CAST(key AS BLOB) AS key, document FROM row ORDER BY store, key',
     delete: 'DELETE FROM row WHERE store = ? AND key = ?',

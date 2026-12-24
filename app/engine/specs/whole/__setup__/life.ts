@@ -73,15 +73,15 @@ export function ownTart(
     );
 }
 
-// value: a `tart` that keeps its guests as folders under TART_HOME, as the oracle's replaced one does
-// (`__legacy__/go/app/specs/replaced/tart/main.go`): a clone copies the configuration, a run holds a pipe named
-// `running` in the guest's folder until a stop or a shutdown removes it, or the process that ran it ends, which ends
-// the run too, so none outlives the engine that started it; a delete of a running guest is refused, the
+// value: a `tart` that keeps its guests as folders under TART_HOME: a clone copies the configuration, a run holds a
+// pipe named `running` in the guest's folder until a stop or a shutdown removes it, or the process that ran it ends,
+// which ends the run too, so none outlives the engine that started it; a delete of a running guest is refused, the
 // guest's host key and address are fixed, and a program asked inside a running guest is the script of its name in
-// `programs` under TART_HOME, when there is one, asked bare or through the guest's own shell as the engine asks it on
-// a Mac (`inGuest`), whose line before an input that shell takes, and absent (127) when that folder has none of its name; it is started in the root of the computer,
-// stricter than `tart exec`, which starts a command in its user's home, so a step that relies on where it starts is
-// caught (plan amendments 203 (b) and 204), and handed its input only under `-i`, as `tart exec` hands it; every run is written down, word by word, in the file given.
+// `programs` under TART_HOME, when there is one, asked bare or through the guest's own shell as the engine asks it on a
+// Mac (`inGuest`), whose line before an input that shell takes, and absent (127) when that folder has none of its name;
+// it is started in the root of the computer, stricter than `tart exec`, which starts a command in its user's home, so a
+// step that relies on where it starts is caught (plan amendments 203 (b) and 204), and handed its input only under
+// `-i`, as `tart exec` hands it; every run is written down, word by word, in the file given.
 export function guests(runs: string): string {
     return [
         "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';",

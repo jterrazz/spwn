@@ -4,7 +4,7 @@ const slash = String.fromCodePoint(0x5c);
 
 // value: what strconv.Quote, the verb `%q`, answered of "a<character>b" at go 1.27.3, by the code point of the
 // character: what follows the backslash in its answer, or `=` where it wrote the character as it is.
-const oracle: readonly (readonly [number, string])[] = [
+const quoted: readonly (readonly [number, string])[] = [
     [0x01, 'x01'],
     [0x07, 'a'],
     [0x08, 'b'],
@@ -47,8 +47,8 @@ const oracle: readonly (readonly [number, string])[] = [
 describe('quote', () => {
     test('a text is quoted as Go quotes it with %q, character by character', () => {
         // Given - a character of each kind Go distinguishes, inside two letters, and what Go wrote of each
-        const texts = oracle.map(([point]) => `a${String.fromCodePoint(point)}b`);
-        const wanted = oracle.map(([point, after]) => {
+        const texts = quoted.map(([point]) => `a${String.fromCodePoint(point)}b`);
+        const wanted = quoted.map(([point, after]) => {
             const written = after === '=' ? String.fromCodePoint(point) : `${slash}${after}`;
             return `"a${written}b"`;
         });

@@ -16,10 +16,10 @@ function kept(path: string): boolean {
     }
 }
 
-// invariant: the store as the engine carries it, read from a folder at generation time, as the oracle's `go:embed`
-// reads `store/store.go:24`'s folders: every file below a folder of a kind, by its path from the store, as its bytes in
-// base64, a path the store does not carry (a hidden step, a folder of no kind) left out. A link, or anything that is no
-// file and no folder, refuses it, as `go:embed` refuses an irregular file; the kinds are the ones `carried` names.
+// invariant: the store as the engine carries it, read from a folder at generation time: every file below a folder of a
+// kind, by its path from the store, as its bytes in base64, a path the store does not carry (a hidden step, a folder of
+// no kind) left out. A link, or anything that is no file and no folder, refuses it, as `go:embed` refuses an irregular
+// file; the kinds are the ones `carried` names.
 export function walked(root: string): Readonly<Record<string, string>> {
     const files: Record<string, string> = {};
     const walk = (path: string): void => {

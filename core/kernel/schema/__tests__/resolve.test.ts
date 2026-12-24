@@ -1,8 +1,8 @@
 import type { Form } from '../schema.ts';
 import { recipes } from './__setup__/recipes.ts';
 
-// value: each scalar the oracle read, with the form go-yaml v3 gave it (`0` nothing, `1` text, `2` a number, `3` a yes
-// or no), as `specs/port/schema-fuzz/driver` printed them on bench 2 on 2026-12-02.
+// value: each scalar, with the form go-yaml v3 gives it (`0` nothing, `1` text, `2` a number, `3` a yes
+// or no).
 const forms: readonly (readonly [string, Form])[] = [
     ['1e999', 1],
     ['.5e400', 1],
@@ -61,12 +61,12 @@ const forms: readonly (readonly [string, Form])[] = [
 
 describe('resolve', () => {
     test.each(forms)(
-        'a scalar written %s is read in the form the oracle gave it',
+        'a scalar written %s is read in the form go-yaml gives it',
         (written, form) => {
             // Given - one scalar, in a list of a recipe
             const [root] = recipes.judge('scalar.yaml', `kind: recipe\ntags: [${written}]\n`);
 
-            // Then - its form is the oracle's
+            // Then - its form is that one
             expect(root?.at('tags')[0]?.items[0]?.form).toBe(form);
         },
     );

@@ -67,8 +67,7 @@ export function onMac(entry: Entry): boolean {
     return entry.target !== target(entry.port);
 }
 
-// value: the ports of a Mac a share of its guests takes, from the lowest, and how many one guest holds at most, as the
-// oracle reserved them (`catalog/ports.go:15`).
+// value: the ports of a Mac a share of its guests takes, from the lowest, and how many one guest holds at most.
 export const macPorts: readonly number[] = Array.from({ length: 1000 }, (_, at) => 40_000 + at);
 export const mostPerGuest = 20;
 

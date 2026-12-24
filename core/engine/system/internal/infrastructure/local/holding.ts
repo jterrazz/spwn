@@ -79,7 +79,7 @@ async function drained(fd: number): Promise<void> {
 
 // invariant: the stdin the process is held by is read by its descriptor, through `node:fs`, to its end, never as
 // Bun's stream: on macOS that stream of a named pipe never ends once the last process that held its other end is gone,
-// where the descriptor reads its end as the oracle's does (SMOKE-REAL's F2, plan amendment 108 (d)). Letting go ends
+// where the descriptor reads its end (SMOKE-REAL's F2, plan amendment 108 (d)). Letting go ends
 // the hold at once; a read still asked is left to the end of the process.
 export function descriptor(fd: number): Hold {
     const { promise, resolve } = Promise.withResolvers<undefined>();

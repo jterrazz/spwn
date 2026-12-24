@@ -235,8 +235,8 @@ describe('ended', () => {
         expect(seen).toStrictEqual([false]);
     });
 
-    // invariant: the journal keeps the acts the oracle's keeps, the calls that ask their word, and the two plan amendment
-    // 108 (d) adds, an image built and a machine made (SMOKE-REAL's F8); the engine's beat, any other call that asks no
+    // invariant: the journal keeps the calls that ask their word, an image built and a machine made (plan amendment
+    // 108 (d), SMOKE-REAL's F8); the engine's beat, any other call that asks no
     // word and a read are never a line (amendment 109).
     test('an image built and a machine made are journaled as they ended; the beat, another act and a read are not', async () => {
         // Given - a build that ends, a create that fails, the beat, an exec and a read
