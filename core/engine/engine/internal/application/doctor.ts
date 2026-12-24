@@ -84,11 +84,16 @@ async function installed(path: string, running: Process): Promise<readonly Findi
           ];
 }
 
-async function unopened(running: Process): Promise<readonly Finding[]> {
+// invariant: an engine whose last start was refused is told with that refusal and its repair alone, never by the
+// advice to open it, which ends in the same refusal.
+async function unopened(context: Context, running: Process): Promise<readonly Finding[]> {
     if (running.answers()) {
         return [];
     }
     const socket = (await running.stale?.()) ?? '';
+    const refused = await running.refused?.(context);
+    const unread =
+        'the records of its memory, the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked';
     return [
         ...(socket === ''
             ? []
@@ -101,8 +106,11 @@ async function unopened(running: Process): Promise<readonly Finding[]> {
               ]),
         {
             check: 'open',
-            says: `${app} is not open, so the records of its memory, the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked`,
-            repair: `open ${app}, then run doctor again`,
+            says:
+                refused === undefined
+                    ? `${app} is not open, so ${unread}`
+                    : `${app} is not open, and its engine refused to open the last time: ${refused.says}. Until it opens, ${unread}`,
+            repair: refused?.repair ?? `open ${app}, then run doctor again`,
         },
     ];
 }
@@ -199,7 +207,7 @@ export async function doctor(
         ...(await installed(input.path, running)),
     ];
     if (running.held?.() !== true) {
-        return { findings: [...findings, ...(await unopened(running))] };
+        return { findings: [...findings, ...(await unopened(context, running))] };
     }
     const records = await unreadIn(context, given.damaged);
     const machines = await machinesOf(context, given);

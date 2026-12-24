@@ -17,6 +17,7 @@ import { foreign } from './modes.ts';
 import { placed } from './placed.ts';
 import type { Placing } from './placed.ts';
 import { recall } from './recall.ts';
+import { refusedLast } from './refusing.ts';
 import { anew, installOf, placesOf } from './shipped.ts';
 
 // value: the calls the command line answers by itself with no engine, as the oracle's `Unheld` names them
@@ -34,6 +35,16 @@ export const unheld: readonly string[] = [
 // value: whether the engine's own call of that name is handed back as it is: an unheld call but the status and the dump.
 function owned(name: string): boolean {
     return unheld.includes(name) && name !== statusOf.name && name !== dumpOf.name;
+}
+
+// value: why the last start of the engine of a home was refused, as it left it in its folder of state; none when it was
+// not, or when nothing there can be read.
+export async function lastRefusal(
+    context: Context,
+    given: Pick<Given, 'home'> & { readonly system: Parameters<typeof refusedLast>[1]['system'] },
+): ReturnType<typeof refusedLast> {
+    const { state } = placesOf(given.home);
+    return await refusedLast(context, { home: given.home, state, system: given.system });
 }
 
 // value: what a process of the command line is given to answer the calls it answers alone.
@@ -121,6 +132,7 @@ function closedDump(
 export async function alone(given: Given): Promise<readonly Handler[]> {
     const made = anew(given);
     const { state } = placesOf(given.home);
+    const at = { home: given.home, state, system: made.system };
     const life = new Life({
         foreign: async () => {
             const standing = await made.system.standing(state, given.home);
@@ -136,6 +148,7 @@ export async function alone(given: Given): Promise<readonly Handler[]> {
             return '';
         },
         links: linksOf(given.home),
+        refused: async (context) => await refusedLast(context, at),
         senses: {
             dial: given.kernel.dial,
             executable: given.kernel.self.executable,
@@ -160,16 +173,16 @@ export async function alone(given: Given): Promise<readonly Handler[]> {
         log: closedLog(given, made, state),
         process: life,
     });
-    const closed = bind(
-        statusOf,
-        async () =>
-            await Promise.resolve({
-                open: false,
-                pid: 0,
-                since: '',
-                socket: state === '' ? '' : join(state, socket),
-            }),
-    );
+    const closed = bind(statusOf, async (context) => {
+        const refused = await refusedLast(context, at);
+        return {
+            open: false,
+            pid: 0,
+            ...(refused === undefined ? {} : { refused: refused.says, repair: refused.repair }),
+            since: '',
+            socket: state === '' ? '' : join(state, socket),
+        };
+    });
     return [
         ...core.calls.filter((call) => owned(call.meta().name)),
         ...core.calls

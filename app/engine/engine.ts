@@ -20,7 +20,7 @@ import { logged } from './log.ts';
 import { marked, refusedIn } from './marked.ts';
 import type { Marking } from './marked.ts';
 import { foreign, held, socketBytes, unplaced } from './modes.ts';
-import { letGo, setRight } from './opening.ts';
+import { letGo, loggedRefusal, setRight } from './opening.ts';
 import { reopened } from './operations.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
@@ -185,6 +185,7 @@ export class Process {
             unplaced.of(`${this.state}: ${cause}`),
         );
         if (forget instanceof FailureError) {
+            loggedRefusal(forget, { log: this.fields.log, now: local.now });
             return await refusedIn(place.lock, local.pid, forget);
         }
         try {

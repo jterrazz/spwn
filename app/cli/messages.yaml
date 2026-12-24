@@ -1,6 +1,7 @@
 messages:
     - { id: not-open, exit: 3, says: '{app} is not open', repair: 'open it: {program} open' }
     - { id: opening, exit: 0, says: '{app} is opening. {program} status says when it is open.' }
+    - { id: refused-last, exit: 0, says: 'the last time, its engine refused to open' }
     - { id: not-opened, exit: 1, says: '{app} could not be opened' }
     - {
           id: unknown-command,

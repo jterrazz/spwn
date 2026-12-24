@@ -131,6 +131,7 @@ app/cli/specs/stories/needs/unknown-id-linux.spec.yaml
 app/cli/specs/stories/open/no-mac-linux.spec.yaml
 app/cli/specs/stories/open/not-started.spec.yaml
 app/cli/specs/stories/open/read-as-every-command.spec.yaml
+app/cli/specs/stories/open/refused-memory.spec.yaml
 app/cli/specs/stories/open/starts-the-app.spec.yaml
 app/cli/specs/stories/overview/closed-reads.spec.yaml
 app/cli/specs/stories/overview/disk-warning-linux.spec.yaml

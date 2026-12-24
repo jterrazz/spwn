@@ -26,6 +26,10 @@ export type Engine = {
     ) => Promise<void>;
 };
 
+// value: why the last start of the engine was refused: the sentence that says it, screened by who prints it, its repair,
+// and the words that lead to it.
+export type Last = { readonly leads: string; readonly repair: string; readonly says: string };
+
 // value: a start of the desktop app this computer cannot ask for, and what to do about it.
 export class UnopenedError extends Error {
     readonly repair: string;

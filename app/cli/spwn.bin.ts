@@ -16,7 +16,7 @@ import {
 } from '@spwn/core/kernel/configuration/place';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { build } from '@spwn/core/kernel/program/channels';
-import { alone, unheld } from '@spwn/engine/alone';
+import { alone, lastRefusal, unheld } from '@spwn/engine/alone';
 import { declared as composed } from '@spwn/engine/declared';
 import { extensions } from '@spwn/engine/extensions';
 
@@ -258,6 +258,12 @@ async function runOf(): Promise<Run> {
         waiting: { on: listDownloading, says: waitingLine },
         ...sentencesOf(said),
         on: (words) => program.on(words),
+        refusedLast: async (context) => {
+            const last = await lastRefusal(context, { home: home() ?? '', system });
+            return last === undefined
+                ? undefined
+                : { ...last, leads: said['refused-last']?.says ?? '' };
+        },
         placed: (words) => program.placed(words, placing(here, home(), libraryName)),
         ...(searched === undefined ? {} : { path: searched }),
         reaches: reached,

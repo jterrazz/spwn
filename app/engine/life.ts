@@ -1,4 +1,5 @@
 import type { Line, Log as Logged, Process } from '@spwn/core/engine/engine';
+import type { Refused } from '@spwn/core/engine/engine/contract/status';
 import type { Held, Hold, Local, Stat } from '@spwn/core/engine/system/contract';
 import { program, socket as socketName } from '@spwn/core/kernel/configuration/place';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
@@ -55,12 +56,14 @@ export class Life implements Process {
     readonly #state: string;
     readonly #foreign: () => Promise<string>;
     readonly #links: string;
+    readonly #refused: (context: Context) => Promise<Refused | undefined>;
     #ending: Ending = 'none';
     #holding: Holding | undefined;
 
     constructor(given: {
         readonly foreign: () => Promise<string>;
         readonly links?: string;
+        readonly refused?: (context: Context) => Promise<Refused | undefined>;
         readonly senses: Senses;
         readonly state: string;
     }) {
@@ -68,6 +71,7 @@ export class Life implements Process {
         this.#state = given.state;
         this.#foreign = given.foreign;
         this.#links = given.links ?? '';
+        this.#refused = given.refused ?? (async () => await Promise.resolve(undefined));
     }
 
     hold(holding: Holding): void {
@@ -120,6 +124,10 @@ export class Life implements Process {
 
     held(): boolean {
         return this.#holding !== undefined;
+    }
+
+    async refused(context: Context): Promise<Refused | undefined> {
+        return await this.#refused(context);
     }
 
     async foreign(): Promise<string> {

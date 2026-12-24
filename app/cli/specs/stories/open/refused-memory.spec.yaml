@@ -1,0 +1,48 @@
+description: a memory the engine refused is told by the status, the log, the doctor, open and any closed command, each with the repair of that refusal and never the advice to open it again
+
+fixture: ./__fixtures__/refused/
+
+runs:
+    - command: status
+      exit: 0
+      stdout: |
+          open	no
+          pid	0
+          socket	{{path}}/.local/state/spwn-next/engine.sock
+      stderr: ''
+    - command: internal engine
+      exit: 1
+      stdout: ''
+      stderr: |
+          the memory could not be opened, so the engine does not start: memory.db: file is not a database
+            repair: quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ~/.local/state/spwn-next/memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run `chmod 600 ~/.local/state/spwn-next/memory.db`. For any other cause, put right what it names. Then open Spwn again
+    - command: status --json
+      exit: 0
+      stdout: |
+          {"data":{"open":false,"pid":0,"refused":"the memory could not be opened, so the engine does not start: memory.db: file is not a database","repair":"quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ~/.local/state/spwn-next/memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run `chmod 600 ~/.local/state/spwn-next/memory.db`. For any other cause, put right what it names. Then open Spwn again","since":"","socket":"{{any}}"},"citation":null,"machine":null}
+      stderr: ''
+    - command: logs
+      exit: 0
+      stdout: |
+          lines
+          {{any}}	engine	refused to open: the memory could not be opened, so the engine does not start: memory.db: file is not a database; to repair it: quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ~/.local/state/spwn-next/memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run `chmod 600 ~/.local/state/spwn-next/memory.db`. For any other cause, put right what it names. Then open Spwn again
+      stderr: ''
+    - command: doctor
+      exit: 0
+      stdout: |
+          findings
+          open	Spwn{{any}} is not open, and its engine refused to open the last time: the memory could not be opened, so the engine does not start: memory.db: file is not a database. Until it opens, the records of its memory, the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked	quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ~/.local/state/spwn-next/memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run `chmod 600 ~/.local/state/spwn-next/memory.db`. For any other cause, put right what it names. Then open Spwn again
+      stderr: ''
+    - command: machines list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn{{any}} is not open: the last time, its engine refused to open: the memory could not be opened, so the engine does not start: memory.db: file is not a database
+            repair: quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ~/.local/state/spwn-next/memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run `chmod 600 ~/.local/state/spwn-next/memory.db`. For any other cause, put right what it names. Then open Spwn again
+    - command: open
+      exit: 0
+      stdout: |
+          Spwn{{any}} is opening. spwn-next status says when it is open.
+          the last time, its engine refused to open: the memory could not be opened, so the engine does not start: memory.db: file is not a database
+            repair: quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ~/.local/state/spwn-next/memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run `chmod 600 ~/.local/state/spwn-next/memory.db`. For any other cause, put right what it names. Then open Spwn again
+      stderr: ''

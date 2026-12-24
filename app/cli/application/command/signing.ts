@@ -154,6 +154,6 @@ export async function signing(
     try {
         return await signed(run, context, opening);
     } catch (error) {
-        return run.ended(context, out, error);
+        return await run.ended(context, out, error);
     }
 }
