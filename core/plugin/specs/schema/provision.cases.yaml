@@ -142,6 +142,17 @@
                   - family: linux
                     from: scripts/install-linux.sh
                     installed-if: {command: clock}
+- does: Take back what the script did by the script the plugin has for it
+  proves: [app.install.script.removed-by effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app:
+          install:
+              script:
+                  - run: install-clock
+                    removed-by: scripts/remove.sh
+                    installed-if: {command: clock}
 - does: Select the Mac script on Darwin only
   proves: [app.install.script.os effect]
   given: |

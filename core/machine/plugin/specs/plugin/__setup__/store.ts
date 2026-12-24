@@ -42,9 +42,14 @@ function kept(library: Library, plugin: string, from: string): Uint8Array | unde
     if (steps.some((step) => step === '' || step === '..' || /^[._]/u.test(step))) {
         return undefined;
     }
-    if (name === undefined) {
+    if (name === undefined || library.beside.has(plugin)) {
         const given = library.files?.get(`${plugin}/${from}`) ?? library.files?.get(from);
-        return given === undefined ? undefined : encoder.encode(given);
+        if (given !== undefined) {
+            return encoder.encode(given);
+        }
+    }
+    if (name === undefined) {
+        return undefined;
     }
     const path = join(folder, name, ...steps);
     return existsSync(path) ? readFileSync(path) : undefined;
@@ -200,9 +205,10 @@ export async function convert(given: Conversion) {
     };
 }
 
-// value: an Ubuntu with a Node of the person, which agent-browser needs, so its plan brings Bun alone.
+// value: an Ubuntu with a Node of the person and unzip, which agent-browser and Bun need, so its plan brings Bun alone.
 export function ubuntu(): ReturnType<typeof inWorld> {
     const dev = inWorld('linux');
     dev.held.add('node:v22.19.0');
+    dev.held.add('path:/usr/bin/unzip');
     return dev;
 }

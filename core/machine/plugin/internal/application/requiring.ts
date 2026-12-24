@@ -2,7 +2,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
-import { way } from '../domain/method.ts';
+import { root, signOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { providerOf, sameName } from '../domain/providers/registry.ts';
 import { same, shared } from '../domain/record.ts';
@@ -31,14 +31,32 @@ type Requirements = {
     readonly left: readonly string[];
 };
 
+// invariant: what takes a script back is recorded as its install is planned, words and rights, so no later file of the
+// Library changes what a removal runs.
+function recordedOf(app: App, method: Method): Pick<Install, 'removal' | 'sign'> {
+    const { removal: script } = method;
+    const sign = signOf(method);
+    return {
+        ...(script === undefined ? {} : { removal: { root: root(app, method), script } }),
+        ...(sign === undefined ? {} : { sign }),
+    };
+}
+
 // value: what a way that installs no package by its name asks: its step, and the record of a script.
 function nameless(
+    app: App,
     method: Method,
     base: Pick<Install, 'machine' | 'plugin' | 'runs' | 'source' | 'way'>,
 ): Requirements {
     return base.way === 'script' && method.script
         ? {
-              record: { ...base, added: [], begun: true, names: [asked(method.script)] },
+              record: {
+                  ...base,
+                  ...recordedOf(app, method),
+                  added: [],
+                  begun: true,
+                  names: [asked(method.script)],
+              },
               method,
               left: [],
           }
@@ -71,7 +89,7 @@ export async function requirements(
     const { name: plugin, runs, source } = one;
     const base = { machine: machine.name(), plugin, runs, source, way: by };
     if (required.length === 0) {
-        return plans ? nameless(method, base) : { left: [] };
+        return plans ? nameless(one.app, method, base) : { left: [] };
     }
     const record = { added: [], ...at, ...base, names: required };
     const left = legacy(at);

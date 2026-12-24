@@ -44,6 +44,9 @@ export type Scripted = Script & {
     readonly family?: 'debian' | 'linux' | undefined;
     readonly sudo?: boolean;
     readonly 'installed-if': InstalledIf;
+    readonly 'removed-by'?: string;
+    // value: the text of the file `removed-by` names, read by the Library beside the manifest; no document writes it.
+    readonly removal?: string;
 };
 
 // value: an installer package of macOS, fetched from its address over https and installed by macOS's `installer`;
@@ -83,6 +86,7 @@ const installer = string(
         'an install script such as `scripts/install.sh` or `scripts/install-linux.sh`',
     ),
 );
+const remover = string(pattern('^scripts/remove[.]sh$', 'the removal script `scripts/remove.sh`'));
 const seen = exactlyOne(
     'seen',
     'is seen by one `command` on the PATH, one `path` on the machine or one `script` that answers 0',
@@ -153,6 +157,11 @@ const scripted: Type<Scripted> = object(
         'installed-if': required(
             installedIf,
             'How drift sees what the script did: the `path` it leaves, the `command` it puts on the PATH, or a `script` that answers 0, which no check runs yet.',
+            effect,
+        ),
+        'removed-by': optional(
+            remover,
+            'The file in the plugin that takes back what the script did, `scripts/remove.sh`: a removal shows it whole and runs it with the rights of the script, as they were at the install. Only a plugin that ships inside Spwn may name one.',
             effect,
         ),
     },

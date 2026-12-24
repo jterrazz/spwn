@@ -38,8 +38,10 @@ const mac = [
 // number, so what removes a tree asks the system's own list first. A list that cannot be read, that is empty or that
 // holds a line with no path is a doubt.
 // value: with it comes the function `removed`, `$1` what goes, whole.
-// invariant: it never enters another disk mounted in what it removes, even one `mounted` did not tell: the tool itself
-// stops there, and ends badly.
+// invariant: it empties no disk. It asks `mounted` again from inside the folder, so nothing goes from one that is itself
+// where a disk is mounted, and `find` then stays on the disk it began on, even past one `mounted` did not tell. `rm` has no such word on
+// every system: a Mac, GNU and busybox each spell it their own way or not at all, and all take these. How `find` ended
+// says nothing (busybox ends well with files left): the folder itself goes last, by a call that refuses one that still holds something.
 export const mounts = [
     'mounted() (',
     'LC_ALL=C; export LC_ALL',
@@ -52,5 +54,11 @@ export const mounts = [
     `seen=; while read -r a b c d on e || [ -n "$a" ]; do case "$on" in ("$way"|"$way"/*) exit ${String(mountedIn)};; (/*) ;; (*) exit ${String(mountsUnread)};; esac; [ -n "$e" ] || exit ${String(mountsUnread)}; seen=1; done < /proc/self/mountinfo`,
     `[ -n "$seen" ] || exit ${String(mountsUnread)}`,
     ')',
-    'removed() { if [ "$(/usr/bin/uname -s 2> /dev/null)" = Darwin ]; then /bin/rm -rfx -- "$1"; else /bin/rm -rf --one-file-system -- "$1"; fi; }',
+    'removed() {',
+    'if [ -L "$1" ] || [ ! -d "$1" ]; then /bin/rm -f -- "$1"; return; fi',
+    '( cd -P -- "$1" || exit',
+    'mounted . || { why=$?; echo "nothing of $1 was removed: something is mounted there, or what is mounted could not be read" >&2; exit "$why"; }',
+    '/usr/bin/find . -xdev -mindepth 1 -delete; exit 0 ) || return',
+    '/bin/rmdir -- "$1"',
+    '}',
 ].join('\n');

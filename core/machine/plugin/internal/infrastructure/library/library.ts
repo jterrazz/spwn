@@ -7,7 +7,7 @@ import { unfit } from '../../../contract/modes.ts';
 import type { Library } from '../../application/gateway/gateway.ts';
 import { runs, source } from '../../application/source.ts';
 import { textOf } from '../../domain/filed.ts';
-import { withInstallers } from '../../domain/installers.ts';
+import { scriptFiles, unshipped, withInstallers } from '../../domain/installers.ts';
 import { itemManifest, itemOf } from '../../domain/item.ts';
 import { packDocument } from '../../domain/pack.ts';
 import { unreached } from '../../domain/places.ts';
@@ -67,10 +67,7 @@ async function installers(
     manifest: Manifest,
 ): Promise<ReadonlyMap<string, Uint8Array>> {
     const scripts = new Map<string, Uint8Array>();
-    for (const { from } of manifest.app?.install?.script ?? []) {
-        if (from === undefined || scripts.has(from)) {
-            continue;
-        }
+    for (const from of scriptFiles(manifest)) {
         if (!name.includes('/') && (await kept?.(context, `@spwn/${name}`, from)) !== undefined) {
             throw unfit.of(
                 `${name}: installer ${quoted(from)} also exists in @spwn/${name}: rename this plugin, or name it by its source, @<source>/${name}`,
@@ -164,7 +161,7 @@ export function files(
             const said: readonly string[] =
                 refusals.length > 0 || manifest === undefined
                     ? refusals.sentences()
-                    : unreached(manifest);
+                    : [...unreached(manifest), ...unshipped(name, manifest)];
             if (said.length > 0 || manifest === undefined || root === null) {
                 throw unfit.of(`${name}: ${said.join('; ')}`);
             }

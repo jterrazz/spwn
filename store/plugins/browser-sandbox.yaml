@@ -1,0 +1,14 @@
+kind: plugin
+summary: "The job's browser in a folder of the administrator, and on Ubuntu 24.04 the right to its own sandbox for that one program: an AppArmor profile that names its exact path."
+internal: true
+requires:
+    - '@spwn/curl'
+    - '@spwn/unzip'
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              removed-by: scripts/remove.sh
+              sudo: true
+              installed-if: { path: /opt/spwn/browser-shell-1208-904ca18b/.whole }

@@ -197,7 +197,8 @@ describe('installers', () => {
         // Then - every program but the first question about the system was given the scratch folder as its home
         const family = rootOf(scriptOf(name)).replace(/-\d.*$/u, '');
         const scratch = join(at.share, `.${family}.part/home`);
-        expect(notes.length).toBeGreaterThan(1);
+        // value: the browser's script fetches nothing, and starts the browser alone.
+        expect(notes.length).toBeGreaterThan(name === 'browser-shell' ? 0 : 1);
         // value: curl looks for its settings in the home of the account too, whatever home it is given.
         expect(scriptOf(name).match(/^ +curl (?!-q )/gmu)).toBeNull();
         expect(notes.filter((line) => !line.endsWith(` ${scratch} `))).toStrictEqual([]);
@@ -271,7 +272,10 @@ describe('installers', () => {
         expect(existsSync(witness)).toBe(false);
     });
 
-    test.each(installers)('%s stops at a download that does not match its sum', (name) => {
+    // value: the installers that fetch: the browser is laid by the administrator.
+    const fetching = installers.filter(([name]) => scriptOf(name).includes('\nfetch() {'));
+
+    test.each(fetching)('%s stops at a download that does not match its sum', (name) => {
         // Given - every sum refused
         const at = guest();
         for (const sum of ['sha256sum', 'sha512sum']) {

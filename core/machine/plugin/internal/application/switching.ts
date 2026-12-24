@@ -14,6 +14,8 @@ import { acted, still } from './exact.ts';
 import { inventoryOf } from './held.ts';
 import { inherited } from './inheriting.ts';
 import { accountOf, programOf } from './later.ts';
+import { keptNew } from './oldest.ts';
+import type { Need } from './oldest.ts';
 import type { Handed } from './reading.ts';
 import { heldBefore } from './receipts.ts';
 import { refreshed } from './refreshed.ts';
@@ -27,6 +29,8 @@ type At = { readonly handed: Handed; readonly machine: Machine };
 
 export type Moving = {
     readonly app: App;
+    // value: what the installed plugins need of the Node it gives, empty when it gives none.
+    readonly needs: readonly Need[];
     readonly old: Install;
     readonly records: readonly Install[];
     readonly runs: string;
@@ -117,7 +121,7 @@ function startedOf(
 // value: the steps that bring the new copy of a move, the names they bring, what the machine holds of it already, and
 // the sources that were not asked for it.
 async function bringing(context: Context, { machine }: At, moving: Moving) {
-    const { app, old, source, to } = moving;
+    const { app, needs, old, source, to } = moving;
     const { plugin } = old;
     const by = way(to);
     const inventory = await inventoryOf(context, machine, by);
@@ -137,6 +141,14 @@ async function bringing(context: Context, { machine }: At, moving: Moving) {
                   user: await accountOf(context, machine, method),
               });
     const acts = acted(plugin, steps, { fetched: false, held, names: missing, way: by });
+    if (needs.length > 0) {
+        const there =
+            missing.length === 0
+                ? await afresh(context, machine, { plugin, way: by }, present)
+                : undefined;
+        const version = acts.find((act) => act.exact !== undefined)?.exact?.version;
+        keptNew(plugin, version ?? [...(there?.held.values() ?? [])][0], needs);
+    }
     const before = heldBefore({ names: names(to), way: by }, old, inventory);
     return { acts, before, found, missing, stale };
 }

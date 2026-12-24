@@ -1,6 +1,7 @@
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
 
 import type { Machine } from './machine.ts';
+import { remover } from './machine.ts';
 
 type Input = { readonly machine: Machine; readonly text: string };
 
@@ -46,9 +47,18 @@ async function tooOld({ machine, text }: Input): Promise<void> {
     ]);
 }
 
+// value: the removal runs the script the plugin has for it, once.
+async function takenBack({ machine, text }: Input): Promise<void> {
+    const { install, remove } = machine(text, { shipped: true });
+    await install();
+    const ran = await remove();
+    equal(ran.filter((argv) => Bun.deepEquals(argv, ['/bin/sh', '-c', remover])).length, 1);
+}
+
 export const chosen: readonly (readonly [string, (input: Input) => Promise<void>])[] = [
     ['Add a global Bun package', byBun],
     ['Install by the manager the app prefers on Linux', byItsWord],
     ['Leave a copy a Mac has before the manager the app prefers there', theirs],
     ['Refuse a Node older than the command runs on', tooOld],
+    ['Take back what the script did by the script the plugin has for it', takenBack],
 ];

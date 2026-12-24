@@ -65,6 +65,17 @@ const versioned = object(
     },
 );
 
+const removal = object(
+    'the removal of a script',
+    'What takes back what an install script did, as it was when the install ran it.',
+    {
+        script: required(name, 'the words of the script, which a removal shows and runs', label),
+        root: required(bool(), 'whether it runs as an administrator, as the install did', label),
+    },
+);
+
+export type Removal = typeof removal extends Type<infer V> ? V : never;
+
 // invariant: a record names its machine, its plugin, its way and at least one name: an empty record is unfit, and is
 // never read as one that added nothing.
 const install = object(
@@ -112,6 +123,16 @@ const install = object(
         versions: optional(
             list(versioned),
             'each name its manager was asked for, with the version it answered and the step installed it at; none for a script, and none for a step whose manager the same plan installed until it ran',
+            label,
+        ),
+        removal: optional(
+            removal,
+            'for a script, what takes back what it did; none when its plugin gave none',
+            label,
+        ),
+        sign: optional(
+            name,
+            'for a script, the path or the command that shows it ran, which a removal names when it stays',
             label,
         ),
         begun: optional(

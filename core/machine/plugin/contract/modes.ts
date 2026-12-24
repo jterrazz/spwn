@@ -165,7 +165,7 @@ export const storeSignedOut = new Mode({
 
 export const planChanged = new Mode({
     code: 'plugins.plan-changed',
-    repair: 'read the plan again with `spwn plugins plan`, then install with the digest it answers',
+    repair: 'read the plan again, with `spwn plugins plan` for an install or `spwn plugins remove --plan` for a removal, then give the digest it answers',
     type: refused,
     when: "the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran",
 });

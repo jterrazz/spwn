@@ -88,7 +88,7 @@ runs:
             plugins plan: Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as apt's archive stands now, a fetched script by its address and the plugin sum, and the digest that names them; it reads apt's archive as the user into a folder of its own, removed after, fetches a script to name what it reads and never runs it, runs no step, touches none of the machine's lists and asks no root.
             plugins install: Install plugins on a machine, with what each requires, saying each step and each file written before it happens.
             plugins update: Update the plugins that have a newer version; bare, all of them, on the machine named again.
-            plugins remove: Uninstall plugins from a machine. What you changed by hand in their files stays.
+            plugins remove: Uninstall plugins from a machine. What you changed by hand in their files stays, and so does what a script did when nothing takes it back: the answer names it.
             plugins move: Switch install methods. Spwn installs and checks the new copy, then removes the old one. If it stops, the answer names the copy left.
             plugins import: Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.
             plugins allow: Say what to turn on in System Settings for a plugin's app, and open the place for a person at this Mac.

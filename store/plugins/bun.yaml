@@ -3,6 +3,9 @@ summary: "The Bun runtime, which also installs the commands written for it, by i
 internal: true
 provides:
     - bun
+requires:
+    - '@spwn/curl'
+    - '@spwn/unzip'
 app:
     install:
         script:

@@ -57,6 +57,7 @@ describe('store', () => {
         ['hyperframes-quiet', 'macos'],
         ['ohmyzsh', 'linux'],
         ['ohmyzsh', 'macos'],
+        ['qmd', 'linux'],
         ['rustup', 'macos'],
         ['starship', 'linux'],
         ['uv', 'linux'],

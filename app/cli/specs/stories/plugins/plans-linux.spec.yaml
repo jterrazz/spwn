@@ -16,14 +16,14 @@ runs:
       exit: 0
       stdout: |
           steps
-          none
+          held: nothing to update: the plugin's own script installs one version, and another comes with a newer plugin. Say it again
           writes
           none
     - command: plugins remove held --on dev --plan
       exit: 0
       stdout: |
           steps
-          none
+          held: what its install script did stays on the machine, since Spwn holds no script that takes it back. It left ~/.held. Remove it yourself if you want it gone
           writes
           none
     - command: plugins move held --to apt --on dev --plan
@@ -32,6 +32,7 @@ runs:
           steps
           held: refresh the lists of apt: each version shown below was read from apt's archive when the plan was read, and one that moved since refuses the rest, as root
           held: install held (1.0) with apt for held, as root
+          held: what its install script did stays on the machine, since Spwn holds no script that takes it back. It left ~/.held. Remove it yourself if you want it gone
           writes
           /var/lib/apt/lists
           /usr

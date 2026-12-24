@@ -29,9 +29,11 @@ import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
 import { requirements } from './requiring.ts';
 import type { Policies } from './resolving.ts';
+import { rivals } from './rivals.ts';
 import { saidStays } from './saying.ts';
 import { sightedOf } from './sighted.ts';
 import { takings } from './taking.ts';
+import { stillNeeded } from './undoing.ts';
 import type { Beside } from './whole.ts';
 
 // value: a package step carries its planned version and the copies to check before a removal.
@@ -75,6 +77,8 @@ export type Planned = {
     readonly provides?: ReadonlyMap<string, readonly string[]>;
     // value: the plugins a removal leaves whole, with their records, since their managers cannot say what they hold.
     readonly mute?: readonly Notice[];
+    // value: those of them a plugin that stays needs.
+    readonly wanted?: readonly Notice[];
 };
 
 // value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
@@ -218,7 +222,7 @@ export async function installs(
         const after = { ...given, acts, chosen };
         const { agented, linking, stands } = await ensued(context, handed, reads.machine, after);
         acts.push(...linking.acts);
-        notices.push(...linking.notices);
+        notices.push(...linking.notices, ...(await rivals(context, handed, after)));
         const at = { handed, lists: archive, machine: reads.machine, update: false };
         const replaced = await saidBeside(context, at, acts);
         besides.push(...replaced);
@@ -247,16 +251,15 @@ export async function removals(
     const own: Act[] = [];
     const removing: Install[] = [];
     const left: Left[] = [];
-    const kept: Notice[] = [];
     const besides: Notice[] = [];
-    const others = [
-        ...given.records.filter((one) => !given.names.includes(one.plugin)),
-        ...(given.incoming ?? []),
-    ];
+    const staying = given.records.filter((one) => !given.names.includes(one.plugin));
+    const others = [...staying, ...(given.incoming ?? [])];
     const leaving = given.names.flatMap(
         (name) => given.records.find((one) => one.plugin === name) ?? [],
     );
-    for (const record of leaving) {
+    const wanted = await stillNeeded(context, handed.library, leaving, staying);
+    const kept: Notice[] = [...wanted];
+    for (const record of leaving.filter((one) => !wanted.some((w) => w.plugin === one.plugin))) {
         const needed = shared(record, others);
         const took = await takings(context, { handed, machine }, record, needed);
         const silent = await mute(context, machine, record, took.stays);
@@ -280,5 +283,6 @@ export async function removals(
         needed: [],
         notices: [...kept, ...taking.notices, ...besides, ...says],
         records: removing,
+        wanted,
     };
 }

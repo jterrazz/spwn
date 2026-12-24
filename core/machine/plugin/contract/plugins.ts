@@ -10,6 +10,7 @@ import {
     listInput,
     moveInput,
     pluginsInput,
+    removeInput,
     showInput,
     updateInput,
 } from './inputs.ts';
@@ -55,6 +56,7 @@ import {
     versionAlias,
     widens,
 } from './modes.ts';
+import { stillNeeded } from './needed.ts';
 
 const reading = [
     unknown,
@@ -204,18 +206,19 @@ export const update: Plans<typeof updateInput, Changed> = {
         'Update the plugins that have a newer version; bare, all of them, on the machine named again.',
 };
 
-export const remove: Plans<typeof pluginsInput, Changed> = {
+export const remove: Plans<typeof removeInput, Changed> = {
     answers: changed,
     confirm: (input) => ({
         consequence: `what ${input.plugin} installed is removed from the machine`,
     }),
-    errors: acting,
+    errors: [...acting, stillNeeded, planChanged],
     example: 'plugins remove @spwn/zed --confirm @spwn/zed',
-    inputs: pluginsInput,
+    inputs: removeInput,
     mark: 'plans',
     name: 'plugins.remove',
     names: 'plugin',
-    summary: 'Uninstall plugins from a machine. What you changed by hand in their files stays.',
+    summary:
+        'Uninstall plugins from a machine. What you changed by hand in their files stays, and so does what a script did when nothing takes it back: the answer names it.',
 };
 
 export const move: Plans<typeof moveInput, Changed> = {

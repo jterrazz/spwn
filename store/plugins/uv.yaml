@@ -2,6 +2,8 @@ kind: plugin
 summary: "uv, the Python package and project manager: by Homebrew on macOS, and on Linux by its maker's script, uv and uvx in ~/.local/bin, with no startup file of the shell edited."
 provides:
     - uv
+requires:
+    - '@spwn/curl'
 app:
     install:
         brew: uv

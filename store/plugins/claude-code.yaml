@@ -2,6 +2,8 @@ kind: plugin
 summary: "Claude Code, the agent of the command line that does the job: by Homebrew's cask on a Mac, by its maker's script into ~/.local/bin on Linux; it brings itself up to date."
 provides:
     - claude
+requires:
+    - '@spwn/curl'
 app:
     updates: self
     install:

@@ -323,6 +323,8 @@ export type Scripted = Script & {
     readonly family?: 'debian' | 'linux' | undefined;
     readonly sudo?: boolean;
     readonly 'installed-if': InstalledIf;
+    readonly 'removed-by'?: string;
+    readonly removal?: string;
 };
 
 file core/plugin/block.ts
@@ -419,7 +421,7 @@ export type Manager = {
     readonly keys: readonly Managed[];
 };
 export type Preferred = {
-    readonly linux?: 'mise';
+    readonly linux?: 'mise' | 'script';
     readonly macos?: 'brew';
 };
 

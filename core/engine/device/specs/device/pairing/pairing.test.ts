@@ -304,6 +304,32 @@ describe('pairing', () => {
         ]);
     });
 
+    test('a Mac with no device key pairs nothing, and lists no device and no fingerprint of its own', async () => {
+        // Given - a Mac whose enclave makes no key
+        const mac = newMac();
+        mac.key.taken = false;
+
+        // When - it is listed, a phone is paired, and it is listed again
+        const before = await list(mac);
+        const refused = await pair(mac, 'phone', device(), 'machines');
+        const after = await list(mac);
+
+        // Then - the pairing is refused no-key, nothing is sealed, and the list is empty as it was
+        const empty = {
+            broken: [],
+            changed: false,
+            devices: [],
+            fingerprint: '',
+            unchecked: false,
+        };
+        expect([code(refused.error), refused.out, mac.anchor.writes]).toStrictEqual([
+            noKey.code,
+            undefined,
+            0,
+        ]);
+        expect([before, after]).toStrictEqual([empty, empty]);
+    });
+
     test('testThisMacIsShownWithEveryChannelADeviceMayBePairedFor', async () => {
         // Given - a Mac
         const mac = newMac();

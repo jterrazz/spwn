@@ -6,6 +6,9 @@ requires:
     - '@spwn/job-uv'
     - '@spwn/job-node'
     - '@spwn/build-essential'
+    - '@spwn/docker'
+    - '@spwn/gh'
+    - '@spwn/unzip'
 app:
     install:
         script:

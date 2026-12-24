@@ -37,18 +37,20 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [bookkeeper-sample](../../store/plugins/bookkeeper-sample.yaml)             | `files`, `kind`, `requires`, `skills`, `summary`                              |
 | [bookkeeper-skills](../../store/plugins/bookkeeper-skills.yaml)             | `kind`, `requires`, `skills`, `summary`                                       |
 | [browser-libraries](../../store/plugins/browser-libraries.yaml)             | `app`, `kind`, `summary`                                                      |
+| [browser-sandbox](../../store/plugins/browser-sandbox.yaml)                 | `app`, `internal`, `kind`, `requires`, `summary`                              |
 | [browser-shell](../../store/plugins/browser-shell.yaml)                     | `app`, `checks`, `kind`, `provides`, `requires`, `summary`                    |
 | [browser-use](../../store/plugins/browser-use.yaml)                         | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [build-essential](../../store/plugins/build-essential.yaml)                 | `app`, `kind`, `provides`, `summary`                                          |
-| [bun](../../store/plugins/bun.yaml)                                         | `app`, `internal`, `kind`, `manager`, `provides`, `summary`                   |
+| [bun](../../store/plugins/bun.yaml)                                         | `app`, `internal`, `kind`, `manager`, `provides`, `requires`, `summary`       |
 | [ccusage](../../store/plugins/ccusage.yaml)                                 | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [chart-python](../../store/plugins/chart-python.yaml)                       | `app`, `kind`, `summary`                                                      |
-| [claude-code](../../store/plugins/claude-code.yaml)                         | `app`, `kind`, `provides`, `summary`                                          |
+| [claude-code](../../store/plugins/claude-code.yaml)                         | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [claude-desktop](../../store/plugins/claude-desktop.yaml)                   | `app`, `kind`, `summary`                                                      |
 | [clock-synced](../../store/plugins/clock-synced.yaml)                       | `checks`, `kind`, `summary`                                                   |
 | [cocoapods](../../store/plugins/cocoapods.yaml)                             | `app`, `kind`, `provides`, `summary`                                          |
 | [compressor](../../store/plugins/compressor.yaml)                           | `app`, `kind`, `requires`, `summary`                                          |
 | [coreutils](../../store/plugins/coreutils.yaml)                             | `app`, `kind`, `summary`                                                      |
+| [curl](../../store/plugins/curl.yaml)                                       | `app`, `internal`, `kind`, `provides`, `summary`, `why`                       |
 | [developer-sample](../../store/plugins/developer-sample.yaml)               | `app`, `files`, `kind`, `provides`, `requires`, `skills`, `summary`           |
 | [developer-skills](../../store/plugins/developer-skills.yaml)               | `kind`, `requires`, `skills`, `summary`                                       |
 | [dia](../../store/plugins/dia.yaml)                                         | `app`, `kind`, `summary`                                                      |
@@ -102,7 +104,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [libreoffice](../../store/plugins/libreoffice.yaml)                         | `app`, `kind`, `provides`, `summary`                                          |
 | [logic-pro](../../store/plugins/logic-pro.yaml)                             | `app`, `kind`, `requires`, `summary`                                          |
 | [mas](../../store/plugins/mas.yaml)                                         | `app`, `internal`, `kind`, `manager`, `provides`, `summary`                   |
-| [mise](../../store/plugins/mise.yaml)                                       | `app`, `kind`, `manager`, `provides`, `summary`                               |
+| [mise](../../store/plugins/mise.yaml)                                       | `app`, `kind`, `manager`, `provides`, `requires`, `summary`                   |
 | [never-sleeps](../../store/plugins/never-sleeps.yaml)                       | `kind`, `settings`, `summary`                                                 |
 | [node-libraries](../../store/plugins/node-libraries.yaml)                   | `app`, `internal`, `kind`, `summary`, `why`                                   |
 | [node](../../store/plugins/node.yaml)                                       | `app`, `kind`, `provides`, `requires`, `summary`                              |
@@ -114,7 +116,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [passepartout](../../store/plugins/passepartout.yaml)                       | `app`, `kind`, `summary`                                                      |
 | [pending-updates](../../store/plugins/pending-updates.yaml)                 | `checks`, `kind`, `summary`                                                   |
 | [pipifier](../../store/plugins/pipifier.yaml)                               | `app`, `kind`, `requires`, `summary`                                          |
-| [playwright-mcp](../../store/plugins/playwright-mcp.yaml)                   | `kind`, `mcp`, `summary`                                                      |
+| [playwright-mcp](../../store/plugins/playwright-mcp.yaml)                   | `kind`, `mcp`, `requires`, `summary`                                          |
 | [poppler](../../store/plugins/poppler.yaml)                                 | `app`, `kind`, `provides`, `summary`                                          |
 | [postgresql-client](../../store/plugins/postgresql-client.yaml)             | `app`, `kind`, `provides`, `summary`                                          |
 | [qmd](../../store/plugins/qmd.yaml)                                         | `app`, `kind`, `needs`, `provides`, `requires`, `summary`                     |
@@ -125,14 +127,14 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [remotion-skills](../../store/plugins/remotion-skills.yaml)                 | `kind`, `requires`, `skills`, `summary`                                       |
 | [restart-after-power-cut](../../store/plugins/restart-after-power-cut.yaml) | `kind`, `settings`, `summary`                                                 |
 | [ripgrep](../../store/plugins/ripgrep.yaml)                                 | `app`, `kind`, `provides`, `summary`                                          |
-| [rtk](../../store/plugins/rtk.yaml)                                         | `app`, `kind`, `provides`, `summary`                                          |
+| [rtk](../../store/plugins/rtk.yaml)                                         | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [rustup](../../store/plugins/rustup.yaml)                                   | `app`, `kind`, `provides`, `summary`                                          |
 | [screen-lock](../../store/plugins/screen-lock.yaml)                         | `checks`, `kind`, `summary`                                                   |
 | [sevenzip](../../store/plugins/sevenzip.yaml)                               | `app`, `kind`, `summary`                                                      |
 | [shellcheck](../../store/plugins/shellcheck.yaml)                           | `app`, `kind`, `provides`, `summary`                                          |
 | [sip](../../store/plugins/sip.yaml)                                         | `checks`, `kind`, `summary`                                                   |
 | [ssh-key](../../store/plugins/ssh-key.yaml)                                 | `checks`, `kind`, `summary`                                                   |
-| [starship](../../store/plugins/starship.yaml)                               | `app`, `kind`, `provides`, `summary`                                          |
+| [starship](../../store/plugins/starship.yaml)                               | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [support-sample](../../store/plugins/support-sample.yaml)                   | `files`, `kind`, `requires`, `skills`, `summary`                              |
 | [support-skills](../../store/plugins/support-skills.yaml)                   | `kind`, `requires`, `skills`, `summary`                                       |
 | [system](../../store/plugins/system.yaml)                                   | `kind`, `settings`, `summary`                                                 |
@@ -140,7 +142,8 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [tesseract](../../store/plugins/tesseract.yaml)                             | `app`, `kind`, `provides`, `summary`                                          |
 | [time-machine](../../store/plugins/time-machine.yaml)                       | `checks`, `kind`, `summary`                                                   |
 | [tmux](../../store/plugins/tmux.yaml)                                       | `app`, `kind`, `provides`, `summary`                                          |
-| [uv](../../store/plugins/uv.yaml)                                           | `app`, `kind`, `manager`, `provides`, `summary`                               |
+| [unzip](../../store/plugins/unzip.yaml)                                     | `app`, `internal`, `kind`, `provides`, `summary`, `why`                       |
+| [uv](../../store/plugins/uv.yaml)                                           | `app`, `kind`, `manager`, `provides`, `requires`, `summary`                   |
 | [video-sample](../../store/plugins/video-sample.yaml)                       | `app`, `checks`, `files`, `kind`, `provides`, `requires`, `skills`, `summary` |
 | [watchman](../../store/plugins/watchman.yaml)                               | `app`, `kind`, `provides`, `summary`                                          |
 | [x](../../store/plugins/x.yaml)                                             | `kind`, `provides`, `service`, `summary`                                      |

@@ -1,4 +1,6 @@
 kind: plugin
 summary: "Playwright's MCP server: a browser an agent drives by its accessibility tree, started by npx at one version and given to each agent of the machine."
+requires:
+    - '@spwn/node'
 mcp:
     from: mcp.json
