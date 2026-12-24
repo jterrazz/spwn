@@ -18,7 +18,7 @@ export type Target = {
 const jobs = ['developer', 'customer-support', 'data-analyst', 'bookkeeper', 'video-editor'];
 export const targets: Readonly<Record<'fleet' | 'library', Target>> = {
     fleet: {
-        folder: join(import.meta.dir, '../__fixtures__/target/harbour-fleet'),
+        folder: join(import.meta.dir, '../__fixtures__/harbour-fleet'),
         planned: {
             linux: [
                 'common-all',
