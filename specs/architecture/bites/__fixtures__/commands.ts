@@ -92,8 +92,21 @@ const page = {
         '| `spwn board post`, `spwn board` | `board.post` | No |  | `--on <machine>` |\n| `spwn reset` | `memory.reset` | No |  | `--record <record>` |\n',
 };
 
-const absent = (file: string, line: number, shown: string, wrong: string): string =>
-    `${file}: line ${String(line)} shows \`spwn ${shown}\`, which ${wrong} of docs/reference/commands.md: show one a person can run`;
+const typed = {
+    'app/cli/commands.yaml':
+        'commands:\n    - name: call\n      group: developer\n      inputs: [{ name: name, as: argument }, { name: input, as: option }]\n    - { name: memory dump, group: developer }\n',
+    'core/engine/memory/skill/SKILL.md':
+        '## memory dump\n\nUsage: `spwn-next memory dump [--store <store>] [--json]`\n',
+};
+
+const absent = (
+    file: string,
+    line: number,
+    shown: string,
+    wrong: string,
+    by = 'docs/reference/commands.md',
+): string =>
+    `${file}: line ${String(line)} shows \`spwn ${shown}\`, which ${wrong} of ${by}: show one a person can run`;
 
 export const fixturesI40: readonly Fixture[] = [
     {
@@ -128,12 +141,48 @@ export const fixturesI40: readonly Fixture[] = [
             ),
         ],
     },
+    {
+        rule: 'I-40',
+        breaks: 'a command of a developer shown with an option the command line does not give it',
+        patch: {
+            ...page,
+            ...typed,
+            'core/kernel/call/contract/post.ts':
+                "export const says = 'run `spwn call board.post --on dev`, then `spwn memory dump --all`';\n",
+        },
+        says: [
+            ['call board.post --on dev', '--on', 'app/cli/commands.yaml'],
+            ['memory dump --all', '--all', 'core/engine/memory/skill/SKILL.md'],
+        ].map(([shown = '', flag = '', by]) =>
+            absent(
+                'core/kernel/call/contract/post.ts',
+                1,
+                shown,
+                `has no option ${flag}`,
+                by,
+            ),
+        ),
+    },
+    {
+        rule: 'I-40',
+        breaks: 'a command that does not exist, said to be named so',
+        patch: {
+            ...page,
+            'core/kernel/call/contract/post.ts':
+                "export const says = 'the command named `spwn notes`';\n",
+        },
+        says: [absent('core/kernel/call/contract/post.ts', 1, 'notes', 'is no command')],
+    },
 ];
 
 // value: what the rule of the reference leaves alone: a command it has, by its name or its call, with its options and
-// those every command reads, a group alone, a value, and what is handed to another program.
+// those every command reads, a group alone, a value, what is handed to another program, a command of a developer with
+// what the command line gives it, and the name a person gave a thing of theirs.
 export const referencedKept: Readonly<Record<string, string>> = {
     ...page,
+    ...typed,
+    'core/kernel/call/contract/reset.ts':
+        "export const says = 'run `spwn call board.post --input <json> --json` or `spwn memory dump --store board`';\nexport const about = 'a folder named `spwn notes`, one called `spwn board --draft`';\n",
     'core/kernel/call/contract/post.ts':
         "export const says = 'run `spwn board --json`, `spwn memory reset --record <record>` or `spwn memory`';\n",
     'core/kernel/call/told.ts':

@@ -14,7 +14,7 @@ import { fieldsOf } from './document.ts';
 import { encoder, lines } from './lines.ts';
 import type { Connection, Dialled, Lines } from './lines.ts';
 import { broke, lost } from './modes.ts';
-import { operatingOn } from './operation.ts';
+import { operating, operatingOn } from './operation.ts';
 import { worded, wordOf } from './word.ts';
 
 // value: one line of what that program answers: a document of a watch, the answer, the failure, or none of them.
@@ -227,17 +227,17 @@ async function listened(
 ): Promise<unknown> {
     for (;;) {
         const read = await nextHeard(meta, context, reading);
-        if (read === undefined) {
-            return undefined;
+        if (read === undefined || read.kind === 'answer') {
+            return read?.answer;
         }
         if (read.kind === 'failure') {
             throw read.failure;
         }
-        if (read.kind === 'answer') {
-            return read.answer;
-        }
         if (read.kind === 'each' && each !== undefined) {
             each(read.each);
+        }
+        if (read.kind === 'operation') {
+            operating(context)?.(read.operation);
         }
     }
 }
@@ -275,7 +275,8 @@ async function dialled(meta: Meta, dial: () => Promise<Dialled>): Promise<Dialle
 
 // value: a call answered by a program in another process, reached through what `dial` opens: the same declaration,
 // and the same documents, so that it is drawn as a call answered here is. The connection is closed once the call is
-// answered, and as soon as the context it is asked in ends.
+// answered, and as soon as the context it is asked in ends. The lines of its operation are told to whoever hears them in
+// that context, and to nobody otherwise.
 export function remote(meta: Meta, dial: () => Promise<Dialled>): Handler {
     return {
         invoke: async (context, input, each) => {

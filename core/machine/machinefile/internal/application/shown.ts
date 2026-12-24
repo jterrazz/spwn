@@ -144,6 +144,7 @@ export function foretold(
         return `${kind}: ${step.does()}${root}${unknown ? ` (${why})` : ''}`;
     });
     return {
+        digest: named,
         steps: [
             ...says,
             ...(noticesOf(read.keys).notices ?? []).map((one) => `${one.key}: ${one.says}`),

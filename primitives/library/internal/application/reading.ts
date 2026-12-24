@@ -19,6 +19,9 @@ import type { Source, Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
 import { recorded } from './sources.ts';
 
+// value: what is told of a shared source that cannot be read, by its name.
+export type Unread = (name: string, error: Error) => void;
+
 // value: one source as a use case reads it: its name as the tree lists it, and its files.
 export type Read = { readonly name: string; readonly tree: Filesystem };
 
@@ -50,8 +53,14 @@ function readFailure(name: string, error: unknown): Error {
     return error === errMoved ? cloneMoved.of(name) : unreadable.because(name, error);
 }
 
-// value: every source, as the tree lists them: yours, what ships, then each shared source the record holds.
-export async function all(sources: Sources, context: Context): Promise<readonly Read[]> {
+// invariant: every source, as the tree lists them: yours, what ships, then each shared source the record holds. One
+// shared source that cannot be read is told apart and refuses none of the others; a record that was tampered with
+// refuses the whole read.
+export async function all(
+    sources: Sources,
+    context: Context,
+    unread: Unread,
+): Promise<readonly Read[]> {
     let followed: readonly Source[];
     try {
         followed = await sources.followed.list(context);
@@ -64,9 +73,14 @@ export async function all(sources: Sources, context: Context): Promise<readonly 
     ];
     for (const one of followed) {
         try {
-            every.push({ name: one.name, tree: await copyOf(sources, context, one) });
+            recorded(one);
         } catch (error) {
             throw readFailure(one.name, error);
+        }
+        try {
+            every.push({ name: one.name, tree: await copyOf(sources, context, one) });
+        } catch (error) {
+            unread(one.name, readFailure(one.name, error));
         }
     }
     return every;

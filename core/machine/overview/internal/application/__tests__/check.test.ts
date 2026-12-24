@@ -136,6 +136,14 @@ describe('check', () => {
         expect(judged).toStrictEqual(row);
     });
 
+    test('a read a shell runs from a script is never quoted whole', () => {
+        // Given - the disk of the home, which this build reads with a script, answered in words it does not know
+        const judged = judge(named('disk-used'), '80%', [ran('nothing')], at);
+
+        // Then - the row says the script did not say it, with no word of it
+        expect(judged.why).toBe('the script that reads it did not say it');
+    });
+
     test.each([
         ['filevault', 'on', filevault, ''],
         [

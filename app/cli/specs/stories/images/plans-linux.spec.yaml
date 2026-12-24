@@ -7,7 +7,7 @@ runs:
       exit: 0
       stdout: |
           steps
-          Build lab from machines/lab.yaml, in build-lab, starting from example.test/base@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          Build lab from machines/lab.yaml, in build-lab, starting from example.test/base@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, its size known only once fetched
           writes
           machine.images/lab
           vms/vms/lab

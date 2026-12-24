@@ -1,6 +1,7 @@
 import { bind, bindFollow, bindPlan } from '../../../../kernel/call/call.ts';
 import type { Handler, Plan } from '../../../../kernel/call/call.ts';
 import { isPanic } from '../../../../kernel/call/panic.ts';
+import { app } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { FailureError, held as heldBy, refused } from '../../../../kernel/failure/failure.ts';
 import { unexpected } from '../../../../kernel/failure/mode.ts';
@@ -126,6 +127,9 @@ function ended(life: Life, again: boolean): void {
     }
 }
 
+// value: what a quit says when the app that holds the engine starts it again: the app is what closes Spwn.
+const comingBack = `the app that runs this engine starts it again within seconds: to close ${app}, quit the app itself`;
+
 // invariant: a plain quit lists no machine, so it closes even when the program that runs them does not answer.
 async function quit(
     context: Context,
@@ -134,7 +138,10 @@ async function quit(
 ): Promise<Quit> {
     const machines = input['stop-machines'] === '' ? [] : await stopped(context, life);
     ended(life, false);
-    return { stopped: machines };
+    return {
+        ...(life.process.comesBack?.() === true ? { again: comingBack } : {}),
+        stopped: machines,
+    };
 }
 
 // invariant: the plan of a quit is the quit said in its order, the machines stopped first only when it is asked to,
@@ -150,6 +157,7 @@ function quitPlan(input: { readonly 'stop-machines': string }, life: Life): Plan
             'take no new call, and wait for every call already taken to answer',
             'end every watch',
             'release the socket and the lock, and end the engine',
+            ...(life.process.comesBack?.() === true ? [comingBack] : []),
         ],
         life,
     );

@@ -68,7 +68,11 @@ const setting = wire.document('SettingLevel', {
     devices: wire.list(device),
     machines: wire.list(machine),
 });
-const answer = wire.document('Levels', { settings: wire.list(setting) });
+const sources = wire.list(wire.text());
+const answer = wire.document('Levels', {
+    settings: wire.list(setting),
+    unread: wire.sometimes(sources),
+});
 export type Levels = Carried<typeof answer>;
 const inputs = {
     name: { how: 'argument-optional', help: 'one public setting, or every setting when omitted' },

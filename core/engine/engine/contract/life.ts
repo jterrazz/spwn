@@ -19,7 +19,8 @@ const quitInput = {
 
 // value: what quitting did to the machines: the ones it stopped first, when that was asked; every other machine is
 // left as it is, and a plain quit lists none.
-export type Quit = { readonly stopped: readonly string[] };
+// `again` is there only when the engine comes back by itself, and says how to close Spwn for good.
+export type Quit = { readonly again?: string; readonly stopped: readonly string[] };
 
 export const machinesUnread = new Mode({
     code: 'engine.machines-unread',
@@ -36,7 +37,10 @@ export const machineKept = new Mode({
 });
 
 export const quitOf: Plans<typeof quitInput, Quit> = {
-    answers: wire.document('Quit', { stopped: wire.list(wire.text()) }),
+    answers: wire.document('Quit', {
+        again: wire.sometimes(wire.text()),
+        stopped: wire.list(wire.text()),
+    }),
     confirm: (input) => ({
         consequence:
             input['stop-machines'] === ''

@@ -34,7 +34,7 @@ import { goneOf } from './gone.ts';
 import { leftover } from './leftover.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
-import { behindStart, lockedHere, lockedStart, networkFor } from './locked.ts';
+import { behindStart, lockedHere, lockedStart, networkFor, networkOf } from './locked.ts';
 import { marked } from './mark.ts';
 import { document, store, systemOf, verified } from './record.ts';
 import type { Record } from './record.ts';
@@ -133,7 +133,7 @@ export class Host {
 
     async address(context: Context, name: string): Promise<string> {
         const opened = await this.open(context);
-        const address = await opened.located(context, name);
+        const address = await opened.located(context, name, await networkOf(context, this, name));
         if (address === '') {
             throw new Error(this.onNetwork.holds(name) ? unseen : 'no address of it was found');
         }

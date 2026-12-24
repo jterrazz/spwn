@@ -3,8 +3,9 @@ import { typing } from '../../../internal/application/typing.ts';
 const encoder = new TextEncoder();
 
 // value: a terminal whose queue holds one line at a time, as many as `struck` says coming in behind it, each once the
-// one before is let go; a clock a wait moves on; and the lines a person strikes once they are asked.
-function terminal(struck: number) {
+// one before is let go; a clock a wait moves on; and the lines a person strikes once they are asked. A Mac wakes the one
+// who writes before it empties the queue, so a line comes in there only when what is let go was empty already.
+function terminal(struck: number, system: 'linux' | 'mac' = 'linux') {
     const held = { left: struck, now: 0, queue: struck > 0 ? 'yes\n' : '' };
     const waiting: ((line: string) => void)[] = [];
     const strike = (line: string): void => {
@@ -39,8 +40,9 @@ function terminal(struck: number) {
     const door = async () =>
         await Promise.resolve({
             tcflush: async () => {
+                const wakes = system === 'linux' || held.queue === '';
                 held.queue = '';
-                if (held.left > 1) {
+                if (wakes && held.left > 1) {
                     held.left -= 1;
                     strike('yes\n');
                 }
@@ -51,11 +53,19 @@ function terminal(struck: number) {
 }
 
 describe('ahead', () => {
-    test.each([0, 1, 2, 7])(
-        '%d lines struck ahead, each behind the one before, are all let go, and the next one typed is heard whole',
-        async (struck) => {
+    test.each([
+        [0, 'linux'],
+        [1, 'linux'],
+        [2, 'linux'],
+        [7, 'linux'],
+        [1, 'mac'],
+        [2, 'mac'],
+        [7, 'mac'],
+    ] as const)(
+        '%d lines struck ahead at a terminal of %s, each behind the one before, are all let go, and the next one typed is heard whole',
+        async (struck, system) => {
             // Given - lines that come into the queue of the terminal as it is emptied
-            const { door, held, kernel, strike } = terminal(struck);
+            const { door, held, kernel, strike } = terminal(struck, system);
             const keys = await typing(kernel, door);
 
             // When - what was typed ahead is let go, then a person types

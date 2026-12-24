@@ -124,7 +124,7 @@ function applies(): readonly Outcome[] {
         no(
             'machinefile.step-failed',
             `apply --on dev loud.yaml --seen ${loud} --yes`,
-            'machinefile.step-failed: greeting: say shout to dev (exit 1)',
+            'machinefile.step-failed: dev: greeting: say shout to dev (exit 1): say: a word is said, never shouted',
             1,
         ),
         no(
@@ -208,7 +208,7 @@ function updates(): readonly Outcome[] {
         no(
             'machinefile.step-failed',
             `update --on dev loud.yaml --seen ${louder} --yes`,
-            'machinefile.step-failed: greeting: move shout on dev (exit 1)',
+            'machinefile.step-failed: dev: greeting: move shout on dev (exit 1): say: a word is said, never shouted',
             1,
         ),
         no('machinefile.follows-none', 'update --on dev --yes', 'machinefile.follows-none: dev'),

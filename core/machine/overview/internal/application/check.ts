@@ -129,6 +129,13 @@ function signinOf(given: Check, want: string, have: string): { readonly signin?:
     return signin !== undefined && want === 'signed-in' && have === 'signed-out' ? { signin } : {};
 }
 
+// invariant: a read is quoted by its words, but for one a shell runs from a script: a row never holds a whole script.
+function asker(words: readonly string[]): string {
+    return words[0]?.endsWith('sh') === true && words[1] === '-c'
+        ? 'the script that reads it'
+        : `\`${words.join(' ')}\``;
+}
+
 // invariant: a check row is one of three: the value read is the one expected, it is another, or nothing was read. Only
 // a check that needs a look carries the sentence that brings it back, and only one that wants `signed-in` and reads
 // `signed-out` the key of its service: one that reads anything else is not mended by signing in.
@@ -153,7 +160,7 @@ export function judge(given: Check, want: string, answers: readonly Answered[], 
                     ? 'FileVault could not be verified on the host. Check host access.'
                     : first === undefined
                       ? 'this build holds no read for it'
-                      : `\`${first.join(' ')}\` did not say it`,
+                      : `${asker(first)} did not say it`,
         };
     }
     return asked.meets(have, want, at)

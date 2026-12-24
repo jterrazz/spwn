@@ -132,6 +132,16 @@ describe('nat', () => {
         ]);
     });
 
+    test('the address of a machine whose record says nat is asked behind the Mac alone', async () => {
+        // Given - dev made nat, then started
+        const { technology } = await started(['--network', 'nat']);
+
+        // Then - no ask of its address looked on the network
+        expect(
+            technology.asked().filter((one) => one.startsWith('address dev bridged')),
+        ).toStrictEqual([]);
+    });
+
     test('a NAT machine that prints another host key once locked down than the one its lockdown pinned is stopped machine.unpinned', async () => {
         // Given - a guest that prints its host key to its lockdown, then another one
 

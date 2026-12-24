@@ -201,7 +201,7 @@ export class Technology implements Port {
         await Promise.resolve();
     }
 
-    async address(_context: Context, name: string, network: Network): Promise<string> {
+    async address(_context: Context, name: string, network: Network, _wait = 0): Promise<string> {
         this.#asked.push(`address ${name} ${network}`);
         const guest = this.#found(name);
         if (!guest.running || (guest.onto !== '') !== (network === 'bridged')) {

@@ -61,7 +61,7 @@ describe('repeated', () => {
             const says = await told(act, true);
 
             // Then - the refusal holds the sentence of copies alone
-            expect(says).toBe(`machinefile.step-failed: apps: the manager stopped; ${copies}`);
+            expect(says).toBe(`machinefile.step-failed: dev: apps: the manager stopped; ${copies}`);
         },
     );
 
@@ -74,7 +74,7 @@ describe('repeated', () => {
             const says = await told(act, false);
 
             // Then - the refusal holds the failure alone
-            expect(says).toBe('machinefile.step-failed: apps: the manager stopped');
+            expect(says).toBe('machinefile.step-failed: dev: apps: the manager stopped');
         },
     );
 });

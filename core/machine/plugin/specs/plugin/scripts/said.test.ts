@@ -6,8 +6,8 @@ import {
     recordedOutput,
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
+import { lastSaid } from '../../../../../kernel/secret/said.ts';
 import { command } from '../../../internal/application/authorizing.ts';
-import { lastSaid } from '../../../internal/domain/said.ts';
 import { installing, plugins } from '../__setup__/bench.ts';
 import { inWorld } from '../__setup__/store.ts';
 import { rootOf } from '../__setup__/sudo.adapter.ts';

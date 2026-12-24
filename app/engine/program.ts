@@ -167,11 +167,11 @@ export function program(grounds: Grounds): Program {
                 calls: [...journal.calls, ...library.calls],
                 journal: { keep: journal.keep, lines: journal.runs },
                 file: storeFile(store, library.files),
-                images: async (context) => await library.names(context, 'image'),
+                images: async (context, unread) => await library.names(context, 'image', unread),
                 library: pinnedOf(library.pinned, 'machinefiles/', 'images/'),
                 pack: fileOf(library.files, 'packs/'),
                 plugin: fileOf(library.files, 'plugins/'),
-                plugins: async (context) => await library.names(context, 'plugin'),
+                plugins: async (context, unread) => await library.names(context, 'plugin', unread),
             };
         },
         keep: async (context, name, ended, detail) => {

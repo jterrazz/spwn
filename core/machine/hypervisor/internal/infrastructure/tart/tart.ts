@@ -30,7 +30,7 @@ import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
 import type { Own, Runs } from './run.ts';
 import { joined, quoted, refusal } from './said.ts';
-import { listed, sizeOf, stampOf, systemOf } from './system.ts';
+import { listed, sizeOf, stampOf, systemOf, takesOf } from './system.ts';
 
 // value: how long a stop is given, in seconds.
 const stopWait = '30';
@@ -82,6 +82,10 @@ export class Tart implements Technology {
         await bearer(context, this.#consoles.files, name, kept);
     async stamp(context: Context, name: string): Promise<string | undefined> {
         return await stampOf(context, this.#consoles.files, name);
+    }
+
+    async takes(context: Context, name: string): Promise<number | undefined> {
+        return await takesOf(context, this.#consoles.files, name);
     }
 
     async guests(context: Context): Promise<readonly Guest[]> {

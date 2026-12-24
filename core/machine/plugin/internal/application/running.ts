@@ -9,6 +9,7 @@ import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
 import { managerOutput } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
+import { exitSaid } from '../../../../kernel/secret/said.ts';
 import type { Changed, Done, Install } from '../../contract/documents.ts';
 import {
     escalates,
@@ -129,6 +130,12 @@ export type Execution = {
     readonly update?: readonly LeftCopy[] | undefined;
 };
 
+// invariant: what a step answers is told but for one that reads data, and for a script, which `heard` told already.
+function saidBy(act: Act, done: Ran): string {
+    const silent = act.step.unknown()[1] || act.data === true;
+    return silent ? `(exit ${String(done.exit)})` : exitSaid(done);
+}
+
 async function execute(context: Context, given: Execution, act: Act): Promise<Ran> {
     const done = await ranOf(context, given, act).catch((error: unknown) => {
         throw unsupervised(error)
@@ -142,7 +149,7 @@ async function execute(context: Context, given: Execution, act: Act): Promise<Ra
         throw (
             signedOutStep(given.machine, act, done.output) ??
             (await inTheWay(context, given.machine, act, done)) ??
-            stepFailed.of(`${act.plugin}: ${titleOf(act.step)} (exit ${String(done.exit)})`)
+            stepFailed.of(`${act.plugin}: ${titleOf(act.step)} ${saidBy(act, done)}`)
         );
     }
     return done;

@@ -25,6 +25,10 @@ export function rootOf(script: string): string {
     return /^root=(?<root>\S+)$/mu.exec(script)?.groups?.root ?? 'no-versioned-folder';
 }
 
+// value: what Linux, the one system of these scripts, lists on a guest with nothing mounted but its disk: a Mac that
+// plays them has no such list.
+export const nothingMounted = '22 1 0:21 / / rw - ext4 /dev/sda1 rw\n';
+
 const empty = `printf '#!/bin/sh\\nexit 0\\n' >`;
 
 // value: the downloads, archives and package managers a script asks, each laying the files the real one lays.
@@ -79,6 +83,8 @@ export function guest() {
             mode: 0o755,
         });
     }
+    const mounts = join(stubs, 'mountinfo');
+    writeFileSync(mounts, nothingMounted);
     const env = {
         HOME: home,
         NODE_OPTIONS: '--require=hostile.js',
@@ -87,11 +93,12 @@ export function guest() {
         XDG_CONFIG_HOME: join(home, '.config'),
     };
     // value: the script with the doubles in the first folder of the system it looks in, the browser of the administrator
-    // among them.
+    // among them, and the list of mounts of a guest.
     const doubled = (script: string) =>
         script
             .replace('PATH="/usr/local/bin:', `PATH="${stubs}:`)
-            .replace(/^browser=.*$/mu, `browser=${stubs}/headless_shell`);
+            .replace(/^browser=.*$/mu, `browser=${stubs}/headless_shell`)
+            .replaceAll('/proc/self/mountinfo', () => mounts);
     const run = (script: string) => Bun.spawnSync(['sh', '-c', doubled(script)], { env }).exitCode;
     const lastWord = (script: string) =>
         Bun.spawnSync(['sh', '-c', doubled(script)], { env })

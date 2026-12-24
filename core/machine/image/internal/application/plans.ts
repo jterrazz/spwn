@@ -7,10 +7,12 @@ import type { Files } from './files.ts';
 import type { Asked, Foretold, Store } from './gateway/store.ts';
 import { Bare, saying } from './said.ts';
 
-// value: one image a call would go through, how it is made, and why it is already as asked.
+// value: one image a call would go through, how it is made, why it is already as asked, and the gigabytes a first copy
+// may take, none when nothing says it.
 type Wanted = {
     readonly asked: Asked;
     readonly current: string;
+    readonly disk: number | undefined;
     readonly made: (at: string) => string;
 };
 
@@ -21,16 +23,17 @@ function joined(plans: readonly Plan[]): Plan {
     };
 }
 
+// value: the room a make takes: a first one says what its image may take, or that nothing says it before its fetch.
 function roomed({ room }: Foretold, disk: number | undefined): string {
     if (room === undefined) {
-        return disk === undefined ? '' : `, up to ${disk} GB`;
+        return disk === undefined ? ', its size known only once fetched' : `, up to ${disk} GB`;
     }
     const left = room.free === undefined ? 'free space unread' : `${room.free} GB free`;
     return `, up to ${room.disk} GB beside the old one, ${left}`;
 }
 
-function stepsOf({ asked, current, made }: Wanted, told: Foretold): readonly string[] {
-    const { disk, name } = asked;
+function stepsOf({ asked, current, disk, made }: Wanted, told: Foretold): readonly string[] {
+    const { name } = asked;
     const next = nextGuestOf(name);
     const swaps = `Delete the old ${name} and its disk, then give its name to ${next}`;
     const making = {
@@ -75,16 +78,20 @@ function fetching({ disk, name, source }: Known, onlyHeld: boolean): Wanted {
     return {
         asked: { again: false, disk, name, onlyHeld, same: (held) => held.source === source },
         current: 'it is at the digest this build pins',
+        disk,
         made: (at) => `Fetch ${name} from ${source}${under(at, name)}`,
     };
 }
 
-function building(recipe: Recipe, again: boolean): Wanted {
+// value: a build of the recipe; one from the base of an image this build pins may take what that image takes.
+function building(recipe: Recipe, again: boolean, known: readonly Known[]): Wanted {
     const { base, digest, name } = recipe;
+    const disk = known.find(({ source }) => source === base)?.disk;
     const machinefile = imagePath(recipe.machinefile);
     return {
         asked: { again, name, onlyHeld: false, recipe, same: (held) => held.recipe === digest },
         current: `it is as ${machinefile} builds it`,
+        disk,
         made: (at) =>
             `Build ${name} from ${machinefile}${under(at, name)}, in ${buildGuestOf(name)}, starting from ${base}`,
     };
@@ -152,7 +159,7 @@ export class Plans {
         return await this.#one(
             context,
             known === undefined
-                ? building(await this.#files.shelved(context, name), false)
+                ? building(await this.#files.shelved(context, name), false, this.#known)
                 : fetching(known, false),
         );
     }
@@ -166,7 +173,7 @@ export class Plans {
             writes: [],
         }));
         if (words.trim() === '') {
-            const all = recipes.map((recipe) => building(recipe, true));
+            const all = recipes.map((recipe) => building(recipe, true, this.#known));
             const plan = joined([...left, ...(await this.#every(context, all, 'built'))]);
             return plan.steps.length > 0
                 ? plan
@@ -179,7 +186,7 @@ export class Plans {
     async judged(context: Context, recipes: readonly Recipe[]): Promise<readonly Plan[]> {
         const plans: Plan[] = [];
         for (const recipe of recipes) {
-            plans.push(await this.#one(context, building(recipe, true)));
+            plans.push(await this.#one(context, building(recipe, true, this.#known)));
         }
         return plans;
     }

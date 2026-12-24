@@ -1,8 +1,15 @@
+import { thisMac } from '@spwn/core/extension';
+
+import { spelled } from './spelled.ts';
+import type { Identified, Spelled } from './spelled.ts';
+
 // value: what the table reads of the core, handed by the engine: the images this build fetches, never builds, by name,
 // the id a make derives from a name, the guest any other image is built in, and the guest a new copy of an image is
 // made in beside the one it replaces.
 export type Named = {
     readonly built: (image: string) => string;
+    // value: the id of the machine a word names, as the fleet says it now; none reads every word as an id.
+    readonly identified?: Identified;
     readonly next: (image: string) => string;
     readonly idOf: (name: string) => string;
     readonly pinned: readonly string[];
@@ -20,6 +27,10 @@ export type Hold = (input: Given) => readonly Key[];
 // value: the old turn of the engine, every act's until it is narrowed out of it (plan amendment 160,
 // JUDGEMENT-2026-12-05 section 1.4).
 export const turn = 'turn';
+
+// value: the steps an act runs inside one guest: shared by the acts of a Machinefile, each beside the guest it acts on,
+// and exclusive for every other act that takes the turn, so none of those runs while such an act lent the turn.
+export const steps = 'steps';
 
 // value: the image store whole: shared by a fetch and a make, exclusive for what prunes it or builds by names no input
 // gives.
@@ -46,6 +57,13 @@ export const exclusive = (name: string): Key => ({ name, shared: false });
 const shared = (name: string): Key => ({ name, shared: true });
 
 const alone: Key = exclusive(turn);
+
+// invariant: an act that takes the turn and says nothing of the steps takes them exclusive: it waits for the whole of
+// an apply, as the oracle's one mutex made it wait, whatever turn that apply lent meanwhile.
+export function whole(keys: readonly Key[]): readonly Key[] {
+    const turned = keys.some((key) => key.name === turn && !key.shared);
+    return turned && !keys.some((key) => key.name === steps) ? [...keys, exclusive(steps)] : keys;
+}
 const registered: Key = shared(operations);
 
 export function word(input: Given, field: string): string {
@@ -70,6 +88,17 @@ function updated(named: Named, input: Given): readonly Key[] {
         shared(images),
         registered,
     ];
+}
+
+// invariant: an act of a Machinefile holds the machine it names to its end, and the turn but for the steps it runs
+// inside a guest (`lending`), so it writes the engine's memory alone and a second machine waits for none of the
+// commands of the first. The machine is named by its id, whatever word was typed (`spelled`). One on this Mac, which
+// every machine stands on, or whose input names no machine, takes the turn whole.
+function filed(named: Named, input: Given): readonly Key[] {
+    const machine = word(input, 'machine');
+    return machine === '' || named.idOf(machine) === named.idOf(thisMac)
+        ? [alone]
+        : [alone, exclusive(guest(machine)), shared(steps)];
 }
 
 // invariant: a make never runs beside a fetch of an image named as its id, or of its own image.
@@ -108,15 +137,11 @@ export function staged(named: Named): Staged {
         'machines.create': {
             claim: (input) => {
                 const id = named.idOf(word(input, 'name'));
-                return [alone, exclusive(guest(id))];
+                return whole([alone, exclusive(guest(id))]);
             },
             fetches: (image) => image !== '',
-            make: ({ id, image }) => [
-                alone,
-                exclusive(guest(id)),
-                shared(guest(image)),
-                shared(images),
-            ],
+            make: ({ id, image }) =>
+                whole([alone, exclusive(guest(id)), shared(guest(image)), shared(images)]),
         },
     };
     return (name) => stages[name];
@@ -137,6 +162,10 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
             return [alone, ...guests.map((name) => exclusive(guest(name))), shared(images)];
         },
         'images.update': (input) => updated(named, input),
+        'machinefile.apply': (input) => filed(named, input),
+        'machinefile.follow': (input) => filed(named, input),
+        'machinefile.unfollow': (input) => filed(named, input),
+        'machinefile.update': (input) => filed(named, input),
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
         'memory.reset': () => [alone, exclusive(images), registered],
         'operations.cancel': () => [registered],
@@ -168,10 +197,6 @@ export const turned: readonly string[] = [
     'extensions.unset',
     'library.copy',
     'library.new',
-    'machinefile.apply',
-    'machinefile.follow',
-    'machinefile.unfollow',
-    'machinefile.update',
     'machines.cleanup',
     'machines.cp',
     'machines.delete',
@@ -225,7 +250,7 @@ export type Holds = (name: string, input: Given) => readonly Key[];
 // invariant: an act with no row, a call the table does not know among them, takes the turn exclusive.
 export function holds(named: Named): Holds {
     const rows = rowsOf(named);
-    return (name, input) => rows[name]?.(input) ?? [alone];
+    return (name, input) => whole(rows[name]?.(input) ?? [alone]);
 }
 
 // value: the table of an engine handed no names of the core: every act takes the turn, as before the table.
@@ -253,7 +278,14 @@ export function beaten(machine: string): readonly Key[] {
 // value: the lock table of an engine handed the core's names; one handed none takes the turn for every act.
 export function tableOf(named: Named | undefined): {
     readonly keyed?: Holds;
+    readonly spelled?: Spelled;
     readonly staged?: Staged;
 } {
-    return named === undefined ? {} : { keyed: holds(named), staged: staged(named) };
+    return named === undefined
+        ? {}
+        : {
+              keyed: holds(named),
+              spelled: spelled(named),
+              staged: staged(named),
+          };
 }

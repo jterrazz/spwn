@@ -18,8 +18,9 @@ const waiting = [
     { inputs: ['machine', 'port', 'to'], name: 'ports.share', word: 'public' },
 ] as const;
 
-// value: how much of what is struck ahead is waited for: a terminal shows no more than its queue holds.
-const held = 1000;
+// value: how much of what is struck ahead is waited for: a terminal shows no more than its queue holds, and one
+// of a Mac holds 1024 characters of what it shows, each end of a line being two.
+const held = 500;
 
 // value: every way a command asks at a terminal: the command, the name its question ends with, and the answer that
 // runs it.
@@ -149,7 +150,7 @@ describe('ahead', () => {
         },
     );
 
-    // value: a paste of 20 KB, five times what the terminal's queue holds.
+    // value: a paste of 20 KB, five times what the queue of a terminal holds on Linux, twenty times on a Mac.
     test.each(asked)(
         '`%s` runs nothing on 20 KB of answers pasted before its question showed',
         async (command, label, answer) => {

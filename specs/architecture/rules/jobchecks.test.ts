@@ -90,6 +90,10 @@ const askedTool: Readonly<Record<string, string>> = {
     'spreadsheet-ready': 'soffice',
 };
 
+// value: the `timeout` every Linux guest ships, as the checks call it, for a Mac that has none: the task after its three
+// words, ended by an alarm at the same bound.
+const bounded = `#!/bin/sh\nbound=$3\nshift 3\nexec /usr/bin/perl -e 'alarm shift; exec @ARGV' "$bound" "$@"\n`;
+
 // value: a home with the check program of the jobs and every tool working, each noting the folder it was started in,
 // the home it was given and what it was told to load first.
 function checked() {
@@ -104,6 +108,9 @@ function checked() {
     };
     for (const [name, script] of Object.entries(tools)) {
         fake(name, script);
+    }
+    if (Bun.which('timeout', { PATH: '/usr/bin:/bin' }) === null) {
+        writeFileSync(join(bin, 'timeout'), bounded, { mode: 0o755 });
     }
     writeFileSync(
         join(bin, 'job-check'),
@@ -135,6 +142,9 @@ function checked() {
     const states = () => asked.map((check) => [check.name, row(check).state]);
     return { bin, fake, home, notes, row, states };
 }
+
+// value: a path as Linux writes it: the `/tmp` of a Mac is a link to `/private/tmp`.
+const plain = (text: string): string => text.replaceAll('/private/tmp/', '/tmp/');
 
 const allGood = asked.map((check) => [check.name, 'as expected']);
 
@@ -171,7 +181,7 @@ describe('job checks', () => {
         expect(states()).toStrictEqual(allGood);
 
         // Then - each tool ran in an empty folder that was also its home, and Claude alone was shown the sign-in
-        const told = readFileSync(notes, 'utf8')
+        const told = plain(readFileSync(notes, 'utf8'))
             .split('\n')
             .filter((line) => line !== '');
         const elsewhere = /^\S+ (?<folder>\/tmp\/job-check\.\w{6}) (?<given>\S+) $/u;
@@ -180,7 +190,7 @@ describe('job checks', () => {
         expect(told.filter((_line, at) => rooms[at]?.folder === undefined)).toStrictEqual([]);
         const shown = told.filter((_line, at) => rooms[at]?.folder !== rooms[at]?.given);
         expect(shown.map((line) => line.replace(/\/tmp\S+/u, 'room'))).toStrictEqual([
-            `claude room ${home} `,
+            `claude room ${plain(home)} `,
         ]);
         expect(rooms.filter(({ folder = home }) => existsSync(folder))).toStrictEqual([]);
     });

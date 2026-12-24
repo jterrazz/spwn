@@ -21,7 +21,7 @@ export type Read = (
     name: string,
 ) => Promise<readonly [raw: Uint8Array, found: boolean]>;
 
-export type Names = (context: Context) => Promise<readonly string[]>;
+export type Names = Library['plugins'];
 
 // value: the bytes of one file the store keeps for a plugin, by the path the plugin's file names it by, as the
 // program hands them; none when the store holds no such file.
@@ -183,6 +183,7 @@ export function files(
                 runs(root, inputs),
             ];
         },
-        plugins: async (context) => (names === undefined ? [] : await names(context)),
+        plugins: async (context, unread) =>
+            names === undefined ? [] : await names(context, unread),
     };
 }

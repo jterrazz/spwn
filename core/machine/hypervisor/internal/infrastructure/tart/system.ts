@@ -3,11 +3,14 @@ import { machines } from '../../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Guest, Made, Sized, System } from '../../../contract/hypervisor.ts';
 
+// value: the bytes of a megabyte, as `tart` writes a guest's memory in bytes.
+const megabyte = 1024 * 1024;
+
 // value: `Size` as `tart` counts it, whole gigabytes of a thousand million bytes, in megabytes. Under one gigabyte it
 // says zero, which is no measure.
 function takenOf(size: unknown): Pick<Guest, 'taken'> {
     return typeof size === 'number' && size > 0
-        ? { taken: Math.round((size * 1e9) / (1024 * 1024)) }
+        ? { taken: Math.round((size * 1e9) / megabyte) }
         : {};
 }
 
@@ -54,6 +57,18 @@ export async function stampOf(context: Context, files: Files | undefined, name: 
     return await files?.fileStamp?.(context, `${machines}/${kept}/${name}/config.json`);
 }
 
+// invariant: `tart` cuts a size to the whole gigabyte below it, so the disk image itself is asked what it takes, in
+// megabytes; none when it cannot be read, or where nothing counts it.
+export async function takesOf(
+    context: Context,
+    files: Pick<Files, 'fileTakes'> | undefined,
+    name: string,
+): Promise<number | undefined> {
+    const disk = `${machines}/${kept}/${name}/disk.img`;
+    const bytes = await files?.fileTakes?.(context, disk).catch(() => undefined);
+    return bytes === undefined ? undefined : Math.round(bytes / megabyte);
+}
+
 async function written(
     context: Context,
     files: Files,
@@ -74,9 +89,6 @@ async function written(
         });
     }
 }
-
-// value: the bytes of a megabyte, as `tart` writes a guest's memory in bytes.
-const megabyte = 1024 * 1024;
 
 function counted(config: unknown, key: string): number | undefined {
     const value: unknown =

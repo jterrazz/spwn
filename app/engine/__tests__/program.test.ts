@@ -367,9 +367,17 @@ describe('program', () => {
 
         // When - it is read by its name, and the images are named
         const [raw, found] = await beside.library(context, 'ubuntu');
-        const names = await beside.images(context);
+        const unread: Error[] = [];
+        const names = await beside.images(context, (error) => {
+            unread.push(error);
+        });
 
         // Then - the image is read, and it is the one image named
-        expect([found, decoder.decode(raw), names]).toStrictEqual([true, text, ['ubuntu']]);
+        expect([found, decoder.decode(raw), names, unread]).toStrictEqual([
+            true,
+            text,
+            ['ubuntu'],
+            [],
+        ]);
     });
 });

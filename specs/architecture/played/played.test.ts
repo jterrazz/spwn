@@ -57,6 +57,55 @@ describe('played', () => {
         );
     });
 
+    test('a target that runs tests and that no job makes is red, though a job runs its files, until it is listed', () => {
+        // Given - the same suite run by three targets: one a job makes, one it makes first, one nobody makes
+        const makefile = {
+            Makefile: [
+                'ROUTE := bun packages/test/route/route.ts',
+                'test: bun rust ## Every test\n\t$(ROUTE) test ./core',
+                'rust:\n\tcd native/a && cargo test',
+                'mac: mac-test ## Each of a Mac',
+                'mac-test: bun ## On a Mac\n\t$(ROUTE) test ./core',
+                'app: ## Built\n\tbun build core/a',
+                '',
+            ].join('\n'),
+        };
+        const left = 'make mac-test: no job of .github/workflows makes it';
+
+        // Then - the one nobody makes is named, a listed one is not, and a line of one a job makes is stale
+        expect(judged(makefile)).toStrictEqual([
+            `${left}: give it one, or name it in ${unplayedFile} under who runs it and why no job does`,
+        ]);
+        expect(
+            judged({ ...makefile, [unplayedFile]: 'a person: by hand\n    make mac-test\n' }),
+        ).toStrictEqual([]);
+        expect(
+            judged({
+                ...makefile,
+                [unplayedFile]: 'a person: by hand\n    make mac-test\n    make rust\n',
+            }),
+        ).toHaveLength(1);
+    });
+
+    test('a target that runs tests by a script, or by a script of that script, is red when no job makes it', () => {
+        // Given - one that starts tests two scripts away, one by a program, one whose script only speaks of tests
+        const found = judged({
+            Makefile: [
+                'far:\n\tbash tools/far.sh',
+                'near:\n\tbun tools/near.ts',
+                'quiet:\n\tbun tools/quiet.ts',
+                '',
+            ].join('\n'),
+            'tools/far.sh': 'exec bash "$(dirname "$0")/run.sh"\n',
+            'tools/near.ts': "Bun.spawnSync(['bun', 'test', './core']);\n",
+            'tools/quiet.ts': '// value: what bun test leaves\n',
+            'tools/run.sh': 'bun test ./core\n',
+        });
+
+        // Then - the first two are named
+        expect(found.map((line) => line.split(':')[0])).toStrictEqual(['make far', 'make near']);
+    });
+
     test('a suite its job skips is red, until a job of its host runs it', () => {
         // Given - suites of a guest, of one system's guest, of the real kernel and of a Mac
         const suites = {
@@ -160,6 +209,19 @@ describe('played', () => {
             '    test:\n        runs-on: macos-26\n        steps:\n            - run: bun test other/d.test.ts\n';
         const found = judged({
             '.github/workflows/publish.yaml': workflow(job, "push:\n        tags: ['v*']"),
+            'other/d.test.ts': '',
+        });
+
+        // Then - it is red
+        expect(found).toStrictEqual([lacking('other/d.test.ts', none)]);
+    });
+
+    test('a job the day alone starts runs nothing for a pull request nor for main', () => {
+        // Given - a suite only a job of the day runs, in a workflow a pull request starts
+        const job =
+            "    test:\n        if: github.event_name == 'schedule'\n        steps:\n            - run: bun test other/d.test.ts\n";
+        const found = judged({
+            '.github/workflows/mac.yaml': workflow(job),
             'other/d.test.ts': '',
         });
 

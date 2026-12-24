@@ -47,6 +47,9 @@ stop someone who means to get past it, so never write the mark on a machine you 
   [capability test](../../specs/port/ssh-settle/capabilities.test.ts), which expects the missing algorithms by name.
 - **`make attest-linux`** asks the programs of an Ubuntu container it makes itself. It needs Docker and no mark. Check the
   [pending cases](../../packages/test/systems/pending.txt) before you rely on the model for another program or system.
+- **`make store-installs`** installs one plugin of the store by each way it installs on Linux (APT, a script, mise, uv, Bun)
+  from its real source, starts its command and removes it, in an Ubuntu container it makes itself. It needs Docker and the
+  network, so a source that is down makes it red.
 - **`make fleet-target` and `make library-target`** run on invented systems and report refusals. They can be red by design:
   compare the lists and counts with the same target on the commit you started from.
 
@@ -69,7 +72,7 @@ our own source, and cannot answer for everything our dependencies write.
 | ------------- | --------------------------------------------------------------------------------- |
 | `mac-test`    | The Bun suites, with a door built on macOS                                        |
 | `mac-door`    | The system brick through the door linked on Linux, then puts the local build back |
-| `mac-stories` | The CLI project                                                                   |
+| `mac-stories` | The CLI project, through a door built on macOS                                    |
 | `mac-native`  | Cargo tests of the door and native desktop, with the Next window built            |
 | `mac-menubar` | Swift menu bar stories and panel placement                                        |
 

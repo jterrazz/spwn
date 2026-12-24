@@ -123,10 +123,7 @@ describe('foretold', () => {
         expect(dev.ran.slice(ran + asked.length).filter(changes)).not.toStrictEqual([]);
         expect(kept).toBe(records);
         const beside = strict(done[1], changed).notices ?? [];
-        expect(strict(plan[1], foretold).steps).toStrictEqual([
-            ...said(done[1]),
-            ...beside.map((one) => one.says),
-        ]);
+        expect(strict(plan[1], foretold).steps).toStrictEqual([...said(done[1]), ...beside]);
     });
 
     test('an update that leaves a manager taken off by hand says so in its plan, as once done', async () => {

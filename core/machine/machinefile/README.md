@@ -282,8 +282,10 @@ can give `machinefile.root-refused` without starting the plan. Ordinary
 steps use the machine handle. The root provider depends on the target.
 
 A reported step failure stops that key and blocks dependent work.
-Independent keys can finish. `machinefile.step-failed` can report how
-many steps ran and which waited. The engine tries to record completed
+Independent keys can finish. `machinefile.step-failed` names the machine,
+the step, its exit and the end of what the step answered: at most five
+lines and 600 letters, with secrets withheld. It can report how many
+steps ran and which waited. The engine tries to record completed
 keys on apply. The record write itself can fail after changes have
 landed. Read the new plan before retrying. It can repeat work.
 

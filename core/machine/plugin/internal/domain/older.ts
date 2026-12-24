@@ -43,8 +43,8 @@ const inside = [
 ];
 
 // value: `keep` ends the look with a path that leads to the older copy, or may; `ends` looks at where one path really
-// ends: at the older copy, in it, or at a folder that holds it. A dead link is passed where the system still says where it
-// would end, and is a doubt where it does not.
+// ends: at the older copy, in it, or at a folder that holds it. A dead link is passed where the folder it would end
+// in is there, and is a doubt where it is not. It is followed link by link, for the `readlink -f` of a Mac refuses one.
 const ends = [
     `keep() { echo "$1 \${2#"$HOME"/}"; exit; }`,
     'ends() {',
@@ -52,7 +52,13 @@ const ends = [
     '    if [ ! -L "$1" ]; then return; fi',
     '    t=$1',
     '    if [ ! -d "$1" ]; then',
-    '        t=$(readlink -f "$1") || keep doubted "$1"',
+    '        hops=0',
+    '        while [ -L "$t" ]; do',
+    '            hops=$((hops + 1)); if [ "$hops" -gt 40 ]; then keep doubted "$1"; fi',
+    '            to=$(readlink "$t") || keep doubted "$1"',
+    `            while [ "\${to%/}" != "$to" ]; do to=\${to%/}; done`,
+    `            case $to in /*) t=$to ;; *) t=\${t%/*}/$to ;; esac`,
+    '        done',
     '        t=$(dirname "$t")',
     '    fi',
     '    got=0; inside "$t" "$old" || got=$?',
@@ -146,7 +152,7 @@ const takingBack = [
     mounts,
     'if [ "$(tell "$@" 2> /dev/null)" != twin ]; then echo "~/$place stays: it is no longer as the plan read it"; exit 0; fi',
     'mounted "$old" || { echo "something is mounted in ~/$place, or what is mounted there could not be read: unmount it, then run it again" >&2; exit 1; }',
-    'rm -rf "$old"',
+    'removed "$old"',
 ].join('\n');
 
 // value: the words such a script is given, ended by every folder of skills Spwn knows.
