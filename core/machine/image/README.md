@@ -265,7 +265,10 @@ The image it was fetched from goes too, when no other image, build or machine
 [uses it](internal/infrastructure/own/pulls.ts) and Spwn is proved to
 [have fetched it](../hypervisor/README.md#who-fetched-an-image). One that stays
 is listed by `spwn storage show`, and `spwn storage free --folder images`
-deletes it once nothing uses it. A failure there never fails the delete.
+deletes it once nothing uses it. A machine keeps the name of its image, not
+the copy it was made from, so it [holds every copy](internal/infrastructure/own/holders.ts)
+that name may have had. A guest no record names, as one of another Spwn,
+holds them all. A failure there never fails the delete.
 
 [Rollback](internal/infrastructure/own/build.ts) checks the build guest
 and the final image separately. Each uses its own [receipt](../hypervisor/README.md#what-protects-a-clone-during-cleanup).

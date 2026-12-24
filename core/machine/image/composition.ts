@@ -20,7 +20,12 @@ import { finished, remainsOf, strangersOf } from './internal/infrastructure/own/
 import type { Remains } from './internal/infrastructure/own/interrupted.ts';
 import { buildsLeft, settled } from './internal/infrastructure/own/interrupted.ts';
 import { buildsEnded, fetchesLeft } from './internal/infrastructure/own/orphans.ts';
-import { pulledFreed, pulledLeft, sourceFreed } from './internal/infrastructure/own/pulls.ts';
+import {
+    goingWith,
+    pulledFreed,
+    pulledLeft,
+    sourceFreed,
+} from './internal/infrastructure/own/pulls.ts';
 import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
@@ -49,7 +54,13 @@ export function over(
     images: Store,
     recipes: Read | undefined,
     library?: Library,
-    machines: ReturnType<typeof madeFrom> = madeFrom(),
+    {
+        going = async () => await Promise.resolve(''),
+        machines = madeFrom(),
+    }: {
+        readonly going?: (context: Context, name: string) => Promise<string>;
+        readonly machines?: ReturnType<typeof madeFrom>;
+    } = {},
 ): readonly Handler[] {
     const known = new Images({
         known: fetched,
@@ -82,7 +93,7 @@ export function over(
             async (context, input) => await known.delete(context, input),
             async (context, input) => {
                 const seen = asksPerson(context) ? await known.judged(context, input) : '';
-                return { seen };
+                return { now: await going(context, input.image), seen };
             },
         ),
     ];
@@ -108,21 +119,19 @@ export function own(given: {
     readonly recipes: Recipes | undefined;
     readonly shelf: Shelf;
 }): readonly Handler[] {
-    const images = new Own({
+    const using = {
         book: opened(kept, document, given.shelf),
-        builds: given.builds,
-        clock: given.clock,
         machines: inventoried(given),
         open: given.open,
-    });
+    };
+    const images = new Own({ ...using, builds: given.builds, clock: given.clock });
     const machines = madeFrom(given.inventory, given.shelf);
     const sized = sizedBy(takenBy(given.open));
-    return over(
-        images,
-        given.recipes?.read,
-        given.recipes?.images,
-        async (context, listed) => await sized(context, await machines(context, listed)),
-    );
+    return over(images, given.recipes?.read, given.recipes?.images, {
+        going: async (context, name) =>
+            await goingWith(context, { ...given.builds, ...using }, name),
+        machines: async (context, listed) => await sized(context, await machines(context, listed)),
+    });
 }
 
 // value: the system of an image by its name: the one this build fetches it for, or else the one its record says, empty

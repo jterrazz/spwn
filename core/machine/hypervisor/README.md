@@ -100,7 +100,7 @@ Tart keeps every image fetched into the [folder of the machines](#where-does-tar
 in one place, whoever asked for it. When a fetch by Spwn really downloads one, Spwn leaves an empty
 `.spwn-fetched` [mark](internal/infrastructure/tart/pulls.ts) beside its files.
 Only an image with that mark, and with no tag of its repository, is Spwn's to
-delete. Both are read again right before `tart delete`.
+delete. Its use, its tags and its mark are read again right before `tart delete`.
 
 An image that was there before, or was fetched by an older Spwn or by you,
 has no mark. It is named and left. Remove it yourself with

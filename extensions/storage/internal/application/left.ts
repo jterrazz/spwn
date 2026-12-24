@@ -7,7 +7,7 @@ import type { LeftImage } from '../../contract/usage.ts';
 
 type Reach = NonNullable<Home['fetched']>;
 
-// value: the images fetched for the machines that nothing uses any more, as a read says them; none when this machine
+// value: the images fetched for the machines that no image uses any more, as a read says them; none when this machine
 // keeps none, or when they could not be read, which never costs the read of its disk.
 export async function fetchedOn(
     context: Context,
@@ -25,10 +25,14 @@ export async function fetchedOn(
 }
 
 export function leftSaid(left: readonly Fetched[]): readonly LeftImage[] {
-    return left.map(({ ours, source, taken }) => ({
+    return left.map(({ machines, ours, source, taken }) => ({
         ours,
         source,
-        ...(taken === undefined ? {} : { size: taken }),
+        ...(machines === undefined
+            ? taken === undefined
+                ? {}
+                : { size: taken }
+            : { machines: [...machines] }),
     }));
 }
 
@@ -62,9 +66,25 @@ export async function listedOf(
     }
 }
 
-// value: the ones a free takes: those Spwn is proved to have fetched.
+// value: the ones a free takes: those Spwn is proved to have fetched, and whose disk no machine may share.
+export function goingOf<T extends Pick<Fetched, 'machines' | 'ours'>>(
+    left: readonly T[],
+): readonly T[] {
+    return left.filter((one) => one.ours && one.machines === undefined);
+}
+
 export function sourcesOf(left: readonly Fetched[]): readonly string[] {
-    return left.filter((one) => one.ours).map((one) => one.source);
+    return goingOf(left).map((one) => one.source);
+}
+
+// value: why an image stays: the machines that may share its disk, or nobody to tell whose it is.
+export function staysFor({ machines, ours }: Pick<Fetched, 'machines' | 'ours'>): string {
+    if (machines === undefined) {
+        return ours ? '' : 'Spwn cannot tell who fetched it';
+    }
+    return machines.length === 0
+        ? 'a machine may share its disk, and Spwn could not read which'
+        : `${machines.join(', ')} may share its disk`;
 }
 
 export function markOfImages(left: readonly Fetched[]): string {
@@ -78,11 +98,12 @@ export function sizeOfImage({ taken }: Fetched): string {
 // value: what a free of the fetched images would do, one step for each image, the ones it leaves said with why.
 export async function foretoldImages(context: Context, machine: Machine) {
     const left = await listedOf(context, machine);
-    const steps = left.map((one) =>
-        one.ours
+    const steps = left.map((one) => {
+        const why = staysFor(one);
+        return why === ''
             ? `Delete the fetched image ${one.source}: ${sizeOfImage(one)}`
-            : `Leave the fetched image ${one.source}: ${sizeOfImage(one)}; Spwn cannot tell who fetched it`,
-    );
+            : `Leave the fetched image ${one.source}: ${why}`;
+    });
     return {
         seen: markOfImages(left),
         steps: steps.length === 0 ? ['Find no fetched image that nothing uses'] : steps,

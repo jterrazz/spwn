@@ -122,7 +122,7 @@ export function unlinked(view: View, name: string, id = name): Said {
 function losing(image: string): string {
     return /^(?:build|next)-/u.test(image)
         ? `What has the name ${image} goes, with its disk. Check that nothing of yours is in it. This cannot be undone.`
-        : 'If it cannot be fetched or built again, no image is left. Machines already made keep their own disks.';
+        : 'The copy downloaded for it goes too, unless something else uses it. If it cannot be fetched or built again, no image is left. Machines already made keep their own disks.';
 }
 
 // value: what an interrupted build or update left, as a person says it; its own name is what the delete asks typed.

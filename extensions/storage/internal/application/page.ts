@@ -22,6 +22,7 @@ import { fetchedImages, keeps, listed } from '../../contract/acts.ts';
 import { erase, free, move } from '../../contract/storage.ts';
 import { couldNotRead, tooSlow, usage } from '../../contract/usage.ts';
 import type { LeftImage, Rebuildable, Usage } from '../../contract/usage.ts';
+import { goingOf, staysFor } from './left.ts';
 
 // value: what the page says before the folders that were not sized, by why.
 const before: Readonly<Record<string, string>> = {
@@ -99,9 +100,9 @@ function aside(read: Usage): string {
 // plugin's name typed, which the engine holds against the plugin it moves, as `--confirm` does. A page offers two next
 // steps at most, so an erase is the act of a row: since it takes what nothing rebuilds, it is offered in a table of its
 // own that says so, never among what can be rebuilt, for each plugin of the answer whose keeps an erase knows, made on
-// that plugin, whose name is typed again. The fetched images nothing uses are This Mac's: the ones Spwn fetched are freed by a yes,
-// and one nobody can tell the owner of is named with no act. A row frees no plugin alone, since `storage free` frees every cache of the
-// machine, so its Free waits.
+// that plugin, whose name is typed again. Of the fetched images on This Mac, a yes frees the ones Spwn fetched that
+// nothing uses, and any other is named with no act. A row frees no plugin alone, since `storage free` frees every cache
+// of the machine, so its Free waits.
 function actions(read: Usage, caches: number): readonly Button[] {
     const yes = asks({ kind: asksYes });
     const name = asks({ input: 'plugin', kind: asksName });
@@ -130,10 +131,10 @@ function actions(read: Usage, caches: number): readonly Button[] {
 }
 
 function freeingImages({ left = [], machine }: Usage): readonly Button[] {
-    const ours = left.filter((one) => one.ours);
-    const sum = ours.reduce((all, one) => all + (one.size ?? 0), 0);
-    const known = ours.every((one) => one.size !== undefined);
-    return ours.length === 0
+    const going = goingOf(left);
+    const sum = going.reduce((all, one) => all + (one.size ?? 0), 0);
+    const known = going.every((one) => one.size !== undefined);
+    return going.length === 0
         ? []
         : [
               ask({
@@ -146,24 +147,25 @@ function freeingImages({ left = [], machine }: Usage): readonly Button[] {
           ];
 }
 
-function leftRow({ ours, size, source }: LeftImage): readonly Cell[] {
+function leftRow(one: LeftImage): readonly Cell[] {
+    const { size, source } = one;
     return [
         text({ quiet: false, text: source }),
-        text({ quiet: true, text: ours ? 'fetched by Spwn' : 'Spwn cannot tell who fetched it' }),
+        text({ quiet: true, text: staysFor(one) || 'fetched by Spwn' }),
         size === undefined
-            ? text({ quiet: true, text: 'not sized' })
+            ? text({ quiet: true, text: one.machines === undefined ? 'not sized' : '' })
             : amount({ amount: inGigabytes(size) }),
     ];
 }
 
-// value: the fetched images nothing uses, drawn only when one is left.
+// value: the fetched images no image uses, drawn only when one is left.
 function leftImages({ left = [] }: Usage): readonly Table[] {
     return left.length === 0
         ? []
         : [
               table({
-                  aside: text({ quiet: true, text: 'no image, build or machine uses them' }),
-                  columns: ['Image', 'Whose', 'Size'],
+                  aside: text({ quiet: true, text: 'no image or build uses them' }),
+                  columns: ['Image', 'Why', 'Size'],
                   none: '',
                   rows: left.map((one) => leftRow(one)),
                   title: 'Fetched images left',

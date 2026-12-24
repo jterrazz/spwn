@@ -37,6 +37,7 @@ commands:
             as: option
             among:
                 - '.cache'
+                - 'images'
       refuses:
           - storage.unreadable
           - storage.machine-unmade
@@ -44,7 +45,7 @@ commands:
           - storage.home-cache
       question:
           title: 'Free this space?'
-          detail: 'With no folder typed, everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home is deleted. With .cache typed, that folder alone is, and on This Mac it is the only one.'
+          detail: 'With no folder typed, everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home is deleted. With .cache typed, that folder alone is, and on This Mac it is the only one. With images typed, the images fetched for machines that nothing uses any more are, and one Spwn cannot prove it fetched stays.'
           loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache. Close what uses it first.'
     - call: storage.erase
       on: machine

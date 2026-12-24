@@ -48,7 +48,8 @@ const LEFT: Disk = {
     ...DISK,
     fetched: [
         { name: 'ghcr.io/x/ubuntu', size: 5 },
-        { kept: true, name: 'ghcr.io/x/macos', size: 24 },
+        { kept: 'unproved', name: 'ghcr.io/x/macos', size: 24 },
+        { kept: ['dev'], name: 'ghcr.io/x/debian' },
     ],
 };
 
@@ -95,18 +96,20 @@ describe('turned', () => {
     });
 
     test('the fetched images nothing uses are drawn, and freeing them asks for them alone', async () => {
-        // Given - one Spwn fetched, and one nobody can tell the owner of
+        // Given - one Spwn fetched, one nobody can tell the owner of, and one a machine may share
         const on = { default: 'on', from: 'default', state: 'on' } as const;
         const { asked, text } = await draw(on, 'Free images…', LEFT);
 
-        // Then - both are named, the second is said kept, and the question is of the images
+        // Then - each is named, the last two are said kept, and the question is of the images
         expect(text).toContain('Fetched images left');
-        expect(text).toContain('Kept: Spwn cannot tell who fetched it');
+        expect(text).toMatch(
+            /Kept: Spwn cannot tell who fetched it.*Kept: dev may share its disk/su,
+        );
         expect(asked.map(({ call }) => [call.name, call.inputs])).toStrictEqual([
             ['storage.free', { device: PLACE, folder: 'images' }],
         ]);
 
-        // Then - with none that Spwn fetched, no act is offered
+        // Then - with none that may go, no act is offered
         const kept = await draw(on, undefined, { ...LEFT, fetched: LEFT.fetched?.slice(1) ?? [] });
         expect(kept.text).toContain('ghcr.io/x/macos');
         expect(kept.text).not.toContain('Free images…');

@@ -35,10 +35,17 @@ give a total of zero. That folder holds no image of a machine: `spwn images list
 says the size of those. The host's answer names the `volume` it read, as that
 list does, so both can tell whether `used` holds them.
 
+### Which fetched images are left?
+
 On This Mac the answer also lists `left`: the [images fetched](internal/application/left.ts)
-from a registry that no image, build or machine uses any more, with their
-size and whether Spwn is proved to have fetched them. An answer without
-`left` could not read that list.
+from a registry that no image and no build uses any more, with their size
+and whether Spwn is proved to have fetched them. One whose disk a machine
+may share carries `machines`, the names of those machines, and no size: a
+free of it would give back less, so none is offered. An empty `machines`
+means that Spwn could not read which. An answer without `left` could not
+read that list.
+
+### Which folder is counted?
 
 `storage.images` selects the folder to count. The default `.spwn/images`
 is relative to the engine's working directory. The reader counts unrelated

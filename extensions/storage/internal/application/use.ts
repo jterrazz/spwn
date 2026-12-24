@@ -9,7 +9,7 @@ import type { Use } from '../domain/using.ts';
 import { chosen } from './chosen.ts';
 import { asked } from './disk.ts';
 import type { Bound } from './gateway/bound.ts';
-import { listedOf, sizeOfImage } from './left.ts';
+import { goingOf, listedOf, sizeOfImage } from './left.ts';
 
 const unknown: Use = { known: false, names: [] };
 
@@ -29,10 +29,9 @@ export class InUse {
         input: FolderInput,
     ): Promise<string> => {
         if (input.folder === fetchedImages) {
-            const left = await listedOf(context, machine);
-            const going = left.filter((one) => one.ours);
+            const going = goingOf(await listedOf(context, machine));
             return going.length === 0
-                ? 'none that Spwn fetched is left'
+                ? 'none that Spwn fetched and no machine may share is left'
                 : going.map((one) => `${one.source}: ${sizeOfImage(one)}`).join('; ');
         }
         const says = await this.#said(context, machine, chosen(machine, input));

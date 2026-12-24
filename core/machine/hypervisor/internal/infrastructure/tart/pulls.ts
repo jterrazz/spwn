@@ -23,43 +23,50 @@ class UsedError extends Error {
     override readonly name = 'UsedError';
 }
 
+async function markedIn(door: Files | undefined, context: Context, source: string) {
+    try {
+        const names = await door?.list(context, folder(source));
+        return names?.includes(marker) === true;
+    } catch (error) {
+        if (absent(error)) {
+            return false;
+        }
+        throw error;
+    }
+}
+
 // invariant: whose an image is lives in its own folder, as a mark written once the very run Spwn started had pulled
 // it. An image that was there before, which may be the owner's, never takes one, and one pulled again by hand has none.
 export function pullsIn(files: () => Files | undefined, runs: Runs): Fetched {
-    const marked = async (context: Context, source: string): Promise<boolean> => {
-        try {
-            const names = await files()?.list(context, folder(source));
-            return names?.includes(marker) === true;
-        } catch (error) {
-            if (absent(error)) {
-                return false;
-            }
-            throw error;
-        }
+    const named = async (context: Context): Promise<readonly string[]> => {
+        const ran = await runs.ask(context, '', ['list', '--format', 'json']);
+        return cachedIn(ran.output);
+    };
+    // invariant: a tag beside it is someone's own way to it, which Spwn never makes, so its image is not Spwn's.
+    const mine = async (context: Context, names: readonly string[], source: string) => {
+        const [repository = ''] = source.split('@');
+        const tagged = names.some((name) => name.startsWith(`${repository}:`));
+        return names.includes(source) && !tagged && (await markedIn(files(), context, source));
     };
     const list: Pulls['list'] = async (context) => {
-        const ran = await runs.ask(context, '', ['list', '--format', 'json']);
-        const names = cachedIn(ran.output);
+        const names = await named(context);
         const found: Pulled[] = [];
         for (const source of names.filter((name) => pinned(name))) {
-            const [repository = ''] = source.split('@');
-            const tagged = names.some((name) => name.startsWith(`${repository}:`));
             const taken = await takenBy(context, files(), folder(source));
-            const ours = !tagged && (await marked(context, source));
+            const ours = await mine(context, names, source);
             found.push({ ours, source, ...(taken === undefined ? {} : { taken }) });
         }
         return found;
     };
     return {
-        // invariant: a tag beside it is someone's own way to it, which Spwn never makes, so its image is not freed.
+        // invariant: its use, its tags and its mark are read again once nothing is left to do but delete it.
         free: async (context, source, unused) => {
-            const kept = await list(context);
-            if (!kept.some((one) => one.source === source && one.ours)) {
+            if (!(await mine(context, await named(context), source))) {
                 return false;
             }
             try {
                 await runs.ask(context, source, ['delete', source], async () => {
-                    if (!(await unused()) || !(await marked(context, source))) {
+                    if (!(await unused()) || !(await mine(context, await named(context), source))) {
                         throw new UsedError(source);
                     }
                 });

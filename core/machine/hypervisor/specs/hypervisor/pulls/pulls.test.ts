@@ -19,7 +19,7 @@ const unused = async (): Promise<boolean> => await Promise.resolve(true);
 // the real one prints then, and lists it by its digest, beside the tags told.
 class Cache {
     readonly #disk: Disk;
-    readonly #tags: readonly string[];
+    #tags: readonly string[];
     #fails = false;
     #gone = false;
 
@@ -30,6 +30,16 @@ class Cache {
 
     failing(): this {
         this.#fails = true;
+        return this;
+    }
+
+    tag(...tags: readonly string[]): this {
+        this.#tags = tags;
+        return this;
+    }
+
+    unmark(): this {
+        this.#disk.clear(`${folder}/.spwn-fetched`);
         return this;
     }
 
@@ -152,5 +162,32 @@ describe('pulls', () => {
 
         // Then - nothing is deleted
         expect([freed, deleted(runner)]).toStrictEqual([false, []]);
+    });
+
+    test('an image whose tag comes, or whose mark goes, as it is about to go stays', async () => {
+        // Given - two images Spwn pulled
+        const tagged = await cached();
+        const unmarked = await cached();
+        await tagged.tart.fetch(context, 'dev', source);
+        await unmarked.tart.fetch(context, 'dev', source);
+
+        // When - each is freed, one tagged and the other left with no mark once it was read a first time
+        const freed = [
+            await tagged.tart.pulls.free(context, source, async () => {
+                tagged.cache.tag(`${repository}:24.04`);
+                return await Promise.resolve(true);
+            }),
+            await unmarked.tart.pulls.free(context, source, async () => {
+                unmarked.cache.unmark();
+                return await Promise.resolve(true);
+            }),
+        ];
+
+        // Then - neither is deleted
+        expect([freed, deleted(tagged.runner), deleted(unmarked.runner)]).toStrictEqual([
+            [false, false],
+            [],
+            [],
+        ]);
     });
 });

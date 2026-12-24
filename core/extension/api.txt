@@ -952,6 +952,7 @@ export type Fetched = {
     readonly ours: boolean;
     readonly source: string;
     readonly taken?: number;
+    readonly machines?: readonly string[];
 };
 export type Home = {
     readonly holds: (context: Context, folder: string) => Promise<boolean>;

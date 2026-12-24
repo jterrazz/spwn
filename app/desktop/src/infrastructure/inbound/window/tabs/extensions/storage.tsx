@@ -77,7 +77,17 @@ function Rebuilt({
     );
 }
 
-// value: the images fetched for machines that nothing uses any more, with one act for those Spwn fetched.
+// value: why an image fetched stays.
+function whyKept(kept: 'unproved' | readonly string[]): string {
+    if (kept === 'unproved') {
+        return 'Kept: Spwn cannot tell who fetched it';
+    }
+    return kept.length === 0
+        ? 'Kept: a machine may share its disk'
+        : `Kept: ${kept.join(', ')} may share its disk`;
+}
+
+// value: the images fetched for machines that no image uses any more, with one act for those nothing holds.
 function Fetched({
     here,
     fetched = [],
@@ -95,22 +105,22 @@ function Fetched({
     return (
         <Section
             action={
-                fetched.every((one) => one.kept === true) ? undefined : (
+                fetched.every((one) => one.kept !== undefined) ? undefined : (
                     <Offer call={call} here={here} row>
                         Free images…
                     </Offer>
                 )
             }
-            description="Fetched to make a System image, and used by nothing now."
+            description="Fetched to make a System image, and no image uses them now."
             title="Fetched images left"
         >
             {fetched.map((one, at) => (
                 <div className="row" key={`${one.name} ${String(at)}`}>
                     <div className="tx">
                         <span className="mono">{one.name}</span>
-                        {one.kept === true ? (
-                            <span className="t3">Kept: Spwn cannot tell who fetched it</span>
-                        ) : null}
+                        {one.kept === undefined ? null : (
+                            <span className="t3">{whyKept(one.kept)}</span>
+                        )}
                     </div>
                     {one.size === undefined ? null : (
                         <span className="mono t2">{gb(one.size)}</span>

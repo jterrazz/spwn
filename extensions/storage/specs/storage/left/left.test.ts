@@ -89,6 +89,31 @@ describe('left', () => {
         expect(machine.ran).toStrictEqual(['df -Pk /']);
     });
 
+    test('one a machine may share the disk of is named with it, offered to nobody, and promises no size', async () => {
+        // Given - an image Spwn fetched that dev may share, and one whose machines could not be read
+        const { freed, machine } = await here([
+            { ...ours, machines: ['dev'] },
+            { ...ours, machines: [], source: 'ghcr.io/x/debian@sha256:cc' },
+        ]);
+
+        // When - the storage is read and drawn, then the free is planned and carried out
+        const [, answer] = await machine.command('storage', 'show', '--on', mac);
+        const page = JSON.stringify(drawn(answer));
+        const asked = ['storage', 'free', '--on', mac, '--folder', 'images'];
+        const [, plan] = await machine.command(...asked, '--plan');
+        await machine.command(...asked, '--yes');
+
+        // Then - each says what holds it, with no size and no act, and nothing went
+        expect(JSON.parse(answer)).toHaveProperty('left', [
+            { machines: ['dev'], ours: true, source: ours.source },
+            { machines: [], ours: true, source: 'ghcr.io/x/debian@sha256:cc' },
+        ]);
+        expect(page).toMatch(/dev may share its disk.*Spwn could not read which/su);
+        expect(page).not.toMatch(/of images|Free the images/u);
+        expect(plan).toContain(`Leave the fetched image ${ours.source}: dev may share its disk`);
+        expect(freed).toStrictEqual([]);
+    });
+
     test('another machine keeps none, so a free of them there runs nothing', async () => {
         // Given - a guest
         const dev = newMachine('dev', storage());

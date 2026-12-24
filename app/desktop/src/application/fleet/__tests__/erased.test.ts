@@ -17,7 +17,7 @@ describe('erased', () => {
         // Then - its name is typed, and the risk is said
         expect(act).toMatchObject({ danger: true, title: 'Delete dev?', typed: 'dev' });
         expect(act.body).toBe(
-            'If it cannot be fetched or built again, no image is left. Machines already made keep their own disks.',
+            'The copy downloaded for it goes too, unless something else uses it. If it cannot be fetched or built again, no image is left. Machines already made keep their own disks.',
         );
     });
 

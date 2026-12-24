@@ -42,14 +42,20 @@ function unsizedOf(answer: unknown): readonly Unsized[] {
     }));
 }
 
-// value: the images fetched for machines that nothing uses any more, by where they came from, with no digest.
+// value: the images fetched for machines that no image uses any more, by where they came from, with no digest.
 function fetchedOf(answer: unknown): readonly FetchedLeft[] {
     const rows = listOf(answer, 'left');
     return (Array.isArray(rows) ? rows : []).map((one: unknown) => {
         const [source = '', size] = [textOf(one, 'source'), numberOf(one, 'size')];
+        const shared = listOf(one, 'machines');
+        const kept = Array.isArray(shared)
+            ? shared.filter((name): name is string => typeof name === 'string')
+            : boolOf(one, 'ours') === true
+              ? undefined
+              : 'unproved';
         return {
             name: source.split('@')[0] ?? source,
-            ...(boolOf(one, 'ours') === true ? {} : { kept: true as const }),
+            ...(kept === undefined ? {} : { kept }),
             ...(size === undefined ? {} : { size: gbOf(size) }),
         };
     });

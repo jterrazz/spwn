@@ -23,6 +23,7 @@ describe('exposed', () => {
                     left: [
                         { ours: true, size: 5120, source: 'ghcr.io/x/ubuntu@sha256:aa' },
                         { ours: false, source: 'ghcr.io/x/macos@sha256:bb' },
+                        { machines: ['dev'], ours: true, source: 'ghcr.io/x/debian@sha256:cc' },
                     ],
                     machine: 'domekitchen-linux',
                     rebuilt: [
@@ -39,14 +40,14 @@ describe('exposed', () => {
         );
 
         // Then - asked by its id with no word, 120 GB in all
-        expect(engine.of('storage.show').map(({ input, word }) => [input, word])).toStrictEqual([
-            [{ machine: 'm1' }, {}],
-        ]);
+        const asked = engine.of('storage.show').map(({ input, word }) => [input, word]);
+        expect(asked).toStrictEqual([[{ machine: 'm1' }, {}]]);
         expect(reads[0]).toStrictEqual({ kind: 'waiting' });
         expect(valueOf(last(reads))).toStrictEqual({
             fetched: [
                 { name: 'ghcr.io/x/ubuntu', size: 5 },
-                { kept: true, name: 'ghcr.io/x/macos' },
+                { kept: 'unproved', name: 'ghcr.io/x/macos' },
+                { kept: ['dev'], name: 'ghcr.io/x/debian' },
             ],
             free: 50,
             parts: [{ name: 'Caches', size: 3 }],
@@ -82,9 +83,8 @@ describe('exposed', () => {
         // Then - one call, with an empty input; every stranger unserved
         expect(engine.of('storage.show').map(({ input }) => input)).toStrictEqual([{}]);
         expect(strangers.map((one) => isUnserved(one))).toStrictEqual(strangers.map(() => true));
-        expect(
-            engine.asked.map((one) => one.call).filter((call) => !BESIDE.has(call)),
-        ).toStrictEqual(['storage.show']);
+        const calls = engine.asked.map((one) => one.call);
+        expect(calls.filter((call) => !BESIDE.has(call))).toStrictEqual(['storage.show']);
     });
 
     test('ports.list is asked with the local ports too; its program and what it is are unserved, as is the sign-in', () => {

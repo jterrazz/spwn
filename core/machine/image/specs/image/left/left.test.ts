@@ -14,7 +14,7 @@ import { base, Built, clock, older, pinned, plant } from '../__setup__/images.ts
 
 const context = background();
 
-type Made = readonly { readonly image: string; readonly name: string }[];
+type Made = Awaited<ReturnType<NonNullable<Parameters<typeof own>[0]['inventory']>>>;
 
 // value: the images of the engine over a fake hypervisor whose registry holds both macOS images, with the machines
 // made from them and the builds underway given, and what the engine asks of what was fetched.
@@ -36,6 +36,11 @@ function engine(made: () => Promise<Made> = async () => await Promise.resolve([]
         await call?.invoke(on, JSON.stringify({ image }));
     };
     return {
+        asks: async (image: string) =>
+            await run(remove.name, personAsked(context), image).then(
+                () => '',
+                (error: unknown) => String(from(error)),
+            ),
         built,
         deletes: async (image: string) => {
             const seen = await run(remove.name, personAsked(context), image).then(
@@ -116,25 +121,69 @@ describe('left', () => {
         ]);
     });
 
-    test('what a machine was made from stays, is said left, and goes when it is asked to', async () => {
-        // Given - a machine made from macos
-        const { deletes, fetches, images, technology } = engine(
-            async () => await Promise.resolve([{ image: 'macos', name: 'dev' }]),
+    test('what a machine was made from stays with its name, and goes once the machine is gone', async () => {
+        // Given - a machine made from macos, and one from an image of Linux
+        let made: Made = [
+            { id: 'dev', image: 'macos', name: 'Dev', system: 'macos' },
+            { id: 'box', image: '@spwn/ubuntu-24.04', name: 'Box', system: 'linux' },
+        ];
+        const { asks, deletes, fetches, images, technology } = engine(
+            async () => await Promise.resolve(made),
         );
         await fetches('macos');
 
-        // When - macos is deleted, then what is left is freed by its name
+        // When - macos is deleted, and what is left is freed, before and after the first machine goes
+        const asked = await asks('macos');
         await deletes('macos');
         const left = await images.pulls.list(context);
-        const other = await images.pulls.free(context, [base]);
+        const held = await images.pulls.free(context, [pinned]);
+        made = made.slice(1);
+        const after = await images.pulls.list(context);
         const freed = await images.pulls.free(context, [pinned]);
 
-        // Then - it stayed until it was asked for, and nothing goes that was not named
-        expect([left, other, freed, technology.pulls.sources()]).toStrictEqual([
-            [{ ours: true, source: pinned, taken: 5000 }],
+        // Then - it is never offered while that machine may share its disk, and the other never holds it
+        expect(asked).not.toContain('goes too');
+        expect([left, held, after, freed, technology.pulls.sources()]).toStrictEqual([
+            [{ machines: ['Dev'], ours: true, source: pinned, taken: 5000 }],
             [],
+            [{ ours: true, source: pinned, taken: 5000 }],
             [pinned],
             [],
+        ]);
+    });
+
+    test('a machine made from an image built here holds what that image may have come from', async () => {
+        // Given - a base fetched, whose image is gone, and a machine made from it
+        const { images, technology } = engine(
+            async () => await Promise.resolve([{ image: 'mine', name: 'dev', system: 'linux' }]),
+        );
+        technology.pulls.fetched(base);
+
+        // When - it is listed and freed
+        const left = await images.pulls.list(context);
+        const freed = await images.pulls.free(context, [base]);
+
+        // Then - it is kept for that machine
+        expect([left, freed]).toStrictEqual([
+            [{ machines: ['dev'], ours: true, source: base, taken: 5000 }],
+            [],
+        ]);
+    });
+
+    test('a guest no record names, as one of another Spwn, holds what was fetched, by its name', async () => {
+        // Given - macos, fetched, and a guest made by something else in the same folder
+        const { deletes, fetches, images, technology } = engine();
+        await fetches('macos');
+        await technology.fetch(context, 'theirs', pinned);
+
+        // When - macos is deleted, and what is left is freed
+        await deletes('macos');
+        const freed = await images.pulls.free(context, [pinned]);
+
+        // Then - it stays, with the name of that guest
+        expect([freed, await images.pulls.list(context)]).toStrictEqual([
+            [],
+            [{ machines: ['theirs'], ours: true, source: pinned, taken: 5000 }],
         ]);
     });
 
@@ -145,14 +194,51 @@ describe('left', () => {
         );
         await fetches('macos');
 
-        // When - macos is deleted
+        // When - macos is deleted, and what is left is freed
         await deletes('macos');
+        const freed = await images.pulls.free(context, [pinned]);
 
-        // Then - its guest went, and what it came from is left
-        expect([await technology.guests(), await images.pulls.list(context)]).toStrictEqual([
+        // Then - its guest went, and what it came from is left, for a machine nobody can name
+        expect([await technology.guests(), freed, await images.pulls.list(context)]).toStrictEqual([
             [],
-            [{ ours: true, source: pinned, taken: 5000 }],
+            [],
+            [{ machines: [], ours: true, source: pinned, taken: 5000 }],
         ]);
+    });
+
+    test('a machine made as an image is about to go keeps it', async () => {
+        // Given - an image left, and a machine made from it between the list and the deletion
+        let reads = 0;
+        const { images, technology } = engine(async () => {
+            reads += 1;
+            const made: Made = reads === 1 ? [] : [{ image: 'macos', name: 'dev' }];
+            return await Promise.resolve(made);
+        });
+        technology.pulls.fetched(pinned);
+
+        // When - it is freed
+        const freed = await images.pulls.free(context, [pinned]);
+
+        // Then - it stays
+        expect([freed, technology.pulls.sources()]).toStrictEqual([[], [pinned]]);
+    });
+
+    test('the question of a deletion says that the download goes too, with its size', async () => {
+        // Given - macos, fetched by Spwn, and the same where the image was there before
+        const { asks, fetches } = engine();
+        await fetches('macos');
+        const before = engine();
+        before.technology.pulls.before(pinned);
+        await before.fetches('macos');
+
+        // When - each deletion asks its word
+        const said = await asks('macos');
+        const kept = await before.asks('macos');
+
+        // Then - the first alone says it
+        expect(said).toContain('the copy downloaded for it goes too, 4.9 GB');
+        expect(kept).toContain('macos');
+        expect(kept).not.toContain('goes too');
     });
 
     test('an image fetched again from a newer one takes the older one with it', async () => {
