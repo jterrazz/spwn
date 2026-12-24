@@ -12,3 +12,28 @@ export class CutError extends Error {
         this.ran = ran;
     }
 }
+
+// value: a stream kept up to its most bytes, so a guest that prints without end fills no memory, and whether it said
+// more than that.
+export function bounded(most: number): {
+    readonly add: (chunk: Buffer) => void;
+    readonly kept: () => Buffer;
+    readonly over: () => boolean;
+} {
+    const parts: Buffer[] = [];
+    let size = 0;
+    let more = false;
+    return {
+        add: (chunk) => {
+            const room = most - size;
+            more ||= chunk.length > room;
+            if (room > 0) {
+                const part = chunk.subarray(0, room);
+                parts.push(part);
+                size += part.length;
+            }
+        },
+        kept: () => Buffer.concat(parts),
+        over: () => more,
+    };
+}

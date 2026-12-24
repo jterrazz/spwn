@@ -6,8 +6,10 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { connected } from './dial.ts';
 import { algorithms, Enclave, signer } from './key.ts';
 import type { Key } from './key.ts';
+import { asking, Life, usual } from './life.ts';
+import type { Pulse } from './life.ts';
 import { reach } from './network.ts';
-import { CutError } from './ran.ts';
+import { bounded, CutError } from './ran.ts';
 import type { Ran } from './ran.ts';
 import { bufferOf, fingerprintOf, typeOf } from './ssh.ts';
 import { handshake } from './wire.ts';
@@ -17,8 +19,13 @@ export function guestHostKeys(): readonly string[] {
     return ['ssh-ed25519'];
 }
 
-// value: who a guest is logged in as, and the print of the host key pinned for it.
-export type Login = { readonly fingerprint: string; readonly user: string };
+// value: who a guest is logged in as, the print of the host key pinned for it, and the sign of life asked of it, the
+// usual one when none is given.
+export type Login = {
+    readonly fingerprint: string;
+    readonly pulse?: Pulse;
+    readonly user: string;
+};
 
 // value: whether a print pins a guest's host key: one of the SHA-256 form ssh writes, and never none.
 export function pinned(fingerprint: string): void {
@@ -43,31 +50,6 @@ export function quoted(words: readonly string[]): string {
             return `'${word.replaceAll("'", String.raw`'\''`)}'`;
         })
         .join(' ');
-}
-
-// value: a stream kept up to its most bytes, so a guest that prints without end fills no memory, and whether it said
-// more than that.
-function bounded(most: number): {
-    readonly add: (chunk: Buffer) => void;
-    readonly kept: () => Buffer;
-    readonly over: () => boolean;
-} {
-    const parts: Buffer[] = [];
-    let size = 0;
-    let more = false;
-    return {
-        add: (chunk) => {
-            const room = most - size;
-            more ||= chunk.length > room;
-            if (room > 0) {
-                const part = chunk.subarray(0, room);
-                parts.push(part);
-                size += part.length;
-            }
-        },
-        kept: () => Buffer.concat(parts),
-        over: () => more,
-    };
 }
 
 // value: what a command is handed on its input: bytes, or bytes that come in parts.
@@ -116,10 +98,12 @@ function heard(
     context: Context,
     channel: Channel,
     {
+        broken,
         ended,
         most,
         told,
     }: {
+        readonly broken: () => Error | undefined;
         readonly ended: (channel: Channel, why: Error) => void;
         readonly most: number;
         readonly told: PromiseWithResolvers<Ran>;
@@ -155,7 +139,9 @@ function heard(
     channel.on('close', () => {
         context.signal.removeEventListener('abort', cut);
         if (exit === undefined) {
-            told.reject(new Error('the connection closed before the command said it ended'));
+            told.reject(
+                broken() ?? new Error('the connection closed before the command said it ended'),
+            );
             return;
         }
         told.resolve(said());
@@ -168,9 +154,11 @@ function heard(
 // value: a guest's own sshd, reached under the host key pinned for it, which runs one command at a time.
 export class Shell {
     readonly #client: Dialer;
+    readonly #life: Life | undefined;
 
-    constructor(client: Dialer) {
+    constructor(client: Dialer, life?: Life) {
         this.#client = client;
+        this.#life = life;
     }
 
     // invariant: a command reaches the guest as its words, each quoted whole for the shell sshd hands it to, so no
@@ -181,8 +169,9 @@ export class Shell {
     // kept up to `most` bytes, the rest dropped. Its input reaches the channel as the very bytes handed, never copied,
     // since a program written into a machine is a hundred megabytes; one that comes in parts and fails before its end is
     // that failure, its command killed. A command cut by its context is sent a kill and its session closed, and the cut
-    // is answered at once with what it printed before, never after the command chooses to end; one cut before it
-    // starts reaches no guest.
+    // is answered at once with what it printed before, never after the command chooses to end, nor after a guest that is
+    // gone opens its session; one cut before it starts reaches no guest. A guest that stopped answering is said so, to
+    // the command it was running and to each one asked after.
     async run(
         context: Context,
         words: readonly string[],
@@ -193,7 +182,16 @@ export class Shell {
         if (context.signal.aborted) {
             throw new CutError({ errors: '', exit: -1, output: new Uint8Array() });
         }
+        const broken = (): Error | undefined => this.#life?.why();
+        const gone = broken();
+        if (gone !== undefined) {
+            throw gone;
+        }
         const told = Promise.withResolvers<Ran>();
+        const unopened = (): void => {
+            told.reject(new CutError({ errors: '', exit: -1, output: new Uint8Array() }));
+        };
+        context.signal.addEventListener('abort', unopened, { once: true });
         const opened = Promise.withResolvers<Channel>();
         const ended = (channel: Channel, why: Error): void => {
             told.reject(why);
@@ -201,11 +199,12 @@ export class Shell {
             channel.close();
         };
         this.#client.exec(line, (error, channel) => {
+            context.signal.removeEventListener('abort', unopened);
             if (error !== undefined) {
-                told.reject(error);
+                told.reject(broken() ?? error);
                 return;
             }
-            heard(context, channel, { ended, most, told });
+            heard(context, channel, { broken, ended, most, told });
             opened.resolve(channel);
         });
         const answered = async (): Promise<Ran> => {
@@ -233,7 +232,7 @@ export async function guest(
     key: Key,
     login: Login,
 ): Promise<Shell> {
-    const { fingerprint, user } = login;
+    const { fingerprint, pulse = usual, user } = login;
     let own;
     try {
         pinned(fingerprint);
@@ -250,6 +249,7 @@ export async function guest(
             context,
             client,
             {
+                ...asking(pulse),
                 algorithms: algorithms(guestHostKeys()),
                 authHandler: [{ agent, type: 'agent', username: user }],
                 hostVerifier: (blob) => {
@@ -275,7 +275,7 @@ export async function guest(
     } finally {
         await agent.settled();
     }
-    return new Shell(client);
+    return new Shell(client, new Life(stream, 'the machine', pulse));
 }
 
 // invariant: a guest at an address of the network is dialed as `guest` dials one, and a print that pins nothing
