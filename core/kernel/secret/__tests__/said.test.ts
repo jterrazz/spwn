@@ -25,6 +25,9 @@ describe('said', () => {
             `key ${token.slice(0, 15)}\n${token.slice(15, 30)}\n  ${token.slice(30, 45)}\nfailed: no`,
         ],
         ['words after its end', `key ${parts.join('\n')} was refused\nfailed: no`],
+        ['a backslash at the end of the line', `key ${parts.join('\\\n')}\nfailed: no`],
+        ['the mark of a quote', `> key ${parts.join('\n> ')}\n> failed: no`],
+        ['the mark of a frame', `  | key ${parts.join('\n  | ')}\n  | failed: no`],
         ['the ends of lines of Windows', `key ${parts.join('\r\n')}\r\nfailed: no`],
     ])('a token broken over lines is withheld on each: %s', (_case, errors) => {
         // Given - an answer that breaks a token
@@ -48,6 +51,19 @@ describe('said', () => {
     });
 
     test.each([
+        ['a word after a backslash', `key ${parts[0]}\\\nabcdefgh was refused`, ' was refused'],
+        ['the name of a package', `key ${parts[0]}\nm64`, ''],
+    ])('the end of a token is withheld when it reads as %s', (_case, errors, after) => {
+        // Given - a token whose end alone looks ordinary
+
+        // When - its end is told
+        const said = lastSaid(errors);
+
+        // Then - the end is withheld with the rest of it
+        expect(said.replace('\\', '')).toBe(`key withheld; withheld${after}`);
+    });
+
+    test.each([
         [
             'a sentence after a token',
             `sent ${parts[0]}\ntool: move it aside`,
@@ -58,6 +74,23 @@ describe('said', () => {
             'E: Could not get lock /var/lib/dpkg/lock-frontend\nE: Unable to lock',
             'E: Could not get lock /var/lib/dpkg/lock-frontend; E: Unable to lock',
         ],
+        ...[
+            ['packages', 'python3.12\nlibssl3t64\nlibcurl4t64\nlibicu74\nzlib1g'],
+            [
+                'packages with versions',
+                'jq-1.7.1\nripgrep-14.1.0\nlibssl3t64_3.0.13-0ubuntu3.4_amd64',
+            ],
+            ['packages in a quote', '> python3.12\n> libssl3t64\n> libcurl4t64\n> libicu74'],
+            [
+                'packages of a command on many lines',
+                'apt install \\\nlibssl3t64 \\\nlibcurl4t64 \\\nzlib1g',
+            ],
+            [
+                'paths of Homebrew',
+                'These files are left in\n/opt/homebrew/Cellar/python@3.12/3.12.7_1/bin\n/opt/homebrew/Cellar/jq/1.7.1\n/opt/homebrew/opt/openssl@3',
+            ],
+            ['checksums', `expected\n${'0a1b2c3d'.repeat(8)}\ngot\n${'4e5f6a7b'.repeat(8)}`],
+        ].map(([name = '', errors = '']) => [name, errors, errors.replaceAll('\n', '; ')]),
     ])('what no token goes on in is told: %s', (_case, errors, told) => {
         // Given - an answer whose lines are apart
 
