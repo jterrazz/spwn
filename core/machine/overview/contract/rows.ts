@@ -23,7 +23,8 @@ export const check = 'check';
 // the check by its name, its state, and what is known of it: the manager that holds it and the name it holds it by,
 // the version or the value read (`have`), the value the file expects (`want`), the newest version its manager names
 // (`latest`), why it is in that state, what brings it back, and, for a check that reads signed out, the key of the
-// service to sign in to (`signin`), never a command.
+// service to sign in to (`signin`), never a command. An item says besides what a person did by hand to what its plugin
+// placed (`handmade`): `gone` or `changed`, why, and what brings the plugin's own back. It is theirs, so it never differs.
 export type Row = {
     readonly kind: string;
     readonly item: string;
@@ -36,7 +37,14 @@ export type Row = {
     readonly why?: string;
     readonly fix?: string;
     readonly signin?: string;
+    readonly handmade?: { readonly state: string; readonly why: string; readonly fix: string };
 };
+
+const handmade = wire.document('OverviewHandmade', {
+    state: wire.text(),
+    why: wire.text(),
+    fix: wire.text(),
+});
 
 export const row = wire.document('OverviewRow', {
     kind: wire.text(),
@@ -50,6 +58,7 @@ export const row = wire.document('OverviewRow', {
     why: wire.sometimes(wire.text()),
     fix: wire.sometimes(wire.text()),
     signin: wire.sometimes(wire.text()),
+    handmade: wire.sometimes(handmade),
 });
 
 // value: the verdict of a machine, a count: how many rows differ from what the file asks, how many could not be

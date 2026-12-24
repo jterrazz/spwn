@@ -1,7 +1,7 @@
 // invariant: the page of the proof build: on an address that names a route (`#/overview`) the shell of the new window,
 // invariant: composed on the fixture with its overlays and every page and tab built, and on `?unserved#/overview` on the
 // invariant: fixture answering as the engine does today, every field no call serves unserved, on `?crowd#/overview` on
-// invariant: the fixture with twenty machines, on `?real&store#/library` on the Library of this tree's store, and on `?guide#/overview`
+// invariant: the fixture with twenty machines, on `?handmade=gone#/machine/mac-mini/machinefile` on a plugin whose file was deleted or changed by hand, on `?real&store#/library` on the Library of this tree's store, and on `?guide#/overview`
 // invariant: with the Guide of the first launch over it, staged by the other words of the address (`guided.ts`); on any other address the harness's
 // invariant: self-test page, which the harness measures against itself and runs its checks on. Each word of its
 // invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px,
@@ -26,6 +26,7 @@ import { realFleet } from '../../../src/infrastructure/outbound/fixture/real.ts'
 import { crowded } from './crowd.ts';
 import { foundation } from './foundation.ts';
 import { guided } from './guided.ts';
+import { handmade } from './handmade.ts';
 import { stored } from './stored.ts';
 
 // value: the style of the self-test page, on the 4 px scale.
@@ -267,7 +268,9 @@ async function shell(page: Document): Promise<void> {
               timer,
               variant: ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',
           });
-    const fleet = ASKED.has('crowd') ? crowded(drawn) : drawn;
+    const byHand = ASKED.get('handmade');
+    const told = byHand === null ? drawn : handmade(drawn, byHand);
+    const fleet = ASKED.has('crowd') ? crowded(told) : told;
     const guide = ASKED.has('guide') ? await guided(ASKED, fleet) : undefined;
     const work = working(globalThis.reportError);
     const over = guide === undefined ? null : createElement(Guide, { begin: work.begin, ...guide });

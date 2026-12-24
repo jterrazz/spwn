@@ -1,4 +1,4 @@
-import type { App } from '../../../../application/fleet/apps.ts';
+import type { App, Handmade } from '../../../../application/fleet/apps.ts';
 import type { Check, Extra, MachineMachinefile } from '../../../../application/fleet/model.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
@@ -56,6 +56,17 @@ export function checkOf(row: unknown, at: number | undefined): Check | undefined
     };
 }
 
+// value: what a person did by hand, as a row says it; a state this window does not know is said changed.
+function handmadeOf(row: unknown): Pick<App, 'handmade'> {
+    const said: unknown = isObject(row) ? row.handmade : undefined;
+    if (said === undefined) {
+        return {};
+    }
+    const { fix = '', why = '' } = given(said, ['fix', 'why']);
+    const state: Handmade['state'] = textOf(said, 'state') === 'gone' ? 'gone' : 'changed';
+    return { handmade: { fix, state, why } };
+}
+
 // invariant: only an app the engine found there passes, and only one it found otherwise fails. Any other is not read.
 function appOf(row: unknown, at: number): Check | undefined {
     const plugin = textOf(row, 'item');
@@ -66,7 +77,7 @@ function appOf(row: unknown, at: number): Check | undefined {
     const state = APPS[said] ?? 'unknown';
     const { have = '', latest, want } = given(row, ['have', 'latest', 'want']);
     return {
-        app: { plugin, state, ...given(row, ['fix', 'manager', 'package']) },
+        app: { plugin, state, ...given(row, ['fix', 'manager', 'package']), ...handmadeOf(row) },
         area: 'Programs',
         at,
         check: plugin,

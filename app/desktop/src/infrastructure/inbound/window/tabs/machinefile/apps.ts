@@ -1,5 +1,5 @@
 import { appNamed } from '../../../../../application/fleet/apps.ts';
-import type { App } from '../../../../../application/fleet/apps.ts';
+import type { App, Handmade } from '../../../../../application/fleet/apps.ts';
 import type { Check, LibraryEntry, Plan } from '../../../../../application/fleet/model.ts';
 import { stamp } from '../../../../../application/fleet/said.ts';
 import type { Said, Value, Verb } from './seen.ts';
@@ -17,10 +17,19 @@ const WORDS: Readonly<Record<App['state'], string>> = {
     unknown: 'Not read',
 };
 
+const MADE: Readonly<Record<Handmade['state'], string>> = {
+    changed: 'Changed by hand',
+    gone: 'Removed by hand',
+};
+
+// invariant: a passing app says what a person did by hand, quietly: it is theirs, so it is no difference.
 export function saidOfApp({ app, at, state }: AppRow, now: number): Said {
     const word = WORDS[app.state];
     if (state === 'fail') {
         return { kind: 'fail', word };
+    }
+    if (state === 'pass' && app.handmade !== undefined) {
+        return { kind: 'note', said: MADE[app.handmade.state] };
     }
     return state === 'pass'
         ? { kind: 'pass', title: `${word} · checked ${stamp(at, now)}` }
@@ -42,6 +51,8 @@ export function factsOfApp(row: AppRow, now: number): readonly (readonly [string
         [app.state === 'outdated' ? 'Newest' : 'Expected', want],
         ['Installed by', by],
         [app.state === 'outdated' ? 'Updates every app' : 'Repair', app.fix],
+        ['Placed', app.handmade?.why],
+        ['Repair', app.handmade?.fix],
         ['In its Machinefile', app.plugin],
         ['Read', at === 0 ? undefined : stamp(at, now)],
     ];

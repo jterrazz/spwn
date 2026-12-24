@@ -4,6 +4,7 @@ import type { Standing } from '../item.ts';
 
 const kept = { manager: 'brew', pkg: 'ripgrep', version: '14.1.0' };
 const held = { have: '14.1.0', manager: 'brew', package: 'ripgrep' };
+const byHand = { fix: 'Install it again', state: 'gone', why: 'its file is gone' };
 const head = { item: '@spwn/ripgrep', kind: 'item' } as const;
 
 describe('item', () => {
@@ -13,6 +14,16 @@ describe('item', () => {
         Omit<Row, 'item' | 'kind'>,
     ])[] = [
         ['held as the file asks', { kept, named: true }, { ...held, state: 'present' }],
+        [
+            'held as the file asks, what it placed changed by hand',
+            { handmade: byHand, kept, named: true },
+            { ...held, handmade: byHand, state: 'present' },
+        ],
+        [
+            'no app, and what it placed changed by hand',
+            { handmade: byHand, named: true, placed: true },
+            { handmade: byHand, state: 'present' },
+        ],
         [
             'recorded, and taken off the machine by hand',
             { gone: true, kept, named: true },

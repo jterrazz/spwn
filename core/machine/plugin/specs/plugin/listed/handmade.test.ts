@@ -49,8 +49,8 @@ describe('handmade', () => {
         await edited.command(...removal(quiet));
 
         // Then - each surface says the same of it with what repairs it, the repair holds, and the person's file stays
-        const lost = `${quiet}: its file is gone, ~/.hushlogin. Installing the plugin again places it`;
-        const his = `${quiet}: ~/.hushlogin was changed by hand since Spwn placed it, so it is yours and a removal leaves it. To have the plugin's own back, move yours away and install the plugin again`;
+        const lost = `${quiet}: its file is gone, ~/.hushlogin. Install the plugin again`;
+        const his = `${quiet}: ~/.hushlogin changed by hand, so a removal leaves it. Move it away, then install again`;
         expect(told.map((one) => [one.said, one.notices])).toStrictEqual([
             [[], []],
             [[lost], [lost]],
@@ -105,7 +105,7 @@ describe('handmade', () => {
 
         // Then - both name that skill's folder
         expect(told.said).toHaveLength(1);
-        expect(told.said.join('')).toContain(`~/${place} was changed by hand`);
+        expect(told.said.join('')).toContain(`~/${place} changed by hand`);
         expect(told.notices).toStrictEqual(told.said);
     });
 

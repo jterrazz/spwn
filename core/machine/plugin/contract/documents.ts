@@ -151,13 +151,24 @@ export const installDocument = new Document({
     root: install,
 });
 
+// value: what a person did by hand to a thing a plugin placed: whether it is gone or changed, why it is said, and what
+// brings the plugin's own back.
+export type ByHand = {
+    readonly state: 'changed' | 'gone';
+    readonly why: string;
+    readonly fix: string;
+};
+
 // value: what is known of one app a plugin installs, on one machine, which the overview judges into a row: whether the
 // file the machine follows names it; the manager, name and version Spwn's record holds it by (`kept`); whether it is
 // seen with no record; the manager and name an app with no record is held by, or the file picks (`picks`); the manager
 // the file now picks for an app kept by another (`moves`); whether its plugin changed since its install; whether its
 // install is still begun; whether it is a manager Spwn installed that the machine lacks now (`gone`); and the newer
-// version its manager names (`latest`), and why an update would leave it at the one it has (`left`).
+// version its manager names (`latest`), and why an update would leave it at the one it has (`left`); what a person did by
+// hand to what it placed (`handmade`); and whether it installs no app and is there by what it placed alone (`placed`).
 export type Standing = {
+    readonly handmade?: ByHand;
+    readonly placed?: boolean;
     readonly plugin: string;
     readonly named: boolean;
     readonly kept?: { readonly manager: string; readonly pkg: string; readonly version?: string };

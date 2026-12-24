@@ -55,8 +55,17 @@ const state = (id: string, machine: string, press?: readonly string[]): State =>
     widths: [1440, 390],
 });
 
+// value: a plugin whose file a person deleted or changed, its row unfolded, on a system that prefers dark, then light.
+function byHand(made: 'changed' | 'gone'): readonly State[] {
+    const drawn = state(`handmade-${made}`, 'mac-mini', ['hushlogin']);
+    const dark = { ...drawn, route: `?handmade=${made}${drawn.route}` };
+    return [dark, { ...dark, id: `${dark.id}-light`, scheme: 'light' }];
+}
+
 // invariant: the states that press come first on their route: the checks take the last state of a route, unpressed.
 export const STATES: readonly State[] = [
+    ...byHand('gone'),
+    ...byHand('changed'),
     state('mac-mini-unfolded', 'mac-mini', ['4 in order', 'Free disk']),
     state('mac-mini-technical', 'mac-mini', ['Show the technical detail']),
     state('mac-mini', 'mac-mini'),

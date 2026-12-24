@@ -98,6 +98,8 @@ unknown `plugins` row instead. A request for one check omits app rows.
   Missing or stale data can hide an update. A reported version that
   differs from the saved one can count as outdated even without a
   comparison of version order.
+- A row also says what you deleted or changed by hand of what its plugin
+  placed. That is yours, so it is no difference.
 - Checks can be `as expected`, `needs a look` or `unknown`. Only a
   mismatch produces an `expected` finding with repair advice.
 - The verdict counts differences and unread rows separately. Differences

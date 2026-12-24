@@ -20,6 +20,7 @@ import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { foretold } from './foretelling.ts';
 import type { Foresees } from './foretelling.ts';
+import { saidOf } from './handmade.ts';
 import { carriedOn } from './marked.ts';
 import { missingPlugin, sourcedNames } from './naming.ts';
 import { vacant } from './occupied.ts';
@@ -74,7 +75,7 @@ export class Plugins {
         ]);
         const left = seen.filter((one) => !others.apps.some((app) => app.plugin === one.plugin));
         const said = await saidLeft(context, machine, left);
-        const handmade = carried.handmade.map((one) => one.says);
+        const handmade = carried.handmade.map(saidOf);
         const notices = [...said, ...unread, ...others.unread, ...handmade, ...carried.unread];
         return {
             machine: machine.name(),
