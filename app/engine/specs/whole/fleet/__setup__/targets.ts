@@ -11,14 +11,14 @@ export type Target = {
     readonly source: 'fleet' | 'library';
 };
 
-// value: the target fleet, an invented one at the repo design v7, and the Library's five launch jobs written
+// value: the target fleet, an invented one, and the Library's five launch jobs written
 // as the store will hold them, which no test of the green suite reads: what refuses them is the backlog of the setup
 // lots, red on purpose until they land. The fleet plans its Macs and macOS VMs on the fake macOS, its Linux VMs on the
 // fake Ubuntu, `base` on both; every launch job is planned on both.
 const jobs = ['developer', 'customer-support', 'data-analyst', 'bookkeeper', 'video-editor'];
 export const targets: Readonly<Record<'fleet' | 'library', Target>> = {
     fleet: {
-        folder: join(import.meta.dir, '../__fixtures__/v7/harbour-fleet'),
+        folder: join(import.meta.dir, '../__fixtures__/target/harbour-fleet'),
         planned: {
             linux: [
                 'common-all',
