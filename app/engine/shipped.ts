@@ -42,8 +42,6 @@ export type Shipping = {
     readonly home: string;
     readonly kernel: Kernel;
     readonly mac: boolean;
-    // value: where a line for the person who started the engine goes; none says none.
-    readonly told?: (line: string) => void;
 };
 
 // value: where the engine lies inside its app, and the command line beside it, which the installer links the command
@@ -199,7 +197,7 @@ export async function composing(
     if (project === undefined) {
         return joined(composedOr(() => composeEngine(installed)));
     }
-    const sections = await configured(project.files, opened.local.uid, given.told);
+    const sections = await configured(project.files, opened.local.uid);
     if (sections instanceof FailureError) {
         return sections;
     }

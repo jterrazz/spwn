@@ -10,20 +10,6 @@ export const targetKey = 'device-target';
 export const editorKey = 'editor';
 export const desktopKey = 'desktop';
 
-// value: the section of a folder's configuration v0.1.0 read a program from, which is read there no more.
-export const formerSection = 'cli';
-
-// value: what a program the configuration of a folder still names is, by its key.
-const former: Readonly<Record<string, string>> = {
-    [desktopKey]: 'a program to open Spwn with',
-    [editorKey]: 'an editor',
-};
-
-// value: what is told of a program the configuration of a folder names, by the command line and by an engine alike.
-export function formerly(key: string): string {
-    return `\`${formerSection}.${key}\` in the configuration.yaml of this folder names ${former[key] ?? 'a program'}: Spwn no longer reads it there; put it in ~/${placed()} as \`${key}\``;
-}
-
 // value: a line of the preferences file that the program does not read, with what to write instead.
 export type Unread = { readonly instead: string; readonly key: string };
 

@@ -7,17 +7,16 @@ import { standing } from '@spwn/engine/declared';
 import { dirname, join } from 'node:path';
 
 import type { Opening, Question } from '../../../application/gateway/terminal.ts';
-import { strayed, written } from '../desktop/preferred.ts';
+import { written } from '../desktop/preferred.ts';
 import type { Own } from '../desktop/preferred.ts';
 import type { Files } from '../uses/uses.ts';
 
 // value: what a command that needs the person at this terminal is composed on: the home, the folder of this channel's
-// state, empty with no home to place it, the door on the home, the program whose calls are asked again, the
-// editor that opens, and the folder the command is typed in.
+// state, empty with no home to place it, the door on the home, the program whose calls are asked again, and
+// the editor that opens.
 type Given = Own & {
     readonly editor: (context: Context) => Promise<Opening>;
     readonly files: () => Promise<Files>;
-    readonly folder: string;
     readonly program: Program;
     readonly state: string;
 };
@@ -31,9 +30,8 @@ export function attended(given: Given): {
     readonly prepare: (context: Context) => Promise<void>;
     readonly questions: readonly Question[];
     readonly saved: () => Promise<string | undefined>;
-    readonly strayed: (key: string) => Promise<boolean>;
 } {
-    const { editor, files, folder, home, kernel, program, state } = given;
+    const { editor, files, home, program, state } = given;
     const file = preferences();
     return {
         editor,
@@ -46,6 +44,5 @@ export function attended(given: Given): {
         },
         questions: [...questions, ...standing],
         saved: async () => await written(given),
-        strayed: async (key) => await strayed(kernel, folder, key),
     };
 }

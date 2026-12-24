@@ -218,7 +218,6 @@ async function runOf(): Promise<Run> {
         ...attended({
             ...own,
             editor: editorsOf({ ...own, path: searched ?? '' }),
-            folder: here,
             program,
         }),
         alone: {

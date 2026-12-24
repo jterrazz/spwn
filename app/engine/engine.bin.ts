@@ -60,9 +60,6 @@ const shipping: Shipping = {
     home: home() ?? '',
     kernel,
     mac: process.platform === 'darwin',
-    told: (line) => {
-        process.stderr.write(`${line}\n`);
-    },
 };
 const place = placesOf(shipping.home);
 const held = heldOnce(kernel.self.held);

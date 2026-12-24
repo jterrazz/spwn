@@ -35,7 +35,7 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // none here, or that wakes or unlocks another Mac is told, `questions` the refusals a question answers and `inputs` the
 // inputs each call declares; `waiting` the refusal a person waits past, and its line; `ssh` the system's own ssh, and
 // `reaches` the declarations of the calls answered by running it; `saved` the text of the preferences file, and
-// `refusedLast` why the last start of the engine was refused; `strayed` whether the folder the command is typed in names a program under a key; `told` the calls whose steps are said
+// `refusedLast` why the last start of the engine was refused; `told` the calls whose steps are said
 // as they begin.
 export type Composed = {
     readonly alone?: Engine;
@@ -69,7 +69,6 @@ export type Composed = {
     readonly seat?: Seat;
     readonly shells?: Shells;
     readonly ssh?: string;
-    readonly strayed?: (key: string) => Promise<boolean>;
     readonly terminal?: () => Promise<string>;
     readonly told?: readonly string[];
     readonly uses?: Uses;

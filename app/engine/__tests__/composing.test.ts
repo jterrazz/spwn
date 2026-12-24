@@ -296,38 +296,6 @@ describe('composing', () => {
         expect([run.code, run.err.includes('nobody')]).toStrictEqual([2, true]);
     });
 
-    test('a folder whose configuration still names the programs v0.1.0 read there starts the engine, and is told', async () => {
-        // Given - a configuration.yaml that names an editor and a program to open Spwn with
-        const home = homed();
-        const programs = 'cli:\n  desktop: /bin/ls\n  editor: /bin/ls\n';
-        writeFileSync(join(home, 'configuration.yaml'), programs, { mode: 0o600 });
-
-        // When - the engine is started from it until it answers, then ended
-        const opened = startedIn(home, home);
-        const ready = await answering(join(stateOf(home), 'engine.sock'));
-        await opened.stdin.end();
-        const ended = await endedWithin(opened);
-        const said = await new Response(opened.stderr).text();
-
-        // Then - it started, and one line says of each that it is read there no more
-        const place = '~/.config/spwn-next/preferences.yaml';
-        expect([ready, ended]).toStrictEqual([true, 0]);
-        expect(said).toBe(
-            `\`cli.desktop\` in the configuration.yaml of this folder names a program to open Spwn with: Spwn no longer reads it there; put it in ${place} as \`desktop\`\n\`cli.editor\` in the configuration.yaml of this folder names an editor: Spwn no longer reads it there; put it in ${place} as \`editor\`\n`,
-        );
-    }, 20_000);
-
-    test('a key v0.1.0 did not read under its programs refuses the start as before', () => {
-        // Given - a configuration.yaml whose section of programs holds another key
-        const home = homed();
-        const programs = 'cli:\n  desktop: /bin/ls\n  shell: /bin/sh\n';
-        writeFileSync(join(home, 'configuration.yaml'), programs, { mode: 0o600 });
-        const run = ranFrom(home);
-
-        // Then - it is refused, naming the section
-        expect([run.code, run.err.includes('a section `cli`')]).toStrictEqual([2, true]);
-    });
-
     test("the engine's ssh agent answers once its link is joined: a request of the identities is answered", async () => {
         // Given - the engine started in a home until its agent answers
         const home = homed();
