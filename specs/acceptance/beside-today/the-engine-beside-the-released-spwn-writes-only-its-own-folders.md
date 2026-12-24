@@ -18,26 +18,26 @@
 
 ## Attested on 2026-12-24
 
-By this script, in a throwaway guest (NAT), at `3bb8a3d78c`; the engine's sha256 `a050e708…0063`. Idle 30.1 minutes (60 beats), looking 5.1 minutes (10 periods of 12 calls), pages 5.0 minutes (140 reads), then the restart; every call answered exit 0.
+By this script, in a throwaway guest (NAT), at `3d14d48fcb`; the engine's sha256 `7072471a…920f`. Idle 30.1 minutes (60 beats), looking 5.3 minutes (10 periods of 12 calls), pages 5.0 minutes (136 reads), then the restart; every call answered exit 0.
 
 | Program the engine ran                     | Opening | Idle | Looking | Pages | Restart |
 | ------------------------------------------ | ------- | ---- | ------- | ----- | ------- |
-| its own `tart`                             | 1       | 29   | 16      | 145   | 3       |
-| `/bin/df`                                  | 0       | 30   | 26      | 145   | 2       |
-| `gh`, `npm` (the stand-ins)                | 0       | 0    | 20 each | 140   | 2       |
-| `/usr/bin/pmset`, `/bin/date`              | 0       | 0    | 20 each | 140   | 2       |
+| its own `tart`                             | 1       | 29   | 16      | 141   | 3       |
+| `/bin/df`                                  | 0       | 30   | 26      | 141   | 2       |
+| `gh`, `npm` (the stand-ins)                | 0       | 0    | 20 each | 136   | 2       |
+| `/usr/bin/pmset`, `/bin/date`              | 0       | 0    | 20 each | 136   | 2       |
 | `/usr/sbin/sysctl`                         | 0       | 90   | 18      | 15    | 0       |
 | `/usr/bin/uname`                           | 2       | 30   | 6       | 5     | 2       |
 | `/usr/sbin/ioreg`, `/usr/sbin/netstat`     | 0       | 30   | 6       | 5     | 0       |
 | `/usr/bin/du`                              | 0       | 0    | 30      | 0     | 0       |
 | `/bin/launchctl`, `/usr/sbin/lsof`         | 0       | 0    | 10 each | 0     | 0       |
 | `/usr/bin/printenv`                        | 0       | 0    | 10      | 0     | 0       |
-| `/usr/bin/sw_vers`, `/usr/bin/sudo`        | 1       | 0    | 0       | 0     | 1       |
+| `/usr/bin/sw_vers`                         | 1       | 0    | 0       | 0     | 1       |
 | `/bin/ps`, `/usr/bin/curl`, `/usr/bin/tar` | 1, 1, 2 | 0    | 0       | 0     | 0       |
 
 `/bin/bash` ran the stand-ins, once each time.
 
-1. Held. Written outside the engine's own folders: 0. It made the roots `.local/state` and `.local/share` the home lacked and its own folder in each; the stand-ins' shell opened `/dev/tty` and their log, `sudo -k` the account's record. No path was lost to dtrace. The account's own folders and the listing of sudo's tickets did not move; in `/private/tmp`, only the log of the guest's own agent did.
-2. Held: one `sudo` at each of the two openings, none besides.
+1. Held. Written outside the engine's own folders: 0. It made the roots `.local/state` and `.local/share` the home lacked and its own folder in each; the stand-ins' shell opened `/dev/tty` and their log. No path was lost to dtrace, which dropped nothing. The account's own folders and the listing of sudo's tickets did not move; in `/private/tmp`, only the log of the guest's own agent did.
+2. Held: no `sudo` at either opening, nor after.
 3. Held.
 4. Held: no TCP socket at the start or before the kill; the engine started again over the socket it left; no child of it without an exit; it ended within 5 seconds of its stdin closing. It connected 42 times to `/var/run/mDNSResponder`, the system's resolver.

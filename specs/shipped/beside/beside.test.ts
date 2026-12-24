@@ -51,11 +51,7 @@ const client = [
 ];
 function opening(engine: number): readonly string[] {
     const child = engine + 5;
-    return [
-        `101 fork ${engine} ${child}`,
-        `101 argv ${child} /bin/df`,
-        `101 exit ${child}`,
-    ];
+    return [`101 fork ${engine} ${child}`, `101 argv ${child} /bin/df`, `101 exit ${child}`];
 }
 
 describe('beside', () => {
@@ -83,7 +79,10 @@ describe('beside', () => {
         const trace = [...client, ...opening(10), ...opening(20)];
 
         // When - the run is counted
-        const said = counted(trace, 'dtrace: error on enabled probe ID 4 (ID 9: open): invalid address\n');
+        const said = counted(
+            trace,
+            'dtrace: error on enabled probe ID 4 (ID 9: open): invalid address\n',
+        );
 
         // Then - it ends well, with nothing written outside the engine's own folders
         expect(said).toStrictEqual({

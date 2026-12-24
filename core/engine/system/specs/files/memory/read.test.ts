@@ -32,8 +32,9 @@ describe('read', () => {
 
         // Then - the bytes answered have the file's sum, as the read says they do
         const sum = createHash('sha256').update(bytes).digest('hex');
-        expect([createHash('sha256').update(read.bytes).digest('hex'), read.seen.sum]).toStrictEqual(
-            [sum, sum],
-        );
+        expect([
+            createHash('sha256').update(read.bytes).digest('hex'),
+            read.seen.sum,
+        ]).toStrictEqual([sum, sum]);
     });
 });
