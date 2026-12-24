@@ -146,7 +146,7 @@ async function measured(width: number, read: (root: HTMLElement) => Measures): P
     return isMeasures(parsed) ? parsed : {};
 }
 
-// value: UI-SPEC §5, one row of its table per entry, for the components this package draws.
+// value: one entry per component this package draws.
 const COMPONENTS: readonly (readonly [string, string])[] = [
     ['page', '600 24px/32px | 13px/20px rgb(161, 161, 161)'],
     ['section', '600 14px/20px | 12px rgba(255, 255, 255, 0.14) 0px 0px 0px 1px inset'],
@@ -221,7 +221,7 @@ describe('specimen', () => {
         expect(drawn).toStrictEqual(['rgb(255, 255, 255)', 'rgb(39, 39, 42)']);
     });
 
-    test.each(TOKENS)('the token row %s resolves to UI-SPEC §7', async (row, expected) => {
+    test.each(TOKENS)('the token row %s resolves to its values', async (row, expected) => {
         // Given - the specimen drawn at 1440
         const at = await measured(1440, tokensOf);
 
@@ -229,7 +229,7 @@ describe('specimen', () => {
         expect(at[row]).toStrictEqual(expected);
     });
 
-    test('under 720 px the gutter and the stack tighten, the breakpoints row of UI-SPEC §7', async () => {
+    test('under 720 px the gutter and the stack tighten', async () => {
         // Given - the specimen drawn on a phone
         const phone = await measured(390, tokensOf);
 
@@ -237,7 +237,7 @@ describe('specimen', () => {
         expect(phone.breakpoints).toStrictEqual({ gutter: '16px', stack: '24px' });
     });
 
-    test.each(COMPONENTS)('the component row %s is drawn at UI-SPEC §5', async (row, expected) => {
+    test.each(COMPONENTS)('the component row %s is drawn at its measures', async (row, expected) => {
         // Given - the specimen drawn at 1440
         const at = await measured(1440, componentsOf);
 
