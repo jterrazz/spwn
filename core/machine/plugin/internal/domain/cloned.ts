@@ -66,7 +66,7 @@ const sweeping = [
     '        case $by in *[!0-9]*) by= ;; esac',
     '        if [ -z "$by" ] || kill -0 "$by"; then [ -n "$(find "$old" -prune -mmin +60)" ] || continue; fi',
     '        mounted "$old" || continue',
-    '        for one in gitconfig pid mark over repo new said was; do rm -rf "$old/$one"; done',
+    '        for one in gitconfig pid over repo new; do rm -rf "$old/$one"; done',
     '        rmdir "$old"',
     '    done',
     ') > /dev/null 2>&1',

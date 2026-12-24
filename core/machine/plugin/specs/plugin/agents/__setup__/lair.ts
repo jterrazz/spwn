@@ -1,12 +1,5 @@
-import {
-    existsSync,
-    lstatSync,
-    mkdirSync,
-    readFileSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
-import { dirname, join } from 'node:path';
+import { lstatSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import type { Manifest } from '../../../../../../plugin/manifest.ts';
@@ -24,8 +17,6 @@ import { owner, ran, shell, world } from '../../__setup__/shell.ts';
 
 export const commit = '0123456789abcdef0123456789abcdef01234567';
 export const shared = '.agents/skills/lore';
-export const codexs = '.codex/skills/lore';
-export const geminis = '.gemini/skills/lore';
 export const claudes = '.claude/skills/lore';
 
 const from = { path: 'skills/lore', ref: commit, repo: 'someone/lore' };
@@ -37,16 +28,6 @@ const manifest: Manifest = {
     skills: [{ ...from, name: 'lore', summary: 'Lore.' }],
     summary: 'Lore.',
 };
-
-// value: the sentences of a plan about an older copy, taken back or kept.
-export const back = (command: string): string =>
-    `@fleet/lore: take back the skill lore of ${command} from ~/.${command}/skills/lore, where Spwn placed it, unless a file there changed; a link of yours to it from elsewhere will lead nowhere`;
-export const linked = (command: string, by: string): string =>
-    `@fleet/lore: ~/.${command}/skills/lore stays, since ~/${by} leads to it: ${command} may list the skill lore twice`;
-export const doubted = (by: string): string =>
-    `@fleet/lore: ~/${codexs} stays, since Spwn cannot read ~/${by}, which may lead to it: codex may list the skill lore twice`;
-export const unsure = (command: string): string =>
-    `@fleet/lore: ~/.${command}/skills/lore stays, since it changed or Spwn cannot tell that it did not: ${command} may list the skill lore twice`;
 
 // value: the mark of the skill `lore` as the plugin given placed it, at the commit given.
 export function mark(plugin = owner.plugin, at = commit): string {
@@ -83,7 +64,7 @@ export function lair() {
     return {
         at,
         // value: the skill as Spwn places it: two files, one that runs, a link between them, and the mark, which says the sum
-        // of them unless an older Spwn wrote it.
+        // of them unless it is told to say none.
         copy: (place: string, marked = mark(), recorded = true): void => {
             mkdirSync(at(`${place}/scripts`), { recursive: true });
             writeFileSync(at(`${place}/SKILL.md`), '---\nname: lore\n---\nLore.\n');
@@ -91,11 +72,6 @@ export function lair() {
             symlinkSync('scripts/run.sh', at(`${place}/run`));
             const line = recorded ? `${marked.trimEnd()} ${digestOf(at(place))}` : marked;
             writeFileSync(at(`${place}/.spwn-skill`), line);
-        },
-        holds: (place: string): boolean => existsSync(at(`${place}/SKILL.md`)),
-        link: (target: string, path: string): void => {
-            mkdirSync(dirname(at(path)), { recursive: true });
-            symlinkSync(target, at(path));
         },
         // value: what a plan of the agents given holds for the plugin: its steps, and the lines it only says.
         plan: async (

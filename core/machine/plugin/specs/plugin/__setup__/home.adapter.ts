@@ -1,7 +1,6 @@
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 import { fileAnswers } from './files.adapter.ts';
-import { olderAnswers } from './older.adapter.ts';
 
 // value: the home of a machine of the world: each path from `$HOME` it holds, a file by its text or a folder (`null`).
 export type Home = Map<string, null | string>;
@@ -79,7 +78,7 @@ function placed(
         return { exit: 1, output: '' };
     }
     if (home.get(`${place}/SKILL.md`) === 'mine\n') {
-        return { exit: 0, output: `~/${place} stays: it changed after Spwn placed it\n` };
+        return { exit: 1, output: '' };
     }
     home.set(place, null);
     home.set(`${place}/.spwn-skill`, `${url} ${path} ${commit} ${plugin} ${sum}\n`);
@@ -89,6 +88,9 @@ function placed(
 function unplaced(home: Home, [place = '', plugin = '']: readonly string[]): Ran {
     const owner = (home.get(`${place}/.spwn-skill`) ?? '').trim().split(/\s+/u)[3];
     if (plugin !== '' && owner === plugin) {
+        if (home.get(`${place}/SKILL.md`) === 'mine\n') {
+            return { exit: 0, output: `~/${place} stays: it is no longer as Spwn placed it\n` };
+        }
         home.delete(place);
         home.delete(`${place}/.spwn-skill`);
     }
@@ -225,7 +227,7 @@ export function homeAnswers(
     if (line.includes('awk -v b=')) {
         return blocked(home, args);
     }
-    return line === ':' ? { exit: 0, output: '' } : olderAnswers(home, line, args);
+    return line === ':' ? { exit: 0, output: '' } : undefined;
 }
 
 // value: a machine of the proofs whose home holds no agent's file and no `jq` or `git` beside it: the one read of the

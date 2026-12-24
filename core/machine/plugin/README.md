@@ -277,27 +277,14 @@ refuses with `plugins.needed-by-hand` and the same sentence.
 - Spwn takes back a skill only while it is [what it placed](internal/domain/kept.ts).
   The `.spwn-skill` file beside it holds a sum of its files, their names and
   what each may run. One you edited stays when its plugin is removed or drops it,
-  no update writes over it, and the plan names the folder. One an older Spwn
-  placed has no such sum: when its plugin goes it stays too, and the plan says
-  Spwn cannot tell.
-- An update of such a skill fetches the version it was placed from and compares
-  the whole folder: untouched, it is replaced and its sum recorded. Changed, or
-  with a version Git says is gone, it stays, the update says so and its mark
-  keeps that, so later plans only name it. With no network, a refused sign-in or
-  a fetch that took too long it stays too, and the next update tries again. To
+  no update writes over it, and the plan names the folder. One whose
+  mark holds no such sum stays too, and the plan says Spwn cannot tell. To
   get the new version in any case, delete that folder, then update again.
-  The plan says beforehand it is kept if you changed it. The Finder's `.DS_Store`
-  is never a change. A `.spwn-skill` you emptied leaves its skill where it is, named.
-- Codex and Gemini CLI read one folder of skills, `~/.agents/skills`. A
-  [copy an older Spwn placed](internal/domain/older.ts) in `~/.codex/skills`
-  or `~/.gemini/skills` is taken back once the new one stands and holds the
-  very same files. One you changed or of another commit stays, also when the
-  plugin is removed, and the plan says where. Before it takes one back, Spwn
-  looks for links that end there: in `~/.claude/skills`, `~/.agents/skills`,
-  `~/.codex/skills`, `~/.gemini/skills` and every `~/.config/*/skills`, as
-  OpenCode has, at each entry and one level inside it. A link that ends there keeps the copy, and so
-  does a folder or link it cannot read. It looks nowhere else: a link of yours
-  from elsewhere, or deeper, will lead nowhere once the copy is gone.
+  The Finder's `.DS_Store` is never a change. A `.spwn-skill` you emptied leaves
+  its skill where it is, named.
+- Codex and Gemini CLI read one folder of skills, `~/.agents/skills`. Spwn
+  neither reads nor writes `~/.codex/skills` and `~/.gemini/skills`: what
+  stands there is yours.
 
 Names alone cannot rule out manager syntax such as APT patterns.
 [Exact checks](internal/application/exact.ts) ask the configured manager

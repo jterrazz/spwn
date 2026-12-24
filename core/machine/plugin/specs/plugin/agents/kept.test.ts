@@ -2,8 +2,8 @@ import { settled } from '@spwn/test/double';
 import { chmodSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 
 import { roots } from '../__setup__/shell.ts';
-import { bare, claudes, commit, lair, mark, shared } from './__setup__/older.ts';
-import type { Lair } from './__setup__/older.ts';
+import { bare, claudes, lair, mark, shared } from './__setup__/lair.ts';
+import type { Lair } from './__setup__/lair.ts';
 
 const later = 'fedcba9876543210fedcba9876543210fedcba98';
 
@@ -109,7 +109,7 @@ describe('kept', () => {
     test.each(cases)(
         'a skill in %s whose mark records nothing stays, and the plan says so, when %s',
         async (...given) => {
-            // Given - the skill as an older Spwn marked it
+            // Given - the skill, its mark with no sum of what was placed
             const [place, , command, plan] = given;
             const home = lair();
             home.copy(place, mark(), false);
@@ -172,6 +172,28 @@ describe('kept', () => {
         ]);
     });
 
+    test('a copy in a folder Spwn does not place skills in is neither named nor taken', async () => {
+        // Given - the skill in the shared folder, and copies with Spwn's mark in Codex's and Gemini's own
+        const home = lair();
+        const others = ['.codex/skills/lore', '.gemini/skills/lore'];
+        for (const place of [shared, ...others]) {
+            home.copy(place);
+        }
+
+        // When - its plugin is planned, then taken back
+        const plan = await home.plan(['codex', 'gemini']);
+        const gone = await home.removal();
+        gone.run();
+
+        // Then - the shared one alone goes, and the others stand
+        expect([plan.does, plan.says, gone.does.length, gone.says]).toStrictEqual([[], [], 1, []]);
+        expect([shared, ...others].map((place) => home.stands(place))).toStrictEqual([
+            false,
+            true,
+            true,
+        ]);
+    });
+
     test('a skill edited between the plan and its step stays', async () => {
         // Given - a take-back planned for the skill as it was placed
         const home = lair();
@@ -187,18 +209,18 @@ describe('kept', () => {
     });
 
     test('a new commit is not placed over an edited skill, and the plan says so', async () => {
-        // Given - the skill placed at another commit, then edited; and one of an older Spwn, alike
+        // Given - the skill placed at another commit, then edited; and one whose mark holds no sum
         const home = lair();
         home.copy(claudes, mark(undefined, later));
         writeFileSync(home.at(`${claudes}/SKILL.md`), 'mine\n');
-        const older = lair();
-        older.copy(claudes, mark(undefined, later), false);
+        const untold = lair();
+        untold.copy(claudes, mark(undefined, later), false);
 
         // When - the plugin is planned for Claude Code
         const plan = await home.plan(['claude']);
-        const over = await older.plan(['claude']);
+        const over = await untold.plan(['claude']);
 
-        // Then - the edited one is left and named; the other's step says it looks first
+        // Then - each is left and named, with why
         expect([plan.does, plan.says]).toStrictEqual([
             [],
             [
@@ -206,23 +228,23 @@ describe('kept', () => {
             ],
         ]);
         expect([over.does, over.says]).toStrictEqual([
-            [
-                `@fleet/lore: place the skill lore for claude in ~/${claudes}, from someone/lore skills/lore at ${commit}, over the one Spwn placed before, kept if you changed it`,
-            ],
             [],
+            [
+                `@fleet/lore: ~/${claudes} stays, since its mark does not say what Spwn placed there, so Spwn cannot tell whether you changed it (to get the new one, delete that folder, then update again): the skill lore is not placed again for claude`,
+            ],
         ]);
     });
 
-    test('a skill of this commit plans nothing, edited or marked by an older Spwn', async () => {
+    test('a skill of this commit plans nothing, edited or marked with no sum', async () => {
         // Given - one of each
         const edited = lair();
         edited.copy(claudes);
         writeFileSync(edited.at(`${claudes}/SKILL.md`), 'mine\n');
-        const older = lair();
-        older.copy(claudes, mark(), false);
+        const untold = lair();
+        untold.copy(claudes, mark(), false);
 
         // When - the plugin is planned for Claude Code
-        const plans = [await edited.plan(['claude']), await older.plan(['claude'])];
+        const plans = [await edited.plan(['claude']), await untold.plan(['claude'])];
 
         // Then - nothing is done and nothing is said
         expect(plans.map(({ does, says }) => [does, says])).toStrictEqual([

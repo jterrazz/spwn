@@ -1,14 +1,10 @@
 // value: the file a skill Spwn placed holds beside its `SKILL.md`: the repository, the folder and the commit it was
-// taken at, then the plugin that gave it and that plugin's sum, then the sum of all the folder held when it was placed,
-// which a mark of an older Spwn lacks. A folder without it is the owner's, never written over nor taken back.
+// taken at, then the plugin that gave it and that plugin's sum, then the sum of all the folder held when it was placed.
+// A folder without the mark is the owner's, never written over nor taken back.
 export const skillMark = '.spwn-skill';
 
-// value: the word such a mark holds in the place of the sum once the version it names cannot be had: nothing can tell
-// whether that skill changed.
-export const untellable = 'unknown';
-
 // value: the file the Finder writes by itself in a folder a person opens: how it draws that folder, and nothing of theirs.
-export const finders = '.DS_Store';
+const finders = '.DS_Store';
 
 const summing =
     'if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d" " -f1';
