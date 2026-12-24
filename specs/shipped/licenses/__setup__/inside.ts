@@ -136,6 +136,7 @@ const known = [
     ...['aarch64-apple-darwin', 'aarch64-unknown-linux-gnu'].flatMap((one) => crates(folder, one)),
 ];
 const libraries = pinned.map(library);
+const certificates = readFileSync(join(folder, 'packages/bun-usockets/certdata.txt'), 'utf8');
 const own: readonly Part[] = [
     webkit(engineOf),
     {
@@ -165,6 +166,14 @@ const own: readonly Part[] = [
         license: 'Unlicense',
         name: 'clap',
         texts: [readFileSync(join(folder, 'src/clap/LICENSE'), 'utf8')],
+    },
+    {
+        license: 'MPL-2.0',
+        name: 'Mozilla root certificates',
+        source: `https://github.com/oven-sh/bun/blob/bun-v${bun}/packages/bun-usockets/certdata.txt`,
+        texts: [
+            certificates.slice(0, certificates.indexOf('\n\n')).replaceAll(/^# ?/gmu, '').trim(),
+        ],
     },
     {
         license: 'BSD-2-Clause, MIT, LGPL-2.1 and others',

@@ -132,6 +132,14 @@
             ]
         },
         {
+            "license": "MPL-2.0",
+            "name": "Mozilla root certificates",
+            "source": "https://github.com/oven-sh/bun/blob/bun-v1.4.5/packages/bun-usockets/certdata.txt",
+            "texts": [
+                68
+            ]
+        },
+        {
             "license": "BSD-2-Clause, MIT, LGPL-2.1 and others",
             "name": "files Bun copied",
             "texts": [

@@ -26,13 +26,20 @@ when you work on Spwn.
 
 ## Inside Bun
 
-Bun is one program made of many parts, and each Spwn program holds a copy of it. These are the parts of
-Bun 1.4.5 for macOS and Linux on arm64. `make bun-parts` reads their licenses from the source of the
-commit Bun pins, and the app carries each text.
+Bun is one program made of many parts. The engine and the `spwn` command each hold a copy of it. These are
+the parts of Bun 1.4.5 for macOS and Linux on arm64. `make bun-parts` reads their licenses from the source
+of the commit Bun pins, and the app carries each text.
 
 A name without a version is a project whose version Bun does not say, most often one it wrote again in
-its own code. Its text is the one its owner gives today. For Linux, Bun also holds SQLite, which is in the
-public domain.
+its own code. Its text is the one its owner gives today, except for these:
+
+- `uSockets`, `uWebsockets`, `typescript-go`, `clap`, `Mozilla root certificates` and
+  `files Bun copied`: the text in Bun's own source at 1.4.5.
+- `Tigerbeetle's IO code` and `LLVM libc++abi`: the text at the version Bun links to.
+- `postcss-media-query-parser`, `postcss-values-parser` and `@handlebars/parser`: we found no text of
+  their own, so the app carries the standard text of the license named here.
+
+For Linux, Bun also holds SQLite, which is in the public domain.
 
 | License                                             | Parts of Bun                                                                                                                                                                                                                                                                                         |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -62,8 +69,9 @@ public domain.
 | ISC                                                 | `browserify-sign 4.2.5`, `inherits 2.0.4`, `minimalistic-assert 1.0.1`, `parse-asn1 5.1.9`, `glob-parent`, `eslint-plugin-promise`, `@handlebars/parser`, `yaml`                                                                                                                                     |
 | Zlib                                                | [`zlib-ng 1273109297`](https://github.com/zlib-ng/zlib-ng/tree/12731092979c6d07f42da27da673a9f6c7b13586), `const_format 0.2.36`, `const_format_proc_macros 0.2.34`, `foldhash 0.1.5`, `foldhash 0.2.0`, `konst 0.2.20`, `konst_macro_rules 0.2.19`                                                   |
 | BSD-3-Clause                                        | [`libwebp b7e29b9d75`](https://github.com/webmproject/libwebp/tree/b7e29b9d75bd31422b00c2a446d49d7af06c328d), `ieee754 1.2.1`, `lol_html 2.7.2`, `subtle 2.6.1`, `esquery`, `V8`                                                                                                                     |
+| MPL-2.0                                             | [`Mozilla root certificates`](https://github.com/oven-sh/bun/blob/bun-v1.4.5/packages/bun-usockets/certdata.txt), [`cssparser 0.36.0`](https://crates.io/crates/cssparser/0.36.0), [`cssparser-macros 0.6.1`](https://crates.io/crates/cssparser-macros/0.6.1)                                       |
+| MPL-2.0                                             | [`dtoa-short 0.3.5`](https://crates.io/crates/dtoa-short/0.3.5), [`selectors 0.33.0`](https://crates.io/crates/selectors/0.33.0)                                                                                                                                                                     |
 | BSD-2-Clause                                        | [`libspng fb768002d4`](https://github.com/randy408/libspng/tree/fb768002d4288590083a476af628e51c3f1d47cd), `arrayref 0.3.9`, `libbase64`, `espree`                                                                                                                                                   |
-| MPL-2.0                                             | [`cssparser 0.36.0`](https://crates.io/crates/cssparser/0.36.0), [`cssparser-macros 0.6.1`](https://crates.io/crates/cssparser-macros/0.6.1), [`dtoa-short 0.3.5`](https://crates.io/crates/dtoa-short/0.3.5), [`selectors 0.33.0`](https://crates.io/crates/selectors/0.33.0)                       |
 | Apache-2.0 OR Apache-2.0 WITH LLVM-exception OR MIT | `linux-raw-sys 0.4.15`, `rustix 0.38.44`                                                                                                                                                                                                                                                             |
 | MIT OR Unlicense                                    | `byteorder 1.5.0`, `memchr 2.8.0`                                                                                                                                                                                                                                                                    |
 | (Apache-2.0 OR MIT) AND BSD-3-Clause                | `encoding_rs 0.8.35`                                                                                                                                                                                                                                                                                 |
@@ -102,13 +110,11 @@ tinycc. You may change them and use your own version in Spwn.
   [page on licenses](https://github.com/oven-sh/bun/blob/bun-v1.4.5/LICENSE.md): clone WebKit into
   `vendor/WebKit`, run `bun sync-webkit-source`, make your change, then run `bun run build:local`. Bun's build
   names the commit of tinycc in `scripts/build/deps/tinycc.ts`.
-- **To put that Bun in Spwn**, write its SHA-256 in
+- **To put that Bun in Spwn**, write its SHA-256 for your system in
   [strike.ts](../../specs/shipped/__setup__/strike.ts), which refuses any other runtime, and
   [build Spwn](../guides/develop.md) with it. Spwn's source is public under the MIT license.
 
-Spwn changes the Bun it ships. Its build blanks the first letter of three names in the runtime,
-`BUN_BE_BUN`, `BUN_OPTIONS` and `BUN_INSPECT`, so that Bun no longer reads them from the environment.
-[struck.ts](../../specs/shipped/__setup__/struck.ts) does it, and it changes nothing else.
+Spwn changes the Bun it ships. Each change is in [struck.ts](../../specs/shipped/__setup__/struck.ts).
 
 ## In the window
 
