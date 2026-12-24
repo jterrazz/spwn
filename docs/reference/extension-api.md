@@ -62,6 +62,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `Chip`                | [core/kernel/page/files.ts](../../core/kernel/page/files.ts)                                   |
 | `Choice`              | [core/kernel/page/form.ts](../../core/kernel/page/form.ts)                                     |
 | `Choosing`            | [core/kernel/page/form.ts](../../core/kernel/page/form.ts)                                     |
+| `Chosen`              | [core/extension/bind.ts](../../core/extension/bind.ts)                                         |
 | `Code`                | [core/kernel/page/files.ts](../../core/kernel/page/files.ts)                                   |
 | `Command`             | [core/extension/command.ts](../../core/extension/command.ts)                                   |
 | `Context`             | [core/kernel/confirmation/context.ts](../../core/kernel/confirmation/context.ts)               |
@@ -73,6 +74,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `Extension`           | [core/extension/extension.ts](../../core/extension/extension.ts)                               |
 | `Fact`                | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
 | `Facts`               | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
+| `Fetched`             | [core/extension/machine.ts](../../core/extension/machine.ts)                                   |
 | `Field`               | [core/kernel/page/walk.ts](../../core/kernel/page/walk.ts)                                     |
 | `Figure`              | [core/kernel/page/cards.ts](../../core/kernel/page/cards.ts)                                   |
 | `Finding`             | [core/extension/concepts.ts](../../core/extension/concepts.ts)                                 |

@@ -3,9 +3,10 @@ import type { Context, Machine } from '@spwn/core/extension';
 
 import { configuration, sample, samples, unreadable } from '../../contract/activity.ts';
 import type { Cause, Sample } from '../../contract/activity.ts';
-import { overloaded } from '../domain/history.ts';
+import { overloaded, streak } from '../domain/history.ts';
 import { explaining } from '../domain/programs.ts';
 import type { Weigher } from './gateway/meter.ts';
+import { newest } from './samples.ts';
 
 // value: the cause of the overload of each machine, read when it is asked and kept until the next sample.
 export class Causes {
@@ -22,7 +23,10 @@ export class Causes {
         const name = machine.name();
         let history: readonly Sample[];
         try {
-            history = await historyOf(sample, context, machine, samples);
+            history = await historyOf(sample, context, machine, {
+                chosen: newest(streak),
+                name: samples,
+            });
         } catch (error) {
             throw unreadable.because(name, error);
         }

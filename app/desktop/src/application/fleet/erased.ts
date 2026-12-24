@@ -117,12 +117,24 @@ export function unlinked(view: View, name: string, id = name): Said {
     );
 }
 
+// value: the copy downloaded for an image that goes with it, with its size, as the command says it; nothing when it
+// value: stays, or when nobody can tell.
+function downloadOf(image: string, view: View): string {
+    const download = view.images?.find((one) => one.name === image)?.download;
+    if (download === undefined) {
+        return '';
+    }
+    const { size } = download;
+    const said = size === undefined ? 'whose size is not known' : gb(size);
+    return `The copy downloaded for it goes too, ${said}. `;
+}
+
 // value: what a delete under that name takes, as the engine's contract says it (core/machine/image/contract/images.ts,
 // value: `remove`): what an interrupted build or update left, or the image.
-function losing(image: string): string {
+function losing(image: string, download: string): string {
     return /^(?:build|next)-/u.test(image)
         ? `What has the name ${image} goes, with its disk. Check that nothing of yours is in it. This cannot be undone.`
-        : 'If it cannot be fetched or built again, no image is left. Machines already made keep their own disks.';
+        : `${download}If it cannot be fetched or built again, no image is left. Machines already made keep their own disks.`;
 }
 
 // value: what an interrupted build or update left, as a person says it; its own name is what the delete asks typed.
@@ -155,7 +167,8 @@ export function imageDeleted(call: Call, view: View): Said {
     const left = leftName(image);
     const name = calledOf(image);
     const kept = left === image ? 'Machines already made keep their own disks.' : '';
-    const body = doubt ? `${sentence}${kept}` : losing(image);
+    const download = downloadOf(image, view);
+    const body = doubt ? `${sentence}${download}${kept}` : losing(image, download);
     return plain(
         image,
         { body: `${again}${body}`.trim(), title: `Delete ${name}?`, verb: 'Delete' },

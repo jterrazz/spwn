@@ -77,6 +77,60 @@ function Rebuilt({
     );
 }
 
+// value: why an image fetched stays.
+function whyKept(kept: 'unproved' | readonly string[]): string {
+    if (kept === 'unproved') {
+        return 'Kept: Spwn cannot tell who fetched it';
+    }
+    return kept.length === 0
+        ? 'Kept: a machine may share its disk'
+        : `Kept: ${kept.join(', ')} may share its disk`;
+}
+
+// value: the images fetched for machines that no image uses any more, with one act for those nothing holds.
+function Fetched({
+    here,
+    fetched = [],
+}: {
+    readonly here: Here;
+    readonly fetched?: Held['fetched'];
+}): null | ReactElement {
+    if (fetched.length === 0) {
+        return null;
+    }
+    const call = {
+        inputs: { device: here.spot.id, folder: 'images' },
+        name: 'storage.free',
+    } as const;
+    return (
+        <Section
+            action={
+                fetched.every((one) => one.kept !== undefined) ? undefined : (
+                    <Offer call={call} here={here} row>
+                        Free images…
+                    </Offer>
+                )
+            }
+            description="Fetched to make a System image, and no image uses them now."
+            title="Fetched images left"
+        >
+            {fetched.map((one, at) => (
+                <div className="row" key={`${one.name} ${String(at)}`}>
+                    <div className="tx">
+                        <span className="mono">{one.name}</span>
+                        {one.kept === undefined ? null : (
+                            <span className="t3">{whyKept(one.kept)}</span>
+                        )}
+                    </div>
+                    {one.size === undefined ? null : (
+                        <span className="mono t2">{gb(one.size)}</span>
+                    )}
+                </div>
+            ))}
+        </Section>
+    );
+}
+
 // value: a folder a tool no longer uses, moved where the tool keeps it now; nothing is drawn when none was left.
 function Behind({
     follow,
@@ -236,6 +290,7 @@ export function Storage({ here }: { readonly here: Here }): ReactElement {
                     {storage.rebuilt === undefined && storage.unsized === undefined ? null : (
                         <Rebuilt here={here} rebuilt={storage.rebuilt} unsized={storage.unsized} />
                     )}
+                    <Fetched fetched={storage.fetched} here={here} />
                     {left === undefined ? null : <Behind follow={left} here={here} />}
                 </>
             )}

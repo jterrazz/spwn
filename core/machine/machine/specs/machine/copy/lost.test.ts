@@ -68,13 +68,11 @@ async function lost(dying: Dying, moments: Moments): Promise<Copying> {
                     moments.read();
                 }
                 if (words[2] === sweeper && moments.swept !== undefined) {
-                    const said = dying.dead ? undefined : await shell.run(context, words, input);
+                    const swept = dying.dead ? undefined : await shell.run(context, words, input);
                     moments.swept(home);
-                    return said ?? (await dying.silence());
+                    return swept ?? (await dying.silence());
                 }
-                return dying.dead
-                    ? await dying.silence()
-                    : await shell.run(context, words, input);
+                return dying.dead ? await dying.silence() : await shell.run(context, words, input);
             },
         };
     });
@@ -186,7 +184,10 @@ describe('lost', () => {
         // Then - one sentence says it, and nothing stands beside the old file
         expect(told).toStartWith('machine.copy-cancelled: ');
         expect(count(told, 'machine.')).toBe(1);
-        expect([names(join(c.mac, 'Downloads')), dying.closed]).toStrictEqual([['report.pdf'], [1]]);
+        expect([names(join(c.mac, 'Downloads')), dying.closed]).toStrictEqual([
+            ['report.pdf'],
+            [1],
+        ]);
         expect(text(join(c.mac, 'Downloads/report.pdf'))).toBe('old');
     });
 });

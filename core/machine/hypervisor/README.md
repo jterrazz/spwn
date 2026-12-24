@@ -112,6 +112,19 @@ An engine killed in the instant between the start of a run and the end of
 that write leaves a run that no later engine recognizes. Stop that one by
 hand. The normal run of a machine is not written here.
 
+### Who fetched an image?
+
+Tart keeps every image fetched into the [folder of the machines](#where-does-tart-keep-guest-data)
+in one place, whoever asked for it. When a fetch by Spwn really downloads one, Spwn leaves a
+`.spwn-fetched` [mark](internal/infrastructure/tart/pulls.ts) beside its files, which holds a random value.
+Only an image with that mark, and with no tag of its repository, is Spwn's to
+delete. Its use, its tags and its mark are read again right before `tart delete`.
+
+An image that was there before, or was fetched by an older Spwn or by you,
+has no mark. It is named and left. Remove it yourself with
+`tart delete`. If you pull by digest an image Spwn had already fetched, the
+mark stays: Spwn cannot see that you want it too.
+
 ## Which address can I trust?
 
 For a tracked bridged boot, [Tart's adapter](internal/infrastructure/tart/neighbours.ts)

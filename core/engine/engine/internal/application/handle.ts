@@ -34,6 +34,8 @@ export type Port = (context: Context, machine: Machine) => Promise<RootPort>;
 export type Fleet = {
     readonly address: (context: Context, machine: string) => Promise<string>;
     readonly locate: (context: Context, machine: string) => Promise<string>;
+    // value: the images fetched that nothing uses any more, as the machines' own space knows them; none knows none.
+    readonly pulls?: Home['fetched'];
     readonly run: (
         context: Context,
         machine: string,
@@ -83,7 +85,9 @@ async function homeOf(given: Handed): Promise<Home> {
         throw homeless.of(given.machine);
     }
     try {
-        return await given.homed();
+        const home = await given.homed();
+        const { pulls } = given.fleet;
+        return pulls === undefined ? home : { ...home, fetched: pulls };
     } catch (error) {
         throw homeless.because(given.machine, error);
     }

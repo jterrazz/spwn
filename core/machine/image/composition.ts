@@ -10,6 +10,7 @@ import type { Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import { build, list, remove, show, update } from './contract/images.ts';
 import { noRecipe } from './contract/modes.ts';
+import { downloadedBy } from './internal/application/downloaded.ts';
 import type { Library, Recipes as Read, Store } from './internal/application/gateway/store.ts';
 import { Images } from './internal/application/images.ts';
 import { madeFrom } from './internal/application/made.ts';
@@ -20,6 +21,13 @@ import { finished, remainsOf, strangersOf } from './internal/infrastructure/own/
 import type { Remains } from './internal/infrastructure/own/interrupted.ts';
 import { buildsLeft, settled } from './internal/infrastructure/own/interrupted.ts';
 import { buildsEnded, fetchesLeft } from './internal/infrastructure/own/orphans.ts';
+import {
+    goingOf,
+    goingWith,
+    pulledFreed,
+    pulledLeft,
+    sourceFreed,
+} from './internal/infrastructure/own/pulls.ts';
 import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
@@ -48,7 +56,13 @@ export function over(
     images: Store,
     recipes: Read | undefined,
     library?: Library,
-    machines: ReturnType<typeof madeFrom> = madeFrom(),
+    {
+        going = async () => await Promise.resolve(''),
+        machines = madeFrom(),
+    }: {
+        readonly going?: (context: Context, name: string) => Promise<string>;
+        readonly machines?: ReturnType<typeof madeFrom>;
+    } = {},
 ): readonly Handler[] {
     const known = new Images({
         known: fetched,
@@ -81,7 +95,7 @@ export function over(
             async (context, input) => await known.delete(context, input),
             async (context, input) => {
                 const seen = asksPerson(context) ? await known.judged(context, input) : '';
-                return { seen };
+                return { now: await going(context, input.image), seen };
             },
         ),
     ];
@@ -90,6 +104,11 @@ export function over(
 // value: what an image is built from: the Machinefiles read reads, and the images of the Library images names, each
 // built from its file as read reads it.
 export type Recipes = { readonly images?: Library | undefined; readonly read: Read };
+
+// value: the machines of this Mac with the image each was made from, as their records on the shelf say; none unhanded.
+function inventoried({ inventory, shelf }: Pick<Parameters<typeof own>[0], 'inventory' | 'shelf'>) {
+    return inventory && (async (context: Context) => await inventory(shelf, context));
+}
 
 // value: the images the engine fetches and builds itself, as guests of the hypervisor open answers, each known by its
 // record kept on shelf. An image is built in a guest the builds make Spwn's, from the recipes the program reads.
@@ -102,20 +121,23 @@ export function own(given: {
     readonly recipes: Recipes | undefined;
     readonly shelf: Shelf;
 }): readonly Handler[] {
-    const images = new Own({
+    const using = {
         book: opened(kept, document, given.shelf),
-        builds: given.builds,
-        clock: given.clock,
+        machines: inventoried(given),
         open: given.open,
-    });
+    };
+    const images = new Own({ ...using, builds: given.builds, clock: given.clock });
     const machines = madeFrom(given.inventory, given.shelf);
     const sized = sizedBy(takenBy(given.open));
-    return over(
-        images,
-        given.recipes?.read,
-        given.recipes?.images,
-        async (context, listed) => await sized(context, await machines(context, listed)),
+    const leaving = { ...given.builds, ...using };
+    const downloaded = downloadedBy(
+        async (context, names) => await goingOf(context, leaving, names),
     );
+    return over(images, given.recipes?.read, given.recipes?.images, {
+        going: async (context, name) => await goingWith(context, leaving, name),
+        machines: async (context, listed) =>
+            await downloaded(context, await sized(context, await machines(context, listed))),
+    });
 }
 
 // value: the system of an image by its name: the one this build fetches it for, or else the one its record says, empty
@@ -222,7 +244,7 @@ function urgent(all: readonly Remains[]) {
 // invariant: only a fetched system image with its own matching record and local guest can be reclaimed.
 export function reclaimable(given: Parameters<typeof own>[0]) {
     const book = opened(kept, document, given.shelf);
-    const leaving = { ...given.builds, book, open: given.open };
+    const leaving = { ...given.builds, book, machines: inventoried(given), open: given.open };
     const left = async (context: Context) => {
         const all = [
             ...(await fetchesLeft(context, leaving)),
@@ -241,6 +263,12 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         const halves = await finished(context, leaving, tell);
         return (await settled(context, leaving, tell)) && halves;
     };
+    // value: the images fetched that nothing here uses any more, and what frees the ones Spwn fetched.
+    const pulls = {
+        free: async (context: Context, sources: readonly string[]) =>
+            await pulledFreed(context, leaving, sources),
+        list: async (context: Context) => await pulledLeft(context, leaving),
+    };
     return {
         // invariant: even a fetch or build without a completion time already owns its guest name.
         claims: async (context: Context): Promise<ReadonlySet<string>> => {
@@ -256,11 +284,14 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         candidates: async (context: Context) =>
             await candidates(context, book, await given.open(context), pinned),
         left,
-        // value: what the engine asks of the images as it opens, and as its doctor is asked.
-        opening: { left: all, settle },
+        // value: what the engine asks of the images as it opens, as its doctor is asked, and of what it fetched.
+        opening: { left: all, pulls, settle },
+        pulls,
         settle,
         free: async (context: Context, image: Parameters<typeof reclaim>[3]) => {
+            const [record] = await book.get(context, image.name);
             await reclaim(context, book, await given.open(context), image);
+            await (record === undefined ? undefined : sourceFreed(context, leaving, record));
         },
     };
 }

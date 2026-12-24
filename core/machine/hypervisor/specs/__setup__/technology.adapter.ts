@@ -20,6 +20,7 @@ import type { Neighbour } from '../../internal/domain/fresh.ts';
 import { bornBy } from './born.ts';
 import { heldOf, hostKey, keeping, madeOf, moved, Neighbourhood, resized, shared } from './held.ts';
 import type { Held, Inside } from './held.ts';
+import { Kept } from './pulls.adapter.ts';
 
 export { hostKey } from './held.ts';
 export type { Inside } from './held.ts';
@@ -36,6 +37,7 @@ export class Technology implements Port {
     ]);
     readonly #asked: string[] = [];
     readonly #registry = new Map<string, System>();
+    readonly pulls = new Kept(this.#asked);
     readonly #consoles = new Map<string, Console>();
     readonly #stops: PromiseWithResolvers<undefined>[] = [];
     readonly #held: PromiseWithResolvers<undefined>[] = [];
@@ -182,6 +184,7 @@ export class Technology implements Port {
             throw taken.of(name);
         }
         this.#asked.push(`fetch ${name} ${source}`);
+        this.pulls.fetched(source);
         this.#guests.set(name, { ...heldOf({ disk: 50 }), system });
         return await Promise.resolve(madeOf(this.#found(name), purpose));
     }
@@ -227,11 +230,7 @@ export class Technology implements Port {
         if (this.#guests.has(name)) {
             throw taken.of(name);
         }
-        this.#guests.set(name, {
-            ...heldOf({}),
-            size: source.size,
-            system: source.system,
-        });
+        this.#guests.set(name, { ...heldOf({}), size: source.size, system: source.system });
         return await Promise.resolve(madeOf(this.#found(name), purpose));
     }
 

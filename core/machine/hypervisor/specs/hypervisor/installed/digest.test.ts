@@ -7,7 +7,7 @@ import { Runner } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
 import { HeldInstalls } from '../__setup__/installs.adapter.ts';
 import { binary, data } from '../__setup__/places.ts';
-import { hex, hosting, macho, ownTart, program, sumName } from '../__setup__/told.ts';
+import { hex, hosting, macho, ownTart, program, sealed, sumName } from '../__setup__/told.ts';
 
 const context = background();
 
@@ -49,5 +49,57 @@ describe('digest', () => {
         expect(refused).toBe(tartUntrusted.code);
         expect(runner.asked()).toHaveLength(1);
         expect(reads).toStrictEqual([sumName, sumName, sumName]);
+    });
+
+    // invariant: a window opens on every machine at once. Each run summed the 73 MB program for itself, all at the same
+    // time, which held 50 MB at the opening of an app with eight machines.
+    test('runs asked together never sum the program twice at once, and none is held to bytes read before it asked', async () => {
+        // Given - the engine's own `tart`, its sums counted as they are taken, the first of them held open
+        const folder = sealed(await disk());
+        const held = Promise.withResolvers<undefined>();
+        const summed = Promise.withResolvers<undefined>();
+        const counted = { most: 0, now: 0, taken: 0 };
+        const read = folder.files.read.bind(folder.files);
+        const files = new Proxy(folder.files, {
+            get: (target, key): unknown =>
+                key === 'digest'
+                    ? async (asked: Context, name: string, most: number) => {
+                          counted.taken += 1;
+                          counted.now += 1;
+                          counted.most = Math.max(counted.most, counted.now);
+                          const sum = await target.digest?.(asked, name, most);
+                          if (counted.taken === 2) {
+                              summed.resolve(undefined);
+                              await held.promise;
+                          }
+                          counted.now -= 1;
+                          return sum;
+                      }
+                    : key === 'read'
+                      ? read
+                      : Reflect.get(target, key, target),
+        });
+        const runner = new Runner({ [binary]: { says: '[]' } });
+        const installs = new HeldInstalls({ [binary]: ownTart() });
+        const technology = await own(context, { data, files, hosting, installs, runner });
+
+        // When - eight runs are asked, and the program changes once the first sum has read it
+        const first = code(technology.guests(context));
+        await summed.promise;
+        const others = Array.from(
+            { length: 7 },
+            async () => await code(technology.guests(context)),
+        );
+        folder.lay(program, new Uint8Array([...macho, 1]), 0o755);
+        await Bun.sleep(5);
+        held.resolve(undefined);
+        const answers = [await first, ...(await Promise.all(others))];
+
+        // Then - one more sum answers the seven, which are all refused, and no two were taken at once
+        expect({ answers, most: counted.most, taken: counted.taken }).toStrictEqual({
+            answers: ['', ...Array.from({ length: 7 }, () => tartUntrusted.code)],
+            most: 1,
+            taken: 3,
+        });
     });
 });

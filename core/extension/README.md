@@ -184,7 +184,9 @@ Give each history a unique name, a one-line description and a positive
 belong to one extension and machine creation. Appending beyond the limit
 drops the oldest entries. Reading returns the oldest first. `remember`
 serializes the value. `historyOf` reads it against the declared shape and
-can reject a malformed record. A [dump](../engine/memory/README.md) can
+can reject a malformed record. Give it the name with a `chosen` to read only
+some of the entries: it gets them as kept, oldest first, and answers the ones to read.
+A page that shows an hour never reads a day. A [dump](../engine/memory/README.md) can
 expose the contents. A normal reset can erase them. Use the core's histories
 instead of a private state file. Keep irreplaceable owner records elsewhere.
 

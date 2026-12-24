@@ -267,7 +267,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const [{ now: clock, paired, shelf, tell }, { recipes }] = [reach, fleeted.builds];
     const macs = macCalls(pairedMacs({ paired, state: grounds.state, tell }));
     const builds = buildsOf(fleeted.builds, owned);
-    const disks = reclaimable({ builds, clock, open, recipes, shelf });
+    const disks = reclaimable({ builds, clock, inventory, open, recipes, shelf });
     const imaged = ownImages({ builds, clock, inventory, open, recipes, shelf });
     fleeted.builds.upkeep.connect(owned.benches, disks, creationOf(shelf));
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);

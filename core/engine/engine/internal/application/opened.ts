@@ -52,6 +52,10 @@ export function reachedOf(fleet: () => Fleet): Reached & {
     const resolve: Resolve = async (context, machine) =>
         await (fleet().resolve ?? locateBuilding)(context, machine);
     return {
+        // invariant: read at each asking, as the rest: the machines are composed after the parts.
+        get pulls() {
+            return fleet().pulls;
+        },
         address: async (context, machine) =>
             await (fleet().address ?? noFleet.address)(context, machine),
         creation: async (context, machine) => {

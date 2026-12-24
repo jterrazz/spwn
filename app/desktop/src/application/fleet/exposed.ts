@@ -8,6 +8,14 @@ export type StoragePart = { readonly name: string; readonly size: number };
 // value: a folder its tool fills again, or `.cache`, which every program shares and which may hold more than a cache.
 export type Rebuildable = StoragePart & { readonly shared?: true };
 
+// value: an image fetched for a machine that no image uses any more, where it came from; `kept`, why Spwn never frees
+// value: it: nobody can tell who fetched it, or the machines that may share its disk, none named when they are unread.
+export type FetchedLeft = {
+    readonly kept?: 'unproved' | readonly string[];
+    readonly name: string;
+    readonly size?: number;
+};
+
 export type Unsized = { readonly name: string; readonly slow?: true };
 
 export type Storage = {
@@ -15,6 +23,7 @@ export type Storage = {
     // value: size, by their path from the home, and why.
     readonly rebuilt?: readonly Rebuildable[];
     readonly unsized?: readonly Unsized[];
+    readonly fetched?: readonly FetchedLeft[];
     readonly free: number;
     readonly parts: readonly StoragePart[];
     readonly rest?: StoragePart;
@@ -153,6 +162,8 @@ export type ImageState = 'absent' | 'fetching' | 'here' | 'interrupted' | 'older
 
 export type Image = {
     readonly doubt?: string;
+    // value: the copy downloaded for it that its delete frees too, with the GB it takes when they were read.
+    readonly download?: { readonly size?: number };
     readonly name: string;
     readonly repair?: string;
     // value: the GB it takes on the disk, never 0 for one that was not measured.

@@ -219,6 +219,36 @@ describe('limits', () => {
         expect(runner.hung).toHaveLength(1);
     });
 
+    test('an image fetched is never deleted once the list that tells its use hangs', async () => {
+        // Given - an image Spwn fetched, and a `tart` whose list answers once, then hangs
+        const source = `ghcr.io/cirruslabs/ubuntu@sha256:${'a'.repeat(64)}`;
+        const folder = await disk('spwn');
+        const kept = `vms/cache/OCIs/${source.replace('@', '/')}`;
+        folder.lay(`${kept}/disk.img`, new Uint8Array(2_000_000).fill(1), 0o600);
+        folder.lay(`${kept}/.spwn-fetched`, 'mark', 0o600);
+        const asked: string[] = [];
+        const { tart } = tarting(
+            ({ args: [verb = ''] = [] }) => {
+                asked.push(verb);
+                return verb === 'list' && asked.length > 1 ? 'until ended' : undefined;
+            },
+            { says: JSON.stringify([{ Name: source, Running: false, Source: 'OCI' }]) },
+        );
+        tart.reads(folder.files);
+
+        // When - it is freed, then the images kept are listed
+        const ends = [
+            await said(tart.pulls.free(context, source, async () => await Promise.resolve(true))),
+            await said(tart.pulls.list(context)),
+        ];
+
+        // Then - both say the list, and nothing was deleted
+        const stalled =
+            'hypervisor.stalled tart list gave no sign for 20 s and was ended; nothing was changed';
+        expect(ends.map((end) => end.includes(stalled))).toStrictEqual([true, true]);
+        expect(asked).toStrictEqual(['list', 'list', 'list']);
+    });
+
     test('the run of a machine is never held to a time', async () => {
         // Given - a `tart` whose run lasts, listed running
         const { runner, tart } = tarting(verbs('run'), {

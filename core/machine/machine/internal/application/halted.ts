@@ -98,8 +98,8 @@ export async function halting(
         throw done?.error;
     }
     // invariant: a machine lost after a sweep may have laid something since, so what may remain is asked again.
-    const last = done === undefined ? told : (await swept(context, reached, to)).notes;
-    throw unknownCopy.of(last.join('; '));
+    const last = done === undefined ? { notes: told } : await swept(context, reached, to);
+    throw unknownCopy.of(last.notes.join('; '));
 }
 
 // value: a context no cancel ends, for what is past the point of no return.
