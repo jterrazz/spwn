@@ -1,14 +1,15 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const tree = fileURLToPath(new URL('../../../..', import.meta.url));
 
-// value: a part of another person that a release holds: its name with its version, its license, and the texts it asks
-// to be kept with.
+// value: a part of another person that a release holds: its name with its version, its license, the texts it asks to
+// be kept with, and the address of its source where its license asks for that too.
 export type Part = {
     readonly license: string;
     readonly name: string;
+    readonly source?: string;
     readonly texts: readonly string[];
 };
 
@@ -22,7 +23,7 @@ export function fieldOf(from: unknown, key: string): unknown {
         : undefined;
 }
 
-const word = (from: unknown, key: string) => {
+export const word = (from: unknown, key: string) => {
     const held = fieldOf(from, key);
     return typeof held === 'string' ? held : '';
 };
@@ -32,7 +33,7 @@ const list = (from: unknown, key: string): readonly unknown[] => {
 };
 
 // value: the texts a package keeps its terms in, by the names people give them.
-function textsIn(folder: string): readonly string[] {
+export function textsIn(folder: string): readonly string[] {
     return readdirSync(folder)
         .filter((name) => /^(?:copying|copyright|licen[cs]e|notice|unlicense)/iu.test(name))
         .filter((name) => !/\.(?:html|json|spdx)$/iu.test(name))
@@ -61,19 +62,28 @@ function found(from: string, name: string): string {
 // value: a license in one form, its choices sorted, `MIT/Apache-2.0` as `Apache-2.0 OR MIT`.
 function choices(license: string): string {
     return / AND /u.test(license)
-        ? license
+        ? license.replace(/^\((?<all>[^()]*)\)$/u, '$<all>')
         : license
-              .split(/\/| OR /u)
+              .split(/ ?\/ ?| OR /u)
               .toSorted()
               .join(' OR ');
 }
 
-// value: the packages of other people that the programs hold, and those they need in turn.
-export function packages(): readonly Part[] {
+// value: the terms a package keeps in its manual alone, from the title or the sentence that opens them.
+function toldIn(folder: string): readonly string[] {
+    const manual = readdirSync(folder).find((name) => /^readme/iu.test(name));
+    const said = manual === undefined ? '' : readFileSync(join(folder, manual), 'utf8');
+    const [terms = ''] = /^(?:#+ *licen[cs]e|this software is licensed)[\s\S]*/imu.exec(said) ?? [];
+    return /copyright/iu.test(terms) ? [terms] : [];
+}
+
+// value: the folders of what the programs ship.
+export const shipped = ['app/cli', 'app/desktop', 'app/engine', 'core', 'ui/components/package'];
+
+// value: the packages of other people that the programs of these folders hold, and those they need in turn.
+export function packages(folders: readonly string[]): readonly Part[] {
     const parts = new Map<string, Part>();
-    const left = ['app/cli', 'app/desktop', 'app/engine', 'core', 'ui/components/package'].map(
-        (folder) => realpathSync(join(tree, folder)),
-    );
+    const left = folders.map((folder) => realpathSync(resolve(tree, folder)));
     for (let folder = left.pop(); folder !== undefined; folder = left.pop()) {
         const own: unknown = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
         const name = `${word(own, 'name')} ${word(own, 'version')}`;
@@ -81,7 +91,9 @@ export function packages(): readonly Part[] {
             if (folder.includes('/node_modules/')) {
                 const [older] = list(own, 'licenses');
                 const license = word(own, 'license') || word(older, 'type');
-                parts.set(name, { license: choices(license), name, texts: textsIn(folder) });
+                const texts = textsIn(folder);
+                const told = texts.length > 0 ? texts : toldIn(folder);
+                parts.set(name, { license: choices(license), name, texts: told });
             }
             for (const need of Object.keys(fieldOf(own, 'dependencies') ?? {})) {
                 if (!need.startsWith('@spwn/')) {
@@ -100,50 +112,45 @@ const kin: Readonly<Record<string, string>> = {
 };
 
 // value: the MIT license as its crate's authors give it, for a crate that names it and keeps no text.
-function mit(authors: readonly unknown[], name: string): string {
+export function mit(authors: readonly unknown[], name: string): string {
     const held = authors.map((one) => String(one).replace(/ <.*$/u, '')).join(', ');
     const words = read('LICENSE').split('\n\n').slice(2).join('\n\n');
     return `MIT License\n\nCopyright (c) ${held === '' ? `the authors of ${name}` : held}\n\n${words}`;
 }
 
-// value: the crates a build for an Apple silicon Mac takes, a crate of native code alone, read of its lockfile.
-export function crates(folder: string): readonly Part[] {
+// invariant: MPL-2.0 asks that whoever receives a program is told where the source of its files is, at that version.
+const sourceOf = (license: string, name: string, version: string) =>
+    license === 'MPL-2.0' ? { source: `https://crates.io/crates/${name}/${version}` } : {};
+
+const byId = (some: readonly unknown[]) => new Map(some.map((one) => [word(one, 'id'), one]));
+const shippedBy = (one: unknown) =>
+    list(one, 'dep_kinds').some((kind) => fieldOf(kind, 'kind') === null);
+const folderOf = (one: unknown) => dirname(word(one, 'manifest_path'));
+
+// value: the crates a build for one platform takes, those of other people alone, read of the lockfile.
+export function crates(folder: string, platform = 'aarch64-apple-darwin'): readonly Part[] {
     const asked = Bun.spawnSync(
-        [
-            'cargo',
-            'metadata',
-            '--format-version=1',
-            '--locked',
-            '--filter-platform=aarch64-apple-darwin',
-        ],
-        { cwd: join(tree, folder) },
+        ['cargo', 'metadata', '--format-version=1', '--locked', `--filter-platform=${platform}`],
+        { cwd: resolve(tree, folder) },
     );
     if (asked.exitCode !== 0) {
         throw new Error(asked.stderr.toString());
     }
     const said: unknown = JSON.parse(asked.stdout.toString());
-    const known = new Map(list(said, 'packages').map((one) => [word(one, 'id'), one]));
-    const nodes = new Map(
-        list(fieldOf(said, 'resolve'), 'nodes').map((one) => [word(one, 'id'), one]),
-    );
-    const root = word(fieldOf(said, 'resolve'), 'root');
+    const known = byId(list(said, 'packages'));
+    const nodes = byId(list(fieldOf(said, 'resolve'), 'nodes'));
+    const own = list(said, 'workspace_members').map(String);
     const held = new Set<string>();
-    const left = [root];
+    const left = [...own];
     for (let id = left.pop(); id !== undefined; id = left.pop()) {
         if (!held.has(id)) {
             held.add(id);
-            left.push(
-                ...list(nodes.get(id), 'deps')
-                    .filter((one) =>
-                        list(one, 'dep_kinds').some((kind) => fieldOf(kind, 'kind') === null),
-                    )
-                    .map((one) => word(one, 'pkg')),
-            );
+            const taken = list(nodes.get(id), 'deps').filter(shippedBy);
+            left.push(...taken.map((one) => word(one, 'pkg')));
         }
     }
-    held.delete(root);
-    const folderOf = (one: unknown) => dirname(word(one, 'manifest_path'));
     return [...held]
+        .filter((id) => !own.includes(id))
         .map((id) => known.get(id))
         .map((one) => {
             const name = word(one, 'name');
@@ -151,14 +158,46 @@ export function crates(folder: string): readonly Part[] {
             const like = [...known.values()].find((other) => word(other, 'name') === kin[name]);
             const kept = [one, like].filter(Boolean).map(folderOf).map(textsIn);
             const texts = kept.find((some) => some.length > 0) ?? [];
-            const own =
+            const given =
                 texts.length === 0 && license.includes('MIT')
                     ? [mit(list(one, 'authors'), name)]
                     : texts;
-            return { license, name: `${name} ${word(one, 'version')}`, texts: own };
+            const version = word(one, 'version');
+            return {
+                license,
+                name: `${name} ${version}`,
+                texts: given,
+                ...sourceOf(license, name, version),
+            };
         })
         .toSorted((one, other) => one.name.localeCompare(other.name, 'en'));
 }
+
+// value: every crate of other people a lockfile holds, for every platform.
+export function locked(folder: string): readonly string[] {
+    const held = /^name = "(?<name>.+)"\nversion = "(?<version>.+)"\nsource = /gmu;
+    return [...read(`${folder}/Cargo.lock`).matchAll(held)].map(
+        (one) => `${one.groups?.name ?? ''} ${one.groups?.version ?? ''}`,
+    );
+}
+
+// value: the parts inside Bun, by the names its page gives them, as `make bun-parts` wrote them.
+export function inside(): { readonly bun: string; readonly parts: readonly Part[] } {
+    const said: unknown = JSON.parse(read('specs/shipped/licenses/__fixtures__/inside-bun.json'));
+    const texts = list(said, 'texts').map(String);
+    return {
+        bun: word(said, 'bun'),
+        parts: list(said, 'parts').map((one) => ({
+            license: word(one, 'license'),
+            name: word(one, 'name'),
+            ...(word(one, 'source') === '' ? {} : { source: word(one, 'source') }),
+            texts: list(one, 'texts').map((at) => texts[Number(at)] ?? ''),
+        })),
+    };
+}
+
+// value: the name a part inside Bun goes by among the parts of a release.
+export const within = (name: string): string => `${name} (in Bun)`;
 
 // value: the parts no lockfile holds, each with the text its owner gives.
 export function others(): readonly Part[] {
@@ -170,6 +209,7 @@ export function others(): readonly Part[] {
                 read(`docs/_assets/${name}.txt`),
             ),
         },
+        ...inside().parts.map((part) => ({ ...part, name: within(part.name) })),
         {
             license: 'OFL-1.1',
             name: 'Geist and Geist Mono',

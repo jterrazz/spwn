@@ -40,7 +40,10 @@ export function notices(parts: readonly Part[], own: string): string {
         String.raw`\f0\fs18\cf1 `,
         `${title('Spwn')}${escaped(own.trim())}\\\n\\\n`,
         title('What a release holds of other people'),
-        ...parts.map(({ license, name }) => `${escaped(`${name}: ${license}`)}\\\n`),
+        ...parts.map(({ license, name, source }) => {
+            const row = `${name}: ${license}${source === undefined ? '' : `, source at ${source}`}`;
+            return `${escaped(row)}\\\n`;
+        }),
         ...[...shared.values()].map(
             ({ names, text }) =>
                 `\\\n${title(names.join(', '))}${escaped(text.replaceAll('\r', '').replaceAll(/^\n+|\s+$/gu, ''))}\\\n`,
