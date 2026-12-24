@@ -72,7 +72,7 @@ function judged(tree: Tree, pluginPath: string): readonly string[] {
 // invariant: the document of a plugin is a manifest of the plugin API and nothing more: it is read whole by the one
 // description of the API, every refusal said with its line and its column, it is named by its file, and its settings
 // say they have an effect exactly when the folder beside it holds one, and run as an administrator (`sudo: true`)
-// exactly when that effect is an admin one: the sudo mode is said where the owner reads the plugin (ADR-027).
+// exactly when that effect is an admin one: the sudo mode is said where the owner reads the plugin.
 export const manifests: Rule = {
     check: (tree) => pluginPaths(tree).flatMap((pluginPath) => judged(tree, pluginPath)),
     id: 'S-08',

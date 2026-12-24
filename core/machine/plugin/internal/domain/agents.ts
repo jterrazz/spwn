@@ -192,7 +192,7 @@ export function entryOf(agent: Agent, server: Server): unknown {
     }
 }
 
-// value: the markers of a server's block in a TOML file (ADR-024).
+// value: the markers of a server's block in a TOML file.
 export function markersOf(name: string): readonly [start: string, end: string] {
     return [`# >>> spwn mcp ${name} >>>`, `# <<< spwn mcp ${name} <<<`];
 }

@@ -1,0 +1,80 @@
+description: a noun typed alone answers as its first verb does, as the page of the commands says
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/followed/]
+
+runs:
+    - command: accounts --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          signins
+          claude	Claude	unread		`claude auth status` answered exit 64, which its entry reads as neither signed in nor out
+          gh	GitHub	unread		`gh api user --jq .login` answered exit 64, which its entry reads as neither signed in nor out
+          npm	npm	unread		`npm whoami --logs-max=0` answered exit 64, which its entry reads as neither signed in nor out
+          at	{{any}}
+    - command: activity --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          span	6m
+          samples
+          none
+          rates
+          none
+          limit	90
+    - command: images
+      exit: 0
+      stdout: |
+          images
+          macos	macos	ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd	absent	
+          macos-xcode	macos	ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317	absent	
+          ubuntu-24.04	linux	ghcr.io/cirruslabs/ubuntu@sha256:acb335175e2af99d50a57d57d18e1369a90edff3e7e6badb097b5e84cfe3acd8	absent	
+    - command: journal
+      exit: 0
+      stdout: |
+          the journal holds no line yet
+    - command: library
+      exit: 0
+      stdout: |
+          sources
+          yours	kind {{any}}
+          spwn	kind {{any}}
+    - command: machinefile --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          files
+          none
+    - command: plugins --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          plugins
+          none
+    - command: preferences
+      exit: 0
+      stdout: |
+          file	~/.config/spwn-next/preferences.yaml
+          found	no
+          unread
+          none
+    - command: rules
+      exit: 0
+      stdout: |
+          rules
+          difference	reports	A machine that differs from its Machinefile raises a need.	no
+          security	acts	Install security updates nightly with DNF or security-only unattended APT where authorized. Skip Homebrew and unsupported managers.	no
+          old-benches	acts	Delete stopped throwaway benches older than a day. Some file systems reuse the disk identity Spwn recorded. Automatic deletion could erase a replacement disk. Turn this on only if nothing else creates machines on this Mac.	no
+          disk	blocks	Block a new machine if its disk would leave less than 15% free.	no
+          accounts	blocks	Keep vault accounts off throwaway benches.	no
+          images	acts	Free unused system images on Sunday. Some file systems reuse the disk identity Spwn recorded. Automatic deletion could erase a replacement disk. Turn this on only if nothing else creates machines on this Mac.	no
+          upkeep	03:00
+    - command: sources
+      exit: 0
+      stdout: |
+          sources
+          none
+    - command: upkeep
+      exit: 0
+      stdout: |
+          at	03:00

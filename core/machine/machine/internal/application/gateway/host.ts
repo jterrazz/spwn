@@ -15,7 +15,7 @@ export type Sized = { readonly cpus?: number; readonly memory?: number };
 
 export type Untied = 'spent' | 'uncoverable' | 'unread';
 
-// value: what a create from a Machinefile is handed (ADR-029, I1): each key the file declares, its chain resolved with
+// value: what a create from a Machinefile is handed: each key the file declares, its chain resolved with
 // no machine in mind, and the follow of that file by the machine just made, by its id, as `machinefile follow` does,
 // and the digest of the preview the machine was created with and the word given beside it, each empty for none;
 // and, before anything is made, why a create may not be tied to a preview: none shown of that file as it stands, one

@@ -35,7 +35,7 @@
             "icons/icon.icns",
             "icons/icon.png"
         ],
-        "resources": { "icons/Assets.car": "Assets.car" },
+        "resources": { "Credits.rtf": "Credits.rtf", "icons/Assets.car": "Assets.car" },
         "macOS": {
             "minimumSystemVersion": "26.0",
             "signingIdentity": "-"

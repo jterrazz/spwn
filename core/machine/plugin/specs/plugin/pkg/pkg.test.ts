@@ -83,7 +83,7 @@ describe('pkg', () => {
     afterEach(settled);
 
     // invariant: a Mac whose plan needs a formula and that has no Homebrew installs Homebrew by the same plan, from its
-    // installer package, as ONE admin step named in the plan before anything runs (ADR-027), then the
+    // installer package, as ONE admin step named in the plan before anything runs, then the
     // formula, checked once Homebrew is installed. macOS's installer, which every Mac holds, is never looked for.
     test('a formula on a Mac with no Homebrew plans the installer package of Homebrew first, as an admin step', async () => {
         // Given - a Mac of the world with no Homebrew

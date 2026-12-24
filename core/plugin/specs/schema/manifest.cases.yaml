@@ -263,7 +263,7 @@
                     sudo: true
                     run: make install
                     installed-if: { path: /usr/local/bin/tool }
-- does: 'one package of apt written alone, as ADR-021 writes it'
+- does: 'one package of apt written alone'
   proves: ['app.install.apt one-as-text']
   given: |
       kind: plugin

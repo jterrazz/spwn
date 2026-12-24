@@ -1,0 +1,112 @@
+description: the reads the page of the commands lists answer, and change nothing
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/followed/]
+
+runs:
+    - command: activity cause --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          cause	not-known
+          why	its last three samples were not all read
+    - command: checks list
+      exit: 0
+      stdout: |
+          at	{{any}}
+          machines
+          dev	This Mac				differ 0; says No Machinefile; unread 0
+    - command: checks run --on dev
+      exit: 0
+      stdout: |
+          rows
+          none
+          verdict	differ 0; says No observations; unread 0
+          machine	dev
+          at	{{any}}
+    - command: completion zsh
+      exit: 0
+      stdout: |
+          #compdef spwn-next
+          {{any}}
+    - command: completion bash
+      exit: 0
+      stdout: |
+          _spwn_next() {
+          {{any}}
+    - command: completion fish
+      exit: 0
+      stdout: |
+          function _spwn_next
+          {{any}}
+    - command: devices show
+      exit: 0
+      stdout: |
+          this	yes
+          channels
+          accounts
+          activity
+          automations
+          awake
+          checks
+          images
+          journal
+          machinefile
+          machines
+          needs
+          overview
+          ports
+          rules
+          servers
+          settings
+          storage
+          upkeep
+    - command: extensions show ports
+      exit: 0
+      stdout: |
+          name	ports
+          summary	See what listens on a machine, and share a port beyond it.
+          status	living
+          grants
+          run-on-machine
+          kinds
+          none
+          calls
+          ports.list
+          ports.share
+          ports.unshare
+          ports.declare
+          ports.undeclare
+          ports.https
+          keys
+          none
+          pages
+          ports	Ports	arrows	3	table	ports.list
+          checks
+          none
+          jobs
+          tailnet
+          histories
+          ports
+    - command: hypervisor show
+      exit: 0
+      stdout: |
+          name	Tart
+          trust	trusted
+    - command: images show ubuntu-24.04
+      exit: 0
+      stdout: |
+          name	ubuntu-24.04
+          system	linux
+          source	ghcr.io/cirruslabs/ubuntu@sha256:acb335175e2af99d50a57d57d18e1369a90edff3e7e6badb097b5e84cfe3acd8
+          state	absent
+          machines
+          none
+    - command: plugins plan hello --on dev
+      exit: 0
+      stdout: |
+          digest	{{any}}
+          machine	dev
+          steps
+          run the install script of hello:
+          inline command from plugin sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece:
+          +echo hello	hello		it runs a script, whose writes are not declared

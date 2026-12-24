@@ -251,7 +251,7 @@ export function recordOf(sources: Sources): Record {
 }
 
 // invariant: a file of an entry the Library holds as the one file of one of its folders `<folder>`, or a plugin's
-// manifest inside its own folder, `plugins/<name>/plugin.yaml` (ADR-028), the entry's file being read first: a name
+// manifest inside its own folder, `plugins/<name>/plugin.yaml`, the entry's file being read first: a name
 // the Library does not hold, or that is no name, is no file, and every other failure of the read is said.
 export function fileOf(
     files: (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>,

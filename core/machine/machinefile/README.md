@@ -351,7 +351,7 @@ selection. A revision change during the job stops it. The
 job never runs `spwn sources update` or requests removals.
 
 An engine beat gives the job up to three hours. It withholds consent
-even on `spwn engine beat --yes`. Admin work waits for daytime. An update
+even on `spwn engine beat <machine> --yes`. Admin work waits for daytime. An update
 failure stops the night before apply. Right before each act the night
 reads the association again. Following another file, changing the hour,
 unfollowing or recreating the machine stops it there, and leaves you

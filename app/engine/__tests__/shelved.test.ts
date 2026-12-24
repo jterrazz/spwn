@@ -312,7 +312,7 @@ describe('shelved', () => {
         ]);
     });
 
-    // invariant: a plugin written as its own folder (ADR-028, E1') is read alike from a source of the owner and from the
+    // invariant: a plugin written as its own folder is read alike from a source of the owner and from the
     // store the program carries: its manifest is `plugins/<name>/plugin.yaml`, and a file it takes is read below that
     // folder by the path its manifest names, `files/`, `scripts/` or `bin/`.
     test('a plugin written as its own folder is read from a source and from the store alike, its manifest and its files', async () => {

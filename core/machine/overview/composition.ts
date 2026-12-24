@@ -98,7 +98,7 @@ export function judging(given: Checked): Judges {
 export type Beside = Reads & { readonly checked?: Checked | undefined };
 
 // invariant: the key `checks` plans no step, ever: a check is read and never set. Its map is read leaf by leaf over
-// the chain of a file, the nearest file giving each check its value (ADR-023). What a machine needs of its checks is
+// the chain of a file, the nearest file giving each check its value. What a machine needs of its checks is
 // the check `expected`: each that reads another value than its file expects.
 function expecting(expected: Judging): Pick<Extension, 'checks' | 'keys'> {
     return {

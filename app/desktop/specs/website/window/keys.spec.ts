@@ -8,7 +8,7 @@ import { builtAt, pressed } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
 
 // invariant: a state that names its keys opens its confirmation by its presses on the built page, the first of them
-// invariant: its opener, and keeps ADR-023's keys there at each engine and width it is drawn at.
+// invariant: its opener, and keeps the keys of a confirmation there at each engine and width it is drawn at.
 const CASES = STATES.flatMap((state) =>
     state.keys === undefined || (state.press ?? []).length === 0
         ? []
@@ -97,7 +97,7 @@ describe('keys', () => {
             });
             await page.context().close();
 
-            // Then - it keeps ADR-023's keys
+            // Then - it keeps the keys of a confirmation
             expect(failures).toStrictEqual([]);
         },
     );

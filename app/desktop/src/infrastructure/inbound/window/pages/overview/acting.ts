@@ -41,7 +41,7 @@ export function usePost() {
     return { devices, view };
 }
 
-// invariant: an act is asked first (ADR-023) with the words and the command line fleet forms from its call; it runs
+// invariant: an act is asked first with the words and the command line fleet forms from its call; it runs
 // only on the owner's answer, and what it became is said in the live region, a refusal in place, never dropped.
 export function useAct(view: View): {
     readonly act: (call: Call) => void;

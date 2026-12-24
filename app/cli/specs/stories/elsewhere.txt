@@ -2,12 +2,17 @@ accounts sign-in | extensions/accounts/specs/accounts/calls/outcomes.test.ts | t
 automations remove | extensions/automations/specs/automations/remove/confirmed.test.ts | a job of launchd, on a Mac alone: it is booted out, then its file goes
 awake keep | extensions/awake/specs/awake/keep/keep.test.ts | caffeinate, on a Mac alone: the hold keeps its term and says what is left
 awake off | extensions/awake/specs/awake/off/off.test.ts | caffeinate, on a Mac alone: the hold ends, and is refused when none holds
+awake show | extensions/awake/specs/awake/keep/keep.test.ts | caffeinate, on a Mac alone: the page says whether the Mac is held and until when
+awake | extensions/awake/specs/awake/keep/keep.test.ts | caffeinate, on a Mac alone: the noun typed alone asks what `awake show` asks
 devices key | core/engine/device/specs/device/pairing/pairing.test.ts | the key lives in the enclave of a Mac: its public line alone is said
 devices link | core/engine/device/specs/device/linking/linking.test.ts | a second Mac must answer: the route is kept once it does
 devices pair | core/engine/device/specs/device/pairing/pairing.test.ts | the owner accepts at this Mac: the device is then known by its fingerprint
+devices reach | core/engine/device/specs/device/linking/linking.test.ts | a linked Mac must answer: the row done says whether its engine does
+engine beat | app/engine/specs/whole/fleet/consent.test.ts | no command for a person: the whole engine beats once, with and without the word
 images build | core/specs/core/build/build.test.ts | a whole system is made in a guest: the image is recorded and its build guest goes
 images update | core/specs/core/build/build.test.ts | a whole system is fetched or made: the image is then here and current
 machinefile apply | core/machine/machinefile/specs/machinefile/outcomes/outcomes.test.ts | the machine takes several steps: each of them runs, and is run once
+machinefile covered | app/engine/specs/whole/fleet/previewed.test.ts | a machine must be made from an image: its plan is then held to its preview
 machinefile update | core/machine/machinefile/specs/machinefile/updating/updating.test.ts | a manager must hold a newer version: the steps shown are the steps run
 machines cp | core/machine/machine/specs/machine/machines/__setup__/reached.ts | the file crosses SSH: the row done copies it to the machine
 machines create | core/machine/machine/specs/machine/machines/machines.test.ts | a disk is made: the row done makes the machine and records it
@@ -16,7 +21,10 @@ machines rebuild | core/machine/machine/specs/machine/rebuild/unavailable.test.t
 machines restart | core/machine/machine/specs/machine/machines/machines.test.ts | a machine stops and starts: the row done restarts it
 machines ssh | core/machine/machine/specs/machine/machines/__setup__/reached.ts | a person types in it: the row done opens the terminal
 machines start | core/machine/machine/specs/machine/machines/machines.test.ts | a machine boots: the row done starts it
+machines watch | core/machine/machine/specs/machine/machines/machines.test.ts | it never ends: the fleet is answered, then again as it changes
 needs fix | core/engine/findings/specs/findings/far/far.test.ts | the call a need carries opens System Settings: this Mac's own is run, another's never
+notices | core/engine/engine/specs/engine/notices/notices.test.ts | it never ends: each act that ends and each need is told as it comes
+permissions ask | core/engine/permissions/specs/permissions/ask/ask.test.ts | System Settings, on a Mac alone: the place its owner answers at is opened
 plugins import | core/machine/plugin/specs/plugin/imported/imported.test.ts | the managers of a real machine are read: a draft is made, and nothing else is written
 plugins install | core/machine/plugin/specs/plugin/install/install.test.ts | its script goes in by the input of the machine, which the tart of the stories does not take: the record is begun before it and read again after
 plugins move | core/machine/plugin/specs/plugin/ownership/move.test.ts | two managers run: the new copy stands before the old one goes
@@ -25,6 +33,8 @@ settings refresh | core/machine/setting/specs/setting/levels/recovery.test.ts | 
 storage erase | extensions/storage/specs/storage/acts/acts.test.ts | a scripted guest would answer that the folder went, which proves its script alone: a folder of a plugin goes, its name typed again, and --yes erases nothing
 storage free | extensions/storage/specs/storage/free/free.test.ts | the caches of a home go: each folder of the table by its name, and no pattern
 storage move | extensions/storage/specs/storage/acts/acts.test.ts | a scripted guest would answer that the files landed, which proves its script alone: a folder changes place, every file lands whole, and the owner's beside it stays
+storage show | extensions/storage/specs/storage/show/show.test.ts | a disk must be read: what it holds and what can be rebuilt is said
+storage | extensions/storage/specs/storage/show/show.test.ts | a disk must be read: the noun typed alone asks what `storage show` asks
 vault add | app/engine/specs/whole/shipped/vaulted.test.ts | the value is typed in a field of the Mac: it is kept, and never said
 vault grant | app/engine/specs/whole/shipped/vaulted.test.ts | the owner accepts at this Mac: the approval is recorded
 vault remove | app/engine/specs/whole/shipped/vaulted.test.ts | the value leaves the keychain of the Mac with its approvals

@@ -1,10 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
-import { fieldOf } from '../__setup__/fields.ts';
-
-const read = (file: string) =>
-    readFileSync(fileURLToPath(new URL(`../../../${file}`, import.meta.url)), 'utf8');
+import { listed } from './__setup__/notices.ts';
+import { fieldOf, read } from './__setup__/parts.ts';
 
 const page = read('docs/concepts/licenses.md');
 
@@ -12,6 +7,16 @@ const page = read('docs/concepts/licenses.md');
 const named = [...page.matchAll(/`(?<name>[@\w/-]+) (?<version>\d[\w.+-]*)`/gu)].map(
     (one) => `${one.groups?.name ?? ''}@${one.groups?.version ?? ''}`,
 );
+
+// value: the parts the app carries the license of, and those of them no lockfile holds.
+const credits = read('app/desktop/native/Credits.rtf');
+const carried = listed(credits);
+const loose = [
+    `Bun ${read('.bun-version').trim()}`,
+    'Geist and Geist Mono',
+    'go-yaml 3.0.5',
+    'Rust standard library',
+];
 
 const locks = ['app/desktop/native/Cargo.lock', 'native/door/Cargo.lock'];
 const crates = locks.flatMap((lock) =>
@@ -45,6 +50,23 @@ describe('licenses', () => {
         // Then - none is of another version, so the page moves with them
         expect(named.length).toBeGreaterThan(200);
         expect(named.filter((part) => !locked.has(part))).toStrictEqual([]);
+    });
+
+    test('the app carries the license of each part the page names, and of no other', () => {
+        // Given - the parts listed in the file macOS shows in the About window
+
+        // Then - they are the page's, each with its text below the list, in a file the bundle takes
+        expect([...new Set(carried)].toSorted()).toStrictEqual(
+            [
+                ...new Set([...loose, ...named.map((part) => part.replace(/@(?=\d)/u, ' '))]),
+            ].toSorted(),
+        );
+        expect(carried.filter((part) => credits.split(part).length < 3)).toStrictEqual([]);
+        const said = loose.flatMap((part) => part.split(/ (?=\d)/u));
+        expect(said.filter((word) => !page.includes(word))).toStrictEqual([]);
+        expect(read('app/desktop/native/tauri.conf.json')).toContain(
+            '"Credits.rtf": "Credits.rtf"',
+        );
     });
 
     test('each part a program of the release declares is on the page', () => {

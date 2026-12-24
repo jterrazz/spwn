@@ -169,7 +169,7 @@ describe('harness', () => {
             });
             await page.context().close();
 
-            // Then - it keeps ADR-023's keys, or names the one it breaks
+            // Then - it keeps the keys of a confirmation, or names the one it breaks
             expect(failures).toStrictEqual([...expected]);
         },
     );

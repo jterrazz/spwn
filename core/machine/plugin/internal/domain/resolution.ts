@@ -185,7 +185,7 @@ function versioned(resolution: Resolution, version: string | undefined): Resolut
           };
 }
 
-// invariant: the resolution of one item, pure (ADR-022, RECONCILED 3.3): the ways of its `install:` for the machine's
+// invariant: the resolution of one item, pure: the ways of its `install:` for the machine's
 // system whose manager runs on it. The manager the item is held by (its record, the globals of a manager that keeps
 // none, or the list of the system's manager that holds it installed by hand) stays its manager while it is one of those
 // ways, whatever the policy says now, so a second copy is never installed: where the policy, its `prefer`, a `deny` or
