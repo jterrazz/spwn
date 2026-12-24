@@ -5,7 +5,7 @@ import {
     unaddressed,
 } from '../../../../hypervisor/contract/modes.ts';
 import { crowded, interrupted, unlocked, unready } from '../../../contract/modes.ts';
-import { Late } from './late.ts';
+import { LateError } from './late.ts';
 import { is } from './said.ts';
 
 // invariant: a start onto the network the hypervisor refused is said in the words of this brick: a guest it kept off a
@@ -18,7 +18,7 @@ export function refusedOnto(name: string, error: unknown): unknown {
     if (is(error, guestInterrupted)) {
         return interrupted.of(name);
     }
-    const late = Late.in(error);
+    const late = LateError.in(error);
     if (late !== undefined || is(error, unaddressed)) {
         return unready.because(name, late ?? error);
     }

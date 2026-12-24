@@ -1,5 +1,6 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine } from '../../../../extension/machine.ts';
+import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
@@ -59,7 +60,7 @@ const inFile = (name: string): string =>
 const byHand =
     'Spwn did not install it and leaves it: update it the way it was installed, or remove it';
 
-const onMachine = (name: string): string => (name === thisMac ? '' : ` --on ${name}`);
+const onMachine = (name: string): string => (name === thisMac ? '' : ` --on ${pasted(name)}`);
 
 // value: what a person types to have by mise the Node Spwn installed by apt.
 function toMise(name: string, node: Chosen): string {

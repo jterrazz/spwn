@@ -1,4 +1,5 @@
 import type { Machine } from '../../../../extension/machine.ts';
+import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
@@ -167,7 +168,7 @@ function passed(machine: Machine, record: Install, error: unknown): Notice | und
         const again = confirming(plugin, machine.name()).replace(/^; /u, '');
         return {
             plugin,
-            says: `${plugin}: its file changed since its install, so this update leaves it. Read what it runs now with \`${program} plugins show ${plugin} --on ${machine.name()}\`, then ${again}`,
+            says: `${plugin}: its file changed since its install, so this update leaves it. Read what it runs now with \`${program} plugins show ${plugin} --on ${pasted(machine.name())}\`, then ${again}`,
         };
     }
     if (!distant(record)) {

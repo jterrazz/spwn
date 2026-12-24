@@ -1,6 +1,7 @@
 import { comparing, leavingUnread } from '../../../../extension/filed.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine } from '../../../../extension/machine.ts';
+import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { changed, check, item, verdictOf } from '../../../overview/contract/rows.ts';
@@ -65,7 +66,7 @@ export async function rowed(
         return listing;
     }
     const covered = represented(judged.rows);
-    const on = machine.name() === thisMac ? '' : ` --on ${machine.name()}`;
+    const on = machine.name() === thisMac ? '' : ` --on ${pasted(machine.name())}`;
     const keyed: readonly Row[] = changing
         .filter((key) => !covered.has(key))
         .map((key) => ({

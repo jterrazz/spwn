@@ -1,4 +1,4 @@
-import { configurationOf, historyOf, program, remember } from '@spwn/core/extension';
+import { configurationOf, historyOf, pasted, program, remember } from '@spwn/core/extension';
 import type { Context, Finding, Machine } from '@spwn/core/extension';
 
 import {
@@ -121,7 +121,7 @@ export async function overloaded(context: Context, machine: Machine): Promise<re
         return [
             {
                 says: `the samples of ${machine.name()} could not be read`,
-                repair: `run \`${program} activity show --on ${machine.name()}\``,
+                repair: `run \`${program} activity show --on ${pasted(machine.name())}\``,
             },
         ];
     }
@@ -132,23 +132,36 @@ export async function overloaded(context: Context, machine: Machine): Promise<re
     return [
         {
             says: `${machine.name()} is overloaded: its last ${String(streak)} samples keep more than ${String(limit)}% of its processors busy`,
-            repair: `run \`${program} activity show --on ${machine.name()}\`, then stop what works too hard on it`,
+            repair: `run \`${program} activity show --on ${pasted(machine.name())}\`, then stop what works too hard on it`,
         },
     ];
 }
 
+// value: every processor busy. A load counts what waits too, so its share goes past this.
+const full = 100;
+
+function times(share: number): string {
+    return `${String(Math.round(share / 10) / 10)} times`;
+}
+
 // value: the one line the menu bar says of a machine at work, over the span a page opens on: a flat line, whose peak
-// is its mean, names no peak.
+// is its mean, names no peak, and work past what the processors can do is said so, never as a share of them.
 export async function brief(context: Context, machine: Machine): Promise<string> {
     const shown = await read(context, machine, { span: null });
     const last = shown.samples.at(-1);
     if (last === undefined) {
         return 'not sampled yet';
     }
-    if (last.busy === undefined) {
+    const { mean, now, peak } = shown;
+    if (last.busy === undefined || now === undefined || peak === undefined) {
         return `not read: ${last.unread ?? ''}`;
     }
-    return shown.peak === shown.mean
-        ? `${String(shown.now)}% busy`
-        : `${String(shown.now)}% busy, ${String(shown.peak)}% at its peak`;
+    if (now > full) {
+        return `fully busy, with ${times(now)} the work its processors can do`;
+    }
+    if (peak === mean) {
+        return `${String(now)}% busy`;
+    }
+    const most = peak > full ? 'fully busy' : `${String(peak)}%`;
+    return `${String(now)}% busy, ${most} at its peak`;
 }

@@ -82,6 +82,36 @@ async function homeOf(e: Extension, machine: Machine, context: Context): Promise
     return await machine.home(context);
 }
 
+// invariant: a file of a home and a program of it are reached by what the extension declares, each name of many as one is.
+function homeReach(
+    e: Extension,
+    machine: Machine,
+): Pick<Machine, 'installed' | 'installedEach' | 'read' | 'readEach' | 'remove'> {
+    return {
+        installed: async (context, path) =>
+            await after(granted(e, homeFiles), async () => await machine.installed(context, path)),
+        read: async (context, folder, name) =>
+            await after(
+                homed(e, folder, name),
+                async () => await machine.read(context, folder, name),
+            ),
+        installedEach: async (context, paths) =>
+            await after(
+                granted(e, homeFiles),
+                async () => await machine.installedEach(context, paths),
+            ),
+        readEach: async (context, folder, names) => {
+            const refusal = names.map((name) => homed(e, folder, name)).find(Boolean);
+            return await after(refusal, async () => await machine.readEach(context, folder, names));
+        },
+        remove: async (context, folder, name) => {
+            await after(homed(e, folder, name), async () => {
+                await machine.remove(context, folder, name);
+            });
+        },
+    };
+}
+
 // invariant: the handle an extension is given reaches what its grants declare, and nothing else.
 export function scoped(e: Extension, machine: Machine): Machine {
     return {
@@ -112,33 +142,10 @@ export function scoped(e: Extension, machine: Machine): Machine {
             return await machine.history(context, history);
         },
         home: async (context) => await homeOf(e, machine, context),
-        installed: async (context, path) =>
-            await after(granted(e, homeFiles), async () => await machine.installed(context, path)),
-        read: async (context, folder, name) =>
-            await after(
-                homed(e, folder, name),
-                async () => await machine.read(context, folder, name),
-            ),
-        installedEach: async (context, paths) =>
-            await after(
-                granted(e, homeFiles),
-                async () => await machine.installedEach(context, paths),
-            ),
-        readEach: async (context, folder, names) => {
-            const refusal = names.map((name) => homed(e, folder, name)).find((one) => one);
-            return await after(
-                refusal,
-                async () => await machine.readEach(context, folder, names),
-            );
-        },
+        ...homeReach(e, machine),
         remember: async (context, history, document) => {
             keeps(e, history);
             await machine.remember(context, history, document);
-        },
-        remove: async (context, folder, name) => {
-            await after(homed(e, folder, name), async () => {
-                await machine.remove(context, folder, name);
-            });
         },
         root: async (context, name) =>
             await after(rootRefusal(e, name), async () => await machine.root(context, name)),

@@ -28,14 +28,15 @@ export async function planKeys(
     { files, machine, owners }: At,
     file: string,
     asked: Asked,
-): Promise<readonly [readonly Keyed[], ReturnType<typeof pinned>]> {
+): Promise<readonly [readonly Keyed[], ReturnType<typeof pinned>, ReadonlySet<string>]> {
     const part = phaseOf(asked.phase);
+    const names = new Set<string>();
     const pins = new Map<string, string>();
-    const declared = await declaredOf(files, context, file, { ...owners, pins });
+    const declared = await declaredOf(files, context, file, { ...owners, names, pins });
     const record = async (): Promise<Declared> => await recordOf(context, machine, file);
     const recorded = asked.remove ? await record() : undefined;
     const given = { declared, owners, part, record, recorded };
-    return [await planned(context, machine, given), pinned(pins)];
+    return [await planned(context, machine, given), pinned(pins), names];
 }
 
 // value: the keys of an update of a file with the steps that move its items, and the commits its chain read.

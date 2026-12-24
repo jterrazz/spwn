@@ -30,10 +30,10 @@ export type {
 export {
     errExists,
     errForeign,
-    errNoGit,
     errInvalid,
     errNoFile,
     errNoFolder,
+    errNoGit,
     errNotExist,
     errTaken,
 } from './contract/ports.ts';

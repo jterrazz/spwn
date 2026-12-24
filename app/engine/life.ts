@@ -71,7 +71,8 @@ export class Life implements Process {
         this.#state = given.state;
         this.#foreign = given.foreign;
         this.#links = given.links ?? '';
-        this.#refused = given.refused ?? (async () => await Promise.resolve(undefined));
+        this.#refused =
+            given.refused ?? (async () => await Promise.resolve<Refused | undefined>(undefined));
     }
 
     hold(holding: Holding): void {
@@ -274,10 +275,10 @@ export function heldOnce(held: () => Hold): () => Hold {
 
 // invariant: the engine is run again in this process, by its own composition, for as long as a run ends on a
 // restart, so the pid and the stream the parent holds stay the same; what a run is refused ends them all.
-export async function lived<Refused>(
+export async function lived<Refusal>(
     life: Life,
-    run: () => Promise<Refused | undefined>,
-): Promise<Refused | undefined> {
+    run: () => Promise<Refusal | undefined>,
+): Promise<Refusal | undefined> {
     for (;;) {
         const refused = await run();
         if (refused !== undefined || !life.restarted()) {

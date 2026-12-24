@@ -38,7 +38,11 @@ class Carrying {
     }
 
     notices(keys: readonly Keyed[]): Pick<Applied, 'notices'> {
-        const notices = [...(noticesOf(keys).notices ?? []), ...this.left];
+        const all = [...(noticesOf(keys).notices ?? []), ...this.left];
+        // invariant: a key may say in its answer what its plan already said, and a person reads it once.
+        const notices = all.filter(
+            ({ says }, at) => all.findIndex((one) => one.says === says) === at,
+        );
         return notices.length === 0 ? {} : { notices };
     }
 

@@ -19,7 +19,7 @@ specs/architecture/patched.txt ceiling 1
 specs/port/replay/differences.json:lines ceiling 23
 specs/port/station-words.txt ceiling 5
 specs/port/stories-dropped.txt ceiling 29
-specs/port/stories-passing.txt floor 268
+specs/port/stories-passing.txt floor 270
 specs/port/untranslated.txt:calls ceiling 0
 specs/port/untranslated.txt:dropped ceiling 206
 specs/port/untranslated.txt:tests ceiling 0

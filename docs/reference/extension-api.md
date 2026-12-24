@@ -257,6 +257,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `open`                | [core/kernel/page/button.ts](../../core/kernel/page/button.ts)                                 |
 | `option`              | [core/kernel/page/document.ts](../../core/kernel/page/document.ts)                             |
 | `panel`               | [core/kernel/page/tree.ts](../../core/kernel/page/tree.ts)                                     |
+| `pasted`              | [core/kernel/command/pasted.ts](../../core/kernel/command/pasted.ts)                           |
 | `percent`             | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `phaseApply`          | [core/extension/key.ts](../../core/extension/key.ts)                                           |
 | `phaseBoot`           | [core/extension/key.ts](../../core/extension/key.ts)                                           |

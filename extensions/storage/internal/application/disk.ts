@@ -2,6 +2,7 @@ import {
     configurationOf,
     isWithheld,
     mountedIn,
+    pasted,
     program,
     thisMac,
     unchanged,
@@ -284,7 +285,7 @@ export async function nearlyFull(context: Context, machine: Machine): Promise<re
             repair:
                 machine.name() === thisMac
                     ? `run \`${program} storage free --folder ${cacheFolder}\``
-                    : `run \`${program} storage free --on ${machine.name()}\``,
+                    : `run \`${program} storage free --on ${pasted(machine.name())}\``,
             says: `${machine.name()} is nearly full: ${String(disk.free)} MB free of ${String(disk.used + disk.free)}`,
         },
     ];

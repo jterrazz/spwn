@@ -52,7 +52,7 @@ function itemOf(value: unknown, at: number): Item {
 }
 
 const noDock =
-    'it is no Dock: `apps:`, a list of apps and spacers, `autohide:`, yes or no, or both, and no other key';
+    'it is no Dock: `apps:`, a list of apps and spacers, `autohide:`, `true` or `false`, or both, and no other key';
 
 // invariant: a spacer is a map so no app name can be mistaken for a gap.
 function dockOf(value: string): Dock {

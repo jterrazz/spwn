@@ -218,6 +218,7 @@ face core/extension/index.ts
     open  core/kernel/page/button.ts
     option  core/kernel/page/document.ts
     panel  core/kernel/page/tree.ts
+    pasted  core/kernel/command/pasted.ts
     percent  core/extension/page.ts
     phaseApply  core/extension/key.ts
     phaseBoot  core/extension/key.ts
@@ -983,6 +984,8 @@ export type Machine = {
     readonly read: (context: Context, folder: string, name: string) => Promise<Uint8Array>;
     readonly remove: (context: Context, folder: string, name: string) => Promise<void>;
     readonly installed: (context: Context, path: string) => Promise<boolean>;
+    readonly installedEach: (context: Context, paths: readonly string[]) => Promise<ReadonlyMap<string, boolean>>;
+    readonly readEach: (context: Context, folder: string, names: readonly string[]) => Promise<ReadonlyMap<string, Uint8Array>>;
 };
 export type Ran = {
     readonly errors?: string;
@@ -1443,6 +1446,9 @@ export type Undone = {
     readonly again: string;
     readonly machines: (answer: unknown) => readonly string[];
 };
+
+file core/kernel/command/pasted.ts
+export declare function pasted(word: string): string;
 
 file core/kernel/configuration/configuration.ts
 export declare class Section<F extends Fields = Fields> {

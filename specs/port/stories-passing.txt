@@ -118,6 +118,7 @@ app/cli/specs/stories/machines/refuse-a-word-linux.spec.yaml
 app/cli/specs/stories/machines/rename-running-linux.spec.yaml
 app/cli/specs/stories/machines/requests-linux.spec.yaml
 app/cli/specs/stories/machines/running-linux.spec.yaml
+app/cli/specs/stories/machines/slow-boot-linux.spec.yaml
 app/cli/specs/stories/machines/ssh-needs-terminal.spec.yaml
 app/cli/specs/stories/machines/unanswered-linux.spec.yaml
 app/cli/specs/stories/machines/unknown-linux.spec.yaml

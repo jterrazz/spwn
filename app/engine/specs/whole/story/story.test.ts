@@ -59,7 +59,7 @@ const beat =
 
 // value: the line of every page that says one, as the menu bar reads it.
 const lines =
-    'lines\nactivity\tActivity\t200% busy\nawake\tAwake\tFollows its Mac\nports\tPorts\tNothing shared\n';
+    'lines\nactivity\tActivity\tfully busy, with 2 times the work its processors can do\nawake\tAwake\tFollows its Mac\nports\tPorts\tNothing shared\n';
 
 // value: one step of the story: what it shows, the words typed, and what the command line ends with and prints.
 type Step = {

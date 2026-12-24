@@ -11,6 +11,7 @@ import { calls, entries, homeless, noMachine, scoped, section } from '../../../h
 import type { RootPort } from '../../../system/contract/root.ts';
 import { doorOf, heldAt, laid, mark, roleOnly } from './home.ts';
 import type { Laid } from './home.ts';
+import { Remembered } from './remembered.ts';
 import { admitting, reaching } from './root.ts';
 import { servedLine } from './served.ts';
 import { spoken, writtenDown } from './spoken.ts';
@@ -38,8 +39,6 @@ export interface System {
     readonly name: string;
 }
 
-type Booted = ReturnType<System['boot']>;
-
 // value: a machine in memory answers as told or by its system's models, shelves entries and records each command.
 export class Machine implements Handle {
     readonly ran: string[] = [];
@@ -48,7 +47,7 @@ export class Machine implements Handle {
     readonly #of: Extension;
     readonly #answers = new Map<string, Ran>();
     readonly #configured = new Map<string, string>();
-    readonly #remembered = new Map<string, string[]>();
+    readonly #remembered = new Remembered();
     #unplugged: Error | undefined;
     #engine = 0;
     #guest = false;
@@ -56,7 +55,7 @@ export class Machine implements Handle {
     #called = '';
     readonly turning = new Turning();
     #on: System | undefined;
-    #system: Booted | undefined;
+    #system: ReturnType<System['boot']> | undefined;
     #home = '';
     #installed: readonly string[] = [];
     #fails: Error | undefined;
@@ -239,21 +238,11 @@ export class Machine implements Handle {
     };
 
     // invariant: a history is held in memory, and bounded as the extension declared it, the way the core bounds it.
-    readonly remember = async (
-        _context: Context,
-        history: string,
-        document: string,
-    ): Promise<void> => {
-        const most =
-            (this.#of.histories ?? []).find((one) => one.name === history)?.keeps ??
-            Number.MAX_SAFE_INTEGER;
-        const kept = [...(this.#remembered.get(history) ?? []), document];
-        this.#remembered.set(history, kept.slice(Math.max(0, kept.length - most)));
-        await Promise.resolve();
+    readonly remember: Handle['remember'] = async (_, name, document) => {
+        await this.#remembered.append(this.#of, name, document);
     };
 
-    readonly history = async (_context: Context, history: string): Promise<readonly string[]> =>
-        await Promise.resolve([...(this.#remembered.get(history) ?? [])]);
+    readonly history: Handle['history'] = async (_, name) => await this.#remembered.read(name);
 
     // value: one command of the program an extension would be linked in, run on this machine, as a face is handed it:
     // its exit status, each document it answered as JSON, one a line, and its failure by code, subject and cause.
@@ -283,7 +272,7 @@ export class Machine implements Handle {
 
     // invariant: a machine on a system boots at its first run after `on` or `homed`, so a home given before or after is
     // the home of the booted system, which runs in it, and its ground is the files laid there by then.
-    #booted(): Booted | undefined {
+    #booted(): ReturnType<System['boot']> | undefined {
         if (this.#system !== undefined || this.#on === undefined) {
             return this.#system;
         }

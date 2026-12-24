@@ -183,9 +183,10 @@ and proves a login under the pin **before** disabling the base password.
 If no device key is available it can pin the host key but fails before
 disabling the password. A guest that does not answer yet is asked again for
 up to two minutes, then the start ends as `machine.unready`: start it again.
-That says nothing of its lockdown, and its disk is as it was. A changed pin, failed login or missing marker
-blocks bridging. A later failure can occur after the password changed.
-For recovery, set a password again from the guest console or through
+That says nothing of its lockdown, and its disk is as it was.
+
+A changed pin, failed login or missing marker blocks bridging. A later
+failure can occur after the password changed. For recovery, set a password again from the guest console or through
 authorized root access inside the guest.
 
 A locked guest staying behind the Mac has its key checked again after

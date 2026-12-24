@@ -8,8 +8,8 @@ import type { Output } from '../gateway/output.ts';
 import type { Seat } from '../gateway/terminal.ts';
 import { answeredHere, asksHelp } from './local.ts';
 import { say } from './refused.ts';
-import { unopened } from './unopened.ts';
 import type { Run } from './run.ts';
+import { unopened } from './unopened.ts';
 
 // value: the two calls the command line answers by running the system's own ssh, by the names the engine declares
 // them under; their declarations are the engine's, handed in `reaches`.

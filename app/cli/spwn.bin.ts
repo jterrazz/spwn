@@ -206,7 +206,8 @@ function waitingLine(line: string): void {
     err.write(`\r\u001B[2K${line}`);
 }
 
-// value: what the command line says when the engine is not there, or when a command cannot run as it was typed.
+// value: what the command line says when the engine is not there, why its last start was refused, or when a command
+// cannot run as it was typed.
 function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
     return {
         needsTerminal: said['needs-terminal'],
@@ -214,6 +215,11 @@ function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
         notOpen: said['not-open'],
         notOpened: said['not-opened'],
         opening: said.opening,
+        refusedLast: async (context: Parameters<typeof lastRefusal>[0]) => {
+            const last = await lastRefusal(context, { home: home() ?? '', system });
+            const leads = said['refused-last']?.says ?? '';
+            return last === undefined ? undefined : { ...last, leads };
+        },
     };
 }
 
@@ -258,12 +264,6 @@ async function runOf(): Promise<Run> {
         waiting: { on: listDownloading, says: waitingLine },
         ...sentencesOf(said),
         on: (words) => program.on(words),
-        refusedLast: async (context) => {
-            const last = await lastRefusal(context, { home: home() ?? '', system });
-            return last === undefined
-                ? undefined
-                : { ...last, leads: said['refused-last']?.says ?? '' };
-        },
         placed: (words) => program.placed(words, placing(here, home(), libraryName)),
         ...(searched === undefined ? {} : { path: searched }),
         reaches: reached,

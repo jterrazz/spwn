@@ -43,18 +43,24 @@ const inside = [
 ];
 
 // value: `keep` ends the look with a path that leads to the older copy, or may; `ends` looks at where one path really
-// ends: at the older copy, in it, or at a folder that holds it. A dead link is passed where the system still says where it
-// would end, and is a doubt where it does not.
+// ends: at the older copy, in it, or at a folder that holds it. A link is followed step by step,
+// for `readlink -f` of a Mac says nothing of one whose end is gone: a dead link is judged by the nearest folder that is
+// there on its way, and one that turns in a circle is a doubt.
 const ends = [
     `keep() { echo "$1 \${2#"$HOME"/}"; exit; }`,
     'ends() {',
     '    if inside "$old" "$1"; then keep linked "$1"; fi',
     '    if [ ! -L "$1" ]; then return; fi',
-    '    t=$1',
-    '    if [ ! -d "$1" ]; then',
-    '        t=$(readlink -f "$1") || keep doubted "$1"',
-    '        t=$(dirname "$t")',
-    '    fi',
+    '    t=$1 n=0',
+    '    while [ ! -d "$t" ]; do',
+    '        if [ -L "$t" ]; then',
+    '            n=$((n + 1)); to=$(readlink "$t") || keep doubted "$1"',
+    '            if [ -z "$to" ] || [ "$n" -gt 40 ]; then keep doubted "$1"; fi',
+    `            case $to in /*) t=$to ;; *) t=\${t%/*}/$to ;; esac`,
+    '        else',
+    `            t=\${t%/*}; t=\${t:-/}`,
+    '        fi',
+    '    done',
     '    got=0; inside "$t" "$old" || got=$?',
     '    case $got in 0) keep linked "$1" ;; 2) keep doubted "$1" ;; esac',
     '}',
@@ -144,7 +150,14 @@ const takingBack = [
     ownPath,
     telling,
     mounts,
-    'if [ "$(tell "$@" 2> /dev/null)" != twin ]; then echo "~/$place stays: it is no longer as the plan read it"; exit 0; fi',
+    'is=$(tell "$@" 2> /dev/null) || is=unsure',
+    'case $is in',
+    '    twin) ;;',
+    `    linked*) echo "~/$place stays: ~/\${is#* } leads to it"; exit 0 ;;`,
+    `    doubted*) echo "~/$place stays: Spwn cannot read ~/\${is#* }, which may lead to it"; exit 0 ;;`,
+    '    early | same) echo "~/$place stays: no other copy of it stands"; exit 0 ;;',
+    '    *) echo "~/$place stays: it is not just what Spwn placed there, or Spwn cannot tell"; exit 0 ;;',
+    'esac',
     'mounted "$old" || { echo "something is mounted in ~/$place, or what is mounted there could not be read: unmount it, then run it again" >&2; exit 1; }',
     'rm -rf "$old"',
 ].join('\n');

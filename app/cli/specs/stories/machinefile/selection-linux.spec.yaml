@@ -21,5 +21,5 @@ runs:
     - command: machinefile apply --on dev first.yaml --json
       exit: 2
       stdout: |
-          {"error":{"code":"machinefile.unseen","type":"needs-confirmation","subject":"{{any}}, the plan of $PROJECT/first.yaml on dev: nothing to do","when":"nothing ran: the apply names no plan that was read, and here is the plan it would run, after its digest","repair":"read the plan, then apply it with `--seen` and its digest: only that plan runs"}}
+          {"error":{"code":"machinefile.unseen","type":"needs-confirmation","subject":"{{any}}, the plan of $PROJECT/first.yaml on dev: nothing to do","when":"nothing ran: the apply names no plan that was read, and here is the plan it would run, after its digest","repair":"read the plan, then run the same command again with `--seen` and its digest: only that plan runs"}}
       stderr: ''

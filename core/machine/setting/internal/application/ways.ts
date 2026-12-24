@@ -8,15 +8,12 @@ import {
     twoNames,
 } from '../../../../engine/system/contract/errors.ts';
 import { ShutError } from '../../../../engine/system/contract/shut.ts';
+import { pasted } from '../../../../kernel/command/pasted.ts';
 import { FailureError, held } from '../../../../kernel/failure/failure.ts';
 import { noHome, notApplied, Unmanaged } from '../../contract/errors.ts';
 import { TextError } from './text.ts';
 
 const out = 'take the setting out of the Machinefile';
-
-function word(said: string): string {
-    return /^[\w./-]+$/u.test(said) ? said : `'${said.replaceAll("'", String.raw`'\''`)}'`;
-}
 
 function run(command: string): string {
     return `on the machine, from the home folder, run \`${command}\`, then ask again`;
@@ -35,20 +32,20 @@ function placeOf(subject: string, file: string): string {
 
 // value: the name of the copy a repair makes, which no program but these repairs gives.
 function copyOf(path: string): string {
-    return word(`${path}.spwn-copy`);
+    return pasted(`${path}.spwn-copy`);
 }
 
 // invariant: the file is replaced in one rename by a copy of it, passed through a program when one is named, and only
 // once the copy is whole. The command may be run again: it takes away the copy a run that failed left.
 function copying(file: string, through?: string): string {
-    const [from, copy] = [word(file), copyOf(file)];
+    const [from, copy] = [pasted(file), copyOf(file)];
     const pass =
         through === undefined ? '' : `chmod u+w ${copy} && ${through} < ${from} > ${copy} && `;
     return `rm -f ${copy} && cp -p ${from} ${copy} && ${pass}mv -f ${copy} ${from}`;
 }
 
 function folderOf(place: string, file: string): string {
-    return word(place === file ? above(file) : place);
+    return pasted(place === file ? above(file) : place);
 }
 
 // value: why a file cannot be managed as it is, and the repair that keeps every line of it.
@@ -60,7 +57,7 @@ const linked: Find = (place, file) => {
     if (place === file) {
         return { repair: run(copying(file)), why: `${file} is a link` };
     }
-    const [from, copy] = [word(place), copyOf(place)];
+    const [from, copy] = [pasted(place), copyOf(place)];
     return {
         repair: `${run(
             `if [ -L ${from} ]; then rm -rf ${copy}; if cp -RpL ${from} ${copy}; then ( trap '' HUP INT TERM; rm ${from} && mv ${copy} ${from} ); else rm -rf ${copy}; false; fi; elif [ ! -e ${from} ]; then mv ${copy} ${from}; fi`,
@@ -83,14 +80,14 @@ function shutOf({ kind }: ShutError, place: string, file: string): Way {
         };
     }
     if (kind === 'copy') {
-        const [from, copy] = [word(place), copyOf(place)];
+        const [from, copy] = [pasted(place), copyOf(place)];
         return {
             repair: run(`[ -e ${from} ] || mv ${copy} ${from}`),
             why: `${place} is not there, and ${copy} holds what a repair that was cut copied of it`,
         };
     }
     if (kind === 'file') {
-        return { repair: run(`chmod u+r ${word(file)}`), why: `its user may not read ${file}` };
+        return { repair: run(`chmod u+r ${pasted(file)}`), why: `its user may not read ${file}` };
     }
     const folder = folderOf(place, file);
     return {
@@ -107,7 +104,7 @@ const plain: Find = (place) => ({
 // invariant: the command gives the file to the account that runs it, so it is told to the account of the home alone:
 // run by any other, it would take the file from the one that signs in with it.
 const theirs: Find = (place) => ({
-    repair: `Spwn changes nothing in it: to leave it so, ${out}; to let Spwn write it, sign in as the account of this home, run \`sudo chown "$(id -un)" ${word(place)}\` from the home folder, make Spwn run as that account, then ask again`,
+    repair: `Spwn changes nothing in it: to leave it so, ${out}; to let Spwn write it, sign in as the account of this home, run \`sudo chown "$(id -un)" ${pasted(place)}\` from the home folder, make Spwn run as that account, then ask again`,
     why: `${place} belongs to another account than the one Spwn runs as there`,
 });
 
@@ -145,7 +142,7 @@ function numbered(lines: readonly number[]): string {
 // value: the command that converts a file to UTF-8 once: one that is UTF-8 already is left as it is.
 function guarded(file: string, from: string): string {
     const convert = copying(file, `iconv -f ${from} -t UTF-8`);
-    return `iconv -f UTF-8 -t UTF-8 < ${word(file)} > /dev/null 2>&1 || { ${convert}; }`;
+    return `iconv -f UTF-8 -t UTF-8 < ${pasted(file)} > /dev/null 2>&1 || { ${convert}; }`;
 }
 
 // invariant: a line already read as UTF-8 is never offered to a conversion, which would change a command or a path in

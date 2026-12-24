@@ -167,7 +167,7 @@ function setupOf({ data, folder: open, home }: Grounds, { shelf }: Given) {
 function spaced(grounds: Grounds, clock: World['clock']): Spaces {
     const rights = createRoot(grounds.kernel);
     const port = rooted(rights, grounds.askpass ?? '');
-    const project = placed(grounds.project.files, grounds.folder);
+    const project = placed(grounds.project.files, grounds.folder, grounds.kernel.boot.realpath);
     const historyPart = machinefile({ keys: [], project, root: undefined });
     const besides = besideOf(grounds, historyPart);
     const upkeep = new Upkeep(inventory, list, clock);

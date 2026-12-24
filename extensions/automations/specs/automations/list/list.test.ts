@@ -38,10 +38,10 @@ describe('list', () => {
         const [exit, answer] = await machine.command('automations', 'list', '--on', 'mac');
 
         // Then - the orphan is found, by one listing, one read of the files and one look at the programs
-        expect([exit, answer.includes('"label":"com.example.gone","group":"orphan"')]).toStrictEqual([
-            0,
-            true,
-        ]);
+        expect([
+            exit,
+            answer.includes('"label":"com.example.gone","group":"orphan"'),
+        ]).toStrictEqual([0, true]);
         expect(machine.ran).toStrictEqual([
             'launchctl list',
             'read: Library/LaunchAgents: 499',

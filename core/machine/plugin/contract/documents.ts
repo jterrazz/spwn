@@ -182,7 +182,8 @@ export const carries = wire.document('Carries', {
 });
 
 // value: one plugin of the Library on a machine: whether it is installed, by which way, the method chosen for the
-// machine's system, what it requires, and what its install added.
+// machine's system, what it requires, what its install added, and each name its manager was asked for with the version
+// Spwn installed it at, none when nobody said one, and the version its manager names now when it is newer (`newest`).
 export type Shown = {
     readonly plugin: string;
     readonly summary: string;
@@ -191,7 +192,11 @@ export type Shown = {
     readonly requires: readonly string[];
     readonly names: readonly string[];
     readonly added: readonly string[];
+    readonly versions?: readonly { readonly name: string; readonly version: string }[];
+    readonly newest?: string;
 };
+
+const version = wire.document('PluginVersion', { name: wire.text(), version: wire.text() });
 
 export const shown = wire.document('PluginShown', {
     plugin: wire.text(),
@@ -201,6 +206,8 @@ export const shown = wire.document('PluginShown', {
     requires: texts,
     names: texts,
     added: texts,
+    versions: wire.sometimes(wire.list(version)),
+    newest: wire.sometimes(wire.text()),
 });
 
 // value: one step that ran, the words a person approved, whether it ran as root, and the files it said it may change,

@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, resolve } from 'node:path';
 import { tellSource } from '../../../../../engine/host/told.ts';
 import { noFolder, noFile as noSystemFile } from '../../../../../engine/system/contract/errors.ts';
 import type { Files as Door } from '../../../../../engine/system/contract/files.ts';
+import type { Kernel } from '../../../../../engine/system/contract/kernel.ts';
 import { marshalPlain } from '../../../../../kernel/call/plain.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
@@ -40,11 +41,22 @@ function callable(value: unknown): value is (...args: readonly unknown[]) => unk
     return typeof value === 'function';
 }
 
+// value: the door of a project, and where an absolute path really is, none where nobody can say it.
+export type Placed = Door & Pick<Files, 'real'>;
+
 // invariant: a Machinefile named by an absolute path, the one the command line makes of a path typed in the owner's
 // folder (E2E-FIX-A #1), is read through the door of the folder that holds it, opened as every folder is, and by its
 // own name alone; any other name is read below the project's folder, as before. Every other act of the door is the
 // project's.
-export function placed(door: Door, open: (root: string) => Promise<Door>): Door {
+export function placed(
+    door: Door,
+    open: (root: string) => Promise<Door>,
+    realpath?: Kernel['boot']['realpath'],
+): Placed {
+    const real = async (path: string): Promise<string> => {
+        const found = await realpath?.(path);
+        return found === undefined || 'errno' in found ? path : found.value;
+    };
     const read: Door['read'] = async (context, name, limit) => {
         if (!isAbsolute(name)) {
             return await door.read(context, name, limit);
@@ -56,6 +68,9 @@ export function placed(door: Door, open: (root: string) => Promise<Door>): Door 
         get: (target, key) => {
             if (key === 'read') {
                 return read;
+            }
+            if (key === 'real') {
+                return realpath && real;
             }
             const value: unknown = Reflect.get(target, key);
             return callable(value) ? value.bind(target) : value;

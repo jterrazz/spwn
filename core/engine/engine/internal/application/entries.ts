@@ -1,3 +1,4 @@
+import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
@@ -104,7 +105,7 @@ export function linesCheck(
         name: 'switches',
         read: async (context, machine) => {
             const [file, { said, strangers, whole }] = await declared(context, machine);
-            const unfollow = `or stop following the file: \`${program} machinefile unfollow --on ${machine}\``;
+            const unfollow = `or stop following the file: \`${program} machinefile unfollow --on ${pasted(machine)}\``;
             if (whole !== undefined) {
                 return [
                     {

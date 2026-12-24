@@ -87,6 +87,11 @@ an SSH password or user other than `git`, a query, a fragment,
 `file://` and local paths are refused. The
 [Git adapter](../../core/engine/system/internal/application/git.ts)
 disables hooks and Git prompts and asks SSH to run in batch mode.
+On a Mac it runs the Git of Apple's developer tools, or Homebrew's in a
+folder you own. It never runs Apple's `/usr/bin/git` with no tools behind
+it, which opens an install window. With neither, a source is
+refused before anything of it is read.
+
 Adding a source checks its layout. A malformed record can block a
 later read or update before Git runs, of every source.
 

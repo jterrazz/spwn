@@ -50,13 +50,22 @@ export const invalid = new Mode({
     when: 'the Library found an unexpected file layout or a missing reference',
 });
 
-class InvalidFolder extends Mode {
-    override readonly repair =
-        'give a path like `--folder team/library` without .., or omit --folder for the repository root';
-    override readonly when = '--folder must name a relative subdirectory inside the repository';
+// value: a failure of a code another one has, said in its own words.
+class Worded extends Mode {
+    override readonly repair: string;
+    override readonly when: string;
+
+    constructor(of: Mode, says: { readonly repair: string; readonly when: string }) {
+        super(of);
+        this.repair = says.repair;
+        this.when = says.when;
+    }
 }
 
-export const invalidFolder = new InvalidFolder(invalid);
+export const invalidFolder = new Worded(invalid, {
+    repair: 'give a path like `--folder team/library` without .., or omit --folder for the repository root',
+    when: '--folder must name a relative subdirectory inside the repository',
+});
 
 export const unreadable = new Mode({
     code: 'library.unreadable',
@@ -65,13 +74,10 @@ export const unreadable = new Mode({
     when: 'the files of a source could not be read or written',
 });
 
-class NoGit extends Mode {
-    override readonly repair =
-        "install Apple's developer tools with `xcode-select --install`, then run it again; Homebrew's Git does as well";
-    override readonly when = 'this Mac has no Git that Spwn can use, so nothing of the source was read';
-}
-
-export const noGit = new NoGit(unreadable);
+export const noGit = new Worded(unreadable, {
+    repair: "install Apple's developer tools with `xcode-select --install`, then run it again; Homebrew's Git does as well",
+    when: 'this Mac has no Git that Spwn can use, so nothing of the source was read',
+});
 
 export const reserved = new Mode({
     code: 'library.reserved',

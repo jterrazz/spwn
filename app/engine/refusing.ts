@@ -37,7 +37,11 @@ export function refusalOf(mark: string): Refused | undefined {
 // mark, so what is read is always the last start's. What cannot be read tells no refusal.
 export async function refusedLast(
     context: Context,
-    at: { readonly home: string; readonly state: string; readonly system: Pick<System, 'standing'> },
+    at: {
+        readonly home: string;
+        readonly state: string;
+        readonly system: Pick<System, 'standing'>;
+    },
 ): Promise<Refused | undefined> {
     if (at.state === '') {
         return undefined;

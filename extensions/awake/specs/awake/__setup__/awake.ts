@@ -81,11 +81,13 @@ export function watching(
         holds,
         home: held.home,
         installed: held.installed,
+        installedEach: held.installedEach,
         name: held.name,
         mark: held.mark,
         now: held.now,
         ran: held.ran,
         read: held.read,
+        readEach: held.readEach,
         remember: held.remember,
         remove: held.remove,
         root: async (context, plan) => {

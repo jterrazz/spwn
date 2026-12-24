@@ -291,7 +291,7 @@ describe('door', () => {
             ['empty.plist', new Uint8Array()],
             ['last one.plist', bytes],
         ]);
-        expect(ran.length).toBe(3);
+        expect(ran).toHaveLength(3);
     });
 
     test('files that say more than one command may are read whole by the next ones', async () => {
@@ -313,7 +313,7 @@ describe('door', () => {
         expect([...read].map(([name, held]) => [name, held.length, held[7]])).toStrictEqual(
             names.map((name, at) => [name, 64 * 1024, at]),
         );
-        expect(ran.length).toBe(4);
+        expect(ran).toHaveLength(4);
     });
 
     test('many programs are looked at in one command, one that is not a path of its own left out; a command that fails says nothing of any', async () => {
@@ -322,7 +322,12 @@ describe('door', () => {
         const failing = answering(1, '');
 
         // When - each is asked for programs
-        const there = await door.installedEach(background(), ['/bin/sh', '/no/such one', 'sh', '/']);
+        const there = await door.installedEach(background(), [
+            '/bin/sh',
+            '/no/such one',
+            'sh',
+            '/',
+        ]);
         const said = [
             await ended(failing.installedEach(background(), ['/bin/sh'])),
             await ended(failing.readEach(background(), 'a', ['b'])),
@@ -334,7 +339,7 @@ describe('door', () => {
             ['/bin/sh', true],
             ['/no/such one', false],
         ]);
-        expect(ran.length).toBe(1);
+        expect(ran).toHaveLength(1);
         expect(said).toStrictEqual(['system.failed', 'system.failed', 'system.failed']);
     });
 

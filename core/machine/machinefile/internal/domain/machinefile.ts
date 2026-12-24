@@ -1,5 +1,5 @@
 import { byBytes, items, keys, marshal } from '../../../../kernel/call/json.ts';
-import type { Given, Step } from '../../contract/documents.ts';
+import type { Given } from '../../contract/documents.ts';
 import { libraryName } from '../../contract/machinefile.ts';
 import { badExtends, badFile, badPhase, unknownKey, waitsOnItself } from '../../contract/modes.ts';
 import { besideOf } from './beside.ts';
@@ -280,19 +280,4 @@ export function digested(
 ): string {
     const { machine, file, what } = plan;
     return marshal({ machine, file, what, steps, ...(sources.length > 0 ? { sources } : {}) });
-}
-
-// invariant: a plan is told in one line, each step in its order by its key, its words and its exact command, an admin
-// step and a step that takes back marked so; a plan with no step says it does nothing.
-export function told(steps: readonly Step[]): string {
-    if (steps.length === 0) {
-        return 'nothing to do';
-    }
-    return steps
-        .map((step) => {
-            const run = step.root === true ? `as root: ${step.run}` : step.run;
-            const key = step.removes === true ? `${step.key}, taken back` : step.key;
-            return `${key}: ${step.does} (${run})`;
-        })
-        .join('; ');
 }

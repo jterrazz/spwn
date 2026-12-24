@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { admittedFor } from '../../../../../engine/device/contract/presented.ts';
-import { notMade, rootRefused } from '../../../../../engine/system/contract/errors.ts';
+import { notMade } from '../../../../../engine/system/contract/errors.ts';
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type {
     Admin,
@@ -11,13 +10,10 @@ import type {
 } from '../../../../../engine/system/contract/root.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Book } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor, Lockdown, Marker } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import { macOS } from '../../domain/machine.ts';
-import { bridged } from '../../domain/network.ts';
 import { awaited, boot, carried } from './late.ts';
-import type { Record } from './record.ts';
 import { carries, channel, joined, withoutCancel } from './said.ts';
 import { unanswered } from './window.ts';
 
@@ -85,19 +81,6 @@ const keyLine = /^ecdsa-sha2-nistp256 [A-Za-z0-9+/]+=*$/u;
 // value: a host key as its print says it: its type, `ssh-ed25519`, then its key in base64; a comment after them is
 // not part of it.
 export const hostKey = /^ssh-ed25519 [A-Za-z0-9+/]{68}$/u;
-
-// value: whether a host key, its line `ssh-ed25519` then its key, is pinned in a record of the book.
-export async function pinnedIn(
-    context: Context,
-    book: Book<Record>,
-    line: string,
-): Promise<boolean> {
-    if (!hostKey.test(line)) {
-        return false;
-    }
-    const listed = await book.list(context).catch(() => undefined);
-    return listed?.[0].some((entry) => entry.document.host_key === line) === true;
-}
 
 function fields(line: string): readonly string[] {
     const trimmed = line.trim();
@@ -206,27 +189,6 @@ export function fingerprint(pinned: string): string {
     return `SHA256:${createHash('sha256').update(blob).digest('base64').replace(/[=]+$/u, '')}`;
 }
 
-// invariant: a machine is locked down as its image said when it was made, whatever that name holds since. Of a record
-// written before the policy was kept on it, one bridged was locked down, and any other is as its image says now. A
-// lockdown runs as root at every start, so the start of such a machine a paired device asked is refused before anything
-// runs (PLAN-TS amendment 101).
-export async function lockedFor(
-    context: Context,
-    name: string,
-    kept: Pick<Record, 'image' | 'lockdown' | 'network'>,
-    locks: ((context: Context, image: string) => Promise<boolean>) | undefined,
-): Promise<boolean> {
-    const locked =
-        kept.lockdown ??
-        (kept.network === bridged || (locks !== undefined && (await locks(context, kept.image))));
-    if (locked && admittedFor(context) !== undefined) {
-        throw rootRefused.of(
-            `${name}: root is asked only on This Mac's own engine, never by a paired device`,
-        );
-    }
-    return locked;
-}
-
 // invariant: each step runs in its order, and the first that fails or answers another exit than 0 ends the run.
 export async function answered(
     context: Context,
@@ -241,8 +203,8 @@ export async function answered(
     }
 }
 
-// value: what a lockdown reads of the host whose machine it locks: the time a boot is given, whether Spwn made the guest, the port of root,
-// this Mac's key, and the pin of the key a guest printed.
+// value: what a lockdown reads of the host whose machine it locks: the time a boot is given, whether Spwn made the guest,
+// the port of root, this Mac's key, and the pin of the key a guest printed.
 export type Locking = {
     readonly boot: number;
     readonly keys: Keys | undefined;
@@ -256,10 +218,10 @@ export type Locking = {
 // the guest prints is pinned in its record at its first lockdown, and kept there whatever follows, the dial dropped
 // after the print included; a guest that prints another key than the one pinned, or no key, is not locked down, and
 // nothing more runs in it. A guest that does not answer yet, or whose sshd has made no key or does not listen, is
-// asked again until its boot is spent, and is then late, never said unlocked. The password of `admin` is taken away only once this Mac's key is in and a login by it at
-// the guest's address over the pinned channel answered: with no key to put in, the lockdown refuses after the pin as
-// `keyless`, and the password stays, so the owner is never locked out. The marker is read back only after every step
-// answered.
+// asked again until its boot is spent, and is then late, never said unlocked. The password of `admin` is taken away
+// only once this Mac's key is in and a login by it at the guest's address over the pinned channel answered: with no
+// key to put in, the lockdown refuses after the pin as `keyless`, and the password stays, so the owner is never locked
+// out. The marker is read back only after every step answered.
 export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
     return {
         lock: async (context, guest, address): Promise<Marker> => {

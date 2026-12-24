@@ -1,8 +1,10 @@
+import { admittedFor } from '../../../../../engine/device/contract/presented.ts';
+import { rootRefused } from '../../../../../engine/system/contract/errors.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { thisMacCreation } from '../../../../../kernel/record/forgotten.ts';
 import { declare, kept, open } from '../../../../../kernel/record/record.ts';
-import type { Shelf } from '../../../../../kernel/record/record.ts';
+import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
 import {
     bool,
     Document,
@@ -23,6 +25,7 @@ import { folded, guestNamed } from '../../domain/name.ts';
 import { bridged, nat } from '../../domain/network.ts';
 import type { Networking } from '../../domain/network.ts';
 import type { Word } from '../../domain/upheld.ts';
+import { hostKey } from './lockdown.ts';
 
 // value: the system of a machine whose record is written before it is made, and so before its system is read.
 export const unread = 'unread';
@@ -260,4 +263,38 @@ export function verified(record: Record | undefined): void {
     if (record?.operation?.startsWith('rebuild:') === true) {
         throw unpinned.of(`${record.id}: unverified replacement`);
     }
+}
+
+// invariant: a machine is locked down as its image said when it was made, whatever that name holds since. Of a record
+// written before the policy was kept on it, one bridged was locked down, and any other is as its image says now. A
+// lockdown runs as root at every start, so the start of such a machine a paired device asked is refused before anything
+// runs (PLAN-TS amendment 101).
+export async function lockedFor(
+    context: Context,
+    name: string,
+    was: Pick<Record, 'image' | 'lockdown' | 'network'>,
+    locks: ((context: Context, image: string) => Promise<boolean>) | undefined,
+): Promise<boolean> {
+    const locked =
+        was.lockdown ??
+        (was.network === bridged || (locks !== undefined && (await locks(context, was.image))));
+    if (locked && admittedFor(context) !== undefined) {
+        throw rootRefused.of(
+            `${name}: root is asked only on This Mac's own engine, never by a paired device`,
+        );
+    }
+    return locked;
+}
+
+// value: whether a host key, its line `ssh-ed25519` then its key, is pinned in a record of the book.
+export async function pinnedIn(
+    context: Context,
+    book: Book<Record>,
+    line: string,
+): Promise<boolean> {
+    if (!hostKey.test(line)) {
+        return false;
+    }
+    const listed = await book.list(context).catch(() => undefined);
+    return listed?.[0].some((entry) => entry.document.host_key === line) === true;
 }

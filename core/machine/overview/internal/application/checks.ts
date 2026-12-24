@@ -3,6 +3,7 @@ import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { strict } from '../../../../extension/strict.ts';
 import { byBytes } from '../../../../kernel/call/json.ts';
+import { pasted } from '../../../../kernel/command/pasted.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
@@ -184,7 +185,7 @@ export class Judging {
         try {
             const read = await items(context, machine);
             // value: how a command names this machine; This Mac is where its commands run already.
-            const on = machine.name() === thisMac ? '' : ` --on ${machine.name()}`;
+            const on = machine.name() === thisMac ? '' : ` --on ${pasted(machine.name())}`;
             return read.map((one) => rowOf(one, on));
         } catch (error) {
             return [{ item: 'plugins', kind: item, state: unknown, why: said(error) }];

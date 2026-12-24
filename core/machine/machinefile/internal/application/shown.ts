@@ -7,7 +7,7 @@ import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { fitsEcho } from '../../../../kernel/failure/failure.ts';
 import { ending } from '../../../../kernel/secret/value.ts';
 import { changed, present } from '../../contract/documents.ts';
-import type { Given, Plan, Row, Step as Shown, Value } from '../../contract/documents.ts';
+import type { Given, Notice, Plan, Row, Step as Shown, Value } from '../../contract/documents.ts';
 import {
     planChanged,
     planUnread,
@@ -16,7 +16,8 @@ import {
     updateChanged,
     updateUnread,
 } from '../../contract/modes.ts';
-import { digested, phaseOf, told, under } from '../domain/machinefile.ts';
+import { digested, phaseOf, under } from '../domain/machinefile.ts';
+import { told } from '../domain/telling.ts';
 import type { Pin } from './chain.ts';
 import type { Selection } from './picking.ts';
 import { flat, noticesOf, shown } from './planning.ts';
@@ -63,11 +64,13 @@ export function planDocument(
     phase: string,
     read: {
         readonly keys: readonly Keyed[];
+        readonly outside?: readonly Notice[];
         readonly selection?: Selection;
         readonly pins: readonly Pin[];
     },
 ): Plan {
     const steps = flat(read.keys);
+    const notices = [...(read.outside ?? []), ...(noticesOf(read.keys).notices ?? [])];
     return {
         machine: machine.name(),
         file,
@@ -79,7 +82,7 @@ export function planDocument(
             read.pins,
         ),
         ...(phaseOf(phase) === 'apply' ? {} : { phase: phaseOf(phase) }),
-        ...noticesOf(read.keys),
+        ...(notices.length === 0 ? {} : { notices }),
     };
 }
 

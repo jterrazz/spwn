@@ -12,14 +12,16 @@ export const longest = 5000;
 
 // value: a guest that did not finish starting within its boot. It says nothing of whether the guest is locked down. A
 // failure on its way keeps its cause behind `unwrap`.
-export class Late extends Error {
-    static in(error: unknown): Late | undefined {
+export class LateError extends Error {
+    override readonly name = 'LateError';
+
+    static in(error: unknown): LateError | undefined {
         for (
             let at: unknown = error;
             at instanceof Error;
             at = at instanceof FailureError ? at.unwrap() : at.cause
         ) {
-            if (at instanceof Late) {
+            if (at instanceof LateError) {
                 return at;
             }
         }
@@ -28,7 +30,7 @@ export class Late extends Error {
 }
 
 // invariant: a step a starting guest cannot answer yet is asked again, each wait twice the one before, until its boot
-// is spent, and is then `Late`. No ask is given more than what the boot has left. Any other failure ends it at once.
+// is spent, and is then `LateError`. No ask is given more than what the boot has left. Any other failure ends it at once.
 export async function awaited<T>(
     context: Context,
     given: { readonly deadline: number; readonly early: (error: unknown) => boolean },
@@ -49,7 +51,7 @@ export async function awaited<T>(
         }
         const left = deadline - Date.now();
         if (left <= 0) {
-            throw new Late(`it did not finish starting: ${words(why)}`, { cause: why });
+            throw new LateError(`it did not finish starting: ${words(why)}`, { cause: why });
         }
         if (!(await paused(context, Math.min(wait, left)))) {
             throw joined(why, context.signal.reason);

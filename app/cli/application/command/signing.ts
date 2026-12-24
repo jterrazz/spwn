@@ -1,4 +1,5 @@
 import { login } from '@spwn/core';
+import { pasted } from '@spwn/core/kernel/command/pasted';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Answer } from '../gateway/engine.ts';
@@ -74,12 +75,12 @@ async function signed(run: Run, context: Context, opening: Held): Promise<number
     const exit = (await seat?.session(context, program, rest)) ?? 1;
     if (exit === unreached) {
         seat?.tell(
-            `ssh did not reach ${machine}, or lost it before the sign-in to ${service} ended. Once the machine answers, run it again: ${name} accounts sign-in ${key} --on ${machine}`,
+            `ssh did not reach ${machine}, or lost it before the sign-in to ${service} ended. Once the machine answers, run it again: ${name} accounts sign-in ${key} --on ${pasted(machine)}`,
         );
         return exit;
     }
     seat?.tell(
-        `The sign-in to ${service} is over. To know how it ended, go back to the window or run: ${name} accounts list --service ${key} --on ${machine}`,
+        `The sign-in to ${service} is over. To know how it ended, go back to the window or run: ${name} accounts list --service ${key} --on ${pasted(machine)}`,
     );
     return exit;
 }

@@ -1,3 +1,4 @@
+import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import { isGiven, isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -29,7 +30,7 @@ export type Judged = { readonly plans: boolean; readonly changed?: string };
 
 // value: the command that names a plugin again on a machine, which a refusal of the key says as its repair.
 export function confirming(plugin: string, machine: string): string {
-    return `; run \`${program} plugins install ${plugin} --on ${machine} --confirm ${plugin}\``;
+    return `; run \`${program} plugins install ${plugin} --on ${pasted(machine)} --confirm ${plugin}\``;
 }
 
 // invariant: a recorded plugin of which a byte changed since its install. An install that does not name it refuses the

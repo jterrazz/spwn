@@ -1,3 +1,5 @@
+import { pasted } from '@spwn/core/kernel/command/pasted';
+
 import { cell, plain } from '../ui/view.ts';
 import type { Block, Fields, View } from '../ui/view.ts';
 import { held, list, text, yes } from './read.ts';
@@ -13,18 +15,13 @@ function where(document: unknown): Fields {
     };
 }
 
-// value: a word as a shell reads it back whole: as it is when it holds nothing a shell splits or reads, quoted otherwise.
-function quoted(word: string): string {
-    return /^[\w@./:+-]+$/u.test(word) ? word : `'${word.replaceAll("'", String.raw`'\''`)}'`;
-}
-
 // value: the words of a command that acts on the machine and the part of its life a document names: `--on` for its
 // machine, This Mac too, so it acts there whatever machine the terminal uses; `--phase` for a plan of another part
 // than apply, so the apply plans what was shown.
 function on(document: unknown): string {
     const machine = text(document, 'machine');
     const phase = text(document, 'phase');
-    return `${machine === '' ? '' : ` --on ${quoted(machine)}`}${phase === '' ? '' : ` --phase ${quoted(phase)}`}`;
+    return `${machine === '' ? '' : ` --on ${pasted(machine)}`}${phase === '' ? '' : ` --phase ${pasted(phase)}`}`;
 }
 
 // value: what a step does, as a person approves it: an admin step, which runs as root, says so, and so does a step
@@ -53,7 +50,7 @@ export function plan(document: unknown, program: string): View {
     const next =
         steps.length === 0
             ? empty
-            : `apply it: \`${program} machinefile apply ${quoted(text(document, 'file'))}${on(document)} --seen ${text(document, 'digest')} --yes\``;
+            : `apply it: \`${program} machinefile apply ${pasted(text(document, 'file'))}${on(document)} --seen ${text(document, 'digest')} --yes\``;
     const blocks: Block[] = [
         where(document),
         ...(rows.length === 0 ? [] : [{ columns: ['key', 'does'], kind: 'table' as const, rows }]),

@@ -123,6 +123,24 @@ function closedDump(
     };
 }
 
+// value: why the state here is another's or cannot be held, empty when it can be or there is none.
+async function foreignTo(
+    system: ReturnType<typeof anew>['system'],
+    state: string,
+    home: string,
+): Promise<string> {
+    const standing = await system.standing(state, home);
+    if (standing === undefined) {
+        return '';
+    }
+    const folder = 'refused' in standing ? standing.refused : await standing.local.held(state);
+    if (typeof folder === 'string') {
+        return folder;
+    }
+    await folder.close();
+    return '';
+}
+
 // invariant: the calls the command line answers alone are the engine's own, composed in the process of the command
 // line over the real system of this computer, as the oracle's command line composed the whole program (Go
 // `app/cli/main.go:63`): the process is no engine held open, so it answers no socket, holds no end and reads the log
@@ -134,19 +152,7 @@ export async function alone(given: Given): Promise<readonly Handler[]> {
     const { state } = placesOf(given.home);
     const at = { home: given.home, state, system: made.system };
     const life = new Life({
-        foreign: async () => {
-            const standing = await made.system.standing(state, given.home);
-            if (standing === undefined) {
-                return '';
-            }
-            const folder =
-                'refused' in standing ? standing.refused : await standing.local.held(state);
-            if (typeof folder === 'string') {
-                return folder;
-            }
-            await folder.close();
-            return '';
-        },
+        foreign: async () => await foreignTo(made.system, state, given.home),
         links: linksOf(given.home),
         refused: async (context) => await refusedLast(context, at),
         senses: {

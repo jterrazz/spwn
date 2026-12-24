@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { appsApart, saidApart } from './apart.ts';
 import { followedPolicies } from './followed.ts';
+import { agentTakings } from './giving.ts';
 import { recorded, recordNamed, sourcedNames } from './naming.ts';
 import { errorOf, read } from './reading.ts';
 import type { Chosen, Handed } from './reading.ts';
@@ -78,20 +79,33 @@ export async function sightedHere(
     }
 }
 
-// invariant: a name a person typed is a recorded plugin, or one whose tool is seen on the machine, which is left. Any
-// other is refused as not installed.
+// invariant: a plugin of files, skills or servers alone keeps no record but its marks on the machine, so a removal
+// finds it by them, a plugin that a file placed as much as one a person installed.
+async function markedOf(
+    context: Context,
+    { handed, machine }: At,
+    names: readonly string[],
+): Promise<readonly string[]> {
+    const { acts } = await agentTakings(context, handed, machine, { names });
+    return names.filter((name) => acts.some((act) => act.plugin === name));
+}
+
+// invariant: a name a person typed is a recorded plugin, for a removal one whose marks are on the machine
+// (`markedOf`), or one whose tool is seen there, which is left. Any other is refused as not installed.
 export async function typedOf(
     context: Context,
     { handed, machine }: At,
     records: readonly Install[],
-    typed: readonly string[],
+    asked: { readonly names: readonly string[]; readonly removes?: boolean },
 ): Promise<Sighted & { readonly named: readonly string[] }> {
-    const named = recordNamed(records, typed);
+    const named = recordNamed(records, asked.names);
     const others = named.filter((name) => !records.some((record) => record.plugin === name));
     if (others.length === 0) {
         return { named, seen: [], unread: [] };
     }
     const wanted = await sourcedNames(context, handed.library, others.join(' '));
+    const marked =
+        asked.removes === true ? await markedOf(context, { handed, machine }, wanted) : [];
     const policies = await followedPolicies(context, handed, machine);
     const chosen = await read(context, handed, machine, {
         policies,
@@ -106,7 +120,7 @@ export async function typedOf(
         chosen.filter(({ name }) => !besides.includes(name)),
         { records },
     );
-    const there = [...seen, ...besides.map((plugin) => ({ plugin }))];
+    const there = [...seen, ...[...besides, ...marked].map((plugin) => ({ plugin }))];
     recorded(
         [...records, ...there],
         named.map((name) => {
@@ -117,7 +131,7 @@ export async function typedOf(
         }),
     );
     return {
-        named: named.filter((name) => !others.includes(name)),
+        named: [...named.filter((name) => !others.includes(name)), ...marked],
         seen,
         unread: [...beside.apps.map(saidApart), ...beside.unread],
     };

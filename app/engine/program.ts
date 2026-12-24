@@ -144,19 +144,21 @@ export function program(grounds: Grounds): Program {
             const library = composeLibrary({
                 clone: cloneFor(grounds),
                 copies: { at: copies, open: opening },
-                git: copiesFor(gitOf(grounds.programs, grounds.path, grounds.home, {
-                    at: copies,
-                    locks: {
-                        read: async (context, name, most) => {
-                            const opened = await locks();
-                            return await opened.read(context, name, most);
+                git: copiesFor(
+                    gitOf(grounds.programs, grounds.path, grounds.home, {
+                        at: copies,
+                        locks: {
+                            read: async (context, name, most) => {
+                                const opened = await locks();
+                                return await opened.read(context, name, most);
+                            },
+                            remove: async (context, name, seen) => {
+                                const opened = await locks();
+                                await opened.remove(context, name, seen);
+                            },
                         },
-                        remove: async (context, name, seen) => {
-                            const opened = await locks();
-                            await opened.remove(context, name, seen);
-                        },
-                    },
-                })),
+                    }),
+                ),
                 open: opening,
                 project: held(once(grounds.files, root), grounds.yours?.made),
                 root,

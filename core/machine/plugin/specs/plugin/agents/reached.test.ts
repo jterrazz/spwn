@@ -251,6 +251,43 @@ describe('reached', () => {
         },
     );
 
+    test('a link whose end is gone keeps the older copy only when its way goes through it', async () => {
+        // Given - the two copies, and a link whose end is gone with the folder it was in, as a removed program leaves
+        const home = lair();
+        home.copy(shared);
+        home.copy(codexs);
+        home.link('../../gone/deeper/lore', '.claude/skills/dead');
+        home.link('/gone/deeper/lore', '.claude/skills/far');
+
+        // When - the plugin is planned, then again once a link reaches a place that is gone in the copy, by another link
+        const free = await home.plan(['codex']);
+        home.link('../hop/gone/end', '.claude/skills/last');
+        home.link(`../${codexs}/none`, '.claude/hop');
+        const kept = await home.plan(['codex']);
+
+        // Then - the dead ones keep nothing, and the last is said to lead to the copy
+        expect([free.does, free.says]).toStrictEqual([[back('codex')], []]);
+        expect([kept.does, kept.says]).toStrictEqual([
+            [],
+            [linked('codex', '.claude/skills/last')],
+        ]);
+    });
+
+    test('a link that turns in a circle is a doubt', async () => {
+        // Given - the two copies, and two links that name each other
+        const home = lair();
+        home.copy(shared);
+        home.copy(codexs);
+        home.link('two', '.claude/skills/one');
+        home.link('one', '.claude/skills/two');
+
+        // When - the plugin is planned
+        const plan = await home.plan(['codex']);
+
+        // Then - it is said, and nothing goes
+        expect([plan.does, plan.says]).toStrictEqual([[], [doubted('.claude/skills/one')]]);
+    });
+
     test('a link that leads nowhere, or to another skill, keeps no older copy', async () => {
         // Given - the two copies, beside a dead link and one to the new copy
         const home = lair();

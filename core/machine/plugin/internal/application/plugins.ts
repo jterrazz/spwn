@@ -32,7 +32,7 @@ import { asked, doneOf, run } from './running.ts';
 import { saidLeft, saidStays } from './saying.ts';
 import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
-import { present } from './standing.ts';
+import { present, versionsOf } from './standing.ts';
 import { foreseen, switched } from './switching.ts';
 import { unlooked } from './terminal.ts';
 import { sightedHere, typedOf } from './typed.ts';
@@ -104,6 +104,7 @@ export class Plugins {
             plugin: one.name,
             requires: [...(one.manifest.requires ?? [])],
             summary: one.manifest.summary,
+            ...(await versionsOf(context, machine, at)),
             way: at?.way ?? (one.method === undefined ? '' : way(one.method)),
         };
     }
@@ -232,7 +233,8 @@ export class Plugins {
     async #removing(context: Context, machine: Machine, input: PluginsInput) {
         const records = await recordsOf(context, this.#handed, machine);
         const at = { handed: this.#handed, machine };
-        const { named, seen, unread } = await typedOf(context, at, records, words(input.plugin));
+        const typed = { names: words(input.plugin), removes: true };
+        const { named, seen, unread } = await typedOf(context, at, records, typed);
         const plan = await removals(context, this.#handed, machine, { names: named, records });
         if (plan.mute !== undefined && plan.mute.length > 0) {
             throw stepFailed.of(plan.mute.map((one) => one.says).join('; '));

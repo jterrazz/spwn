@@ -77,7 +77,7 @@ export async function updatingOf(context: Context, at: At, input: UpdateInput) {
         unread,
     } = typed.length === 0
         ? { named: [], ...(await sightedHere(context, at, records)) }
-        : await typedOf(context, at, records, typed);
+        : await typedOf(context, at, records, { names: typed });
     const keys = await keysOf(context, handed.library, input.manager);
     const chosen = records.filter(
         (record) =>
