@@ -40,7 +40,8 @@ describe('foretold', () => {
         // Given - one plan, and a person's form of it
         const drawn = said(call, plan, person);
 
-        // Then - a pipe reads every step and every write, and a person every one of them too
+        // Then - a pipe and a person read every step and every write, and a digest beside is no word of it
+        expect(said(call, { ...plan, digest: '0123456789abcdef' })).toBe(said(call, plan));
         expect(said(call, plan)).toBe(
             'steps\nStop Work (dev), its disk kept\nBoot Work (dev) behind this Mac\nwrites\nmachine.machines/dev\n',
         );

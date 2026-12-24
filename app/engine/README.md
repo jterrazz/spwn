@@ -141,6 +141,13 @@ An earlier conflicting request has priority. A timed-out or cancelled waiter
 leaves the queue. Actions on independent resources may overlap. Once quit
 or restart closes the turn, even an ordinary read can get `engine.busy`.
 
+An act of a Machinefile holds the machine it names to its end. It
+[lends the turn](lent.ts) while a step runs inside that guest, so acts on
+two machines wait only for each other's writes. The turn protects the
+engine's memory, the files of the project and of the Library, and this Mac.
+Every other act still waits for the whole apply. A `--plan` changes nothing
+and [takes no lock](foreseen.ts).
+
 Ordinary reads have a [30-second deadline](bounded.ts), kept by the [read route](reading.ts). The
 [dispatcher](guarded.ts) checks the call declaration. For example,
 [`machinefile.plan`](../../core/machine/machinefile/contract/machinefile.ts)

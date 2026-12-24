@@ -1,5 +1,6 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
+import type { Network } from '../../../../hypervisor/contract/hypervisor.ts';
 import { badNetwork } from '../../../contract/modes.ts';
 import type { Order } from '../../domain/machine.ts';
 import { bridged, nat } from '../../domain/network.ts';
@@ -69,6 +70,31 @@ export async function behindStart(context: Context, at: At, shared: Shared): Pro
         .catch((error: unknown) => {
             throw refusedOnto(at.name, error);
         });
+}
+
+// value: the network a machine runs on, by its record: behind the Mac when it says nat or when no lockdown is asked of
+// it, on the network otherwise. A record that cannot say, its image no longer known, leaves it unknown.
+export async function networkOf(
+    context: Context,
+    host: {
+        readonly book: Book<Record>;
+        readonly locks: ((context: Context, image: string) => Promise<boolean>) | undefined;
+    },
+    name: string,
+): Promise<Network | undefined> {
+    const [kept] = await host.book.get(context, name);
+    if (kept === undefined) {
+        return undefined;
+    }
+    if (kept.network !== undefined) {
+        return kept.network === bridged ? 'bridged' : 'behind';
+    }
+    const locked =
+        kept.lockdown ?? (await host.locks?.(context, kept.image).catch(() => undefined));
+    if (locked === undefined) {
+        return undefined;
+    }
+    return locked ? 'bridged' : 'behind';
 }
 
 // invariant: a machine is asked bridged only from an image locked down before it reaches the network: such a machine

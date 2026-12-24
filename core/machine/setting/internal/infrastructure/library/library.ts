@@ -18,12 +18,16 @@ export class Library implements Shelf {
 
     // invariant: of the plugins whose file declares the name, the one `holder` picks holds the setting, as the plugin
     // brick picks the plugin that brings a way (plan amendment 202); a file that does not fit the plugin API holds none
-    // and is passed over, and when no plugin holds the name, the first such file refuses the reading, since the setting
-    // may be the one it declares.
+    // and is passed over, and when no plugin holds the name, the first source that cannot be read, or else the first
+    // such file, refuses the reading, since the setting may be the one it declares.
     async snapshot(context: Context): Promise<Shelf> {
         const read = new Map<string, Manifest>();
         const unfit: string[] = [];
-        for (const plugin of await this.#plugins.plugins(context)) {
+        const unread: Error[] = [];
+        const names = await this.#plugins.plugins(context, (error) => {
+            unread.push(error);
+        });
+        for (const plugin of names) {
             const [raw, found] = await this.#plugins.plugin(context, plugin);
             if (!found) {
                 continue;
@@ -42,7 +46,8 @@ export class Library implements Shelf {
                         (manifest.settings ?? []).map((entry) => entry.name),
                     ),
                 ),
-            setting: async (name) => await Promise.resolve(lookup(read, unfit, name)),
+            setting: async (name) => await Promise.resolve(lookup(read, { unfit, unread }, name)),
+            unread: unread.map((error) => error.message),
         };
     }
 
@@ -54,7 +59,7 @@ export class Library implements Shelf {
 
 function lookup(
     read: ReadonlyMap<string, Manifest>,
-    unfit: readonly string[],
+    { unfit, unread }: { readonly unfit: readonly string[]; readonly unread: readonly Error[] },
     name: string,
 ): readonly [Declared, boolean] {
     const declaring = (manifest: Manifest): Setting | undefined =>
@@ -64,6 +69,9 @@ function lookup(
     const setting = declared === undefined ? undefined : declaring(declared);
     if (setting !== undefined) {
         return [{ name, values: setting.values ?? [] }, true];
+    }
+    if (unread[0] !== undefined) {
+        throw unread[0];
     }
     const [first] = unfit;
     if (first !== undefined) {

@@ -2,7 +2,7 @@ import { buildGuestOf, idOf, nextGuestOf, pinned } from '@spwn/core';
 import { forgetRoot, home } from '@spwn/core/engine/engine';
 import { carry } from '@spwn/core/engine/link';
 import { realKernel, rootAsked, rootPlan } from '@spwn/core/engine/system';
-import { socket } from '@spwn/core/kernel/configuration/place';
+import { linksOf, socket } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
@@ -79,6 +79,7 @@ async function served(): Promise<FailureError | undefined> {
             const opened = await made.system.opened(place.state, shipping.home);
             return 'refused' in opened ? opened.refused : '';
         },
+        links: linksOf(shipping.home),
         senses: {
             dial: kernel.dial,
             executable: kernel.self.executable,

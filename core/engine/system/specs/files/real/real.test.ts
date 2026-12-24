@@ -1,4 +1,4 @@
-import { linkSync } from 'node:fs';
+import { linkSync, statSync, truncateSync } from 'node:fs';
 
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { bytes, code, context, text } from '../__setup__/disk.ts';
@@ -38,6 +38,28 @@ describe('real', () => {
                 'system.not-a-file',
                 'system.no-folder',
             ]);
+        },
+    );
+
+    test.each(realKernels())(
+        `${title}: a file with a hole takes the blocks written, never its length (%s)`,
+        async (_name, open) => {
+            // Given - a file of a mebibyte written, made a gibibyte long
+            const [files, home] = await hazardous(open);
+            await files.write(context, 'disk.img', {
+                data: new Uint8Array(1024 * 1024).fill(1),
+                mode: 0o600,
+                seen: none,
+            });
+            truncateSync(home.at('disk.img'), 1024 * 1024 * 1024);
+
+            // When - what it takes is asked
+            const takes = await files.fileTakes?.(context, 'disk.img');
+
+            // Then - the blocks the system counts, far below its length
+            expect(takes).toBe(statSync(home.at('disk.img')).blocks * 512);
+            expect(takes).toBeGreaterThanOrEqual(1024 * 1024);
+            expect(takes).toBeLessThan(16 * 1024 * 1024);
         },
     );
 

@@ -254,6 +254,7 @@ async function runOf(): Promise<Run> {
         name: named,
         named: (asked) => program.named(asked),
         ...(sitting ? { importing: announceImport } : {}),
+        told: ['images.build', 'images.update'],
         waiting: { on: listDownloading, says: waitingLine },
         ...sentencesOf(said),
         on: (words) => program.on(words),

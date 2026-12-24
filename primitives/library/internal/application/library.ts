@@ -26,6 +26,7 @@ import type { Filesystem } from '../../contract/ports.ts';
 import type { Titles } from '../domain/titles.ts';
 import type { Clones, Copies, Followed, Sources, Yours } from './gateway/gateways.ts';
 import { entryOf, listed, shownOf } from './listing.ts';
+import type { Unread } from './reading.ts';
 import { added, kept, removed, updated } from './sources.ts';
 import { updating } from './updating.ts';
 import { validated } from './validate.ts';
@@ -47,8 +48,8 @@ export class Library {
         this.#sources = { ...sources, index: {} };
     }
 
-    async list(context: Context, input: ListInput): Promise<Tree> {
-        return await listed(this.#sources, context, input);
+    async list(context: Context, input: ListInput, unread?: Unread): Promise<Tree> {
+        return await listed(this.#sources, context, input, unread);
     }
 
     async show(context: Context, input: ShowInput): Promise<Shown> {

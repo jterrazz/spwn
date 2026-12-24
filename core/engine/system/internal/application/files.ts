@@ -11,9 +11,9 @@ import {
 import type { Bounds, Files as Door, Opening, Put, Read, Seen } from '../../contract/files.ts';
 import type { Kernel, Door as Verbs } from '../../contract/kernel.ts';
 import type { FolderIdentity, Identity } from '../../contract/local.ts';
-import { clean, kept } from '../domain/name.ts';
+import { besides, clean, kept } from '../domain/name.ts';
 import { discarded } from './discard.ts';
-import { fileIdentity, fileStamp, folderIdentity, holdFile } from './identity.ts';
+import { fileIdentity, fileStamp, fileTakes, folderIdentity, holdFile } from './identity.ts';
 import { moved } from './move.ts';
 import { digestFile, held, land, ownFolder, readFile, still } from './named.ts';
 import { Reach } from './reach.ts';
@@ -120,6 +120,10 @@ export class Files implements Door {
         return await fileStamp(this.#reach, name);
     }
 
+    async fileTakes(_context: Context, name: string): Promise<number | undefined> {
+        return await fileTakes(this.#reach, name);
+    }
+
     async fileIdentity(_context: Context, name: string): Promise<Identity> {
         return await fileIdentity(this.#reach, name);
     }
@@ -173,11 +177,7 @@ export class Files implements Door {
         const [dir, base] = await reach.folder(one);
         try {
             const parts = clean(other);
-            const ones = clean(one);
-            if (
-                parts.length !== ones.length ||
-                parts.slice(0, -1).some((part, at) => part !== ones[at])
-            ) {
+            if (!besides(one, other)) {
                 throw apart.of(`${one} and ${other}`);
             }
             ownFolder(reach, await reach.fstat(dir, one), one);

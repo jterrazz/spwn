@@ -67,6 +67,8 @@ export function described(stat: BigIntStats): Described {
         nlink: Number(stat.nlink),
         rdev: stat.rdev,
         size: Number(stat.size),
+        // invariant: a block is 512 bytes for `stat`, whatever the blocks of the disk.
+        takes: Number(stat.blocks) * 512,
         uid: Number(stat.uid),
     };
 }

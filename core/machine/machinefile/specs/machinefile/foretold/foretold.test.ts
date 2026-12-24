@@ -8,6 +8,7 @@ import { following } from '../__setup__/updating.ts';
 
 // value: what a change asked for its plan answers.
 const foretold = wire.document('', {
+    digest: wire.sometimes(wire.text()),
     steps: wire.list(wire.text()),
     writes: wire.list(wire.text()),
 });
@@ -29,6 +30,7 @@ describe('foretold', () => {
         expect([exit, JSON.parse(plan)]).toStrictEqual([
             0,
             {
+                digest: shownDigest(shown),
                 steps: [
                     'apps: move the tool',
                     'apps: move the package, as root',
@@ -48,8 +50,7 @@ describe('foretold', () => {
         const { dev, held } = await following(text, undefined);
         const asked = ['machinefile', act, '--on', 'dev'];
         const [, plan] = await dev.command(...asked, '--plan');
-        const { steps } = strict(plan, foretold);
-        const digest = (steps.at(-1) ?? '').split(' ').at(-1) ?? '';
+        const { digest = '', steps } = strict(plan, foretold);
         const before = dev.ran.length + held.ran.length;
 
         // When - the act runs with that digest

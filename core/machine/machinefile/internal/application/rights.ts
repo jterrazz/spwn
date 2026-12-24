@@ -1,6 +1,8 @@
 import type { Command } from '../../../../engine/system/contract/local.ts';
 import type { Authorized } from '../../../../engine/system/contract/root.ts';
+import { aside } from '../../../../extension/given.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
+import type { Machine } from '../../../../extension/machine.ts';
 import { sameInput } from '../../../../kernel/secret/value.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { rootRefused } from '../../contract/modes.ts';
@@ -28,7 +30,11 @@ function sameRun(step: Step): (one: Step) => boolean {
 // and only one of its own key's admin steps that plan named, with its exact command, once each: the authorization
 // covers the steps shown, as many times as they were shown. Any other is refused, a step already run is refused, and
 // so is every one when the plan named none.
-export function rights(authorized: Authorized | undefined, k: Keyed): AsRoot {
+export function rights(
+    authorized: Authorized | undefined,
+    k: Keyed,
+    machine: Pick<Machine, 'guest'>,
+): AsRoot {
     const named = [...k.steps, ...k.removes].filter((step) => step.root());
     const spent: Step[] = [];
     return async (context, admin) => {
@@ -45,7 +51,11 @@ export function rights(authorized: Authorized | undefined, k: Keyed): AsRoot {
             );
         }
         spent.push(...named.splice(at, 1));
-        const ran = await authorized.run(context, command(admin));
+        const ran = await aside(
+            context,
+            machine,
+            async () => await authorized.run(context, command(admin)),
+        );
         return {
             exit: ran.exit,
             output: ran.output,

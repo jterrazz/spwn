@@ -184,6 +184,8 @@ does. Where the file names the extension, the file still decides.
 ## When does the process stop?
 
 A [plain quit](internal/application/life.ts) asks for no machine list.
+While the app that runs the engine is open, it starts the engine again
+within seconds. The answer and the plan of a quit then say so.
 `--stop-machines` lists machines first and asks them to stop in name order.
 A machine that refuses (`engine.machine-kept`) keeps Spwn open, so no other is
 asked: the refusal names the machines already stopped, which stay so, and the

@@ -3,7 +3,8 @@ import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { cleared, short } from '../../../__tests__/__setup__/ground.ts';
-import { commandLine, Life } from '../../../life.ts';
+import { Life } from '../../../life.ts';
+import { commandLine } from '../../../linked.ts';
 
 afterEach(() => {
     cleared();

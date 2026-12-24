@@ -49,6 +49,11 @@ describe('moved', () => {
             'Node.js could not be updated: its package manager stopped with an error (exit 1). Nothing else was updated.',
         ],
         [
+            'plugins.step-failed',
+            '@spwn/node: update node (exit 1): Error: no space left; try again.; not tried: @spwn/jq',
+            'Node.js could not be updated: its package manager stopped with an error (exit 1): Error: no space left; try again. jq was not started.',
+        ],
+        [
             'plugins.no-such-package',
             '@spwn/node: node 24.0; not tried: @spwn/jq',
             'Node.js could not be updated: its package manager no longer has it as it was shown. jq was not started.',
