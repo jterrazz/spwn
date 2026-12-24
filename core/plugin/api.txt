@@ -451,7 +451,12 @@ export type Manifest = {
 
 file core/plugin/needs.ts
 export type Needs = {
+    readonly browser?: Browser;
     readonly node?: string;
+};
+type Browser = {
+    readonly 'linux-arm64'?: string;
+    readonly macos?: string;
 };
 
 file core/plugin/plugin.ts

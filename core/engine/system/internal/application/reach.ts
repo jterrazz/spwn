@@ -1,6 +1,6 @@
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
-import { changed, failed, link, moved, noFolder } from '../../contract/errors.ts';
+import { changed, failed, link, moved, noFolder, respelled } from '../../contract/errors.ts';
 import type { Answer, Described, Door, Kernel, Stat } from '../../contract/kernel.ts';
 import { clean } from '../domain/name.ts';
 
@@ -93,6 +93,31 @@ export class Reach {
         return this.sure(name, await this.door.readdir(dir)).includes(base);
     }
 
+    // value: a folder the disk opened by a name its own folder does not list, refused as not there: with the name listed
+    // for the very thing opened, by its device and its number, and with none where nothing listed is it.
+    async misnamed(spot: Spot, fd: number, depth: number): Promise<FailureError> {
+        const opened = await this.kernel.boot.fstat(fd);
+        const names = await this.door.readdir(spot.dir);
+        if ('errno' in opened || 'errno' in names) {
+            return noFolder.of(spot.name);
+        }
+        for (const each of names.value) {
+            const stat = await this.door.fstatat(
+                spot.dir,
+                each,
+                this.door.constants.AT_SYMLINK_NOFOLLOW,
+            );
+            if (
+                'value' in stat &&
+                stat.value.dev === opened.value.dev &&
+                stat.value.ino === opened.value.ino
+            ) {
+                return respelled.because(spot.name, clean(spot.name).with(depth, each).join('/'));
+            }
+        }
+        return noFolder.of(spot.name);
+    }
+
     async fstat(fd: number, name: string): Promise<Described> {
         return this.sure(name, await this.kernel.boot.fstat(fd));
     }
@@ -102,7 +127,7 @@ export class Reach {
     async folder(name: string): Promise<readonly [number, string]> {
         const parts = clean(name);
         let fd = await this.opened(name);
-        for (const part of parts.slice(0, -1)) {
+        for (const [depth, part] of parts.slice(0, -1).entries()) {
             const next = await this.door.openat(fd, part, this.folderFlags, 0);
             if ('errno' in next) {
                 const refused = await this.refusal(
@@ -114,12 +139,17 @@ export class Reach {
                 throw refused;
             }
             const named = await this.door.readdir(fd);
+            if ('errno' in named || !named.value.includes(part)) {
+                const refused =
+                    'errno' in named
+                        ? this.failed(name, named.errno)
+                        : await this.misnamed({ base: part, dir: fd, name }, next.value, depth);
+                await this.close(fd);
+                await this.close(next.value);
+                throw refused;
+            }
             await this.close(fd);
             fd = next.value;
-            if ('errno' in named || !named.value.includes(part)) {
-                await this.close(fd);
-                throw 'errno' in named ? this.failed(name, named.errno) : noFolder.of(name);
-            }
         }
         return [fd, parts.at(-1) ?? ''];
     }
@@ -139,8 +169,12 @@ export class Reach {
                     throw error;
                 }))
             ) {
+                const refused =
+                    absent === noFolder
+                        ? await this.misnamed({ base, dir, name }, told.value, -1)
+                        : absent.of(name);
                 await this.close(told.value);
-                throw absent.of(name);
+                throw refused;
             }
             return told.value;
         } finally {

@@ -1,5 +1,5 @@
 import { background } from '../../../kernel/confirmation/context.ts';
-import { noFile, noFolder } from '../../system/contract/errors.ts';
+import { noFile, noFolder, respelled } from '../../system/contract/errors.ts';
 import { claimed, home } from '../host.ts';
 import type { Held } from '../host.ts';
 import { door } from './__setup__/files.adapter.ts';
@@ -174,5 +174,23 @@ describe('home', () => {
         // Then - each is told apart, and the last is not sure
         expect(new Set(told.map(({ is }) => is)).size).toBe(3);
         expect(told.map(({ sure }) => sure)).toStrictEqual([true, true, false]);
+    });
+
+    test('a folder the disk holds under another case is told by the name it has, and one not there by none', async () => {
+        // Given - a disk that answers to .npm and holds .NPM, and one that holds neither
+        const other = door({
+            identity: async () => await Promise.reject(respelled.because('.npm', '.NPM')),
+        });
+        const absent = door({
+            identity: async () => await Promise.reject(noFolder.of('.npm')),
+        });
+
+        // When - the home tells each
+        const told = await home('/h', other).identity(background(), '.npm');
+        const none = await home('/h', absent).identity(background(), '.npm');
+
+        // Then - neither is a folder to erase, and the name found is said of the first alone
+        expect(told).toStrictEqual({ is: '', spelled: '.NPM', sure: true });
+        expect(none).toStrictEqual({ is: '', sure: true });
     });
 });

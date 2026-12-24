@@ -222,6 +222,17 @@ export function alreadyThere(plugin: string, { name, version, way }: Exact): str
     return `${plugin}: ${tool} ${version} was already on the machine, and Spwn does not know who installed it, so Spwn uses it, and never updates or removes it. ${give}`;
 }
 
+// value: a script said by its number of lines, a line as it is.
+function brief(run: string): string {
+    const lines = run.trimEnd().split('\n').length;
+    return lines === 1 ? run : `a script of ${String(lines)} lines`;
+}
+
+// value: the names of a record as a person reads them: a script is said by its number of lines, as a plan says one.
+export function shownNames({ names, way }: Pick<Install, 'names' | 'way'>): readonly string[] {
+    return way === 'script' ? names.map(brief) : names;
+}
+
 const stays: ReadonlySet<Why> = new Set(['seen', 'confirmed', 'unfinished', 'unknown', 'unsure']);
 
 // invariant: what a removal leaves is said the same way. A package one record takes back in this call is never also

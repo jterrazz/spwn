@@ -570,20 +570,24 @@ function created(state: State, argv: readonly string[]): Ran | undefined {
     return reads ? { exit: 1, output: '' } : undefined;
 }
 
-// value: what the shell answers when asked to print a word for a program it does not find: that word, unless the guest
-// holds the program or ships it.
+// value: what the shell answers when asked for a program: its path or an exit of one, or, where a word is asked for in
+// its absence, that word. A program is there when the guest holds it or ships it.
 function sought(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, line, , name = ''] = argv;
     if (
         (program !== 'sh' && program !== '/bin/sh') ||
         flag !== '-c' ||
-        line !== 'command -v "$1" >/dev/null 2>&1 || echo absent'
+        (line !== 'command -v "$1"' &&
+            line !== 'command -v "$1" >/dev/null 2>&1 || echo absent')
     ) {
         return undefined;
     }
     const ships = shipped[state.system];
     const there =
         state.held.includes(name) || ships.has(name) || ships.has(`/opt/homebrew/bin/${name}`);
+    if (line === 'command -v "$1"') {
+        return there ? { exit: 0, output: `/usr/bin/${name}\n` } : { exit: 1, output: '' };
+    }
     return { exit: 0, output: there ? '' : 'absent\n' };
 }
 

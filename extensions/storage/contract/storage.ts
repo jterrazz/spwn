@@ -8,7 +8,7 @@ import {
     wire,
 } from '@spwn/core/extension';
 
-import { cacheFolder, emptied, listed, moving } from './acts.ts';
+import { cacheFolder, emptied, listed, moving, spelled } from './acts.ts';
 
 // value: one folder of a machine's home its tool rebuilds that was not sized, by its path from the home, and why.
 export const unread = wire.document('', { folder: wire.text(), why: wire.text() });
@@ -272,7 +272,7 @@ export const erase = {
     confirm: (input: PluginInput) => ({
         consequence: `what ${input.plugin} keeps in the home, which nothing rebuilds: ${listed(input.plugin)}`,
     }),
-    errors: [noData, ...resting, linked, homeless, untold, replaced, notErased, changed],
+    errors: [noData, ...resting, linked, homeless, untold, spelled, replaced, notErased, changed],
     example: 'storage erase npm --confirm npm',
     inputs: pluginInput,
     mark: 'plans',

@@ -3,6 +3,7 @@ import type { Action } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import type { FailureError } from '../failure/failure.ts';
 import type { Mode } from '../failure/mode.ts';
+import { Restated } from '../failure/restated.ts';
 import { decode } from './inputs.ts';
 import { badInput, field, worded } from './meta.ts';
 import type { Marked, Meta } from './meta.ts';
@@ -10,13 +11,21 @@ import type { Marked, Meta } from './meta.ts';
 type Document = Readonly<Record<string, unknown>>;
 
 // value: what a call sees as it asks for its word: words said after what it is about to do, the mark of the very thing
-// it is about, which goes back with the word, or both.
-export type Sight = (Partial<Marked> & Pick<Marked, 'seen'>) | string;
+// it is about, which goes back with the word, or both; and what to do in the call's own words, when it says more than the
+// question does.
+export type Sight =
+    | (Partial<Marked> & Pick<Marked, 'seen'> & { readonly repair?: string })
+    | string;
 
 // value: the question of a call that waits for its word, with what it sees; empty words and an empty mark add nothing.
 export function question(mode: Mode, consequence: string, found: Sight): FailureError {
-    const { now = '', seen } = typeof found === 'string' ? { now: found, seen: '' } : found;
-    return mode.asking(now === '' ? consequence : `${consequence}; ${now}`, seen);
+    const {
+        now = '',
+        repair,
+        seen,
+    } = typeof found === 'string' ? { now: found, repair: undefined, seen: '' } : found;
+    const asks = repair === undefined ? mode : new Restated(mode, { repair });
+    return asks.asking(now === '' ? consequence : `${consequence}; ${now}`, seen);
 }
 
 export function decoded(meta: Meta, raw: string): Document {

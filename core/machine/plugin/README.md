@@ -504,12 +504,41 @@ its rights. The removal shows that recorded script line by line and runs it,
 even when the Library changed since or holds the plugin no more. The record goes
 only after it succeeds. Only a plugin that ships inside Spwn may name one.
 
+A removal asked with no name typed is refused with the
+[one command](internal/application/removing.ts) that carries it out, its digest
+and its name included.
+
 A removal is refused while another installed plugin requires what it takes back.
 Without a recorded script, what the install wrote stays, and the removal says
 so. `spwn plugins remove <name> --plan` answers a digest when a script would
 run: given back by `--seen`, that plan runs or the removal is refused.
 
-`spwn plugins list --on dev` shows records. For APT and Homebrew,
+### Why does an install refuse when the command is already there?
+
+Because Spwn has no record of it, so it is yours: a file you put in
+`~/.local/bin`, or a copy another tool installed. The refusal
+[names the file](internal/application/occupied.ts) and changes nothing. Move it
+away, then install again to have the copy Spwn installs. A plugin that only
+requires the command uses yours.
+
+A command another plugin of Spwn gives is no refusal: `@spwn/job-uv` gives `uv`,
+so `spwn plugins install @spwn/uv` names `@spwn/job-uv`, installs nothing and
+exits 0. Use the command as it is, and leave its file: moving it breaks the role.
+If the install of that plugin did not finish, the refusal asks you to install
+it again first.
+
+A package that `apt-get remove` took off keeps its settings, and counts as not
+installed. The next install of Spwn has its receipt.
+
+### What does an install say of a missing browser?
+
+A plugin can name what adds a browser under `needs`, as `@spwn/agent-browser`
+does. Its install goes through on a machine with none, and its
+[last line](internal/application/browsing.ts) gives the command that adds one.
+It never installs a browser you did not ask for.
+
+`spwn plugins list --on dev` shows records, a script by how many lines it has.
+For APT and Homebrew,
 `spwn plugins show` checks the current method against the machine. At
 [settlement](internal/application/settling.ts) every required package
 must be installed, including ones an earlier attempt reached. A version

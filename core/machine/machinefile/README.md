@@ -259,6 +259,8 @@ would exceed 4,096 characters including its digest and heading, the engine
 refuses with `machinefile.preview-too-large`, even with `--seen`. Reduce the
 work and request a fresh preview. Read all additions and removals, then repeat
 the same options with `--seen` and the removal digest to approve both.
+An apply with `--remove` also asks the machine's name. One refusal says both,
+as the [whole command](internal/application/taking.ts) to paste.
 Use the exact target with `--confirm`. For an implicit local target use
 the saved name of This Mac or the literal `This Mac`. Bare `--yes`
 cannot authorize removals.

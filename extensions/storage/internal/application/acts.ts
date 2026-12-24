@@ -1,7 +1,7 @@
 import { marked, unchanged } from '@spwn/core/extension';
 import type { Context, Home, Machine, Sight } from '@spwn/core/extension';
 
-import { keeps, leaves, listed } from '../../contract/acts.ts';
+import { keeps, leaves, listed, spelled } from '../../contract/acts.ts';
 import type { Left } from '../../contract/acts.ts';
 import {
     held,
@@ -92,7 +92,8 @@ type Found = { readonly folder: string; readonly identity: string };
 
 // invariant: an erase takes a plugin's folders of the table through the home of the door alone. Every folder is
 // judged before any goes: one that is a link, or behind one, or that its disk does not tell from another, refuses the
-// whole erase, however it is asked, and a folder not there is no folder to erase. The mark tells the machine and each
+// whole erase, however it is asked, and so does one its disk holds under another spelling, which may be the owner's
+// own. A folder not there is no folder to erase. The mark tells the machine and each
 // folder of the table by what it is, never by what it holds.
 export async function erasable(
     context: Context,
@@ -106,7 +107,10 @@ export async function erasable(
     const home = await homeOf(context, machine);
     const all: Found[] = [];
     for (const folder of kept.folders) {
-        const { is, sure } = await identityOf(context, machine, home, folder);
+        const { is, spelled: found, sure } = await identityOf(context, machine, home, folder);
+        if (found !== undefined) {
+            throw spelled.of(`found ${found}, expected ${folder}`);
+        }
         if (!sure) {
             throw untold.of(folder);
         }

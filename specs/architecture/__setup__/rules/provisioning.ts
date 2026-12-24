@@ -78,6 +78,10 @@ function prepared(text: string, ground: Ground) {
     for (const item of ground.held ?? []) {
         dev.held.add(item);
     }
+    if (ground.arch !== undefined) {
+        const facts = { ...dev.facts(), arch: ground.arch };
+        Object.defineProperty(dev, 'facts', { value: () => facts });
+    }
     dev.homeFiles.set('.claude.json', '{"theme":"dark","mcpServers":{"mine":{"command":"mine"}}}');
     dev.homeFiles.set('.gitconfig', '[user]\n\tname = Ada\n');
     dev.homeFiles.set('.claude/settings.json', '{"theme":"dark"}\n');
@@ -202,7 +206,7 @@ const machine: Machine = (text, ground = {}) => {
         deepStrictEqual(admin, privileged);
         equal(done.length, steps.length);
         const record = await recordOf(dev.shelf, context, name);
-        return { admin, ran: asked.slice(before), record, steps };
+        return { admin, notices: plan.notices ?? [], ran: asked.slice(before), record, steps };
     };
     const refuse = async () => {
         const told = await dev.command(...installing(name));

@@ -12,7 +12,7 @@ import { brief, read } from './contract/overview.ts';
 import type { Need } from './contract/overview.ts';
 import type { Judged } from './contract/rows.ts';
 import { checksKey, expectedDocument, Judging } from './internal/application/checks.ts';
-import type { Declared, Items } from './internal/application/gateway/checks.ts';
+import type { Declared, Items, Needing } from './internal/application/gateway/checks.ts';
 import { Overviews } from './internal/application/overview.ts';
 import type { Brief, Needs, Reads } from './internal/application/overview.ts';
 import { Library } from './internal/infrastructure/library/library.ts';
@@ -63,6 +63,7 @@ export type Checked = {
     readonly plugins?: Plugins['plugins'] | undefined;
     readonly declared?: Declared | undefined;
     readonly items?: Items | undefined;
+    readonly needing?: Needing | undefined;
     readonly clock?: (() => Date) | undefined;
 };
 
@@ -71,12 +72,13 @@ export type Checked = {
 export type Judges = (context: Context, machine: Machine, only?: string) => Promise<Judged>;
 
 function judgingOf(given: Checked): Judging {
-    const { clock, declared, items, plugin, plugins } = given;
+    const { clock, declared, items, needing, plugin, plugins } = given;
     return new Judging({
         clock: clock ?? ((): Date => new Date()),
         host: given.host,
         declared,
         items,
+        needing,
         shelf:
             plugin === undefined || plugins === undefined
                 ? undefined

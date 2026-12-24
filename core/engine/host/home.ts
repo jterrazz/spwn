@@ -3,7 +3,7 @@ import { leaf, roots } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held, refused } from '../../kernel/failure/failure.ts';
 import { Mode } from '../../kernel/failure/mode.ts';
-import { changed, noFile, noFolder } from '../system/contract/errors.ts';
+import { changed, noFile, noFolder, respelled } from '../system/contract/errors.ts';
 import type { Files } from '../system/contract/files.ts';
 import type { FolderIdentity } from '../system/contract/local.ts';
 
@@ -109,16 +109,21 @@ function told({ born, dev, ino }: FolderIdentity): string {
 }
 
 // invariant: a folder is told by its device, its number and when it was made, less surely where the disk does not say
-// when, and one not there by nothing; a link is an error, as `holds` answers it.
+// when, and one not there by nothing, with the name the disk spells it by where it holds it under another case or form;
+// a link is an error, as `holds` answers it.
 async function identityOf(
     context: Context,
     files: Files,
     folder: string,
-): Promise<{ readonly is: string; readonly sure: boolean }> {
+): ReturnType<Home['identity']> {
     try {
         const found = await files.identity(context, folder);
         return { is: told(found), sure: found.born > 0n };
     } catch (error) {
+        const refusal = held(error);
+        if (refusal?.mode === respelled) {
+            return { is: '', spelled: refusal.said(), sure: true };
+        }
         if (said(error, noFolder.code)) {
             return { is: '', sure: true };
         }

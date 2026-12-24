@@ -48,6 +48,13 @@
       summary: A clock.
       needs: {node: '22.19.0'}
       app: {install: {apt: clock}}
+- does: Say what brings a browser to a machine with none
+  proves: [needs.browser effect, needs.browser.linux-arm64 effect, needs.browser.macos effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      needs: {browser: {linux-arm64: '@case/shell', macos: '@case/chrome'}}
+      app: {install: {apt: clock, cask: clock}}
 - does: Install a Python tool
   proves: [app.install.uv effect]
   given: |
