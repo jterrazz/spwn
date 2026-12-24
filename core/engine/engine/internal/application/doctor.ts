@@ -104,14 +104,17 @@ async function unopened(context: Context, running: Process): Promise<readonly Fi
                       repair: `open ${app}: its engine removes a socket that answers nobody before it binds its own`,
                   },
               ]),
-        {
-            check: 'open',
-            says:
-                refused === undefined
-                    ? `${app} is not open, so ${unread}`
-                    : `${app} is not open, and its engine refused to open the last time: ${refused.says}. Until it opens, ${unread}`,
-            repair: refused?.repair ?? `open ${app}, then run doctor again`,
-        },
+        refused === undefined
+            ? {
+                  check: 'open',
+                  says: `${app} is not open, so ${unread}`,
+                  repair: `open ${app}, then run doctor again`,
+              }
+            : {
+                  check: 'open',
+                  says: `${app} is not open, and its engine refused to open the last time: ${refused.says}. Until it opens, ${unread}`,
+                  repair: refused.repair,
+              },
     ];
 }
 

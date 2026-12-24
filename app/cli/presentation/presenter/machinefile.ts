@@ -1,4 +1,4 @@
-import { pasted } from '@spwn/core/kernel/command/pasted';
+import { pasted } from '@spwn/core/kernel/step/pasted';
 
 import { cell, plain } from '../ui/view.ts';
 import type { Block, Fields, View } from '../ui/view.ts';

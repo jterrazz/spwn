@@ -8,8 +8,8 @@ import {
     twoNames,
 } from '../../../../engine/system/contract/errors.ts';
 import { ShutError } from '../../../../engine/system/contract/shut.ts';
-import { pasted } from '../../../../kernel/command/pasted.ts';
 import { FailureError, held } from '../../../../kernel/failure/failure.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import { noHome, notApplied, Unmanaged } from '../../contract/errors.ts';
 import { TextError } from './text.ts';
 

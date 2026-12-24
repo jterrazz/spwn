@@ -1,9 +1,9 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine } from '../../../../extension/machine.ts';
-import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import type { Install } from '../../contract/documents.ts';
 import { nodeTooOld } from '../../contract/modes.ts';
 import { older, pinnedOlder } from '../domain/aged.ts';

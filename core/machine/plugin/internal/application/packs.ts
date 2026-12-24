@@ -1,10 +1,10 @@
 import { documentsOf, recording, recordOf } from '../../../../extension/filed.ts';
 import type { Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
-import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import { noPack } from '../../contract/modes.ts';
 import { prepare } from './key.ts';
 import type { Asked } from './key.ts';

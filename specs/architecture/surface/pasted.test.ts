@@ -14,9 +14,9 @@ const quoted = new Map([
 describe('pasted', () => {
     test('every command a face prints names its machine as a shell reads it', () => {
         // Given - the sources of the engine and of its extensions, and of the command line
-        const sources = [
-            ...new Bun.Glob('{core,extensions,app/cli}/**/*.ts').scanSync(root),
-        ].filter((file) => !/\.test\.ts$|__setup__|\/specs\/|node_modules/u.test(file));
+        const sources = ['app/cli', 'core', 'extensions']
+            .flatMap((folder) => [...new Bun.Glob(`${folder}/**/*.ts`).scanSync(root)])
+            .filter((file) => !/\.test\.ts$|__setup__|\/specs\/|node_modules/u.test(file));
 
         // When - each is read for a machine put in a command
         const bare = sources.flatMap((file) =>

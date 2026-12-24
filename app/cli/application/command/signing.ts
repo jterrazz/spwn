@@ -1,6 +1,6 @@
 import { login } from '@spwn/core';
-import { pasted } from '@spwn/core/kernel/command/pasted';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { pasted } from '@spwn/core/kernel/step/pasted';
 
 import type { Answer } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';

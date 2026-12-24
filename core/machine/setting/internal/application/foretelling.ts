@@ -1,10 +1,10 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Plan } from '../../../../kernel/call/call.ts';
-import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import { needed } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import { notSet } from '../../contract/errors.ts';
 import type { Removal, Scope, SetInput } from '../../contract/settings.ts';
 import { replacing } from '../domain/level.ts';

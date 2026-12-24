@@ -22,8 +22,12 @@ struct Status: Decodable {
     let pid: Int
     let since: String
     let socket: String
+    let refused: String?
+    let repair: String?
 
-    static let shape = Shape.object(["open": .value, "pid": .value, "since": .value, "socket": .value])
+    static let shape = Shape.object([
+        "open": .value, "pid": .value, "refused": .value, "repair": .value, "since": .value, "socket": .value,
+    ])
 }
 
 // invariant: Go writes an empty list or map as `null`, so a list or a map the engine leaves empty is read as empty.

@@ -104,14 +104,22 @@ export async function typedOf(
         return { named, seen: [], unread: [] };
     }
     const wanted = await sourcedNames(context, handed.library, others.join(' '));
-    const marked =
-        asked.removes === true ? await markedOf(context, { handed, machine }, wanted) : [];
     const policies = await followedPolicies(context, handed, machine);
     const chosen = await read(context, handed, machine, {
         policies,
         requiring: false,
         wanted,
     }).catch(() => []);
+    // invariant: a home that cannot be read ends the removal of a plugin the Library holds, and hides no name it lacks.
+    const marked =
+        asked.removes === true
+            ? await markedOf(context, { handed, machine }, wanted).catch((error: unknown) => {
+                  if (chosen.length > 0) {
+                      throw error;
+                  }
+                  return [];
+              })
+            : [];
     const beside = await appsApart(context, { handed, machine }, records, wanted);
     const besides = [...beside.missed, ...beside.apps.map((app) => app.plugin)];
     const seen = await sightedOf(

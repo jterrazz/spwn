@@ -32,6 +32,9 @@ Use [the test guide](../../../docs/guides/test.md) to choose a guest for real op
   private input on stdin. The default [output budget](internal/application/runner.ts)
   is 1 MiB for stdout and stderr together. A nonzero exit is a result.
   Failure to start, cancellation and excess output can throw.
+- Git on a Mac is [chosen by path](internal/application/chosen.ts): Apple's
+  developer tools, or Homebrew's in a folder you own. Apple's `/usr/bin/git`
+  with no tools behind it opens an install window, so it is never run.
 - The [file interface](contract/files.ts) works under an opened root. A read
   takes a clean relative path and a byte limit. It rejects links along the
   path, files with multiple names and files over the limit. A write checks

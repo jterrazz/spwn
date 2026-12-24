@@ -1,7 +1,7 @@
-import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import { isGiven, isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged } from '../../contract/modes.ts';
 import type { Method } from '../domain/method.ts';

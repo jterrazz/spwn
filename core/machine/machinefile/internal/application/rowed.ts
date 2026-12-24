@@ -1,9 +1,9 @@
 import { comparing, leavingUnread } from '../../../../extension/filed.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine } from '../../../../extension/machine.ts';
-import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import { changed, check, item, verdictOf } from '../../../overview/contract/rows.ts';
 import type { Row } from '../../../overview/contract/rows.ts';
 import type { Listing } from '../../contract/documents.ts';

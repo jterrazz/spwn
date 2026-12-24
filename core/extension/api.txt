@@ -218,7 +218,7 @@ face core/extension/index.ts
     open  core/kernel/page/button.ts
     option  core/kernel/page/document.ts
     panel  core/kernel/page/tree.ts
-    pasted  core/kernel/command/pasted.ts
+    pasted  core/kernel/step/pasted.ts
     percent  core/extension/page.ts
     phaseApply  core/extension/key.ts
     phaseBoot  core/extension/key.ts
@@ -1447,9 +1447,6 @@ export type Undone = {
     readonly machines: (answer: unknown) => readonly string[];
 };
 
-file core/kernel/command/pasted.ts
-export declare function pasted(word: string): string;
-
 file core/kernel/configuration/configuration.ts
 export declare class Section<F extends Fields = Fields> {
     readonly name: string;
@@ -2164,6 +2161,9 @@ export declare const mountedIn = 4;
 export declare const mounts: string;
 export declare const mountsUnread = 5;
     = 5
+
+file core/kernel/step/pasted.ts
+export declare function pasted(word: string): string;
 
 file core/kernel/step/step.ts
 export declare class Step {

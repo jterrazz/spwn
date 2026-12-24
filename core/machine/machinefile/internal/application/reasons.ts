@@ -1,12 +1,12 @@
 import { historyOf, remember } from '../../../../extension/bind.ts';
 import type { Finding } from '../../../../extension/concepts.ts';
 import type { Machine } from '../../../../extension/machine.ts';
-import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { managerOutput, recording, recordTarget } from '../../../../kernel/confirmation/context.ts';
 import { echoed } from '../../../../kernel/failure/failure.ts';
 import { from, unexpected } from '../../../../kernel/failure/mode.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import { night as nightDocument, nights } from '../../contract/documents.ts';
 import type { Notice, Plan } from '../../contract/documents.ts';
 import { planChanged } from '../../contract/modes.ts';

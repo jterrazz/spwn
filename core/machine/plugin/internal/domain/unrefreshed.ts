@@ -1,6 +1,6 @@
-import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import { shownAddresses } from '../../../../kernel/secret/address.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 
 // value: a line whose addresses are said as an address is shown.
 function bare(line: string): string {

@@ -1,8 +1,8 @@
-import { pasted } from '../../../../kernel/command/pasted.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { nearest } from '../../../../kernel/schema/wording.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import { badSwitches } from '../../../host/host.ts';
 import { strangeName, switchesKey } from '../../contract/switches.ts';
 import type { Check } from './planned.ts';
