@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
 import { alive, answers, endedWithin, homed, inTree, opened, pidOf, soon } from './homes.ts';
@@ -23,21 +23,49 @@ function launcher(script: string): string {
     ].join('\n');
 }
 
-export function ownTart(place: Place, source: string): void {
+// invariant: the real `tart` is one program, which the system lists by its own path and its own words. This one stays
+// the parent of its script and ends as it ends, so it is listed so; both are in one group.
+function shown(script: string): string {
+    return launcher(script)
+        .replace('#include <unistd.h>', '#include <sys/wait.h>\n#include <unistd.h>')
+        .replace(
+            '    execv(',
+            [
+                '    pid_t child = fork();',
+                '    if (child > 0) {',
+                '        int ended = 0;',
+                '        waitpid(child, &ended, 0);',
+                '        return WIFEXITED(ended) ? WEXITSTATUS(ended) : 1;',
+                '    }',
+                '    execv(',
+            ].join('\n'),
+        );
+}
+
+// value: the engine's own `tart` of a proof, by its path in the engine's folder of data.
+export function tartOf(place: Place): string {
+    return join(place.data, 'tart', 'tart.app', 'Contents', 'MacOS', 'tart');
+}
+
+export function ownTart(
+    place: Place,
+    source: string,
+    listed: 'itself' | 'script' = 'script',
+): void {
     const work = homed();
     const script = join(work, 'tart.ts');
     const built = join(work, 'tart');
     writeFileSync(script, source);
     const main = join(work, 'tart.c');
-    writeFileSync(main, launcher(script));
+    writeFileSync(main, listed === 'itself' ? shown(script) : launcher(script));
     const build = inTree(['cc', main, '-o', built]);
     if (build.exit !== 0) {
         throw new Error(`the engine's own tart of the proof was not built: ${build.stderr}`);
     }
     const bytes = readFileSync(built);
-    const folder = join(place.data, 'tart', 'tart.app', 'Contents', 'MacOS');
-    mkdirSync(folder, { mode: 0o700, recursive: true });
-    writeFileSync(join(folder, 'tart'), bytes, { mode: 0o700 });
+    const program = tartOf(place);
+    mkdirSync(dirname(program), { mode: 0o700, recursive: true });
+    writeFileSync(program, bytes, { mode: 0o700 });
     writeFileSync(
         join(place.data, 'tart', 'tart.sum'),
         new Bun.CryptoHasher('sha256').update(bytes).digest('hex'),

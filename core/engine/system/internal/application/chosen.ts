@@ -1,6 +1,6 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { noGit, ownGit } from '../../contract/chosen.ts';
-import type { Command, Ran, Runner } from '../../contract/local.ts';
+import type { Command, Ending, Ran, Runner } from '../../contract/local.ts';
 
 export const errNoGit = new Error(noGit);
 
@@ -17,6 +17,10 @@ export class Chosen implements Runner {
 
     constructor(runner: Runner) {
         this.#runner = runner;
+    }
+
+    async signalled(leader: number, signal: Ending): Promise<void> {
+        await this.#runner.signalled?.(leader, signal);
     }
 
     async run(context: Context, command: Command): Promise<Ran> {

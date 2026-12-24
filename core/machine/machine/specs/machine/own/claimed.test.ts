@@ -1,6 +1,8 @@
 import { phasedOn } from '../../../../../kernel/call/phased.ts';
 import type { Phases } from '../../../../../kernel/call/phased.ts';
 import { stoppingOn } from '../../../../../kernel/call/stopped.ts';
+import { program } from '../../../../../kernel/configuration/place.ts';
+import { typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
@@ -8,6 +10,8 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
 import type { Made } from '../../../../hypervisor/contract/hypervisor.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { over } from '../../../composition.ts';
+import { remove } from '../../../contract/machines.ts';
 import { noImage, noMachine } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
@@ -172,7 +176,7 @@ describe('claimed', () => {
         ]).toStrictEqual([noImage.code, true, false]);
     });
 
-    test('a delete of a machine not made stops the make its record names by its token, and one whose record names none stops nothing', async () => {
+    test('a delete of a machine not made stops the make its record names by its token, and one whose record names none stops nothing; each answers the fetch that goes on', async () => {
         // Given - dev, whose make runs and wrote its token, and half, cut by a program before tokens
         const technology = new Technology({ name: 'base' });
         const shelf = inProcess();
@@ -191,19 +195,62 @@ describe('claimed', () => {
         keep(shelf, 'half', 'unread');
         const host = owned(technology, shelf);
         const stopped: string[] = [];
-        const stopping = stoppingOn(context, (token) => {
+        const stopping = stoppingOn(context, async (token) => {
             stopped.push(token);
+            return await Promise.resolve({ image: 'sequoia', why: 'awaited' } as const);
         });
 
         // When - dev and half are deleted
-        await host.delete(stopping, 'dev');
-        await host.delete(stopping, 'half');
+        const dev = await host.delete(stopping, 'dev');
+        const half = await host.delete(stopping, 'half');
 
         // Then - dev's make was stopped by its token, half's by none, and both records are gone
         expect([
             stopped,
+            dev,
+            half,
             await host.made(context, 'dev'),
             await host.made(context, 'half'),
-        ]).toStrictEqual([['op-7'], false, false]);
+        ]).toStrictEqual([['op-7'], { image: 'sequoia', why: 'awaited' }, undefined, false, false]);
     });
+
+    test.each([
+        ['asked', 'it was asked for on its own'],
+        ['awaited', 'another machine waits for it'],
+        ['ending', 'it was told to end and has not ended yet'],
+        ['', ''],
+    ] as const)(
+        'a delete of a machine not made says the fetch that goes on, and none when none does (%s)',
+        async (why, words) => {
+            // Given - dev, whose make follows the fetch of its image, which goes on for that reason or ended
+            const shelf = inProcess();
+            const record = { id: 'dev', image: 'sequoia', name: 'dev', system: 'unread' } as const;
+            shelf.plant(
+                store.name,
+                'dev',
+                written({ ...record, made: '2026-11-30T09:00:00Z', operation: 'op-7' }),
+            );
+            const { calls } = over(owned(new Technology({ name: 'base' }), shelf), []);
+            const left = why === '' ? undefined : { image: 'sequoia', why };
+            const stopping = stoppingOn(
+                typed(context, 'dev'),
+                async () => await Promise.resolve(left),
+            );
+
+            // When - dev is deleted by its name, as a person asks it
+            const deleting = calls.find((call) => call.meta().name === remove.name);
+            const said = await deleting?.invoke(stopping, '{"name":"dev"}');
+
+            // Then - the answer names the fetch and why it goes on, or holds no note
+            expect(said).toStrictEqual({
+                id: 'dev',
+                name: 'dev',
+                ...(why === ''
+                    ? {}
+                    : {
+                          note: `The fetch of sequoia goes on: ${words}. \`${program} images list\` shows it.`,
+                      }),
+            });
+        },
+    );
 });

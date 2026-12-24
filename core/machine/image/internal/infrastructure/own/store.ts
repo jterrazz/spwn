@@ -2,6 +2,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { anImage, review, verified } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor, Receipt } from '../../../../hypervisor/contract/hypervisor.ts';
+import { workingOn } from '../../../../hypervisor/contract/work.ts';
 import type { Doubted } from '../../../contract/documents.ts';
 import { buildFailed } from '../../../contract/modes.ts';
 import type { Asked, Foretold } from '../../application/gateway/store.ts';
@@ -15,6 +16,7 @@ import { remainsOf, strangersOf } from './halves.ts';
 import { buildsLeft } from './interrupted.ts';
 import type { Remains } from './interrupted.ts';
 import { benchFree, claimed, cleared, freed, judgedFirst, marked } from './naming.ts';
+import { endedFor, fetchesLeft } from './orphans.ts';
 import { judge } from './reclaim.ts';
 import { dropped, heldOf, noneHeld, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
@@ -186,11 +188,13 @@ export class Images {
     // invariant: a build runs in a guest of its own, a machine of the engine's making by its record, written before the
     // guest is fetched; a guest of the image's or the build's name made by hand is never deleted for it, nor marked.
     // What an interrupted build left is cleared when its identity proves it, and is never taken on a doubt.
-    async build(context: Context, recipe: Recipe, beside = false): Promise<void> {
+    async build(asked: Context, recipe: Recipe, beside = false): Promise<void> {
         const handed = whole(this.#builds, recipe);
         const guest = recipe.guest();
+        const context = workingOn(asked, { act: 'build', guest });
         const at = beside ? nextGuestOf(recipe.name) : recipe.name;
         const naming = await this.#naming(context);
+        await endedFor(context, this.#leaving(), recipe.name);
         await freed(context, naming, at);
         await benchFree(context, naming, recipe.name);
         handed.underway?.building.add(guest);
@@ -210,9 +214,14 @@ export class Images {
         }
     }
 
+    #leaving() {
+        return { ...this.#builds, book: this.#book, open: this.#open };
+    }
+
     async left(context: Context): Promise<readonly Remains[]> {
-        const at = { ...this.#builds, book: this.#book, open: this.#open };
+        const at = this.#leaving();
         return [
+            ...(await fetchesLeft(context, at)),
             ...(await buildsLeft(context, at)),
             ...(await remainsOf(context, at)),
             ...(await strangersOf(context, at)),
@@ -221,10 +230,13 @@ export class Images {
 
     // invariant: the provisional record is ours to undo. A failed fetch conveys no right to delete
     // a guest by name. Only the hypervisor can clean up a clone before it returns.
-    async fetch(context: Context, image: Known, beside = false): Promise<void> {
+    // What an earlier engine left running for the image is ended first, so two never fetch it at once.
+    async fetch(asked: Context, image: Known, beside = false): Promise<void> {
         const { name, source } = image;
         const at = beside ? nextGuestOf(name) : name;
+        const context = workingOn(asked, { act: 'fetch', guest: at });
         const naming = await this.#naming(context);
+        await endedFor(context, this.#leaving(), name);
         const { opened } = naming;
         await freed(context, naming, at);
         await reserve(context, this.#book, at, { fetched: '', name, source });
@@ -263,9 +275,10 @@ export class Images {
 
     async delete(context: Context, name: string): Promise<boolean> {
         const claims = { book: this.#book, holds: this.#builds.holds };
-        return (
-            (await claimed(context, claims, name)) &&
-            (await cleared(context, await this.#naming(context), name))
-        );
+        if (!(await claimed(context, claims, name))) {
+            return false;
+        }
+        const ended = await endedFor(context, this.#leaving(), name);
+        return (await cleared(context, await this.#naming(context), name)) || ended;
     }
 }

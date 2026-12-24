@@ -155,7 +155,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
         'devices.link': () => [alone, shared(deviceKey)],
         'devices.pair': () => [alone, shared(deviceKey)],
         'engine.uninstall': () => [alone, exclusive(images), registered, exclusive(deviceKey)],
-        'images.build': () => [alone, exclusive(images)],
+        'images.build': () => [alone, exclusive(images), registered],
         'images.delete': (input) => {
             const image = word(input, 'image');
             const guests = [image, named.next(image), named.built(image)];

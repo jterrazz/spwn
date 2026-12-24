@@ -243,6 +243,16 @@ own name with its `repair`, `doctor` and `spwn needs list` name it too, and a
 build of that image is refused with `image.build-left`. The `repair` of that
 row says how it goes.
 
+### What if the engine dies during a fetch?
+
+**The fetch goes on, and the list says so.** A program of a killed engine
+that still works for a build is ended as the next engine opens. A fetch of
+an image such as `macos` is left, since you may want it: `spwn images list`
+says it as `interrupted`, and `spwn images delete <image>` with its
+confirmation ends it and takes back what it brought. A new update or build
+of that image ends it too, then starts over. How a fetch is proved to be
+Spwn's is in [the hypervisor](../hypervisor/README.md#what-if-the-engine-dies-while-tart-works).
+
 ### What needs a delete?
 
 A guest that is there keeps the name. `spwn images delete` removes it with its

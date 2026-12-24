@@ -25,6 +25,7 @@ import { bearer, identity, issued } from './identity.ts';
 import { Live } from './live.ts';
 import { Names } from './lock.ts';
 import { neighboursIn, probed, routedOnto, wirelessOnto } from './neighbours.ts';
+import { orphansIn } from './orphans.ts';
 import { pendingIn } from './pending.ts';
 import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
@@ -58,11 +59,18 @@ export class Tart implements Technology {
     readonly kept: Technology['kept'] = async (context, name) =>
         await recalledIn(context, this.#consoles.files, name);
 
+    readonly works: NonNullable<Technology['works']>;
+
     constructor(runs: Runs, data: string) {
         this.#data = data;
         this.nativeGuests = runs.hosting.on === 'darwin';
         this.#runs = runs;
         this.#consoles = new Consoles(data);
+        this.works = orphansIn(
+            () => runs.files,
+            runs,
+            async (context) => await this.guests(context),
+        );
         this.#live = new Live(runs, this.#consoles, async (context) => await this.guests(context));
     }
 
@@ -73,6 +81,7 @@ export class Tart implements Technology {
 
     reads(files: Files): this {
         this.#consoles.files = files;
+        this.#runs.files = files;
         return this;
     }
 

@@ -1,16 +1,15 @@
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phased } from '@spwn/core/kernel/call/phased';
-import { stopping } from '@spwn/core/kernel/call/stopped';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
-import { wire } from '@spwn/core/kernel/schema/schema';
 
 import { Operations } from '../operations.ts';
 import { asker, found, lasting, reached, reading } from './__setup__/lasting.ts';
 import { settled } from './__setup__/specimens.ts';
 import {
     clashing,
+    dropping,
     engine,
     fetching,
     gate,
@@ -46,23 +45,6 @@ function tokened(ran: string[]): Handler {
         },
     );
 }
-
-// value: a delete of a machine not made, which stops the make its record names by the token handed.
-const dropping = bind(
-    {
-        answers: wire.any(),
-        errors: [],
-        example: 'machines delete',
-        inputs: { token: { help: 'token', how: 'flag' } },
-        mark: 'acts',
-        name: 'machines.delete',
-        summary: 'Delete.',
-    },
-    async (context, input) => {
-        stopping(context)(input.token);
-        return await Promise.resolve(`deleted ${input.token}`);
-    },
-);
 
 // value: what a call answered, or the code it was refused with, and whether within 200 ms of being asked.
 async function timed(handler: Handler, input: string): Promise<readonly [unknown, boolean]> {
@@ -304,14 +286,18 @@ describe('staged', () => {
         // When - a delete stops the fetch's token, then the make's, and the fetch is let go
         await drop.invoke(background(), JSON.stringify({ token: ids['images.update'] }));
         const fetchAfter = sorted(registry);
-        await drop.invoke(background(), JSON.stringify({ token: ids['machines.create'] }));
+        const left = await drop.invoke(
+            background(),
+            JSON.stringify({ token: ids['machines.create'] }),
+        );
         const cancelled = from(await dev).mode.code;
         fetch.letGo();
         await reached(registry, 'done');
 
-        // Then - the token was the make's id; the make alone ended cancelled, its record taken back; the fetch went on
-        expect([fetchAfter, ran, cancelled, runs, sorted(registry)]).toStrictEqual([
+        // Then - the token was the make's id; the make alone ended cancelled, its record taken back; a fetch that ends late is done
+        expect([fetchAfter, left, ran, cancelled, runs, sorted(registry)]).toStrictEqual([
             ['images.update running', 'machines.create running'],
+            'macos ending',
             [`token ${ids['machines.create'] ?? ''}`, 'claim dev', 'undone dev'],
             'engine.cancelled',
             ['fetch macos'],

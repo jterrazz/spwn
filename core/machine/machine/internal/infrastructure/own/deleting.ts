@@ -1,3 +1,4 @@
+import type { Left } from '../../../../../kernel/call/stopped.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { answered, changed, doubtOf } from '../../../../../kernel/confirmation/known.ts';
 import type { FailureError } from '../../../../../kernel/failure/failure.ts';
@@ -106,8 +107,12 @@ async function stamped(context: Context, opened: Hypervisor, id: string): Promis
 }
 
 // invariant: only a stopped guest can be deleted. Its record stays until the guest is gone, and goes alone when the
-// guest already is.
-export async function deleted(host: Deleting, context: Context, name: string): Promise<void> {
+// guest already is. One not made yet answers the fetch of its image that goes on without it.
+export async function deleted(
+    host: Deleting,
+    context: Context,
+    name: string,
+): Promise<Left | undefined> {
     const fleet = await host.machines(context);
     const here = guestNamed(fleet, name);
     const left = here === undefined ? await goneOf(host, context, name) : undefined;
@@ -117,8 +122,9 @@ export async function deleted(host: Deleting, context: Context, name: string): P
     }
     deletable(machine);
     const forget = await forgettable(context, host.book, machine, host.forget);
+    let fetching: Left | undefined;
     if (machine.state === 'not-made') {
-        await unclaimed(context, host.book, machine.id);
+        fetching = await unclaimed(context, host.book, machine.id);
     } else {
         const opened = await host.open(context);
         const identity = await owned(context, host, opened, machine);
@@ -129,6 +135,7 @@ export async function deleted(host: Deleting, context: Context, name: string): P
         await host.book.delete(context, name);
     }
     await forget();
+    return fetching;
 }
 
 // invariant: renaming only changes the display name, and answers the one it had. All ids remain reserved.

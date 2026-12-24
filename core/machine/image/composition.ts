@@ -19,6 +19,7 @@ import { fetched, key, nextGuestOf, read } from './internal/domain/image.ts';
 import { finished, remainsOf, strangersOf } from './internal/infrastructure/own/halves.ts';
 import type { Remains } from './internal/infrastructure/own/interrupted.ts';
 import { buildsLeft, settled } from './internal/infrastructure/own/interrupted.ts';
+import { buildsEnded, fetchesLeft } from './internal/infrastructure/own/orphans.ts';
 import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
@@ -204,6 +205,7 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
     const leaving = { ...given.builds, book, open: given.open };
     const left = async (context: Context) => {
         const all = [
+            ...(await fetchesLeft(context, leaving)),
             ...(await buildsLeft(context, leaving)),
             ...(await remainsOf(context, leaving)),
         ];
@@ -215,6 +217,7 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         ...urgent(await strangersOf(context, leaving)),
     ];
     const settle = async (context: Context, tell: (said: string) => void) => {
+        await buildsEnded(context, leaving, tell);
         const halves = await finished(context, leaving, tell);
         return (await settled(context, leaving, tell)) && halves;
     };

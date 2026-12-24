@@ -56,5 +56,8 @@ export function timing(programs: Runner, now: () => number): Runner {
                 throw error;
             }
         },
+        signalled: async (leader, signal) => {
+            await programs.signalled?.(leader, signal);
+        },
     };
 }

@@ -54,7 +54,7 @@ export type Header = {
         file: string,
         how: { readonly emptied: boolean; readonly failed: boolean },
     ) => void;
-    readonly step: (name: string) => void;
+    readonly step: (name: string, began: Date) => void;
     readonly strayed: (key: string) => void;
     readonly unchecked: (machine: string) => void;
     readonly unnamed: () => void;

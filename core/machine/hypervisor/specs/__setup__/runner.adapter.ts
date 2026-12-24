@@ -4,7 +4,7 @@ import {
     tooLoud,
     UnstartedError,
 } from '../../../../engine/system/contract/errors.ts';
-import type { Command, Ran } from '../../../../engine/system/contract/local.ts';
+import type { Command, Ending, Ran } from '../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 
 // value: a program of the runner's computer: what it says, on which stream, and how it ends, or what it answers to
@@ -29,6 +29,11 @@ function heardBy(command: Command, said: Said): Ran {
     return ran;
 }
 
+// value: the most of a command's output that is held.
+function boundOf({ most = 0 }: Command): number {
+    return most <= 0 ? 1024 * 1024 : most;
+}
+
 // value: how a program ends whose context ended before it was started.
 export function neverStarted(program: string): never {
     throw new UnstartedError(interrupted, program);
@@ -37,13 +42,24 @@ export function neverStarted(program: string): never {
 // value: a runner held in memory: each program by its absolute path, and every command it was asked, in order. A
 // program it does not hold is `system.no-program`, a run past its bound `system.too-much-output`, and a run asked on a
 // context already ended `system.interrupted`, as the door answers them. What a program says on its output is told to
-// the command's `heard` as it arrives, chunk by chunk, before the run answers, as the door tells it.
+// the command's `heard` as it arrives, chunk by chunk, before the run answers, as the door tells it, and its
+// `started` is told the number of the run as it begins. A signal to a group is told to the proof that hears them.
 export class Runner {
     readonly programs: Readonly<Record<string, Program>>;
     readonly #asked: Command[] = [];
+    readonly #hears: (leader: number, signal: Ending) => void;
 
-    constructor(programs: Readonly<Record<string, Program>> = {}) {
+    constructor(
+        programs: Readonly<Record<string, Program>> = {},
+        hears: (leader: number, signal: Ending) => void = () => {},
+    ) {
         this.programs = programs;
+        this.#hears = hears;
+    }
+
+    async signalled(leader: number, signal: Ending): Promise<void> {
+        this.#hears(leader, signal);
+        await Promise.resolve();
     }
 
     asked(): readonly Command[] {
@@ -58,15 +74,17 @@ export class Runner {
         if (program === undefined) {
             throw new UnstartedError(noProgram, command.program);
         }
+        const answering = program.answers?.(command);
+        command.started?.(4242);
         const ran = heardBy(
             command,
-            (await program.answers?.(command)) ?? {
+            (await answering) ?? {
                 errors: program.fails ?? '',
                 exit: program.exits ?? 0,
                 output: program.says ?? '',
             },
         );
-        const most = command.most === undefined || command.most <= 0 ? 1024 * 1024 : command.most;
+        const most = boundOf(command);
         if (context.signal.aborted) {
             throw interrupted.of(command.program);
         }
