@@ -267,13 +267,7 @@ export function decode(
         }
         const parsed: unknown = JSON.parse(value);
         if (parsed !== null) {
-            // invariant: older callers sent path words as one space-separated text. A list already holds
-            // the boundaries of each path, including any spaces inside it.
-            const legacy = input.many && input.rest && declared[input.name]?.path === true;
-            document[input.name] =
-                legacy && typeof parsed === 'string'
-                    ? parsed.split(/\s+/u).filter((word) => word !== '')
-                    : heldValue(input, parsed);
+            document[input.name] = heldValue(input, parsed);
         }
     }
     return document;
