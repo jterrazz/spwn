@@ -23,7 +23,7 @@ on:
 # invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac`, which the two workflows share and which cancels nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one
 # invariant: a Mac GitHub never found leaves `main` without its proof, so the whole is played again each day
 # invariant: a door Linux fails to link reddens the bundles and `mac-door` alone: the other proofs of a Mac are played without it
-# invariant: some Bun suites are red on a hosted Mac, as `specs/architecture/played/unplayed.txt` says, so the day alone plays them and their job stays green: its log is a report, and no proof
+# invariant: the Bun suites take half an hour on a Mac, so a push to `main` and the day play them, never a pull request
 
 permissions:
     contents: read
@@ -106,9 +106,9 @@ jobs:
             - run: make -k mac-stories mac-door
 
     suites:
-        name: Suites, reported alone
+        name: Suites
         runs-on: macos-26
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'pull_request'
         timeout-minutes: 60
         concurrency:
             group: mac
@@ -124,6 +124,6 @@ jobs:
                   xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
                   sudo xcode-select -s "$xcode"
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/install.sh
+            - run: bash .github/release/packages.sh
+            - run: pnpm install --frozen-lockfile
             - run: make mac-test
-              continue-on-error: true
