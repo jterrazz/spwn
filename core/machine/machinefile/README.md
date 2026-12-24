@@ -193,8 +193,8 @@ marks, selection if present and [source pins](internal/application/chain.ts)
 from the file chain. It does not separately cover notices,
 raw file contents or a plugin's own source outside that chain. A step
 can reflect those inputs. [Plugin planning](../plugin/README.md#what-does-a-direct-plugin-plan-cover)
-can download a script before approval. Its text can appear in the step
-arguments and affect this digest. A direct `spwn plugins plan` reads no body.
+downloads a script behind a web address before approval. The step shows
+the address, never the text, and the digest covers the bytes.
 
 `spwn sources update` can change a followed file's pin and invalidate a
 preview even when the steps look identical. A [clone](../../../primitives/library/README.md)

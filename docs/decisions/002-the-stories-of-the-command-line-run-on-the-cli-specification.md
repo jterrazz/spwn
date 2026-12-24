@@ -3,6 +3,8 @@
 **Status:** Proposed
 **Date:** 2026-11-30
 
+**Status note (2026-12-24):** the program is TypeScript, and no story runs `go build`. The stories run the program [built once before them](../../app/cli/specs/__setup__/built.ts).
+
 An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 ## Context

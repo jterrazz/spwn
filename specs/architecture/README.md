@@ -90,7 +90,8 @@ and I-08. A repository check alone does not run the toolchain's checks.
   command is refused there. A `fix` or a `repair` that is a command whole is
   read as one. It reads what is written, never a command a function returns.
 - [I-40](__setup__/rules/referenced.ts) refuses a command shown after the
-  program's name, in those same sentences and in the plugins of the store,
+  program's name, in those same sentences, in the plugins of the store and in
+  the guides,
   when the [reference](../../docs/reference/commands.md) has no such command or
   no such option of it. A command of a developer, which the reference leaves
   out, is held to its inputs in the [command line](../../app/cli/commands.yaml),

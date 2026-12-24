@@ -126,6 +126,19 @@ export const fixturesI40: readonly Fixture[] = [
     },
     {
         rule: 'I-40',
+        breaks: 'a guide that shows a command the reference does not have, in a block and in a sentence',
+        patch: {
+            ...page,
+            'docs/start/board.md':
+                '# Board\n\n```sh\nspwn board drop notes\n```\n\nThen run `spwn reset --fresh`.\n',
+        },
+        says: [
+            absent('docs/start/board.md', 4, 'board drop notes', 'is no command'),
+            absent('docs/start/board.md', 7, 'reset --fresh', 'has no option --fresh'),
+        ],
+    },
+    {
+        rule: 'I-40',
         breaks: 'a command shown with an option it does not read',
         patch: {
             ...page,
@@ -187,6 +200,8 @@ export const referencedKept: Readonly<Record<string, string>> = {
         "export const says = 'run `spwn board --json`, `spwn memory reset --record <record>` or `spwn memory`';\n",
     'core/kernel/call/told.ts':
         "const program = 'spwn';\nexport const told = (on: string) => `run \\`${program} board post${on} --on dev -- ls --all\\``;\n",
+    'docs/start/board.md':
+        '# Board\n\n```sh\nspwn board --json\n```\n\nA machine named `spwn notes` stays. `spwn reset --record all` empties it.\n',
 };
 
 // value: what the rule of the commands leaves alone: one shown with its program, one a contract or a declared failure

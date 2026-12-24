@@ -4,6 +4,8 @@
 **Date:** 2026-12-02
 **Amends:** [ADR-013](./013-the-engine-is-the-one-updater-of-spwn-and-a-swap-answers-or-rolls-back.md)
 
+**Status note (2026-12-24):** replaced in part. The memory does move from one release to the next, with a copy made first. See [ADR-030](030-the-memory-is-brought-forward-once-per-release-by-a-ledger-in-the-brick.md) and [the memory](../../core/engine/memory/README.md). The engine no longer looks for the old program.
+
 An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 ## Context

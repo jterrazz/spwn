@@ -4,6 +4,8 @@
 **Date:** 2026-11-30
 **Amended by:** [ADR-029](./029-nothing-of-the-old-program-is-read-kept-or-updated-before-a-real-v1.md)
 
+**Status note (2026-12-24):** replaced in part. `engine.upgrade`, its trial and the way back are not in this build, and Spwn does not update itself. See [how to install a newer release](../../README.md#install).
+
 An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 ## Context

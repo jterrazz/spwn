@@ -52,7 +52,7 @@ offers, not what that program can do.
 
 1. **Check what ships.** In a throwaway machine, install one guide and one MCP server, then ask each client to
    find both. If a client misses one, fix that first. No server is needed.
-2. **If the need is still there, add `spwn mcp --on dev`.** The agent would start it and talk to it over
+2. **If the need is still there, add a command `mcp` that serves one machine.** The agent would start it and talk to it over
    standard input and output. It would offer one tool, `catalogue`, and the guides as resources.
 3. **Prove it with two machines.** The server of one never answers for the other, offers no second tool and
    changes neither.

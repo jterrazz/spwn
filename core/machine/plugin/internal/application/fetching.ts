@@ -17,7 +17,7 @@ const tooLarge = 63;
 const bound = { bytes: mostBody, seconds: 60 };
 
 // invariant: a script's body is fetched once per act, as the user, into the engine, which hands the very same bytes to
-// the step that runs them: nothing between the fetch and the run is read again, from the address or from a file. No file is written, and a script's body is a word of its step; so a body past the most a
+// the step that runs them: nothing between the fetch and the run is read again, from the address or from a file. No file is written, and a script's body goes in on its step's input; so a body past the most a
 // machine takes in one word refuses the plan here, before anything of it runs. curl reads the address as it is
 // written, never as a pattern of several (`--globoff`), and over https alone, its redirects too.
 export async function fetched(

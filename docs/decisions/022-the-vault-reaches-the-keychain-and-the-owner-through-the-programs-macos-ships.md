@@ -3,6 +3,8 @@
 **Status:** Proposed
 **Date:** 2026-11-30
 
+**Status note (2026-12-24):** replaced in part. The [native door](../../native/door) now reaches the keychain, with no run of `/usr/bin/security`. The owner is still asked through `/usr/bin/osascript`.
+
 An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 ## Context
