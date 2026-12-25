@@ -7,16 +7,14 @@ import { servers } from '@spwn/extensions/servers';
 import { storage } from '@spwn/extensions/storage';
 import { settled } from '@spwn/test/double';
 
-import type { Besides } from '../../../core.ts';
 import { beatOf } from '../../../engine/engine/contract/beat.ts';
 import { extensionsOf } from '../../../engine/engine/contract/extensions.ts';
-import { watch as watching } from '../../../engine/facts/contract/facts.ts';
 import { strict } from '../../../extension/strict.ts';
-import { background, withCancel, withMaintenance } from '../../../kernel/confirmation/context.ts';
+import { background, withMaintenance } from '../../../kernel/confirmation/context.ts';
 import { crashed, enable, kept } from '../__setup__/kept.ts';
 import { fleet, released } from '../__setup__/machines.ts';
-import type { Fleet } from '../__setup__/machines.ts';
 import { devAndLab } from '../__setup__/steps.ts';
+import { journal, watched } from './__setup__/watched.ts';
 
 // value: the jobs that change what a read says, which end as acts do: each is proved below, or in the proofs of its part.
 const ending = ['machinefile.nightly', 'machinefile.upkeep'];
@@ -44,44 +42,6 @@ async function ran(): Promise<readonly string[]> {
     const beat = on.calls.find((one) => one.meta().name === beatOf.name);
     const document = await beat?.invoke(background(), JSON.stringify({ machine: 'dev' }));
     return strict(JSON.stringify(document), beatOf.answers).jobs;
-}
-
-// value: a journal the proof holds, where a rule that ran writes its line.
-function journal(): NonNullable<Besides['journal']> {
-    const lines: Awaited<ReturnType<NonNullable<Besides['journal']>['lines']>>[number][] = [];
-    return {
-        keep: async (_context, _name, _ended, { rule }) => {
-            lines.push({ at: '2026-12-23T03:01:00Z', outcome: 'done', ...(rule && { rule }) });
-            await Promise.resolve();
-        },
-        lines: async () => await Promise.resolve(lines),
-    };
-}
-
-// value: a watch of one read, and how often it was told since it was last asked.
-async function watched(on: Fleet, call: string, input: Readonly<Record<string, string>> = {}) {
-    let told = 0;
-    const [context, cancel] = withCancel(background());
-    const want = [JSON.stringify({ call, input })];
-    const ended = on.calls
-        .find((one) => one.meta().name === 'facts.watch')
-        ?.invoke(context, JSON.stringify({ want }), (document) => {
-            told += strict(JSON.stringify(document), watching.answers).facts.length;
-        });
-    const since = async (): Promise<number> => {
-        await Bun.sleep(400);
-        const count = told;
-        told = 0;
-        return count;
-    };
-    await since();
-    return {
-        left: async () => {
-            cancel();
-            await ended?.catch(() => undefined);
-        },
-        since,
-    };
 }
 
 afterEach(settled);

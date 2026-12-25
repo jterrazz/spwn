@@ -5,11 +5,11 @@ import { strict } from '../../../extension/strict.ts';
 import { readWire } from '../../../kernel/page/page.ts';
 import { brief, read as readWhole } from '../../../machine/overview/contract/overview.ts';
 import { library } from '../../../machine/overview/specs/overview/__setup__/library.ts';
+import { ask } from '../__setup__/ask.ts';
 import { lay } from '../__setup__/laid.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import { devAndLab } from '../__setup__/steps.ts';
-import { ask } from './__setup__/ask.ts';
 
 // value: the verdict of a machine whose checks were all read, none of which differs.
 function verdict(says: string) {

@@ -1,4 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { withBegins } from '../../../../../kernel/confirmation/doing.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
@@ -120,5 +121,25 @@ describe('fetching', () => {
             false,
             [absent, absent, absent],
         ]);
+    });
+
+    test('a fetch says it changed the images as soon as it is on its way, and a watch that reads then finds it', async () => {
+        // Given - the images of this build, and who reads them each time it is told that an act ended
+        const { began, go, images } = fetchingImages(true);
+        const told: Promise<readonly string[]>[] = [];
+        const read = async (acts: readonly string[]) => [...acts, ...(await stateOf(images))];
+        const heard = withBegins(context, (acts) => () => {
+            told.push(read(acts));
+        });
+
+        // When - the fetch of macos is on its way, held, then let go
+        const updated = images.update(heard, { image: 'macos' });
+        await began;
+        const during = await Promise.all(told);
+        go();
+        await updated;
+
+        // Then - it was told once while the fetch ran, and the images read then said it
+        expect(during).toStrictEqual([['images.update', fetching, absent, fetching]]);
     });
 });
