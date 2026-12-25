@@ -60,6 +60,8 @@ function held(command: readonly string[]): Ran | undefined {
 }
 
 const answers: Readonly<Record<string, string>> = {
+    'df -Pk /':
+        'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/vda1 100000 40000 60000 40% /\n',
     'gh api user --jq .login': 'ada\n',
     'id -u': '501\n',
     'launchctl list': `PID\tStatus\tLabel\n-\t0\t${job}\n`,
