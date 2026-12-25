@@ -8,12 +8,12 @@ import { ready } from './reach.ts';
 import type { Late } from './reach.ts';
 
 // value: what the needs read: every check and what keeps its last word, the machines there, whether one is stopped and
-// what it needs then, and the clock that dates it.
+// what it needs then, whether Spwn starts or stops one now, and the clock that dates it.
 export function readOn(
     held: Parts,
     clock: { readonly now: () => Date },
     late: Late,
-): Pick<Parts, 'checks' | 'machines' | 'stopped'> & {
+): Pick<Parts, 'checks' | 'machines' | 'moving' | 'stopped'> & {
     readonly clock: typeof clock;
     readonly down: Keeping['down'] | undefined;
     readonly lasting: Lasting;
@@ -34,6 +34,7 @@ export function readOn(
             },
         },
         machines: held.machines,
+        moving: held.moving,
         stopped: held.stopped,
     };
 }

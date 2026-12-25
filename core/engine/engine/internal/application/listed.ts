@@ -145,10 +145,11 @@ export function beaten(
         random: world.random,
         whose: holderOf(bricks.held.creation),
     });
-    const { acting, calls, end: readsEnded, last } = facts;
+    const { acting, calls, end: readsEnded, last, seen } = facts;
     // invariant: every act has the needs read again once: one whose end the process tells is read again there.
     const told: Told = {
         acting,
+        seen,
         wake: (saidThere) => {
             bricks.held.wake?.();
             if (!saidThere) {

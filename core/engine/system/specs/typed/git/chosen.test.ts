@@ -51,6 +51,30 @@ describe('chosen', () => {
         expect(runner.asked().map((one) => one.program)).toStrictEqual(['/bin/sh']);
     });
 
+    // invariant: a page in sight reads git each half minute, and the choice alone was six programs each time.
+    test('the choice of git is asked once while its git and the developer tools stand, and again once they are gone', async () => {
+        // Given - a Mac with the developer tools, and the marks of what stands on it
+        const tools = '/Library/Developer/CommandLineTools';
+        const stands: Record<string, string | undefined> = {
+            '/usr/bin/git': 'one',
+            [tools]: 'one',
+        };
+        const runner = computer(`/usr/bin/git\n\n${tools}\n`);
+        const runs = chosen(runner, 'darwin', async (path) => await Promise.resolve(stands[path]));
+        const programs = () => runner.asked().map((one) => one.program);
+
+        // When - git is run twice, the tools are taken away, and it is run again
+        await runs.run(context, asked);
+        await runs.run(context, asked);
+        const before = programs();
+        stands[tools] = undefined;
+        await runs.run(context, asked);
+
+        // Then - it was chosen once for the first two, and once more after
+        expect(before).toStrictEqual(['/bin/sh', '/usr/bin/git', '/usr/bin/git']);
+        expect(programs().slice(3)).toStrictEqual(['/bin/sh', '/usr/bin/git']);
+    });
+
     test('testAnotherProgramAndAnotherSystemRunAsAsked', async () => {
         // Given - a Mac and a Linux
         const [mac, linux] = [computer('\n1\n'), computer('\n1\n')];

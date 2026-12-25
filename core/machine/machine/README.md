@@ -94,7 +94,9 @@ record under a reused id alone cannot establish disk identity.
   reads the engine checks [Tart's guest files](../hypervisor/README.md#where-does-tart-keep-guest-data)
   every two seconds, one look for every watch, and none once the last
   watch ends. It starts no program. A changed file or lock triggers a new
-  list. After a one-second recheck, a stable fleet gets a full
+  list. A watch that opens looks once as well, so a guest you stopped while
+  nobody watched is not said to run. Only the full list tells how much space
+  each disk takes, and what changed in a guest whose files cannot be read. After a one-second recheck, a stable fleet gets a full
   read every 30 seconds. Without stamps, waits double up to the same
   limit. A change resets the wait. Slow reads add time. Brief transitions between
   checks can be missed.

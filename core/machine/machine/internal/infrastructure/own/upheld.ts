@@ -69,13 +69,15 @@ export function upholdingOn(host: Host, given: Pick<Upholds, 'start' | 'warn'> &
     });
 }
 
-// value: what the engine asks of the machines as a whole: one look at them shared by a reading, the owner's ssh files
-// written again or taken back, the host keys pinned, the machines kept running, every watch of them woken, and what
-// tells the list of them that a guest changed outside Spwn.
+// value: what the engine asks of the machines as a whole: one look at them shared by a reading, what a call finds its machine
+// in, the owner's ssh files written again or taken back, the host keys pinned, the machines kept running, every watch of
+// them woken, whether Spwn starts or stops one now, and what tells the list of them that a guest changed outside Spwn.
 export function enginesOf(host: Host, upholding: Upholding) {
     return {
         folders: new Map([[list.name, host.changes.outside]]),
         looking,
+        moving: (machine: string) => host.moves.has(machine),
+        naming: host.changes.looks.naming,
         pinned: host.pinnedKey.bind(host),
         proved: trustedOn(host).proved,
         spell: host.spell.bind(host),

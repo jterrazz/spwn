@@ -90,6 +90,17 @@ export function readingWithin(context: Context): number | undefined {
     return typeof within === 'number' ? within : undefined;
 }
 
+const lookKey = Symbol('context.look');
+
+// value: a context whose answer is only shown, never agreed nor acted on, so what an earlier look read may answer it.
+export function asLook(context: Context): Context {
+    return withValue(context, lookKey, true);
+}
+
+export function looks(context: Context): boolean {
+    return value(context, lookKey) === true;
+}
+
 const transcript = Symbol('manager output');
 const limit = 16_384;
 

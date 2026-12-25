@@ -3,7 +3,7 @@ import type { Standing } from '../../../composition.ts';
 import { context } from '../../__setup__/plan.ts';
 import { thrown } from '../../__setup__/runner.adapter.ts';
 import { found } from '../__setup__/repository.ts';
-import { answering, blob, blobBytes, file, judging, objects } from './__setup__/objects.ts';
+import { answering, blob, blobBytes, file, head, judging, objects } from './__setup__/objects.ts';
 
 const at = '/work/fleet';
 
@@ -39,5 +39,36 @@ describe('kept', () => {
 
         // Then - it is refused as a clone that is not its user's alone
         expect(refused).toBe(errForeign);
+    });
+
+    // invariant: the window reads the Library each half minute, and a clone nobody touched meanwhile starts no program.
+    test('the tree of a commit read twice is asked of git once', async () => {
+        // Given - a clone read by a git that counts its runs
+        const git = answering();
+        const typed = clone(git, found, '/home', judging());
+
+        // When - the tree of its commit is read twice
+        const first = await typed.entries(context, at, head, 'plugins');
+        const second = await typed.entries(context, at, head, 'plugins');
+
+        // Then - git ran once, and both are the same tree
+        expect(second).toStrictEqual(first);
+        expect(git.asked()).toHaveLength(1);
+    });
+
+    test('a tree kept is refused once its clone is written by others, and git is not run', async () => {
+        // Given - a clone whose tree was read, then whose HEAD others may write
+        const told: Record<string, Standing> = {};
+        const git = answering();
+        const typed = clone(git, found, '/home', judging(told));
+        await typed.entries(context, at, head, 'plugins');
+        told[`${at}/.git/HEAD`] = { ...file, mode: 0o666 };
+
+        // When - it is read again
+        const refused = await thrown(async () => await typed.entries(context, at, head, 'plugins'));
+
+        // Then - it is refused as a clone that is not its user's alone
+        expect(refused).toBe(errForeign);
+        expect(git.asked()).toHaveLength(1);
     });
 });

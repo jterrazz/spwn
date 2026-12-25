@@ -138,4 +138,55 @@ describe('acts', () => {
         watched.leave();
         await watched.ended;
     });
+
+    // invariant: what the table reads is only shown; an act reads for itself, and what it does rests on that.
+    test('is told no look, where a read of the table is one', async () => {
+        // Given - a fact the table read
+        const desk = new Desk();
+        await desk.ask();
+
+        // When - it is read while an act runs
+        const ended = desk.acting('cups.wash');
+        await desk.ask();
+        ended();
+
+        // Then - the first read was a look, and the second was not
+        expect(desk.looked).toStrictEqual([true, false]);
+    });
+
+    test('waits two seconds at most for whoever looks and never reads', async () => {
+        // Given - a folder's fact looked at by one that takes nothing it is handed
+        const stuck = Promise.withResolvers<undefined>();
+        const desk = new Desk({ folder: () => () => undefined });
+        const watched = desk.watch(
+            {},
+            {
+                drained: async () => {
+                    await stuck.promise;
+                },
+            },
+        );
+        await settled();
+        desk.act(() => {
+            desk.truth = 'two';
+        });
+        await settled();
+
+        // When - an act waits for what it changed to be seen
+        let seen = false;
+        const waits = (async () => {
+            await desk.seen('cups.wash');
+            seen = true;
+        })();
+        await desk.clock.pass(1999);
+        const early = seen;
+        await desk.clock.pass(1);
+
+        // Then - it goes on after two seconds
+        expect([early, seen]).toStrictEqual([false, true]);
+        stuck.resolve(undefined);
+        await waits;
+        watched.leave();
+        await watched.ended;
+    });
 });

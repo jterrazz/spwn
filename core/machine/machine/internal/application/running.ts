@@ -22,11 +22,17 @@ export async function booted(
     started: Machine,
     keep: Keep | undefined,
 ): Promise<string | undefined> {
-    await hosting(started.name, host.start(context, started.id));
+    // invariant: a machine still starts while its guest is brought to this build, so nothing it needs is judged before.
+    const up = host.moves?.begin(started.id);
     try {
-        return await keep?.(context, started.id, started.system ?? '');
-    } catch (error) {
-        throw await unkept(context, host, started, error);
+        await hosting(started.name, host.start(context, started.id));
+        try {
+            return await keep?.(context, started.id, started.system ?? '');
+        } catch (error) {
+            throw await unkept(context, host, started, error);
+        }
+    } finally {
+        up?.();
     }
 }
 

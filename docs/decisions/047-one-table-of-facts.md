@@ -35,6 +35,11 @@ and nowhere else.
 - An ordinary call is handed a kept answer only when it is less than two
   seconds old. You can also change things outside Spwn, and a list you ask
   for must be right.
+- A watch of the machines that opens looks once at the files of the guests.
+  What changed while nobody watched is read at once. What those files do not
+  say, such as the space a disk takes, waits for the whole list, each minute.
+- A read that names a machine finds it in the last list while the files of
+  its guest are unchanged, so what Spwn keeps of it costs no program.
 - The engine reads some things for itself, such as the checks behind your
   needs. Those answers live in the same table, under the same rules.
 - A need is judged from the last answer of its check, for twelve minutes by

@@ -17,14 +17,15 @@ function endTold(meta: Meta, raw: string): boolean {
 export type Acting = (act: string) => () => void;
 
 // value: what every act tells: that it begins, that it ended; then that the needs are to be
-// read again, whether or not the process tells its end itself.
+// read again, whether or not the process tells its end itself. `seen` ends once whoever looks was handed what it did.
 export type Told = {
     readonly acting: Acting;
+    readonly seen?: (act: string) => Promise<void>;
     readonly wake: (told: boolean) => void;
 };
 
 // invariant: an act the engine does by itself, in a beat, tells what an act somebody called does.
-export function begun({ acting, wake }: Told): Begins {
+export function begun({ acting, wake }: Pick<Told, 'acting' | 'wake'>): Begins {
     return (acts) => {
         const ends = acts.map((act) => acting(act));
         return () => {
@@ -37,7 +38,8 @@ export function begun({ acting, wake }: Told): Begins {
 }
 
 // invariant: every act tells that it begins and that it ended; a read or a plan tells nothing, so no page a window
-// reads makes the engine beat sooner.
+// reads makes the engine beat sooner. An act answers once who looks at the machines was handed what it did to them, so
+// no page says that an act ended beside a list that does not know it.
 export function watching(program: readonly Handler[], told: Told): readonly Handler[] {
     return program.map((handler): Handler => {
         const meta = handler.meta();
@@ -57,6 +59,7 @@ export function watching(program: readonly Handler[], told: Told): readonly Hand
                 } finally {
                     ended();
                     told.wake(endTold(meta, raw));
+                    await told.seen?.(meta.name);
                 }
             },
             meta: () => meta,

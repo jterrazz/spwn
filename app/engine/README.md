@@ -241,7 +241,9 @@ when done.
 
 With a journal attached, [dispatch](guarded.ts) records calls that ask for
 confirmation, plus `images.build`, `images.update`, `machines.create`,
-`needs.fix`, `upkeep.set`, `vault.add` and `vault.grant`. Planning bypasses this recording. Ordinary
+`machines.start`, `needs.fix`, `upkeep.set`, `vault.add` and `vault.grant`. A
+start is kept as a stop is, from the window or the command line. A machine
+that [Spwn keeps running](../../core/machine/machine/README.md) has a line of its own at each start. Planning bypasses this recording. Ordinary
 reads, panics and the beat itself have no journal entry here. Dispatch
 records `rules.enable` even when that rule needs no confirmation. Only an
 input covered by the call's confirmation can trigger a long-action notice.

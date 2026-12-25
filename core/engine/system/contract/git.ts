@@ -59,13 +59,21 @@ export type Standing = {
     readonly uid: number;
 };
 
+// value: the mark of what stands at a path, which changes when it is written, replaced or taken away; none when nothing
+// stands there. It is read with no program.
+export type Marked = (path: string) => Promise<string | undefined>;
+
 // value: how a clone is judged before git is run in it: what stands at a path with no link followed, none when
 // nothing does, the path a path names with every link followed, none when nothing stands there, the user the engine
-// runs as, and the folders of the program, which no clone lies under by either path.
+// runs as, and the folders of the program, which no clone lies under by either path. With them, where they are handed,
+// the words of a small file, and the mark of a path that did not change of late, none for one that did or that is a
+// link: a commit asked of git is kept for a look while they stay the same, and with neither it is asked each time.
 export type Judge = {
     readonly real: (path: string) => Promise<string | undefined>;
     readonly refused: readonly string[];
+    readonly settled?: Marked;
     readonly stand: (path: string) => Promise<Standing | undefined>;
+    readonly text?: (path: string) => Promise<string | undefined>;
     readonly uid: number;
 };
 

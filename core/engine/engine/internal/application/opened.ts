@@ -92,7 +92,8 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
     const opening =
         (part: Extension, locate: Resolve): Open =>
         async (asked, word) => {
-            const context = settled.fleet.looking?.(asked) ?? asked;
+            const { looking, naming } = settled.fleet;
+            const context = (await naming?.(asked, word)) ?? looking?.(asked) ?? asked;
             const { id: machine, name, others = [], seen = '' } = await locate(context, word);
             const opened = handle({
                 creation: await reached.creation(context, machine),

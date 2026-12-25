@@ -34,8 +34,13 @@ Use [the test guide](../../../docs/guides/test.md) to choose a guest for real op
   Failure to start, cancellation and excess output can throw.
 - Git on a Mac is [chosen by path](internal/application/chosen.ts): Apple's
   developer tools, or Homebrew's in a folder you own. Apple's `/usr/bin/git`
-  with no tools behind it opens an install window, so it is never run. A step of a setting that
+  with no tools behind it opens an install window, so it is never run. The choice
+  stands while that git and the tools are as they were. A step of a setting that
   runs `git` [chooses the same way](contract/chosen.ts).
+- A [clone you keep](internal/application/clone.ts) that did not change since
+  the last read starts no program for a page that shows it: its HEAD, its tree
+  and its files are asked of git once. A plan and an act ask git for its HEAD
+  again each time.
 - The [file interface](contract/files.ts) works under an opened root. A read
   takes a clean relative path and a byte limit. It rejects links along the
   path, files with multiple names and files over the limit. A write checks

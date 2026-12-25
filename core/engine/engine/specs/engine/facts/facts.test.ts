@@ -5,7 +5,7 @@ import { defineCall } from '../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { refillable } from '../../../../../kernel/record/record.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
@@ -35,6 +35,7 @@ function placedOn(name: string, written: string): Extension {
                     answers: wire.document('', { ran: wire.bool() }),
                     errors: [],
                     example: `${name} read --on dev`,
+                    fresh: { after: [], most: 60 },
                     inputs: {},
                     mark: 'reads',
                     name: `${name}.read`,
@@ -358,6 +359,20 @@ describe('facts', () => {
                 }),
             );
         }
+
+        // When - a page watches the macOS one
+        const [context, cancel] = withCancel(background());
+        const lines: string[] = [];
+        const want = [JSON.stringify({ call: 'macs.read', input: { machine: 'dev' } })];
+        const watch = core.calls.find((one) => one.meta().name === 'facts.watch');
+        const watched = watch?.invoke(context, JSON.stringify({ want }), (line) => {
+            lines.push(JSON.stringify(line));
+            cancel();
+        });
+        await watched?.catch(() => undefined);
+
+        // Then - it is told by its code, as the call is
+        expect(lines.join('\n')).toContain(`"code":"${notHere.code}"`);
 
         // Then - the macOS one is refused in the engine's words and never ran; the Debian one ran
         expect([
