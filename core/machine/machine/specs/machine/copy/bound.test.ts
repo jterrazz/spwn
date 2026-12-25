@@ -1,10 +1,10 @@
-import { mkdirSync, truncateSync, writeFileSync } from 'node:fs';
+import { mkdirSync, statSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { copying as foretold } from '../../../internal/application/copying.ts';
-import { cleaned, copying, names } from '../__setup__/copying.ts';
+import { cleaned, copying } from '../__setup__/copying.ts';
 import type { Copying } from '../__setup__/copying.ts';
 
 const mebi = 1024 * 1024;
@@ -36,40 +36,45 @@ async function both(c: Copying, source: string, destination: string): Promise<re
 
 afterAll(cleaned);
 
-// invariant: what is past the bound of a copy is said by its name, once, its size and the limit, by the copy and by its
+// invariant: a file alone is copied whatever its size; a folder past the bound of a copy is said by its name, once, its size and the limit, by the copy and by its
 // plan alike.
 describe('bound', () => {
-    test('a file of this Mac past the bound is told by its name, its size and the limit', async () => {
-        // Given - a film past the bound, and one a byte past it
+    test('a file alone has no bound, into a machine, over a big one and back', async () => {
+        // Given - a film a byte past the bound of a folder, and another as big at each destination
         const c = await copying('real');
-        sparse(join(c.mac, 'Downloads'), 'film.mov', 300 * mebi);
-        sparse(join(c.mac, 'Downloads'), 'just.mov', 256 * mebi + 1);
+        const build = c.homes.get('build') ?? '';
+        const size = 256 * mebi + 1;
+        sparse(join(c.mac, 'Movies'), 'film.mov', size);
+        for (const folder of [build, join(c.mac, 'Downloads')]) {
+            sparse(folder, 'film.mov', size + 1);
+        }
 
-        // When - each is copied into a machine, and foretold
-        const film = await both(c, `${c.mac}/Downloads/film.mov`, 'build:.');
-        const just = await both(c, `${c.mac}/Downloads/just.mov`, 'build:.');
+        // When - it is copied into a machine and foretold, and what landed is copied back and foretold
+        const there = await both(c, `${c.mac}/Movies/film.mov`, 'build:film.mov');
+        const back = await both(c, 'build:film.mov', `${c.mac}/Downloads/film.mov`);
 
-        // Then - one sentence says it, and nothing is there
-        const told = 'machine.too-big: Downloads/film.mov: 300 MiB, past the limit of 256 MiB';
-        const near = 'machine.too-big: Downloads/just.mov: 256.1 MiB, past the limit of 256 MiB';
-        expect([film, just]).toStrictEqual([
-            [told, told],
-            [near, near],
-        ]);
-        expect(names(c.homes.get('build') ?? '')).toStrictEqual([]);
+        // Then - nothing is refused, and it is whole at both ends
+        expect([...there, ...back]).toStrictEqual(['done', 'done', 'done', 'done']);
+        expect(statSync(join(build, 'film.mov')).size).toBe(size);
+        expect(statSync(join(c.mac, 'Downloads/film.mov')).size).toBe(size);
     });
 
-    test('a file of a machine past the bound is told the same way', async () => {
-        // Given - a film past the bound in a machine
+    test('a folder of a machine past the bound is told by its name and the limit', async () => {
+        // Given - a folder past the bound in a machine
         const c = await copying('real');
-        sparse(c.homes.get('build') ?? '', 'film.mov', 300 * mebi);
+        sparse(join(c.homes.get('build') ?? '', 'films'), 'film.mov', 300 * mebi);
 
-        // When - it is copied here, and foretold
-        const said = await both(c, 'build:film.mov', `${c.mac}/Downloads`);
+        // When - its copy here is foretold
+        const said = await refused(
+            foretold(c.copier, background(), {
+                destination: `${c.mac}/Downloads`,
+                overwrite: '',
+                source: 'build:films',
+            }),
+        );
 
-        // Then - one sentence says it, and nothing is here
-        const told = 'machine.too-big: build:film.mov: 300 MiB, past the limit of 256 MiB';
-        expect([said, names(join(c.mac, 'Downloads'))]).toStrictEqual([[told, told], []]);
+        // Then - one sentence says it
+        expect(said).toBe('machine.too-big: build:films: 300 MiB, past the limit of 256 MiB');
     });
 
     test('a folder of this Mac whose files are past the bound together is told by its own name', async () => {

@@ -67,7 +67,8 @@ export const aside = `aside() {
 // other, of another engine or of another machine that shares the folder (`others`), is left and said by its path.
 //
 // invariant: an `old` is never taken away: it goes back to its name when nothing has it, and is said by its path when it
-// cannot. Anything else a copy that ended left goes, or is said by its path. A link is never followed.
+// cannot. Anything else a copy that ended left goes, or is said by its path: a removal that failed is tried again, since
+// the copy asked to stop takes away the same folder as it ends. A link is never followed.
 export const sweeping = `${left}${mounts}
 swept() {
   z=
@@ -86,7 +87,7 @@ swept() {
     fi
     if any "$o/old"; then
       noted "an earlier copy was cut and left what it was replacing at $o/old: move it where you want it, or remove it"
-    elif removed "$o" 2>/dev/null; then
+    elif removed "$o" 2>/dev/null || { sleep 1; removed "$o" 2>/dev/null; }; then
       z=1
     else
       noted "an earlier copy left $o, which could not be removed: remove it"

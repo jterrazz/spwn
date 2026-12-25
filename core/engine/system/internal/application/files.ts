@@ -26,7 +26,7 @@ import { moved } from './move.ts';
 import { held, ownFolder, still } from './named.ts';
 import { Reach } from './reach.ts';
 import type { Spot } from './reach.ts';
-import { digestFile, readFile, streamFile } from './reading.ts';
+import { digestFile, readFile, sizeOf, streamFile } from './reading.ts';
 import { tightened } from './tighten.ts';
 import { unlinked } from './unlink.ts';
 import { unpacked } from './unpack.ts';
@@ -107,6 +107,10 @@ export class Files implements Door {
 
     async fileStamp(_context: Context, name: string): Promise<string> {
         return await fileStamp(this.#reach, name);
+    }
+
+    async fileSize(_context: Context, name: string): Promise<number> {
+        return await sizeOf(this.#reach, name);
     }
 
     async fileTakes(_context: Context, name: string): Promise<number | undefined> {

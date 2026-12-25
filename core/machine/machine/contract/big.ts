@@ -3,7 +3,14 @@ import { Mode } from '../../../kernel/failure/mode.ts';
 
 export const tooBig = new Mode({
     code: 'machine.too-big',
-    repair: 'send it with `scp`, which has no such limit and knows each machine by its name, or put it in a folder shared with the machine',
+    repair: 'pack it into one file, which is copied whatever its size, or put it in a folder shared with the machine',
     type: refused,
-    when: 'it is bigger than a copy carries, so nothing was copied',
+    when: 'the folder is bigger than a copy carries, so nothing was copied',
+});
+
+export const noRoom = new Mode({
+    code: 'machine.no-room',
+    repair: 'free room on that disk, then copy it again',
+    type: refused,
+    when: 'the disk it lands on has no room for it, so nothing was copied and what was there is untouched',
 });

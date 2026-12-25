@@ -8,7 +8,6 @@ import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import type { Page, Reached } from './contract/documents.ts';
 import { exec, ssh } from './contract/machines.ts';
 import { unlock as unlocking, wake as waking } from './contract/macs.ts';
-import { badMount } from './contract/modes.ts';
 import { over as fleetOver } from './internal/application/fleet.ts';
 import type { Fleet, Given } from './internal/application/fleet.ts';
 import type { Host, Machinefiles } from './internal/application/gateway/host.ts';
@@ -122,23 +121,7 @@ export {
 } from './internal/infrastructure/here/local.ts';
 export { inGuest } from './internal/infrastructure/here/local.ts';
 
-// invariant: the home a machine shares folders of is the one the composition root opened, whose door reaches nothing
-// past it and follows no link; a home that could not be opened shares nothing.
-export function homeOf(home: {
-    readonly homed?: (context: Context) => Promise<Home>;
-}): (context: Context) => Promise<Home> {
-    return async (context) => {
-        const { homed: opened } = home;
-        if (opened === undefined) {
-            throw badMount.of('the home');
-        }
-        try {
-            return await opened(context);
-        } catch (error) {
-            throw badMount.because('the home', error);
-        }
-    };
-}
+export { homeOf } from './internal/infrastructure/own/homed.ts';
 
 // value: the machines as a face lists them: This Mac first on a Mac, by its title, and found by every call that names
 // one.

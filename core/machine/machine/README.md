@@ -293,12 +293,19 @@ follow links at the path itself. Use trusted paths.
   paths on the receiving Mac. Even a malformed guest end can make the
   request local-only (`link.local`). The shipped device transport is unavailable.
 - The copy uses the pinned guest connection. Bytes cross as they are and are
-  never read as text. Allow at most 256 MiB, for one file as for a whole
-  folder, and 10,000 entries per folder tree. A bigger one is refused with
-  its size. Send it with `scp`, or put it in a shared folder. A single file crosses in parts. [Archive entries](internal/domain/archive.ts)
+  never read as text. A single file crosses in parts, whatever its
+  size. A folder is held to 256 MiB and 10,000 entries: a bigger one is
+  refused with that limit, so pack it into one file or put it in a shared
+  folder. [Archive entries](internal/domain/archive.ts)
   must be files or folders. Links, devices and paths escaping the root
   are refused. Files and folders keep their read, write and run
   permissions, 0755 at most. A folder always stays open to its owner.
+- The room is read on the disk where the copy lands, on this Mac as in the
+  guest, before the first byte. A copy that would fill that disk is refused
+  with the room it needs and the room there is (`machine.no-room`). In a guest
+  a folder needs its size twice, since it is unpacked beside its archive.
+  If the disk fills on the way, what was written is taken away and the old
+  file stays whole.
 - A copy says it is done only once the size and the SHA-256 sum of what
   landed match what was sent. It lands beside the destination under a hidden
   name first. If it is cut or altered it is refused, no file takes the final

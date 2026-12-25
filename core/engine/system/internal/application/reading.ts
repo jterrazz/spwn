@@ -37,6 +37,15 @@ async function inspected<T>(
     }
 }
 
+export async function sizeOf(reach: Reach, name: string): Promise<number> {
+    return await inspected(
+        reach,
+        name,
+        Number.MAX_SAFE_INTEGER,
+        async (file) => await Promise.resolve(file.stat.size),
+    );
+}
+
 export async function readFile(reach: Reach, name: string, most: number): Promise<Read> {
     return await inspected(reach, name, most, async (file) => {
         const data = await readAll(reach, file.fd, most + 1, name);

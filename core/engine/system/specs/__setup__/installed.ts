@@ -41,6 +41,17 @@ export function realSystem(): System {
     return createSystem(realKernel(ending));
 }
 
+// value: the real system, but for a disk that is full once so many writes were made on it.
+export function filling(writes: number): System {
+    const kernel = realKernel(ending);
+    let made = 0;
+    const write: typeof kernel.boot.write = async (...given) => {
+        made += 1;
+        return made > writes ? { errno: 28 } : await kernel.boot.write(...given);
+    };
+    return createSystem({ ...kernel, boot: { ...kernel.boot, write } });
+}
+
 // value: the code of the failure an act threw, empty when it threw none.
 export async function code(act: () => Promise<unknown>): Promise<string> {
     try {

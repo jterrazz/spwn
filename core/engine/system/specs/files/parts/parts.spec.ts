@@ -78,6 +78,39 @@ describe('parts', () => {
     );
 
     test.each(kernels(marked))(
+        'a file says its size alone, and what a read refuses says none (%s)',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a file, and a link to it
+                const [files, disk] = await fresh(await open(kernelName, machines));
+                await disk.lay('box/there', 'one two', 0o600);
+                await disk.ground.symlink('there', disk.at('box/link'));
+
+                // When - the size of each, of the folder and of nothing is asked, then each is read
+                const said: string[][] = [];
+                for (const name of ['box/there', 'box/link', 'box', 'box/none']) {
+                    let size: number | undefined;
+                    const sized = await code(async () => {
+                        size = await files.fileSize?.(context, name);
+                    });
+                    const read = await code(async () => {
+                        await files.read(context, name, most);
+                    });
+                    said.push([
+                        String(size),
+                        sized === read ? 'as a read' : `${sized}, not ${read}`,
+                    ]);
+                }
+                return said;
+            });
+
+            // Then - the file says its own, and each other is refused as its read is
+            const refused = ['undefined', 'as a read'];
+            expect(result.value).toStrictEqual([['7', 'as a read'], refused, refused, refused]);
+        },
+    );
+
+    test.each(kernels(marked))(
         'parts that do not all come leave the name as it was, and nothing beside it (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

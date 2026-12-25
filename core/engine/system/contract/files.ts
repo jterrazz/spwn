@@ -64,6 +64,7 @@ export type HeldFile = {
 // - `write`: the file is replaced whole, or left as it was. It is refused when what is there is not what was seen,
 //   when it has a second name, when it or its folder is not the owner's, when others can write its folder, and when
 //   its folder is not there: a write makes no folder. A file kept keeps its mode; a new one takes mode.
+// - `fileSize`: the length of a file under the rules of `read`, none of its bytes read.
 // - `stream`: a file under the rules of `read`, summed then read again in parts of 256 KiB at most, so a big one
 //   fills no memory.
 // - `pour`: a write whose bytes come in parts, under the rules of `write`: when a part does not come, its refusal is
@@ -105,6 +106,7 @@ export type Files = {
     readonly nonce?: () => Uint8Array;
     readonly holdFile?: (context: Context, root: string, name: string) => Promise<HeldFile>;
     readonly fileStamp?: (context: Context, name: string) => Promise<string>;
+    readonly fileSize?: (context: Context, name: string) => Promise<number>;
     readonly fileTakes?: (context: Context, name: string) => Promise<number | undefined>;
     readonly fileIdentity?: (context: Context, name: string) => Promise<Identity>;
     readonly folderMode: (context: Context, folder: string) => Promise<number>;

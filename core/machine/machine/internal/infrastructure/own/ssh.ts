@@ -23,8 +23,14 @@ export type SSH = {
 };
 
 // value: the owner's home as a share is read through: where it is, the door of its files, and the home the system's
-// list of users gives the owner's account, which HOME may name apart; empty when it names none.
-export type Home = { readonly account: string; readonly files: Files; readonly path: string };
+// list of users gives the owner's account, which HOME may name apart; empty when it names none; and the bytes free on the
+// disk of a folder.
+export type Home = {
+    readonly account: string;
+    readonly files: Files;
+    readonly path: string;
+    readonly room?: (context: Context, folder: string) => Promise<number | undefined>;
+};
 
 // value: the agent's socket, beside the engine's in the folder of the program's state, and the owner's own
 // configuration, by its name in his home.

@@ -131,15 +131,11 @@ export async function fetched(
             { mode, parts: () => parted(context, reached.shell, { at, machine, size }), size, sum },
             refused,
         );
-    const past = size > mostCopied;
-    const bound = pastBound(`${machine}:${path}`, size);
-    if (said.exit === aFile && past) {
-        throw bound;
-    }
     if (said.exit === aFile) {
         return { folder: false, mode, name, parts, size, sum };
     }
-    if (past) {
+    if (size > mostCopied) {
+        const bound = pastBound(`${machine}:${path}`, size);
         throw await tidied(context, reached, { machine }, bound);
     }
     let read: Uint8Array;

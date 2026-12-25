@@ -16,7 +16,7 @@ import { cancelledCopy } from '../../contract/cancelled.ts';
 import { badPath, exists } from '../../contract/modes.ts';
 import { archived, entered } from '../domain/archive.ts';
 import type { Entry } from '../domain/archive.ts';
-import { mostCopied, mostEntries, pastBound } from '../domain/copy.ts';
+import { mostCopied, mostEntries, pastBound, unbounded } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
 import { folderRights } from '../domain/rights.ts';
@@ -72,10 +72,10 @@ async function within<T>(folder: string, reading: Promise<T>): Promise<T> {
 }
 
 // value: a file or a folder of the home, read through the door, which follows no link: a file as the parts of it, read
-// as they are carried; a folder as the archive of the folders and files below it, held to the bounds of a copy.
+// as they are carried, whatever its size; a folder as the archive of the folders and files below it, held to the bounds of a copy.
 export async function packed(context: Context, files: Files, at: string): Promise<Load> {
     if (!(await isFolder(context, files, at))) {
-        const read = await files.stream(context, at, mostCopied);
+        const read = await files.stream(context, at, unbounded);
         const refused = (error: unknown): Error => badPath.because(at, error);
         return { ...read, folder: false, name: base(at), parts: () => proved(read, refused) };
     }
@@ -205,7 +205,7 @@ async function gone(door: Door, at: string, folder: boolean): Promise<void> {
         await files.erase(context, at);
         return;
     }
-    const { sum } = await files.stream(context, at, mostCopied);
+    const { sum } = await files.stream(context, at, unbounded);
     await files.remove(context, at, { sum, there: true });
 }
 
@@ -219,9 +219,10 @@ async function there(
     context: Context,
     files: Files,
     at: string,
+    most: number,
 ): Promise<{ readonly error?: unknown; readonly seen: Seen }> {
     try {
-        const { sum } = await files.stream(context, at, mostCopied);
+        const { sum } = await files.stream(context, at, most);
         return { seen: { sum, there: true } };
     } catch (error) {
         return { error, seen: unseen };
@@ -232,11 +233,11 @@ async function there(
 export type Standing = { readonly kind: 'file' | 'folder' | 'free'; readonly seen: Seen };
 
 // invariant: what is there is judged by reading alone, for a copy and for its plan: with no `--overwrite` anything
-// there refuses, and what is neither a folder nor a file the door reads refuses either way.
+// there refuses, its bytes never read, and what is neither a folder nor a file the door reads refuses either way.
 export async function standing(door: Door, at: string, overwrite: boolean): Promise<Standing> {
     const { context, files } = door;
     const folder = await isFolder(context, files, at);
-    const found = await there(context, files, at);
+    const found = await there(context, files, at, overwrite ? unbounded : 0);
     if (!folder && found.error !== undefined && absent(found.error)) {
         return { kind: 'free', seen: unseen };
     }

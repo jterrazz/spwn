@@ -1,4 +1,4 @@
-import { mostCopied } from './copy.ts';
+import { crowded, mostCopied } from './copy.ts';
 import { archives, aside, left, returning, sweeping } from './leftovers.ts';
 import { placed } from './placed.ts';
 
@@ -9,13 +9,20 @@ sum() { { sha256sum <"$1" || shasum -a 256 <"$1"; } 2>/dev/null | cut -c 1-64; }
 mode() { m=$(stat -L -c %a -- "$1" 2>/dev/null || stat -L -f %Lp -- "$1") && printf '000%s' "$m" | tail -c 3; }
 `;
 
+// value: `room`, the bytes free on the disk a folder is on, by the columns every `df` prints; nothing when it says none.
+const roomy = `room() {
+  k=$(df -Pk -- "$1" 2>/dev/null | sed -n '$s/.*[[:space:]]\\([0-9][0-9]*\\)[[:space:]][[:space:]]*[0-9][0-9]*%[[:space:]].*/\\1/p')
+  [ -z "$k" ] || echo $((k * 1024))
+}
+`;
+
 // value: what is said of a copy no sum could be compared for.
 export const unsummed =
     'the copy was checked by its size alone: the machine has no program that sums its bytes';
 
 // value: what a source of a machine is, with its size, its sum and its bits: a file ends 23 and is read as it is; a
 // folder is archived whole into `archive`, in a folder named by the copy's id, whose path is printed after its facts;
-// nothing there ends 20, and what a copy keeps aside of it is said. A file past the bytes a copy may carry is not
+// nothing there ends 20, and what a copy keeps aside of it is said. An archive past the bytes a copy may carry is not
 // summed, its sum said `-` as one no program could make. A Mac's tar is asked for the files alone, never for the ones
 // it makes up to hold their marks.
 // invariant: the archive goes with the script that made it unless its path was told whole, so a copy cut leaves none
@@ -23,7 +30,7 @@ export const unsummed =
 export const packer = `id=$2; ended=$3; others=$4
 ${placed}${told}${sweeping}${aside}facts() {
   n=$(size "$1") && [ -n "$n" ] && m=$(mode "$1") || return 1
-  s=; [ "$n" -gt ${String(mostCopied)} ] || s=$(sum "$1")
+  s=; [ -d "$p" ] && [ "$n" -gt ${String(mostCopied)} ] || s=$(sum "$1")
   printf '%s %s %s' "$n" "\${s:--}" "$m"
 }
 if [ -f "$p" ]; then facts "$p" || exit 1; exit 23; fi
@@ -50,16 +57,18 @@ s=$(find . -type f -exec sh -c 'for f do wc -c <"$f" || exit 1; done' sh {} +) |
 printf 'folder %s %s %s' "$(printf '%s\\n' "$s" | awk '{ t += $1 } END { printf "%.0f", t }')" "$n" "$o"`;
 
 // value: where a write would land and what is there, as `writer` reads them, and nothing written: `free`, `file` or
-// `folder`, then the path. What a cut copy keeps aside and the write will first put back is told as there. A file whose
-// folder is not there ends 1, as its write would.
+// `folder`, the bytes free on the disk there, `-` when none are told, then the path. What a cut copy keeps aside and
+// the write will first put back is told as there. A file whose folder is not there ends 1, as its write would.
 export const placer = `ended=$4
-${placed}${left}${returning}now "$p"
+${placed}${left}${returning}${roomy}now "$p"
 if [ -d "$q" ]; then p=\${p%/}/$2; now "\${q%/}/$2"; fi
 k=free
 if [ -L "$q" ] || [ -f "$q" ]; then k=file; elif [ -d "$q" ]; then k=folder; elif [ -e "$q" ]; then k=file; fi
 if [ "$3" = file ] && [ ! -d "$(dirname -- "$q")" ]; then echo "no folder $(dirname -- "$p")" >&2; exit 1; fi
 case $p in "$HOME"/*) p=\${p#"$HOME"/} ;; esac
-printf '%s %s' "$k" "$p"`;
+r=$(dirname -- "$q"); while [ ! -d "$r" ]; do r=$(dirname -- "$r"); done
+r=$(room "$r")
+printf '%s %s %s' "$k" "\${r:--}" "$p"`;
 
 // value: one read of a machine's file, its part of 512 KiB by its number; a path that is no file ends 20.
 export const reader = `${placed}[ -f "$p" ] || exit 20
@@ -82,6 +91,8 @@ const trading = `traded() {
 // followed under keep and replace alike, is the folder it lands in, under the name it was read by. It prints where it
 // landed, by its path from the user's home when it is below it.
 //
+// invariant: a disk with no room for what comes, a folder counted twice since it is unpacked beside its archive, ends 22
+// before a byte of it is read, the bytes wanted and the bytes free said before where it would land.
 // invariant: what came lands whole in a folder of its own beside the name first, and is held there to the size and the
 // sum it was sent with, so one cut short or altered never takes the name, nor touches what has it. With keep, anything
 // at the name, a link included, ends 21 and is never touched: what came takes the name by a step that replaces
@@ -96,7 +107,7 @@ const trading = `traded() {
 // it ends; a reader gone (PIPE) never ends it on its way. It stops when it is asked to until what came is on the disk; from
 // there, where names move, it goes to its end. What it took away is off the disk before it answers.
 export const writer = `id=$8; ended=$9; others=\${10}
-${placed}${told}${sweeping}${trading}
+${placed}${told}${sweeping}${trading}${roomy}
 trap '' PIPE; trap 'exit 1' HUP TERM INT
 f=$(dirname -- "$p")
 while [ ! -d "$f" ]; do f=$(dirname -- "$f"); done
@@ -107,6 +118,9 @@ d=$(dirname -- "$p")
 said() { case $p in "$HOME"/*) printf %s "\${p#"$HOME"/}" ;; *) printf %s "$p" ;; esac; }
 there() { any "$p"; }
 if [ "$3" = keep ] && there; then said; exit 21; fi
+w=$5; [ "$4" = file ] || w=$(($5 * 2))
+r=$f; [ ! -d "$d" ] || r=$d; r=$(room "$r")
+[ -z "$r" ] || [ "$w" -lt "$r" ] || { printf '%s %s ' "$w" "$r"; said; exit ${String(crowded)}; }
 if [ "$4" = folder ]; then mkdir -p -- "$d" || exit 1; fi
 [ -d "$d" ] || { echo "no folder $d" >&2; exit 1; }
 t=\${d%/}/.spwn-copy.$id; mkdir -m 700 -- "$t" || exit 1

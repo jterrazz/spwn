@@ -1,7 +1,8 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { cancelledCopy, unknownCopy } from '../../contract/cancelled.ts';
 import { exists, hostFailed } from '../../contract/modes.ts';
-import { landed, taken } from '../domain/copy.ts';
+import { crowded, filled, landed, pastRoom, taken } from '../domain/copy.ts';
 import { writer } from '../domain/scripts.ts';
 import { forgotten, killed, noted, summed, words } from './carried.ts';
 import type { Load, Reached } from './carried.ts';
@@ -14,6 +15,21 @@ const decoder = new TextDecoder();
 
 // value: a write that ended with what was there moved, and says where it is: never told as one that touched nothing.
 const moved = /^what was at .+ is now /mu;
+
+// value: what a program says of a write the disk had no room for.
+const full = /no space left on device/iu;
+
+// value: why a write that ended refused, by what the machine said of it: no room before the first byte, a disk that
+// filled on the way, or its own words.
+function why(machine: string, path: string, said: Said): FailureError {
+    const [wanted = '', free = '', ...at] = decoder.decode(said.output).split(' ');
+    if (said.exit === crowded) {
+        return pastRoom(landed(machine, at.join(' ')), Number(wanted), Number(free));
+    }
+    return full.test(said.errors) && !moved.test(said.errors)
+        ? filled(`${machine}:${path}`)
+        : hostFailed.because(machine, words(said));
+}
 
 // value: what the writer is handed of what it writes: its kind, its size, its sum and its bits of permission.
 function facts(carried: Load): readonly string[] {
@@ -38,7 +54,7 @@ async function refusal(
         const there = exists.of(landed(machine, decoder.decode(said.output)));
         return notes === '' ? there : there.adding(notes);
     }
-    const refused = stopped ? cancelledCopy.of(notes) : hostFailed.because(machine, words(said));
+    const refused = stopped ? cancelledCopy.of(notes) : why(machine, to.path, said);
     return killed(said) ? await tidied(context, reached, to, refused) : refused;
 }
 
