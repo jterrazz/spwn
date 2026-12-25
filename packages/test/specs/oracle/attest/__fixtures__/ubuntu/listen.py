@@ -1,4 +1,4 @@
-"""Listen at one address and port of the container, and answer HTTP with one status when it is given.
+"""Listen at one address and port of the container, and answer HTTP with one status, or hold what it takes unanswered.
 
 It returns once the port listens, and a child of it goes on answering.
 """
@@ -18,9 +18,12 @@ os.setsid()
 quiet = os.open(os.devnull, os.O_RDWR)
 for stream in range(3):
     os.dup2(quiet, stream)
+held = []
 while True:
     taken, _ = listener.accept()
-    if status:
+    if not status:
+        held.append(taken)
+    else:
         taken.recv(65536)
         taken.sendall(f"HTTP/1.1 {status} Said\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode())
-    taken.close()
+        taken.close()

@@ -1,6 +1,6 @@
 import { defineModel } from '../../define.ts';
 import { listen, refused, said, uint16 } from '../../program.ts';
-import type { Process, Respond } from '../../program.ts';
+import type { Respond } from '../../program.ts';
 
 function parsed(address: string): undefined | URL {
     try {
@@ -10,7 +10,17 @@ function parsed(address: string): undefined | URL {
     }
 }
 
+// value: what `curl` says of a server that took the request and answered nothing in five seconds, the time it gave up at
+// written as a real one is, a few milliseconds past the bound. No time passes here.
+const unanswered = said({
+    exit: 28,
+    stderr: 'curl: (28) Operation timed out after 5002 milliseconds with 0 bytes received\n',
+});
+
 function answered(status: number): ReturnType<typeof said> {
+    if (status === 0) {
+        return unanswered;
+    }
     if (status >= 200 && status < 300) {
         return said({});
     }
@@ -35,17 +45,14 @@ const ask: Respond = (state, words) => {
     if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || port === undefined) {
         return [refused, state];
     }
-    return [answered(state.loopback(port)?.http ?? 0), state];
+    const listener = state.loopback(port);
+    return [listener === undefined ? refused : answered(listener.http), state];
 };
-
-// invariant: a listener a case starts answers every request over HTTP with its `STATUS`, which it is given.
-
-const listening: Process = (state, env) => ('STATUS' in env ? listen(state, env) : [state, false]);
 
 export const program = defineModel({
     scenarios: [{ respond: ask, shape: '-fsS -o /dev/null --max-time 5 -- <url>' }],
     description:
-        '`curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from 400; a host of `.invalid` unresolved, exit 6; anything else is refused.',
+        '`curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from 400, exit 28 for one that never answers; a host of `.invalid` unresolved, exit 6; anything else is refused.',
     program: 'curl',
-    serves: { listening },
+    serves: { listening: listen },
 });

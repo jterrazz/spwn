@@ -95,7 +95,6 @@ describe('machines', () => {
         ];
         const runs = [
             'curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50081/health',
-            'curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50432/health',
             'curl -fsS -o /dev/null --max-time 5 -- https://127.0.0.1:50080/health',
             'curl -fsS -o /dev/null --max-time 5 -- http://web.example:50080/health',
             'nc -z -w 5 127.0.0.1 50081',

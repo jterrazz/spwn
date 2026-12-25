@@ -9,7 +9,7 @@ import type { State } from './state.ts';
 type Port = number;
 
 // value: a TCP port a program of the machine listens on, the address it listens at (`0.0.0.0` or `::` for every
-// interface of its family), and the status it answers HTTP with, 0 for a program that speaks no HTTP.
+// interface of its family), and the status it answers HTTP with, 0 for a program that takes a request and never answers.
 
 interface Listener {
     readonly address: string;

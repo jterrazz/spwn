@@ -144,6 +144,13 @@ and port in the case. Only the processor count used CPU affinity
 
 The signed-out GitHub result alone cannot confirm the rejected login case.
 
+### What did a Mac outside a guest confirm?
+
+One [macOS row](attested/macos.yaml), `curl` and a server that never answers, comes from a Mac in use, not
+from the marked guest. `/usr/bin/curl` asked a listener of the run's own, at
+the loopback alone, from a temporary home. The row names no computer. The
+next run of `make attest` on the marked guest replaces it.
+
 ### What stays listed, and why?
 
 | Answer | Why no real run attests it |
@@ -203,20 +210,23 @@ use of these values.
   verb and scheme. This is no proof that an external share was
   published or withdrawn.
 - A `listening` process specifies `ADDRESS` and `PORT`. Add `STATUS`
-  for HTTP. The runners start these listeners, a guest's at the loopback
+  for HTTP. Without it, the listener takes a request and never answers. The runners start these listeners, a guest's at the loopback
   alone. They do not reproduce a guest's own services in the model. The
   [Linux listing](programs/ss/) is compared on Ubuntu and the loopback of the
   [Mac listing](programs/lsof/) on a Mac. Without listeners `lsof` exits 1
   with empty output. Check user visibility separately.
 - [HTTP](../double/src/programs/curl/program.ts) uses `127.0.0.1`
   with an explicit parsed port. A 2xx response succeeds, 4xx or 5xx
-  gives exit 22 and other statuses can be refused. The Ubuntu
+  gives exit 22 and other statuses can be refused. A listener without
+  `STATUS` gives exit 28, the end of the five seconds. The model answers
+  at once: only a real run waits for them. The Ubuntu
   [TCP probe](../double/src/programs/nc/program.ts) needs a modeled
   loopback listener on a canonical decimal port from 49152 to 65535
   except 57000, 60177 and 60179. An absent listener is outside both
   models. The `.invalid` failures and `true` have separate evidence.
   The Ubuntu TCP listener has a real loopback row. Separate loopback HTTP servers
-  returned 200 and 503 for the cases on each system. The Mac's `nc` is outside this model.
+  returned 200 and 503 for the cases on each system, and one that never answered was
+  given up between 5,000 and 5,999 milliseconds. The Mac's `nc` is outside this model.
 
 ### Mac jobs, power and guests
 

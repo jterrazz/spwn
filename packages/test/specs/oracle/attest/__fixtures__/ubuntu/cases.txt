@@ -1,6 +1,7 @@
 programs/apt-get/cases/install-as-the-user-is-refused.spec.yaml
 programs/curl/cases/failing-status.spec.yaml
 programs/curl/cases/healthy.spec.yaml
+programs/curl/cases/unanswered.spec.yaml
 programs/curl/cases/unresolved.spec.yaml
 programs/date/cases/offset.spec.yaml
 programs/date/cases/utc.spec.yaml
