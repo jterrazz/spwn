@@ -36,7 +36,18 @@ and nowhere else.
   seconds old. You can also change things outside Spwn, and a list you ask
   for must be right.
 
-The machines, the ports and the needs are the first three facts.
+- The engine reads some things for itself, such as the checks behind your
+  needs. Those answers live in the same table, under the same rules.
+- A need is judged from the last answer of its check. While that answer is
+  old, or the read fails, the need stays as it was.
+- Reads that begin within a tenth of a second share one look at the
+  machines. An act drops that look.
+- A read that saves what it found, such as `checks.run`, says it ended as an
+  act does.
+
+The operations are not a fact. The engine holds them in memory, and
+`operations.watch` tells each of their steps, which an answer kept between
+two acts would miss. The journal is not one either: it is read in pages.
 
 This forbids:
 
@@ -52,6 +63,8 @@ This forbids:
 - Declaring `after` too narrowly shows an old answer until its age brings
   it back. Whoever adds an act has to look at the reads it may change.
 - A fact on show costs up to two reads for each act: one as it begins, one as it ends.
+- A need you repaired by hand can be said once more, for four minutes at
+  most, because no act told Spwn about the repair. The next list is right.
 - An act on one machine makes the facts of every machine stale, since it
   may name that machine by its name or by its ID.
 - The window still uses its own timers. Until it moves to `facts.watch`,

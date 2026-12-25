@@ -135,6 +135,18 @@ export const show = {
     answers: awake,
     errors: [followsItsMac, notAMac, unreadable],
     example: 'awake show this-mac',
+    // value: its charge moves, its cable is pulled and a time it is kept until passes, all with no act.
+    fresh: {
+        after: [
+            'awake.*',
+            'extensions.*',
+            'machinefile.*',
+            'machines.*',
+            'memory.reset',
+            'plugins.*',
+        ],
+        most: 60,
+    },
     inputs: {},
     mark: 'reads',
     name: 'awake.show',

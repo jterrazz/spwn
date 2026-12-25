@@ -713,6 +713,7 @@ export type Value = 'duration' | 'json' | 'number' | 'path' | 'secret' | 'size' 
 
 file core/extension/concepts.ts
 export type Check = {
+    readonly fresh?: Fresh;
     readonly name: string;
     readonly read: (context: Context, machine: Machine) => Promise<readonly Finding[]>;
 };

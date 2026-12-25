@@ -171,9 +171,9 @@ export const list: Reads<typeof listInput, Needs> = {
     errors: [unread],
     example: 'needs list',
     far: true,
-    // value: every act may settle a need. The notices read the needs every five minutes while they are watched, so a
+    // value: every act may settle a need, and so may a machine or a permission read otherwise. The notices read the needs every five minutes while they are watched, so a
     // little more than that adds no reading to theirs.
-    fresh: { after: ['*'], most: 360 },
+    fresh: { after: ['*', 'machines.list', 'permissions.list'], most: 360 },
     inputs: listInput,
     mark: 'reads',
     name: 'needs.list',

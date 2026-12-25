@@ -11,7 +11,7 @@ import type { Context } from '../../kernel/confirmation/context.ts';
 import { brief, read } from './contract/overview.ts';
 import type { Need } from './contract/overview.ts';
 import type { Judged } from './contract/rows.ts';
-import { checksKey, expectedDocument, Judging } from './internal/application/checks.ts';
+import { checksKey, expectedDocument, Judging, needed } from './internal/application/checks.ts';
 import type { Declared, Items, Needing } from './internal/application/gateway/checks.ts';
 import { Overviews } from './internal/application/overview.ts';
 import type { Brief, Needs, Reads } from './internal/application/overview.ts';
@@ -94,18 +94,36 @@ export function judging(given: Checked): Judges {
 
 // value: what a read of a machine is handed beside its needs and its lines: its size and its title (`Reads`), and
 // what its rows are read through (`checked`), which `machinefile list` carries and any brick that shows a machine's
-// checks reads; the row and the verdict are this brick's alone.
-export type Beside = Reads & { readonly checked?: Checked | undefined };
+// checks reads; the row and the verdict are this brick's alone. `record` keeps what the need of the checks read, so the
+// last checks of a machine and its need say one thing.
+export type Beside = Reads & {
+    readonly checked?: Checked | undefined;
+    readonly record?:
+        | ((context: Context, machine: string, rows: Judged['rows']) => Promise<void>)
+        | undefined;
+};
 
 // invariant: the key `checks` plans no step, ever: a check is read and never set. Its map is read leaf by leaf over
 // the chain of a file, the nearest file giving each check its value. What a machine needs of its checks is
 // the check `expected`: each that reads another value than its file expects.
-function expecting(expected: Judging): Pick<Extension, 'checks' | 'keys'> {
+function expecting(
+    expected: Judging,
+    record: Beside['record'],
+): Pick<Extension, 'checks' | 'keys'> {
     return {
         checks: [
             {
+                // value: each check runs a program on the machine, so it is read after what may change it alone.
+                fresh: {
+                    after: ['checks.run', 'machinefile.*', 'machines.*', 'plugins.*', 'settings.*'],
+                    most: 240,
+                },
                 name: 'expected',
-                read: async (context, machine) => await expected.findings(context, machine),
+                read: async (context, machine) => {
+                    const rows = await expected.checks(context, machine);
+                    await record?.(context, machine.name(), rows);
+                    return needed(rows);
+                },
             },
         ],
         keys: [
@@ -154,7 +172,7 @@ export function compose(
         name: 'overview',
         summary: 'One read of everything a machine needs from its owner.',
         grants: [runOnMachine],
-        ...expecting(judgingOf(reads?.checked ?? {})),
+        ...expecting(judgingOf(reads?.checked ?? {}), reads?.record),
         calls: [
             defineCall({
                 declaration: read,

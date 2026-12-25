@@ -1,7 +1,6 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import { reading } from '../../../../kernel/call/call.ts';
 import type { Plan } from '../../../../kernel/call/call.ts';
-import { asReading } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import type { Row } from '../../../device/contract/device.ts';
@@ -32,20 +31,13 @@ import type { Digest } from './gateway/digest.ts';
 import type { Mac } from './gateway/mac.ts';
 import { identifier } from './identity.ts';
 import type { Identify } from './identity.ts';
+import { asked, judging } from './judging.ts';
+import type { Check, Lasting } from './judging.ts';
 import { permitted } from './permitted.ts';
 import { resting } from './resting.ts';
 import type { Down } from './resting.ts';
 import { intruded, triedBy } from './tried.ts';
 import { Unwritten } from './unwritten.ts';
-
-// value: what one check found on a machine: what it says, and the repair.
-export type Found = { readonly repair: string; readonly says: string };
-
-// value: a check a part of the program gave, read on a machine by its name.
-export type Check = {
-    readonly name: string;
-    readonly read: (context: Context, machine: string) => Promise<readonly Found[]>;
-};
 
 // value: another Mac, as the link gives it: its name, and the needs it reports, as it wrote them.
 export type Reporter = {
@@ -91,18 +83,19 @@ export class Findings {
         readonly clock?: undefined | { readonly now: () => Date };
         readonly digest: Digest;
         readonly down?: Down | undefined;
+        readonly lasting?: Lasting | undefined;
         readonly mac?: Mac;
         readonly machines?: ((context: Context) => Promise<readonly string[]>) | undefined;
         readonly reporters?: (() => readonly Reporter[]) | undefined;
         readonly shelf?: (() => Shelf | undefined) | undefined;
         readonly stopped?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
     }) {
-        this.#checks = given.checks;
+        this.#checks = given.checks.map((check) => judging(check, given.lasting));
         this.#clock = given.clock;
         this.#machines = given.machines;
         this.#reporters = given.reporters;
         this.#cleared = given.cleared;
-        this.#mac = given.mac;
+        this.#mac = given.mac === undefined ? undefined : asked(given.mac, given.lasting);
         this.#shelf = given.shelf;
         this.#book = given.book;
         this.#identify = identifier(given.digest);
@@ -215,22 +208,24 @@ export class Findings {
 
     // invariant: a machine stopped needs nothing of its owner but to run when it is kept so (`resting`): no check is
     // read on it while it is, so a fresh machine never says that its disk or a check could not be read. This Mac is
-    // never stopped. A check is a reading: what it runs on a guest is given `readingTime`, and refused at once while
-    // its agent is silent.
+    // never stopped.
     async #of(context: Context, machine: string): Promise<readonly Need[]> {
         if (machine !== thisMac && (await this.#stopped?.(context, machine)) === true) {
             const needs = await resting(context, machine, this.#down);
             return needs.map((one) => this.#identify(one));
         }
-        const drafts: Draft[] = [];
-        for (const check of this.#checks) {
-            try {
-                const read = await check.read(asReading(context), machine);
-                drafts.push(...read.map((one) => found(machine, check.name, one.says, one.repair)));
-            } catch (error) {
-                drafts.push(unread(machine, check.name, error));
-            }
-        }
+        // invariant: the checks of a machine are read together, so those with no word yet share one look at the machines.
+        const read = await Promise.all(
+            this.#checks.map(async (check): Promise<readonly Draft[]> => {
+                try {
+                    const says = await check.read(context, machine);
+                    return says.map((one) => found(machine, check.name, one.says, one.repair));
+                } catch (error) {
+                    return [unread(machine, check.name, error)];
+                }
+            }),
+        );
+        const drafts = read.flat();
         if (machine === thisMac) {
             drafts.push(
                 ...(await permitted(context, this.#mac)),

@@ -6,7 +6,7 @@ import { notFound } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { notKept } from '../../contract/facts.ts';
 import type { Change, Told } from '../../contract/facts.ts';
-import type { Fact, Facts, Kept, Time } from './facts.ts';
+import type { Call, Fact, Facts, Time } from './facts.ts';
 
 // value: how long a watch rests between two messages, in milliseconds: ten a second at most.
 const rest = 100;
@@ -16,12 +16,12 @@ type Table = {
     readonly carry: (failure: FailureError) => unknown;
     readonly epoch: string;
     readonly facts: Facts;
-    readonly kept: ReadonlyMap<string, Kept>;
+    readonly kept: ReadonlyMap<string, Call>;
     readonly time: Time;
 };
 
 // value: a call and its input under one name, however the input was written.
-export function keyOf(kept: Kept, raw: string): string {
+export function keyOf(kept: Call, raw: string): string {
     const meta = kept.handler.meta();
     return `${meta.name} ${marshal(decoded(meta, raw))}`;
 }

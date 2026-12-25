@@ -70,6 +70,18 @@ export const list = {
     errors: [],
     example: 'servers list --on mini-web',
     far: true,
+    // value: a server stops or falls silent with no act, and Spwn asks its check once a minute.
+    fresh: {
+        after: [
+            'extensions.*',
+            'machinefile.*',
+            'machines.*',
+            'memory.reset',
+            'plugins.*',
+            'servers.*',
+        ],
+        most: 30,
+    },
     inputs: {},
     mark: 'reads',
     name: 'servers.list',

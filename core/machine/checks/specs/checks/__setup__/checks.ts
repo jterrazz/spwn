@@ -3,8 +3,14 @@ import { ask, Router } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { refillable } from '../../../../../kernel/record/record.ts';
-import { asExpected, check, unknown, verdictOf } from '../../../../overview/contract/rows.ts';
-import { compose, evidence, listing, store } from '../../../composition.ts';
+import {
+    asExpected,
+    check,
+    needsALook,
+    unknown,
+    verdictOf,
+} from '../../../../overview/contract/rows.ts';
+import { compose, listing, saved, store } from '../../../composition.ts';
 import { list, run } from '../../../contract/checks.ts';
 import type { Reader } from '../../../internal/application/checks.ts';
 
@@ -32,6 +38,24 @@ const judges: Reader['judges'] = async (asked, machine, only) => {
     }
     return { rows, verdict: verdictOf(rows) };
 };
+
+// value: the rows of a need of the checks that read `have` for each, each expected on.
+function rowsOf(have: Readonly<Record<string, string>>) {
+    return Object.entries(have).map(([item, said]) => ({
+        have: said,
+        item,
+        kind: check,
+        state: said === 'on' ? asExpected : needsALook,
+        want: 'on',
+    }));
+}
+
+// value: a normal reset of the shelf, and the stores it emptied.
+async function resetting(shelf: ReturnType<typeof inProcess>) {
+    const emptied = store.keeping === refillable ? [store.name] : [];
+    await shelf.empty(context, ...emptied);
+    return { emptied };
+}
 
 export function ground() {
     const shelf = inProcess();
@@ -64,8 +88,12 @@ export function ground() {
         device: async () => await Promise.resolve('mini'),
     };
     fleet.list(listing(stored));
+    const kept = saved(stored);
     return {
-        summary: async () => await evidence(stored)(context, 'dev'),
+        summary: async () => await kept.evidence(context, 'dev'),
+        // value: the need of the checks read `have` for each, and says it to the last checks.
+        judged: async (have: Readonly<Record<string, string>>) =>
+            await kept.record(context, 'dev', rowsOf(have)),
         dev,
         away,
         part,
@@ -78,11 +106,7 @@ export function ground() {
         advance: (next = later) => {
             at = next;
         },
-        reset: async () => {
-            const emptied = store.keeping === refillable ? [store.name] : [];
-            await shelf.empty(context, ...emptied);
-            return { emptied };
-        },
+        reset: async () => await resetting(shelf),
         list: async () => await ask(context, fleet, list, {}),
         run: async (only: null | string = null, machine = dev) => {
             const router = new Router();

@@ -1,21 +1,37 @@
-import type { Reporter } from '../../../findings/composition.ts';
+import type { Lasting, Reporter } from '../../../findings/composition.ts';
 import { list } from '../../../findings/contract/findings.ts';
 import type { Link } from '../../../link/composition.ts';
 import type { Keeping } from './keeping.ts';
 import type { Parts } from './parts.ts';
+import { ready } from './reach.ts';
+import type { Late } from './reach.ts';
 
-// value: what the needs read: every check, the machines there, whether one is stopped and what it needs then, and the clock that dates it.
+// value: what the needs read: every check and what keeps its last word, the machines there, whether one is stopped and
+// what it needs then, and the clock that dates it.
 export function readOn(
     held: Parts,
     clock: { readonly now: () => Date },
+    late: Late,
 ): Pick<Parts, 'checks' | 'machines' | 'stopped'> & {
     readonly clock: typeof clock;
     readonly down: Keeping['down'] | undefined;
+    readonly lasting: Lasting;
 } {
     return {
         checks: held.checks,
         clock,
         down: held.keeping?.down,
+        lasting: {
+            creation: held.creation,
+            // invariant: the table is composed over the calls, the needs' among them, so it is asked at the first read.
+            last: (own) => {
+                let last: typeof own.read | undefined;
+                return async (context, key) => {
+                    last ??= ready(late.last)(own);
+                    return await last(context, key);
+                };
+            },
+        },
         machines: held.machines,
         stopped: held.stopped,
     };

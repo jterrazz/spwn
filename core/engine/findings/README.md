@@ -46,12 +46,16 @@ cannot hide a need. `show`, `fix` and `clear` refuse a shared ID with
 `findings.ambiguous`, including when a match has been dismissed. Check
 the full list. A dismissal here changes nothing on a peer.
 
-[Listing](internal/application/findings.ts) reads the checks again. A
+[Listing](internal/application/findings.ts) judges each need from the
+[last answer of its check](internal/application/judging.ts), so it runs no
+program in a guest once that answer is known. An old answer is read again
+behind the list. Until it is, or while that read fails, the need stays as it
+was, so it is never told twice. A machine made again starts with no answer.
+A check that keeps no answer is read each time. A
 failure to list machines can fail the request. `bad` ranks ahead of `warn`,
 then readable findings ahead of unread ones and local ahead of remote for
 ties. Counts are per local machine and exclude dismissed needs even with
-`--all`. The [tree](../engine/internal/application/counted.ts) can reuse
-a successful count for a minute.
+`--all`.
 
 ## Which repairs can run?
 

@@ -8,8 +8,9 @@ import { clear, fixing, list, show } from './contract/findings.ts';
 import type { Need } from './contract/findings.ts';
 import { carriedBy, Cleared } from './internal/application/cleared.ts';
 import { Findings as Held } from './internal/application/findings.ts';
-import type { Check, Found, Reporter } from './internal/application/findings.ts';
+import type { Reporter } from './internal/application/findings.ts';
 import { identifier } from './internal/application/identity.ts';
+import type { Check, Found, Lasting } from './internal/application/judging.ts';
 import type { Down } from './internal/application/resting.ts';
 import { sha256 } from './internal/infrastructure/digest/sha256.ts';
 import { Book } from './internal/infrastructure/peers/book.ts';
@@ -18,7 +19,7 @@ import { Mac } from './internal/infrastructure/peers/mac.ts';
 // value: what one check found on a machine, as the engine hands it: what it says, and the repair; a check a part of
 // the program gave, its name and its read on a machine by name; and another Mac that reports what it needs, as the
 // link hands it: its name, and its read of `needs.list` there.
-export type { Check, Found, Reporter };
+export type { Check, Found, Lasting, Reporter };
 
 // value: the store of what each device tried, which the engine hands the memory with every store a brick declares.
 export { store } from './internal/application/tried.ts';
@@ -49,6 +50,8 @@ export type Given = {
     readonly clock?: { readonly now: () => Date };
     // value: what a stopped machine that should run needs of its owner; none says it needs nothing.
     readonly down?: Down | undefined;
+    // value: what keeps the last word of each check, for the needs to be judged from; none reads each at each listing.
+    readonly lasting?: Lasting;
     readonly machines?: Machines;
     readonly peers?: Router;
     readonly reporters?: () => readonly Reporter[];
@@ -102,6 +105,7 @@ export function compose(given: Given): Findings {
         cleared: new Cleared(given.shelf === undefined ? inProcess() : lazy(given.shelf)),
         digest: sha256,
         down: given.down,
+        lasting: given.lasting,
         machines: given.machines,
         reporters: given.reporters,
         shelf: given.shelf,

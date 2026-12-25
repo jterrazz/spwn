@@ -1,8 +1,11 @@
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Device } from '../../../device/composition.ts';
-import { compose as composeFacts } from '../../../facts/composition.ts';
+import { compose as composeFacts, standsOn } from '../../../facts/composition.ts';
+import type { Changed } from '../../../facts/composition.ts';
+import type { Last } from '../../../facts/contract/lasting.ts';
 import type { Findings } from '../../../findings/composition.ts';
+import { list as needsList } from '../../../findings/contract/findings.ts';
 import type { Memory } from '../../../memory/composition.ts';
 import { compose as composeNavigation } from '../../../navigation/composition.ts';
 import { compose as composePermissions } from '../../../permissions/composition.ts';
@@ -12,7 +15,6 @@ import { readTimeout } from '../../contract/status.ts';
 import type { Status } from '../../contract/status.ts';
 import { beatsOf } from './beats.ts';
 import type { Beats } from './beats.ts';
-import { kept } from './counted.ts';
 import type { Names } from './gateway/preferences.ts';
 import { uninstallCalls } from './installed.ts';
 import { lifeCalls } from './life.ts';
@@ -65,7 +67,7 @@ export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
             : composeNavigation({
                   here: held.here,
                   machines: held.listed,
-                  needs: kept(needs.count, () => world.life.clock.now()),
+                  needs: needs.count,
                   pages: held.pages,
                   ...(held.place === undefined ? {} : { place: held.place }),
                   remedy: held.remedy,
@@ -77,6 +79,33 @@ export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
     ];
 }
 
+// value: how long what changed is joined, in milliseconds, before the needs are read again for all of it.
+const joined = 100;
+
+// value: says the needs again, once for all that changed since they were last said.
+function joining(say: () => void): () => void {
+    let waits = false;
+    return () => {
+        if (!waits) {
+            waits = true;
+            setTimeout(() => {
+                waits = false;
+                say();
+            }, joined);
+        }
+    };
+}
+
+// invariant: a need is said again once a word it is judged from changed: one of a check, which the first time whoever
+// asked for it already has, or the answer of a call the needs or a check name.
+function moves(parts: Parts['parts'], { first, name, own: engines }: Changed): boolean {
+    const stands = [
+        needsList.fresh,
+        ...parts.flatMap((part) => part.checks ?? []).map((one) => one.fresh),
+    ];
+    return engines ? !first : stands.some((fresh) => fresh !== undefined && standsOn(fresh, name));
+}
+
 // value: the calls of the program, each read of a page telling the engine's own beat which machine a window watches,
 // and that beat, which the process that holds the engine ticks on its clock.
 export function beaten(
@@ -85,6 +114,7 @@ export function beaten(
 ): {
     readonly acting: Acting;
     readonly end: (context: Context) => Promise<void>;
+    readonly last: Last;
     readonly program: {
         readonly beats: Beats;
         readonly calls: readonly Handler[];
@@ -92,18 +122,25 @@ export function beaten(
     };
 } {
     const beats = beatsOf(bricks.held);
-    const {
-        acting,
-        calls,
-        end: readsEnded,
-    } = composeFacts({
+    const again = joining(() => {
+        facts.aged(needsList.name);
+        bricks.notices.again();
+    });
+    const facts: ReturnType<typeof composeFacts> = composeFacts({
         calls: listed(world, bricks).map((call) =>
             standing(looked(call, bricks.held.looking), bricks.held),
         ),
+        changed: (changed) => {
+            if (moves(bricks.held.parts, changed)) {
+                again();
+            }
+        },
         late: (about) => readTimeout.of(about),
+        looking: bricks.held.looking,
         now: () => world.life.clock.now().getTime(),
         random: world.random,
     });
+    const { acting, calls, end: readsEnded, last } = facts;
     const program = {
         beats,
         // invariant: every act has the needs read again once: one whose end the process tells is read again there.
@@ -126,6 +163,7 @@ export function beaten(
             await bricks.held.ends(context);
             await reads;
         },
+        last,
         program,
     };
 }

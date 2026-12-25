@@ -71,7 +71,8 @@ function calls(): readonly Call[] {
 export function servers(): Extension {
     return defineExtension({
         calls: calls(),
-        checks: [{ name: 'server', read: unanswered }],
+        // value: judged from what the job last heard, in the memory, so it costs nothing to read.
+        checks: [{ fresh: { after: [], most: 0 }, name: 'server', read: unanswered }],
         grants: [runOnMachine, keepRunning],
         histories: [
             {
