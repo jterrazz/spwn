@@ -37,11 +37,17 @@ for the core to plan and run. It does not apply its own plan.
 `spwn accounts list --on dev` asks each provider on the selected machine.
 For example, the [GitHub entry](store/sign-in/gh.yaml) uses `gh`. An
 unrecognized failure is unreadable. The [check](internal/application/signins.ts)
-can report an expired sign-in separately. To spare the network, it asks a
+can report an expired sign-in separately.
+
+To spare the network, it asks a
 provider once in every [four hours of the day](internal/application/asked.ts),
 then after a sign-in or a sign-out, or while the answer is expired. Listing
 the accounts always asks. A sign-in that ends elsewhere is therefore a need
-within four hours. A successful account read can still omit
+within four hours, while the provider can be reached. With no network, the last
+answer stays, an expired one included, and the provider is asked again after 5,
+10, 20 and 40 minutes, then each hour.
+
+A successful account read can still omit
 the name if it fails the shape checks. An email address can reveal its
 first letter and domain. For an expired GitHub sign-in on `dev`,
 run `spwn accounts sign-in gh --on dev`.

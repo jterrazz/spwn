@@ -84,7 +84,7 @@ function signInCall(asked: Asked): Call {
         },
         declaration: signIn,
         run: async (context, machine, input) => {
-            asked.forget(machine, input.service);
+            asked.again(machine, input.service);
             return await signingIn(context, machine, input);
         },
     });
@@ -113,7 +113,7 @@ function signOutCall(asked: Asked): Call {
         declaration: signOut,
         plan: foretold,
         run: async (context, machine, input) => {
-            asked.forget(machine, input.service);
+            asked.again(machine, input.service);
             return await signingOut(context, machine, input);
         },
     });

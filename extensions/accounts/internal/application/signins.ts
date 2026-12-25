@@ -9,8 +9,8 @@ import {
     noProvider,
 } from '../../contract/signins.ts';
 import {
-    expired as expiredState,
     isOut,
+    noProgram,
     read as readState,
     signedIn,
     unread,
@@ -28,6 +28,7 @@ async function providersOf(context: Context, machine: Machine) {
 type Provider = Awaited<ReturnType<typeof providersOf>>[number];
 
 export type Reading = {
+    readonly gone: boolean;
     readonly provider: Provider;
     readonly state: State;
     readonly who: string;
@@ -78,7 +79,7 @@ async function readOne(context: Context, machine: Machine, one: Provider): Promi
               one.expired === undefined ? undefined : markOf(one.expired),
           );
     const why = state === unread ? unreadWhy(one.who, ran.exit) : '';
-    return { provider: one, state, who, why };
+    return { gone: ran.exit === noProgram, provider: one, state, who, why };
 }
 
 async function read(
@@ -152,7 +153,7 @@ export async function list(
             : [await named(context, machine, input.service)];
     const readings = await read(context, machine, providers);
     for (const one of readings) {
-        asked.keep(machine, one.provider.name, one.state);
+        asked.keep(machine, one.provider.name, one.state, one.gone);
     }
     return {
         machine: machine.name(),
@@ -245,27 +246,28 @@ export async function plan(
     return steps;
 }
 
-// invariant: a program that never says a sign-in expired is not started to look for one, nor is one a machine answered
-// within `Asked`'s hours, whoever asked it; one that said expired is asked at each reading until it says otherwise.
+// invariant: a program that never says a sign-in expired is not started to look for one, nor is one `Asked` holds an
+// answer of. A sign-in that expired stays a need until its provider says otherwise: a reading that fails is no answer.
 export async function expired(
     context: Context,
     machine: Machine,
     asked: Asked = new Asked(),
 ): Promise<readonly Finding[]> {
-    const providers = await offeredOn(context, machine);
+    const every = await offeredOn(context, machine);
+    const providers = every.filter((one) => one.expired !== undefined);
     const readings = await read(
         context,
         machine,
-        providers.filter((one) => one.expired !== undefined && asked.due(machine, one.name)),
+        providers.filter((one) => asked.due(machine, one.name)),
     );
     for (const one of readings) {
-        asked.keep(machine, one.provider.name, one.state);
+        asked.keep(machine, one.provider.name, one.state, one.gone);
     }
     const target = pasted(machine.name());
-    return readings
-        .filter((one) => one.state === expiredState)
+    return providers
+        .filter((one) => asked.expired(machine, one.name))
         .map((one) => ({
-            repair: `run \`${program} accounts sign-in ${one.provider.name} --on ${target}\``,
-            says: `the sign-in to ${one.provider.label} has expired`,
+            repair: `run \`${program} accounts sign-in ${one.name} --on ${target}\``,
+            says: `the sign-in to ${one.label} has expired`,
         }));
 }

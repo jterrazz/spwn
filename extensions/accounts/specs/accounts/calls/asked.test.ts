@@ -6,6 +6,7 @@ import { accounts } from '@spwn/extensions/accounts';
 const gh = ['gh', 'api', 'user', '--jq', '.login'] as const;
 const npm = ['npm', 'whoami', '--logs-max=0'] as const;
 const minute = 60_000;
+const ended = ['the sign-in to GitHub has expired'];
 
 // value: a machine whose clock the proof moves, the times its services were asked who is signed in, and the readings
 // of its needs, each one every five minutes.
@@ -57,17 +58,63 @@ describe('asked', () => {
 
         // When - the needs are read for four hours, once more, and twice after the person signed in again
         const before = await readings(47);
-        const ended = await readings(1);
+        const told = await readings(1);
         machine.answer('ada\n', 0, ...gh);
         const after = await readings(2);
 
         // Then - the need came at four hours and left at the first reading after, and nothing else was asked
-        expect([before, ended, after]).toStrictEqual([
-            [],
-            ['the sign-in to GitHub has expired'],
-            [],
-        ]);
+        expect([before, told, after]).toStrictEqual([[], ended, []]);
         expect(asks()).toBe(5);
+    });
+
+    test('an expired sign-in stays a need while the network is away, and is asked less and less often', async () => {
+        // Given - a sign-in read as expired
+        const { asks, machine, readings } = clocked();
+        machine.answer('HTTP 401: Bad credentials\n', 1, ...gh);
+        const need = await readings(1);
+        const first = asks();
+
+        // When - the network is away for three hours, then GitHub says expired again, then signed in
+        machine.answer('error connecting to api.github.com\n', 1, ...gh);
+        const away = await readings(36);
+        const waited = asks() - first;
+        machine.answer('HTTP 401: Bad credentials\n', 1, ...gh);
+        const back = await readings(12);
+        machine.answer('ada\n', 0, ...gh);
+        const after = await readings(1);
+
+        // Then - the need never left before the true answer; away, GitHub was asked at 5, 10, 20, 40, 80 and 140 minutes
+        expect([need, away, back, after]).toStrictEqual([ended, ended, ended, []]);
+        expect(waited).toBe(6);
+    });
+
+    test('a sign-in that ended while the first reading after four hours had no network is a need at the next one', async () => {
+        // Given - a sign-in that ends after it was read, and no network when its four hours are over
+        const { machine, readings } = clocked();
+        await readings(48);
+        machine.answer('error connecting to api.github.com\n', 1, ...gh);
+        const away = await readings(1);
+
+        // When - the network is back five minutes later
+        machine.answer('HTTP 401: Bad credentials\n', 1, ...gh);
+
+        // Then - the need came then, not four hours later
+        expect([away, await readings(1)]).toStrictEqual([[], ended]);
+    });
+
+    test('a sign-in started has the next reading ask again', async () => {
+        // Given - a machine read once, then nobody signed in to GitHub
+        const { asks, machine, readings } = clocked();
+        await readings(1);
+        machine.answer('', 4, ...gh);
+
+        // When - a sign-in is started, and the needs are read
+        await machine.command('accounts', 'sign-in', '--on', 'dev', 'gh');
+        const before = asks();
+        await readings(1);
+
+        // Then - that reading asked GitHub alone
+        expect(asks() - before).toBe(1);
     });
 
     test('the accounts page always asks, and a sign-out has the next reading ask again', async () => {
