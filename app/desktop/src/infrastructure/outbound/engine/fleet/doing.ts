@@ -1,15 +1,16 @@
 import type { Call, Device, Machine } from '../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../application/fleet/read.ts';
+import { rowWordOf } from '../../../../application/fleet/underway.ts';
 import { list } from '../../../../application/fleet/viewed.ts';
 import { seatOf } from './placed.ts';
 
-// value: the word a machine carries from the press of an act on it until the machines say what it became.
-const WORDS: Readonly<Record<string, string>> = {
-    'machines.delete': 'Deleting…',
-    'machines.restart': 'Restarting…',
-    'machines.start': 'Starting…',
-    'machines.stop': 'Stopping…',
-};
+// value: the acts whose word a machine carries from their press until the machines say what it became.
+const SAID: ReadonlySet<string> = new Set([
+    'machines.delete',
+    'machines.restart',
+    'machines.start',
+    'machines.stop',
+]);
 const CHECKING = 'Checking…';
 
 type Word = { readonly names: readonly string[]; readonly word: string; done: boolean };
@@ -63,7 +64,8 @@ export function doingOf() {
         };
     }
     return {
-        begin: (call: Call) => carried(call, WORDS[call.name]),
+        begin: (call: Call) =>
+            carried(call, SAID.has(call.name) ? rowWordOf(call.name) : undefined),
         check: (call: Call) => carried(call, CHECKING),
         heard: (listener: () => void) => {
             listeners.add(listener);

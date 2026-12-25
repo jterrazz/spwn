@@ -1,10 +1,11 @@
 import type { Picture } from '../../../src/application/gateway/shell.ts';
 import type { Heard, Transport } from '../../../src/infrastructure/outbound/engine/watched.ts';
 
-// value: what a story has the engine do, each an event of the page: list its machines, end an act, end, and come back.
-type Doing = 'acted' | 'back' | 'cut' | 'listed';
+// value: what a story has the engine do, each an event of the page: list its machines, end an act, end, come back, and
+// value: feed the start of Books, labelled as the engine labels an act it has no words for, then its end.
+type Doing = 'acted' | 'back' | 'began' | 'cut' | 'ended' | 'listed';
 
-const SERVED = new Set(['facts.watch', 'machines.list', 'machines.start']);
+const SERVED = new Set(['facts.watch', 'machines.list', 'machines.start', 'operations.watch']);
 const AWAY: Heard = { at: '/example/engine.sock', kind: 'absent', said: 'no' };
 const HOUR = 3_600_000;
 const line = (said: unknown): Heard => ({ kind: 'line', line: JSON.stringify(said) });
@@ -17,6 +18,18 @@ const LISTED = {
         { disk: 48, id: 'ios-build', name: 'ios-build', state: 'running', system: 'macos' },
         { disk: 12, id: 'books', name: 'books', state: 'stopped', system: 'linux' },
     ],
+};
+
+const STARTING = {
+    by: 'owner',
+    call: 'machines.start',
+    cancellable: true,
+    id: 'start-books',
+    label: 'machines.start books',
+    started: Date.now(),
+    state: 'running',
+    steps: [{ name: 'wait for machines.stop of dev', state: 'running' }],
+    target: { kind: 'machine', name: 'books' },
 };
 
 // value: the picture kept by the build that opens now, or by another one.
@@ -69,6 +82,17 @@ function absent(heard: Asked['heard']): () => void {
     return () => undefined;
 }
 
+// value: what the feed of acts tells when the start of Books begins and when it ends.
+const fed = (tell: (call: string, said: () => unknown, ends: boolean) => void) => ({
+    began: () => {
+        tell('operations.watch', () => ({ each: STARTING }), false);
+    },
+    ended: () => {
+        const ended = { ...STARTING, ended: Date.now(), state: 'done', steps: [] };
+        tell('operations.watch', () => ({ each: ended }), false);
+    },
+});
+
 // value: an engine that lists its machines when the story says so, with no Books on it when it is `gone`.
 function watched(gone: boolean): (transport: Transport) => Transport {
     const open = new Set<Asked>();
@@ -89,6 +113,7 @@ function watched(gone: boolean): (transport: Transport) => Transport {
         }
     };
     heed({
+        ...fed(tell),
         acted: () => {
             books = 'running';
             tell('machines.start', () => ({ answer: {} }));
