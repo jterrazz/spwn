@@ -4,7 +4,7 @@ import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 
 // value: a fact as a watch tells it: its key, its revision, when the read that found it began, in milliseconds since
-// 1970, whether an act crossed that read, so that it is read again, and what the read answered, or how it failed.
+// 1970, whether an act may have changed it since, so that it is read again, and what the read answered, or how it failed.
 export type Told = {
     readonly answer?: unknown;
     readonly at: number;
@@ -15,7 +15,8 @@ export type Told = {
 };
 
 // value: one message of a watch. The first one names the key of each fact asked for, in the order they were asked, and
-// says whether what the reader held before is of another run of the engine, and is dropped whole.
+// says whether what the reader held before is of another run of the engine, or never told by this one, and is dropped
+// whole.
 export type Change = {
     readonly epoch: string;
     readonly facts: readonly Told[];

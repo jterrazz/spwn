@@ -43,13 +43,14 @@ export class Desk {
     readonly acting: (act: string) => () => void;
     readonly calls: readonly Handler[];
     readonly clock = new Clock();
+    readonly end: () => Promise<void>;
     failure: Error | undefined;
     held: boolean | string = false;
     most = 0;
+    open = 0;
     reads = 0;
     truth = 'one';
     readonly #waits: (() => void)[] = [];
-    #open = 0;
 
     constructor(given: Given = {}) {
         const list = bind(
@@ -69,24 +70,27 @@ export class Desk {
                 ...(given.secret === undefined ? {} : { secret: given.secret }),
                 summary: 'List the cups.',
             },
-            async (_context, { name }) => {
+            async (context, { name }) => {
                 this.reads += 1;
-                this.#open += 1;
-                this.most = Math.max(this.most, this.#open);
+                this.open += 1;
+                this.most = Math.max(this.most, this.open);
                 const { truth } = this;
                 if (this.held === true || this.held === name) {
                     await new Promise<void>((resolve) => {
                         this.#waits.push(resolve);
+                        context.signal.addEventListener('abort', () => {
+                            setImmediate(resolve);
+                        });
                     });
                 }
-                this.#open -= 1;
+                this.open -= 1;
                 if (this.failure !== undefined) {
                     throw this.failure;
                 }
                 return { at: String(this.reads), cups: truth, of: name };
             },
         );
-        const { acting, calls } = compose({
+        const { acting, calls, end } = compose({
             after: this.clock.after,
             calls: [list],
             ...(given.folder === undefined
@@ -98,6 +102,7 @@ export class Desk {
         });
         this.acting = acting;
         this.calls = calls;
+        this.end = end;
     }
 
     // value: answers the reads held back, oldest first, and holds the next ones all the same.

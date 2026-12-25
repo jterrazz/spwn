@@ -1,6 +1,6 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { settled } from '../__setup__/clock.ts';
-import { Desk, failing, slow } from '../__setup__/desk.ts';
+import { cups, Desk, failing, slow } from '../__setup__/desk.ts';
 
 describe('read', () => {
     test('reads nothing while nobody looks', async () => {
@@ -139,6 +139,42 @@ describe('read', () => {
         expect(desk.reads).toBe(before);
         await desk.ask(background(), '{"name":"1"}');
         expect(desk.reads).toBe(before + 1);
+        watched.leave();
+        await watched.ended;
+    });
+
+    test('ends each read with the engine, and begins none after', async () => {
+        // Given - a watched fact whose read hangs, crossed by an act, and its engine that ends
+        const desk = new Desk();
+        const watched = desk.watch();
+        desk.held = true;
+        await desk.clock.pass(10_000);
+        const { reads } = desk;
+        const ending = desk.end();
+        desk.act(() => undefined);
+        await ending;
+        const { open } = desk;
+        await desk.clock.pass(120_000);
+        const said = await failing(desk.ask());
+
+        // Then - the read under way ended before the engine did, and neither the act, the timer nor a call began another
+        expect(said).not.toBe('');
+        expect([open, reads, desk.reads]).toStrictEqual([0, 2, 2]);
+        watched.leave();
+        await watched.ended;
+    });
+
+    test('reads a watched fact again within a minute of a failure', async () => {
+        // Given - a fact worth showing an hour, whose read failed once
+        const desk = new Desk({ fresh: { after: [], most: 3600 } });
+        desk.failure = slow.of('cups');
+        const watched = desk.watch();
+        await desk.clock.pass(100);
+        desk.failure = undefined;
+        await desk.clock.pass(60_100);
+
+        // Then - it is told as it is now
+        expect(cups(watched.told.at(-1))).toStrictEqual(['one']);
         watched.leave();
         await watched.ended;
     });

@@ -212,4 +212,38 @@ describe('watch', () => {
         expect(folder.armed).toBe(0);
         expect(desk.clock.waiting()).toBe(0);
     });
+
+    test.each([99, -1, 'x'])(
+        'drops what a reader held at the revision %s, which was never told',
+        async (rev) => {
+            // Given - a fact told once, and a reader of the same run that holds a revision of no message
+            const desk = new Desk();
+            await desk.ask();
+            const first = desk.watch();
+            const epoch = first.told[0]?.epoch ?? '';
+            const watched = desk.watch({ rev }, { epoch });
+
+            // Then - it is told everything, as a reader of another run is
+            expect(watched.told[0]).toMatchObject({ epoch, whole: true });
+            expect(cups(watched.told[0])).toStrictEqual(['one']);
+            first.leave();
+            watched.leave();
+            await Promise.all([first.ended, watched.ended]);
+        },
+    );
+
+    test('hands an answer an act may have changed as stale, then as it is', async () => {
+        // Given - an answer kept, an act since, and a watch opened after it
+        const desk = new Desk();
+        await desk.ask();
+        desk.act(() => undefined);
+        const watched = desk.watch();
+
+        // Then - it is said stale at once, and told again once read, though its words are the same
+        expect(cups(watched.told[0])).toStrictEqual(['one~']);
+        await desk.clock.pass(100);
+        expect(cups(watched.told[1])).toStrictEqual(['one']);
+        watched.leave();
+        await watched.ended;
+    });
 });

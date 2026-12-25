@@ -1,4 +1,5 @@
 import type { Handler } from '../../../../kernel/call/call.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Device } from '../../../device/composition.ts';
 import { compose as composeFacts } from '../../../facts/composition.ts';
 import type { Findings } from '../../../findings/composition.ts';
@@ -83,6 +84,7 @@ export function beaten(
     bricks: Bricks,
 ): {
     readonly acting: Acting;
+    readonly end: (context: Context) => Promise<void>;
     readonly program: {
         readonly beats: Beats;
         readonly calls: readonly Handler[];
@@ -90,7 +92,11 @@ export function beaten(
     };
 } {
     const beats = beatsOf(bricks.held);
-    const { acting, calls } = composeFacts({
+    const {
+        acting,
+        calls,
+        end: readsEnded,
+    } = composeFacts({
         calls: listed(world, bricks).map((call) =>
             standing(looked(call, bricks.held.looking), bricks.held),
         ),
@@ -112,5 +118,14 @@ export function beaten(
         }),
         logSources: bricks.held.parts.map((part) => part.name),
     };
-    return { acting, program };
+    return {
+        acting,
+        // invariant: the reads under way are ended first, and waited for last, so none holds back what a part lets go.
+        end: async (context) => {
+            const reads = readsEnded();
+            await bricks.held.ends(context);
+            await reads;
+        },
+        program,
+    };
 }

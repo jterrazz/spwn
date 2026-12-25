@@ -77,6 +77,8 @@ export function touches({ after }: Fresh, act: string): boolean {
 // one at a time for each fact, and an act writes nothing here: it says what may have changed.
 export class Facts {
     readonly #facts = new Map<string, Fact>();
+    // value: the life of the engine, which every read runs in, and its end.
+    readonly #life = withCancel(background());
     readonly #time: Time;
     #rev = 0;
     #disarm: (() => void) | undefined;
@@ -90,6 +92,15 @@ export class Facts {
             fact.turn += which(fact) ? 1 : 0;
         }
         this.plan();
+    }
+
+    // invariant: a read outlives whoever asked it, and never the engine: its end cancels each read under way, answers
+    // once they ended, and none begins after it.
+    async end(): Promise<void> {
+        const [, cancel] = this.#life;
+        cancel();
+        this.plan();
+        await Promise.all([...this.#facts.values()].map(async ({ reading }) => await reading));
     }
 
     // value: the last answer when it is young enough, or the one of a read made now, which every other asker shares.
@@ -128,7 +139,12 @@ export class Facts {
         return fact;
     }
 
+    // invariant: what an act may have changed since it was read is shown stale, and told again once read, though its
+    // words be the same.
     look(fact: Fact, reader: Reader): void {
+        if (fact.read !== fact.turn) {
+            Object.assign(fact, { crossed: true, said: '' });
+        }
         fact.disarm ??= fact.folder?.(() => {
             this.stale((one) => one === fact);
         });
@@ -150,6 +166,9 @@ export class Facts {
     plan(): void {
         this.#disarm?.();
         this.#disarm = undefined;
+        if (this.#life[0].signal.aborted) {
+            return;
+        }
         const shown = [...this.#facts.values()].filter(({ readers }) => readers.size > 0);
         for (const fact of shown.filter((one) => this.#left(one) <= 0)) {
             fact.reading ??= this.#reading(fact);
@@ -163,12 +182,16 @@ export class Facts {
         }
     }
 
-    #left({ at, fresh, read, turn }: Fact): number {
+    // value: how long what is shown may stay so, in milliseconds: a failure no longer than a minute.
+    #left({ at, found, fresh, read, turn }: Fact): number {
         const age = this.#time.now() - at;
-        return read !== turn || age < 0 ? 0 : fresh.most * 1000 - age;
+        const worth = fresh.most * 1000;
+        const kept = found.failure === undefined ? worth : Math.min(longest, worth);
+        return read !== turn || age < 0 ? 0 : kept - age;
     }
 
     async #read(fact: Fact): Promise<void> {
+        this.#life[0].signal.throwIfAborted();
         fact.reading ??= this.#reading(fact);
         await fact.reading;
     }
@@ -189,7 +212,7 @@ export class Facts {
         const { turn } = fact;
         const at = this.#time.now();
         const found = await this.#found(fact);
-        if (fact.turn !== turn && !last) {
+        if (fact.turn !== turn && !last && !this.#life[0].signal.aborted) {
             await this.#rounds(fact, true);
             return;
         }
@@ -206,10 +229,10 @@ export class Facts {
         }
     }
 
-    // invariant: a read is nobody's in particular: it outlives whoever asked it, ends within its bound, and one that a
+    // invariant: a read is nobody's in particular: it outlives whoever asked it, ends within its bound and with the engine, and one that a
     // part of it said unfinished is a failure.
     async #found({ handler, raw }: Fact): Promise<Found> {
-        const [counted, waits, unfinished] = counting(background());
+        const [counted, waits, unfinished] = counting(this.#life[0]);
         const [context, cancel] = withCancel(counted);
         const { promise: late, reject } = Promise.withResolvers<never>();
         const drop = this.#time.after(bound, () => {

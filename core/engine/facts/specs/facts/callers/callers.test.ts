@@ -1,7 +1,26 @@
-import { asReading, background } from '../../../../../kernel/confirmation/context.ts';
+import { planning } from '../../../../../kernel/call/call.ts';
+import { asReading, background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { admitting } from '../../../../device/contract/presented.ts';
 import { settled } from '../__setup__/clock.ts';
 import { Desk, failing } from '../__setup__/desk.ts';
+
+// value: a signal that counts who listens to it still.
+function counted(signal: AbortSignal): () => number {
+    let listening = 0;
+    const listen = signal.addEventListener.bind(signal);
+    const leave = signal.removeEventListener.bind(signal);
+    Object.assign(signal, {
+        addEventListener: (...given: Parameters<AbortSignal['addEventListener']>) => {
+            listening += 1;
+            listen(...given);
+        },
+        removeEventListener: (...given: Parameters<AbortSignal['removeEventListener']>) => {
+            listening -= 1;
+            leave(...given);
+        },
+    });
+    return () => listening;
+}
 
 describe('callers', () => {
     test('never hands a kept answer to another device', async () => {
@@ -44,6 +63,31 @@ describe('callers', () => {
 
         // Then - the job read by itself
         expect(desk.reads).toBe(2);
+    });
+
+    test('never answers a preview from the table', async () => {
+        // Given - an answer kept
+        const desk = new Desk();
+        await desk.ask();
+        const preview = planning(background());
+
+        // Then - it is asked of the read itself, which has none
+        const said = await failing(desk.ask(preview));
+        expect(said).toContain('it has no plan');
+    });
+
+    test('leaves nothing on a call whose input was refused', async () => {
+        // Given - a call with an input the read does not take, on a signal that counts who listens
+        const desk = new Desk();
+        const [context] = withCancel(background());
+        const listening = counted(context.signal);
+        const said = await failing(desk.ask(context, '{"size":"big"}'));
+        await desk.ask(context);
+        await settled();
+
+        // Then - nobody listens any more, after the refusal nor after an answer
+        expect(said).toContain('size');
+        expect(listening()).toBe(0);
     });
 
     test('refuses to follow what is no kept read, or no input of it', async () => {
