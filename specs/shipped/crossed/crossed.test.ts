@@ -9,13 +9,17 @@ import type {
 import { compose } from '../../../core/engine/facts/composition.ts';
 import { Clock } from '../../../core/engine/facts/specs/facts/__setup__/clock.ts';
 import { bind } from '../../../core/kernel/call/call.ts';
+import { carry } from '../../../core/kernel/command/carried.ts';
 import { background, withCancel } from '../../../core/kernel/confirmation/context.ts';
 import { failed } from '../../../core/kernel/failure/failure.ts';
-import { Mode } from '../../../core/kernel/failure/mode.ts';
+import { from, Mode } from '../../../core/kernel/failure/mode.ts';
 import { wire } from '../../../core/kernel/schema/schema.ts';
 
-const CALL = 'machines.list';
-const START = 'machines.start';
+// value: a read the acts of a window wait for, and one left to its watch.
+const LISTS = ['machines.list', 'ports.list'] as const;
+type List = (typeof LISTS)[number];
+// value: what is true of the machine, one after the other: in the last, neither read can be made.
+const TRUTHS = ['running', 'stopped', 'unread'] as const;
 
 const slow = new Mode({
     code: 'proof.slow',
@@ -35,38 +39,44 @@ function chance(seed: number): Draw {
     };
 }
 
-// value: the engine's own table over one list, whose read takes a while and says what was true when it began.
+// value: the engine's own table over the two lists, whose reads take a while and say what was true when they began.
 function engineOf(clock: Clock, draw: Draw, seed: number) {
-    const on = { reads: 0, truth: 'running' };
-    const list = bind(
-        {
-            answers: wire.document('Listed', { state: wire.text() }),
-            errors: [slow],
-            example: 'machines list',
-            far: true,
-            fresh: { after: ['machines.*'], most: 60 },
-            inputs: {},
-            mark: 'reads',
-            name: CALL,
-            summary: 'List the machines.',
-        },
-        async () => {
-            const { truth } = on;
-            on.reads += 1;
-            await new Promise<void>((resolve) => {
-                clock.after(draw(300), resolve);
-            });
-            return { state: truth };
-        },
+    const on = { reads: 0, turns: 0 };
+    const truth = () => TRUTHS[on.turns % TRUTHS.length] ?? 'running';
+    const lists = LISTS.map((name) =>
+        bind(
+            {
+                answers: wire.document('Listed', { state: wire.text() }),
+                errors: [slow],
+                example: name.replace('.', ' '),
+                far: true,
+                fresh: { after: ['machines.*'], most: 60 },
+                inputs: {},
+                mark: 'reads',
+                name,
+                summary: 'List them.',
+            },
+            async () => {
+                const state = truth();
+                on.reads += 1;
+                await new Promise<void>((resolve) => {
+                    clock.after(draw(300), resolve);
+                });
+                if (state === 'unread') {
+                    throw slow.of(name);
+                }
+                return { state };
+            },
+        ),
     );
     const { acting, calls } = compose({
         after: clock.after,
-        calls: [list],
+        calls: lists,
         late: (about) => slow.of(about),
         now: clock.now,
         random: (count) => new Uint8Array(count).fill(seed),
     });
-    return { acting, calls, on };
+    return { acting, calls, on, truth };
 }
 
 type Engine = ReturnType<typeof engineOf>;
@@ -104,9 +114,9 @@ function road(clock: Clock, draw: Draw, engine: Engine) {
                 });
                 tells({ answer });
             } catch (error) {
-                // invariant: a call hung up has nobody to answer; any other failure is the proof's.
+                // invariant: a call hung up has nobody to answer.
                 if (!context.signal.aborted) {
-                    throw error;
+                    tells({ failure: carry(from(error)) });
                 }
             }
         };
@@ -127,12 +137,60 @@ function road(clock: Clock, draw: Draw, engine: Engine) {
     };
 }
 
-// value: a window that draws the list: what it draws, whether it is looked at, and an act it starts and ends.
+const START = 'machines.start';
+
+type Facts = ReturnType<typeof factsOf>;
+
+// value: a page that draws one list. It may be left and opened, asked again by its own button, which leaves the list and
+// takes it back, or by another reader beside it, and tried again where it says it could not be read.
+function pageOf(facts: Facts, call: List) {
+    const follow = facts({
+        ...(call === LISTS[0] && { acted: true }),
+        call,
+        input: {},
+        what: call,
+    });
+    const saw: { drawn: Read<unknown>; stop: (() => void) | undefined } = {
+        drawn: { kind: 'waiting' },
+        stop: undefined,
+    };
+    const opens = (again = false): void => {
+        saw.stop ??= follow((read) => {
+            saw.drawn = read;
+        }, again);
+    };
+    const leaves = (): void => {
+        saw.stop?.();
+        saw.stop = undefined;
+    };
+    const presses = (): void => {
+        leaves();
+        opens(true);
+    };
+    const joins = (): void => {
+        opens();
+        follow(() => undefined, true)();
+    };
+    const retries = (): void => {
+        const { drawn } = saw;
+        const pending = drawn.kind === 'read' ? drawn.refresh : drawn;
+        pending?.retry?.();
+    };
+    opens();
+    return {
+        drawn: () => saw.drawn,
+        each: [leaves, opens, presses, joins, retries],
+        leaves,
+        opens,
+    };
+}
+
+// value: a window that draws the two lists: what it draws, whether it is looked at, and an act it starts and ends.
 function windowOf(clock: Clock, draw: Draw, engine: Engine) {
     const { cut, transport } = road(clock, draw, engine);
     const acts = actsOf();
     const listeners = new Set<(seen: boolean) => void>();
-    const saw: { drawn: Read<unknown>; seen: boolean } = { drawn: { kind: 'waiting' }, seen: true };
+    const saw = { seen: true };
     const visibility = {
         current: () => saw.seen,
         listen: (listener: (seen: boolean) => void) => {
@@ -143,12 +201,8 @@ function windowOf(clock: Clock, draw: Draw, engine: Engine) {
         },
     };
     const timer = { after: clock.after, now: () => new Date(clock.now()) };
-    const wanted = { acted: true, call: CALL, input: {}, what: 'machines' } as const;
-    const close = factsOf({ acts, timer, transport: sealed(transport), visibility })(wanted)(
-        (read) => {
-            saw.drawn = read;
-        },
-    );
+    const facts = factsOf({ acts, timer, transport: sealed(transport), visibility });
+    const pages = LISTS.map((call) => pageOf(facts, call));
     const running: (() => void)[] = [];
     const looks = (seen: boolean): void => {
         saw.seen = seen;
@@ -164,12 +218,11 @@ function windowOf(clock: Clock, draw: Draw, engine: Engine) {
         }
     };
     return {
-        close,
         cut,
-        drawn: () => saw.drawn,
         ends,
         isSeen: () => saw.seen,
         looks,
+        pages,
         starts: () => {
             running.push(engine.acting(START));
         },
@@ -182,25 +235,28 @@ function windowOf(clock: Clock, draw: Draw, engine: Engine) {
 const isListed = (value: unknown): value is { readonly state: string } =>
     typeof value === 'object' && value !== null && 'state' in value;
 
-// value: what a window draws, in one word: the state it says, `~` after one said old, or what it says in its place.
+// value: what a page draws, in one word: the state it says, `~` after one said old, or what it says in its place.
 function wordOf(read: Read<unknown>): string {
     if (read.kind !== 'read' || !isListed(read.value)) {
         return read.kind;
+    }
+    if (read.refresh?.kind === 'unread') {
+        return read.refresh.kind;
     }
     return `${read.value.state}${read.kept ? '~' : ''}`;
 }
 
 type Shown = ReturnType<typeof windowOf>;
 
-// value: what one step may do, drawn by its number: an act that begins in a window, one that ends, a machine that stops
-// or starts again, a window hidden or shown, a cut of its road, and time alone.
+// value: what one step may do, drawn by its number: an act that begins in a window, one that ends, a machine that changes,
+// a window hidden or shown, a cut of its road, what a person does on a page, and time alone.
 function stepsOf(windows: readonly Shown[], draw: Draw, engine: Engine) {
     const acting: Shown[] = [];
     const one = () => windows[draw(windows.length)];
     // invariant: only an act changes the machine, so nothing is false that no act could tell.
     const flips = (): void => {
         if (acting.length > 0) {
-            engine.on.truth = engine.on.truth === 'running' ? 'stopped' : 'running';
+            engine.on.turns += 1;
         }
     };
     const starts = (): void => {
@@ -219,17 +275,22 @@ function stepsOf(windows: readonly Shown[], draw: Draw, engine: Engine) {
     const ends = (): void => {
         acting.shift()?.ends();
     };
-    const each = [starts, ends, flips, flips, toggles, cuts, () => undefined];
+    const uses = (): void => {
+        const { each = [] } = one()?.pages[draw(LISTS.length)] ?? {};
+        each[draw(each.length)]?.();
+    };
+    const each = [starts, ends, flips, flips, toggles, cuts, uses, uses, uses, () => undefined];
     return { acting, each, ends, flips };
 }
 
-// value: two windows over one engine, whose acts, cuts, hidings and answers cross as the seed says, and whose machine stops
-// and starts again while they act. When all is quiet, five seconds pass: what each draws, what is true, and how many
+// value: two windows over one engine, whose acts, cuts, hidings, presses and answers cross as the seed says, and whose
+// machine changes while they act. When all is quiet, five seconds pass: what each page draws, what is true, and how many
 // reads came of a minute in which nothing happens.
 async function crossed(seed: number) {
     const [clock, draw] = [new Clock(), chance(seed)];
     const engine = engineOf(clock, draw, seed % 256);
     const windows = [windowOf(clock, draw, engine), windowOf(clock, draw, engine)];
+    const pages = windows.flatMap((who) => who.pages);
     const { acting, each, ends, flips } = stepsOf(windows, draw, engine);
     for (let step = 0; step < 60; step += 1) {
         each[draw(each.length)]?.();
@@ -241,32 +302,49 @@ async function crossed(seed: number) {
         flips();
         await clock.pass(draw(400));
     }
+    for (const page of pages) {
+        page.opens();
+    }
     flips();
     while (acting.length > 0) {
         ends();
     }
     await clock.pass(5000);
-    const drawn = windows.map((who) => wordOf(who.drawn()));
+    const drawn = pages.map((page) => wordOf(page.drawn()));
     const before = engine.on.reads;
     await clock.pass(50_000);
     const reads = engine.on.reads - before;
-    for (const who of windows) {
-        who.close();
+    for (const page of pages) {
+        page.leaves();
     }
     await clock.pass(1000);
-    return { drawn, reads, truth: engine.on.truth };
+    return { drawn, reads, truth: engine.truth() };
 }
 
+// value: what went wrong for one seed: a page that draws anything but the truth, or reads that never rest.
+async function wrongOf(seed: number): Promise<readonly string[]> {
+    const { drawn, reads, truth } = await crossed(seed);
+    const isRight = drawn.every((word) => word === truth) && reads <= LISTS.length;
+    return isRight
+        ? []
+        : [`${String(seed)}: ${drawn.join(' ')} of ${truth}, ${String(reads)} reads`];
+}
+
+// value: how many seeds one test runs, two windows each.
+const SEEDS = 100;
+
 describe('crossed', () => {
-    test.each(Array.from({ length: 300 }, (_, seed) => seed + 1))(
-        'two windows whose acts, cuts and answers cross both draw what is true once all is quiet, seed %d',
-        async (seed) => {
-            // Given - a machine that stops and starts again within the acts of two windows
-            const { drawn, reads, truth } = await crossed(seed);
+    test.each(Array.from({ length: 30 }, (_, batch) => batch * SEEDS + 1))(
+        'windows whose acts, cuts, presses and answers cross all draw what is true once all is quiet, a hundred seeds from %d',
+        async (first) => {
+            // Given - a machine that changes within the acts of two windows, and pages left, opened and asked again
+            const wrong: string[] = [];
+            for (let seed = first; seed < first + SEEDS; seed += 1) {
+                wrong.push(...(await wrongOf(seed)));
+            }
 
             // Then - each draws the truth, as true, and nothing is asked again and again after
-            expect(drawn).toStrictEqual([truth, truth]);
-            expect(reads).toBeLessThanOrEqual(1);
+            expect(wrong).toStrictEqual([]);
         },
     );
 });

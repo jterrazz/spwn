@@ -47,7 +47,6 @@ import { fixturesE01, fixturesE02, fixturesOwners, ownNoun } from './__fixtures_
 import { fixturesI35, fixturesI36 } from './__fixtures__/guard.ts';
 import { fixturesS13 } from './__fixtures__/held.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
-import { fixturesTicking } from './__fixtures__/ticking.ts';
 import { fixturesP06 } from './__fixtures__/iconed.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
 import { fixturesS08 } from './__fixtures__/manifests.ts';
@@ -80,6 +79,7 @@ import {
 import { fixturesI37 } from './__fixtures__/specifications.ts';
 import { fixturesE03 } from './__fixtures__/specified.ts';
 import { fixturesS01, fixturesS02, fixturesS07, fixturesV04 } from './__fixtures__/store.ts';
+import { fixturesTicking } from './__fixtures__/ticking.ts';
 import { fixturesP04 } from './__fixtures__/treed.ts';
 import { fixturesF01 } from './__fixtures__/unproved.ts';
 import { fixturesI33, wordsKept } from './__fixtures__/words.ts';

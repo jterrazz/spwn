@@ -81,17 +81,28 @@ describe('read', () => {
         expect(next).toBe('two');
     });
 
-    test('keeps no failure for the next call', async () => {
-        // Given - a read that failed
-        const desk = new Desk();
+    test('answers who asks within two seconds with one failure, and reads for the next', async () => {
+        // Given - a read that failed after ten seconds, asked and looked at
+        const desk = new Desk({ fresh: { after: [], most: 60 } });
         desk.failure = slow.of('cups');
-        const said = await failing(desk.ask());
-        expect(said).toContain('desk.slow');
+        desk.held = true;
+        const asked = failing(desk.ask());
+        await desk.clock.pass(10_000);
+        await desk.release();
+        const watched = desk.watch();
+        await desk.clock.pass(1900);
+        const said = [await asked, await failing(desk.ask())];
+        const { reads } = desk;
         desk.failure = undefined;
+        desk.held = false;
 
-        // Then - the next call reads
+        // Then - it was read once for them all, and the next call reads
+        await desk.clock.pass(200);
         const next = await desk.ask();
-        expect(next).toBe('one');
+        expect(said.every((one) => one.includes('desk.slow'))).toBe(true);
+        expect([reads, next, desk.reads]).toStrictEqual([1, 'one', 2]);
+        watched.leave();
+        await watched.ended;
     });
 
     test('ends within its bound, and says so', async () => {
@@ -164,18 +175,47 @@ describe('read', () => {
         await watched.ended;
     });
 
-    test('reads a watched fact again within a minute of a failure', async () => {
-        // Given - a fact worth showing an hour, whose read failed once
-        const desk = new Desk({ fresh: { after: [], most: 3600 } });
+    test('reads a watched fact that failed again when an answer would be, and says its failure once', async () => {
+        // Given - a fact worth showing four minutes, whose every read fails
+        const desk = new Desk({ fresh: { after: ['cups.*'], most: 240 } });
         desk.failure = slow.of('cups');
         const watched = desk.watch();
-        await desk.clock.pass(100);
-        desk.failure = undefined;
-        await desk.clock.pass(60_100);
+        await desk.clock.pass(239_000);
+        const early = desk.reads;
+        await desk.clock.pass(2000);
+        const due = desk.reads;
+        const failures = watched.told.flatMap(cups);
 
-        // Then - it is told as it is now
+        // When - an act sets it right a second later
+        desk.failure = undefined;
+        desk.act(() => undefined);
+        await desk.clock.pass(200);
+
+        // Then - it was read once until it was due, told once, and told as it is after the act
+        expect([early, due, failures]).toStrictEqual([1, 2, ['!desk.slow']]);
         expect(cups(watched.told.at(-1))).toStrictEqual(['one']);
         watched.leave();
         await watched.ended;
+    });
+
+    test('reads together the watched facts that are due within two seconds of each other', async () => {
+        // Given - two facts worth showing ten seconds, the second one looked at a second after the first
+        const desk = new Desk();
+        const first = desk.watch({}, { names: ['a'] });
+        await desk.clock.pass(1000);
+        const second = desk.watch({}, { names: ['b'] });
+        await desk.clock.pass(8900);
+        const before = desk.reads;
+
+        // When - the first one is due
+        await desk.clock.pass(200);
+
+        // Then - both were read then, and not again a second later
+        const together = desk.reads;
+        await desk.clock.pass(2000);
+        expect([before, together, desk.reads]).toStrictEqual([2, 4, 4]);
+        first.leave();
+        second.leave();
+        await Promise.all([first.ended, second.ended]);
     });
 });

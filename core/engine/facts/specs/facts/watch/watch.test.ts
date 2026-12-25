@@ -47,6 +47,35 @@ describe('watch', () => {
         await watched.ended;
     });
 
+    test.each([
+        [86_400, 300_000],
+        [60, 60_000],
+    ])(
+        'asks again a watched failure of a read worth %i s after %i ms, never at a look',
+        async (most, wait) => {
+            // Given - a read that failed, and somebody who watches it
+            const desk = new Desk({ fresh: { after: [], most } });
+            desk.failure = removed.of('one');
+            const watched = desk.watch();
+            await settled();
+            desk.failure = undefined;
+
+            // When - somebody else looks just before the wait is over, then it is
+            await desk.clock.pass(wait - 1);
+            const other = desk.watch();
+            await settled();
+            const before = desk.reads;
+            await desk.clock.pass(101);
+
+            // Then - it was read once more, and what it found is told
+            expect([before, desk.reads]).toStrictEqual([1, 2]);
+            expect(cups(watched.told.at(-1))).toStrictEqual(['one']);
+            watched.leave();
+            other.leave();
+            await Promise.all([watched.ended, other.ended]);
+        },
+    );
+
     test('reads again what is shown once the wall clock went back', async () => {
         // Given - a fact worth showing an hour, looked at, and a clock set back a day
         const desk = new Desk({ fresh: { after: [], most: 3600 } });

@@ -67,6 +67,13 @@
     text-wrap: balance;
     overflow-wrap: anywhere;
 }
+/* invariant: the space under the words is kept for the line that says the engine does not answer, so nothing moves. */
+.computer p:has(> .first) {
+    padding-bottom: 10px;
+}
+.computer p > .dated {
+    font: var(--f-body);
+}
 .computer p > .dot {
     display: inline-block;
     margin-right: var(--sp2);
@@ -195,6 +202,9 @@
     }
 }
 @container pg (max-width: 720px) {
+    .computer p > .dated {
+        font-size: 12px;
+    }
     .computer {
         min-height: 240px;
         padding: 28px;

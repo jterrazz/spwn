@@ -85,6 +85,24 @@ export function unread(): Pick<
     return { ...never, found: {}, good: undefined };
 }
 
+// invariant: a failure is dated from its end, so a read that hangs until its bound is not made again at once.
+export const datedOf = ({ at, ended, found }: Pick<Fact, 'at' | 'ended' | 'found'>): number =>
+    found.failure === undefined ? at : ended;
+
+// value: how long a failure somebody watches may wait to be asked again, in seconds: what caused it can end with no act
+// of Spwn to say so, and a read worth a day would stay failed that long on an open page.
+const failing = 300;
+
+// value: how long what was read may be shown, in milliseconds.
+export const lastingOf = ({
+    found,
+    fresh,
+    readers,
+}: Pick<Fact, 'found' | 'fresh' | 'readers'>): number =>
+    (found.failure === undefined || readers.size === 0
+        ? fresh.most
+        : Math.min(fresh.most, failing)) * 1000;
+
 // value: a fact nobody read, looked at nor changed yet.
 export const factOf = (key: string, raw: string, kept: Kept): Fact => ({
     ...kept,

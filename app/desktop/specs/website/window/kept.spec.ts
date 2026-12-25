@@ -9,10 +9,13 @@ type Locator = ReturnType<Page['locator']>;
 
 afterAll(closed);
 
+// value: the pages that draw the list, which alone say its date before the engine lists anything.
+const LISTING = /^(?:devices|machine)/u;
+
 const DATED = ['main', /as of \d\d:\d\d/iu] as const;
 
 // invariant: a page is drawn first without a list, under a title that leaves with it, and that page says no date
-// either: one that kept a list is open once its date is said, or in the library, which has none, its machines.
+// either: one that kept a list is open once its date is said, or on a page that draws no list, its machines.
 async function opened(engine: Engine, kept = '', route = 'machines'): Promise<Page> {
     const page = await windowOn(website, engine, {
         query: `real&kept=${kept}`,
@@ -21,7 +24,7 @@ async function opened(engine: Engine, kept = '', route = 'machines'): Promise<Pa
     });
     await following(page);
     if (kept !== 'other') {
-        await textIn(page, route.startsWith('library') ? ['.nav', 'books'] : DATED);
+        await textIn(page, LISTING.test(route) ? DATED : ['.nav', 'books']);
     }
     return page;
 }
@@ -36,6 +39,21 @@ async function engineDoes(page: Page, does: string): Promise<void> {
         await following(page);
     }
 }
+
+const ROUTES = [
+    '',
+    'devices',
+    'extensions',
+    'journal',
+    'library',
+    'library/images',
+    'library/webdev',
+    'machine/books/overview',
+    'machines',
+    'overview/health',
+    'overview/rules',
+    'settings',
+] as const;
 
 const ROWS = '.tbl.fleet tbody tr';
 
@@ -159,8 +177,8 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
         await page.context().close();
     });
 
-    test.each(['', 'devices', 'machine/books/overview', 'library', 'library/images'])(
-        'the page at "%s" stays where it is when its engine ends',
+    test.each(ROUTES)(
+        'the page at "%s" stays where it is when its engine ends, which is said under its title',
         async (route) => {
             // Given - a page drawn on a true list
             const page = await opened(engine, '', route);
@@ -169,12 +187,17 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
             const title = page.locator('main h1');
             const under = page.locator('main .in > :last-child');
             const places = [await topOf(title), await topOf(under)];
+            const box = await title.boundingBox();
 
             // When - the engine ends
             await engineDoes(page, 'cut');
             await textOn(page, "Spwn's engine is not answering");
 
-            // Then - it is said, and neither the title nor what is under it moved
+            // Then - it is said just under the title, or the words there, and neither the title nor what is under it moved
+            const said = await topOf(page.locator('main .dated'));
+            const below = (said ?? 0) - (box?.y ?? 0) - (box?.height ?? 0);
+            expect(below).toBeGreaterThanOrEqual(0);
+            expect(below).toBeLessThanOrEqual(48);
             await expect(Promise.all([topOf(title), topOf(under)])).resolves.toStrictEqual(places);
             await page.context().close();
         },

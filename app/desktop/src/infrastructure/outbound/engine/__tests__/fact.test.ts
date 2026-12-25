@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { factOf, tells } from '../fact.ts';
 import { crossed, late } from './crossing.ts';
 
 describe('fact', () => {
@@ -10,6 +11,19 @@ describe('fact', () => {
         // Then - of the two, the one read later is drawn, as true
         expect(older).toMatchObject({ kept: false, value: 'told' });
         expect(newer).toMatchObject({ kept: false, value: 'asked' });
+    });
+
+    test('a telling dropped for a newer answer that is no longer true has the fact asked', () => {
+        // Given - an answer of 50 ms an act made old since, with no call asked after it
+        const wanted = { call: 'machines.list', input: {}, what: 'machines' };
+        const fact = { ...factOf(wanted, { answer: 'asked', at: 50 }), answered: 50, asking: 50 };
+
+        // When - the watch tells what it read at 10 ms
+        const told = { answer: 'older', kind: 'answer' } as const;
+        const isLeft = tells(fact, { at: 10, key: '', rev: 1, stale: false, told }, 100, () => {});
+
+        // Then - the answer stays, and the fact says it is to be asked
+        expect([isLeft, fact.held?.answer]).toStrictEqual([false, 'asked']);
     });
 
     test('answers crossed in any order never draw an older truth, and end on the last one', async () => {

@@ -3,8 +3,11 @@ import type { ReactElement } from 'react';
 import { useId } from 'react';
 
 import type { Hypervisor, Permission } from '../../../../../application/fleet/model.ts';
+import type { Read } from '../../../../../application/fleet/read.ts';
 import { engineName } from '../../../../../application/fleet/rules.ts';
+import { stampOf } from '../../../../../application/fleet/said.ts';
 import { named } from '../../../../../application/gateway/shell.ts';
+import { Cut } from '../../parts/dated.tsx';
 import { GENERAL, NOTICES, useSwitches } from '../../parts/switches.ts';
 import type { Row, Switched, Switches } from '../../parts/switches.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -157,9 +160,14 @@ function Asks({ asking }: { readonly asking: Asking }): null | ReactElement {
     );
 }
 
-function Permissions({ app }: { readonly app: string }): null | ReactElement {
-    const { begin, fleet, shell } = usePage();
-    const permissions = useRead(fleet.permissions);
+function Permissions({
+    app,
+    permissions,
+}: {
+    readonly app: string;
+    readonly permissions: Read<readonly Permission[]>;
+}): null | ReactElement {
+    const { begin, shell } = usePage();
     const network = useNetwork(shell?.network, begin);
     const noSensor = useNoSensor(shell, begin);
     if (permissions.kind === 'waiting') {
@@ -249,7 +257,8 @@ function Version({ app }: { readonly app: string }): ReactElement {
 }
 
 function Page(): ReactElement {
-    const { announce, begin, fleet, shell } = usePage();
+    const { announce, begin, clock, fleet, shell } = usePage();
+    const permissions = useRead(fleet.permissions);
     const app = shell?.app ?? 'Spwn';
     const switches = useSwitches(shell, announce, begin, fleet.source === 'engine');
     return (
@@ -257,7 +266,7 @@ function Page(): ReactElement {
             <style href="window-settings" precedence="medium">
                 {sheet}
             </style>
-            <PageHead title="Settings" />
+            <PageHead sub={<Cut date={stampOf(permissions, clock())} />} title="Settings" />
             <Section title={app}>
                 <Rows app={app} rows={GENERAL} switches={switches} />
             </Section>
@@ -265,7 +274,7 @@ function Page(): ReactElement {
             <Section title="Notices">
                 <Rows app={app} rows={NOTICES} switches={switches} />
             </Section>
-            <Permissions app={app} />
+            <Permissions app={app} permissions={permissions} />
             <Version app={app} />
         </>
     );

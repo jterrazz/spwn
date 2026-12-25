@@ -2,9 +2,11 @@
 # weights are (`specs/shipped/weight`): a budget only falls. `minute.test.ts` runs the engine of this tree for a minute in
 # each state, the three side by side, on a stand-in for `tart`, and counts that minute 60 times.
 #
-# programs are exact, no slack: every one the engine starts. So are waits, those of the engine's own that end: one a beat,
-# and nothing else may wake it. bytes, those it writes to files, are exact but for the digits of the milliseconds its log
-# says a call took: 14 a minute of slack on the page.
+# programs are exact, no slack: every one the engine starts. So are waits, those the engine's kernel ends: one a beat. The
+# core's own timers are not among them: while a page shows the machines, one look at their files each 2 s, which starts
+# no program and shows in wakeups; at rest there is none.
+# bytes, those it writes to files, are exact but for the digits of the milliseconds its log says a call took: 14 a minute
+# of slack on the page.
 # handed is all it hands the system, the memory's file with it: 10 % of slack.
 # processor is the engine's and that of what it started, 100 % of slack; wakeups are its threads', 50 %: both follow the
 # machine that measures. No figure is the app's window, the guest's or a battery's. The home is new: a sample rewrites
@@ -13,8 +15,8 @@
 # Measured on a Linux bench (arm64), three runs after this lot, and three of the tree before it, on the same bench the
 # same hour.
 #
-# closed-no-machine: programs 60 (before 60); waits 60 (3,600); bytes 0; handed 4,500 (4,500); processor 3 to 5.4 s
-# (5.4 to 7.2); wakeups 4,200 to 6,240 (19,680 to 22,740). What is left is the runtime's, which collects twice a minute;
+# closed-no-machine: programs 60 (before 60); waits 60 (3,600); bytes 0; handed 4,500 (4,500); processor 4.2 to 6 s
+# (5.4 to 7.2); wakeups 5,100 to 6,600 (19,680 to 22,740). What is left is the runtime's, which collects twice a minute;
 # for its first half minute it collects once a second, and the minute opens after it.
 closed-no-machine-programs linux 60 programs
 closed-no-machine-waits linux 60 waits
@@ -22,19 +24,19 @@ closed-no-machine-bytes linux 0 bytes
 closed-no-machine-handed linux 4950 bytes
 closed-no-machine-processor linux 11 s
 closed-no-machine-wakeups linux 9400 wakeups
-# closed-one-machine: programs 120 (before 300); waits 60 (3,600); bytes 5,160 (5,160); handed 310,860 (321,480);
-# processor 7.8 to 10.2 s (19.8); wakeups 25,020 to 31,560 (41,160 to 46,380)
+# closed-one-machine: programs 120 (before 300); waits 60 (3,600); bytes 5,160 (5,160); handed 310,860 to 311,340
+# (321,480); processor 9.6 to 13.2 s (19.8); wakeups 26,760 to 28,680 (41,160 to 46,380)
 closed-one-machine-programs linux 120 programs
 closed-one-machine-waits linux 60 waits
 closed-one-machine-bytes linux 5160 bytes
 closed-one-machine-handed linux 342000 bytes
 closed-one-machine-processor linux 20 s
 closed-one-machine-wakeups linux 47000 wakeups
-# page-one-machine: programs 300 (before 480); waits 60 (3,600); bytes 24,540 (24,540); handed 341,340 (351,480);
-# processor 19.2 to 25.8 s (29.4 to 30.6); wakeups 40,080 to 60,240 (55,080 to 58,080)
-page-one-machine-programs linux 300 programs
+# page-one-machine: programs 180 (before 480); waits 60 (3,600); bytes 19,200 (24,540); handed 342,360 to 343,320
+# (351,480); processor 19.8 to 22.8 s (29.4 to 30.6); wakeups 53,400 to 69,180 (55,080 to 58,080)
+page-one-machine-programs linux 180 programs
 page-one-machine-waits linux 60 waits
-page-one-machine-bytes linux 25500 bytes
+page-one-machine-bytes linux 20100 bytes
 page-one-machine-handed linux 375000 bytes
 page-one-machine-processor linux 51 s
 page-one-machine-wakeups linux 90000 wakeups

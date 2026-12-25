@@ -227,6 +227,65 @@ describe('facts', () => {
         expect(JSON.stringify(engine.of('facts.watch').at(-1)?.input)).not.toContain('7');
     });
 
+    test.each([
+        ['while the connection is cut', true],
+        ['and the connection is cut before its answer', false],
+    ])('a fact asked again %s is asked once more when it comes back', async (_, isCut) => {
+        // Given - the ports told, and a connection that ends before or after the press
+        const { engine, facts, timer } = bench();
+        const follow = facts(wanted('ports.list'));
+        const ports = heard(follow);
+        const cut = (): void => {
+            engine.of('facts.watch').at(-1)?.tell(ABSENT);
+        };
+        const press = (): void => {
+            timer.pass(10);
+            follow(() => undefined, true);
+        };
+        const waits = (): void => {
+            timer.pass(60_000);
+        };
+        await changed(engine, 'ports.list', { answer: 'p1' }, { at: timeOf(timer), rev: 7 });
+        for (const step of isCut ? [cut, press] : [press, cut, waits]) {
+            step();
+        }
+
+        // When - the engine of the same run has nothing newer to tell, and answers the call
+        await changed(engine, 'needs.list', { answer: '' });
+        const before = drawn(last(ports));
+        engine
+            .of('ports.list')
+            .findLast((one) => !one.hung())
+            ?.tell(line({ answer: 'p1' }));
+
+        // Then - what was held stays dated until then, and is true after
+        expect(before?.slice(0, 2)).toStrictEqual(['p1', true]);
+        expect(drawn(last(ports))).toStrictEqual(['p1', false, undefined]);
+    });
+
+    test('a fact whose read failed is asked again when a page shows it once more', async () => {
+        // Given - the ports drawn, then told unread, beside a fact that keeps the watch open
+        const { engine, facts } = bench();
+        heard(facts(wanted('needs.list')));
+        const leave = facts(wanted('ports.list'))(() => undefined);
+        await changed(engine, 'ports.list', { answer: 'p1' }, { rev: 7 });
+        const failure = { code: 'ports.unread', when: 'the disk is slow' };
+        await changed(engine, 'ports.list', { failure }, { rev: 8 });
+        leave();
+        const { length } = engine.of('ports.list');
+
+        // When - a page shows them again
+        const ports = heard(facts(wanted('ports.list')));
+
+        // Then - the call is asked, and its answer drawn
+        expect(engine.of('ports.list')).toHaveLength(length + 1);
+        engine
+            .of('ports.list')
+            .at(-1)
+            ?.tell(line({ answer: 'p2' }));
+        expect(drawn(last(ports))).toStrictEqual(['p2', false, undefined]);
+    });
+
     test('a wait is said for a page that says its waits, never for a quiet one', () => {
         // Given - a fact a quiet reader watches first
         const [engine, timer, { visibility }, waits] = [holding(), clock(), eyes(), waitsOf()];

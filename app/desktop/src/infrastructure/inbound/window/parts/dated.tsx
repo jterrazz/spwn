@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { Read } from '../../../../application/fleet/read.ts';
@@ -12,39 +12,28 @@ export type Aged = {
     readonly retry: (() => void) | undefined;
 };
 
-type Dating = {
-    readonly aged: Aged | undefined;
-    // value: the page draws the list, and says its age itself.
-    readonly claim: () => () => void;
-};
+export const DatingGiven = createContext<Aged | undefined>(undefined);
 
-const nothing = (): undefined => undefined;
-
-export const DatingGiven = createContext<Dating>({ aged: undefined, claim: () => nothing });
-
-// value: the age of the list in one line, after what the line already says.
-export function AgedLine({
-    aged,
+// value: the age of a list in one line, after what the line already says, or alone.
+function Line({
     children,
-    isDrawn,
+    said,
 }: {
-    readonly aged: Aged | undefined;
     readonly children?: ReactNode;
-    readonly isDrawn: boolean;
+    readonly said: readonly string[];
 }): ReactNode {
-    const { clock } = usePage();
-    const words = aged === undefined ? [] : agedWords(aged.read, clock(), isDrawn);
-    if (aged === undefined || words.length === 0) {
+    const aged = useContext(DatingGiven);
+    const words = said.join(' · ');
+    if (words === '') {
         return children;
     }
-    const said = words.join(' · ');
     return (
         <span className={children === undefined ? 'dated alone' : 'dated'}>
             {children === undefined ? null : <span className="first">{children}</span>}
-            <span className="said" role="status" title={said}>
-                {children === undefined ? capital(said) : ` · ${said}`}
+            <span className="said" role="status" title={words}>
+                {children === undefined ? capital(words) : ` · ${words}`}
             </span>
-            {aged.retry === undefined ? null : (
+            {aged?.retry === undefined ? null : (
                 <>
                     <span className="said">{' · '}</span>
                     <button className="lnk" onClick={aged.retry} type="button">
@@ -56,13 +45,34 @@ export function AgedLine({
     );
 }
 
+function useWords(isDrawn: boolean): readonly string[] {
+    const { clock } = usePage();
+    const aged = useContext(DatingGiven);
+    return aged === undefined ? [] : agedWords(aged.read, clock(), isDrawn);
+}
+
 // invariant: the line under a title says how old the list is, and nothing on the page moves when it stops saying it.
 export function Dated({ children }: { readonly children?: ReactNode }): ReactElement {
-    const { aged, claim } = useContext(DatingGiven);
-    useEffect(claim, [claim]);
-    return (
-        <AgedLine aged={aged} isDrawn>
-            {children}
-        </AgedLine>
+    return <Line said={useWords(true)}>{children}</Line>;
+}
+
+// invariant: a page that does not draw the list says under its title, below what stands there, how old its own read is
+// invariant: and that the engine does not answer. The line lies in a space kept empty, so nothing moves.
+export function Cut({
+    children,
+    date,
+}: {
+    readonly children?: ReactNode;
+    readonly date?: string | undefined;
+}): ReactElement {
+    const words = useWords(false);
+    const line = <Line said={date === undefined ? words : [date, ...words]} />;
+    return children === undefined ? (
+        line
+    ) : (
+        <>
+            <span className="first">{children}</span>
+            {line}
+        </>
     );
 }

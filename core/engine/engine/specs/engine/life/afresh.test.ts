@@ -31,7 +31,7 @@ describe('afresh', () => {
             () => async () => await Promise.resolve(probe().machine),
             {
                 switches: {
-                    holds: async () => await Promise.resolve(true),
+                    holds: () => true,
                     turnedOn: async () => await Promise.resolve(true),
                 },
                 told: async () => await Promise.reject(new Error('asked of no job here')),

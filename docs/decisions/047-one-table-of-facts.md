@@ -81,8 +81,10 @@ This forbids:
   failure changes nothing on screen.
 - An act on one machine makes the facts of every machine stale, since it
   may name that machine by its name or by its ID.
-- The window follows `machines.list`, `ports.list` and `needs.list` here.
-  Its other reads keep their own timers until they declare `fresh`.
+- The window follows every read that declares `fresh` here, while a page
+  shows it. Any other read is asked when a page shows it.
+- A read that fails while a page shows it is tried again when an answer would
+  be, and after five minutes at most. Press **Try again** to have it read at once.
 - A watch names a fact by its call and input, so changing either is a
   change of what the engine promises its readers.
 - If most reads turn out to be asked by one reader each, the table is not

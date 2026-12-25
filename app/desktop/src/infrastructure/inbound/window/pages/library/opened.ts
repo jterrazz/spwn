@@ -12,6 +12,7 @@ import type { Route } from '../../../../../application/routes/route.ts';
 export type Opened = {
     readonly apply: (file: string) => void;
     readonly checks: readonly MachineChecks[];
+    readonly date?: string | undefined;
     readonly devices: readonly Device[];
     readonly docs: () => void;
     readonly entry: LibraryEntry;

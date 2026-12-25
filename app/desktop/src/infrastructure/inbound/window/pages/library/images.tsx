@@ -8,7 +8,7 @@ import { unreadAgain } from '../../../../../application/fleet/read.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
 import { alike } from '../../../../../application/fleet/same.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { lastReadAt, useNow } from '../../parts/aged.ts';
+import { agedOf, useNow } from '../../parts/aged.ts';
 import { fresh } from '../../parts/fresh.ts';
 import { Refusal } from '../../parts/refused.tsx';
 import type { Refused } from '../../parts/refused.tsx';
@@ -208,20 +208,15 @@ const ImageRow = memo(ImageOf, alike);
 
 function Listed({
     acting,
-    dated,
     images,
     kept,
 }: {
     readonly acting: Pressed;
-    readonly dated: string | undefined;
     readonly images: readonly Image[];
     readonly kept: boolean;
 }): ReactElement {
     return (
-        <Section
-            action={dated === undefined ? undefined : <span className="mono t3">{dated}</span>}
-            title="System images"
-        >
+        <Section title="System images">
             {images.length === 0 ? (
                 <div className="empty">No system image is here yet.</div>
             ) : (
@@ -258,12 +253,10 @@ function Listed({
 export function Images({
     act,
     images,
-    now,
     open,
     ...reads
 }: Acting & {
     readonly images: Read<readonly Image[]>;
-    readonly now: number;
     readonly open: (route: Route) => void;
 }): ReactElement {
     const live = useNow();
@@ -279,17 +272,12 @@ export function Images({
     const acting: Pressed = { act: asks, follow: reads.follow, renew, say };
     return (
         <>
-            <Head open={open} tab="images" />
+            <Head date={agedOf(images, live)} open={open} tab="images" />
             <Refusal refused={told} />
             {images.kind === 'read' ? (
-                <Listed
-                    acting={acting}
-                    dated={lastReadAt(images, live)}
-                    images={images.value}
-                    kept={images.kept}
-                />
+                <Listed acting={acting} images={images.value} kept={images.kept} />
             ) : (
-                <Stated label="Reading the System images" now={now} read={images}>
+                <Stated label="Reading the System images" read={images}>
                     {() => null}
                 </Stated>
             )}

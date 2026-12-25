@@ -5,7 +5,7 @@ import type { Pending, Read } from '../../../../application/fleet/read.ts';
 import { stamp } from '../../../../application/fleet/said.ts';
 import { usePage } from '../shell/context.tsx';
 import { againOf, Stale } from '../shell/stale.tsx';
-import { AgedLine, DatingGiven } from './dated.tsx';
+import { DatingGiven } from './dated.tsx';
 import type { Aged } from './dated.tsx';
 import { Owning } from './unread.tsx';
 
@@ -120,18 +120,6 @@ function useOwned() {
     return [owned, own] as const;
 }
 
-// value: whether the page in view says the age of the list itself.
-function useClaimed() {
-    const [claims, setClaims] = useState(0);
-    const claim = useCallback(() => {
-        setClaims((count) => count + 1);
-        return () => {
-            setClaims((count) => count - 1);
-        };
-    }, []);
-    return [claims > 0, claim] as const;
-}
-
 // invariant: every read a page waits on shares one notice, and a list that offers its retry presses the other's too, so
 // invariant: an engine gone silent is one button. An act still running is said beside it.
 function useNotices(refreshing: Read<unknown> | undefined, owned: readonly string[]) {
@@ -174,15 +162,12 @@ export function PageReads({
 }): ReactElement {
     const waiting = refreshing?.kind === 'read' && refreshing.refresh?.kind !== 'unread';
     const [owned, own] = useOwned();
-    const [claimed, claim] = useClaimed();
     const { aged, said } = useNotices(refreshing, owned);
-    const dating = useMemo(() => ({ aged, claim }), [aged, claim]);
     return (
         <Owning value={own}>
-            <DatingGiven value={dating}>
+            <DatingGiven value={aged}>
                 <div aria-busy={waiting} className="pg" ref={page}>
                     <div className="in">
-                        {claimed ? null : <AgedLine aged={aged} isDrawn={false} />}
                         <Line said={said} />
                         {children}
                     </div>

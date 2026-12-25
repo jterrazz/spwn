@@ -159,7 +159,7 @@ export function tells(fact: Fact, one: Change['facts'][number], now: number, ret
     }
     if (one.told.kind === 'answer') {
         fact.breaks.clear();
-        learn(fact, { answer: one.told.answer, at }, !one.stale && at >= fact.since);
+        learn(fact, { answer: one.told.answer, at }, !one.stale && at >= Math.min(fact.since, now));
     } else {
         told(fact, one.told, at, retry);
     }
@@ -169,9 +169,13 @@ export function tells(fact: Fact, one: Change['facts'][number], now: number, ret
 // value: whether what is held is the last thing the engine said of the fact.
 export const isHeld = ({ failed, held }: Fact): boolean => held !== undefined && !failed;
 
-// invariant: the fact an act of this window waits for is read again each time it is shown; any other is left to the watch.
+// invariant: the fact an act of this window waits for is read again each time it is shown; any other is left to the
+// invariant: watch, unless what is held is older than the last time it was asked for, which only a read since can end.
 export const isLeft = (fact: Fact): boolean =>
-    fact.wanted.acted !== true && isHeld(fact) && fact.rev > 0;
+    fact.wanted.acted !== true &&
+    isHeld(fact) &&
+    fact.rev > 0 &&
+    (fact.held?.at ?? 0) >= fact.since;
 
 // value: the facts of the first message, by the keys the engine names them in the order they were asked.
 export function named(
@@ -197,7 +201,7 @@ export function named(
         }
         const isTold = facts.some((one) => one.key === key);
         if (!isTold && fact.held !== undefined && isLeft(fact)) {
-            learn(fact, fact.held, fact.held.at >= fact.since);
+            learn(fact, fact.held, true);
         }
         return [[key, fact]];
     });
