@@ -22,7 +22,10 @@ export async function recordedLeft(context: Context, at: Copying): Promise<reado
 
 // value: all that interrupted builds and updates left on this Mac, and the guests no record names under their names.
 export async function everyLeft(context: Context, at: Copying): Promise<readonly Remains[]> {
-    return [...(await recordedLeft(context, at)), ...(await strangersOf(context, at))];
+    const recorded = await recordedLeft(context, at);
+    const names = new Set(recorded.map(({ name }) => name));
+    const strangers = await strangersOf(context, at);
+    return [...recorded, ...strangers.filter(({ name }) => !names.has(name))];
 }
 
 // value: what needs its owner, among what was left.

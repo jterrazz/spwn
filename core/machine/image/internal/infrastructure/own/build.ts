@@ -8,6 +8,7 @@ import { unpinned as guestUnpinned } from '../../../../hypervisor/contract/modes
 import { imagePath } from '../../../../machinefile/contract/machinefile.ts';
 import { buildFailed, unpinned } from '../../../contract/modes.ts';
 import type { Recipe } from '../../domain/image.ts';
+import { deleteOf } from '../../domain/way.ts';
 import type { Underway } from './interrupted.ts';
 import { dropped, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
@@ -16,8 +17,6 @@ import { attempt, is, joined, uncancelled } from './undo.ts';
 // value: a build whose record still stands: its guest, the base it was made from, and the identity kept once it was made.
 export type Unfinished = {
     readonly base: string;
-    // value: whether the clone of that guest was asked and no identity was kept of it yet.
-    readonly cloning?: boolean;
     readonly guest: string;
     readonly identity: string;
 };
@@ -138,8 +137,13 @@ async function undone(
     const gone = await attempt(benchDropped(building, undo, cause));
     if (gone !== undefined) {
         handed.underway?.stuck.add(guest);
+        const left = leftIn(gone);
+        const way =
+            left?.identity === ''
+                ? `Nothing proves it is Spwn's, so it stays until you run \`${deleteOf(guest)}\` at a terminal and type its name`
+                : "Its record was kept, so the next build removes it once it is proved to be Spwn's";
         return buildFailed.because(
-            `${recipe.name}: ${guest} may still be there. Its record was kept, so the next build removes it once it is proved to be Spwn's`,
+            `${recipe.name}: ${guest} may still be there. ${way}`,
             leftIn(cause) === gone ? why : joined(why, gone),
         );
     }

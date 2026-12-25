@@ -58,7 +58,7 @@ pins it. Refillable stores are outside that table.
 Only a build matching the last stamp in the release ledger migrates earlier
 listed versions. An empty unstamped file can be initialised. A development
 build with a different stamp cannot migrate an old database. The steps
-through ledger entry 0.22 leave earlier rows unchanged. Old plugin rows
+through ledger entry 0.21 leave earlier rows unchanged. Old plugin rows
 have no package receipts and cannot authorize removal. Older journal
 entries can omit the target and failure sentence. A call can also be answered
 without its journal line, which the engine's log then says. Earlier migrations also

@@ -1,49 +1,60 @@
 import { code, devGuest } from '../__setup__/images.ts';
-import { listed } from '../__setup__/replaced.ts';
+import { answering, listed } from '../__setup__/replaced.ts';
 import { asked, cloned, cuts } from './__setup__/cloned.ts';
 
 describe('cloned', () => {
-    test.each(cuts)('the next make takes the guest $cut, $at, $end', async (given) => {
-        // Given - a clone cut once its guest stood
-        const { ask, built, name, technology } = await cloned(given);
-        const there = await listed(technology);
+    test.each(cuts.filter((one) => one.proved))(
+        'the next make takes the guest $cut',
+        async (given) => {
+            // Given - a clone cut once its guest stood
+            const { ask, built, name, technology } = await cloned(given);
+            const there = await listed(technology);
 
-        // When - the image is asked for again
-        const again = await code(ask(name));
+            // When - the image is asked for again
+            const again = await code(ask(name));
 
-        // Then - the guest left went, and the image is there alone
-        expect([there.includes(given.cut), again, await listed(technology)]).toStrictEqual([
-            true,
-            '',
-            [name, 'neighbor'].toSorted(),
-        ]);
-        expect([...built.made.keys()]).toStrictEqual([]);
-    });
+            // Then - the guest left went, and the image is there alone
+            expect([there.includes(given.cut), again, await listed(technology)]).toStrictEqual([
+                true,
+                '',
+                [name, 'neighbor'].toSorted(),
+            ]);
+            expect([...built.made.keys()]).toStrictEqual([]);
+        },
+    );
 
-    test('an engine that opens removes the build guest a killed one had cloned', async () => {
-        // Given - the engine killed between the clone and its mark
-        const { built, opens, technology } = await cloned({
-            at: 'bare',
-            cut: devGuest,
-            end: 'killed',
-        });
+    test.each(cuts.filter((one) => !one.proved))(
+        'with no identity kept, $cut, $at, $end, stays until its name is typed',
+        async (given) => {
+            // Given - a clone cut once its guest stood, and an engine that opened since
+            const { ask, images, name, opens, technology } = await cloned(given);
+            const { cut } = given;
+            await opens();
 
-        // When - the next one opens
-        await opens();
+            // When - the image is asked for again, then that guest deleted by a person who types its name
+            const refused = await code(ask(name));
+            const there = await listed(technology);
+            await answering(cut, async (context) => await images.delete(context, { image: cut }));
 
-        // Then - nothing is left
-        expect([await listed(technology), [...built.made.keys()]]).toStrictEqual([
-            ['neighbor'],
-            [],
-        ]);
-    });
+            // Then - nothing took it before
+            const gone = await listed(technology);
+            expect([refused === '', there.includes(cut), gone.includes(cut)]).toStrictEqual([
+                false,
+                true,
+                false,
+            ]);
+        },
+    );
 
-    test('a guest left is said with what takes it away', async () => {
+    test.each([
+        ['bare', `Nothing proves it is Spwn's, so it stays until you run`],
+        ['marked', 'Its record was kept, so the next build removes it'],
+    ] as const)('a guest left %s is said with what takes it away', async (at, way) => {
         // Given - a clone whose undo failed
-        const { said } = await cloned({ at: 'bare', cut: devGuest, end: 'left' });
+        const { said } = await cloned({ at, cut: devGuest, end: 'left' });
 
         // When - its failure is read
-        const words = said.includes(`${devGuest} may still be there. Its record was kept`);
+        const words = said.includes(`${devGuest} may still be there. ${way}`);
 
         // Then - the guest is named
         expect(words).toBe(true);

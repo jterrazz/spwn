@@ -55,7 +55,7 @@ export async function copySight(
     return sights[one.is];
 }
 
-// invariant: a copy goes with its image only when its identity, or the record of its clone, proves it. A guest that is not proved is left whole, and
+// invariant: a copy goes with its image only when its identity proves it. A guest that is not proved is left whole, and
 // its record with it, which is what names it to the owner. It answers whether the name of the copy is free now.
 export async function nextRemoved(context: Context, at: Naming, name: string): Promise<boolean> {
     const next = await nextOf(context, at.book, name);

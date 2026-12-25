@@ -19,10 +19,24 @@ type Instant = 'before' | 'marked' | 'placed';
 // value: what goes wrong after the cancel: the list that looks for the guest, or its delete.
 type Wrong = 'delete' | 'list';
 
+// value: when the disk of the guest found was made: at the instant of the one cloned, as a clone's is, at another, as a
+// person's own is, or unread.
+type Born = 'clone' | 'other' | 'unread';
+
 // value: a `tart` that puts a clone's guest in place before its run ends, as the real one does, whether it then ends by
 // itself or by the signal of a cancel; the guest as it stands, and the clone of an image asked of it.
-async function cut(instant: Instant, { ends = 0, wrong }: { ends?: number; wrong?: Wrong } = {}) {
+async function cut(
+    instant: Instant,
+    { born = 'clone', ends = 0, wrong }: { born?: Born; ends?: number; wrong?: Wrong } = {},
+) {
     const folder = await disk('spwn-next');
+    const instants = new Map([['vms/vms/base/disk.img', 20n]]);
+    if (born !== 'unread') {
+        instants.set(`vms/vms/${name}/disk.img`, born === 'clone' ? 20n : 21n);
+    }
+    Object.assign(folder.files, {
+        fileBorn: async (_context: unknown, at: string) => await Promise.resolve(instants.get(at)),
+    });
     const [context, cancel] = withCancel(background());
     let stands = false;
     const refused = { errors: 'Error: no\n', exit: 1, output: '' };
@@ -107,6 +121,26 @@ describe('cut', () => {
             marked,
             left?.message.includes(name),
         ]).toStrictEqual([true, interrupted.code, identity, identity, true]);
+    });
+
+    test.each([
+        { born: 'other', left: false },
+        { born: 'unread', left: true },
+    ] as const)('a guest that is not proved to be the clone stays: %o', async ({ born, left }) => {
+        // Given - a clone that is cancelled, in whose time a person gave the name to a guest of his own
+        const found = await cut('placed', { born });
+
+        // When - its end is read
+        const { failed, marked, ran, stands } = found;
+
+        // Then - his guest is neither marked nor deleted, and is said to be left when nothing tells whose it is
+        expect([
+            stands,
+            marked,
+            ran.includes('delete'),
+            leftIn(failed) !== undefined,
+            leftIn(failed)?.identity ?? '',
+        ]).toStrictEqual([true, false, false, left, '']);
     });
 
     test('a clone tart refused by itself touches no guest', async () => {

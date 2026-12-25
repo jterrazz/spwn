@@ -19,8 +19,8 @@ export type Leaving = Partial<Pick<Handed, 'underway' | 'unfinished' | 'unmark'>
     readonly open: (context: Context) => Promise<Hypervisor>;
 };
 
-// value: a guest a build was cut in: whether it is still the one the build made, by the identity it bears, empty when
-// its clone was cut before it was given one, and whether it runs.
+// value: a guest a build was cut in: whether it is still the one the build made, by the identity kept with its record,
+// and whether it runs.
 export type Left = Unfinished & {
     readonly ours: boolean;
     readonly running: boolean;
@@ -37,30 +37,26 @@ export async function leftOf(context: Context, at: Leaving): Promise<readonly Le
     const opened = await at.open(context);
     const left: Left[] = [];
     for (const row of cut) {
-        const { cloning = false, identity: guest } = row;
-        const kept = { record: { cloning, guest }, recorded: true };
+        const kept = { record: { guest: row.identity }, recorded: true };
         const verdict = await judged(context, opened, row.guest, kept);
         if (verdict.is !== 'absent') {
             const { running } = verdict.guest;
-            const ours = verdict.is === 'ours';
-            const identity = ours ? verdict.identity : guest;
-            left.push({ ...row, identity, ours, running, verdict });
+            left.push({ ...row, ours: verdict.is === 'ours', running, verdict });
         }
     }
     return left;
 }
 
-// invariant: every act names the identity too, where the guest was given one, so a guest that took the name meanwhile is refused by the hypervisor.
+// invariant: every act names the identity too, so a guest that took the name meanwhile is refused by the hypervisor.
 export async function taken(context: Context, at: Leaving, one: Left): Promise<void> {
     if (!one.ours || at.unmark === undefined) {
         throw new Error(`${one.guest} cannot be proved to be the guest Spwn built in.`);
     }
     const opened = await at.open(context);
-    const identity = one.identity === '' ? undefined : one.identity;
     if (one.running) {
-        await opened.stop(context, one.guest, identity);
+        await opened.stop(context, one.guest, one.identity);
     }
-    await opened.delete(context, one.guest, identity);
+    await opened.delete(context, one.guest, one.identity);
     await at.unmark(context, one.guest);
     at.underway?.stuck.delete(one.guest);
 }

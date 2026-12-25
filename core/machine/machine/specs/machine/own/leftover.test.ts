@@ -73,8 +73,8 @@ describe('leftover', () => {
         expect([refused, await unfinished(context, host.book)]).toStrictEqual([
             'Error: The record of lab is gone.',
             [
-                { base, cloning: true, guest: 'build-early', identity: '' },
-                { base, cloning: false, guest: 'build-late', identity: 'late' },
+                { base, guest: 'build-early', identity: '' },
+                { base, guest: 'build-late', identity: 'late' },
             ],
         ]);
     });

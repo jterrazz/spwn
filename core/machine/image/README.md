@@ -225,12 +225,13 @@ gives that command too. `spwn images list` and `doctor` name such a guest even
 when no record says anything of it. `spwn needs list` does not, since it reads the
 records alone.
 
-**The record is written before Tart clones.** So an engine that died, or a
-cancel that fell, between the clone and the keeping of its identity leaves a
-guest its record proves: the name was free when it was asked. While that
-guest is stopped, the next request removes it, and `spwn images list`,
-`doctor` and `spwn images delete` know it. Without a record it is a
-stranger's, and stays.
+**The record is written before Tart clones, and proves nothing by itself.**
+Only the identity of the guest, kept in it as soon as Tart answers, does. An
+engine that died before that leaves a guest which may be Spwn's or one you
+made since. Spwn keeps it: `spwn images list` and `doctor` name it, the next
+request is refused, and `spwn images delete` removes it once you type its
+name. When no guest was made at all, the record is
+[dropped as the engine opens](internal/infrastructure/own/unmade.ts).
 
 **A copy or an image that failed and could not be removed keeps its record,**
 with its identity when one was read and no end. It is no image, and the delete its refusal names
@@ -247,16 +248,16 @@ list cannot be read, nothing is cleared and the request is refused.
 `build-<image>`, is a process of its own and stays up when the engine is
 killed. The build keeps the identity of the guest it made. Once the next
 engine answers, it stops and deletes a guest that still has that identity,
-and a stopped one whose record says its clone was asked and no more, as soon as no other act holds the images. The image held before is not
+as soon as no other act holds the images. The image held before is not
 touched, and an update asked first removes the leftover itself. See
 [how it is settled](internal/infrastructure/own/interrupted.ts).
 
 A guest with another identity, one with no record, or one that runs though
 its identity was never kept, proves nothing. Spwn never touches it, since
 another channel or a person may have made it. `spwn images list` says it as `interrupted` under its
-own name with its `repair`, `doctor` and `spwn needs list` name it too, and a
-build of that image is refused with `image.build-left`. The `repair` of that
-row says how it goes.
+own name with its `repair`, and `doctor` names it too, as
+`spwn needs list` does when a record names it. A build of that image is refused, with `image.build-left` when a record names the guest and
+`image.name-held` when none does. The `repair` of that row says how it goes.
 
 ### What if the engine dies during a fetch?
 
@@ -293,8 +294,9 @@ does not repeat a dispatched stop or deletion. A mismatch or continued
 uncertainty blocks cleanup with that receipt. Failure to remove a verified
 build guest can leave it running with its record retained. Failure to
 clean up a fetch can leave a guest behind. Its record stays, so it is no
-image, `spwn images list` names it, and the next request or `spwn images
-delete` removes it.
+image and `spwn images list` names it. The next request or `spwn images
+delete` removes it when its identity was kept. When it was not, only a delete
+whose name you type does.
 
 **A completed record can outlive the guest it described.** A missing
 or different guest marks the record, and the identity stays in it, so no

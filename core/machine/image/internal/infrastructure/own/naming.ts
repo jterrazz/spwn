@@ -26,11 +26,11 @@ function leavingOf(at: Naming): Leaving {
 // value: whose the guest an interrupted build left is, by the identity kept with the record of that build.
 async function benchJudged(context: Context, at: Naming, bench: string): Promise<Verdict> {
     const rows = (await at.unfinished?.(context)) ?? [];
-    const { cloning = false, identity: guest = '' } = rows.find((row) => row.guest === bench) ?? {};
-    return await judged(context, at.opened, bench, { record: { cloning, guest }, recorded: true });
+    const guest = rows.find((row) => row.guest === bench)?.identity ?? '';
+    return await judged(context, at.opened, bench, { record: { guest }, recorded: true });
 }
 
-// value: what a make that was cut left under a name: its record, and its guest, by the identity it bears, if one is there.
+// value: what a make that was cut left under a name: its record, and its guest, by the identity that proves it, if one is there.
 type Leftover = { readonly guest?: string };
 
 // invariant: a record alone never holds a name: once the hypervisor lists no guest under it, nothing is left to

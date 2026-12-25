@@ -1,6 +1,6 @@
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import { bookOn, code, devFile, devGuest } from '../__setup__/images.ts';
-import { listed } from '../__setup__/replaced.ts';
+import { answering, held, listed } from '../__setup__/replaced.ts';
 import { asked, cloned, cuts } from './__setup__/cloned.ts';
 
 const removal = (guest: string): string =>
@@ -8,19 +8,19 @@ const removal = (guest: string): string =>
 
 describe('named', () => {
     test.each(cuts)(
-        'the list and doctor name $cut, $at, $end, and a delete takes it',
+        'the list and doctor name $cut, $at, $end, and a typed delete takes it',
         async (given) => {
             // Given - a clone cut once its guest stood
             const { doctor, images, name, shelf, technology } = await cloned(given);
             const { cut, end } = given;
-            // value: a build guest the next engine removes as it opens is no need of the owner's
-            const urgent = cut === devGuest && end === 'killed' ? 0 : 1;
 
             // When - it is looked for, then deleted by its own name
             const { images: rows } = await images.list(asked, {});
             const row = rows.find((one) => one.name === cut);
             const needs = await doctor();
-            const deleted = await code(images.delete(asked, { image: cut }));
+            const deleted = await code(
+                answering(cut, async (context) => await images.delete(context, { image: cut })),
+            );
 
             // Then - it is named with a way out, and nothing else went: a killed build leaves its build guest beside its copy
             const [, kept] = await bookOn(shelf).get(asked, cut);
@@ -30,7 +30,7 @@ describe('named', () => {
                 needs.every((one) => one.says.includes(cut)),
                 deleted,
                 kept,
-            ]).toStrictEqual(['interrupted', urgent, true, '', false]);
+            ]).toStrictEqual(['interrupted', 1, true, '', false]);
             expect(row?.repair).toMatch(
                 /spwn-next images (?:build machines\/dev\.yaml|delete|update)/u,
             );
@@ -38,6 +38,32 @@ describe('named', () => {
             const kill = cut === 'next-dev' && end === 'killed' ? [devGuest] : [];
             const image = cut.startsWith('next-') ? [name] : [];
             expect(there).toStrictEqual(['neighbor', ...kill, ...image].toSorted());
+        },
+    );
+
+    test.each([
+        ['dev, never held,', false, 'Your images and machines stay.'],
+        ['dev, held,', true, `Then run \`spwn-next images build ${devFile}\`.`],
+    ])(
+        'the build guest of %s with no record is said by the list and doctor',
+        async (_, has, next) => {
+            // Given - a guest a person made under its name, which nothing records
+            const { doctor, images, technology } = await held(has ? 'dev' : 'macos');
+            await technology.create(asked, devGuest, 'neighbor');
+
+            // When - it is looked for
+            const { images: rows } = await images.list(asked, {});
+            const row = rows.find((one) => one.name === devGuest);
+            const needs = await doctor();
+
+            // Then - both say it is not Spwn's, and what removes it
+            const said = needs.some((one) => one.says.includes(devGuest));
+            expect([
+                row?.state,
+                said,
+                row?.repair?.includes(removal(devGuest)),
+                row?.repair?.endsWith(next),
+            ]).toStrictEqual(['interrupted', true, true, true]);
         },
     );
 

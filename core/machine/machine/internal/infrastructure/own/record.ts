@@ -71,11 +71,6 @@ const root = object('a machine record', 'One machine the engine of this Mac made
     system: required(systems, 'the system it runs', label),
     made: required(filled, 'when it was made, in UTC', label),
     guest: optional(filled, 'the identity of the throwaway guest at completion', label),
-    cloning: optional(
-        bool(),
-        'the clone of the guest an image is built in was asked under this name, free just before; none once the identity of that guest is kept',
-        label,
-    ),
     completed: optional(
         filled,
         'UTC instant when throwaway creation finished, absent on earlier records',
@@ -133,7 +128,6 @@ export const document = new Document({
 // made, then what it holds beside them, each left out when it holds nothing.
 export type Record = {
     readonly guest?: string;
-    readonly cloning?: boolean;
     readonly completed?: string;
     readonly ephemeral?: boolean;
     readonly host_key?: string;
@@ -167,7 +161,6 @@ export function written(one: Record): Uint8Array {
             system: one.system,
             made: one.made,
             ...filledOr('guest', one.guest, one.guest === ''),
-            ...filledOr('cloning', one.cloning, one.cloning !== true || (one.guest ?? '') !== ''),
             ...filledOr('completed', one.completed, one.completed === ''),
             ...filledOr('ephemeral', one.ephemeral, one.ephemeral !== true),
             ...filledOr('lockdown', one.lockdown, false),

@@ -25,6 +25,8 @@ export type Acts = {
     readonly clock?: (() => number) | undefined;
     readonly ended?: Ended | undefined;
     readonly keep?: Keep | undefined;
+    // value: a word of a call's input as its person typed it, for the log; none says each as it came.
+    readonly typed?: ((word: string) => string) | undefined;
     // value: what is told of an act whose line may be missing from the journal, and whether the act ended well.
     readonly unwritten?: ((name: string, done: boolean) => void) | undefined;
 };

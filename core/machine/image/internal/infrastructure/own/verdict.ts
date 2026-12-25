@@ -36,7 +36,7 @@ export type Verdict =
 
 // value: what is kept of the guest under a name: whether a record names it, and that record when it can be read.
 export type Kept = {
-    readonly record: Pick<ImageRecord, 'cloning' | 'foreign' | 'guest'> | undefined;
+    readonly record: Pick<ImageRecord, 'foreign' | 'guest'> | undefined;
     readonly recorded: boolean;
 };
 
@@ -66,17 +66,10 @@ export function seenOf(name: string, one: Verdict): string {
     return 'seen' in one ? one.seen : doubtOf('image', name, '');
 }
 
-// invariant: a record written just before a clone, on a name that was free, proves the guest that clone left when no
-// identity was kept of it. Such a guest was never started, so one that runs is not proved.
-function clonedFor(alike: readonly Guest[], { record }: Kept): boolean {
-    const [one, ...others] = alike;
-    const alone = one !== undefined && others.length === 0;
-    return alone && record?.cloning === true && (record.guest ?? '') === '' && !one.running;
-}
-
 // invariant: the one place that says whose a guest is, for every route that deletes or replaces one. A name written in
 // another case is no guest of Spwn's, and beside such a one nothing is proved. An identity that proves the guest
-// outweighs an older mark.
+// outweighs an older mark. A record alone proves nothing: it is written before its guest is made, and an engine killed
+// between the two leaves a name anyone may take.
 export async function judged(
     context: Context,
     opened: Hypervisor,
@@ -100,7 +93,7 @@ export async function judged(
         return { guest, is: 'strange', other: true, why: 'it is not the one Spwn made' };
     }
     const seen = await markOf(context, opened, guest, identity);
-    if (proof === 'same' || clonedFor(alike, kept)) {
+    if (proof === 'same') {
         return { guest, identity, is: 'ours', seen };
     }
     const unkept = kept.record !== undefined && was === '';

@@ -261,9 +261,11 @@ For image fetches and builds, a clone Tart refused by itself grants **no
 permission to delete**. A new guest at that name needs manual review. A clone
 that was cut, by a cancel or a time that ran out, may have put its guest in
 place first. The adapter then [looks once more](internal/infrastructure/tart/cloning.ts),
-out of the cancel's reach. A guest found there was made by that clone, since
-the name was free under its lock, so it is marked and rolled back. One that
-cannot be is [said to be left](contract/left.ts). An ordinary
+out of the cancel's reach. The name of a guest found there proves nothing:
+a person may have taken it meanwhile. A clone's disk keeps the birth of the
+disk it was made from, so a guest born at that instant is marked and rolled
+back, and one born at another is left alone. One that cannot be read or
+removed is [said to be left](contract/left.ts). An ordinary
 machine clone has a [different cleanup path](internal/infrastructure/tart/cloning.ts)
 that can try to delete a leftover by name.
 

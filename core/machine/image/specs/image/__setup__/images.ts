@@ -84,8 +84,6 @@ export class Built {
     readonly made = new Map<string, string>();
     // value: the identity kept with the record of a build guest, by its name.
     readonly proved = new Map<string, string>();
-    // value: the build guests whose clone was asked, as the machine brick writes it before that clone.
-    readonly cloning = new Set<string>();
     readonly underway = underway().underway;
     readonly machines = new Set<string>();
     readonly baked: string[] = [];
@@ -97,9 +95,15 @@ export class Built {
     wakes: ((context: Context, guest: string) => Promise<void>) | undefined;
     unsealed: Error | undefined;
     readonly #runs: (guest: string) => boolean;
+    // value: whether a guest of that name is there: a record of none holds nothing, as the machine brick reads it.
+    readonly #stands: (guest: string) => Promise<boolean>;
 
-    constructor(runs: (guest: string) => boolean) {
+    constructor(
+        runs: (guest: string) => boolean,
+        stands: (guest: string) => Promise<boolean> = async () => await Promise.resolve(true),
+    ) {
         this.#runs = runs;
+        this.#stands = stands;
     }
 
     builds(): Builds {
@@ -118,16 +122,14 @@ export class Built {
                     this.machines.has(name) ? 'machine' : this.made.has(name) ? 'build' : undefined,
                 ),
             mark: async (_context, guest, source) => {
-                if (this.made.has(guest)) {
+                if (this.made.has(guest) && (await this.#stands(guest))) {
                     throw new Error(`${guest} is taken`);
                 }
                 this.made.set(guest, source);
-                this.cloning.add(guest);
                 await Promise.resolve();
             },
             prove: async (_context, guest, identity) => {
                 this.proved.set(guest, identity);
-                this.cloning.delete(guest);
                 await Promise.resolve();
             },
             seal: async (_context, guest, system: System) => {
@@ -141,7 +143,6 @@ export class Built {
                 await Promise.resolve(
                     [...this.made].map(([guest, source]) => ({
                         base: source,
-                        cloning: this.cloning.has(guest),
                         guest,
                         identity: this.proved.get(guest) ?? '',
                     })),
@@ -149,7 +150,6 @@ export class Built {
             unmark: async (_context, guest) => {
                 this.made.delete(guest);
                 this.proved.delete(guest);
-                this.cloning.delete(guest);
                 await Promise.resolve();
             },
         };
@@ -210,7 +210,13 @@ export function builder(
     { library, opened = fake(technology) }: { library?: Library; opened?: Hypervisor } = {},
 ): readonly [Images, Built] {
     technology.registry(base, 'linux');
-    const b = new Built((guest) => technology.where(guest) !== '');
+    const b = new Built(
+        (guest) => technology.where(guest) !== '',
+        async (guest) => {
+            const guests = await technology.guests();
+            return guests.some((one) => one.name === guest);
+        },
+    );
     return [
         new Images({
             known,

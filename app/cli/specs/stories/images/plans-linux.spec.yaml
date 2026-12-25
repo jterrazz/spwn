@@ -14,6 +14,15 @@ runs:
           machine.machines/build-lab
           vms/vms/build-lab
       stderr: ''
+    - command: logs --lines 4
+      exit: 0
+      stdout: |
+          lines
+          {{iso8601}}	images	images.build answered on machines/lab.yaml in {{any}}
+          {{iso8601}}	engine	closed
+          {{iso8601}}	engine	opened, pid {{int}}
+          {{iso8601}}	engine	engine.status answered in {{int}} ms
+      stderr: ''
     - command: images update macos --plan
       exit: 0
       stdout: |

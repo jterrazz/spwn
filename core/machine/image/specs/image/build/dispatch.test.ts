@@ -27,6 +27,8 @@ function drive(name: string) {
 
 async function setup(destination: string, fault: string, cancel: () => void) {
     const folder = await disk('spwn-next');
+    // value: every disk is born at one instant, as a clone's is at that of the one it was made from.
+    Object.assign(folder.files, { fileBorn: async () => await Promise.resolve(20n) });
     const guests = new Map<string, boolean>();
     const built = new Built((name) => guests.get(name) === true);
     const book = bookOn(inProcess());

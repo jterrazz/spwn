@@ -34,6 +34,7 @@ import { everyLeft, recordedLeft, urgent } from './internal/infrastructure/own/r
 import { Images as Own } from './internal/infrastructure/own/store.ts';
 import type { Builds } from './internal/infrastructure/own/store.ts';
 import { takenBy } from './internal/infrastructure/own/taken.ts';
+import { forgotten } from './internal/infrastructure/own/unmade.ts';
 
 export type { Builds } from './internal/infrastructure/own/store.ts';
 
@@ -247,7 +248,8 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
     const settle = async (context: Context, tell: (said: string) => void) => {
         await buildsEnded(context, leaving, tell);
         const halves = await finished(context, leaving, tell);
-        return (await settled(context, leaving, tell)) && halves;
+        const builds = await settled(context, leaving, tell);
+        return (await forgotten(context, leaving)) && builds && halves;
     };
     // value: every image fetched, those that nothing here uses any more, and what frees the ones Spwn fetched.
     const pulls = {

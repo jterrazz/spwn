@@ -73,6 +73,21 @@ export function imageOf(guest: string): string {
     return guest === devGuest ? 'dev' : guest.replace('next-', '');
 }
 
+// value: the engine after one that died, over the same guests and the same records.
+export function followed(
+    first: ReturnType<typeof engine>,
+    technology: Technology,
+    shelf: ReturnType<typeof inProcess>,
+) {
+    const next = engine(technology, shelf);
+    for (const kept of ['made', 'proved'] as const) {
+        for (const [guest, one] of first.built[kept]) {
+            next.built[kept].set(guest, one);
+        }
+    }
+    return next;
+}
+
 // value: an engine over what the clone of that guest left, its image held before when the guest is a copy of it. A
 // killed engine is followed by another, over the same guests and the same records.
 export async function cloned(given: { at: Instant; cut: string; end: End }) {
@@ -88,21 +103,21 @@ export async function cloned(given: { at: Instant; cut: string; end: End }) {
         const [, words] = await ended;
         return { ...first, name, said: words, shelf, technology };
     }
-    const next = engine(technology, shelf);
-    for (const kept of ['made', 'proved'] as const) {
-        for (const [guest, one] of first.built[kept]) {
-            next.built[kept].set(guest, one);
-        }
-    }
-    for (const guest of first.built.cloning) {
-        next.built.cloning.add(guest);
-    }
-    return { ...next, name, said: '', shelf, technology };
+    return { ...followed(first, technology, shelf), name, said: '', shelf, technology };
 }
 
-// value: every guest a make clones, cut before and after its identity, by a failure and by a kill.
-export const cuts = [devGuest, 'macos', 'dev', 'next-macos', 'next-dev'].flatMap((cut) =>
+// value: every guest a make clones.
+export const guests = [devGuest, 'macos', 'dev', 'next-macos', 'next-dev'] as const;
+
+// value: each of them cut before and after its identity, by a failure and by a kill.
+// invariant: an engine that dies there kept no identity, so only a failure said with one leaves a guest proved.
+export const cuts = guests.flatMap((cut) =>
     (['bare', 'marked'] as const).flatMap((at) =>
-        (['killed', 'left'] as const).map((end) => ({ at, cut, end })),
+        (['killed', 'left'] as const).map((end) => ({
+            at,
+            cut,
+            end,
+            proved: at === 'marked' && end === 'left',
+        })),
     ),
 );
