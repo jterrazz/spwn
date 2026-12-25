@@ -133,7 +133,7 @@ export async function awake(
 
 // value: the codes of a dial nothing answered yet: no sshd listening, or no network of the guest up. Bun 1.5 names each
 // apart, where the one before it called them all a refused connection.
-const early = /^(?:ECONNREFUSED|EHOSTDOWN|EHOSTUNREACH|ENETUNREACH)$/;
+const early = /^(?:ECONNREFUSED|EHOSTDOWN|EHOSTUNREACH|ENETUNREACH)$/u;
 
 // value: whether a dial failed because the guest is not there to answer it yet.
 function tooEarly(error: unknown): boolean {
