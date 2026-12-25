@@ -14,9 +14,9 @@ import {
     ownTart,
     tartOf,
 } from '../../../../app/engine/specs/whole/__setup__/life.ts';
-import type { System } from './budgets.ts';
+import type { System } from '../../__setup__/budgets.ts';
+import { socketOf, timer } from '../../__setup__/socket.ts';
 import { memory } from './memory.ts';
-import { socketOf, timer } from './socket.ts';
 
 // value: a home that has served: its machines, a day of samples, one a minute, of this computer and of the machines
 // that ran that day, the lines of its journal, and a program of tart of the size of the real one, whose sum is taken

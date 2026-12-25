@@ -1,5 +1,5 @@
 # What Spwn takes in an hour at rest, one `<state>-<measure> <system> <limit> <unit>` a line. Read and held as the
-# weights are (`specs/shipped/weight`): a budget only falls. `energy.test.ts` runs the engine of this tree for a minute in
+# weights are (`specs/shipped/weight`): a budget only falls. `minute.test.ts` runs the engine of this tree for a minute in
 # each state, the three side by side, on a stand-in for `tart`, and counts that minute 60 times.
 #
 # programs are exact, no slack: every one the engine starts. bytes, those it writes to files, are exact but for the
@@ -8,7 +8,7 @@
 # machine that measures. No figure is the app's window, the guest's or a battery's. The home is new: a sample rewrites
 # the machine's whole history, so handed grows with a day of samples, and nothing here says by how much.
 #
-# Measured on development-linux-mini, two runs after this lot, one or more before it.
+# Measured on a Linux bench (arm64), two runs after this lot, one or more before it.
 #
 # closed-no-machine: programs 60 (before 60); bytes 0; handed 4,500 (4,500); processor 10.2 to 10.8 s (9.6 to 10.2);
 # wakeups 36,420 to 38,880 (32,880 to 36,420): the beat of a second wakes 3,600 times, the runtime the rest

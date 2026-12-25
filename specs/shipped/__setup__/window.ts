@@ -1,6 +1,6 @@
-import { sealed } from '../../../../app/desktop/src/infrastructure/outbound/engine/deadline.ts';
-import { engineFleet } from '../../../../app/desktop/src/infrastructure/outbound/engine/fleet/fleet.ts';
-import type { Place } from '../../../../app/engine/specs/whole/__setup__/homes.ts';
+import { sealed } from '../../../app/desktop/src/infrastructure/outbound/engine/deadline.ts';
+import { engineFleet } from '../../../app/desktop/src/infrastructure/outbound/engine/fleet/fleet.ts';
+import type { Place } from '../../../app/engine/specs/whole/__setup__/homes.ts';
 import { socketOf, timer } from './socket.ts';
 
 const ignore = (): void => undefined;

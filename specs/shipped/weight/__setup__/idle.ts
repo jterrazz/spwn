@@ -18,8 +18,8 @@ import {
     holding,
     ownTart,
 } from '../../../../app/engine/specs/whole/__setup__/life.ts';
-import { socketOf, timer } from './socket.ts';
-import { windowOf } from './window.ts';
+import { socketOf, timer } from '../../__setup__/socket.ts';
+import { windowOf } from '../../__setup__/window.ts';
 
 function counters(pid: number, runs: string) {
     const folder = `/proc/${String(pid)}`;

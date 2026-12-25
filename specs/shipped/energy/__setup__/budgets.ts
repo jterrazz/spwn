@@ -1,4 +1,4 @@
-import type { Measures } from '../../weight/__setup__/budgets.ts';
+import type { Measures } from '../../__setup__/budgets.ts';
 import { states } from './rest.ts';
 import type { Minute, State } from './rest.ts';
 

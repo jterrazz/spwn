@@ -11,7 +11,7 @@ import {
     holding,
     ownTart,
 } from '../../../../app/engine/specs/whole/__setup__/life.ts';
-import { windowOf } from '../../weight/__setup__/window.ts';
+import { windowOf } from '../../__setup__/window.ts';
 
 const counting = fileURLToPath(new URL('counting.ts', import.meta.url));
 
@@ -100,7 +100,9 @@ function said(pid: number): Said {
     const figure = (file: string, line: RegExp): number =>
         Number(line.exec(text(file))?.groups?.many);
     const threads = readdirSync(join(folder, 'task'));
-    const spent = text('stat').replace(/^.*\) /su, '').split(' ');
+    const spent = text('stat')
+        .replace(/^.*\) /su, '')
+        .split(' ');
     return {
         bytes: figure('io', /^wchar: (?<many>\d+)$/mu),
         ticks: spent.slice(11, 15).reduce((sum, one) => sum + Number(one), 0),
