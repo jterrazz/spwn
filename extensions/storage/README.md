@@ -41,7 +41,7 @@ On This Mac the answer also lists `left`: the [images fetched](internal/applicat
 from a registry that no image and no build uses any more, with their size
 and whether Spwn is proved to have fetched them. One whose disk a machine
 may share carries `machines`, the names of those machines, and no size: a
-free of it would give back less, so none is offered. An empty `machines`
+free of it would give back less, so none is offered until they are deleted. An empty `machines`
 means that Spwn could not read which. An answer without `left` could not
 read that list.
 

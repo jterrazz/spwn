@@ -37,7 +37,7 @@ export class Technology implements Port {
     ]);
     readonly #asked: string[] = [];
     readonly #registry = new Map<string, System>();
-    readonly pulls = new Kept(this.#asked);
+    readonly pulls = new Kept(this.#asked, this.#guests);
     readonly #consoles = new Map<string, Console>();
     readonly #stops: PromiseWithResolvers<undefined>[] = [];
     readonly #held: PromiseWithResolvers<undefined>[] = [];
@@ -185,7 +185,7 @@ export class Technology implements Port {
         }
         this.#asked.push(`fetch ${name} ${source}`);
         this.pulls.fetched(source);
-        this.#guests.set(name, { ...heldOf({ disk: 50 }), system });
+        this.#guests.set(name, { ...heldOf({ disk: 50 }), from: source, system });
         return await Promise.resolve(madeOf(this.#found(name), purpose));
     }
 
@@ -226,11 +226,11 @@ export class Technology implements Port {
 
     async create(_context: Context, name: string, from: string, purpose?: 'image'): Promise<Made> {
         this.#asked.push(`create ${name} ${from}`);
-        const source = this.#found(from);
+        const { from: source, size, system } = this.#found(from);
         if (this.#guests.has(name)) {
             throw taken.of(name);
         }
-        this.#guests.set(name, { ...heldOf({}), size: source.size, system: source.system });
+        this.#guests.set(name, { ...heldOf({}), from: source, size, system });
         return await Promise.resolve(madeOf(this.#found(name), purpose));
     }
 

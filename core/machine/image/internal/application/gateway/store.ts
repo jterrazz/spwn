@@ -1,5 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Doubted, Way } from '../../../contract/documents.ts';
+import type { Doubted, Download, Way } from '../../../contract/documents.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 
 // value: a make to judge before it is asked: the image, as a call asks it, the recipe of one that is built, and whether
@@ -24,6 +24,9 @@ export type Foretold = {
     readonly makes: 'beside' | 'first' | 'none';
     readonly room?: { readonly disk: number; readonly free: number | undefined };
 };
+
+// value: what a delete did to the copy downloaded for the image, left out when it had none here.
+export type Removed = { readonly download?: Download };
 
 // value: where the images of this Mac are held, whatever the technology.
 export type Store = {
@@ -57,9 +60,10 @@ export type Store = {
     readonly standing: (context: Context, name: string) => Promise<Held | undefined>;
     // invariant: it returns once the image's guest and its record are gone, the guest first, so a delete that fails
     // leaves the image known; one whose guest runs is `running`, and never stopped for it. What an interrupted fetch or
-    // build left goes too. It answers whether there was anything under the name.
+    // build left goes too. It answers what became of the copy downloaded for it,
+    // and nothing at all when nothing was under the name.
     // A guest that is not proved to be Spwn's is refused, until the context holds its name typed for that very guest.
-    readonly delete: (context: Context, name: string) => Promise<boolean>;
+    readonly delete: (context: Context, name: string) => Promise<Removed | undefined>;
     // invariant: it refuses what the delete would refuse, as the delete does, and removes nothing. It answers the
     // mark of what has the name now, which the delete holds the word typed for it to, none when nothing of Spwn's has it.
     readonly judged: (context: Context, name: string) => Promise<string | undefined>;

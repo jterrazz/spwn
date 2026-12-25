@@ -16,7 +16,7 @@ runs:
     - command: images delete macos --confirm macos
       exit: 0
       stdout: |
-          name	macos
+          deleted	macos
     - command: memory dump --store machine.images
       exit: 0
     - command: images delete macos --confirm macos

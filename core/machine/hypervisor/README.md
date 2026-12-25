@@ -125,6 +125,15 @@ has no mark. It is named and left. Remove it yourself with
 `tart delete`. If you pull by digest an image Spwn had already fetched, the
 mark stays: Spwn cannot see that you want it too.
 
+### Which guests share an image?
+
+A guest is cloned on APFS, which gives each clone the birth time of the file
+it was cloned from, to the nanosecond. No start, write or change of size
+moves it. So a guest [shares an image](internal/infrastructure/tart/system.ts)
+exactly when both `disk.img` have the same birth time. One whose disk cannot
+be read is counted as sharing. Only a date set by hand can mislead this, and
+a guest loses nothing even then: APFS keeps the blocks a clone still uses.
+
 ## Which address can I trust?
 
 For a tracked bridged boot, [Tart's adapter](internal/infrastructure/tart/neighbours.ts)

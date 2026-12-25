@@ -23,7 +23,8 @@ Each names the machines made from it. If their records cannot be read,
 `machines` is left out: that never means none. Each image here also says
 the `size` its hypervisor counts, in megabytes, and the `volume` it is on.
 What was not measured is left out, never zero. `download` is the copy it
-was fetched from, with its `size`, when a delete of the image frees it too.
+was fetched from, with its `size`: a delete of the image frees it too, unless
+`stays` says why it does not, which machines hold it and what frees it.
 
 | Command after `spwn`                       | Effect                                                                                                                                         |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -266,10 +267,11 @@ The image it was fetched from goes too, when no other image, build or machine
 [uses it](internal/infrastructure/own/pulls.ts) and Spwn is proved to
 [have fetched it](../hypervisor/README.md#who-fetched-an-image). One that stays
 is listed by `spwn storage show`, and `spwn storage free --folder images`
-deletes it once nothing uses it. A machine keeps the name of its image, not
-the copy it was made from, so it [holds every copy](internal/infrastructure/own/holders.ts)
-that name may have had. A guest no record names, as one of another Spwn,
-holds them all. A failure there never fails the delete.
+deletes it once nothing uses it. What holds it is [read on the disks](../hypervisor/README.md#which-guests-share-an-image),
+never guessed from a name: a guest of another image, or one made before the
+fetch, holds nothing. A guest no record names is said by its own name. A
+failure there never fails the delete, whose answer says in `download` how
+much went, or in `stays` [why it is still here](internal/infrastructure/own/staying.ts).
 
 [Rollback](internal/infrastructure/own/build.ts) checks the build guest
 and the final image separately. Each uses its own [receipt](../hypervisor/README.md#what-protects-a-clone-during-cleanup).

@@ -3,8 +3,15 @@ import { linux } from '../../contract/hypervisor.ts';
 import type { Guest, Made, Ran, Share, Size, System } from '../../contract/hypervisor.ts';
 import type { Boot, Neighbour } from '../../internal/domain/fresh.ts';
 
-// value: one guest of the fake: whether it runs, where, its system and its size.
-export type Held = { identity: string; onto: string; running: boolean; size: Size; system: System };
+// value: one guest of the fake: whether it runs, where, its system, its size, and the image its disk was cloned from.
+export type Held = {
+    from?: string | undefined;
+    identity: string;
+    onto: string;
+    running: boolean;
+    size: Size;
+    system: System;
+};
 
 // value: the host key every guest of the fake prints, as a guest's sshd made it at its first boot, unless a proof tells
 // `/bin/cat` to answer otherwise.

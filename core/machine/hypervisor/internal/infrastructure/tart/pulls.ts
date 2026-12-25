@@ -5,7 +5,7 @@ import { pinned } from '../../../contract/pinned.ts';
 import type { Pulled, Pulls } from '../../../contract/pulls.ts';
 import type { Runs } from './run.ts';
 import { absent, nothing } from './said.ts';
-import { cachedIn, takenBy } from './system.ts';
+import { cachedIn, listed, sharersOf, takenBy } from './system.ts';
 
 const marker = '.spwn-fetched';
 
@@ -35,13 +35,28 @@ async function markedIn(door: Files | undefined, context: Context, source: strin
     }
 }
 
+// value: what an image takes, and the guests that share its disk, each left out when it cannot be read.
+async function diskOf(
+    context: Context,
+    files: Files | undefined,
+    { guests, source }: { readonly guests: readonly string[]; readonly source: string },
+): Promise<Pick<Pulled, 'guests' | 'taken'>> {
+    const taken = await takenBy(context, files, folder(source));
+    const sharers = await sharersOf(context, files, { folder: folder(source), guests });
+    return {
+        ...(sharers === undefined ? {} : { guests: sharers }),
+        ...(taken === undefined ? {} : { taken }),
+    };
+}
+
 // invariant: whose an image is lives in its own folder, as a mark written once the very run Spwn started had pulled
 // it. An image that was there before, which may be the owner's, never takes one, and one pulled again by hand has none.
 export function pullsIn(files: () => Files | undefined, runs: Runs): Fetched {
-    const named = async (context: Context): Promise<readonly string[]> => {
+    const told = async (context: Context): Promise<string> => {
         const ran = await runs.ask(context, '', ['list', '--format', 'json']);
-        return cachedIn(ran.output);
+        return ran.output;
     };
+    const named = async (context: Context) => cachedIn(await told(context));
     // invariant: a tag beside it is someone's own way to it, which Spwn never makes, so its image is not Spwn's.
     const mine = async (context: Context, names: readonly string[], source: string) => {
         const [repository = ''] = source.split('@');
@@ -49,12 +64,13 @@ export function pullsIn(files: () => Files | undefined, runs: Runs): Fetched {
         return names.includes(source) && !tagged && (await markedIn(files(), context, source));
     };
     const list: Pulls['list'] = async (context) => {
-        const names = await named(context);
+        const output = await told(context);
+        const names = cachedIn(output);
+        const guests = listed(output).map((one) => one.name);
         const found: Pulled[] = [];
         for (const source of names.filter((name) => pinned(name))) {
-            const taken = await takenBy(context, files(), folder(source));
             const ours = await mine(context, names, source);
-            found.push({ ours, source, ...(taken === undefined ? {} : { taken }) });
+            found.push({ ours, source, ...(await diskOf(context, files(), { guests, source })) });
         }
         return found;
     };

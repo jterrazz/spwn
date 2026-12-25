@@ -77,14 +77,16 @@ export function sourcesOf(left: readonly Fetched[]): readonly string[] {
     return goingOf(left).map((one) => one.source);
 }
 
-// value: why an image stays: the machines that may share its disk, or nobody to tell whose it is.
+// value: why an image stays: the machines that may share its disk with what frees it, or nobody to tell whose it is.
 export function staysFor({ machines, ours }: Pick<Fetched, 'machines' | 'ours'>): string {
     if (machines === undefined) {
         return ours ? '' : 'Spwn cannot tell who fetched it';
     }
-    return machines.length === 0
-        ? 'a machine may share its disk, and Spwn could not read which'
-        : `${machines.join(', ')} may share its disk`;
+    if (machines.length === 0) {
+        return 'a machine may share its disk, and Spwn could not read which';
+    }
+    const names = machines.join(', ');
+    return `${names} may share its disk; it can go once ${machines.length === 1 ? names : 'each'} is deleted`;
 }
 
 export function markOfImages(left: readonly Fetched[]): string {

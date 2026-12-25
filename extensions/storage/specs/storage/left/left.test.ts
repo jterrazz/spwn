@@ -110,7 +110,9 @@ describe('left', () => {
         ]);
         expect(page).toMatch(/dev may share its disk.*Spwn could not read which/su);
         expect(page).not.toMatch(/of images|Free the images/u);
-        expect(plan).toContain(`Leave the fetched image ${ours.source}: dev may share its disk`);
+        expect(plan).toContain(
+            `Leave the fetched image ${ours.source}: dev may share its disk; it can go once dev is deleted`,
+        );
         expect(freed).toStrictEqual([]);
     });
 

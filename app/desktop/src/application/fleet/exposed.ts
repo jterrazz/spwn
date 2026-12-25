@@ -162,8 +162,9 @@ export type ImageState = 'absent' | 'fetching' | 'here' | 'interrupted' | 'older
 
 export type Image = {
     readonly doubt?: string;
-    // value: the copy downloaded for it that its delete frees too, with the GB it takes when they were read.
-    readonly download?: { readonly size?: number };
+    // value: the copy downloaded for it, with the GB it takes when they were read: its delete frees it too, unless
+    // value: `stays` says why it does not.
+    readonly download?: { readonly size?: number; readonly stays?: string };
     readonly name: string;
     readonly repair?: string;
     // value: the GB it takes on the disk, never 0 for one that was not measured.

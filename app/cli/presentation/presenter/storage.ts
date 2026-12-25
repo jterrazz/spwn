@@ -3,7 +3,7 @@ import type { Block, View } from '../ui/view.ts';
 import { held, list, text } from './read.ts';
 
 // value: megabytes as a person reads them, in gigabytes to a tenth, as the Storage page says them.
-function gigabytes(document: unknown, key: string): string {
+export function gigabytes(document: unknown, key: string): string {
     const megabytes = held(document, key);
     const counted = typeof megabytes === 'number' ? megabytes : 0;
     return `${String(Math.round((counted / 1024) * 10) / 10)} GB`;
@@ -20,9 +20,23 @@ function why(word: string): string {
     return whys[word] ?? word.replaceAll('-', ' ');
 }
 
+// value: why an image fetched is still here, and what frees it, in the words the Storage page says it in.
+function leftWhy(image: unknown, program: string): string {
+    const machines = held(image, 'machines');
+    if (!Array.isArray(machines)) {
+        return held(image, 'ours') === true
+            ? `nothing uses it: \`${program} storage free --folder images\` deletes it`
+            : 'Spwn cannot tell who fetched it';
+    }
+    const names = machines.join(', ');
+    return machines.length === 0
+        ? 'a machine may share its disk, and Spwn could not read which'
+        : `${names} may share its disk; it can go once ${machines.length === 1 ? names : 'each'} is deleted`;
+}
+
 // invariant: what a machine keeps is said with its unit: its disk used and free, the images the host keeps, then each
-// folder its tools rebuild with its size, and each folder not sized with why.
-export function stored(document: unknown): View {
+// folder its tools rebuild with its size, and each folder not sized with why, and each fetched image left with why.
+export function stored(document: unknown, program: string): View {
     const rebuilt = list(document, 'rebuilt').map((one) => [
         cell(text(one, 'plugin'), 'strong'),
         plain(text(one, 'goes')),
@@ -31,6 +45,11 @@ export function stored(document: unknown): View {
     const unread = list(document, 'unread').map((one) => [
         cell(text(one, 'folder'), 'strong'),
         cell(why(text(one, 'why')), 'muted'),
+    ]);
+    const left = list(document, 'left').map((one) => [
+        cell(text(one, 'source'), 'strong'),
+        cell(held(one, 'size') === undefined ? '' : gigabytes(one, 'size'), 'muted'),
+        plain(leftWhy(one, program)),
     ]);
     const blocks: Block[] = [
         {
@@ -48,6 +67,9 @@ export function stored(document: unknown): View {
         ...(unread.length === 0
             ? []
             : [{ columns: ['not sized', 'why'], kind: 'table' as const, rows: unread }]),
+        ...(left.length === 0
+            ? []
+            : [{ columns: ['fetched image', 'size', 'why'], kind: 'table' as const, rows: left }]),
     ];
     return { blocks };
 }

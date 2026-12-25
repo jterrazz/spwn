@@ -166,7 +166,7 @@ describe('crashed', () => {
             await shelf.all(context),
         ]).toStrictEqual([
             ['macos older', 'macos-xcode absent', 'next-macos interrupted'],
-            { name: 'macos' },
+            { download: { size: 5000 }, name: 'macos' },
             [],
             [],
         ]);

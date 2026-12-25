@@ -230,14 +230,24 @@ describe('images', () => {
         expect(said).toStrictEqual([UNSERVED, UNSERVED, UNSERVED]);
     });
 
-    test('the download a delete frees is said in GB, and one that stays is not said', () => {
-        // Given - an image whose download goes with it, with its size or without, and one whose download stays
-        const said = [{ download: { size: 5000 } }, { download: {} }, {}].map((more) =>
+    test('the download of an image is said in GB, with why it stays, and none when there is none', () => {
+        // Given - an image whose download goes with it, with its size or without, one whose download stays, and one with none
+        const said = [
+            { download: { size: 5000 } },
+            { download: {} },
+            { download: { size: 5000, stays: 'dev may share its disk' } },
+            {},
+        ].map((more) =>
             imagesIn({ images: [{ name: 'macos', state: 'here', system: '', ...more }] }),
         );
 
         // Then - each as the engine says it
-        expect(said.map((one) => one?.[0]?.download)).toStrictEqual([{ size: 4.9 }, {}, undefined]);
+        expect(said.map((one) => one?.[0]?.download)).toStrictEqual([
+            { size: 4.9 },
+            {},
+            { size: 4.9, stays: 'dev may share its disk' },
+            undefined,
+        ]);
     });
 
     test('a size is said in GB with its volume, and one that was not measured is unserved, never 0', () => {

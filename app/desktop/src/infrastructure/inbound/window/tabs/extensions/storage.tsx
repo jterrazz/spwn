@@ -84,7 +84,7 @@ function whyKept(kept: 'unproved' | readonly string[]): string {
     }
     return kept.length === 0
         ? 'Kept: a machine may share its disk'
-        : `Kept: ${kept.join(', ')} may share its disk`;
+        : `Kept: ${kept.join(', ')} may share its disk; delete ${kept.length === 1 ? 'it' : 'them'} to free it`;
 }
 
 // value: the images fetched for machines that no image uses any more, with one act for those nothing holds.
