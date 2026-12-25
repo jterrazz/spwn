@@ -9,6 +9,7 @@ import { machineName } from '../../../../application/fleet/viewed.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
+import { Beginning } from '../shell/context.tsx';
 import type { Changing } from './change.tsx';
 import { MachinefileChange } from './change.tsx';
 import { SignInSheet } from './coded.tsx';
@@ -193,7 +194,7 @@ function Signed({ around, at }: { readonly around: Around; readonly at: SignInAt
 
 // invariant: a confirmation answered settles its promise before it closes, so its asker hears the owner's answer and
 // invariant: never the cancel that closing would say.
-export function Layered({
+function Raised({
     around,
     layer,
 }: {
@@ -245,5 +246,16 @@ export function Layered({
     }
     return (
         <Pairing aimed={around.fleet.aimed} begin={around.begin} close={close} perform={perform} />
+    );
+}
+
+export function Layered(raised: {
+    readonly around: Around;
+    readonly layer: Layer;
+}): ReactElement {
+    return (
+        <Beginning.Provider value={raised.around.begin}>
+            <Raised {...raised} />
+        </Beginning.Provider>
     );
 }

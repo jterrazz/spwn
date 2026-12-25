@@ -5,6 +5,7 @@ import type { Answer, Fleet, Ran } from '../../../../application/fleet/gateway.t
 import type { Call, Image } from '../../../../application/fleet/model.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import { Worded } from '../parts/worded.tsx';
+import { Beginning } from '../shell/context.tsx';
 import { Offered } from './offered.tsx';
 import { useRoom } from './room.ts';
 import { useTold } from './told.ts';
@@ -171,7 +172,9 @@ export function useResults(
     return [
         fleet,
         (leading) => (
-            <Notices {...leading} all={all} show={show} source={source} withdraw={withdraw} />
+            <Beginning.Provider value={begin}>
+                <Notices {...leading} all={all} show={show} source={source} withdraw={withdraw} />
+            </Beginning.Provider>
         ),
         report,
         withdraw,

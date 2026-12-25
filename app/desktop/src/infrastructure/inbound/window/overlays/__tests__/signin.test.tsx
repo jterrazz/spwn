@@ -274,7 +274,7 @@ describe('signin', () => {
             await visitor.see(button('Get a new code'));
             await stood();
 
-            // When - Return is pressed twice, then once more after a moment
+            // When - Return is pressed twice
             await visitor.press('Enter');
             await visitor.press('Enter');
             await visitor.see(content('Asking GitHub…'));
@@ -286,6 +286,32 @@ describe('signin', () => {
         // Then - one code was asked for, and nothing was cancelled
         expect([asked.length, cancelled]).toStrictEqual([2, []]);
     });
+
+    test.each(['stands', 'was closed'])(
+        'a refusal that names a command is drawn with its Copy when the sheet %s',
+        async (when) => {
+            // Given - a sign-in that runs
+            const { asked, fleet } = held();
+            const said = 'GitHub did not answer · run `gh auth login --web` on the machine';
+            let read: string | undefined = '';
+            await component.render(drawn(fleet), async (visitor) => {
+                await visitor.click(button('Sign in', { exact: true }));
+                await visitor.see(content('Asking GitHub…'));
+                if (when === 'was closed') {
+                    await visitor.press('Escape');
+                    await visitor.gone(content(TITLE));
+                }
+
+                // When - it is refused
+                asked[0]?.end({ kind: 'refused', said });
+                await visitor.see(button('Copy the command'));
+                read = when === 'stands' ? sheet() : notice();
+            });
+
+            // Then - the command is there, in a window that still stands
+            expect(read).toContain('gh auth login --web');
+        },
+    );
 
     test('a sheet that closes gives the focus back to the button that opened it', async () => {
         // Given - a sign-in under way

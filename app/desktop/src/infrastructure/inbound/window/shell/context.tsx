@@ -41,6 +41,19 @@ export function usePage(): PageContext {
     return given;
 }
 
+// value: how what is drawn beside the pages begins its work: a sheet, or the result of an act.
+export const Beginning = createContext<Begin | null>(null);
+
+// invariant: a part drawn in a page and beside one alike begins its work with whichever holds it.
+export function useBegin(): Begin {
+    const page = useContext(PageGiven);
+    const begin = useContext(Beginning) ?? page?.begin;
+    if (begin === undefined) {
+        throw new Error('a part of the window begins its work inside the window');
+    }
+    return begin;
+}
+
 export function useRead<T>(follow: Follow<T>, asked = 0): Read<T> {
     const [state, setState] = useState<{ follow: Follow<T>; read: Read<T> }>();
     useEffect(
