@@ -63,13 +63,14 @@ export function becauseOf(
     sampled: number,
     whose: string,
 ): 'older' | Because | undefined {
-    if (read.kind === 'waiting') {
+    const asked = read.kind === 'read' ? read.refresh : read;
+    if (asked?.kind === 'waiting') {
         return { said: 'Looking for what overloads it…' };
     }
-    if (read.kind === 'unread') {
-        return { engine: read.said, said: 'What overloads it could not be read.' };
+    if (asked?.kind === 'unread') {
+        return { engine: asked.said, said: 'What overloads it could not be read.' };
     }
-    if (read.at < sampled) {
+    if (read.kind !== 'read' || read.at < sampled) {
         return 'older';
     }
     const { programs, unknown, why } = read.value;
@@ -89,15 +90,17 @@ export function becauseOf(
 function Said({
     again,
     follow,
+    look,
     sampled,
     whose,
 }: {
     readonly again: () => void;
     readonly follow: Follow<Cause>;
+    readonly look: number;
     readonly sampled: number;
     readonly whose: string;
 }): null | ReactElement {
-    const because = becauseOf(useRead(follow), sampled, whose);
+    const because = becauseOf(useRead(follow, look), sampled, whose);
     if (because === undefined) {
         return null;
     }
@@ -141,7 +144,7 @@ export function Why({
                 setLook((was) => was + 1);
             }}
             follow={follow}
-            key={look}
+            look={look}
             sampled={sampled}
             whose={whose}
         />

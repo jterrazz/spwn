@@ -9,6 +9,7 @@ import {
 } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { engineFleet } from '../../../../../outbound/engine/fleet/fleet.ts';
 import { Overlaying } from '../../../overlays/__tests__/given.tsx';
+import { redrawnBy } from '../../../shell/__tests__/redrawn.ts';
 import { Composed } from '../../../shell/composed.tsx';
 import { module } from '../page.tsx';
 
@@ -19,25 +20,7 @@ const TWENTY = Array.from({ length: 20 }, (_, at) => ({
 }));
 const started = TWENTY.map((one) => (one.id === 'm7' ? { ...one, state: 'running' } : one));
 
-// value: what React drew each row with last: an element drawn again holds other properties, whatever they say.
-function drawnWith(places: string): ReadonlyMap<string, unknown> {
-    return new Map(
-        [...document.querySelectorAll(places)].map((one) => {
-            const key = Object.keys(one).find((name) => name.startsWith('__reactProps$')) ?? '';
-            return [one.querySelector('.nm, .lb')?.textContent ?? '', Reflect.get(one, key)];
-        }),
-    );
-}
-const painted = async (): Promise<void> => {
-    await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                resolve();
-            });
-        });
-    });
-};
-const PLACES = ['tr.go', 'button.child'];
+const PLACES = ['tr.go', 'button.child'].map((rows) => ({ name: '.nm, .lb', rows }));
 
 describe('table', () => {
     test('one machine of twenty starts: its row alone is drawn, on the page and in the sidebar', async () => {
@@ -48,15 +31,11 @@ describe('table', () => {
         const drawn: (readonly string[])[] = [];
         const all: number[] = [];
         const tells = async (machines: typeof TWENTY): Promise<void> => {
-            const before = PLACES.map(drawnWith);
-            await changed(engine, 'machines.list', { answer: { machines } });
-            await painted();
-            for (const [at, now] of PLACES.map(drawnWith).entries()) {
-                all.push(now.size);
-                drawn.push(
-                    [...now].flatMap(([id, props]) => (before[at]?.get(id) === props ? [] : id)),
-                );
-            }
+            const places = await redrawnBy(PLACES, async () => {
+                await changed(engine, 'machines.list', { answer: { machines } });
+            });
+            all.push(...places.map(({ held }) => held));
+            drawn.push(...places.map((one) => one.drawn));
         };
         await component.render(
             <Overlaying>

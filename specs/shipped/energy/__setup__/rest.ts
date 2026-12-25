@@ -193,13 +193,17 @@ export async function minute(state: State): Promise<Minute> {
     if (!(await soon(async () => await holding(place, engine)))) {
         throw new Error('the engine did not answer');
     }
-    const window = state === 'page-one-machine' ? windowOf(place, []) : undefined;
     if (state !== 'closed-no-machine') {
         await started(place);
         const most = Date.now() + 90_000;
         while (!sampled(runs) && Date.now() < most) {
             await Bun.sleep(100);
         }
+    }
+    // invariant: the page opens on a machine that runs, so its charts are watched all through the minute.
+    const window = state === 'page-one-machine' ? windowOf(place, []) : undefined;
+    if (window !== undefined && !(await soon(() => window.listed().every((read) => read > 0)))) {
+        throw new Error('the page drew no machine');
     }
     const watching = { counts, pid: engine.pid, runs };
     const first = await watched(watching);

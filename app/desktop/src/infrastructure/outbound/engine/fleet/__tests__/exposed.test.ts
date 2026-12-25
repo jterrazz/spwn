@@ -293,8 +293,10 @@ describe('exposed', () => {
         );
 
         // Then - unread, in the engine's words
+        const retry: unknown = expect.any(Function);
         expect(last(reads)).toStrictEqual({
             kind: 'unread',
+            retry,
             said: 'the disk of the machine could not be read',
         });
     });
@@ -351,12 +353,12 @@ describe('exposed', () => {
 
     test('an answer is as old as its reading, or as its hearing when the engine gives no time it can have been', () => {
         // Given - a keep-awake of two hours read a quarter of an hour ago, one undated, one from a clock ahead
-        const { engine, fleet } = told();
         const held = { battery: true, kept: { for: 7200, left: 7200 }, percent: 80 };
         const reads = ['2026-12-13T09:45:00.000Z', undefined, '2026-12-13T11:00:00.000Z'].map(
-            (at, index) => {
+            (at) => {
+                const { engine, fleet } = told();
                 const all = heard(fleet.awake('this-mac'));
-                engine.of('awake.show')[index]?.tell(
+                engine.of('awake.show')[0]?.tell(
                     line({
                         answer: {
                             ...held,

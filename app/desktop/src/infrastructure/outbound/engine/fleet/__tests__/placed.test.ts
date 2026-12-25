@@ -62,26 +62,34 @@ describe('placed', () => {
     test.each([
         ['awake.show', 'awake', { inputs: { device: 'this-mac' }, name: 'awake.off' }],
         ['servers.list', 'servers', { inputs: { machine: 'm1' }, name: 'servers.enable' }],
-    ] as const)('%s is read again once its act is done', async (read, part, call) => {
-        // Given - the page follows the read, answered once
-        const { engine, fleet } = windowed();
-        heard(fleet.devices);
-        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
-        const stop = fleet[part](part === 'awake' ? 'this-mac' : 'm1')(() => undefined);
-        engine.of(read)[0]?.tell(line({ answer: {} }));
+    ] as const)(
+        '%s is told by the engine once its act is done, and asked no more',
+        async (read, part, call) => {
+            // Given - the page follows the read, answered once
+            const { engine, fleet } = windowed();
+            heard(fleet.devices);
+            engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
+            const reads: unknown[] = [];
+            const stop = fleet[part](part === 'awake' ? 'this-mac' : 'm1')((one) => {
+                reads.push(one);
+            });
+            engine.of(read)[0]?.tell(line({ answer: {} }));
 
-        // When - the act is done
-        const ran = fleet.run(
-            call,
-            part === 'awake' ? { kind: 'yes' } : { kind: 'typed', name: 'm1' },
-        );
-        engine.of(call.name)[0]?.tell(line({ answer: {} }));
-        await ran;
+            // When - the act is done
+            const ran = fleet.run(
+                call,
+                part === 'awake' ? { kind: 'yes' } : { kind: 'typed', name: 'm1' },
+            );
+            engine.of(call.name)[0]?.tell(line({ answer: {} }));
+            await ran;
+            const before = reads.length;
+            await changed(engine, read, { answer: {} });
 
-        // Then - the page's own read is asked a second time
-        expect(engine.of(read)).toHaveLength(2);
-        stop();
-    });
+            // Then - the page hears it on the watch, from the one question it asked
+            expect([reads.length - before, engine.of(read).length]).toStrictEqual([1, 1]);
+            stop();
+        },
+    );
 
     test.each([
         ['Mac mini', { shown: 'Mac mini', target: 'This Mac', typed: 'Mac mini' }],

@@ -25,7 +25,6 @@ import { gateOf } from './gate.ts';
 import { knownNow } from './identified.ts';
 import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
-import { lingering } from './lingering.ts';
 import { machinefilesOf } from './machinefiles.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { targetsOf } from './placed.ts';
@@ -104,13 +103,11 @@ function operationsFollowed(link: Link, own: Own): Follow<readonly Operation[]> 
 function running(
     link: Link,
     {
-        away,
         doing,
         gate,
         own,
         reaching,
     }: {
-        readonly away: () => void;
         readonly doing: Doing;
         readonly gate: ReturnType<typeof gateOf>;
         readonly own: Own;
@@ -128,7 +125,7 @@ function running(
         const mine = call.name === UPDATE ? 1 : 0;
         own.updates += mine;
         try {
-            const ran = await run(link, gate.acting(), call, { answer, attempt, away, progress });
+            const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
             if (call.name === 'devices.reach' && (ran.kind === 'done' || ran.unanswered === true)) {
                 reaching.tried(text(call, 'device'), ran.kind === 'done');
             }
@@ -150,9 +147,8 @@ function running(
 }
 
 // invariant: the fleet as the engine of this tree serves it, through the transport the window already holds: the
-// machines and the operations are followed, needs.list, machinefile.list and machinefile.plan are asked once per
-// subscription and never in a loop, the other reads (hypervisor.show and devices.show among them) once each, and every field no
-// engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
+// reads the engine keeps are watched and the operations followed, the others are asked once per subscription and never in a
+// loop, and every field no engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(source: Link): Fleet {
     const waits = waitsOf();
     const own: Own = { updates: 0 };
@@ -164,16 +160,14 @@ export function engineFleet(source: Link): Fleet {
     const devices = observed({ link, store }, known, { doing, reaching });
     const gate = gateOf(link, known, { devices, doing });
     const { local } = targetsOf(known);
-    const left = lingering(link);
     const timed = timedBy(journalOf(store), known);
     return {
         aimed: async (name) => await aimedAt(link, name),
         waiting: waits.waiting,
-        ...exposed({ link, store }, known, { acts: left.acts, devices }),
+        ...exposed({ link, store }, known, devices),
         ...reports(store),
         cause: causeRead(store, known),
         choices: store.follow({
-            after: 'every',
             call: 'settings.levels',
             what: 'plugin settings',
             read: choicesOf,
@@ -197,13 +191,13 @@ export function engineFleet(source: Link): Fleet {
         known: async (call) => await knownNow(link, known, call),
         look: reaching.look,
         library: store.follow({ call: 'library.list', read: libraryOf, what: 'a Library' }),
-        machinefile: machinefilesOf(link, known, { devices, local }),
+        machinefile: machinefilesOf({ link, store }, known, { devices, local }),
         needs: store.follow({ call: 'needs.list', read: needsOf, what: 'needs' }),
         plan: planOf(link, gate.acting),
         operations: shared(operationsFollowed(link, own), link.visibility),
         ready: gate.ready,
         held: gate.held,
-        run: running(link, { away: left.away, doing, gate, own, reaching }),
+        run: running(link, { doing, gate, own, reaching }),
         source: 'engine',
         usual: timed.usual,
     };
@@ -227,29 +221,24 @@ function listed(store: Store): Pick<Fleet, 'extensions' | 'permissions'> {
 function reports(store: Store): Pick<Fleet, 'health' | 'images' | 'rules' | 'rulesFor' | 'upkeep'> {
     return {
         health: store.follow({
-            after: 'every',
             call: 'checks.list',
             what: 'checks',
             read: healthOf,
-            at: (answer) => Date.parse(textOf(answer, 'at') ?? ''),
         }),
         images: store.follow({
-            after: 'every',
             call: 'images.list',
             read: imagesIn,
             what: 'images',
         }),
         rulesFor: (machine) =>
             store.follow({
-                after: 'every',
                 call: 'rules.list',
                 input: { machine },
                 what: 'guest rules',
                 read: rulesOf,
             }),
-        rules: store.follow({ after: 'every', call: 'rules.list', what: 'rules', read: rulesOf }),
+        rules: store.follow({ call: 'rules.list', what: 'rules', read: rulesOf }),
         upkeep: store.follow({
-            after: 'every',
             call: 'upkeep.show',
             what: 'upkeep',
             read: (answer) => textOf(answer, 'at'),

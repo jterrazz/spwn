@@ -72,7 +72,7 @@ function world(seed: number) {
     const on = { epoch: 1, rev: 0, truth: 1 };
     const reads: { at: number; value: number }[] = [];
     const facts = factsOf({ acts, timer, transport: engine.transport, visibility });
-    facts({ after: 'every', call: CALL, input: {}, what: 'machines' })(hears);
+    facts({ acted: true, call: CALL, input: {}, what: 'machines' })(hears);
     const reading = (): void => {
         reads.push({ at: timeOf(timer), value: on.truth });
     };
@@ -144,7 +144,7 @@ export async function late(asked: number, told: number): Promise<Read<unknown> |
     timer.pass(asked);
     const reads = heard(
         factsOf({ timer, transport: engine.transport })({
-            after: 'every',
+            acted: true,
             call: CALL,
             input: {},
             what: 'machines',

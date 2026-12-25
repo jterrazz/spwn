@@ -8,11 +8,16 @@ import type { Told } from './watched.ts';
 type Stop = () => void;
 type Input = Readonly<Record<string, unknown>>;
 
-/** A read the engine keeps: its call, its input, what it reads, and the acts whose answer has it read again. */
+/**
+ * A read the engine keeps: its call, its input and what it reads. `acted`, every act of this window waits for it to be
+ * read again; `loose`, it is private, and nothing holds it once no page shows it; `quiet`, the page says no wait of it.
+ */
 export type Wanted = {
-    readonly after: 'every' | ReadonlySet<string>;
+    readonly acted?: true;
     readonly call: string;
     readonly input: Input;
+    readonly loose?: true;
+    readonly quiet?: true;
     readonly what: string;
 };
 
@@ -21,7 +26,7 @@ type Held = { readonly answer: unknown; readonly at: number };
 // value: one fact as the window holds it: its last answer, the revision told with it, whether that answer is true now,
 // value: from which instant a telling makes it so, and what its readers were last told. `asking` is when it was last
 // value: asked by its call, `answered` the same of the answer held, and `own` whether it is only read again after an act
-// value: of this window.
+// value: of this window. `loud`, how many of its readers have its waits said.
 export type Fact = {
     answered: number | undefined;
     asking: number;
@@ -29,7 +34,9 @@ export type Fact = {
     readonly readers: Set<(read: Read<unknown>) => void>;
     readonly wanted: Wanted;
     ask: Stop;
+    failed: boolean;
     held: Held | undefined;
+    loud: number;
     now: Read<unknown>;
     own: boolean;
     rev: number;
@@ -45,7 +52,9 @@ export function factOf(wanted: Wanted, held?: Held): Fact {
         ask: nothing,
         asking: 0,
         breaks: breaking(),
+        failed: false,
         held,
+        loud: 0,
         now: { kind: 'waiting' },
         own: false,
         readers: new Set(),
@@ -83,6 +92,7 @@ export function doubt(fact: Fact, refresh?: Pending, own = false): void {
 
 export function learn(fact: Fact, held: Held, settled: boolean): void {
     fact.held = held;
+    fact.failed = false;
     fact.settled ||= settled;
     fact.own &&= !fact.settled;
     say(fact, {
@@ -114,13 +124,13 @@ export function told(fact: Fact, one: Told, at: number, retry: Stop): void {
         fact.breaks.clear();
         learn(fact, { answer: one.answer, at }, true);
     } else if (one.kind === 'failure') {
-        fact.settled = false;
-        fact.own = false;
-        // invariant: a failure is what this fact says now: what it said before is asked for whole again.
-        fact.held = undefined;
+        // invariant: a failure is what this fact says now: what it said before stays old, and is asked for whole again. A
+        // invariant: private one is not kept.
+        fact.failed = true;
+        fact.held = fact.wanted.loose === true ? undefined : fact.held;
         const older = one.failure.code === refusals.unknownCall;
         const said = unreadOf(one, fact.wanted.what);
-        say(fact, older ? OLDER : { kind: 'unread', retry, said });
+        doubt(fact, older ? OLDER : { kind: 'unread', retry, said });
     } else {
         doubt(fact, { kind: 'unread', retry, said: unreadOf(one, fact.wanted.what) });
     }
@@ -156,9 +166,12 @@ export function tells(fact: Fact, one: Change['facts'][number], now: number, ret
     return true;
 }
 
-// invariant: the fact every act changes is read again each time it is shown; any other held is left to the watch.
-export const isLeft = ({ held, rev, wanted }: Fact): boolean =>
-    wanted.after !== 'every' && held !== undefined && rev > 0;
+// value: whether what is held is the last thing the engine said of the fact.
+export const isHeld = ({ failed, held }: Fact): boolean => held !== undefined && !failed;
+
+// invariant: the fact an act of this window waits for is read again each time it is shown; any other is left to the watch.
+export const isLeft = (fact: Fact): boolean =>
+    fact.wanted.acted !== true && isHeld(fact) && fact.rev > 0;
 
 // value: the facts of the first message, by the keys the engine names them in the order they were asked.
 export function named(

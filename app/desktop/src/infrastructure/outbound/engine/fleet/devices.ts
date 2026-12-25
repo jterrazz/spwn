@@ -1,6 +1,6 @@
 import type { Device } from '../../../../application/fleet/model.ts';
 import type { Follow, Pending, Read } from '../../../../application/fleet/read.ts';
-import { keptDevices } from '../../../../application/fleet/same.ts';
+import { reused } from '../../../../application/fleet/same.ts';
 import type { Store } from '../store.ts';
 import { shared } from '../visible.ts';
 import type { Link, Told } from '../watched.ts';
@@ -112,7 +112,7 @@ function owedOf() {
     };
 }
 
-const LISTED = { after: 'every', call: 'machines.list', read: fleetOf, what: 'machines' } as const;
+const LISTED = { acted: true, call: 'machines.list', read: fleetOf, what: 'machines' } as const;
 
 function stopped(stops: readonly Stop[]): void {
     for (const stop of stops) {
@@ -128,24 +128,27 @@ function peersMet(now: Drawn, rows: Rows | undefined, read: Pending | undefined)
     }
 }
 
-// value: what is read beside the machines, asked again at each act: the other devices, and the files.
-function besideOf(link: Link, peers: Parameters<typeof peersOf>[1], retell: () => void) {
-    let asked: readonly Stop[] = [];
+// value: what is read beside the machines: the other devices, asked again at each act, and the files, watched.
+function besideOf(
+    { link, store }: Reading,
+    peers: Parameters<typeof peersOf>[1],
+    retell: () => void,
+) {
+    let asked: Stop | undefined;
     let files: Beside['files'] = new Map();
+    const stop = filesFollowed(store, (read) => {
+        files = read;
+        retell();
+    });
     return {
         files: () => files,
         renew: () => {
-            stopped(asked);
-            asked = [
-                peersOf(link, peers),
-                filesFollowed(link, (read) => {
-                    files = read;
-                    retell();
-                }),
-            ];
+            asked?.();
+            asked = peersOf(link, peers);
         },
         stop: () => {
-            stopped(asked);
+            stop();
+            asked?.();
         },
     };
 }
@@ -199,7 +202,7 @@ function devicesFollowed(
         beside.renew();
         retell();
     }
-    const beside = besideOf(link, peers, retell);
+    const beside = besideOf({ link, store }, peers, retell);
     const stops = [store.follow(LISTED)(listed), beside.stop];
     renew();
     const off = link.acts?.heard(renew);
@@ -241,7 +244,7 @@ export function observed(reading: Reading, known: Seen, around: Around): Follow<
             at: fleet.at,
             kept: fleet.kept && fleet.own !== true,
             kind: 'read',
-            value: keptDevices(before, around.doing.on(all)),
+            value: reused(before, around.doing.on(all)),
             ...(waits === undefined ? {} : { refresh: waits }),
         };
     }

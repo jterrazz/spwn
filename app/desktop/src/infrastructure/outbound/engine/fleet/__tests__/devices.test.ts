@@ -225,7 +225,13 @@ describe('devices', () => {
         await Promise.resolve();
 
         // When - the next one answers the watch, and holds nothing yet
-        const each = { epoch: 'e2', facts: [], gone: [], keys: ['machines.list'], whole: true };
+        const each = {
+            epoch: 'e2',
+            facts: [],
+            gone: [],
+            keys: ['checks.list', 'machines.list'],
+            whole: true,
+        };
         engine.of('facts.watch').at(-1)?.tell(line({ each }));
         const back = drawn(reads);
         await changed(engine, 'machines.list', { answer: FLEET }, { epoch: 'e2', rev: 1 });

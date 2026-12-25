@@ -28,7 +28,7 @@ describe('usage', () => {
         expect([last(cpu), last(memory)]).toMatchObject([{ value: UNSERVED }, { value: UNSERVED }]);
     });
 
-    test('its activity is asked from the moment it runs, and no more once it stopped', async () => {
+    test('its activity is watched from the moment it runs, and no more once it stopped', async () => {
         // Given - the chart of a stopped machine
         const { engine, fleet, timer } = told();
         const cpu = heard(fleet.usage('m2', 'cpu', '1h'));
@@ -42,9 +42,9 @@ describe('usage', () => {
         await changed(engine, 'machines.list', listed('stopped'));
         timer.pass(600_000);
 
-        // Then - asked once a minute while it ran, and the call under way hung up
-        expect([isUnserved(read), polls]).toStrictEqual([false, 2]);
-        expect(engine.of('activity.show').map((one) => one.hung())).toStrictEqual([true, true]);
+        // Then - asked once, watched while it ran, and let go with the machine
+        expect([isUnserved(read), polls]).toStrictEqual([false, 1]);
+        expect(JSON.stringify(engine.of('facts.watch').at(-1)?.input)).not.toContain('activity');
         expect(last(cpu)).toMatchObject({ kept: false, value: UNSERVED });
     });
 });

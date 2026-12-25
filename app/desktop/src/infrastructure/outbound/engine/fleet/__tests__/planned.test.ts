@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { MachineMachinefile } from '../../../../../application/fleet/model.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { storeOf } from '../../store.ts';
 import { waitsOf } from '../../transport.ts';
 import { engineFleet } from '../fleet.ts';
 import { machinefileFollowed } from '../planned.ts';
@@ -49,7 +50,7 @@ async function disappeared(stage: string) {
         engine.of('machinefile.plan')[0]?.tell(ABSENT);
     }
     if (stage === 'list') {
-        list?.tell(ABSENT);
+        list?.tell({ kind: 'lost', said: 'the engine stopped' });
     }
     await changed(engine, 'machines.list', { answer: { machines: [FLEET.machines[0]] } });
     if (stage === 'between') {
@@ -212,7 +213,7 @@ describe('planned', () => {
             shared.push(read);
         });
         const link = { timer, transport: engine.transport, waits };
-        const reads = heard(machinefileFollowed(link, DEV, () => true));
+        const reads = heard(machinefileFollowed({ link, store: storeOf(link) }, DEV));
         engine.of('machinefile.list')[0]?.tell(LISTED);
         timer.pass(1500);
         const failure = { code: refusals.listDownloading, type: 'failed', when: 'not yet' };

@@ -33,4 +33,27 @@ describe('fresh', () => {
         expect(decided).toStrictEqual(['new']);
         expect(open).toBeLessThan(1);
     });
+
+    test('a list drawn as old decides only by why it could not be read again', () => {
+        // Given - the last list kept, asked again, then not read
+        const decided: unknown[] = [];
+        const kept = { at: 1, kept: true, kind: 'read', value: 'old' } as const;
+        const heard: ((read: Read<string>) => void)[] = [];
+        fresh<string>(
+            (hear) => {
+                heard.push(hear);
+                return () => undefined;
+            },
+            (read) => {
+                decided.push(read);
+            },
+        );
+        heard[0]?.({ ...kept, refresh: { kind: 'waiting' } });
+        const early = decided.length;
+        heard[0]?.({ ...kept, refresh: { kind: 'unread', said: 'no' } });
+
+        // Then - nothing before the failure, and the failure alone after it
+        expect(early).toBe(0);
+        expect(decided).toStrictEqual([{ kind: 'unread', said: 'no' }]);
+    });
 });

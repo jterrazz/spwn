@@ -30,9 +30,9 @@ export function causeOf(answer: unknown): Cause | undefined {
           };
 }
 
-// invariant: asked once for each look, with no clock of its own: naming the programs costs the machine a reading.
+// invariant: watched only while it is looked at: naming the programs costs the machine a reading.
 export function causeRead(store: Store, known: Known): (place: string) => Follow<Cause> {
-    return (place) => (heard) => {
+    return (place) => (heard, again) => {
         const placed = placedOf(known, place);
         if (placed === undefined) {
             heard({ kind: 'unread', said: `${place} is not a machine of this Mac` });
@@ -44,6 +44,6 @@ export function causeRead(store: Store, known: Known): (place: string) => Follow
             input: placed.machine === undefined ? {} : { machine: placed.machine },
             read: causeOf,
             what: 'why it is overloaded',
-        })(heard);
+        })(heard, again);
     };
 }

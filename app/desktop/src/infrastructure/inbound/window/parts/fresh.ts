@@ -10,12 +10,14 @@ export function fresh<T>(follow: Follow<T>, then: (read: Read<T>) => void): () =
         following.stop?.();
     };
     following.stop = follow((read) => {
-        if (over || read.kind === 'waiting' || (read.kind === 'read' && read.kept)) {
+        // invariant: what is drawn as old answers nothing: it says why it could not be read again, or that it is on its way.
+        const now = read.kind === 'read' && read.kept ? read.refresh : read;
+        if (over || now === undefined || now.kind === 'waiting') {
             return;
         }
         end();
-        then(read);
-    });
+        then(now);
+    }, true);
     if (over) {
         following.stop();
     }

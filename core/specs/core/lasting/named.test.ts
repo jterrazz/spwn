@@ -85,7 +85,7 @@ const measured = [
 // value: the acts each read says nothing of, each group with its reason above or on its line.
 const excused: Readonly<Record<string, readonly string[]>> = {
     'accounts.list': [...beside, ...chosen, ...rules, ...slept, ...shared, ...served, ...jobs],
-    // value: what a machine uses is measured again every two seconds, whatever is done in it.
+    // value: what a machine uses is measured again once a minute, whatever is done in it.
     'activity.cause': measured,
     'activity.show': measured,
     'automations.list': [

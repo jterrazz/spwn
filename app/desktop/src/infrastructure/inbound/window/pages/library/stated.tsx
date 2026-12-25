@@ -8,8 +8,8 @@ import { Unread } from '../../parts/unread.tsx';
 const BONES = ['first', 'second', 'third'] as const;
 
 // invariant: a read is drawn as its source answered it: bones until its first answer, never the empty state; the
-// engine's sentence in place with a red dot when it was never read; and its last value kept at reduced opacity under
-// the time the engine read it.
+// engine's sentence in place with a red dot when it was never read; and its last value kept at reduced opacity beside
+// the time the engine read it, which moves nothing as it comes and goes.
 export function Stated<T>({
     children,
     label,
@@ -36,12 +36,12 @@ export function Stated<T>({
         }
         default: {
             const stamp = stampOf(read, now);
-            return stamp === undefined ? (
-                children(read.value)
-            ) : (
-                <div className="asof">
-                    <span className="mono t3">{stamp}</span>
-                    <div className="asv">{children(read.value)}</div>
+            return (
+                <div className="asof whole">
+                    {stamp === undefined ? null : <span className="mono t3">{stamp}</span>}
+                    <div className={stamp === undefined ? undefined : 'asv'}>
+                        {children(read.value)}
+                    </div>
                 </div>
             );
         }

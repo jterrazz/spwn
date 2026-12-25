@@ -285,7 +285,7 @@ describe('visible', () => {
         expect(last(devices)).toMatchObject({ kept: false, kind: 'read' });
     });
 
-    test('a machine shares its activity read across charts for one minute', () => {
+    test('a machine shares its activity across charts, and nothing asks for it by the clock', () => {
         // Given - two metrics of the same span and one other machine
         const { engine, fleet, timer, show } = windowed();
         heard(fleet.devices);
@@ -296,14 +296,12 @@ describe('visible', () => {
         for (const one of engine.of('activity.show')) {
             one.tell(line({ answer: { samples: [], rates: [] } }));
         }
-        timer.pass(59_999);
+        timer.pass(600_000);
 
-        // Then - two calls now, two at expiry and none while hidden
+        // Then - one call for each machine, whatever time passes, seen or hidden
         expect(engine.of('activity.show')).toHaveLength(2);
-        timer.pass(1);
-        expect(engine.of('activity.show')).toHaveLength(4);
         show(false);
-        timer.pass(60_000);
-        expect(engine.of('activity.show')).toHaveLength(4);
+        timer.pass(600_000);
+        expect(engine.of('activity.show')).toHaveLength(2);
     });
 });

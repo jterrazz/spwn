@@ -22,7 +22,7 @@ const ending = ['machinefile.nightly', 'machinefile.upkeep'];
 // value: the jobs that end as no act, each with its reason: what they change is read again by its age soon enough, since
 // a job that ran every minute would else have each read of its part made again every minute.
 const excused: Readonly<Record<string, string>> = {
-    'activity.sample': 'it measures, and what a machine uses is kept two seconds',
+    'activity.sample': 'it measures, and `activity.show` is kept a minute',
     'awake.guard': 'it lets go of a wake on a flat battery, and `awake.show` is kept a minute',
     'ports.tailnet': 'it looks at the tailnet, and `ports.list` is kept thirty seconds',
     'servers.check': 'it notes whether a server answers, and `servers.list` is kept thirty seconds',
@@ -30,7 +30,7 @@ const excused: Readonly<Record<string, string>> = {
 
 // value: what each excuse stands on: the read, and how long it is kept at most, in seconds.
 const soon: Readonly<Record<string, number>> = {
-    'activity.show': 2,
+    'activity.show': 60,
     'awake.show': 60,
     'ports.list': 30,
     'servers.list': 30,

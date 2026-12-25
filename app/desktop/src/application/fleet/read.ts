@@ -75,5 +75,6 @@ export const unreadAgain = (what: string, became: string): string =>
 export const isOlder = (read: Read<unknown>): boolean =>
     read.kind === 'unread' && read.older === true;
 
-// value: one read followed: `heard` is told each answer; what it returns stops it.
-export type Follow<T> = (heard: (read: Read<T>) => void) => () => void;
+// value: one read followed: `heard` is told each answer; what it returns stops it. `again`, a person asks for it now: an
+// value: answer held is told as kept, and the next one is read since.
+export type Follow<T> = (heard: (read: Read<T>) => void, again?: boolean) => () => void;

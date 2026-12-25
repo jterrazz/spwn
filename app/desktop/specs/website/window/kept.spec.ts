@@ -21,7 +21,7 @@ async function opened(engine: Engine, kept = '', route = 'machines'): Promise<Pa
     });
     await following(page);
     if (kept !== 'other') {
-        await textIn(page, route === 'library' ? ['.nav', 'books'] : DATED);
+        await textIn(page, route.startsWith('library') ? ['.nav', 'books'] : DATED);
     }
     return page;
 }
@@ -159,7 +159,7 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
         await page.context().close();
     });
 
-    test.each(['', 'devices', 'machine/books/overview', 'library'])(
+    test.each(['', 'devices', 'machine/books/overview', 'library', 'library/images'])(
         'the page at "%s" stays where it is when its engine ends',
         async (route) => {
             // Given - a page drawn on a true list

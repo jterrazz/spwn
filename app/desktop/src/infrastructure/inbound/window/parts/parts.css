@@ -255,6 +255,16 @@
 .tscroll.kept {
     opacity: 0.6;
 }
+.asof.whole > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stack);
+}
+.asof.whole > span {
+    position: absolute;
+    top: 6px;
+    right: var(--gutter);
+}
 .aged {
     padding: var(--sp2) 0;
 }

@@ -54,7 +54,7 @@ nobody knows, and that is no `false`. Read
 
 ### What overloads it?
 
-`activity.cause` answers when someone asks, never on the clock. It reads the
+`activity.cause` answers when someone asks or watches it, never on its own. It reads the
 machine only when its verdict is overloaded, once per sample, and keeps
 nothing in the history. It names [one to three programs](internal/domain/programs.ts)
 when they use at least half of what the machine is busy with. Otherwise it

@@ -193,7 +193,7 @@ export type Fleet = {
     readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;
     readonly automations: (place: string) => Follow<Served<readonly BackgroundJob[]>>;
     readonly awake: (device: string) => Follow<Served<Awake>>;
-    // invariant: read when a person looks at an overloaded machine, and never again by itself.
+    // invariant: read while a person looks at an overloaded machine alone, once a sample at most.
     readonly cause?: (machine: string) => Follow<Cause>;
     readonly built: (name: string, call?: Call) => boolean;
     readonly device: Follow<ThisDevice>;

@@ -3,11 +3,13 @@ import { describe, expect, test } from 'vitest';
 import type { Pending } from '../../../../../application/fleet/read.ts';
 import { actsOf } from '../../watched.ts';
 import { engineFleet } from '../fleet.ts';
-import { clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
+import { changed, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
-const signins = (state: string) =>
-    line({ answer: { signins: [{ label: 'npm', provider: 'npm', state, who: '' }] } });
+const npm = (state: string) => ({
+    answer: { signins: [{ label: 'npm', provider: 'npm', state, who: '' }] },
+});
+const signins = (state: string) => line(npm(state));
 
 const DEV = 'domekitchen-linux';
 const SIGN_IN = { name: 'accounts.sign-in', inputs: { account: 'npm', on: 'm1' } };
@@ -152,7 +154,7 @@ describe('acted', () => {
         },
     );
 
-    test('the accounts of a machine are read again once a sign-in ran', async () => {
+    test('the accounts of a machine are told by the engine once a sign-in ran, and asked for by no act', async () => {
         // Given - npm signed out, on a window whose acts are wired
         const engine = holding();
         const fleet = engineFleet({ acts: actsOf(), timer: clock(), transport: engine.transport });
@@ -165,12 +167,11 @@ describe('acted', () => {
         const run = fleet.run({ name: 'accounts.sign-in', inputs }, { kind: 'yes' });
         engine.of('accounts.sign-in')[0]?.tell(line({ answer: { code: '' } }));
         await run;
-        lists()[1]?.tell(signins('signed-in'));
+        await changed(engine, 'accounts.list', npm('signed-in'));
 
-        // Then - the page says what became of it, and kept the last list, as old as it is, meanwhile
-        expect(lists()).toHaveLength(2);
-        expect(reads.map((read) => read.kind)).toStrictEqual(['waiting', 'read', 'read', 'read']);
-        expect(reads[2]).toMatchObject({ kept: true, value: [{ signedIn: false }] });
+        // Then - the page says what became of it, from one question
+        expect(lists()).toHaveLength(1);
+        expect(reads.map((read) => read.kind)).toStrictEqual(['waiting', 'read', 'read']);
         expect(valueOf(last(reads))).toMatchObject([{ id: 'npm', signedIn: true }]);
     });
 
@@ -188,18 +189,19 @@ describe('acted', () => {
         expect(last(reads)).toMatchObject({ kind: 'read', kept: false });
     });
 
-    test('a list that cannot be read again says so, and never passes for the last one', async () => {
+    test('accounts that cannot be read again say so, and never pass for the last ones', async () => {
         // Given - npm signed out, then a sign-in after which the guest does not answer
-        const { engine, fleet, timer } = signed();
+        const { engine, fleet } = signed();
         const reads = heard(fleet.accounts('m1'));
         engine.of('accounts.list')[0]?.tell(signins('signed-out'));
         const run = fleet.run(SIGN_IN, { kind: 'yes' });
         engine.of('accounts.sign-in')[0]?.tell(line({ answer: { code: '' } }));
         await run;
-        timer.pass(32_000);
+        const failure = { code: 'accounts.unread', when: 'the guest does not answer' };
+        await changed(engine, 'accounts.list', { failure });
 
         // Then - unread, with a way to ask again
-        expect(last(reads)).toMatchObject({ kind: 'unread', said: 'No response.' });
+        expect(last(reads)).toMatchObject({ kind: 'unread', said: 'the guest does not answer' });
     });
 
     test('a sign-in that waits for a person says where to go, and can be left', async () => {

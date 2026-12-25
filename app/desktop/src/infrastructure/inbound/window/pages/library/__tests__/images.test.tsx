@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import type { Image } from '../../../../../../application/fleet/model.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import {
+    changed,
     clock,
     FLEET,
     heard,
@@ -39,8 +40,10 @@ const BUILT = {
     way: { act: 'delete', image: 'build-dev' },
 };
 
-const listed = (...images: Row[]) =>
-    line({ answer: { images: images.map((one) => ({ system: '', ...one })) } });
+const imagesOf = (...images: Row[]) => ({
+    answer: { images: images.map((one) => ({ system: '', ...one })) },
+});
+const listed = (...images: Row[]) => line(imagesOf(...images));
 
 const copied = (act: string, image: string) =>
     listed({ name: 'next-macos', state: 'interrupted', way: { act, image } });
@@ -90,7 +93,7 @@ describe('images', () => {
             await visitor.click(button('Delete', { exact: true }));
             tell('images.delete', line({ answer: { name: 'build-dev' } }));
             await visitor.see(within(complementary('Action result'), content('Deleted build-dev')));
-            tell('images.list', listed({ name: 'dev', state: 'here' }));
+            await changed(engine, 'images.list', imagesOf({ name: 'dev', state: 'here' }));
             await visitor.see(content('On this device'));
             seen.push(page());
         });

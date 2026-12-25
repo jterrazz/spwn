@@ -143,7 +143,7 @@ function windowOf(clock: Clock, draw: Draw, engine: Engine) {
         },
     };
     const timer = { after: clock.after, now: () => new Date(clock.now()) };
-    const wanted = { after: 'every', call: CALL, input: {}, what: 'machines' } as const;
+    const wanted = { acted: true, call: CALL, input: {}, what: 'machines' } as const;
     const close = factsOf({ acts, timer, transport: sealed(transport), visibility })(wanted)(
         (read) => {
             saw.drawn = read;

@@ -40,7 +40,26 @@ function heed(does: Readonly<Record<Doing, () => void>>): void {
     }
 }
 
-type Asked = { readonly call: string; readonly heard: (heard: Heard) => void };
+type Asked = {
+    readonly call: string;
+    readonly heard: (heard: Heard) => void;
+    readonly input: unknown;
+};
+
+// value: the reads a watch names, each under a key that is itself, and the one of the machines among them.
+function keysOf(input: unknown): { readonly keys: readonly string[]; readonly machines: string } {
+    const want: unknown =
+        typeof input === 'object' && input !== null && 'want' in input ? input.want : [];
+    const keys = Array.isArray(want) ? want.map(String) : [];
+    return { keys, machines: keys.find((one) => one.includes('"machines.list"')) ?? 'machines' };
+}
+
+// value: the first message of a watch that tells the machines alone.
+function toldOf(input: unknown, listed: { answer: unknown; at: number; rev: number }): unknown {
+    const { keys, machines } = keysOf(input);
+    const fact = { ...listed, key: machines, stale: false };
+    return { each: { epoch: 'e1', facts: [fact], gone: [], keys, whole: false } };
+}
 
 // value: no engine answers a call.
 function absent(heard: Asked['heard']): () => void {
@@ -61,12 +80,12 @@ function watched(gone: boolean): (transport: Transport) => Transport {
             one.id === 'books' ? (books === undefined ? [] : [{ ...one, state: books }]) : [one],
         ),
     });
-    const tell = (call: string, said: () => unknown, ends = true): void => {
+    const tell = (call: string, said: (asked: Asked) => unknown, ends = true): void => {
         for (const one of [...open].filter((asked) => asked.call === call)) {
             if (ends) {
                 open.delete(one);
             }
-            one.heard(line(said()));
+            one.heard(line(said(one)));
         }
     };
     heed({
@@ -89,9 +108,8 @@ function watched(gone: boolean): (transport: Transport) => Transport {
         listed: () => {
             rev += 1;
             tell('machines.list', () => ({ answer: list() }));
-            const fact = { answer: list(), at: Date.now(), key: 'machines', rev, stale: false };
-            const said = { epoch: 'e1', facts: [fact], gone: [], keys: ['machines'], whole: false };
-            tell('facts.watch', () => ({ each: said }), false);
+            const now = { answer: list(), at: Date.now(), rev };
+            tell('facts.watch', ({ input }) => toldOf(input, now), false);
         },
     });
     return (transport) => (call, input, heard, word) => {
@@ -101,7 +119,7 @@ function watched(gone: boolean): (transport: Transport) => Transport {
         if (!SERVED.has(call)) {
             return transport(call, input, heard, word);
         }
-        const asked = { call, heard };
+        const asked = { call, heard, input };
         open.add(asked);
         if (call === 'facts.watch') {
             document.documentElement.dataset.asked = '';

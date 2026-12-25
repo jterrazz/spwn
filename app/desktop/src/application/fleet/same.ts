@@ -1,6 +1,3 @@
-import type { Device } from './model.ts';
-import { isUnserved } from './read.ts';
-
 const isHeld = (value: unknown): value is object => typeof value === 'object' && value !== null;
 
 function alikeSets(was: ReadonlySet<unknown>, now: ReadonlySet<unknown>): boolean {
@@ -39,33 +36,34 @@ export function alike(was: unknown, now: unknown): boolean {
     return alikePlain(was, now);
 }
 
-// value: a value read again: the one held before when it says the same, so what draws it has nothing to draw again.
-export const kept = <T>(was: T, now: T): T => (alike(was, now) ? was : now);
-
-// invariant: a row that says the same is the row held before, by its id, and so is a list whose rows all are.
-export function keptRows<T extends { readonly id: string }>(
-    was: readonly T[],
-    now: readonly T[],
-): readonly T[] {
-    const held = new Map(was.map((one) => [one.id, one]));
-    const rows = now.map((one) => {
-        const before = held.get(one.id);
-        return before === undefined ? one : kept(before, one);
-    });
-    return kept(was, rows);
+// value: what names an item among its list: its id, or the words that stand for one.
+function nameOf(item: unknown): unknown {
+    return isHeld(item)
+        ? ['id', 'port', 'label', 'name']
+              .map((key): unknown => Reflect.get(item, key))
+              .find((one) => one !== undefined)
+        : undefined;
 }
 
-// invariant: a device one machine changed on is a new device whose other machines are the ones held before.
-export function keptDevices(
-    was: readonly Device[] | undefined,
-    now: readonly Device[],
-): readonly Device[] {
-    const held = new Map(was?.map((one) => [one.id, one]));
-    const devices = now.map((one) => {
-        const before = held.get(one.id);
-        return before === undefined || isUnserved(before.machines) || isUnserved(one.machines)
-            ? one
-            : { ...one, machines: keptRows(before.machines, one.machines) };
-    });
-    return was === undefined ? devices : keptRows(was, devices);
+function reusedList(was: readonly unknown[], now: readonly unknown[]): readonly unknown[] {
+    const held = new Map(was.map((one, at) => [nameOf(one) ?? at, one]));
+    return now.map((one, at) => reused(held.get(nameOf(one) ?? at), one));
+}
+
+// invariant: a value read again is the one held before wherever it says the same, down to each row and each field, so
+// invariant: what draws a part that did not change has nothing to draw again. What it says is always what was read.
+export function reused<T>(was: unknown, now: T): T;
+export function reused(was: unknown, now: unknown): unknown {
+    if (alike(was, now)) {
+        return was;
+    }
+    if (Array.isArray(was) && Array.isArray(now)) {
+        return reusedList(was, now);
+    }
+    if (!isHeld(was) || !isHeld(now) || Object.getPrototypeOf(now) !== Object.prototype) {
+        return now;
+    }
+    return Object.fromEntries(
+        Object.entries(now).map(([key, one]) => [key, reused(Reflect.get(was, key), one)]),
+    );
 }

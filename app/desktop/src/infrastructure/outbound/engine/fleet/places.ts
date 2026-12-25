@@ -2,12 +2,12 @@ import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Follow, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import type { Store, Wants } from '../store.ts';
-import type { Acts, Link } from '../watched.ts';
-import { answered, takenAt } from './asked.ts';
+import type { Link } from '../watched.ts';
+import { answered } from './asked.ts';
 import { accountsOf, awakeOf, networkOf, storageOf } from './exposed.ts';
 import { placedOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
-import { EASES, JOBS, keeping, renewed, SHARES, SIGNS, TURNS } from './renewed.ts';
+import { EASES, renewed, TURNS } from './renewed.ts';
 import { jobsOf } from './reports.ts';
 import { servingOf } from './serving.ts';
 import { standingOf } from './standing.ts';
@@ -35,7 +35,7 @@ function exposedOf<T>(
     place: string,
     { after, loose, ...asked }: Exposed<T>,
 ): Follow<Served<T>> {
-    return (heard) => {
+    return (heard, again) => {
         const placed = placedOf(known, place);
         if (placed === undefined) {
             return answered<Served<T>>(link, UNSERVED)(heard);
@@ -50,31 +50,28 @@ function exposedOf<T>(
                     ? {}
                     : { machine: placed.machine }),
             },
-            read: (answer) => asked.read(answer, placed, takenAt(link, answer)),
+            read: (answer, at) => asked.read(answer, placed, at),
             what: asked.what,
-        })(heard);
+        })(heard, again);
     };
 }
 
 type Reading = { readonly link: Link; readonly store: Store };
 
-// value: the calls that are read again after the acts that change what they say.
 const LISTED = {
     automations: {
-        after: JOBS,
         call: 'automations.list',
         input: { all: 'true' },
         read: jobsOf,
         what: 'background jobs',
     },
     network: {
-        after: SHARES,
         call: 'ports.list',
         input: { all: 'true' },
         read: networkOf,
         what: 'ports',
     },
-    storage: { after: EASES, call: 'storage.show', read: storageOf, what: 'a disk' },
+    storage: { call: 'storage.show', read: storageOf, what: 'a disk' },
 } as const;
 
 type Acted = 'automations' | 'left' | 'network' | 'standing' | 'storage';
@@ -103,32 +100,26 @@ function changing(reading: Reading, known: Known): Pick<Fleet, Acted> {
 export function exposed(
     reading: Reading,
     known: Known,
-    { acts, devices }: { readonly acts: Acts; readonly devices: Fleet['devices'] },
+    devices: Fleet['devices'],
 ): Pick<Fleet, 'accounts' | 'awake' | 'passwords' | 'servers' | 'usage' | Acted> {
-    const { link } = reading;
     const of =
         <T>(asked: Exposed<T>) =>
         (place: string): Follow<Served<T>> =>
             exposedOf(reading, known, place, asked);
     const accounts = of({ call: 'accounts.list', loose: true, read: accountsOf, what: 'accounts' });
     const awake = of({
-        after: 'every',
         call: 'awake.show',
         read: (answer, _, at) => awakeOf(answer, at),
         what: 'a keep-awake',
     });
     const servers = of({
-        after: 'every',
         call: 'servers.list',
         read: (answer, _, at) => servingOf(answer, at),
         what: 'servers',
     });
     return {
         ...changing(reading, known),
-        accounts: (place) => {
-            const signed = renewed(link, keeping(accounts(place)), SIGNS);
-            return renewed({ ...link, acts }, signed);
-        },
+        accounts,
         awake,
         passwords: (place) =>
             exposedOf(reading, known, place, {
@@ -140,6 +131,6 @@ export function exposed(
                 what: 'a vault',
             }),
         servers,
-        usage: usageOf(link, known, devices),
+        usage: usageOf(reading, known, devices),
     };
 }

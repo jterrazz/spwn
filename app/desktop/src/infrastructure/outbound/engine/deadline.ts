@@ -35,7 +35,6 @@ type Options = {
     readonly stream?: boolean;
     readonly quiet?: boolean;
     readonly accept?: (told: Told) => boolean;
-    readonly at?: ((answer: unknown) => number) | undefined;
     readonly operated?: ((operation: unknown) => void) | undefined;
     readonly expired?: (said: string) => void;
     readonly attempt?: Attempt | undefined;
@@ -91,8 +90,7 @@ function notices(link: Link, asked: Request, options: Options) {
             told.kind === 'answer' ||
             (told.kind === 'failure' && told.failure.code === refusals.unseen)
         ) {
-            const at = told.kind === 'answer' ? options.at?.(told.answer) : undefined;
-            waits.dates.set(key, at ?? link.timer.now?.().getTime() ?? Date.now());
+            waits.dates.set(key, link.timer.now?.().getTime() ?? Date.now());
         }
     }
     // invariant: a list still coming is one line with no button, kept from one try to the next.
@@ -144,7 +142,6 @@ function alarms(
                 ...(stuck && {
                     leave: () => {
                         expired(stuck.left);
-                        stuck.away?.();
                     },
                 }),
             });

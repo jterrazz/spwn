@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { actsOf } from '../../watched.ts';
 import { engineFleet } from '../fleet.ts';
-import { clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
+import { changed, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
 const yes = { kind: 'yes' } as const;
@@ -191,9 +191,9 @@ describe('offered', () => {
         const [asked] = engine.of('images.delete');
         asked?.tell(line({ answer: { name: 'macos' } }));
         const ran = await run;
-        engine.of('images.list')[1]?.tell(line({ answer: { images: [image('dev')] } }));
+        await changed(engine, 'images.list', { answer: { images: [image('dev')] } });
 
-        // Then - the engine is given the name typed, and the list is read again
+        // Then - the engine is given the name typed, and the list it tells is drawn
         expect(asked).toMatchObject({ word: { target: 'macos', typed: 'macos' } });
         expect(valueOf(last(reads)).map((one) => one.name)).toStrictEqual(['dev']);
         expect(ran).toStrictEqual({

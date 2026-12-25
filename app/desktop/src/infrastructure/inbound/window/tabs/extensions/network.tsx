@@ -1,15 +1,47 @@
 import { Dot, Section } from '@spwn/components/graphite';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Owed, Network as Reached, Shared } from '../../../../../application/fleet/exposed.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { capital } from '../../../../../application/fleet/said.ts';
+import { alike } from '../../../../../application/fleet/same.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
 import { CommandLine } from '../../parts/line.tsx';
 import { Exposed } from './exposed.tsx';
 import type { Here } from './here.tsx';
 import { ANYONE, Open, STILL, Stop } from './open.tsx';
+
+function PortOf({
+    names,
+    one,
+    programs,
+}: {
+    readonly names: boolean;
+    readonly one: Reached['ports'][number];
+    readonly programs: boolean;
+}): ReactElement {
+    return (
+        <tr>
+            <td className="mono n1">{one.port}</td>
+            {programs ? <td className="mono">{servedOf(one.program) ?? 'Unknown'}</td> : null}
+            {names ? <td>{servedOf(one.what) ?? 'Unknown'}</td> : null}
+            <td>
+                {one.reach === 'needs you' ? (
+                    <span className="st">
+                        <Dot tone="warn" />
+                        Other devices
+                    </span>
+                ) : (
+                    capital(one.reach)
+                )}
+            </td>
+        </tr>
+    );
+}
+
+// invariant: a port is drawn again only when what it says changed, whatever became of the others.
+const PortRow = memo(PortOf, alike);
 
 function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElement {
     const programs = ports.some((one) => servedOf(one.program) !== undefined);
@@ -28,23 +60,7 @@ function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElemen
                 </thead>
                 <tbody>
                     {ports.map((one) => (
-                        <tr key={one.port}>
-                            <td className="mono n1">{one.port}</td>
-                            {programs ? (
-                                <td className="mono">{servedOf(one.program) ?? 'Unknown'}</td>
-                            ) : null}
-                            {names ? <td>{servedOf(one.what) ?? 'Unknown'}</td> : null}
-                            <td>
-                                {one.reach === 'needs you' ? (
-                                    <span className="st">
-                                        <Dot tone="warn" />
-                                        Other devices
-                                    </span>
-                                ) : (
-                                    capital(one.reach)
-                                )}
-                            </td>
-                        </tr>
+                        <PortRow key={one.port} names={names} one={one} programs={programs} />
                     ))}
                 </tbody>
             </table>

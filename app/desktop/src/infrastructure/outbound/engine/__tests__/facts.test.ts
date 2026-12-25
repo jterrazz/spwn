@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Read } from '../../../../application/fleet/read.ts';
-import type { Fact } from '../fact.ts';
+import type { Wanted } from '../fact.ts';
 import { factsOf } from '../facts.ts';
 import {
     ABSENT,
@@ -14,6 +14,7 @@ import {
     line,
     timeOf,
 } from '../fleet/__tests__/bench.ts';
+import { waitsOf } from '../transport.ts';
 import { actsOf } from '../watched.ts';
 
 type Drawn = readonly [unknown, boolean, string | undefined];
@@ -21,8 +22,8 @@ type Drawn = readonly [unknown, boolean, string | undefined];
 const drawn = (read: Read<unknown> | undefined): Drawn | undefined =>
     read?.kind === 'read' ? [read.value, read.kept, read.refresh?.kind] : undefined;
 
-const wanted = (call: string, after: Fact['wanted']['after'] = new Set<string>()) => ({
-    after,
+const wanted = (call: string, more: Partial<Wanted> = {}) => ({
+    ...more,
     call,
     input: {},
     what: call,
@@ -168,7 +169,7 @@ describe('facts', () => {
         // Given - the machines told, then an act of this window answered
         const [engine, timer, acts] = [holding(), clock(), actsOf()];
         const facts = factsOf({ acts, timer, transport: engine.transport });
-        const machines = heard(facts(wanted('machines.list', 'every')));
+        const machines = heard(facts(wanted('machines.list', { acted: true })));
         await changed(engine, 'machines.list', { answer: 'm1' }, { at: timeOf(timer) });
         const before = timeOf(timer) + 5;
         timer.pass(10);
@@ -201,5 +202,48 @@ describe('facts', () => {
         expect(cut).toStrictEqual(['p1', true, 'unread']);
         expect(engine.of('facts.watch')).toHaveLength(2);
         expect(drawn(last(ports))).toStrictEqual(['p2', false, undefined]);
+    });
+
+    test('an answer that fails leaves what the page drew, dated, and the watch asks for it whole', async () => {
+        // Given - the ports drawn from the watch, then read again
+        const { engine, facts, timer } = bench();
+        const follow = facts(wanted('ports.list'));
+        const ports = heard(follow);
+        await changed(engine, 'ports.list', { answer: 'p1' }, { rev: 7 });
+        follow(() => undefined, true);
+        engine
+            .of('ports.list')
+            .at(-1)
+            ?.tell(line({ failure: { code: 'ports.unread', when: 'the disk is slow' } }));
+        const failed = drawn(last(ports));
+
+        // When - the stream breaks and opens again
+        engine.of('facts.watch').at(-1)?.tell(ABSENT);
+        timer.pass(60_000);
+        await Promise.resolve();
+
+        // Then - the old answer stays, and no revision of it is claimed
+        expect(failed).toStrictEqual(['p1', true, 'unread']);
+        expect(JSON.stringify(engine.of('facts.watch').at(-1)?.input)).not.toContain('7');
+    });
+
+    test('a wait is said for a page that says its waits, never for a quiet one', () => {
+        // Given - a fact a quiet reader watches first
+        const [engine, timer, { visibility }, waits] = [holding(), clock(), eyes(), waitsOf()];
+        const facts = factsOf({ timer, transport: engine.transport, visibility, waits });
+        const said: boolean[] = [];
+        waits.waiting((read) => {
+            said.push(read !== undefined);
+        });
+        heard(facts(wanted('checks.list', { quiet: true })));
+        timer.pass(5000);
+        const quiet = said.some(Boolean);
+
+        // When - a page that says its waits shows another
+        heard(facts(wanted('rules.list')));
+        timer.pass(5000);
+
+        // Then - the first said nothing, and the second did
+        expect([quiet, said.some(Boolean)]).toStrictEqual([false, true]);
     });
 });
