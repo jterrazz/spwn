@@ -45,8 +45,9 @@ describe('signing', () => {
         const calls = engine([signing.handler], registry, {});
 
         // When - two are asked on dev, and one on web
-        const all = ['dev', 'dev', 'web'].map(async (machine) =>
-            found(calls, 'accounts.sign-in').invoke(asker([], reading), on(machine)),
+        const all = ['dev', 'dev', 'web'].map(
+            async (machine) =>
+                await found(calls, 'accounts.sign-in').invoke(asker([], reading), on(machine)),
         );
         await signing.started;
         await Bun.sleep(5);
@@ -63,10 +64,10 @@ describe('signing', () => {
         const keys = holds(names)('accounts.sign-in', { machine: 'dev', service: 'gh' });
 
         // Then - its operation and its label name dev, and none of its keys is the machine's own
-        expect([targetOf('accounts.sign-in', keys), labelOf('accounts.sign-in', keys)]).toStrictEqual([
-            { kind: 'machine', name: 'dev' },
-            'accounts.sign-in of dev',
-        ]);
+        expect([
+            targetOf('accounts.sign-in', keys),
+            labelOf('accounts.sign-in', keys),
+        ]).toStrictEqual([{ kind: 'machine', name: 'dev' }, 'accounts.sign-in of dev']);
         expect(keys.map((key) => key.name)).not.toContain('guest:dev');
     });
 });

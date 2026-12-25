@@ -41,7 +41,7 @@ export function waited(blocking: Blocking | undefined, grace: number): FailureEr
     const { holder, key } = blocking;
     const since = stamped(holder.since);
     const one = guestOf(key);
-    return one !== undefined
-        ? held.of(`${holder.name} holds ${one} since ${since}, ${long}`)
-        : busy.of(`${holder.name} holds the engine since ${since}, ${long}`);
+    return one === undefined
+        ? busy.of(`${holder.name} holds the engine since ${since}, ${long}`)
+        : held.of(`${holder.name} holds ${one} since ${since}, ${long}`);
 }

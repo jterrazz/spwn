@@ -50,7 +50,10 @@ describe('asking', () => {
     test('an address cut in pieces is judged whole', () => {
         // Given - a page of the entry and one elsewhere, cut in two at every place and one letter at a time
         const address = 'https://www.npmjs.com/login?next=/login/cli/7f3a9c00';
-        const [ours, theirs] = [cut(`${address}\n`), cut('https://www.npmjs.com.evil.example/login\n')];
+        const [ours, theirs] = [
+            cut(`${address}\n`),
+            cut('https://www.npmjs.com.evil.example/login\n'),
+        ];
 
         // Then - the first is shown once and whole, and the second is refused
         expect(ours).toStrictEqual(ours.map(() => [{ address }]));

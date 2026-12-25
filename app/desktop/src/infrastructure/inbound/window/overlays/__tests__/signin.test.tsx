@@ -255,8 +255,10 @@ describe('signin', () => {
             // When - the sign-in is asked for again
             await visitor.click(button('Sign in', { exact: true }));
             await visitor.see(content('Asking GitHub…'));
-            seen.push(document.body.textContent.includes('GitHub could not sign in'));
-            seen.push(document.body.textContent.includes('Another act failed'));
+            seen.push(
+                document.body.textContent.includes('GitHub could not sign in'),
+                document.body.textContent.includes('Another act failed'),
+            );
         });
 
         // Then - the first is gone, and the other is still to be read

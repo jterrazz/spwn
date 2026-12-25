@@ -13,8 +13,7 @@ const noProvider = 'accounts.no-provider: eas';
 const unplugged = 'accounts.machine-failed: off: the machine does not answer';
 const hosts = 'github.com:\n    oauth_token: a-token-github-takes\n    user: ada\n';
 
-const npm = bounded(600, ['npm', 'login']);
-const gh = bounded(870, ['gh', 'auth', 'login', '--web']);
+const [npm, gh] = [bounded(600, ['npm', 'login']), bounded(870, ['gh', 'auth', 'login', '--web'])];
 
 type On = 'dev' | 'guest' | 'half' | 'off' | 'seen' | 'stopped' | 'strays' | 'waits';
 
@@ -254,8 +253,7 @@ function waiting(said: string): Lasting {
 
 // value: `seen`, an Ubuntu of the kit signed in to one provider of two; `dev`, held in memory, since no model says yet
 // what a sign-in or a sign-out prints; `guest`, a machine Spwn runs; `off`, which does not answer;
-// `waits`, whose code nobody uses; `strays`, whose program sends a person elsewhere; and `stopped` and
-// `half`, not made yet, which the engine refuses to ask.
+// `waits`, whose code nobody uses; `strays`, sent elsewhere; `stopped` and `half`, which the engine never asks.
 function machines(): Readonly<Record<On, Machine>> {
     const e = accounts();
     const signed = { 'a-token-github-takes': 'ada@example.com' };

@@ -2,6 +2,7 @@ import { thisMac } from '@spwn/core/extension';
 
 import { namedIn, naming } from './naming.ts';
 import { placesOf } from './placing.ts';
+import { signing } from './signing.ts';
 import { spelled } from './spelled.ts';
 import type { Identified, Spelled } from './spelled.ts';
 
@@ -52,11 +53,6 @@ export const deviceKey = 'device-key';
 // value: a guest of the hypervisor, machine or image alike, since both live in its one list of names.
 export function guest(name: string): string {
     return `guest:${name}`;
-}
-
-// value: the sign-in a machine waits for a person at, one at a time on each.
-export function signing(machine: string): string {
-    return `sign-in:${machine}`;
 }
 
 export const exclusive = (name: string): Key => ({ name, shared: false });

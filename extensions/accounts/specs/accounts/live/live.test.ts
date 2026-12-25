@@ -162,7 +162,9 @@ describe('live', () => {
 
         // Then - each says so
         await expect(
-            Promise.all(late.map(async ({ context, dev }) => await refusal(signIn(context, dev, input)))),
+            Promise.all(
+                late.map(async ({ context, dev }) => await refusal(signIn(context, dev, input))),
+            ),
         ).resolves.toStrictEqual([
             'accounts.code-expired: gh',
             'accounts.machine-failed: dev: `gh auth login --web` asked nothing of a person in a minute',

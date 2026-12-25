@@ -120,7 +120,10 @@ describe('stepped', () => {
         const measure = { kind: 'percent', value: 40 } as const;
 
         // When - it is made ready for the memory
-        const kept = unmeasured({ ...one, steps: [{ measure, name: 'wait', shown, state: 'running' }] });
+        const kept = unmeasured({
+            ...one,
+            steps: [{ measure, name: 'wait', shown, state: 'running' }],
+        });
 
         // Then - the step is its name and its state alone
         expect(kept.steps).toStrictEqual([{ name: 'wait', state: 'running' }]);

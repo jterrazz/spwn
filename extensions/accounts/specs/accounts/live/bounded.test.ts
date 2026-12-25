@@ -26,14 +26,21 @@ function waiting(seconds: number) {
 }
 
 async function pidOf(starter: ReturnType<typeof waiting>): Promise<number> {
-    const [said]: unknown[] = await once(starter.stdout, 'data');
-    return Number(String(said));
+    const said: readonly unknown[] = await once(starter.stdout, 'data');
+    return Number(String(said[0]));
 }
 
 describe('bounded', () => {
     test('a program that ends by itself says and exits what it does alone, its words whole', () => {
         // Given - a program with both streams, an exit, and words a shell would read
-        const program = ['sh', '-c', 'printf "%s|" "$@"; echo no >&2; exit 7', 'sh', 'a b', "it's $x"];
+        const program = [
+            'sh',
+            '-c',
+            'printf "%s|" "$@"; echo no >&2; exit 7',
+            'sh',
+            'a b',
+            "it's $x",
+        ];
 
         // Then - nothing is changed
         expect(ran(60, ...program)).toStrictEqual([7, "a b|it's $x|", 'no\n']);
@@ -45,10 +52,10 @@ describe('bounded', () => {
         const pid = await pidOf(starter);
 
         // When - its time is over
-        const [exit]: unknown[] = await once(starter, 'exit');
+        const exit: readonly unknown[] = await once(starter, 'exit');
 
         // Then - it is gone, and its starter says so
-        expect([exit, lives(pid)]).toStrictEqual([ended, false]);
+        expect([exit[0], lives(pid)]).toStrictEqual([ended, false]);
     });
 
     test('a program asked to stop is ended with its starter', async () => {
@@ -58,11 +65,11 @@ describe('bounded', () => {
 
         // When - its starter is asked to stop
         starter.kill('SIGTERM');
-        const [exit]: unknown[] = await once(starter, 'exit');
+        const exit: readonly unknown[] = await once(starter, 'exit');
         await Bun.sleep(50);
 
         // Then - both are gone
-        expect([exit, lives(pid)]).toStrictEqual([143, false]);
+        expect([exit[0], lives(pid)]).toStrictEqual([143, false]);
     });
 
     test('a program whose starter was killed ends at its time all the same', async () => {
