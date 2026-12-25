@@ -22,6 +22,22 @@ describe('erased', () => {
     });
 
     test.each([
+        [{ size: 4.9 }, `goes too, ${gb(4.9)}. `],
+        [{}, 'goes too, whose size is not known. '],
+    ])('the delete of an image says the download that goes with it, %o', (download, said) => {
+        // Given - an image whose download goes with it, asked about plainly and with a doubt
+        const row = { name: 'macos', size: UNSERVED, system: '', usedBy: UNSERVED };
+        const view = { ...engine, images: [{ ...row, download, state: 'here' as const }] };
+        const asked = call('images.delete', { image: 'macos' });
+        const shown = { doubt: true as const, name: 'macos' };
+
+        // Then - both questions name it with its size
+        const bodies = [asked, { ...asked, shown }].map((one) => actOf(one, view, every).body);
+        const going = `The copy downloaded for it ${said}`;
+        expect(bodies.map((body) => body?.includes(going))).toStrictEqual([true, true]);
+    });
+
+    test.each([
         ['images.delete', 'deleting', 'Delete macos?'],
         ['images.update', 'updating', 'Update macos?'],
     ])(

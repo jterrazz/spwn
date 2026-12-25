@@ -17,6 +17,8 @@ import { buildsLeft } from './interrupted.ts';
 import type { Remains } from './interrupted.ts';
 import { benchFree, claimed, cleared, freed, judgedFirst, marked } from './naming.ts';
 import { endedFor, fetchesLeft } from './orphans.ts';
+import { sourceFreed } from './pulls.ts';
+import type { Using } from './pulls.ts';
 import { judge } from './reclaim.ts';
 import { dropped, heldOf, noneHeld, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
@@ -54,17 +56,20 @@ export class Images {
     readonly #book: Book<ImageRecord>;
     readonly #clock: () => Date;
     readonly #builds: Builds;
+    readonly #machines: Using['machines'];
 
     constructor(given: {
         readonly book: Book<ImageRecord>;
         readonly builds: Builds;
         readonly clock: () => Date;
+        readonly machines?: Using['machines'];
         readonly open: (context: Context) => Promise<Hypervisor>;
     }) {
         this.#open = given.open;
         this.#book = given.book;
         this.#clock = given.clock;
         this.#builds = given.builds;
+        this.#machines = given.machines;
     }
 
     async #guest(
@@ -112,7 +117,9 @@ export class Images {
     }
 
     async swap(context: Context, name: string): Promise<void> {
+        const old = await this.#record(context, name);
         await swap(context, await this.#naming(context), name);
+        await this.#freed(context, old);
     }
 
     async adopt(context: Context, name: string): Promise<void> {
@@ -214,6 +221,11 @@ export class Images {
         }
     }
 
+    async #freed(context: Context, gone: ImageRecord | undefined): Promise<void> {
+        const at = { ...this.#leaving(), machines: this.#machines };
+        await (gone === undefined ? undefined : sourceFreed(context, at, gone));
+    }
+
     #leaving() {
         return { ...this.#builds, book: this.#book, open: this.#open };
     }
@@ -279,6 +291,9 @@ export class Images {
             return false;
         }
         const ended = await endedFor(context, this.#leaving(), name);
-        return (await cleared(context, await this.#naming(context), name)) || ended;
+        const kept = await this.#record(context, name).catch(() => undefined);
+        const gone = (await cleared(context, await this.#naming(context), name)) || ended;
+        await this.#freed(context, kept);
+        return gone;
     }
 }

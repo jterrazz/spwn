@@ -13,6 +13,7 @@ import type { Shell } from '../../application/gateway/guest.ts';
 import type { Host as Gateway, Sized } from '../../application/gateway/host.ts';
 import { imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
+import { attended } from './attended.ts';
 import { Benches } from './benches.ts';
 import {
     firstKey,
@@ -128,7 +129,8 @@ export class Host {
         }
         const [kept] = await this.book.get(context, name);
         verified(kept);
-        return await this.reach(context, await this.address(context, name), print);
+        const shell = await this.reach(context, await this.address(context, name), print);
+        return attended(this, { context, name }, shell);
     }
 
     async address(context: Context, name: string): Promise<string> {
@@ -210,9 +212,7 @@ export class Host {
         return await created(context, this, opened, order);
     }
 
-    async noted(context: Context, image: string): Promise<string | undefined> {
-        return await noteOf(context, this, image);
-    }
+    readonly noted = async (context: Context, image: string) => await noteOf(context, this, image);
 
     async resize(context: Context, name: string, size: Size): Promise<void> {
         const opened = await this.open(context);

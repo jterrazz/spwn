@@ -47,6 +47,7 @@ type Private = {
 export class Hypervisor implements Contract {
     readonly technology: Technology;
     readonly nativeGuests: boolean;
+    readonly pulls: Contract['pulls'];
     readonly works: Contract['works'];
     readonly #runs = new Map<string, number>();
     readonly #proofs = new Map<string, Proof>();
@@ -54,6 +55,7 @@ export class Hypervisor implements Contract {
 
     constructor(technology: Technology) {
         this.technology = technology;
+        this.pulls = technology.pulls;
         this.works = technology.works;
         this.nativeGuests = technology.nativeGuests !== false;
     }
@@ -138,8 +140,7 @@ export class Hypervisor implements Contract {
         }
     }
 
-    // value: the proof of this run, read by the lockdown at the address the guest leased behind the Mac; a guest that
-    // leased none, or whose marker was not read, is cut.
+    // value: the proof of this run, read by the lockdown at the address leased behind the Mac; without either, it is cut.
     async #locked(context: Context, name: string, run: number, lockdown: Lockdown): Promise<Proof> {
         let address = '';
         let why: unknown;
@@ -178,8 +179,7 @@ export class Hypervisor implements Contract {
         await boots(name, this.technology.bridge(context, name, { onto, proof, shares }));
     }
 
-    // invariant: a source not pinned by its digest is refused before the technology is asked anything, and a guest
-    // fetched under a name holds no proof.
+    // invariant: a source not pinned is refused before the technology is asked anything; a guest fetched has no proof.
     async fetch(context: Context, name: string, source: string, purpose?: 'image'): Promise<Made> {
         if (!pinned(source)) {
             throw unpinned.of(source);

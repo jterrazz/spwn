@@ -55,6 +55,9 @@ export function grounded(
         },
         hosting: {
             on: process.platform === 'darwin' ? 'darwin' : 'linux',
+            pace: async (ms, cancelled) => {
+                await local.wait(ms, cancelled);
+            },
             wait: async (ms, cancelled) => {
                 await local.wait(ms, cancelled);
             },

@@ -167,6 +167,7 @@ async function groundsOf(
         },
         hosting: {
             on: 'darwin',
+            pace: undefined,
             wait: async () => {
                 await Promise.resolve();
             },

@@ -1,4 +1,5 @@
 import type { Words } from './fault.ts';
+import { treeAsWritten } from './kept.ts';
 import { mapping, text } from './node.ts';
 import type { Node } from './node.ts';
 import type { Described } from './object.ts';
@@ -67,6 +68,29 @@ export class Document<T> implements Described {
         if (root === null) {
             return [undefined, null, r.sorted()];
         }
+        const read = this.#judged(root, r);
+        return [read, root, r.sorted()];
+    }
+
+    // invariant: a row the engine keeps is the JSON it wrote, and it is read many times a second: one written so is read
+    // without the place of every letter. Whatever is not, or is refused, is read whole, for its places and its words.
+    kept(file: string, raw: Uint8Array): readonly [T | undefined, Refusals] {
+        const root = treeAsWritten(raw);
+        const r = new Reading({ file, head: 'kind', see: this.address, words: this.sentences });
+        const read = root === undefined ? undefined : this.#judged(root, r);
+        if (read !== undefined) {
+            return [read, r.sorted()];
+        }
+        const [whole, , refusals] = this.parse(file, raw);
+        return [whole, refusals];
+    }
+
+    judge(file: string, raw: string | Uint8Array): readonly [Node | null, Refusals] {
+        const [, root, refusals] = this.parse(file, raw);
+        return [root, refusals];
+    }
+
+    #judged(root: Node, r: Reading): T | undefined {
         const { noun } = this.root.shape();
         const [key, kind] = root.key('kind');
         if (root.form === mapping && kind === null) {
@@ -80,12 +104,6 @@ export class Document<T> implements Described {
             r.refuse(key, '', 'other-kind', `its kind is not \`${this.kind}\``);
         }
         const read = this.root[reads](root, '', r);
-        const refusals = r.sorted();
-        return [read === missing || refusals.length > 0 ? undefined : read, root, refusals];
-    }
-
-    judge(file: string, raw: string | Uint8Array): readonly [Node | null, Refusals] {
-        const [, root, refusals] = this.parse(file, raw);
-        return [root, refusals];
+        return read === missing || r.refusals.length > 0 ? undefined : read;
     }
 }

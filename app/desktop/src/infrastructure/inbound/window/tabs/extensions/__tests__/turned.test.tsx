@@ -1,7 +1,11 @@
 import { button, component, content, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { Rebuildable, Standing } from '../../../../../../application/fleet/exposed.ts';
+import type {
+    Storage as Disk,
+    Rebuildable,
+    Standing,
+} from '../../../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
@@ -32,14 +36,29 @@ function fleetOf(over: Partial<Fleet>): Fleet {
     };
 }
 
-const DISK = { free: 50, parts: [], rebuilt: [{ name: 'npm cache', size: 2 }], total: 120 };
+const DISK = {
+    free: 50,
+    parts: [],
+    rebuilt: [{ name: 'npm cache', size: 2 }],
+    total: 120,
+} satisfies Disk;
 
-async function draw(standing: Standing, press?: string) {
+// value: a disk that still holds an image Spwn fetched, and one nobody can tell the owner of.
+const LEFT: Disk = {
+    ...DISK,
+    fetched: [
+        { name: 'ghcr.io/x/ubuntu', size: 5 },
+        { kept: 'unproved', name: 'ghcr.io/x/macos', size: 24 },
+        { kept: ['dev'], name: 'ghcr.io/x/debian' },
+    ],
+};
+
+async function draw(standing: Standing, press?: string, disk: Disk = DISK) {
     const got = heard();
     const { Tab } = storage;
     const fleet = fleetOf({
         standing: () => answered(standing),
-        storage: () => answered(DISK),
+        storage: () => answered(disk),
     });
     const result = await component.render(
         drawn(<Tab machine={PLACE} />, fleet, got),
@@ -74,6 +93,26 @@ describe('turned', () => {
                 ['One step'],
             ],
         ]);
+    });
+
+    test('the fetched images nothing uses are drawn, and freeing them asks for them alone', async () => {
+        // Given - one Spwn fetched, one nobody can tell the owner of, and one a machine may share
+        const on = { default: 'on', from: 'default', state: 'on' } as const;
+        const { asked, text } = await draw(on, 'Free images…', LEFT);
+
+        // Then - each is named, the last two are said kept, and the question is of the images
+        expect(text).toContain('Fetched images left');
+        expect(text).toMatch(
+            /Kept: Spwn cannot tell who fetched it.*Kept: dev may share its disk/su,
+        );
+        expect(asked.map(({ call }) => [call.name, call.inputs])).toStrictEqual([
+            ['storage.free', { device: PLACE, folder: 'images' }],
+        ]);
+
+        // Then - with none that may go, no act is offered
+        const kept = await draw(on, undefined, { ...LEFT, fetched: LEFT.fetched?.slice(1) ?? [] });
+        expect(kept.text).toContain('ghcr.io/x/macos');
+        expect(kept.text).not.toContain('Free images…');
     });
 
     test('one turned off here says so in place of its tab, with the way back on and the usual choice', async () => {

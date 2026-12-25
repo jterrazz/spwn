@@ -1,14 +1,29 @@
+import type { Meta } from '@spwn/core/kernel/call/call';
 import { someUndone } from '@spwn/core/kernel/call/undone';
-import { exit } from '@spwn/core/kernel/failure/failure';
+import { GoesOnError } from '@spwn/core/kernel/command/leaving';
+import { exit, held } from '@spwn/core/kernel/failure/failure';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
 import { from, unexpected } from '@spwn/core/kernel/failure/mode';
 import { kept } from '@spwn/core/kernel/secret/screen';
 
+import { closed } from '../gateway/engine.ts';
 import type { Answer } from '../gateway/engine.ts';
 import type { Message, Output, Refusal } from '../gateway/output.ts';
+import { about } from './going.ts';
 
-// value: the status of a command interrupted, as `messages.yaml` lists it: nothing more is printed.
+// value: the status of a command interrupted, as `messages.yaml` lists it.
 export const interrupted = 130;
+
+// value: what refused a step, none when it ended well.
+export async function attempted(step: () => Promise<void>): Promise<unknown> {
+    let refused: unknown;
+    try {
+        await step();
+    } catch (error) {
+        refused = error;
+    }
+    return refused;
+}
 
 // value: a failure as the command line tells it: its subject and its cause screened, a cause that is a declared
 // failure told as a refusal of its own, and the status of its type.
@@ -57,4 +72,25 @@ export function say(out: Output, message: Message | undefined, type = '', cause 
         when: said.says,
     });
     return said.exit;
+}
+
+// value: the words a person typed, and the sentence of an act that goes on once they left.
+export type Leaving = {
+    readonly goesOn?: ((call: Meta) => Message | undefined) | undefined;
+    readonly words: readonly string[];
+};
+
+// invariant: a command its person left says what was refused after they left, a declared refusal alone: how the call
+// they cancelled ended. A question they left is not one, nor an engine that no longer answers. An act that goes on
+// without them is said in one line, with where to see it; one that had ended, or was never asked, says nothing more.
+export function left(out: Output, late: unknown, asked?: Leaving): number {
+    if (late instanceof GoesOnError) {
+        const message = asked?.goesOn?.(late.meta);
+        if (asked !== undefined && message !== undefined) {
+            say(out, about(message, asked.words, late.meta), 'interrupted');
+        }
+    } else if (late !== undefined && late !== closed && held(late) !== undefined) {
+        refuse(out, late);
+    }
+    return interrupted;
 }

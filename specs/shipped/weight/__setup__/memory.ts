@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { System } from './budgets.ts';
@@ -15,6 +15,17 @@ async function rss(pid: number): Promise<number | undefined> {
     await ps.exited;
     const kibibytes = Number(printed.trim());
     return Number.isFinite(kibibytes) && kibibytes > 0 ? megabytes(kibibytes * 1024) : undefined;
+}
+
+// value: the most resident memory a process ever held, in megabytes, as the kernel counts it, or nothing once it is gone.
+function most(pid: number): number | undefined {
+    try {
+        const status = readFileSync(`/proc/${String(pid)}/status`, 'utf8');
+        const kibibytes = Number(/^VmHWM:\s+(?<held>\d+) kB$/mu.exec(status)?.groups?.held);
+        return kibibytes > 0 ? megabytes(kibibytes * 1024) : undefined;
+    } catch {
+        return undefined;
+    }
 }
 
 function field(value: unknown, key: string): unknown {
@@ -56,14 +67,14 @@ export function kept(readings: readonly (number | undefined)[]): number | undefi
 }
 
 // value: the engine's memory in megabytes at this moment, in the figure its system's budgets count: the resident size
-// on Linux, the physical footprint on macOS; and, on macOS, the most the footprint ever reached.
+// on Linux, the physical footprint on macOS; and the most that figure ever reached.
 export async function memory(
     on: System,
     pid: number,
     home: string,
 ): Promise<{ readonly now: number | undefined; readonly peak: number | undefined }> {
     if (on === 'linux') {
-        return { now: await rss(pid), peak: undefined };
+        return { now: await rss(pid), peak: most(pid) };
     }
     const held = await footprint(pid, join(home, 'footprint.json'));
     return { now: held?.now, peak: held?.peak };

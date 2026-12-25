@@ -3,6 +3,19 @@ messages:
     - { id: opening, exit: 0, says: '{app} is opening. {program} status says when it is open.' }
     - { id: refused-last, exit: 0, says: 'the last time, its engine refused to open' }
     - { id: not-opened, exit: 1, says: '{app} could not be opened' }
+    - { id: goes-on, exit: 130, says: 'Spwn goes on with `{program} {command}`' }
+    - {
+          id: goes-on-journal,
+          exit: 130,
+          says: 'Spwn goes on with `{program} {command}`',
+          repair: 'once it has ended, `{program} journal` says how',
+      }
+    - {
+          id: goes-on-machine,
+          exit: 130,
+          says: 'Spwn goes on with `{program} {command}`',
+          repair: '`{program} machines` says when it runs',
+      }
     - {
           id: unknown-command,
           exit: 2,
@@ -81,7 +94,10 @@ exits:
       }
     - { code: 2, means: 'Refused before any effect.' }
     - { code: 3, means: 'Spwn is not open.' }
-    - { code: 130, means: 'Interrupted: nothing more is printed, and what finished stays done.' }
+    - {
+          code: 130,
+          means: 'Interrupted: what finished stays done, and an act that goes on is said.',
+      }
 tones:
     - { name: ok, means: 'It is as it should be.' }
     - { name: warn, means: 'It needs a look, and nothing is broken yet.' }

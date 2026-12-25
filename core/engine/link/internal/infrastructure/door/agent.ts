@@ -263,31 +263,19 @@ export async function agent(
     pinned: (context: Context, hostKey: string) => Promise<boolean>,
 ): Promise<void> {
     const keyring = new Keyring(context, key, pinned);
-    const { promise: ended, resolve: end } = Promise.withResolvers<undefined>();
-    const cut = (): void => {
-        end(undefined);
-    };
-    context.signal.addEventListener('abort', cut, { once: true });
-    if (context.signal.aborted) {
-        cut();
-    }
     const held = new Requests();
-    try {
-        for (
-            let bytes = await next(connection, ended);
-            bytes !== undefined;
-            bytes = await next(connection, ended)
-        ) {
-            held.add(bytes);
-            for (let request = held.next(); request !== undefined; request = held.next()) {
-                if (request === refused) {
-                    return;
-                }
-                const reply = await keyring.answer(request).catch(() => failed);
-                connection.write(marshal(reply));
+    for (
+        let bytes = await next(connection, context.signal);
+        bytes !== undefined;
+        bytes = await next(connection, context.signal)
+    ) {
+        held.add(bytes);
+        for (let request = held.next(); request !== undefined; request = held.next()) {
+            if (request === refused) {
+                return;
             }
+            const reply = await keyring.answer(request).catch(() => failed);
+            connection.write(marshal(reply));
         }
-    } finally {
-        context.signal.removeEventListener('abort', cut);
     }
 }

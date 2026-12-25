@@ -16,6 +16,7 @@ import { beaten, images, steps, turn, unnamed } from './held.ts';
 import type { Holds, Key, Staged } from './held.ts';
 import { labelOf, turning, waited, waitingFor } from './holder.ts';
 import type { Lend } from './lent.ts';
+import { lined } from './lined.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
 import { operated, operationsCalls } from './operations.ts';
@@ -231,17 +232,6 @@ function acted(
     });
 }
 
-// value: these calls also change state without a confirmation.
-const journaledUnasked = new Set([
-    'images.build',
-    'images.update',
-    'machines.create',
-    'needs.fix',
-    'upkeep.set',
-    'vault.add',
-    'vault.grant',
-]);
-
 // invariant: a watch and a follow answer beside the other calls, in a context that ends with the engine; a call marked
 // `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act, a
 // call that asks its word, is timed while it runs alone and handed with what it ended on. The journal keeps the calls
@@ -262,7 +252,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
     });
     answered.all = calls.map((handler) => {
         const meta = handler.meta();
-        const writing = (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined;
+        const writing = lined(meta) && keep !== undefined;
         const acting =
             writing || (meta.confirms && ended !== undefined)
                 ? timed(handler, meta.confirms ? ended : undefined, clock)

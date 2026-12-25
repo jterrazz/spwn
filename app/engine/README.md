@@ -152,6 +152,15 @@ A creation waits for its name as long as any turn, then ends in `engine.busy`
 with nothing made. The turn protects the engine's memory, the files of the
 project and of the Library, and this Mac.
 
+A [copy](held.ts) holds the machines it names and the one place of this Mac
+[it lands at or reads](placing.ts), and never the turn, so work on other
+machines runs beside it however long it lasts. A copy that reads a folder
+waits for one that lands in it, or that replaces a folder above it, so a
+folder is never copied half old and half new. The person who asked a copy on the command
+line and leaves ends it: the engine reads
+[who attends the call](../../core/kernel/command/leaving.ts). The window never
+says that a person attends, so closing it cancels nothing.
+
 An act takes the whole turn when it names no machine, when it names this Mac,
 or when the fleet cannot be read. The few that name a machine and still take
 it [say why](naming.ts). A `--plan` changes nothing and

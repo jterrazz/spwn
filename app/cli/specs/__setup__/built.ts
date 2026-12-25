@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 
 // value: the member the stories run in, and what the global setup builds and places there once a run: the program,
-// the stand-in of Spwn Next every story runs through, and the engine that stops answering.
+// the stand-in of Spwn Next every story runs through, the engine that stops answering, and the person who leaves.
 export const MEMBER = resolve(import.meta.dirname, '../..');
 export const ROOT = resolve(MEMBER, '../..');
 
@@ -14,6 +14,7 @@ export const ENGINE = resolve(MEMBER, '.artifacts/program/spwn-engine');
 
 // value: the guard of the programs a story starts, built where the kernel offers one.
 export const GUARD = resolve(MEMBER, '.artifacts/program/spwn-guard');
+export const LEFT = resolve(MEMBER, '.artifacts/program/spwn-left.mjs');
 export const LOST = resolve(MEMBER, '.artifacts/program/spwn-lost.mjs');
 
 // value: the engine's own `tart` a ground of machines lays at its place, built once a run, and the file of its sum.

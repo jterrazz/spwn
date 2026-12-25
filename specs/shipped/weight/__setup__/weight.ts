@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path';
 import { budgetsFile, budgetsOf, judged, systems } from './budgets.ts';
 import type { System } from './budgets.ts';
 import { kept, megabytes, memory } from './memory.ts';
+import { opening } from './opening.ts';
 
 const [system = '', given = '', called = '', bundled = ''] = process.argv.slice(2);
 const [engine = '', cli = '', bundle = ''] = [given, called, bundled].map((path) =>
@@ -261,6 +262,8 @@ async function weighed(on: System): Promise<number> {
         measured.set('bundle-size', megabytes(sizeOf(bundle) ?? 0));
     }
     await weighEngine(on, measured);
+    const opened = on === 'linux' ? 'engine-rss-opening' : 'engine-footprint-opening';
+    measured.set(opened, await opening(on, engine));
     const verdict = judged(budgets.budgets, on, measured);
     const written = [...measured].map(
         ([name, value]) => `${name} ${on} ${value === undefined ? 'nothing' : value.toFixed(1)}`,

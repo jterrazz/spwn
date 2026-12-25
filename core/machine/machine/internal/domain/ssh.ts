@@ -66,7 +66,8 @@ function pinned(machines: readonly Reachable[]): readonly Reachable[] {
 // invariant: each machine pinned of those handed gets one block, by its name then the hosts given, which ssh reaches
 // by the machine's own name only through the program's `internal pipe`, offering the device key through Spwn's agent
 // alone, no password and no forwarding, and holding the host key to the pin: Spwn's own known hosts and no other, the
-// key checked strictly, never updated. The file his `Include` reads names each by its channel's hosts, so two
+// key checked strictly, never updated. A sign of life is asked of a silent machine each 10 s, and the third with no
+// answer ends the session, so a terminal on a machine that is gone ends by itself within 40 s. The file his `Include` reads names each by its channel's hosts, so two
 // channels' machines of one name are two hosts of his, and ends with a bare `Host *`, so the lines after the `Include`
 // of the owner's file read as they did before it; Spwn's own configuration names each bare and ends closed (`own`), so
 // a name with no block is dialed nowhere.
@@ -91,6 +92,8 @@ function blocks(machines: readonly Reachable[], at: Places, hosts: string): stri
                     ['StrictHostKeyChecking', 'yes'],
                     ['UpdateHostKeys', 'no'],
                     ['CheckHostIP', 'no'],
+                    ['ServerAliveInterval', '10'],
+                    ['ServerAliveCountMax', '3'],
                     ['HostKeyAlgorithms', 'ssh-ed25519'],
                 ].map(([key = '', value = '']) => `  ${key} ${value}`),
                 '',

@@ -24,6 +24,14 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 `;
 
+// invariant: in a ground that holds `spwn-next-left` each command is interrupted as by Ctrl-C, once the file it names in
+// the home stands.
+function leaving(node: string, leaves: string): string {
+    return `left=
+[ ! -e spwn-next-left ] || left="${node} ${leaves} $HOME/$(cat spwn-next-left)"
+`;
+}
+
 // invariant: the opening of every run: the run reaches a short copy, under `/tmp`, of the home the runner hands,
 // made for the run and removed after it, since a socket under the run's folder would pass the 104 bytes a socket path
 // may hold on macOS; what the run writes in its home still lands in the runner's, and what the command prints names
@@ -43,7 +51,7 @@ trap 'exit 143' TERM
 // invariant: a placed file prints its absolute path. Only the two random roots of the story are named in the
 // transcript, with a slash boundary so the paths below them and the choice of root are checked exactly.
 function homed(given: Standing): string {
-    const { node, opens, program } = given;
+    const { left: leaves = '', node, opens, program } = given;
     return `#!/bin/sh
 program='${program}'
 entry='${opens}'
@@ -64,7 +72,7 @@ told() {
     if [ "$#" -eq 2 ] && [ "$1" = internal ] && [ "$2" = engine ]; then
         run="$entry"
     fi
-    PATH="$called" $bound "$run" "$@" > "$short/stdout" 2> "$short/stderr" 4>&-
+    PATH="$called" $left $bound "$run" "$@" > "$short/stdout" 2> "$short/stderr" 4>&-
     said=$?
     wait "$out" "$err"
     exec 2>&4 4>&-
@@ -95,7 +103,7 @@ case "$short" in
 esac
 ${SIGNALLED}${allowing(given)}${COPIED}HOME="$short/h"
 export HOME
-if [ ! -e spwn-next-uninstalled ]; then
+${leaving(node, leaves)}if [ ! -e spwn-next-uninstalled ]; then
     mkdir "$short/b"
     ln -s "$program" "$short/b/spwn-next"
     called="$called:$short/b"
@@ -229,11 +237,13 @@ judged "$said"
 `;
 
 // value: what the stand-in is made of: the program, the node that reads its streams, the engine that stops answering,
-// the engine a ground opens, which `internal engine` runs too, the guard that answers for each program started, none on a Mac, and the engine's own `tart`
-// of the stories with its sum, none for a proof of the stand-in.
+// the engine a ground opens, which `internal engine` runs too, the guard that answers for each program started, none on
+// a Mac, what leaves a command as a person does, and the engine's own `tart` of the stories with its sum, none for a
+// proof of the stand-in.
 export type Standing = {
     readonly engine: string;
     readonly guard?: string | undefined;
+    readonly left?: string;
     readonly node: string;
     readonly opens: string;
     readonly program: string;

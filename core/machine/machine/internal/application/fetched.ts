@@ -1,12 +1,13 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { badPath, hostFailed } from '../../contract/modes.ts';
 import { aFile, chunk, mostCopied, noFile, nothingThere } from '../domain/copy.ts';
+import { remover } from '../domain/leftovers.ts';
 import { rights } from '../domain/rights.ts';
 import { packer, reader } from '../domain/scripts.ts';
 import { forgotten, killed, noted, proved, ran, sumless, words } from './carried.ts';
 import type { Load, Reached } from './carried.ts';
 import type { Said, Shell } from './gateway/guest.ts';
-import { judged } from './packed.ts';
+import { judged, misread } from './packed.ts';
 import { tidied } from './tidied.ts';
 
 const decoder = new TextDecoder();
@@ -146,7 +147,7 @@ export async function fetched(
         read = await gathered(parts(), size);
         const removed = await ran(context, reached.shell, {
             machine,
-            words: ['rm', '-rf', '--', told.at],
+            words: ['sh', '-c', remover, 'sh', told.at],
         });
         if (removed.exit !== 0) {
             throw new Error(`${told.at} could not be removed`);
@@ -158,6 +159,6 @@ export async function fetched(
     try {
         return { ...judged(name, read, sum !== sumless), notes: noted(said) };
     } catch (error) {
-        throw badPath.because(`${machine}:${path}`, error);
+        throw misread(`${machine}:${path}`, error);
     }
 }

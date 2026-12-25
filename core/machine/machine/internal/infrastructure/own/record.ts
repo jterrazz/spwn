@@ -227,7 +227,7 @@ export function systemOf(one: Record): string {
     return one.system === unread ? macOS : one.system;
 }
 
-// invariant: destructive upkeep and vault admission require an intact inventory, including incomplete creates.
+// invariant: destructive upkeep and vault admission require an intact inventory, incomplete creates among it.
 export async function inventory(shelf: Shelf, context: Context) {
     const [rows, damaged] = await open(store, document, shelf).list(context);
     if (damaged.length > 0 || rows.some((row) => row.key !== row.document.id)) {
@@ -249,6 +249,7 @@ export async function inventory(shelf: Shelf, context: Context) {
         name: one.name,
         made: one.made,
         image: one.image,
+        system: one.system,
         bench: building(one) || one.ephemeral === true,
         ephemeral:
             one.ephemeral === true &&
@@ -267,8 +268,7 @@ export function verified(record: Record | undefined): void {
 
 // invariant: a machine is locked down as its image said when it was made, whatever that name holds since. Of a record
 // written before the policy was kept on it, one bridged was locked down, and any other is as its image says now. A
-// lockdown runs as root at every start, so the start of such a machine a paired device asked is refused before anything
-// runs.
+// lockdown runs as root at every start, so one a paired device asks is refused before anything runs.
 export async function lockedFor(
     context: Context,
     name: string,

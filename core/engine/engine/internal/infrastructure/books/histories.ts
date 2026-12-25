@@ -38,7 +38,7 @@ type Owed = { readonly owes: string | undefined; readonly reads: boolean };
 
 function owedBy(kept: string, { description, owes }: History, document: Uint8Array): Owed {
     try {
-        const [read, , refusals] = history(description).parse(kept, document);
+        const [read, refusals] = history(description).kept(kept, document);
         if (read === undefined || refusals.length > 0) {
             return { owes: unknown, reads: false };
         }

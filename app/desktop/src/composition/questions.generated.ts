@@ -133,7 +133,7 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Erase the data of this plugin?',
     },
     'storage.free': {
-        detail: 'With no folder typed, everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home is deleted. With .cache typed, that folder alone is, and on This Mac it is the only one.',
+        detail: 'With no folder typed, everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home is deleted. With .cache typed, that folder alone is, and on This Mac it is the only one. With images typed, the images fetched for machines that nothing uses any more are, but one Spwn cannot prove it fetched stays, and so does one whose disk a machine may share.',
         loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache. Close what uses it first.',
         title: 'Free this space?',
     },

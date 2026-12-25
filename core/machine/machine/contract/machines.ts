@@ -1,6 +1,7 @@
 import type { Acts, Plans, Reads } from '../../../kernel/call/call.ts';
 import { undoneIn } from '../../../kernel/call/undone.ts';
 import { changed, untold } from '../../../kernel/confirmation/known.ts';
+import { uncopied } from './cancelled.ts';
 import {
     cleaned,
     copied,
@@ -251,9 +252,10 @@ export const logs: Reads<typeof logsInput, Console> = {
 
 export const copy: Plans<typeof copyInput, Copied> = {
     answers: copied,
-    errors: [badPath, badName, noMachine, ...idle, exists, unpinned, unreached, hostFailed],
+    errors: [badPath, badName, noMachine, ...idle, exists, unpinned, ...uncopied, hostFailed],
     example: 'machines cp ./report.pdf build:~/Documents/',
     far: true,
+    halts: true,
     here: (input) => ofThisMac(input.source) || ofThisMac(input.destination),
     inputs: copyInput,
     mark: 'plans',

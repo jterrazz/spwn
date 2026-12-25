@@ -34,6 +34,7 @@ face core/plugin/manifest.ts
 
 file core/kernel/schema/document.ts
 export declare class Document<T> implements Described {
+    #private;
     readonly kind: string;
     readonly address: string;
     readonly root: Type<T>;
@@ -52,6 +53,10 @@ export declare class Document<T> implements Described {
     parse(file: string, raw: string | Uint8Array): readonly [
         T | undefined,
         Node | null,
+        Refusals
+    ];
+    kept(file: string, raw: Uint8Array): readonly [
+        T | undefined,
         Refusals
     ];
     judge(file: string, raw: string | Uint8Array): readonly [

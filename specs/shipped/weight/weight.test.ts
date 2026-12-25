@@ -35,7 +35,7 @@ describe('weight', () => {
         // Given - the budgets of this tree
         const { budgets } = budgetsOf(readFileSync(join(root, budgetsFile), 'utf8'));
 
-        // Then - each system holds its own figure of the engine's memory, and the peak is macOS's alone
+        // Then - each system holds its own figure of the engine's memory, and the window opening on a full home has its own on each
         const names = (system: string): string[] =>
             budgets
                 .filter((one) => one.system === system && one.measure.startsWith('engine-'))
@@ -46,6 +46,7 @@ describe('weight', () => {
             'engine-rss-idle',
             'engine-rss-load',
             'engine-rss-after-load',
+            'engine-rss-opening',
             'engine-rss-one-machine-beating',
         ]);
         expect(names('macos')).toStrictEqual([
@@ -54,6 +55,7 @@ describe('weight', () => {
             'engine-footprint-load',
             'engine-footprint-after-load',
             'engine-footprint-peak',
+            'engine-footprint-opening',
             'engine-footprint-one-machine-beating',
         ]);
     });
@@ -120,17 +122,17 @@ describe('weight', () => {
     });
 
     test('a measure with no line on a system it is taken on is named, so no budget is left out by omission', () => {
-        // Given - budgets that write five lines of the twenty
+        // Given - budgets that write five lines of the twenty-two
         const { budgets } = budgetsOf(written);
 
         // Then - each missing line is named, the bundle never on Linux, a footprint never on Linux nor a resident size on macOS
         const missing = unbudgeted(budgets);
         expect([missing.length, missing.slice(0, 3)]).toStrictEqual([
-            15,
+            17,
             [
                 'engine-rss-load linux has no line in budgets.txt',
                 'engine-rss-after-load linux has no line in budgets.txt',
-                'engine-footprint-start macos has no line in budgets.txt',
+                'engine-rss-opening linux has no line in budgets.txt',
             ],
         ]);
     });

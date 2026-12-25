@@ -4,6 +4,7 @@ import {
     mkdirSync,
     readdirSync,
     readFileSync,
+    rmSync,
     statSync,
     symlinkSync,
     writeFileSync,
@@ -37,6 +38,11 @@ export class Disk {
         mkdirSync(dirname(join(this.root, name)), { mode: 0o755, recursive: true });
         writeFileSync(join(this.root, name), bytes, { mode });
         chmodSync(join(this.root, name), mode);
+        return this;
+    }
+
+    clear(name: string): this {
+        rmSync(join(this.root, name));
         return this;
     }
 

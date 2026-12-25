@@ -242,15 +242,24 @@ function carried<T>(_read: unknown, _declared: Wired<T>): _read is T {
 // invariant: a document is one JSON value read whole by its declaration, as `bind.go`'s `strict` decodes into a type
 // with unknown fields disallowed: nothing given is `EOF`, a key the declaration does not hold refuses it, and so does a
 // value of another kind, in the port's own words; a key it does not give holds its empty value.
+// The declaration is described once, however many documents the reader is given.
+export function readerOf<T>(declared: Wired<T>): (raw: string) => T {
+    const shape = declared.described([], {});
+    return (raw) => {
+        if (raw.trim() === '') {
+            throw new Error('EOF');
+        }
+        const read = held(parsed(raw), shape, '');
+        if (!carried(read, declared)) {
+            throw new Error('json: the document is not the one declared');
+        }
+        return read;
+    };
+}
+
+// value: one document read by its declaration.
 export function strict<T>(raw: string, declared: Wired<T>): T {
-    if (raw.trim() === '') {
-        throw new Error('EOF');
-    }
-    const read = held(parsed(raw), declared.described([], {}), '');
-    if (!carried(read, declared)) {
-        throw new Error('json: the document is not the one declared');
-    }
-    return read;
+    return readerOf(declared)(raw);
 }
 
 // value: the refusal of a read as Go answers an error alone: none when it reads.

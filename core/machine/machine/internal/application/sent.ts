@@ -1,13 +1,19 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { cancelledCopy, unknownCopy } from '../../contract/cancelled.ts';
 import { exists, hostFailed } from '../../contract/modes.ts';
 import { landed, taken } from '../domain/copy.ts';
 import { writer } from '../domain/scripts.ts';
-import { forgotten, killed, noted, ran, summed, words } from './carried.ts';
+import { forgotten, killed, noted, summed, words } from './carried.ts';
 import type { Load, Reached } from './carried.ts';
 import type { Said } from './gateway/guest.ts';
+import { halting } from './halted.ts';
+import { is } from './packed.ts';
 import { tidied } from './tidied.ts';
 
 const decoder = new TextDecoder();
+
+// value: a write that ended with what was there moved, and says where it is: never told as one that touched nothing.
+const moved = /^what was at .+ is now /mu;
 
 // value: what the writer is handed of what it writes: its kind, its size, its sum and its bits of permission.
 function facts(carried: Load): readonly string[] {
@@ -17,8 +23,28 @@ function facts(carried: Load): readonly string[] {
         : ['file', String(carried.size), carried.sum, mode];
 }
 
+// value: why a write that ended refused: something held the name, the copy was cancelled before it took it, or what the
+// machine said; one killed there is tidied after.
+async function refusal(
+    context: Context,
+    reached: Reached,
+    to: { readonly machine: string; readonly path: string },
+    said: Said,
+): Promise<unknown> {
+    const { machine } = to;
+    const stopped = context.signal.aborted && !moved.test(said.errors);
+    const notes = noted(said).join('; ');
+    if (said.exit === taken && !stopped) {
+        const there = exists.of(landed(machine, decoder.decode(said.output)));
+        return notes === '' ? there : there.adding(notes);
+    }
+    const refused = stopped ? cancelledCopy.of(notes) : hostFailed.because(machine, words(said));
+    return killed(said) ? await tidied(context, reached, to, refused) : refused;
+}
+
 // value: a file or a folder written in a machine through its shell: where it landed, and what is said of it beside.
-// invariant: one cut on its way leaves nothing beside the name, or says what may remain there.
+// invariant: one cut on its way leaves nothing beside the name, or says what may remain there; one cancelled is told by
+// what its machine answers, as cancelled or, once it had taken the name, as done.
 export async function sent(
     context: Context,
     reached: Reached,
@@ -30,9 +56,8 @@ export async function sent(
     const keep = overwrite ? 'replace' : 'keep';
     let said: Said;
     try {
-        said = await ran(context, reached.shell, {
+        said = await halting(context, reached, to, {
             input: carried.folder ? carried.bytes : carried.parts(),
-            machine,
             words: [
                 'sh',
                 '-c',
@@ -48,17 +73,12 @@ export async function sent(
             ],
         });
     } catch (error) {
-        throw await tidied(context, reached, to, error);
+        const told = is(error, cancelledCopy) || is(error, unknownCopy);
+        throw told ? error : await tidied(context, reached, to, error);
     }
     await forgotten(context, mark, said);
-    if (said.exit === taken) {
-        const there = exists.of(landed(machine, decoder.decode(said.output)));
-        const notes = noted(said).join('; ');
-        throw notes === '' ? there : there.adding(notes);
-    }
     if (said.exit !== 0) {
-        const refused = hostFailed.because(machine, words(said));
-        throw killed(said) ? await tidied(context, reached, to, refused) : refused;
+        throw await refusal(context, reached, to, said);
     }
     return { destination: landed(machine, decoder.decode(said.output)), notes: noted(said) };
 }

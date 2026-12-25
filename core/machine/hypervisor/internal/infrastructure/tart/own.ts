@@ -30,6 +30,32 @@ export function createTart(runner: Runner, data: string, binary: string, hosting
     return new Tart(new Runs(runner, folder, binary, hosting), data);
 }
 
+// invariant: one sum of the program is taken at a time, and a run waits for one begun after it asked, so no run is held to
+// bytes read before it: the runs asked while a sum is taken share the next. A window asks as many runs as there are
+// machines at once, and a sum for each read the program as many times over, together.
+export function inTurn(take: (context: Context) => Promise<void>): typeof take {
+    let taken: Promise<void> | undefined;
+    let next: Promise<void> | undefined;
+    const begun = async (context: Context): Promise<void> => {
+        const mine = take(context);
+        taken = mine;
+        try {
+            await mine;
+        } finally {
+            taken = taken === mine ? undefined : taken;
+        }
+    };
+    const after = async (context: Context, before: Promise<void>): Promise<void> => {
+        await before.catch(() => undefined);
+        next = undefined;
+        await begun(context);
+    };
+    return async (context) => {
+        next ??= taken === undefined ? undefined : after(context, taken);
+        await (next ?? begun(context));
+    };
+}
+
 // value: the guests kept in the folder of machines of the engine's folder of data, run by the engine's own `tart`, read
 // through installs at its place in that folder and held to the sum recorded beside it, and read again before each
 // run; their configuration and consoles read through files, the door of that same folder.
@@ -44,8 +70,8 @@ export async function own(context: Context, given: Given): Promise<Tart> {
         .holding({
             installed,
             installs,
-            sealed: async (asked) => {
+            sealed: inTurn(async (asked) => {
                 await sealed(asked, files);
-            },
+            }),
         });
 }
