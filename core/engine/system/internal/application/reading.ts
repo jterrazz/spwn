@@ -1,8 +1,8 @@
+import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { changed, noFile, tooLarge, twoNames } from '../../contract/errors.ts';
 import type { Read, Stream } from '../../contract/files.ts';
 import type { Described } from '../../contract/kernel.ts';
 import { PastError } from '../../contract/past.ts';
-import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { rights } from '../domain/rights.ts';
 import { chunks, readAll } from './chunks.ts';
 import { openedFile } from './named.ts';

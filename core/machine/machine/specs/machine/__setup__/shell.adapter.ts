@@ -101,7 +101,6 @@ async function gathered(input: Input | undefined): Promise<Uint8Array> {
     return joinedBytes(parts);
 }
 
-
 // value: a guest's sshd as the proofs stand it, a folder its user's home: the scripts a copy sends answered here as a
 // shell of Linux answers them, told apart by the words they are handed, each path handed as a parameter of the script
 // and never written into it; the scripts themselves are proved against a real sshd by the sshd story,

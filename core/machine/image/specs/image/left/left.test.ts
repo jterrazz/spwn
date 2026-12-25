@@ -320,7 +320,7 @@ describe('left', () => {
         hanging(technology, 2);
 
         // When - both are freed
-        const freed = await images.pulls.free(context, [pinned, older]).then(String, from);
+        const freed = await images.pulls.free(context, [pinned, older]).catch(from);
 
         // Then - the one that went is told with the reason, and the other one stays
         const [kept = ''] = technology.pulls.sources();

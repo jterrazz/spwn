@@ -65,15 +65,15 @@ describe('guest', () => {
         });
 
         // When - the command is asked
-        const running = new Shell(client).run(background(), ['true'], new Uint8Array(), 1024);
+        const said = await new Shell(client)
+            .run(background(), ['true'], new Uint8Array(), 1024)
+            .catch((error: unknown) => error);
 
         // Then - it says that nothing started, and why it may be
-        await expect(running).rejects.toThrow(
-            new Error(
-                'it did not start the command: its connection closed, or its sshd refused it',
-                { cause: why },
-            ),
-        );
+        expect(said).toMatchObject({
+            cause: why,
+            message: 'it did not start the command: its connection closed, or its sshd refused it',
+        });
     });
 
     test('every value of a byte a command prints is answered as it is, never read as text', async () => {
