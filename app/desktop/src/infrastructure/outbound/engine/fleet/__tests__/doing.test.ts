@@ -20,6 +20,13 @@ function rows() {
     return { engine, fleet, guest, reads, show, timer };
 }
 
+// value: one turn of the loop, after which every promise already kept has been read.
+const turn = async (): Promise<void> => {
+    await new Promise<void>((resolve) => {
+        setImmediate(resolve);
+    });
+};
+
 describe('doing', () => {
     test('a start is said at the press, done at the answer, and leaves its row once the machines were read', async () => {
         // Given - a stopped machine and its start
@@ -88,7 +95,8 @@ describe('doing', () => {
         const checked = guest()?.doing;
         const before = engine.of('machines.start').length;
         engine.of('machines.list')[1]?.tell(line({ answer: FLEET }));
-        await expect.poll(() => engine.of('machines.start').length).toBe(1);
+        await turn();
+        expect(engine.of('machines.start')).toHaveLength(1);
         const sent = guest()?.doing;
         engine.of('machines.start')[0]?.tell(line({ answer: {} }));
 

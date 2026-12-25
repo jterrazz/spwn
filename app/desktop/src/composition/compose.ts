@@ -102,6 +102,7 @@ export function fleetOf(launch: Launch, fixture: Fixture | undefined, reached: R
                 },
                 kept: () => keptOf(shell.kept()).colours ?? {},
             },
+            ...(shell.picture === undefined ? {} : { picture: shell.picture }),
             timer,
             transport,
         }),

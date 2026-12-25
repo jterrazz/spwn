@@ -105,7 +105,7 @@ async function freshness(place: Place): Promise<void> {
         const ended = performance.now();
         const stopped = await soon(() => power === 'stopped');
         const stop = performance.now() - ended;
-        const watches = calls.filter((one) => one === 'machines.watch').length;
+        const watches = calls.filter((one) => one === 'facts.watch').length;
         process.stdout.write(
             `${JSON.stringify({ client, renamed, tart, running, stop, stopped, watches })}\n`,
         );

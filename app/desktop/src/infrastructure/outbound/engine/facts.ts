@@ -5,6 +5,7 @@ import { request } from './deadline.ts';
 import { doubt, factOf, isLeft, isUnread, learn, named, pressed, told } from './fact.ts';
 import type { Fact, Wanted } from './fact.ts';
 import { heardAt, unreadOf } from './fleet/asked.ts';
+import { pictured, picturing } from './picture.ts';
 import { whileVisible } from './visible.ts';
 import { breaking } from './watched.ts';
 import type { Link, Told } from './watched.ts';
@@ -84,10 +85,12 @@ function asked(on: Sight, fact: Fact): void {
 }
 
 function begin(on: Sight, fact: Fact): void {
+    // invariant: what is held is drawn before anything is asked.
+    if (!isUnread(fact)) {
+        doubt(fact);
+    }
     if (!isLeft(fact)) {
         ask(on, fact);
-    } else if (!isUnread(fact)) {
-        doubt(fact);
     }
 }
 
@@ -96,6 +99,7 @@ function heard(on: Sight, change: Change, keys: ReadonlyMap<string, Fact>): void
         const fact = keys.get(key);
         if (fact !== undefined) {
             fact.rev = rev;
+            fact.settled &&= !stale;
             if (one.kind === 'answer') {
                 const held = { answer: one.answer, at: Math.min(at, heardAt(on.link)) };
                 learn(fact, held, !stale && at >= fact.since);
@@ -135,7 +139,7 @@ function watch(on: Sight): void {
                 }
                 on.breaks.clear();
                 on.epoch = change.epoch;
-                for (const [key, fact] of named(change.keys ?? [], order, change.whole)) {
+                for (const [key, fact] of named(change, order)) {
                     keys.set(key, fact);
                 }
                 heard(on, change, keys);
@@ -212,9 +216,11 @@ function start(on: Sight): Stop {
     const off = on.link.acts?.heard((name) => {
         acted(on, name);
     });
+    const kept = picturing(on.link.picture, on.facts);
     open(on);
     return () => {
         off?.();
+        kept();
         on.opened = false;
         on.wait?.();
         on.wait = undefined;
@@ -271,7 +277,8 @@ export function factsOf(link: Link): (wanted: Wanted) => Follow<unknown> {
     }
     return (wanted) => (hears) => {
         const key = JSON.stringify([wanted.call, wanted.input]);
-        const fact = facts.get(key) ?? factOf(wanted);
+        const fact =
+            facts.get(key) ?? factOf(wanted, pictured(link.picture, wanted.call, heardAt(link)));
         facts.set(key, fact);
         const reader = (read: Read<unknown>): void => {
             hears(read);

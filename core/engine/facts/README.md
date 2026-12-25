@@ -53,7 +53,6 @@ each case.
 
 ## What is not here yet?
 
-The desktop does not use the watch yet. No fact follows a folder: the
-table can take a folder watcher as a hint, and its specs drive a fake one.
-A single fact has no size limit of its own. See
+No fact follows a folder: the table can take a folder watcher as a hint,
+and its specs drive a fake one. A single fact has no size limit of its own. See
 [the decision](../../../docs/decisions/047-one-table-of-facts.md).

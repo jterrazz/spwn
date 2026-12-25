@@ -1,0 +1,156 @@
+import { describe, expect, test } from 'vitest';
+
+import type { Read } from '../../../../application/fleet/read.ts';
+import type { Fact } from '../fact.ts';
+import { factsOf } from '../facts.ts';
+import { ABSENT, changed, clock, heard, holding, last, line } from '../fleet/__tests__/bench.ts';
+
+type Drawn = readonly [unknown, boolean, string | undefined];
+
+const drawn = (read: Read<unknown> | undefined): Drawn | undefined =>
+    read?.kind === 'read' ? [read.value, read.kept, read.refresh?.kind] : undefined;
+
+const wanted = (call: string, after: Fact['wanted']['after'] = new Set<string>()) => ({
+    after,
+    call,
+    input: {},
+    what: call,
+});
+
+function eyes() {
+    let isSeen = true;
+    const all = new Set<(seen: boolean) => void>();
+    return {
+        see: (seen: boolean) => {
+            isSeen = seen;
+            for (const one of all) {
+                one(seen);
+            }
+        },
+        visibility: {
+            current: () => isSeen,
+            listen: (one: (seen: boolean) => void) => {
+                all.add(one);
+                return () => {
+                    all.delete(one);
+                };
+            },
+        },
+    };
+}
+
+function bench() {
+    const [engine, timer, { see, visibility }] = [holding(), clock(), eyes()];
+    const facts = factsOf({ timer, transport: engine.transport, visibility });
+    return { engine, facts, see, timer };
+}
+
+const wants = (input: unknown): unknown => input;
+
+describe('facts', () => {
+    test('two reads on one page are one watch, and a change tells its own fact alone', async () => {
+        // Given - the ports and the needs, each answered once by its ordinary call
+        const { engine, facts } = bench();
+        const [ports, needs] = [
+            heard(facts(wanted('ports.list'))),
+            heard(facts(wanted('needs.list'))),
+        ];
+        engine.of('ports.list')[0]?.tell(line({ answer: 'p1' }));
+        engine.of('needs.list')[0]?.tell(line({ answer: 'n1' }));
+        const before = needs.length;
+        await changed(engine, 'ports.list', { answer: 'p2' });
+        const told = needs.slice(before).map(drawn);
+        await changed(engine, 'ports.list', { answer: 'p3' });
+
+        // Then - one watch, no second call, and the needs say nothing new
+        expect([engine.of('facts.watch').length, engine.asked.length]).toStrictEqual([1, 2]);
+        expect(drawn(last(ports))).toStrictEqual(['p3', false, undefined]);
+        expect(told.every((one) => one?.[0] === 'n1')).toBe(true);
+        expect(drawn(last(needs))).toStrictEqual(['n1', false, undefined]);
+    });
+
+    test('hidden, nothing is asked nor waited for; shown again, only what is missing by revision', async () => {
+        // Given - the ports told at revision 7 of the run e1
+        const { engine, facts, see, timer } = bench();
+        const ports = heard(facts(wanted('ports.list')));
+        await changed(engine, 'ports.list', { answer: 'p1' }, { rev: 7 });
+
+        // When - the window is hidden for an hour, then shown
+        see(false);
+        const hung = engine.of('facts.watch').map((one) => one.hung());
+        timer.pass(3_600_000);
+        const asleep = engine.asked.length + engine.of('facts.watch').length;
+        see(true);
+        await Promise.resolve();
+
+        // Then - the last answer is drawn dated, and one watch names the run and the revision
+        expect([hung, asleep]).toStrictEqual([[true], 2]);
+        expect(drawn(last(ports))).toStrictEqual(['p1', true, undefined]);
+        expect(engine.asked).toHaveLength(1);
+        expect(wants(engine.of('facts.watch').at(-1)?.input)).toStrictEqual({
+            epoch: 'e1',
+            want: ['{"call":"ports.list","input":{},"rev":7}'],
+        });
+        await changed(engine, 'needs.list', { answer: '' });
+        expect(drawn(last(ports))).toStrictEqual(['p1', false, undefined]);
+    });
+
+    test('a first message that is whole within the same run leaves what it does not tell dated', async () => {
+        // Given - the ports held at revision 7, and the window shown again
+        const { engine, facts, see } = bench();
+        const ports = heard(facts(wanted('ports.list')));
+        await changed(engine, 'ports.list', { answer: 'p1' }, { rev: 7 });
+        see(false);
+        see(true);
+        await Promise.resolve();
+
+        // When - the engine of the same run says it never told that revision, then tells the fact
+        const said = { epoch: 'e1', facts: [], gone: [], keys: ['ports.list'], whole: true };
+        engine
+            .of('facts.watch')
+            .at(-1)
+            ?.tell(line({ each: said }));
+        const before = drawn(last(ports));
+        await changed(engine, 'ports.list', { answer: 'p2' }, { rev: 2 });
+
+        // Then - the old answer never passes for a true one, and the told one is
+        expect(before).toStrictEqual(['p1', true, undefined]);
+        expect(drawn(last(ports))).toStrictEqual(['p2', false, undefined]);
+    });
+
+    test('a fact a first message holds as stale is drawn dated until it is told again', async () => {
+        // Given - the ports held, and the window shown again after an act elsewhere
+        const { engine, facts, see } = bench();
+        const ports = heard(facts(wanted('ports.list')));
+        await changed(engine, 'ports.list', { answer: 'p1' }, { rev: 7 });
+        see(false);
+        see(true);
+
+        // When - the first message holds it stale, then it is told once read, in the same words
+        await changed(engine, 'ports.list', { answer: 'p1' }, { rev: 7, stale: true });
+        const stale = drawn(last(ports));
+        await changed(engine, 'ports.list', { answer: 'p1' }, { rev: 7 });
+
+        // Then - it is dated at first, and true once told again
+        expect(stale).toStrictEqual(['p1', true, undefined]);
+        expect(drawn(last(ports))).toStrictEqual(['p1', false, undefined]);
+    });
+
+    test('an engine cut off leaves the page, dated, and the watch comes back alone', async () => {
+        // Given - the ports drawn, then the engine gone
+        const { engine, facts, timer } = bench();
+        const ports = heard(facts(wanted('ports.list')));
+        await changed(engine, 'ports.list', { answer: 'p1' }, { rev: 7 });
+        engine.of('facts.watch')[0]?.tell(ABSENT);
+        const cut = drawn(last(ports));
+
+        // When - the wait ends and the new run tells the fact
+        timer.pass(60_000);
+        await changed(engine, 'ports.list', { answer: 'p2' }, { epoch: 'e2', rev: 1 });
+
+        // Then - nothing was emptied, and one more watch was opened
+        expect(cut).toStrictEqual(['p1', true, 'unread']);
+        expect(engine.of('facts.watch')).toHaveLength(2);
+        expect(drawn(last(ports))).toStrictEqual(['p2', false, undefined]);
+    });
+});

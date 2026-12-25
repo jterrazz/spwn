@@ -15,6 +15,8 @@ import { login } from './login.ts';
 import { machineOf } from './machine.ts';
 import { quitIn } from './quitting.ts';
 import { fresh, refused } from './refused.ts';
+import { keep, kept, pictureOn, webview } from './stored.ts';
+import type { Store } from './stored.ts';
 
 // value: the one key the desktop writes in what its own webview keeps, before the HOME it is kept under.
 const KEPT = 'spwn.desktop';
@@ -223,30 +225,6 @@ function keptUnder(home: string | undefined): string {
     return home === undefined ? KEPT : `${KEPT} ${home}`;
 }
 
-/** Where the webview keeps texts by key: its own `localStorage`, reached only when a text is kept or read. */
-export type Store = () => Pick<Storage, 'getItem' | 'setItem'>;
-
-function webview(): Pick<Storage, 'getItem' | 'setItem'> {
-    return globalThis.localStorage;
-}
-
-// invariant: a webview that refuses to keep anything keeps nothing, and the desktop opens as at first.
-function keep(store: Store, key: string, text: string): void {
-    try {
-        store().setItem(key, text);
-    } catch {
-        return;
-    }
-}
-
-function kept(store: Store, key: string): string | undefined {
-    try {
-        return store().getItem(key) ?? undefined;
-    } catch {
-        return undefined;
-    }
-}
-
 /**
  * The shell of macOS: the process shows the window once the page has drawn; what the desktop keeps is one text its
  * webview holds; `allow` reaches the process's one ask of the notifications, `login` its switch Open at login; `mac`
@@ -292,6 +270,8 @@ export function macosShell(work: Work, at: Placed, store: Store = webview): Shel
         ...quitIn(work),
         refused,
         system: 'macos',
-        ...(version === undefined ? {} : { version }),
+        ...(version === undefined
+            ? {}
+            : { picture: pictureOn(store, `${key} machines`, version), version }),
     };
 }

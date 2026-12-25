@@ -54,8 +54,8 @@ This forbids:
 - A fact on show costs up to two reads for each act: one as it begins, one as it ends.
 - An act on one machine makes the facts of every machine stale, since it
   may name that machine by its name or by its ID.
-- The window still uses its own timers. Until it moves to `facts.watch`,
-  it saves nothing.
+- The window follows `machines.list`, `ports.list` and `needs.list` here.
+  Its other reads keep their own timers until they declare `fresh`.
 - A watch names a fact by its call and input, so changing either is a
   change of what the engine promises its readers.
 - If most reads turn out to be asked by one reader each, the table is not

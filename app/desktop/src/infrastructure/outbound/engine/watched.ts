@@ -1,3 +1,4 @@
+import type { Picture } from '../../../application/gateway/shell.ts';
 import type { Line } from './deadline.ts';
 import type { Waits } from './transport.ts';
 import type { Visibility } from './visible.ts';
@@ -138,6 +139,7 @@ export type Colours = {
 
 export type Link = {
     readonly colours?: Colours;
+    readonly picture?: Picture;
     readonly waits?: Waits;
     readonly visibility?: Visibility;
     readonly acts?: Acts;

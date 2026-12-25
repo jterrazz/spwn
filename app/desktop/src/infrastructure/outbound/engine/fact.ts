@@ -1,4 +1,5 @@
 import type { Pending, Read } from '../../../application/fleet/read.ts';
+import type { Change } from './changed.ts';
 import { OLDER, unreadOf } from './fleet/asked.ts';
 import refusals from './fleet/refusals.generated.json' with { type: 'json' };
 import { breaking } from './watched.ts';
@@ -33,11 +34,11 @@ export type Fact = {
 
 const nothing = (): undefined => undefined;
 
-export function factOf(wanted: Wanted): Fact {
+export function factOf(wanted: Wanted, held?: Held): Fact {
     return {
         ask: nothing,
         breaks: breaking(),
-        held: undefined,
+        held,
         now: { kind: 'waiting' },
         readers: new Set(),
         rev: 0,
@@ -113,17 +114,21 @@ export const isLeft = ({ held, rev, wanted }: Fact): boolean =>
 
 // value: the facts of the first message, by the keys the engine names them in the order they were asked.
 export function named(
-    keys: readonly string[],
+    { facts, keys = [], whole }: Change,
     order: readonly Fact[],
-    whole: boolean,
 ): [string, Fact][] {
     return keys.flatMap((key, at) => {
         const fact = order[at];
         if (fact === undefined) {
             return [];
         }
-        fact.rev = whole ? 0 : fact.rev;
-        if (fact.held !== undefined && isLeft(fact)) {
+        // invariant: a revision this engine never told says nothing: what is held stays, dated, until it is told.
+        if (whole && fact.rev > 0) {
+            fact.rev = 0;
+            doubt(fact);
+        }
+        const isTold = facts.some((one) => one.key === key);
+        if (!isTold && fact.held !== undefined && isLeft(fact)) {
             learn(fact, fact.held, fact.held.at >= fact.since);
         }
         return [[key, fact]];
