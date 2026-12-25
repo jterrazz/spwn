@@ -1,0 +1,70 @@
+import { fileURLToPath } from 'node:url';
+
+import {
+    plainWords,
+    worded,
+} from '../../../app/desktop/src/infrastructure/outbound/engine/worded.ts';
+import { filesOnDisk } from '../../__setup__/files.ts';
+import { modesOf } from '../__setup__/rules/failures.ts';
+import { productFiles } from '../__setup__/syntax.ts';
+import { load } from '../__setup__/tree.ts';
+
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+
+// value: words with their marks taken off, as the window draws them, in lower case at their start.
+const bare = (said: string): string =>
+    said.replaceAll('`', '').replace(/^./u, (one) => one.toLowerCase());
+
+// value: what a word taken out leaves behind.
+const HOLE = / {2}|\( |[([{]$/u;
+
+const isPaired = (said: string): boolean =>
+    said.split('`').length % 2 === 1 && said.split('(').length === said.split(')').length;
+
+describe('worded', () => {
+    test('every refusal the tree declares is said whole in the window, its first step after it', () => {
+        // Given - each refusal, as its declaration writes it
+        const tree = load(filesOnDisk(root));
+        const declared = productFiles(tree)
+            .flatMap((file) => modesOf(tree, file))
+            .filter(({ code, when }) => code !== '' && when !== '');
+
+        // When - the window says it
+        const read = declared.map(({ code, repair, when }) => ({
+            code,
+            repair: bare(repair),
+            said: worded({ code, repair, when }),
+            when: `${bare(when)}.`,
+        }));
+
+        // Then - its sentence is whole, then its first step up to an end of its own, and nothing is missing in between
+        const broken = read.filter(({ repair, said, when }) => {
+            const [why, next] = [
+                bare(said).slice(0, when.length),
+                bare(said).slice(when.length + 1),
+            ];
+            const step = bare(next).replace(/[!.?]$/u, '');
+            const after = repair.slice(step.length);
+            const isWhole = repair.startsWith(step) && /^(?:$|; |[!.?](?:$| ))/u.test(after);
+            return why !== when || !isWhole || !isPaired(said) || HOLE.test(said);
+        });
+        expect(broken).toStrictEqual([]);
+        expect(declared.length).toBeGreaterThan(400);
+    }, 20_000);
+
+    test('every code the tree declares is told from a host, wherever a cause spells it', () => {
+        // Given - each code, before the words of its cause and inside another
+        const tree = load(filesOnDisk(root));
+        const codes = productFiles(tree)
+            .flatMap((file) => modesOf(tree, file))
+            .flatMap(({ code }) => (code === '' ? [] : [code]));
+
+        // Then - none is left on screen, and what it is about is
+        const left = codes.filter(
+            (code) =>
+                plainWords(`dev: ${code}: github.com did not answer`) !==
+                'dev: github.com did not answer',
+        );
+        expect(left).toStrictEqual([]);
+    }, 20_000);
+});

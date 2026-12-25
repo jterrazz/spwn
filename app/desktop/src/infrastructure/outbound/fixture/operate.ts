@@ -63,7 +63,7 @@ export type Planned = {
     readonly label: string;
     readonly past: string;
     readonly says?: string;
-    // value: the page its first step waits at, told to the one who asked.
+    // value: the page its first step waits at, told while it waits.
     readonly shown?: Operation['shown'];
     readonly spawn?: boolean;
     readonly steps: readonly Step[];

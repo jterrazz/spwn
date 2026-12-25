@@ -54,6 +54,11 @@ export function guest(name: string): string {
     return `guest:${name}`;
 }
 
+// value: the sign-in a machine waits for a person at, one at a time on each.
+export function signing(machine: string): string {
+    return `sign-in:${machine}`;
+}
+
 export const exclusive = (name: string): Key => ({ name, shared: false });
 const shared = (name: string): Key => ({ name, shared: true });
 
@@ -180,11 +185,10 @@ export function staged(named: Named): Staged {
     return (name) => stages[name];
 }
 
-// invariant: a sign-in is narrowed out of the turn, This Mac's too: it writes nothing of the engine's, and a person may
-// take minutes at the page, so it holds its machine, named by its id, and nothing another machine's act waits for.
+// invariant: a sign-in waits minutes for a person, so it holds its machine's sign-in alone: a stop ends it at once.
 function signedIn(named: Named, input: Given): readonly Key[] {
     const [machine = ''] = namedIn('accounts.sign-in', input);
-    return machine === '' ? [alone, registered] : [exclusive(guest(machine)), registered];
+    return machine === '' ? [alone, registered] : [exclusive(signing(machine)), registered];
 }
 
 // value: the rows of the lock table that take more than the turn: each call that writes a resource a narrowed act

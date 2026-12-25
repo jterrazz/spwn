@@ -117,6 +117,7 @@ async function retrySpawn(): Promise<void> {
     let duplicate = false;
     const when =
         'the new disk would leave less than 15% free on the host or its capacity is unreadable';
+    const told = `T${when.slice(1)}.`;
     const create = () => engine.of('machines.create');
     globalThis.history.replaceState(null, '', '#/library/gallery');
     const result = await component.render(
@@ -133,7 +134,7 @@ async function retrySpawn(): Promise<void> {
             await visitor.press('Escape');
             await visitor.see(disabled(button('Spawning…', { exact: false })));
             create()[0]?.tell(line({ failure: { code: 'machine.low-space', when } }));
-            await visitor.see(within(sheet, content(when)));
+            await visitor.see(within(sheet, content(told)));
             refusedAt = globalThis.location.hash;
             duplicate = document.querySelector('.act-result') !== null;
             await visitor.see(enabled(spawnButton));
@@ -148,7 +149,7 @@ async function retrySpawn(): Promise<void> {
         { from: 'webdev', name: 'first' },
         { from: 'webdev', name: 'retry' },
     ]);
-    expect(result.html.text).toContain(`id="live" role="status">${when}`);
+    expect(result.html.text).toContain(`id="live" role="status">${told}`);
     expect(globalThis.location.hash).toBe('#/machines');
 }
 
@@ -157,6 +158,7 @@ async function retryBatch(): Promise<void> {
     const create = () => engine.of('machines.create');
     const when =
         'the new disk would leave less than 15% free on the host or its capacity is unreadable';
+    const told = `T${when.slice(1)}.`;
     globalThis.history.replaceState(null, '', '#/library/gallery');
     await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
@@ -173,7 +175,7 @@ async function retryBatch(): Promise<void> {
             await visitor.see(disabled(button('Spawning…', { exact: false })));
             await second;
             create()[1]?.tell(line({ failure: { code: 'machine.low-space', when } }));
-            await visitor.see(within(sheet, content(`Created web-1. ${when}`)));
+            await visitor.see(within(sheet, content(`Created web-1. ${told}`)));
             await visitor.click(content('Details'));
             await visitor.see(content('spwn-next machines create web-2 --from web'));
             await visitor.click(button('Retry web-2', { exact: false }));

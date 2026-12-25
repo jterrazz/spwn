@@ -2,16 +2,21 @@ import { busy } from '@spwn/core/engine/engine/contract';
 import { held } from '@spwn/core/engine/engine/contract/held';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
 
-import { guest, turn } from './held.ts';
+import { guest, signing, turn } from './held.ts';
 import type { Key } from './held.ts';
 import type { Blocking } from './locks.ts';
 import { stamped } from './stamped.ts';
 
+// value: the guest a key names, its own or that of its sign-in; none for a key of the whole engine.
+export function guestOf(key: string): string | undefined {
+    return [guest(''), signing('')]
+        .filter((prefix) => key.startsWith(prefix))
+        .map((prefix) => key.slice(prefix.length))[0];
+}
+
 // value: the label of an act, its name then the guests its keys name, never its raw input (the registry).
 export function labelOf(name: string, keys: readonly Key[]): string {
-    const guests = keys
-        .filter((key) => key.name.startsWith('guest:'))
-        .map((key) => key.name.slice('guest:'.length));
+    const guests = keys.flatMap((key) => guestOf(key.name) ?? []);
     return guests.length === 0 ? name : `${name} of ${guests.join(', ')}`;
 }
 
@@ -35,7 +40,8 @@ export function waited(blocking: Blocking | undefined, grace: number): FailureEr
     }
     const { holder, key } = blocking;
     const since = stamped(holder.since);
-    return key.startsWith(guest(''))
-        ? held.of(`${holder.name} holds ${key.slice(guest('').length)} since ${since}, ${long}`)
+    const one = guestOf(key);
+    return one !== undefined
+        ? held.of(`${holder.name} holds ${one} since ${since}, ${long}`)
         : busy.of(`${holder.name} holds the engine since ${since}, ${long}`);
 }

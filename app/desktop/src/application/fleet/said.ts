@@ -47,6 +47,28 @@ export const needsNamed = (
         ),
     }));
 
+// value: a name as a pattern takes it, letter for letter.
+const literal = (name: string): string => name.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+
+type Around = { readonly after: string; readonly before: string };
+
+// invariant: a need names its machine once: where its sentence has the name, or else before it. A place said only to
+// invariant: name the machine (« on dev ») goes, for the name stands first. `names` is what a person reads, then the id.
+export function needAround(names: readonly [string, ...string[]], text: string): Around {
+    const own = String.raw`(?<![\w.-])(?:${names.map(literal).join('|')})(?![\w-]|\.\w)`;
+    const said = text.replace(new RegExp(` (?:from|in|of|on) ${own}`, 'u'), '');
+    const found = new RegExp(own, 'u').exec(said);
+    return found === null
+        ? { after: `: ${said}`, before: '' }
+        : { after: said.slice(found.index + found[0].length), before: said.slice(0, found.index) };
+}
+
+// value: the same need in one line, for a list or a voice.
+export function needLine(names: readonly [string, ...string[]], text: string): string {
+    const { after, before } = needAround(names, text);
+    return `${before}${names[0]}${after}`;
+}
+
 export function plural(count: number, word: string, many?: string): string {
     return `${count} ${count === 1 ? word : (many ?? `${word}s`)}`;
 }

@@ -22,7 +22,7 @@ import type { View } from '../../../../../application/fleet/viewed.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
-import { aroundIn, copying, fleetOf, NOW } from './world.ts';
+import { aroundIn, copying, fleetOf, NOW, stood } from './world.ts';
 
 const CALLS: Readonly<Record<string, Call>> = {
     'Open Delete': { inputs: { name: 'tmp-bench9' }, name: 'machines.delete' },
@@ -117,6 +117,7 @@ describe('Overlaid', () => {
             await visitor.see(content('cancelled'));
             await visitor.click(button('Open Stop'));
             await visitor.see(focused(button('Stop')));
+            await stood();
             await visitor.press('Enter');
             await visitor.see(content('answered yes'));
         });
@@ -135,6 +136,7 @@ describe('Overlaid', () => {
             await visitor.see(heading('Delete tmp-bench9?'));
             await visitor.fill(field('Type tmp-bench9 to confirm'), 'tmp-bench9');
             await visitor.see(enabled(button('Delete', { exact: true })));
+            await stood();
             await visitor.press('Enter');
             await visitor.see(content('answered typed'));
         });
@@ -223,6 +225,7 @@ describe('Overlaid', () => {
         const result = await component.render(drawn(), async (visitor) => {
             await visitor.click(button('Open Stop'));
             await visitor.see(focused(button('Stop')));
+            await stood();
             await visitor.press('Enter');
             await visitor.see(content('answered yes'));
         });
@@ -260,6 +263,7 @@ describe('Overlaid', () => {
             await visitor.see(
                 content('spwn-next machines create web-9 --from software-developer --on mac-mini'),
             );
+            await stood();
             await visitor.press('Enter');
             await visitor.see(content('Spawning…', { exact: false }));
             await visitor.gone(content('Spawning…', { exact: false }));

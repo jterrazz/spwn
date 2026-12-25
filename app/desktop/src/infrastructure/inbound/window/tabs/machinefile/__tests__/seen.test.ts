@@ -5,11 +5,38 @@ import { libraryOf } from '../../../../../outbound/engine/fleet/documents.ts';
 import { rowVerb } from '../fixes.ts';
 import { seenOf } from '../seen.ts';
 import type { Setting } from '../seen.ts';
-import { fixture, joinedOf } from './joined.ts';
+import { fixture, joinedOf, unread } from './joined.ts';
 
 const names = (settings: readonly Setting[]): readonly string[] => settings.map((one) => one.name);
 
 describe('seen', () => {
+    test.each([
+        [undefined, /^Can't check · last checked [\d:]+$/u],
+        [
+            'The machine does not answer',
+            /^Can't check · The machine does not answer · last checked/u,
+        ],
+    ])('what could not be checked for the reason %s says it once', (why, line) => {
+        // Given - a machine none of whose checks could be read
+        const seen = seenOf(unread('tmp-desktop7-build', () => why));
+        const rows = seen.areas.flatMap((area) => [...area.open, ...area.folded]);
+        const said = rows.flatMap(({ check }) => (check.kind === 'unread' ? [check.said] : []));
+
+        // Then - the line above the rows says it, and each row only that it could not
+        expect('said' in seen.line ? seen.line.said : '').toMatch(line);
+        expect([...new Set(said)]).toStrictEqual(["Can't check"]);
+    });
+
+    test('checks left unread for several reasons each say their own', () => {
+        // Given - as many reasons as checks
+        const seen = seenOf(unread('tmp-desktop7-build', (at) => `Reason ${at}`));
+        const [first] = seen.areas.flatMap((area) => area.open);
+
+        // Then - the line keeps to the date
+        expect('said' in seen.line ? seen.line.said : '').not.toContain('Reason');
+        expect(JSON.stringify(first?.check)).toContain('Reason');
+    });
+
     test('a failed check suggesting Rebuild offers only the reason it is disabled', () => {
         // Given - a local guest and an encryption check that asks for a rebuild
         const view = joinedOf('domekitchen-linux');

@@ -15,8 +15,11 @@ export type Series = {
         // value: nobody can say yet whether the load lasts: no word of the engine, and too few samples read in a row.
         readonly unjudged?: true;
         readonly since?: number;
-        // value: when a figure was last read, told when the last sample holds none.
+        // value: when a figure was last read, and that figure, told when no sample is current.
         readonly read?: number;
+        readonly known?: number;
+        // value: the disk as last read with it, once it is no longer current.
+        readonly disk?: Series['disk'];
     };
     readonly high?: readonly number[];
     readonly disk?: { readonly free: number; readonly total: number };

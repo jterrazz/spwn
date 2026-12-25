@@ -1,4 +1,5 @@
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import { servedOf } from '../../../../../../application/fleet/read.ts';
 import type { Follow, Read } from '../../../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
@@ -37,4 +38,18 @@ export function joinedOf(machine: string, fleet: Fleet = fixture()): Joined {
         needs: valueOf(heardOnce(fleet.needs), []),
         now: NOW,
     };
+}
+
+/** A machine whose every check could not be read, each for the reason given for its place. */
+export function unread(machine: string, why: (at: number) => string | undefined): Joined {
+    const joined = joinedOf(machine);
+    const { machinefile } = joined;
+    if (machinefile.kind !== 'read') {
+        throw new Error(`${machine} has no Machinefile read.`);
+    }
+    const checks = (servedOf(machinefile.value.checks) ?? []).map(({ why: _, ...one }, at) => {
+        const said = why(at);
+        return { ...one, state: 'unread' as const, ...(said === undefined ? {} : { why: said }) };
+    });
+    return { ...joined, machinefile: { ...machinefile, value: { ...machinefile.value, checks } } };
 }

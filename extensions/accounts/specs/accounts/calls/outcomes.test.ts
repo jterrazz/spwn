@@ -4,6 +4,7 @@ import { settled, ubuntu } from '@spwn/core/engine/extensiontest/systems';
 import { changed, failed, Mode, refused, writesUnknown } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
+import { bounded } from '../../../contract/bounded.ts';
 import { notSignedIn } from '../../../contract/signins.ts';
 import { list } from '../../../internal/application/signins.ts';
 import { grounded, planned } from '../__setup__/planted.ts';
@@ -11,6 +12,9 @@ import { grounded, planned } from '../__setup__/planted.ts';
 const noProvider = 'accounts.no-provider: eas';
 const unplugged = 'accounts.machine-failed: off: the machine does not answer';
 const hosts = 'github.com:\n    oauth_token: a-token-github-takes\n    user: ada\n';
+
+const npm = bounded(600, ['npm', 'login']);
+const gh = bounded(870, ['gh', 'auth', 'login', '--web']);
 
 type On = 'dev' | 'guest' | 'half' | 'off' | 'seen' | 'stopped' | 'strays' | 'waits';
 
@@ -267,8 +271,7 @@ function machines(): Readonly<Record<On, Machine>> {
                     dev.answer('ada\n', 0, 'npm', 'whoami', '--logs-max=0');
                     return await Promise.resolve({ exit: 0, output: '' });
                 },
-                'npm',
-                'login',
+                ...npm,
             ),
         guest: newMachine('guest', e).hosted(),
         half: newMachine('half', e).unplug(unasked.because('half', resting('unmade').of('half'))),
@@ -279,10 +282,10 @@ function machines(): Readonly<Record<On, Machine>> {
         ),
         strays: newMachine('strays', e)
             .answer('npm error code ENEEDAUTH\n', 1, 'npm', 'whoami', '--logs-max=0')
-            .lasts(waiting('Login at:\nhttps://evil.example/login\n'), 'npm', 'login'),
+            .lasts(waiting('Login at:\nhttps://evil.example/login\n'), ...npm),
         waits: newMachine('waits', e)
             .answer('', 4, 'gh', 'api', 'user', '--jq', '.login')
-            .lasts(waiting('one-time code: 1A2B-3C4D\n'), 'gh', 'auth', 'login', '--web'),
+            .lasts(waiting('one-time code: 1A2B-3C4D\n'), ...gh),
     };
 }
 
@@ -390,7 +393,7 @@ describe('outcomes', () => {
             ['npm', 'login'],
             'the tool signed in to keeps its credentials where it chooses',
         );
-        expect([steps, dev.ran.includes('npm login'), ended]).toStrictEqual([
+        expect([steps, dev.ran.some((one) => one.includes('npm login')), ended]).toStrictEqual([
             [step],
             false,
             'no sign-in is offered under the name "eas"',

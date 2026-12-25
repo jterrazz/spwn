@@ -68,6 +68,17 @@ export function underwayOf(name: string, on: string): string {
 // value: the word a row says of its own machine while an act of the window runs on it ("Starting…").
 export const rowWordOf = (name: string): string => `${alone(DOING[name] ?? 'Working')}…`;
 
+// value: the word of an act already said in words, in a row that names what it is on beside it.
+export function rowSaid(label: string, named: readonly string[]): string {
+    const words = label.replace(/…$/u, '');
+    const name = named.find((one) => one !== '' && words.endsWith(` ${one}`));
+    return `${alone(name === undefined ? words : words.slice(0, -name.length - 1))}…`;
+}
+
+// value: an act already said in words, its last word being the id of what it is on, which has no space, said by name.
+export const actNamed = (label: string, name: (id: string) => string): string =>
+    label.replace(/(?<id>[^\s…]+)(?=…?$)/u, (id) => name(id));
+
 // value: a call at the head of a text the engine wrote, then what it is on.
 const CALLED = /^(?<name>[a-z][a-z-]*\.[a-z][a-z-]*)(?: (?:of )?(?<on>.+))?$/u;
 

@@ -24,8 +24,13 @@ const ends: Readonly<Record<string, string>> = {
 };
 
 const loops = new Set(['requestAnimationFrame', 'setInterval']);
+const waits = new Set(['after', 'setTimeout']);
 
-const said = (file: string, line: number, name: string, why: string): string =>
+// value: the most times a movement repeats, and the seconds it may take in all, before it is one without an end.
+const COUNT = 20;
+const LASTS = 20;
+
+const sentence = (file: string, line: number, name: string, why: string): string =>
     `${file}: line ${String(line)} moves ${name} ${why}`;
 
 const forever =
@@ -44,14 +49,27 @@ function walk(tree: Tree, folder: string): readonly string[] {
 const uncommented = (text: string): string =>
     text.replaceAll(/\/\*[\s\S]*?\*\//gu, (comment) => comment.replaceAll(/[^\n]/gu, ' '));
 
+// value: what a movement says of its end: a count out of reach, or a time nobody waits for, has none.
+function endless(words: string): boolean {
+    if (/\binfinit[ey]\b/iu.test(words)) {
+        return true;
+    }
+    const plain = words.replaceAll(/[\w-]*\([^)]*\)/gu, ' ');
+    const count = Number(/(?<![\w.-])\d[\d.]*(?:e\d+)?(?![\w.%])/iu.exec(plain)?.[0] ?? 1);
+    const times = [...plain.matchAll(/(?<![\w-])(?<value>[\d.]+(?:e\d+)?)(?<unit>m?s)\b/giu)].map(
+        ({ groups }) => Number(groups?.value) / (groups?.unit?.toLowerCase() === 'ms' ? 1000 : 1),
+    );
+    return count > COUNT || Math.max(0, ...times) * count > LASTS;
+}
+
 function movement(file: string, line: number, words: string): readonly string[] {
     const names = words.split(/[\s,]+/u);
     const name = names.find((one) => Object.hasOwn(ends, `${file} ${one}`));
     if (name === undefined) {
-        return [said(file, line, names[0] ?? '', forever)];
+        return [sentence(file, line, names[0] ?? '', forever)];
     }
     return file.startsWith(windowed) && !/\bstep(?:s\(|-end|-start)/u.test(words)
-        ? [said(file, line, name, smooth)]
+        ? [sentence(file, line, name, smooth)]
         : [];
 }
 
@@ -60,29 +78,85 @@ function movement(file: string, line: number, words: string): readonly string[] 
 function styled(tree: Tree, file: string): readonly string[] {
     const text = uncommented(tree.files.read(file) ?? '');
     return [
-        ...text.matchAll(/(?<![\w-])animation(?:-iteration-count)?\s*:(?<value>[^;}]*)/giu),
+        ...text.matchAll(
+            /(?<![\w-])(?:-webkit-)?animation(?:-duration|-iteration-count)?\s*:(?<value>[^;}]*)/giu,
+        ),
     ].flatMap((one) => {
         const line = text.slice(0, one.index).split('\n').length;
         return (one.groups?.value ?? '')
             .split(/,(?![^(]*\))/u)
             .map((words) => words.trim())
-            .filter((words) => /\binfinite\b/iu.test(words))
+            .filter(endless)
             .flatMap((words) => movement(file, line, words));
     });
 }
 
+// value: a wait that ends on the function it stands in: a timer that sets itself again, as an interval does.
+function again(node: ts.Node): boolean {
+    if (!ts.isCallExpression(node)) {
+        return false;
+    }
+    const called = ts.isPropertyAccessExpression(node.expression)
+        ? node.expression.name
+        : node.expression;
+    if (!ts.isIdentifier(called) || !waits.has(called.text)) {
+        return false;
+    }
+    const names = new Set<string>();
+    // value: a name holds the function the wait stands in only past that function: `const timer = setTimeout(…)` does not.
+    let within = false;
+    for (let at: ts.Node = node; !ts.isSourceFile(at); at = at.parent) {
+        const named =
+            ts.isFunctionDeclaration(at) || (ts.isVariableDeclaration(at) && within)
+                ? at.name
+                : undefined;
+        within ||= ts.isFunctionLike(at);
+        if (named && ts.isIdentifier(named)) {
+            names.add(named.text);
+        }
+    }
+    const reaches = (one: ts.Node): boolean =>
+        (ts.isIdentifier(one) && names.has(one.text)) ||
+        (ts.forEachChild(one, (child) => reaches(child) || undefined) ?? false);
+    return node.arguments.some(reaches);
+}
+
+// value: a movement set in code by its style, the word `infinite` left to what reads every text.
+const styles = (name: string, value: ts.Expression): boolean =>
+    /^(?:webkitA|a)nimation/iu.test(name) &&
+    ts.isStringLiteralLike(value) &&
+    !/\binfinite\b/u.test(value.text) &&
+    endless(value.text);
+
+// value: a count or a time of a movement set in code: only a number written there is known to end.
+function counted(node: ts.Node): string | undefined {
+    if (ts.isShorthandPropertyAssignment(node) && node.name.text === 'iterations') {
+        return node.name.text;
+    }
+    if (!ts.isPropertyAssignment(node) || !ts.isIdentifier(node.name)) {
+        return undefined;
+    }
+    const [name, value] = [node.name.text, node.initializer];
+    const known = ts.isNumericLiteral(value) ? Number(value.text) : Number.NaN;
+    const isEndless =
+        (name === 'iterations' && !(known <= COUNT)) ||
+        (name === 'duration' && known > LASTS * 1000) ||
+        styles(name, value);
+    return isEndless ? name : undefined;
+}
+
 // value: what a node moves without an end: a loop of frames or of a timer, a count without a bound, or the word itself.
-function moved(node: ts.Node): string | undefined {
+function moved(node: ts.Node, file: string): string | undefined {
     if (ts.isIdentifier(node) && loops.has(node.text)) {
         return node.text;
     }
-    if (
-        ts.isPropertyAssignment(node) &&
-        ts.isIdentifier(node.name) &&
-        node.name.text === 'iterations' &&
-        /\bInfinity\b|POSITIVE_INFINITY/u.test(node.initializer.getText())
-    ) {
-        return 'iterations';
+    const known =
+        counted(node) ??
+        (file.startsWith(`${drawn}/`) && again(node)
+            ? 'a timer that sets itself again'
+            : undefined);
+    if (known !== undefined) {
+        return known;
     }
     const text =
         ts.isStringLiteralLike(node) ||
@@ -96,10 +170,10 @@ function moved(node: ts.Node): string | undefined {
 
 function coded(tree: Tree, file: string): readonly string[] {
     return nodesOf(sourceOf(tree, file)).flatMap((node) => {
-        const name = moved(node);
+        const name = moved(node, file);
         return name === undefined || Object.hasOwn(ends, `${file} ${name}`)
             ? []
-            : [said(file, lineOf(node), name, forever)];
+            : [sentence(file, lineOf(node), name, forever)];
     });
 }
 

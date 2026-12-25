@@ -5,6 +5,7 @@ import type { LibraryEntry, Machine } from '../../../../application/fleet/model.
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { awaiting } from '../../../../application/fleet/stage.ts';
 import type { Setup } from '../../../../application/fleet/stage.ts';
+import { actNamed } from '../../../../application/fleet/underway.ts';
 import { Sign } from '../pages/library/sign.tsx';
 import { useOpeners } from '../pages/machine/openers.tsx';
 import { Computer } from '../parts/computer.tsx';
@@ -37,7 +38,9 @@ function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
         return { label: 'Ready', ready: true };
     }
     if (operation || busy) {
-        return { label: operation?.label ?? 'Waiting for review', active: true };
+        const label =
+            operation && actNamed(operation.label, (id) => (id === machine.id ? machine.name : id));
+        return { label: label ?? 'Waiting for review', active: true };
     }
     // invariant: nothing says a computer between two powers will leave it, so its card stays still.
     if (machine.power !== 'running' && machine.power !== 'stopped') {

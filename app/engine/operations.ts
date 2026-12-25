@@ -15,6 +15,7 @@ import { aborted } from './bounded.ts';
 import type { Kept } from './deferred.ts';
 import { given } from './held.ts';
 import type { Given, Key } from './held.ts';
+import { guestOf } from './holder.ts';
 import type { Random } from './numbered.ts';
 import { Operations, toldTo, unended } from './registry.ts';
 import type { Operation } from './registry.ts';
@@ -31,8 +32,7 @@ export type { Kept } from './deferred.ts';
 // host for
 // any other.
 export function targetOf(call: string, keys: readonly Key[]): Target {
-    const held = keys.find((key) => !key.shared && key.name.startsWith('guest:'));
-    const name = held === undefined ? '' : held.name.slice('guest:'.length);
+    const name = keys.flatMap((key) => (key.shared ? [] : (guestOf(key.name) ?? [])))[0] ?? '';
     if (name !== '' && /^(?:accounts|machines|plugins)\./u.test(call)) {
         return { kind: 'machine', name };
     }

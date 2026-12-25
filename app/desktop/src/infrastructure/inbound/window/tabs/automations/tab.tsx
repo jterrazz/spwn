@@ -1,3 +1,3 @@
 import { extensionTab } from '../extensions/extension.tsx';
 
-export const module = extensionTab('automations', false);
+export const module = extensionTab('automations', 'macos');

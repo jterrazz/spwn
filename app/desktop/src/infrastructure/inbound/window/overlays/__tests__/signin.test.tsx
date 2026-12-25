@@ -7,7 +7,7 @@ import type { Opened } from '../../../../../application/gateway/shell.ts';
 import { mac } from '../../parts/__tests__/mac.ts';
 import { usePage } from '../../shell/context.tsx';
 import { Overlaid } from '../overlaid.tsx';
-import { copying, fleetOf, NOW } from './world.ts';
+import { copying, fleetOf, NOW, stood } from './world.ts';
 
 const ADDRESS = 'https://github.com/login/device';
 const CODE = 'WDJB-MJHT';
@@ -238,21 +238,69 @@ describe('signin', () => {
         expect([asked.length, cancelled]).toStrictEqual([1, []]);
     });
 
-    test('a sign-in takes away the notice of the act before it', async () => {
-        // Given - the notice of an act that failed
-        const { fleet } = held();
+    test('a sign-in takes away the notice of the one before it, and leaves the refusal of another act', async () => {
+        // Given - the notices of an act that failed, and of a sign-in that failed once its sheet was closed
+        const { asked, fleet } = held();
         const seen: unknown[] = [];
         await component.render(drawn(fleet), async (visitor) => {
             await visitor.click(button('Fail'));
             await visitor.see(content('Another act failed'));
-
-            // When - a sign-in is asked for
             await visitor.click(button('Sign in', { exact: true }));
             await visitor.see(content('Asking GitHub…'));
-            seen.push(notice());
+            await visitor.press('Escape');
+            await visitor.gone(content(TITLE));
+            asked[0]?.end({ kind: 'refused', said: 'GitHub could not sign in' });
+            await visitor.see(content('GitHub could not sign in'));
+
+            // When - the sign-in is asked for again
+            await visitor.click(button('Sign in', { exact: true }));
+            await visitor.see(content('Asking GitHub…'));
+            seen.push(document.body.textContent.includes('GitHub could not sign in'));
+            seen.push(document.body.textContent.includes('Another act failed'));
         });
 
-        // Then - the notice is gone
-        expect(seen).toStrictEqual([undefined]);
+        // Then - the first is gone, and the other is still to be read
+        expect(seen).toStrictEqual([false, true]);
+    });
+
+    test('a Return pressed twice on a new code never answers the button that takes its place', async () => {
+        // Given - a code that expired, its sheet standing
+        const { asked, cancelled, fleet } = held();
+        await component.render(drawn(fleet), async (visitor) => {
+            await visitor.click(button('Sign in', { exact: true }));
+            asked[0]?.end({ expired: true, kind: 'refused', said: 'the code expired' });
+            await visitor.see(button('Get a new code'));
+            await stood();
+
+            // When - Return is pressed twice, then once more after a moment
+            await visitor.press('Enter');
+            await visitor.press('Enter');
+            await visitor.see(content('Asking GitHub…'));
+            await stood();
+            asked[1]?.tell(page);
+            await visitor.see(content('Waiting for GitHub'));
+        });
+
+        // Then - one code was asked for, and nothing was cancelled
+        expect([asked.length, cancelled]).toStrictEqual([2, []]);
+    });
+
+    test('a sheet that closes gives the focus back to the button that opened it', async () => {
+        // Given - a sign-in under way
+        const { fleet } = held();
+        let focused = '';
+        await component.render(drawn(fleet), async (visitor) => {
+            await visitor.click(button('Sign in', { exact: true }));
+            await visitor.see(content('Asking GitHub…'));
+
+            // When - its sheet is closed by Escape
+            await visitor.press('Escape');
+            await visitor.gone(content(TITLE));
+            await stood();
+            focused = document.activeElement?.textContent ?? '';
+        });
+
+        // Then - the button has the focus
+        expect(focused).toBe('Sign in');
     });
 });

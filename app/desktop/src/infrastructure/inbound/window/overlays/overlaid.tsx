@@ -186,7 +186,7 @@ function useActs(fleet: Fleet, clock: () => number) {
     const [tried, tries] = useTries(fleet, clock);
     const layering = useLayering();
     const [told, result, report, withdraw] = useResults(tried);
-    const [source, signIns] = useSignIns(told, layering, report);
+    const [source, signIns] = useSignIns(told, layering, { report, withdraw });
     return { layering, report, result, signIns, source, tries, withdraw };
 }
 
@@ -255,10 +255,9 @@ function useWindow(props: Drawn) {
 
 export function Overlaid(props: Drawn): ReactElement {
     const drawn = useWindow(props);
-    const { app, clock, fleet, voice, acting, palette } = drawn;
+    const { app, clock, fleet, voice, acting, palette, tries } = drawn;
     const { children, overlays, openers, journey, ovl, layer, layered, menued } = drawn;
-    const { around, doing, layering, paletted, opener, shut, result, toasts, tries, withdraw } =
-        drawn;
+    const { around, doing, layering, paletted, opener, shut, result, toasts, withdraw } = drawn;
     return (
         <OverlaysGiven.Provider value={overlays}>
             <Opening.Provider value={openers}>
@@ -272,6 +271,7 @@ export function Overlaid(props: Drawn): ReactElement {
                                 find={palette}
                                 fleet={fleet}
                                 making={makingIn(journey)}
+                                opens={acting.opens}
                                 voice={voice}
                             />
                         </TriesGiven.Provider>

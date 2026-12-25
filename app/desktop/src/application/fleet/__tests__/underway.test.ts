@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
 import { ENGINE_ACTS } from '../commands.ts';
-import { labelSaid, rowWordOf, stepSaid, underwayOf } from '../underway.ts';
+import { actNamed, labelSaid, rowSaid, rowWordOf, stepSaid, underwayOf } from '../underway.ts';
 
 // value: the name of a call as the engine writes it.
 const RAW = /\b[a-z][a-z-]*\.[a-z][a-z-]*\b/u;
@@ -31,6 +31,8 @@ const LASTING = CONTRACTS.flatMap((text) =>
     ].flatMap((one) => one.groups?.call ?? []),
 );
 
+const renamed = (id: string): string => (id === 'books' ? 'Studio Box' : id);
+
 describe('underway', () => {
     test('an act is said in words whatever call it is, on a machine and on nothing named', () => {
         // Given - each call, as its operation, its row, its label from the engine and the step that waits for it
@@ -47,6 +49,38 @@ describe('underway', () => {
         expect(LISTED.length).toBeGreaterThan(100);
         expect(said.filter((one) => RAW.test(one))).toStrictEqual([]);
         expect(said.filter((one) => /(?: (?:for|from|of|on|to))…?$/u.test(one))).toStrictEqual([]);
+    });
+
+    test('a row says the act without the name it already shows', () => {
+        // Given - acts on a renamed machine, one with a preposition, and a label that names nothing of the row
+        const named = ['Kitchen', 'tour-w1'];
+        const said = [
+            'Starting Kitchen',
+            'Restarting tour-w1…',
+            'Copying files on Kitchen',
+            'Deleting web Kitchenette',
+        ].map((label) => rowSaid(label, named));
+
+        // Then - only the name of the row goes, with what joined it
+        expect(said).toStrictEqual([
+            'Starting…',
+            'Restarting…',
+            'Copying files…',
+            'Deleting web Kitchenette…',
+        ]);
+    });
+
+    test('an act on a renamed machine says its name, and any other says what it said', () => {
+        // Given - a machine renamed Studio Box, and acts on it, on another and on nothing named
+        const said = ['Starting books', 'Starting books…', 'Making notebooks', 'Working'];
+
+        // Then - only its own id gives way
+        expect(said.map((label) => actNamed(label, renamed))).toStrictEqual([
+            'Starting Studio Box',
+            'Starting Studio Box…',
+            'Making notebooks',
+            'Working',
+        ]);
     });
 
     test('an act has words of its own when the engine declares that it lasts', () => {

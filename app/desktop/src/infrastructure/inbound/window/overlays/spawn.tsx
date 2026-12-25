@@ -210,14 +210,14 @@ function Ready(props: ReadyProps): ReactElement {
         }
     };
     return (
-        <Over close={close}>
+        <Over close={close} submit={go}>
             <div
                 aria-labelledby="sh-t"
                 aria-modal="true"
                 className={solo ? 'sheet wide enter' : 'sheet xl enter'}
                 ref={root}
                 role="dialog"
-                tabIndex={going ? -1 : undefined}
+                tabIndex={-1}
             >
                 <div className="sheader">
                     <h2>Spawn a computer</h2>

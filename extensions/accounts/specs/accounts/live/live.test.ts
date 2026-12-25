@@ -4,10 +4,11 @@ import { withCancel } from '@spwn/core/extension';
 import type { Context } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
+import { bounded } from '../../../contract/bounded.ts';
 import { signIn } from '../../../internal/application/signins.ts';
 
 const who = ['gh', 'api', 'user', '--jq', '.login'] as const;
-const login = ['gh', 'auth', 'login', '--web'] as const;
+const login = bounded(870, ['gh', 'auth', 'login', '--web']);
 const page = 'https://github.com/login/device';
 const secret = 'gho_PLANTEDSECRET';
 const asked = `${secret}\n! First copy your one-time code: 1A2B-3C4D\n`;
@@ -123,6 +124,49 @@ describe('live', () => {
             who: 'ada',
         });
         expect(told.slice(3)).toStrictEqual(['read who is signed in']);
+    });
+
+    test('what a program says is told whole and once, wherever it is cut', async () => {
+        // Given - a program for every place its words can be cut in two, the page of its entry among them
+        const said = `${asked}Open this URL to continue: ${page}\n`;
+        const cuts = Array.from(said, (_, at) =>
+            signing(async (say) => {
+                say(said.slice(0, at));
+                say(said.slice(at));
+                return await Promise.resolve({ exit: 1, output: said });
+            }),
+        );
+
+        // When - each is asked, and ends badly
+        const ends = await Promise.all(
+            cuts.map(async ({ context, dev }) => await refusal(signIn(context, dev, input))),
+        );
+
+        // Then - none was taken for a page elsewhere, and each told the one code
+        expect(new Set(ends)).toStrictEqual(
+            new Set(['accounts.machine-failed: dev: `gh auth login --web` answered exit 1']),
+        );
+        expect(cuts.map(({ told }) => told.slice(2))).toStrictEqual(
+            cuts.map(() => [{ address: page, code: '1A2B-3C4D' }]),
+        );
+    });
+
+    test('a program its machine ended is a code nobody used, or one that asked nothing', async () => {
+        // Given - a program that shows its code and one that shows none, both ended by the machine
+        const late = [asked, ''].map((words) =>
+            signing(async (say) => {
+                say(words);
+                return await Promise.resolve({ exit: 124, output: words });
+            }),
+        );
+
+        // Then - each says so
+        await expect(
+            Promise.all(late.map(async ({ context, dev }) => await refusal(signIn(context, dev, input)))),
+        ).resolves.toStrictEqual([
+            'accounts.code-expired: gh',
+            'accounts.machine-failed: dev: `gh auth login --web` asked nothing of a person in a minute',
+        ]);
     });
 
     test('a program that ended well proves nothing until the provider says who is signed in', async () => {

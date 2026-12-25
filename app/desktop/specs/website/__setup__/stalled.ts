@@ -12,6 +12,28 @@ const MINUTE = 60_000;
 const GB = 1024 ** 3;
 const FAILED = { failure: { code: 'unread', when: 'the machine was measured' } };
 
+// value: two needs an engine reads with no act of its own, each repaired by words and commands.
+const NEEDS = {
+    needs: [
+        {
+            check: 'job',
+            id: 'job-browser',
+            machine: 'dev',
+            repair: 'Apply the job again. If the browser stays broken, on the Mac run `spwn-next plugins remove @spwn/browser-sandbox --on dev --confirm "@spwn/browser-sandbox"`, then apply the job again.',
+            says: 'The browser of dev does not open',
+            tone: 'warn',
+        },
+        {
+            check: 'job',
+            id: 'job-claude',
+            machine: 'dev',
+            repair: 'In the machine run `claude auth login`. If Claude does not start, in the machine run `mkdir -p ~/set-aside && mv ~/.claude ~/set-aside/claude-of-the-first-try`, then sign in again.',
+            says: 'Claude is signed out on dev',
+            tone: 'warn',
+        },
+    ],
+};
+
 const lineOf = (said: unknown): Heard => ({ kind: 'line', line: JSON.stringify(said) });
 
 const nothing = (): void => undefined;
@@ -129,6 +151,15 @@ export function stalledBy(stall: null | string, timer: Timer) {
     return (transport: Transport): Transport => {
         if (stall === null) {
             return transport;
+        }
+        if (stall === 'needs.words') {
+            return (call, input, tell, word) => {
+                if (call !== 'needs.list') {
+                    return transport(call, input, tell, word);
+                }
+                tell(lineOf({ answer: NEEDS }));
+                return nothing;
+            };
         }
         if (stall === 'disk.gap') {
             return minutely(gapping(transport), timer, false);

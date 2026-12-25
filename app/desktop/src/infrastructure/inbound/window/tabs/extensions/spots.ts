@@ -1,4 +1,4 @@
-import type { Device } from '../../../../../application/fleet/model.ts';
+import type { Device, System } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 
 // value: one place an extension may hold a value: a device, or a machine of a device.
@@ -7,6 +7,7 @@ export type Spot = {
     readonly id: string;
     readonly isDevice: boolean;
     readonly name: string;
+    readonly system?: System | undefined;
 };
 
 export function spotsOf(devices: readonly Device[]): readonly Spot[] {
@@ -17,6 +18,7 @@ export function spotsOf(devices: readonly Device[]): readonly Spot[] {
             id: machine.id,
             isDevice: false,
             name: machine.name,
+            system: servedOf(machine.system),
         })),
     ]);
 }

@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import { absentSaid } from '../../../../application/fleet/rules.ts';
@@ -97,13 +97,33 @@ function Fresh({ app, begin, fresh }: Asked): ReactElement {
     );
 }
 
+// value: how long the app tries before the owner is asked to act: the waits between its five starts, 31 s in all
+// value: (native/src/engine_child.rs, `AGAIN`), and the time its last start takes to answer.
+export const PATIENCE = 45_000;
+
+// invariant: an app that starts its engine again by itself asks nothing of the owner: a line with no reason waits until
+// invariant: the app gave up, while the line under the title says the cut; a reason is said at once.
+function useSaid(line: Absent): boolean {
+    const [spent, setSpent] = useState(false);
+    useEffect(() => {
+        const timer = globalThis.setTimeout(() => {
+            setSpent(true);
+        }, PATIENCE);
+        return () => {
+            globalThis.clearTimeout(timer);
+        };
+    }, []);
+    return spent || line.at === undefined || line.unplaced !== undefined;
+}
+
 // invariant: while nobody answers, the sidebar says why in the engine's own sentence, in the name of the app its
 // invariant: shell names, and offers the fresh memory only under a line that says it repairs the refusal, where the
 // invariant: shell can set the memory aside; drawn outside a shell that names an app, it says nothing.
 export function Refused({ line }: { readonly line: Absent }): null | ReactElement {
     const given = useContext(PageGiven);
     const shell = given?.shell;
-    if (given === null || shell === undefined) {
+    const said = useSaid(line);
+    if (given === null || shell === undefined || !said) {
         return null;
     }
     return (

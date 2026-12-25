@@ -75,6 +75,9 @@ many seconds you have. Everything else the program prints is dropped.
 - A code nobody used in time ends it too. Ask for a new one.
 - Cancel in the window ends the program on the machine. Closing the sheet, or
   leaving the command, lets it go on until the code is used or over.
+- The program ends by itself with its code, even if Spwn was killed meanwhile.
+- You can stop, restart or delete the machine while it waits. The sign-in ends
+  with it.
 
 ## Which service asks its questions at a terminal?
 

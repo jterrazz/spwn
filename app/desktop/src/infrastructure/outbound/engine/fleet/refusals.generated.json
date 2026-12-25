@@ -9,6 +9,7 @@
         "unkept": true,
         "unread": true
     },
+    "elsewhere": "engine.not-here",
     "interrupted": "machine.interrupted",
     "left": "rules.machine-unproved",
     "leftStrange": "rules.machine-not-ours",
@@ -18,6 +19,7 @@
     "noRoom": "image.no-room",
     "noSuchPackage": "plugins.no-such-package",
     "notLeft": "storage.not-misplaced",
+    "planChanged": "machinefile.plan-changed",
     "readTimeout": "engine.read-timeout",
     "stepFailed": "plugins.step-failed",
     "strange": "machine.not-ours",

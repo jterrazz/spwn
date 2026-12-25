@@ -39,10 +39,11 @@ type Held = {
     standing: Standing;
 };
 
-type Around = Pick<Layering, 'close' | 'shown'> & {
-    readonly report: (said: string) => void;
+type Around = Pick<Layering, 'close' | 'remember' | 'shown'> & {
+    readonly report: (said: string, failed: boolean) => void;
     readonly showing: (key: string) => boolean;
     readonly tell: () => void;
+    readonly withdraw: (said: string) => void;
 };
 
 const ENDED: Ran = { kind: 'refused', said: 'Sign-in cancelled', told: true };
@@ -83,6 +84,7 @@ function endedOf(ran: Ran): Standing {
 class Signing {
     readonly #around: Around;
     readonly #held = new Map<string, Held>();
+    readonly #noticed = new Map<string, Ran>();
     readonly #source: Fleet;
 
     constructor(source: Fleet, around: Around) {
@@ -113,8 +115,9 @@ class Signing {
 
     async run(call: Call, answer: Answer): Promise<Ran> {
         const at = atOf(call);
-        this.#around.report('');
+        this.#unnoticed(at.key);
         const now = this.#held.get(at.key);
+        this.#around.remember();
         if (now?.over === false) {
             this.#around.shown({ at, kind: 'signin' });
             return await now.ran;
@@ -131,6 +134,17 @@ class Signing {
         this.#around.tell();
         one.ran = this.#ended(at.key, one);
         return await one.ran;
+    }
+
+    // invariant: a sign-in asked for takes away the notice of the one before it, but a refusal of another machine or of
+    // invariant: another service, which is still to be read.
+    #unnoticed(key: string): void {
+        for (const [on, { kind, said }] of this.#noticed) {
+            if (on === key || kind === 'done') {
+                this.#noticed.delete(on);
+                this.#around.withdraw(said);
+            }
+        }
     }
 
     #stand(one: Held, standing: Standing): void {
@@ -183,7 +197,8 @@ class Signing {
         }
         this.#held.delete(key);
         if (!left) {
-            report(ran.said);
+            this.#noticed.set(key, ran);
+            report(ran.said, ran.kind === 'refused');
         } else if (showing(key)) {
             close();
         }
@@ -191,11 +206,11 @@ class Signing {
     }
 }
 
-// invariant: a sign-in asked from anywhere in the window opens its sheet, and takes away the notice of the one before.
+// invariant: a sign-in asked from anywhere in the window opens its sheet.
 export function useSignIns(
     source: Fleet,
-    { close, layer, shown }: Pick<Layering, 'close' | 'layer' | 'shown'>,
-    report: (said: string) => void,
+    { close, layer, remember, shown }: Pick<Layering, 'close' | 'layer' | 'remember' | 'shown'>,
+    { report, withdraw }: Pick<Around, 'report' | 'withdraw'>,
 ): readonly [Fleet, SignIns] {
     const [, tell] = useReducer((count: number) => count + 1, 0);
     const open = useRef<string | undefined>(undefined);
@@ -206,6 +221,7 @@ export function useSignIns(
         () =>
             new Signing(source, {
                 close,
+                remember,
                 report,
                 showing: (key) => open.current === key,
                 shown: (next, owner) => {
@@ -216,8 +232,9 @@ export function useSignIns(
                     return drawn;
                 },
                 tell,
+                withdraw,
             }),
-        [close, report, shown, source],
+        [close, remember, report, shown, source, withdraw],
     );
     const fleet = useMemo<Fleet>(
         () => ({

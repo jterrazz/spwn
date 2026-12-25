@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import type { System } from '../../../../application/fleet/model.ts';
 import type { Page, Route } from '../../../../application/routes/route.ts';
 
 export type PageModule = {
@@ -7,12 +8,19 @@ export type PageModule = {
     readonly routes: readonly Page[];
 };
 
-export type Tabbed = { readonly device: boolean; readonly id: string };
+export type Tabbed = {
+    readonly device: boolean;
+    readonly id: string;
+    // value: none while it is not known.
+    readonly system?: System | undefined;
+};
 
 export type TabModule = {
     readonly Tab: ComponentType<{ readonly machine: string }>;
     readonly applies: (machine: Tabbed) => boolean;
     readonly id: string;
+    // value: what it is for, said to whoever opens it anywhere else.
+    readonly only?: string;
     readonly kind: 'core' | 'extension';
 };
 

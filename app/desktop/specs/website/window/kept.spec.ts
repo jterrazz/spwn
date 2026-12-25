@@ -55,6 +55,16 @@ const ROUTES = [
     'settings',
 ] as const;
 
+// value: what the line of a cut could not show whole.
+const shortened = async (page: Page): Promise<readonly string[]> =>
+    await page
+        .locator('main .dated, main .dated > *')
+        .evaluateAll((parts) =>
+            parts
+                .filter((one) => one.clientWidth > 0 && one.scrollWidth > one.clientWidth)
+                .map((one) => one.textContent),
+        );
+
 const ROWS = '.tbl.fleet tbody tr';
 
 const rowOf = (page: Page, name: string) => page.locator(ROWS, { hasText: name });
@@ -159,7 +169,7 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
         const places = await placesOf(page);
         const live = await coloursOf(page);
         await engineDoes(page, 'cut');
-        await textOn(page, "Spwn's engine is not answering");
+        await textOn(page, 'Engine not answering');
         await textIn(page, DATED);
         await expect(page.getByRole('button', { name: 'Try again' }).count()).resolves.toBe(1);
         await expect(placesOf(page)).resolves.toStrictEqual(places);
@@ -177,6 +187,44 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
         await page.context().close();
     });
 
+    test('a cut is said once, under the title, in the same words from its first moment, with no path', async () => {
+        // Given - a page drawn on a true list
+        const page = await opened(engine, '', 'machine/This%20Mac/overview');
+        await engineDoes(page, 'listed');
+        await textIn(page, DATED, 'hidden');
+
+        // When - the engine ends
+        await engineDoes(page, 'cut');
+        await textOn(page, 'Engine not answering');
+
+        // Then - nothing is asked of the owner while the app starts it again, and no path is on the page
+        await expect(page.locator('[data-engine="absent"]').count()).resolves.toBe(0);
+        await expect(visible(page.locator('body'))).resolves.not.toMatch(
+            /engine\.sock|Quit and reopen|ended the call/u,
+        );
+        await page.context().close();
+    });
+
+    test('the Activity keeps its last figure, dated, from a cut to the first answer after it', async () => {
+        // Given - the Activity of this Mac, read
+        const page = await opened(engine, '', 'machine/This%20Mac/usage');
+        await engineDoes(page, 'listed');
+        await textIn(page, ['.current-load', /\d+\s*%/u]);
+
+        // When - its engine ends, then comes back
+        await engineDoes(page, 'cut');
+        await textOn(page, 'Engine not answering');
+        const cut = await visible(page.locator('.current-load'));
+        await engineDoes(page, 'back');
+        await engineDoes(page, 'listed');
+        await textIn(page, DATED, 'hidden');
+
+        // Then - a figure at each moment, never the words of a load that was never read
+        expect(cut).toMatch(/\d+\s*%/u);
+        await expect(visible(page.locator('.current-load'))).resolves.toMatch(/\d+\s*%/u);
+        await page.context().close();
+    });
+
     test.each(ROUTES)(
         'the page at "%s" stays where it is when its engine ends, which is said under its title',
         async (route) => {
@@ -191,7 +239,7 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
 
             // When - the engine ends
             await engineDoes(page, 'cut');
-            await textOn(page, "Spwn's engine is not answering");
+            await textOn(page, 'Engine not answering');
 
             // Then - it is said just under the title, or the words there, and neither the title nor what is under it moved
             const said = await topOf(page.locator('main .dated'));
@@ -199,6 +247,10 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
             expect(below).toBeGreaterThanOrEqual(0);
             expect(below).toBeLessThanOrEqual(48);
             await expect(Promise.all([topOf(title), topOf(under)])).resolves.toStrictEqual(places);
+
+            // Then - in the smallest window its date, its words and its way out are whole on their line
+            await page.setViewportSize({ height: 640, width: 900 });
+            await expect(shortened(page)).resolves.toStrictEqual([]);
             await page.context().close();
         },
     );

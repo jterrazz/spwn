@@ -8,6 +8,9 @@ const pendingOf = (read: Read<unknown>): Pending | undefined =>
 
 const ended = (said: string): string => said.replace(/\.$/u, '');
 
+const CUT = 'no engine answers';
+const CUT_SAID = 'Engine not answering';
+
 // value: whether this device is read, and the list of the others is not.
 export function othersUnread(read: Read<unknown>): boolean {
     return (
@@ -43,13 +46,7 @@ export function agedWords(read: Read<unknown>, now: number, isDrawn: boolean): r
     }
     const slow = state?.retry === undefined ? [] : ['taking longer than usual'];
     const why =
-        state?.kind === 'unread'
-            ? [
-                  state.said === 'no engine answers'
-                      ? "Spwn's engine is not answering"
-                      : ended(state.said),
-              ]
-            : slow;
+        state?.kind === 'unread' ? [state.said === CUT ? CUT_SAID : ended(state.said)] : slow;
     return [...dated, ...why];
 }
 
@@ -65,9 +62,10 @@ export function Stale({
 }): ReactElement {
     const state = pendingOf(read);
     const why = state?.kind === 'unread' ? ended(state.said) : 'no answer';
+    const said = why === CUT ? CUT_SAID : `The machines could not be read: ${why}`;
     return (
         <>
-            <span role="status">{`The machines could not be read: ${why}.`}</span>
+            <span role="status">{`${said}.`}</span>
             {retry === undefined ? null : (
                 <button className="btn sm" onClick={retry} type="button">
                     {again}

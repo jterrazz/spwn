@@ -1,5 +1,5 @@
-import { button, component, content } from '@jterrazz/test';
-import { describe, expect, test } from 'vitest';
+import { button, component, content, field } from '@jterrazz/test';
+import { describe, expect, test, vi } from 'vitest';
 
 import type { Ask } from '../../../../../application/fleet/acts.ts';
 import type { Answer, Fleet } from '../../../../../application/fleet/gateway.ts';
@@ -7,6 +7,7 @@ import { Overlaying } from '../../overlays/__tests__/given.tsx';
 import { Overlaid } from '../../overlays/overlaid.tsx';
 import { fixture, NOW } from '../../pages/journal/__tests__/hosted.tsx';
 import { module as machine } from '../../pages/machine/page.tsx';
+import { module as machines } from '../../pages/machines/page.tsx';
 import { module as post } from '../../pages/overview/page.tsx';
 import { Composed } from '../../shell/composed.tsx';
 import type { PageModule } from '../../shell/modules.ts';
@@ -148,5 +149,60 @@ describe('refused', () => {
         // Then - one sentence, where the act was asked from
         expect(result.content.text.split('It was refused.')).toHaveLength(2);
         expect(result.html.text).not.toContain('act-result');
+    });
+
+    test('a next step that is a command is drawn with its Copy, and the voice says it without its marks', async () => {
+        // Given - a refusal that ends in a line to run
+        const said = 'The disk is full. Free it with `spwn storage free --on dev`.';
+        const copied: string[] = [];
+        const write = vi
+            .spyOn(globalThis.navigator.clipboard, 'writeText')
+            .mockImplementation(async (text) => {
+                await Promise.resolve();
+                copied.push(text);
+            });
+        const result = await component.render(
+            drawn(post, '#/overview', refusing([], false, true, said)),
+            async (visitor) => {
+                await visitor.click(button('Restart…'));
+                await visitor.click(button('Copy the command'));
+                await visitor.see(content('Copied'));
+            },
+        );
+        write.mockRestore();
+
+        // Then - the line alone was copied, and no backtick is on screen
+        expect(copied).toStrictEqual(['spwn storage free --on dev']);
+        expect(result.html.text).toContain('<code>spwn storage free --on dev</code>');
+        expect(result.content.text).not.toContain('`');
+    });
+
+    test('a plan that changed is read again by a button of that name', async () => {
+        // Given - a window whose act was refused with a way to read it again
+        const ran: string[] = [];
+        const fleet: Fleet = {
+            ...refusing(ran, false),
+            run: async (call) => {
+                ran.push(call.name);
+                return await Promise.resolve(
+                    ran.length === 1
+                        ? {
+                              kind: 'refused',
+                              offer: { call, verb: 'Plan again' },
+                              said: 'The plan changed.',
+                          }
+                        : { kind: 'done', said: 'Done it' },
+                );
+            },
+        };
+        await component.render(drawn(machines, '#/machines', fleet), async (visitor) => {
+            await visitor.click(field('Select Mac mini and its machines'));
+            await visitor.click(button('Stop 2…'));
+            await visitor.click(button('Plan again'));
+            await visitor.see(content('Done it'));
+        });
+
+        // Then - asked twice
+        expect(ran.filter((one) => one === 'machines.stop')).toHaveLength(2);
     });
 });

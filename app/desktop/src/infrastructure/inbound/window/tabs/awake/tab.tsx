@@ -1,3 +1,3 @@
 import { extensionTab } from '../extensions/extension.tsx';
 
-export const module = extensionTab('awake', true);
+export const module = extensionTab('awake', 'device');

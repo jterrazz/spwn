@@ -23,7 +23,11 @@ export type Lasting = {
 const declared = {
     answers: wire.any(),
     errors: [],
-    inputs: { image: { help: 'image', how: 'flag' }, name: { help: 'name', how: 'flag' } },
+    inputs: {
+        image: { help: 'image', how: 'flag' },
+        machine: { help: 'machine', how: 'flag' },
+        name: { help: 'name', how: 'flag' },
+    },
     lasts: 'operation',
 } as const;
 

@@ -1,6 +1,7 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import { background, recordedOutput, recording } from '@spwn/core/kernel/confirmation/context';
 import { accounts } from '@spwn/extensions/accounts';
+import { bounded } from '@spwn/extensions/accounts/contract/bounded';
 
 describe('signed', () => {
     // invariant: a sign-in held at a terminal leaves one sentence in the journal: that it was opened, for which service
@@ -49,10 +50,7 @@ describe('signed', () => {
                     say(said);
                     return await Promise.resolve({ errors: said, exit: 1, output: '' });
                 },
-                'gh',
-                'auth',
-                'login',
-                '--web',
+                ...bounded(870, ['gh', 'auth', 'login', '--web']),
             );
         const act = recording(background(), 'accounts.sign-in');
         dev.commandContext = act;

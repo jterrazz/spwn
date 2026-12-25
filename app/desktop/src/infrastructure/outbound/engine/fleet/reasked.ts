@@ -4,6 +4,7 @@ import type { Call } from '../../../../application/fleet/model.ts';
 import { CHANGED } from '../../../../application/fleet/replanned.ts';
 import { text } from '../../../../application/fleet/viewed.ts';
 import type { Failure } from '../watched.ts';
+import { plainWords } from '../worded.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 
 // value: the size of the disk a doubt says would go, when the engine read it.
@@ -26,8 +27,9 @@ function doubtOf({ shown }: Call, name: string, failure: Failure): Ran {
     const mark = markOf(failure);
     if (!('mark' in mark)) {
         const { repair, subject, when } = failure;
-        const next = repair === undefined ? '' : ` To go on: ${repair.replaceAll('`', '')}.`;
-        return { kind: 'refused', said: `${subject ?? when}.${next}` };
+        const next = repair === undefined ? '' : ` To go on: ${plainWords(repair)}.`;
+        const why = plainWords(subject ?? '');
+        return { kind: 'refused', said: `${why === '' ? when : why}.${next}` };
     }
     return {
         again: {

@@ -78,7 +78,7 @@ export const naming: Readonly<Record<string, Naming>> = {
 // with the reason a reader is given for it.
 export const wholeTurn: Readonly<Record<string, string>> = {
     'accounts.sign-in':
-        'it waits minutes for a person at a page, so it holds its machine alone and nothing any other act takes',
+        'it waits minutes for a person at a page, so it holds the sign-in of its machine alone, which no other act takes',
     'engine.beat': "it runs the jobs of every part, and what each writes is no one machine's",
     'machines.rebuild': 'it is not available yet: its keys are chosen with what it will do',
     'vault.grant': 'the vault is one book for every machine, written whole',

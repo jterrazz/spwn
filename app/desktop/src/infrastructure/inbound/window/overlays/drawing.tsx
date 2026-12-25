@@ -5,7 +5,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { servedOf, UNSERVED } from '../../../../application/fleet/read.ts';
 import { gb } from '../../../../application/fleet/said.ts';
 import type { Diagram, Memory, View } from '../../../../application/fleet/viewed.ts';
-import { deviceName, placed } from '../../../../application/fleet/viewed.ts';
+import { deviceName, placed, seatName } from '../../../../application/fleet/viewed.ts';
 import { Icon } from '../parts/icons.tsx';
 import type { IconName } from '../parts/icons.tsx';
 import { machineIcon } from '../parts/machine-icon.ts';
@@ -77,9 +77,9 @@ function Bar({
                         : undefined
                 }
                 kept={{ name: `kept for macOS · ${gb(kept)}`, share: kept / total }}
-                leaving={takes ? undefined : change.machine}
+                leaving={takes ? undefined : seatName(view, change.machine)}
                 parts={held.map((one, at) => ({
-                    name: one.machine,
+                    name: seatName(view, one.machine),
                     share: one.size / total,
                     slot: slotOf(colour(one.machine), at),
                 }))}

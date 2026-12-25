@@ -1,9 +1,9 @@
-import type { Need } from '../../../../application/fleet/model.ts';
+import type { Machine, Need } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { machineState } from '../../../../application/fleet/rules.ts';
-import { plural } from '../../../../application/fleet/said.ts';
+import { needLine, plural } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
-import { driftOf, placed } from '../../../../application/fleet/viewed.ts';
+import { driftOf, placed, seatName } from '../../../../application/fleet/viewed.ts';
 import type { Doing } from './items.ts';
 import { acting, closedRebuild, deleting, unlinkOf } from './items.ts';
 import { machinesOf, runningOn } from './read.ts';
@@ -51,10 +51,10 @@ function deviceActs(view: View, id: string): readonly Row[] {
         : [spawn, { doing: unlinkOf(device).doing, label: `Unlink ${device.name}…` }];
 }
 
-function poweredActs(key: string, id: string): readonly Row[] {
-    const start = { doing: acting('machines.start', { name: id }), label: `Start ${id}…` };
-    const stop = { doing: acting('machines.stop', { names: [id] }), label: `Stop ${id}…` };
-    const restart = { doing: acting('machines.restart', { name: id }), label: `Restart ${id}…` };
+function poweredActs(key: string, { id, name }: Pick<Machine, 'id' | 'name'>): readonly Row[] {
+    const start = { doing: acting('machines.start', { name: id }), label: `Start ${name}…` };
+    const stop = { doing: acting('machines.stop', { names: [id] }), label: `Stop ${name}…` };
+    const restart = { doing: acting('machines.restart', { name: id }), label: `Restart ${name}…` };
     const by: Readonly<Record<string, readonly Row[]>> = {
         running: [stop, restart],
         silent: [restart],
@@ -78,15 +78,15 @@ function machineActs(view: View, id: string): readonly Row[] {
             ? [
                   {
                       doing: acting('machinefile.apply', { machines: [id] }),
-                      label: `Apply ${plural(drift, 'change')} to ${id}…`,
+                      label: `Apply ${plural(drift, 'change')} to ${machine.name}…`,
                   },
               ]
             : [];
     return [
-        ...poweredActs(key, id),
+        ...poweredActs(key, machine),
         ...apply,
-        { doing: closedRebuild, label: `Rebuild ${id}…` },
-        { doing: deleting(machine), label: `Delete ${id}…` },
+        { doing: closedRebuild, label: `Rebuild ${machine.name}…` },
+        { doing: deleting(machine), label: `Delete ${machine.name}…` },
     ];
 }
 
@@ -97,7 +97,7 @@ export function verbOn(view: View, id: string): Doing | undefined {
         return undefined;
     }
     const { key } = machineState(machine, device, runningOn(view, id));
-    return poweredActs(key, id)[0]?.doing;
+    return poweredActs(key, machine)[0]?.doing;
 }
 
 function needDoing(need: Need): Doing | undefined {
@@ -116,13 +116,8 @@ function needSaid(need: Need): string | undefined {
     return resolution.kind === 'go' ? resolution.verb : undefined;
 }
 
-function subjectOf(view: View, id: string | undefined): string {
-    if (id === undefined) {
-        return '';
-    }
-    const { device, machine } = placed(view, id);
-    return `${machine?.name ?? device?.name ?? id}: `;
-}
+const lineOf = (view: View, { machine, text }: Need): string =>
+    machine === undefined ? text : needLine([seatName(view, machine), machine], text);
 
 // invariant: a need is listed when the window can meet it, by an act or a page; one met in a place outside Spwn (a
 // invariant: system update) is not. Its subject is the name of its machine or device.
@@ -133,12 +128,11 @@ function neededRows(view: View, needs: readonly Need[]): readonly Found[] {
             return [];
         }
         const said = needSaid(need);
-        const subject = subjectOf(view, need.machine);
         return [
             {
                 doing,
                 group: 'Needs you',
-                label: `${subject}${need.text}`,
+                label: lineOf(view, need),
                 ...(said === undefined ? {} : { said }),
             },
         ];
@@ -152,11 +146,8 @@ function hereRows(view: View, here: string | undefined): readonly Found[] {
     if (here === undefined) {
         return [];
     }
-    const { device, machine } = placed(view, here);
-    const name = machine?.name ?? device?.name;
-    return name === undefined
-        ? []
-        : machineActs(view, here).map((one) => ({ ...one, group: name }));
+    const group = seatName(view, here);
+    return machineActs(view, here).map((one) => ({ ...one, group }));
 }
 
 // invariant: a query finds each device as a place to go, beside its machines.

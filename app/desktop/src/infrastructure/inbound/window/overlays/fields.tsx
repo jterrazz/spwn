@@ -50,7 +50,7 @@ function Room({
                 parts={held.map((one, at) => {
                     const memory = servedOf(one.memory) ?? 0;
                     return {
-                        name: `${one.id} · ${gb(memory)}`,
+                        name: `${one.name} · ${gb(memory)}`,
                         share: memory / total,
                         slot: slotOf(servedOf(one.colour), at),
                     };

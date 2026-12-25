@@ -153,6 +153,18 @@ function extensions(machine: string) {
     };
 }
 
+// value: the rules of this Mac, all off, or those a machine on it inherits.
+const ruled = (more: { readonly inherited?: true } = {}) => ({
+    upkeep: '03:00',
+    rules: RULES.map((rule, i) => ({
+        id: String(i),
+        sentence: rule.s,
+        kind: rule.k === 'Reports' ? 'reports' : rule.k === 'Blocks' ? 'blocks' : 'acts',
+        on: false,
+        ...more,
+    })),
+});
+
 function answers(at: number, uncounted: boolean): Readonly<Record<string, unknown>> {
     const machine = 'This Mac';
     return {
@@ -181,15 +193,7 @@ function answers(at: number, uncounted: boolean): Readonly<Record<string, unknow
                 state: name.startsWith('mac') ? 'absent' : 'here',
             })),
         },
-        'rules.list': {
-            upkeep: '03:00',
-            rules: RULES.map((rule, i) => ({
-                id: String(i),
-                sentence: rule.s,
-                kind: rule.k === 'Reports' ? 'reports' : rule.k === 'Blocks' ? 'blocks' : 'acts',
-                on: false,
-            })),
-        },
+        'rules.list': ruled(),
         'upkeep.show': { at: '03:00' },
         ...extensions(machine),
     };
@@ -219,6 +223,9 @@ export function realFleet(
         const answer =
             plannedOf(call, input, word) ??
             asked(call, input) ??
+            (call === 'rules.list' && input.machine !== undefined
+                ? ruled({ inherited: true })
+                : undefined) ??
             (call === 'activity.show'
                 ? activity(now(), input.span, uncounted, roomOf(macs.held, input.machine))
                 : docs[call]);

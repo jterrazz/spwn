@@ -131,7 +131,7 @@ describe('engineFleet', () => {
         });
         await expect(deleted).resolves.toStrictEqual({
             kind: 'refused',
-            said: 'no machine is named tmp-bench9',
+            said: 'No machine is named tmp-bench9.',
         });
     });
 

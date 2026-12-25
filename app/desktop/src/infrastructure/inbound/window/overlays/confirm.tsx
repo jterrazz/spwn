@@ -1,168 +1,42 @@
-import { Dot } from '@spwn/components/graphite';
-import { useEffect, useRef, useState } from 'react';
-import type { ReactElement, ReactNode, RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactElement, RefObject } from 'react';
 
 import type { Act } from '../../../../application/fleet/acts.ts';
 import type { Answer } from '../../../../application/fleet/gateway.ts';
-import { usually } from '../../../../application/fleet/said.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
-import { CommandLine, Keycap } from './command.tsx';
+import { Keycap } from './command.tsx';
 import type { Copy } from './copy.ts';
-import { Drawing } from './drawing.tsx';
 import { Over } from './over.tsx';
-import { useVeil, Veiled } from './veil.tsx';
-import type { Veil } from './veil.tsx';
-
-function Consequences({
-    items,
-    meet,
-}: {
-    readonly items: readonly Consequence[];
-    readonly meet: (consequence: Consequence) => void;
-}): ReactNode {
-    if (items.length === 0) {
-        return null;
-    }
-    return (
-        <ul className="conseq">
-            {items.map((one, at) => (
-                <li key={`${String(at)} ${one.text}`}>
-                    {one.tone === undefined ? null : <Dot tone={one.tone} />}
-                    <span>{one.text}</span>
-                    {one.note === undefined ? null : <span className="vh-only">{one.note}</span>}
-                    <span className="sp" />
-                    {one.verb === undefined ? null : (
-                        <button
-                            className="btn sm"
-                            onClick={() => {
-                                meet(one);
-                            }}
-                            type="button"
-                        >
-                            {one.verb}
-                        </button>
-                    )}
-                </li>
-            ))}
-        </ul>
-    );
-}
-
-function Typed({
-    act,
-    field,
-    setTyped,
-    typed,
-}: {
-    readonly act: Act;
-    readonly field: RefObject<HTMLInputElement | null>;
-    readonly setTyped: (typed: string) => void;
-    readonly typed: string;
-}): ReactElement {
-    const name = act.typed ?? '';
-    return (
-        <label className="fld">
-            <span>
-                {act.blocked ? (
-                    'Resolve each line above first'
-                ) : (
-                    <>
-                        Type{' '}
-                        <b className="mono" style={{ color: 'var(--t1)' }}>
-                            {name}
-                        </b>{' '}
-                        to confirm
-                    </>
-                )}
-            </span>
-            <input
-                aria-label={`Type ${name} to confirm`}
-                autoComplete="off"
-                data-in="typed"
-                disabled={act.blocked}
-                onChange={(event) => {
-                    setTyped(event.target.value);
-                }}
-                ref={field}
-                spellCheck={false}
-                value={typed}
-            />
-        </label>
-    );
-}
-
-function Said({ act, veil }: { readonly act: Act; readonly veil: Veil }): ReactElement {
-    const shown = veil.over(act.diagram === undefined ? act.body : act.sentence);
-    return shown === '' ? (
-        <p className="vh-only" id="sh-d">
-            {veil.over(act.body)}
-        </p>
-    ) : (
-        <p id="sh-d">{shown}</p>
-    );
-}
-
-// value: how long this act took on this machine before, when enough of its runs are known.
-function Usual({ act }: { readonly act: Act }): null | ReactElement {
-    const said = usually(act.usual);
-    return said === undefined ? null : <p className="hint">{said}</p>;
-}
-
-// invariant: steps said plainly keep the engine's exact words and the command one press away.
-function Exact({
-    act,
-    copy,
-    veil,
-}: {
-    readonly act: Act;
-    readonly copy: Copy;
-    readonly veil: Veil;
-}): ReactElement {
-    const command = (
-        <>
-            <CommandLine command={act.command} copy={copy} shown={veil.shown} />
-            <Veiled veil={veil} />
-        </>
-    );
-    if (act.exact === undefined) {
-        return command;
-    }
-    return (
-        <details className="exact">
-            <summary className="lnk">Exact steps</summary>
-            <ol className="conseq">
-                {act.exact.map((step) => (
-                    <li key={step}>
-                        <span>{step}</span>
-                    </li>
-                ))}
-            </ol>
-            {act.file === undefined ? null : <p className="hint">From {act.file}</p>}
-            {command}
-        </details>
-    );
-}
+import { Question } from './question.tsx';
+import { Reading } from './sheet.tsx';
 
 type Refs = {
     readonly cancel: RefObject<HTMLButtonElement | null>;
+    readonly dialog: RefObject<HTMLDivElement | null>;
     readonly field: RefObject<HTMLInputElement | null>;
     readonly verb: RefObject<HTMLButtonElement | null>;
 };
 
-// value: where a confirmation puts the focus: the name field when one is asked, Cancel on what is dangerous or
-// value: closed, the verb otherwise.
-function useFirstFocus(act: Act, refs: Refs): void {
+// value: where a confirmation puts the focus: the sheet itself while it is read, then the name field when one is asked,
+// value: Cancel on what is dangerous or closed, the verb otherwise, unless the owner moved it meanwhile.
+function useFirstFocus(act: Act, reading: boolean, refs: Refs): void {
     const closed = 'waits' in act.command;
     const asks = act.typed !== undefined && !act.blocked;
     useEffect(() => {
-        if (asks) {
+        const dialog = refs.dialog.current;
+        const moved = document.activeElement !== dialog && dialog?.contains(document.activeElement);
+        if (reading) {
+            dialog?.focus();
+        } else if (moved === true) {
+            return;
+        } else if (asks) {
             refs.field.current?.focus();
         } else if (act.danger || closed) {
             refs.cancel.current?.focus();
         } else {
             refs.verb.current?.focus();
         }
-    }, [asks, act.danger, closed, refs]);
+    }, [asks, act.danger, closed, reading, refs]);
 }
 
 function Foot({
@@ -201,9 +75,11 @@ function Foot({
 function answering(
     act: Act,
     typed: string,
+    reading: boolean,
     answer: (answer: Answer | undefined) => void,
 ): { readonly cancel: () => void; readonly ready: boolean; readonly yes: () => void } {
     const ready =
+        !reading &&
         !act.blocked &&
         !('waits' in act.command) &&
         (act.typed === undefined || typed === act.typed);
@@ -221,43 +97,41 @@ function answering(
 }
 
 function useRefs(): Refs {
-    return {
-        cancel: useRef<HTMLButtonElement>(null),
-        field: useRef<HTMLInputElement>(null),
-        verb: useRef<HTMLButtonElement>(null),
-    };
+    const cancel = useRef<HTMLButtonElement>(null);
+    const dialog = useRef<HTMLDivElement>(null);
+    const field = useRef<HTMLInputElement>(null);
+    const verb = useRef<HTMLButtonElement>(null);
+    return useMemo(() => ({ cancel, dialog, field, verb }), []);
 }
 
 // invariant: nothing runs before the owner confirms: Escape and Cancel answer nothing; Enter confirms what is
 // invariant: not dangerous; a dangerous act with a name to type keeps its verb closed, and Enter dead, until the name
 // invariant: matches; a blocked act keeps both closed; a dangerous act with no name to type has no ↵ and focuses Cancel.
+// invariant: while what it asks is read, it says so and only Cancel answers.
 export function Confirmation({
     act,
     answer,
     copy,
     meet,
+    reading = false,
     view,
 }: {
     readonly act: Act;
     readonly answer: (answer: Answer | undefined) => void;
     readonly copy: Copy;
     readonly meet: (consequence: Consequence) => void;
+    readonly reading?: boolean;
     readonly view: View;
 }): ReactElement {
     const [typed, setTyped] = useState('');
     const refs = useRefs();
-    const veil = useVeil(act.secret);
-    const { cancel, ready, yes } = answering(act, typed, answer);
-    useFirstFocus(act, refs);
+    const { cancel, ready, yes } = answering(act, typed, reading, answer);
+    useFirstFocus(act, reading, refs);
     return (
         <Over
             close={cancel}
-            keyed={(event) => {
-                if (event.key === 'Enter' && event.target === refs.field.current) {
-                    event.preventDefault();
-                    yes();
-                }
-            }}
+            reading={reading}
+            submit={ready && (!act.danger || act.typed !== undefined) ? yes : undefined}
         >
             <div
                 aria-describedby="sh-d"
@@ -265,20 +139,27 @@ export function Confirmation({
                 aria-modal="true"
                 className="sheet enter"
                 data-rule-warning={act.call.ruleNeedsYes}
+                ref={refs.dialog}
                 role="alertdialog"
+                tabIndex={-1}
             >
                 <div className="sbody">
                     <h2 id="sh-t">{act.title}</h2>
-                    {act.diagram === undefined ? null : (
-                        <Drawing diagram={act.diagram} view={view} />
+                    {reading ? (
+                        <div id="sh-d">
+                            <Reading>Reading what it would do…</Reading>
+                        </div>
+                    ) : (
+                        <Question
+                            act={act}
+                            copy={copy}
+                            field={refs.field}
+                            meet={meet}
+                            setTyped={setTyped}
+                            typed={typed}
+                            view={view}
+                        />
                     )}
-                    <Said act={act} veil={veil} />
-                    <Consequences items={act.consequences} meet={meet} />
-                    <Usual act={act} />
-                    {act.typed === undefined ? null : (
-                        <Typed act={act} field={refs.field} setTyped={setTyped} typed={typed} />
-                    )}
-                    <Exact act={act} copy={copy} veil={veil} />
                 </div>
                 <Foot act={act} cancel={cancel} ready={ready} refs={refs} yes={yes} />
             </div>

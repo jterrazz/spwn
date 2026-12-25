@@ -96,8 +96,12 @@ function DetailOf({
             <dd>{detail.read}</dd>
             <dt>How</dt>
             <dd className="mono">{detail.how}</dd>
-            <dt>When</dt>
-            <dd>{detail.when}</dd>
+            {detail.when === undefined ? null : (
+                <>
+                    <dt>When</dt>
+                    <dd>{detail.when}</dd>
+                </>
+            )}
             <dt>Declared at</dt>
             <dd className="mono">{detail.declared}</dd>
             <div className="acts">

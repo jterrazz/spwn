@@ -62,7 +62,7 @@ async function mixed(name: string) {
     );
     await expect(run).resolves.toStrictEqual({
         kind: 'refused',
-        said: `Shared timezone choice ${set ? 'saved' : 'removed'} · dev applied · lab unchanged · off pending (stopped) · busy failed · bad failed (plugin.failed)`,
+        said: `Shared timezone choice ${set ? 'saved' : 'removed'} · dev applied · lab unchanged · off pending (stopped) · busy failed · bad failed`,
     });
 }
 
@@ -309,10 +309,44 @@ describe('acted', () => {
             { kind: 'yes' },
         );
         const [ask] = engine.of('checks.run');
-        ask?.tell(line({ answer: { machine: 'm1', rows: [], verdict: { says: '1 differs' } } }));
+        ask?.tell(
+            line({
+                answer: {
+                    machine: 'm1',
+                    rows: [],
+                    verdict: { differ: 1, says: '1 differs', unread: 0 },
+                },
+            }),
+        );
 
         // Then - no short name in what is said
         expect(ask?.input).toStrictEqual({ machine: 'm1', only: 'clock-synced' });
-        await expect(run).resolves.toMatchObject({ said: 'm1 Clock check · 1 differs' });
+        await expect(run).resolves.toMatchObject({ said: 'm1 Clock check · 1 check fails' });
     });
+
+    test.each([
+        ['In order', 0, 0, 'Every check passes'],
+        ['2 differ', 2, 1, '2 checks fail, 1 check not read'],
+        ['Nothing declared', 0, 0, 'No checks'],
+    ] as const)(
+        'a look that ends « %s » is told by its checks alone',
+        async (says, differ, unread, said) => {
+            // Given - a machine whose checks were asked again
+            const { engine, fleet } = signed();
+            const run = fleet.run(
+                { inputs: { machine: 'm1' }, name: 'checks.run' },
+                { kind: 'yes' },
+            );
+            engine.of('checks.run')[0]?.tell(
+                line({
+                    answer: { machine: 'm1', rows: [], verdict: { differ, says, unread } },
+                }),
+            );
+
+            // Then - no word of the machine as a whole
+            await expect(run).resolves.toMatchObject({
+                said: `domekitchen-linux · ${said}`,
+            });
+        },
+    );
 });

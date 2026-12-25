@@ -12,7 +12,7 @@ export type Page = { readonly address: string; readonly code?: string };
 
 /**
  * One step of an operation, by its name and where it stands, with its last measure when its source gave one, and what
- * it shows the person it waits for, told only while it waits and to the one who asked.
+ * it shows the person it waits for, told while it waits, on the engine's own socket alone.
  */
 export type OperationStep = {
     readonly measure?: Measure;

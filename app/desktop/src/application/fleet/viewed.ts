@@ -149,7 +149,7 @@ export function ruled(call: Call, view: View, on: boolean): Said {
 }
 
 export function placed(
-    view: View,
+    view: Pick<View, 'devices'>,
     id: string,
 ): { readonly device?: Device; readonly machine?: Machine } {
     for (const device of view.devices) {
@@ -170,8 +170,9 @@ export const deviceName = (view: View, id: string): string => placed(view, id).d
 // value: a machine as its person calls it: the engine is asked by its id, which a question never says.
 export const machineName = (view: View, id: string): string => placed(view, id).machine?.name ?? id;
 
-// value: a machine or this device as its person calls it.
-export const seatName = (view: View, id: string): string => {
+// value: a machine or a device as its person calls it: the one function that names either from its id, wherever the
+// value: window says one.
+export const seatName = (view: Pick<View, 'devices'>, id: string): string => {
     const { device, machine } = placed(view, id);
     return machine?.name ?? device?.name ?? id;
 };
@@ -256,7 +257,7 @@ export function guestRule(call: Call, view: View): Said {
     const mode = text(call, 'choice');
     const change = mode === 'inherit' ? 'Follow the fleet default' : `Turn ${mode}`;
     return plain(id, {
-        title: `${change} for ${id}?`,
+        title: `${change} for ${seatName(view, id)}?`,
         verb: change,
         body: sentence ?? text(call, 'rule'),
     });
@@ -279,7 +280,7 @@ export function checked(call: Call, view: View): Said {
     if (only === '') {
         return plain(machine, {
             body: 'Spwn reads every setting of its Machinefile once more. Nothing on it changes.',
-            title: `Check ${machine} now?`,
+            title: `Check ${seatName(view, machine)} now?`,
             verb: 'Check now',
         });
     }
@@ -289,7 +290,7 @@ export function checked(call: Call, view: View): Said {
     const name =
         found?.area === 'Programs' ? found.name : checkNamed(found?.name ?? only, view.library);
     return plain(machine, {
-        body: `Spwn reads this setting on ${machine} once more. Nothing on it changes.`,
+        body: `Spwn reads this setting on ${seatName(view, machine)} once more. Nothing on it changes.`,
         title: `Check ${name} again?`,
         verb: 'Check again',
     });

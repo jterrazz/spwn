@@ -1,6 +1,7 @@
 import { hearingOn, progressOf, withCancel } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
+import { bounded, ended } from '../../contract/bounded.ts';
 import type { Provider } from '../../contract/provider.ts';
 import { codeExpired, machineFailed, strayed } from '../../contract/signins.ts';
 import { Asking, elsewhere } from '../domain/asking.ts';
@@ -11,7 +12,8 @@ const quiet = 60_000;
 
 // invariant: the program of a sign-in is ended by its machine when it names a page its entry does not allow, asks
 // nothing in a minute, or waits longer than its code lasts, and when the act is cancelled. What it says is heard as it
-// comes for the page and the code alone, and a failure says its command and its exit, never a word it printed.
+// comes for the page and the code alone. It has an end of its own in the machine too, no later than its code's, so one an
+// engine killed left behind waits for nobody. A failure says its command and its exit, never a word it printed.
 export async function signedAt(context: Context, machine: Machine, one: Provider): Promise<void> {
     const { asks = { lasts: 0, pages: [] }, label, name, 'sign-in': command } = one;
     const said = `${machine.name()}: \`${command.join(' ')}\``;
@@ -44,12 +46,15 @@ export async function signedAt(context: Context, machine: Machine, one: Provider
     let exit = 0;
     try {
         const heard = hearingOn(own, { hear, spent, within: quiet });
-        ({ exit } = await machine.run(heard, ...command));
+        ({ exit } = await machine.run(heard, ...bounded(Math.max(asks.lasts, 60), command)));
     } catch (error) {
         throw over.why ?? unanswered(machine, error);
     }
     if (over.why !== undefined) {
         throw over.why;
+    }
+    if (exit === ended) {
+        throw over.late;
     }
     if (exit !== 0) {
         throw machineFailed.of(`${said} answered exit ${String(exit)}`);

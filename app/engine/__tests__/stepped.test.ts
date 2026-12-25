@@ -1,4 +1,9 @@
-import { operation, readBack, stored } from '@spwn/core/engine/engine/contract/operations';
+import {
+    operation,
+    readBack,
+    stored,
+    unmeasured,
+} from '@spwn/core/engine/engine/contract/operations';
 import { answered, stopped, unanswered } from '@spwn/core/engine/link/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import { progressOf } from '@spwn/core/kernel/call/progress';
@@ -101,6 +106,24 @@ describe('stepped', () => {
             0,
             [{ name: 'fetch macos', state: 'done' }],
         ]);
+    });
+
+    test('what the memory keeps of an operation has neither a measure nor what a step shows', () => {
+        // Given - an operation whose step holds both
+        const shown = { address: 'https://example.com/device', code: '1A2B-3C4D' };
+        const registry = new Operations({ now: () => 1 });
+        const one = registry.begun({
+            call: 'accounts.sign-in',
+            cancel: () => undefined,
+            target: { kind: 'machine', name: 'dev' },
+        });
+        const measure = { kind: 'percent', value: 40 } as const;
+
+        // When - it is made ready for the memory
+        const kept = unmeasured({ ...one, steps: [{ measure, name: 'wait', shown, state: 'running' }] });
+
+        // Then - the step is its name and its state alone
+        expect(kept.steps).toStrictEqual([{ name: 'wait', state: 'running' }]);
     });
 
     // invariant: a code shown to a person is told to the watchers alone, and gone once its step or its operation ends.

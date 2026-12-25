@@ -16,6 +16,12 @@ function shown(asks: Asks, ...pieces: readonly string[]): readonly unknown[] {
     return pieces.map((one) => asking.told(one)).filter((one) => one !== undefined);
 }
 
+// value: what npm's entry shows of words cut in two at every place, then one letter at a time.
+const cut = (said: string): readonly unknown[] => [
+    ...Array.from(said, (_, at) => shown(npm, said.slice(0, at), said.slice(at))),
+    shown(npm, ...Array.from(said)),
+];
+
 describe('asking', () => {
     test('a code is shown once, with the page of its entry, before the program names the page', () => {
         // Given - what gh prints with no terminal, and what an older one prints
@@ -39,6 +45,16 @@ describe('asking', () => {
         expect(cuts).toStrictEqual(cuts.map(() => whole));
         expect(shown(github, ...Array.from(first))).toStrictEqual(whole);
         expect(shown(github, first.trimEnd())).toStrictEqual([]);
+    });
+
+    test('an address cut in pieces is judged whole', () => {
+        // Given - a page of the entry and one elsewhere, cut in two at every place and one letter at a time
+        const address = 'https://www.npmjs.com/login?next=/login/cli/7f3a9c00';
+        const [ours, theirs] = [cut(`${address}\n`), cut('https://www.npmjs.com.evil.example/login\n')];
+
+        // Then - the first is shown once and whole, and the second is refused
+        expect(ours).toStrictEqual(ours.map(() => [{ address }]));
+        expect(theirs).toStrictEqual(theirs.map(() => [elsewhere]));
     });
 
     test('coloured words are read as their letters', () => {

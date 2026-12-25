@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { actOf } from '../acts.ts';
 import type { Call } from '../model.ts';
+import { servedOf } from '../read.ts';
 import type { View } from '../viewed.ts';
 import { call, engine, unservedFile } from './engine.ts';
 
@@ -9,6 +10,17 @@ const every = (): boolean => true;
 
 // value: a source that carries an apply only by the digest its call holds.
 const digested = (_: string, asked: Call): boolean => asked.inputs.seen !== undefined;
+
+// value: the engine's fleet, whose machine has another name than its id.
+const renamed: View = {
+    ...engine,
+    devices: engine.devices.map((device) => ({
+        ...device,
+        machines: (servedOf(device.machines) ?? []).map((one) =>
+            one.id === 'domekitchen-linux' ? { ...one, name: 'Kitchen' } : one,
+        ),
+    })),
+};
 
 function removedAt() {
     const titles = ['domekitchen-linux', 'mac-mini', 'all'].map(
@@ -24,6 +36,21 @@ function removedAt() {
 }
 
 describe('applied', () => {
+    test('a renamed machine is asked about by its name, while its call keeps its id', () => {
+        // Given - acts that name a machine which was renamed
+        const id = 'domekitchen-linux';
+        const acts = [
+            call('machinefile.apply', { machines: [id] }),
+            call('settings.unset', { for: id, name: 'timezone' }),
+            call('machines.stop', { names: [id] }),
+        ].map((one) => actOf(one, renamed, every));
+
+        // Then - the name is on each title, the id on none, and the command still says the id
+        expect(acts.map((one) => one.title.includes('Kitchen'))).toStrictEqual([true, true, true]);
+        expect(acts.some((one) => `${one.title} ${one.body}`.includes(id))).toBe(false);
+        expect(JSON.stringify(acts[0]?.command)).toContain(id);
+    });
+
     test('an apply whose plan the engine read says that plan, step by step, and nothing of its own', () => {
         // Given - the engine's fleet, with the plan of domekitchen-linux read
         const planned: View = {

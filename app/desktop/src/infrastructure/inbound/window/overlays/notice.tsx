@@ -20,13 +20,14 @@ export function Notice({
     readonly message: string;
 }): ReactElement {
     return (
-        <Over close={close}>
+        <Over close={close} submit={close}>
             <div
                 aria-labelledby="sh-t"
                 aria-modal="true"
                 className="sheet enter"
                 ref={root}
                 role="dialog"
+                tabIndex={-1}
             >
                 <div className="sheader">
                     <h2 id="sh-t">Spawn a computer</h2>

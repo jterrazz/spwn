@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
+import { actOf } from '../../../../application/fleet/acts.ts';
 import type { Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt, Pending } from '../../../../application/fleet/read.ts';
@@ -40,44 +41,32 @@ export function useAttempt(report?: (read?: Pending) => void) {
 const retried = (ran: Ran, call: Call): boolean =>
     ran.kind === 'refused' && (ran.old === true || ran.offer?.call.name === call.name);
 
-// invariant: a refusal said already, in the sheet of its act, is not said again.
-function saidOf(
-    ran: Ran,
-    {
-        announce,
-        refuse,
-        retry,
-    }: {
-        readonly announce: PageContext['announce'];
-        readonly refuse: Refuse | undefined;
-        readonly retry: (() => void) | undefined;
-    },
-): void {
-    const told = ran.kind === 'refused' && ran.told === true;
-    if (refuse && ran.kind === 'refused' && !told) {
-        refuse(ran.said, retry);
-        return;
-    }
-    refuse?.();
-    if (!told) {
-        announce(ran.said);
-    }
-}
-
-type Performing = Pick<PageContext, 'announce' | 'ask' | 'fleet'> & {
+type Performing = Pick<PageContext, 'announce' | 'ask' | 'fleet' | 'opens'> & {
     readonly attempt: Attempt;
-    readonly confirmed: (() => void) | undefined;
     readonly view: () => View;
 };
 
-// invariant: a press on an old list waits for the next one before anything is reviewed or asked.
+// invariant: a press on an old list waits for the next one before anything is reviewed or asked, its question open
+// invariant: meanwhile; one left, or a page left, asks nothing.
 async function performed(call: Call, on: Performing): Promise<Ran | undefined> {
+    const opened = on.opens?.(actOf(call, on.view(), on.fleet.built));
+    on.attempt.signal.addEventListener('abort', () => {
+        opened?.close();
+    });
+    try {
+        return await asked(call, on, opened?.signal);
+    } finally {
+        opened?.close();
+    }
+}
+
+async function asked(call: Call, on: Performing, left?: AbortSignal): Promise<Ran | undefined> {
     const refusal = await on.fleet.ready?.(call);
     if (on.attempt.signal.aborted || refusal !== undefined) {
         return on.attempt.signal.aborted ? undefined : refusal;
     }
     const act = await reviewed(call, on.view(), on.fleet, on.attempt);
-    if (on.attempt.signal.aborted) {
+    if (on.attempt.signal.aborted || left?.aborted === true) {
         return undefined;
     }
     if (!act) {
@@ -88,26 +77,63 @@ async function performed(call: Call, on: Performing): Promise<Ran | undefined> {
     if (!answer || !('line' in act.command)) {
         return undefined;
     }
-    on.confirmed?.();
     return await on.fleet.run(act.call, answer);
 }
 
-// invariant: both the overlay and the machine list review the current targets before asking for approval.
+// value: what an act became, said where it was asked from: a refusal in place when there is one to hold it.
+// invariant: a refusal said already, in the sheet of its act, is not said again.
+function tell(
+    ran: Ran,
+    call: Call,
+    {
+        again,
+        announce,
+        refuse,
+    }: Pick<PageContext, 'announce'> & {
+        readonly again: () => void;
+        readonly refuse: Refuse | undefined;
+    },
+): void {
+    if (ran.kind === 'refused' && ran.told === true) {
+        refuse?.();
+        return;
+    }
+    if (refuse === undefined || ran.kind !== 'refused') {
+        refuse?.();
+        announce(ran.said);
+        return;
+    }
+    // invariant: a way out that is another act is a button of the notice, which says it alone.
+    if (retried(ran, call)) {
+        refuse(ran.said, again, false, ran.offer?.verb);
+    } else {
+        refuse(ran.offer === undefined ? ran.said : undefined);
+    }
+}
+
+// invariant: both the overlay and the machine list review the current targets before asking for approval. A new press
+// invariant: takes the last refusal away, and `done` hears only an act that was not refused.
 export function usePerform(
-    { announce, ask, begin, fleet }: Pick<PageContext, 'announce' | 'ask' | 'begin' | 'fleet'>,
+    {
+        announce,
+        ask,
+        begin,
+        fleet,
+        opens,
+    }: Pick<PageContext, 'announce' | 'ask' | 'begin' | 'fleet' | 'opens'>,
     source: View | { readonly current: { readonly view: View } },
     refuse?: Refuse,
 ) {
     const { start } = useAttempt();
     return useCallback(
-        function perform(call: Call, confirmed?: () => void): void {
+        function perform(call: Call, done?: () => void): void {
             const attempt = start(() => {
-                perform(call, confirmed);
+                perform(call, done);
             });
             const again: () => void = onceRead(
                 { begin, fleet },
                 () => {
-                    perform(call, confirmed);
+                    perform(call, done);
                 },
                 (said) => {
                     if (refuse) {
@@ -117,25 +143,24 @@ export function usePerform(
                     }
                 },
             );
-            const view = (): View => ('current' in source ? source.current.view : source);
+            refuse?.();
             begin(async () => {
                 try {
                     const ran = await performed(call, {
                         announce,
                         ask,
                         attempt,
-                        confirmed,
                         fleet,
-                        view,
+                        ...(opens === undefined ? {} : { opens }),
+                        view: () => ('current' in source ? source.current.view : source),
                     });
                     if (ran === undefined) {
                         return;
                     }
-                    saidOf(ran, {
-                        announce,
-                        refuse,
-                        retry: retried(ran, call) ? again : undefined,
-                    });
+                    if (ran.kind !== 'refused') {
+                        done?.();
+                    }
+                    tell(ran, call, { again, announce, refuse });
                 } catch (error) {
                     if (!attempt.signal.aborted) {
                         (refuse ?? announce)(
@@ -145,6 +170,6 @@ export function usePerform(
                 }
             });
         },
-        [start, announce, ask, begin, fleet, source, refuse],
+        [start, announce, ask, begin, fleet, opens, source, refuse],
     );
 }

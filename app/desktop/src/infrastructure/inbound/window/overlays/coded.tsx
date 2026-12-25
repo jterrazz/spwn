@@ -222,6 +222,7 @@ export function SignInSheet({
             close={close}
             focus={focusOf(state)}
             foot={<Foot at={at} begin={begin} close={close} signIns={signIns} state={state} />}
+            stage={state}
         >
             <h2 id="sh-t">{`Sign ${named} in to ${at.service}`}</h2>
             <Body

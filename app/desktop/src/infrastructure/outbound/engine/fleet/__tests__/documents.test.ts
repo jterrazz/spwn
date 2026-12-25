@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { isUnserved } from '../../../../../application/fleet/read.ts';
+import { operationOf } from '../documents.ts';
 import { engineFleet } from '../fleet.ts';
 import { clock, heard, holding, last, line, valueOf } from './bench.ts';
 
@@ -45,6 +46,27 @@ const NEEDS = {
 };
 
 describe('documents', () => {
+    test('a step that waits for another act says that act in words', () => {
+        // Given - an operation the engine feeds, whose step names the call it waits for
+        const { label, steps } = operationOf({
+            by: 'window',
+            call: 'machines.start',
+            cancellable: true,
+            id: 'one',
+            label: 'machines.start web',
+            started: 0,
+            state: 'running',
+            steps: [{ name: 'wait for machines.stop of web', state: 'running' }],
+            target: { kind: 'machine', name: 'web' },
+        });
+
+        // Then - neither says the name of a call
+        expect([label, steps[0]?.name]).toStrictEqual([
+            'Starting web',
+            'Waiting for another act: Stopping web',
+        ]);
+    });
+
     test('bad and warn both need the owner, in the order of the engine; a fix is a confirmed act that carries the id of its need, a repair in words a place', () => {
         // Given - an engine with two needs and one cleared
         const engine = holding();

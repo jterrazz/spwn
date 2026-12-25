@@ -20,3 +20,10 @@ export function told(visibility?: Visibility): {
     engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     return { engine, fleet, timer };
 }
+
+/** What an answer of the engine leads to, done: the ask of the machine after it included. */
+export async function passed(): Promise<void> {
+    for (let turn = 0; turn < 20; turn += 1) {
+        await Promise.resolve();
+    }
+}
