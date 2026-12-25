@@ -10,10 +10,10 @@ export const cancelled = new Mode({
 });
 
 // value: a cancelled build or fetch of which a guest or a record is still there, or may be: its subject names each.
-// invariant: a guest left before its record was written is in no list, so the way out is by the name said.
+// invariant: a guest is known to be Spwn's by the record written before its clone, so its delete is asked by the name said.
 export const cancelledLeft = new Mode({
     code: 'image.cancelled-left',
-    repair: 'run `spwn images delete <guest> --confirm <guest>` with the guest named, or `tart delete <guest>` if Spwn says it did not make it; a record left alone goes when you ask again',
+    repair: 'run `spwn images delete <guest> --confirm <guest>` with the guest named; if Spwn did not make it, the refusal says the command that removes it. A record left alone goes when you ask again',
     type: refused,
     when: 'it was cancelled before its image was in place, and what is named here may remain; an image already held under that name is as it was',
 });

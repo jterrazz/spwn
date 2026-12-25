@@ -45,6 +45,7 @@ export async function marked(
         if (found) {
             throw taken.of(name);
         }
-        return written({ id: name, image, made: utc(host.clock), name, system: unread });
+        const made = utc(host.clock);
+        return written({ cloning: true, id: name, image, made, name, system: unread });
     });
 }

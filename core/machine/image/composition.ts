@@ -4,7 +4,6 @@ import { bind, bindPlan } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { marshal } from '../../kernel/call/json.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import { asksPerson } from '../../kernel/confirmation/known.ts';
 import { open as opened } from '../../kernel/record/record.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
@@ -15,12 +14,12 @@ import type { Library, Recipes as Read, Store } from './internal/application/gat
 import { Images } from './internal/application/images.ts';
 import { madeFrom } from './internal/application/made.ts';
 import type { Inventory } from './internal/application/made.ts';
+import { seenBy } from './internal/application/seen.ts';
 import { sizedBy } from './internal/application/sized.ts';
 import { fetched, key, nextGuestOf, read } from './internal/domain/image.ts';
-import { finished, remainsOf, strangersOf } from './internal/infrastructure/own/halves.ts';
-import type { Remains } from './internal/infrastructure/own/interrupted.ts';
-import { buildsLeft, settled } from './internal/infrastructure/own/interrupted.ts';
-import { buildsEnded, fetchesLeft } from './internal/infrastructure/own/orphans.ts';
+import { finished } from './internal/infrastructure/own/halves.ts';
+import { settled } from './internal/infrastructure/own/interrupted.ts';
+import { buildsEnded } from './internal/infrastructure/own/orphans.ts';
 import {
     downloadSaid,
     downloadsOf,
@@ -31,6 +30,7 @@ import {
 } from './internal/infrastructure/own/pulls.ts';
 import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
+import { everyLeft, recordedLeft, urgent } from './internal/infrastructure/own/remains.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
 import type { Builds } from './internal/infrastructure/own/store.ts';
 import { takenBy } from './internal/infrastructure/own/taken.ts';
@@ -95,7 +95,7 @@ export function over(
             remove,
             async (context, input) => await known.delete(context, input),
             async (context, input) => {
-                const seen = asksPerson(context) ? await known.judged(context, input) : '';
+                const seen = await seenBy(context, known, input);
                 return { now: await going(context, input.image), seen };
             },
         ),
@@ -237,28 +237,13 @@ export function knowing(shelf: Shelf) {
     return { knows: knows(shelf), locks: locks(shelf), system: systemOn(shelf) };
 }
 
-// value: what needs its owner, among what was left.
-function urgent(all: readonly Remains[]) {
-    return all.filter((one) => one.urgent).map(({ repair, says }) => ({ repair, says }));
-}
-
 // invariant: only a fetched system image with its own matching record and local guest can be reclaimed.
 export function reclaimable(given: Parameters<typeof own>[0]) {
     const book = opened(kept, document, given.shelf);
     const leaving = { ...given.builds, book, machines: inventoried(given), open: given.open };
-    const left = async (context: Context) => {
-        const all = [
-            ...(await fetchesLeft(context, leaving)),
-            ...(await buildsLeft(context, leaving)),
-            ...(await remainsOf(context, leaving)),
-        ];
-        return urgent(all);
-    };
+    const left = async (context: Context) => urgent(await recordedLeft(context, leaving));
     // value: what the doctor is told besides: it asked the hypervisor for its guests already.
-    const all = async (context: Context) => [
-        ...(await left(context)),
-        ...urgent(await strangersOf(context, leaving)),
-    ];
+    const all = async (context: Context) => urgent(await everyLeft(context, leaving));
     const settle = async (context: Context, tell: (said: string) => void) => {
         await buildsEnded(context, leaving, tell);
         const halves = await finished(context, leaving, tell);

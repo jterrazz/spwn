@@ -4,7 +4,7 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { thisMacCreation } from '../../../../../kernel/record/forgotten.ts';
 import { declare, kept, open } from '../../../../../kernel/record/record.ts';
-import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
+import type { Shelf } from '../../../../../kernel/record/record.ts';
 import {
     bool,
     Document,
@@ -25,7 +25,6 @@ import { folded, guestNamed } from '../../domain/name.ts';
 import { bridged, nat } from '../../domain/network.ts';
 import type { Networking } from '../../domain/network.ts';
 import type { Word } from '../../domain/upheld.ts';
-import { hostKey } from './lockdown.ts';
 
 // value: the system of a machine whose record is written before it is made, and so before its system is read.
 export const unread = 'unread';
@@ -72,6 +71,11 @@ const root = object('a machine record', 'One machine the engine of this Mac made
     system: required(systems, 'the system it runs', label),
     made: required(filled, 'when it was made, in UTC', label),
     guest: optional(filled, 'the identity of the throwaway guest at completion', label),
+    cloning: optional(
+        bool(),
+        'the clone of the guest an image is built in was asked under this name, free just before; none once the identity of that guest is kept',
+        label,
+    ),
     completed: optional(
         filled,
         'UTC instant when throwaway creation finished, absent on earlier records',
@@ -129,6 +133,7 @@ export const document = new Document({
 // made, then what it holds beside them, each left out when it holds nothing.
 export type Record = {
     readonly guest?: string;
+    readonly cloning?: boolean;
     readonly completed?: string;
     readonly ephemeral?: boolean;
     readonly host_key?: string;
@@ -162,6 +167,7 @@ export function written(one: Record): Uint8Array {
             system: one.system,
             made: one.made,
             ...filledOr('guest', one.guest, one.guest === ''),
+            ...filledOr('cloning', one.cloning, one.cloning !== true || (one.guest ?? '') !== ''),
             ...filledOr('completed', one.completed, one.completed === ''),
             ...filledOr('ephemeral', one.ephemeral, one.ephemeral !== true),
             ...filledOr('lockdown', one.lockdown, false),
@@ -284,17 +290,4 @@ export async function lockedFor(
         );
     }
     return locked;
-}
-
-// value: whether a host key, its line `ssh-ed25519` then its key, is pinned in a record of the book.
-export async function pinnedIn(
-    context: Context,
-    book: Book<Record>,
-    line: string,
-): Promise<boolean> {
-    if (!hostKey.test(line)) {
-        return false;
-    }
-    const listed = await book.list(context).catch(() => undefined);
-    return listed?.[0].some((entry) => entry.document.host_key === line) === true;
 }

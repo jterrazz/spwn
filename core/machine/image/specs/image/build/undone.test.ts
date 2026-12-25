@@ -133,7 +133,7 @@ describe('undone', () => {
         // Then - the guest is named, with what removes it
         expect(refused).toBe(cancelledLeft.code);
         expect(words).toContain('macos: next-macos');
-        expect(cancelledLeft.repair).toContain('tart delete <guest>');
+        expect(cancelledLeft.repair).toContain('images delete <guest> --confirm <guest>');
     });
 
     test('a list that reaches its bound names each guest that may remain', async () => {

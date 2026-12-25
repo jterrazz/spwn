@@ -257,8 +257,13 @@ lowercase hex digits. After cloning from either source, the adapter asks
 or read the guest system fails the operation. Do not boot a leftover
 clone on the assumption that its address is unique.
 
-For image fetches and builds, a failed clone grants **no permission to
-delete**. A new guest at that name needs manual review. An ordinary
+For image fetches and builds, a clone Tart refused by itself grants **no
+permission to delete**. A new guest at that name needs manual review. A clone
+that was cut, by a cancel or a time that ran out, may have put its guest in
+place first. The adapter then [looks once more](internal/infrastructure/tart/cloning.ts),
+out of the cancel's reach. A guest found there was made by that clone, since
+the name was free under its lock, so it is marked and rolled back. One that
+cannot be is [said to be left](contract/left.ts). An ordinary
 machine clone has a [different cleanup path](internal/infrastructure/tart/cloning.ts)
 that can try to delete a leftover by name.
 

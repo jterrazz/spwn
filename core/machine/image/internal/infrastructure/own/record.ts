@@ -23,6 +23,7 @@ import type { Held } from '../../domain/image.ts';
 // sure reading finds the guest of the kept identity again. Go names it `Record`, which here
 // would hide the language's own.
 export type ImageRecord = {
+    readonly cloning?: boolean;
     readonly foreign?: boolean;
     readonly guest?: string;
     readonly fetched: string;
@@ -49,6 +50,11 @@ const fields = {
     guest: optional(
         string(nonEmpty()),
         'identity of the guest once its fetch or its build ended',
+        label,
+    ),
+    cloning: optional(
+        bool(),
+        'a clone was asked under this name, free just before; none once the identity of its guest is kept',
         label,
     ),
     foreign: optional(
@@ -86,13 +92,14 @@ export const document = new Document<ImageRecord>({
 
 // value: a record as the memory keeps it: its kind, then its fields, each optional one left out when empty.
 export function written(kept: ImageRecord): Uint8Array {
-    const { machinefile = '', recipe = '', system } = kept;
+    const { guest = '', machinefile = '', recipe = '', system } = kept;
     return new TextEncoder().encode(
         marshal({
             kind: document.kind,
             name: kept.name,
             source: kept.source,
-            ...(kept.guest !== undefined && kept.guest !== '' ? { guest: kept.guest } : {}),
+            ...(guest === '' ? {} : { guest }),
+            ...(kept.cloning === true && guest === '' ? { cloning: true } : {}),
             ...(kept.foreign === true ? { foreign: true } : {}),
             fetched: kept.fetched,
             ...(machinefile === '' ? {} : { machinefile }),
@@ -127,19 +134,21 @@ export function stamped(at: Date): string {
 
 // invariant: the name may have been claimed since inventory was read. Only a new record can be ours to undo. A copy made
 // beside an image is kept under its own guest's name and names the image it replaces, so it is never read as an image.
+// The name is free here, so a guest found there later with no identity kept is the one the clone asked next made.
 export async function reserve(
     context: Context,
     book: Book<ImageRecord>,
     guest: string,
     record: ImageRecord,
 ): Promise<void> {
-    if (!(await book.insert(context, guest, written(record)))) {
+    if (!(await book.insert(context, guest, written({ ...record, cloning: true })))) {
         throw occupied.of(guest);
     }
 }
 
 // invariant: the record of a make that failed goes with its guest. One whose guest could not be removed is kept with no
-// end, so it is no image, and with the identity of that guest, so its own delete takes it.
+// end, so it is no image, and with the identity of that guest, so its own delete takes it; an empty identity leaves it
+// as it was reserved, which proves the guest its clone left.
 export async function dropped(
     context: Context,
     book: Book<ImageRecord>,

@@ -1,7 +1,7 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { nameHeld, running } from '../../../contract/modes.ts';
 import { fetched, nextGuestOf } from '../../domain/image.ts';
-import { foundAt, removed, sight } from './found.ts';
+import { foundAt, removed } from './found.ts';
 import type { Claims, Naming, Sight } from './found.ts';
 import type { ImageRecord } from './record.ts';
 import { attempt } from './undo.ts';
@@ -36,7 +36,7 @@ export async function unproved(
     return blocked(`${name} is updated in ${copy}`, copy, one);
 }
 
-// value: what stands under the name of a copy, by the identity its record kept; a machine of that name is no copy.
+// value: what stands under the name of a copy, by its record; a machine of that name is no copy.
 export async function copySight(
     context: Context,
     at: Naming,
@@ -47,11 +47,15 @@ export async function copySight(
     if ((await at.holds?.(context, copy)) === 'machine') {
         return 'absent';
     }
-    const { proof } = await sight(context, at.opened, copy, next.guest ?? '');
-    return proof;
+    const one = await judged(context, at.opened, copy, { record: next, recorded: true });
+    if (one.is === 'strange') {
+        return one.other ? 'other' : 'unproved';
+    }
+    const sights = { absent: 'absent', doubtful: 'unproved', ours: 'same' } as const;
+    return sights[one.is];
 }
 
-// invariant: a copy goes with its image only when its identity proves it. A guest that is not proved is left whole, and
+// invariant: a copy goes with its image only when its identity, or the record of its clone, proves it. A guest that is not proved is left whole, and
 // its record with it, which is what names it to the owner. It answers whether the name of the copy is free now.
 export async function nextRemoved(context: Context, at: Naming, name: string): Promise<boolean> {
     const next = await nextOf(context, at.book, name);

@@ -114,14 +114,11 @@ async function setup(destination: string, fault: string, cancel: () => void) {
 }
 
 describe('dispatch', () => {
-    test.each(
-        ['macos', devGuest, 'dev'].flatMap((name) =>
-            ['cancel', 'exit'].map((fault) => ({ fault, name })),
-        ),
-    )(
-        'an unsuccessful dispatched clone names its possible survivor %o',
-        async ({ fault, name }) => {
-            // Given - clone writes the destination before cancellation or a nonzero exit
+    test.each(['macos', devGuest, 'dev'])(
+        'a clone tart refused names its possible survivor %s',
+        async (name) => {
+            // Given - clone writes the destination before a nonzero exit
+            const fault = 'exit';
             const [context, cancel] = withCancel(background());
             const { book, built, folder, free, run, runner } = await setup(name, fault, cancel);
 
@@ -136,10 +133,7 @@ describe('dispatch', () => {
                 .filter(([verb]) => verb !== 'list')
                 .map(([verb]) => verb);
             const left = await free();
-            const reason =
-                fault === 'cancel'
-                    ? 'system.interrupted'
-                    : 'tart clone: I/O error after writing the disk';
+            const reason = 'tart clone: I/O error after writing the disk';
 
             // Then - the first failure retains the original error and names the actual destination, and images delete never takes a guest no record names
             expect([
@@ -167,6 +161,33 @@ describe('dispatch', () => {
                 name === 'dev' ? ['clone', 'set', 'run', 'stop', 'clone', 'delete'] : ['clone'],
                 true,
             ]);
+        },
+    );
+
+    test.each(['macos', devGuest, 'dev'])(
+        'a clone cancelled once its guest stood leaves none, and the same request passes: %s',
+        async (name) => {
+            // Given - clone writes the destination, and the request is cancelled then
+            const [context, cancel] = withCancel(background());
+            const { book, built, folder, run } = await setup(name, 'cancel', cancel);
+            const image = name === 'macos' ? name : 'dev';
+
+            // When - the application reports it, and the same request is made again
+            const first = await run(context);
+            const stood = folder.there(drive(name));
+            const [, recorded] = await book.get(background(), image);
+            const marked = built.made.has(devGuest);
+            const second = await run(background());
+
+            // Then - its guest and its record went, and the image is made the second time
+            expect([
+                first.message.includes('manually'),
+                stood,
+                recorded,
+                marked,
+                second.message,
+                folder.there(drive(image)),
+            ]).toStrictEqual([false, false, false, false, '', true]);
         },
     );
 

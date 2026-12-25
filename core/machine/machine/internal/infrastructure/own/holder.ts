@@ -22,6 +22,8 @@ export async function holderOf(
 // and the identity the build read once the guest was made, empty when it was cut before.
 export type Unfinished = {
     readonly base: string;
+    // value: whether the clone of that guest was asked and no identity was kept of it yet.
+    readonly cloning: boolean;
     readonly guest: string;
     readonly identity: string;
 };
@@ -36,6 +38,7 @@ export async function unfinished(
         .filter(({ document: one, key }) => building(one) && one.id === key)
         .map(({ document: one }) => ({
             base: one.image,
+            cloning: one.cloning === true,
             guest: one.id,
             identity: one.guest ?? '',
         }));

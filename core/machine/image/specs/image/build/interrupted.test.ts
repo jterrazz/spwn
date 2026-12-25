@@ -18,7 +18,7 @@ const context = background();
 // value: the row of that guest, and the repair of it by what is known: nothing, or that it is another one.
 const repairs = {
     none: `If nothing of yours is in ${devGuest}, run \`spwn-next images delete ${devGuest} --confirm ${devGuest}\` at a terminal, and type its name when it asks. It removes that guest alone. Your images and machines stay.`,
-    other: `The guest ${devGuest} is not one Spwn made. Rename it, or delete it yourself, with Tart. Your images and machines stay.`,
+    other: `The guest ${devGuest} is not one Spwn made. Only you free its name, by renaming that guest with Tart, or deleting it for good with \`TART_HOME=~/.local/share/spwn-next/vms ~/.local/share/spwn-next/tart/tart.app/Contents/MacOS/tart delete ${devGuest}\`. Your images and machines stay.`,
 };
 
 function rowOf(proof: 'none' | 'other', doubt: string): Image {

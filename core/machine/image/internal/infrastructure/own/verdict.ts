@@ -4,7 +4,7 @@ import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Doubt, Doubted, Way } from '../../../contract/documents.ts';
 import { buildLeft, occupied, unproved } from '../../../contract/modes.ts';
-import { deleteOf, notOurs, wayOut } from '../../domain/way.ts';
+import { byHand, deleteOf, notOurs, wayOut } from '../../domain/way.ts';
 import type { Written } from '../../domain/way.ts';
 import { folded } from './found.ts';
 import type { ImageRecord } from './record.ts';
@@ -36,7 +36,7 @@ export type Verdict =
 
 // value: what is kept of the guest under a name: whether a record names it, and that record when it can be read.
 export type Kept = {
-    readonly record: Pick<ImageRecord, 'foreign' | 'guest'> | undefined;
+    readonly record: Pick<ImageRecord, 'cloning' | 'foreign' | 'guest'> | undefined;
     readonly recorded: boolean;
 };
 
@@ -66,6 +66,14 @@ export function seenOf(name: string, one: Verdict): string {
     return 'seen' in one ? one.seen : doubtOf('image', name, '');
 }
 
+// invariant: a record written just before a clone, on a name that was free, proves the guest that clone left when no
+// identity was kept of it. Such a guest was never started, so one that runs is not proved.
+function clonedFor(alike: readonly Guest[], { record }: Kept): boolean {
+    const [one, ...others] = alike;
+    const alone = one !== undefined && others.length === 0;
+    return alone && record?.cloning === true && (record.guest ?? '') === '' && !one.running;
+}
+
 // invariant: the one place that says whose a guest is, for every route that deletes or replaces one. A name written in
 // another case is no guest of Spwn's, and beside such a one nothing is proved. An identity that proves the guest
 // outweighs an older mark.
@@ -92,7 +100,7 @@ export async function judged(
         return { guest, is: 'strange', other: true, why: 'it is not the one Spwn made' };
     }
     const seen = await markOf(context, opened, guest, identity);
-    if (proof === 'same') {
+    if (proof === 'same' || clonedFor(alike, kept)) {
         return { guest, identity, is: 'ours', seen };
     }
     const unkept = kept.record !== undefined && was === '';
@@ -104,8 +112,6 @@ const doubts: Readonly<Record<Doubt, string>> = {
     unkept: 'Spwn kept no identity of the guest it made there',
     unread: 'Spwn could not compare it with the guest it made there',
 };
-
-const byHand = 'renaming that guest, or deleting it yourself, with Tart';
 
 // value: what a row says of a guest nothing can tell, by the mark its refusal then carries; nothing of any other.
 export function doubtedOf(one: Verdict): Doubted {
@@ -126,7 +132,7 @@ export function asks(name: string, one: Verdict & { readonly is: 'doubtful' }): 
 // invariant: a guest that is not Spwn's is never removed, whatever is typed.
 export function known(name: string, one: Verdict): void {
     if (one.is === 'strange') {
-        throw occupied.of(`${name}: a guest of that name is there, and ${one.why}`, byHand);
+        throw occupied.of(`${name}: a guest of that name is there, and ${one.why}`, byHand(name));
     }
 }
 
@@ -153,7 +159,7 @@ export function blocked(said: string, guest: string, one: Verdict): Error {
     }
     return buildLeft.of(
         `${said}, and ${one.is === 'strange' ? one.why : 'it was gone a moment ago'}`,
-        byHand,
+        byHand(guest),
     );
 }
 

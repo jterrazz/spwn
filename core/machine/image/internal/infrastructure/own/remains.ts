@@ -8,15 +8,26 @@ import type { Copying } from './halves.ts';
 import { buildsLeft } from './interrupted.ts';
 import type { Remains } from './interrupted.ts';
 import { fetchesLeft } from './orphans.ts';
+import { pendingLeft } from './pending.ts';
 
-// value: all that interrupted builds and updates left on this Mac.
-export async function everyLeft(context: Context, at: Copying): Promise<readonly Remains[]> {
+// value: what the records of interrupted builds and updates say was left on this Mac.
+export async function recordedLeft(context: Context, at: Copying): Promise<readonly Remains[]> {
     return [
         ...(await fetchesLeft(context, at)),
         ...(await buildsLeft(context, at)),
+        ...(await pendingLeft(context, at)),
         ...(await remainsOf(context, at)),
-        ...(await strangersOf(context, at)),
     ];
+}
+
+// value: all that interrupted builds and updates left on this Mac, and the guests no record names under their names.
+export async function everyLeft(context: Context, at: Copying): Promise<readonly Remains[]> {
+    return [...(await recordedLeft(context, at)), ...(await strangersOf(context, at))];
+}
+
+// value: what needs its owner, among what was left.
+export function urgent(all: readonly Remains[]) {
+    return all.filter((one) => one.urgent).map(({ repair, says }) => ({ repair, says }));
 }
 
 // value: whether a record a make of that image wrote is still there. One nothing can read counts, and one of an image

@@ -28,7 +28,10 @@ function cleared({ repair, subject, when }: Failure): Ran {
     return guest === undefined
         ? {
               kind: 'refused',
-              said: `Nothing changed: ${subject ?? when}. Rename or delete that guest with Tart, then try again.`,
+              said:
+                  repair?.includes('tart delete') === true
+                      ? `Nothing changed: ${subject ?? when}. You can free its name by ${repair}, then try again.`
+                      : `Nothing changed: ${subject ?? when}. Rename or delete that guest with Tart, then try again.`,
           }
         : {
               kind: 'refused',

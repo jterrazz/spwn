@@ -2,7 +2,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held, refused as refusal } from '../../../../../kernel/failure/failure.ts';
 import { nameHeld, occupied, running } from '../../../contract/modes.ts';
 import { buildGuestOf } from '../../domain/image.ts';
-import { deleteOf } from '../../domain/way.ts';
+import { besideName, byHand, deleteOf } from '../../domain/way.ts';
 import { copies, copyRemoved, nextOf, nextRemoved } from './copy.ts';
 import { fixed, folded, foundAt, removed } from './found.ts';
 import type { Claims, Naming } from './found.ts';
@@ -26,35 +26,49 @@ function leavingOf(at: Naming): Leaving {
 // value: whose the guest an interrupted build left is, by the identity kept with the record of that build.
 async function benchJudged(context: Context, at: Naming, bench: string): Promise<Verdict> {
     const rows = (await at.unfinished?.(context)) ?? [];
-    const guest = rows.find((row) => row.guest === bench)?.identity ?? '';
-    return await judged(context, at.opened, bench, { record: { guest }, recorded: true });
+    const { cloning = false, identity: guest = '' } = rows.find((row) => row.guest === bench) ?? {};
+    return await judged(context, at.opened, bench, { record: { cloning, guest }, recorded: true });
 }
 
+// value: what a make that was cut left under a name: its record, and its guest, by the identity it bears, if one is there.
+type Leftover = { readonly guest?: string };
+
 // invariant: a record alone never holds a name: once the hypervisor lists no guest under it, nothing is left to
-// protect. A list that cannot be read clears nothing. Any guest there is left whole, and the refusal says what frees the
-// name: the person's own tool for a guest that is not Spwn's, a delete for any other. It answers whether such a record
-// is left to clear, and changes nothing.
-export async function freeable(context: Context, at: Naming, name: string): Promise<boolean> {
+// protect. A list that cannot be read clears nothing. A guest a cut make left there, proved to be Spwn's, goes with its
+// record. Any other is left whole, and the refusal says what frees the name: the person's own tool for a guest that is
+// not Spwn's, a delete for any other. It answers what is left to clear, and changes nothing.
+export async function freeable(
+    context: Context,
+    at: Naming,
+    name: string,
+): Promise<Leftover | undefined> {
     const { guests, record, recorded } = await foundAt(context, at, name);
     if (guests.some((guest) => guest.running)) {
         throw running.of(name);
     }
     if (guests.length === 0) {
-        return recorded;
+        return recorded ? {} : undefined;
     }
     if ((await at.holds?.(context, name)) === 'machine') {
         throw nameHeld.of(`${name} is a machine`);
     }
     if (!recorded && !fixed(name)) {
-        throw nameHeld.of(`${name} is a guest Spwn did not make`);
+        throw nameHeld.of(`${name} is a guest Spwn did not make`, byHand(name));
     }
     const one = await judged(context, at.opened, name, { record, recorded });
     known(name, one);
+    if (one.is === 'ours' && record?.name === name && record.fetched === '') {
+        return { guest: one.identity };
+    }
     throw occupied.of(name, `\`${deleteOf(name)}\``);
 }
 
 export async function freed(context: Context, at: Naming, name: string): Promise<void> {
-    if (await freeable(context, at, name)) {
+    const left = await freeable(context, at, name);
+    if (left?.guest !== undefined) {
+        await removed(context, at, name, left.guest);
+    }
+    if (left !== undefined) {
         await at.book.delete(context, name);
     }
 }
@@ -72,7 +86,8 @@ export async function benchLeft(
         return undefined;
     }
     if ((await at.holds?.(context, bench)) !== 'build') {
-        throw nameHeld.of(`${name} is built in ${bench}, a guest Spwn did not make`);
+        const said = `${name} is built in ${bench}, a guest Spwn did not make`;
+        throw nameHeld.of(said, byHand(bench));
     }
     const left = await leftOf(context, leavingOf(at));
     const one = left.find((cut) => cut.guest === bench);
@@ -157,11 +172,24 @@ export async function claimed(context: Context, at: Claims, name: string): Promi
     return recorded;
 }
 
+// value: whether there is anything to judge under a name: what `claimed` says, or a guest no record names under a name
+// builds and copies are made in, whose refusal says what removes it. A machine of that name is none.
+export async function standsAt(context: Context, at: Naming, name: string): Promise<boolean> {
+    if (await claimed(context, at, name)) {
+        return true;
+    }
+    if (!besideName(name) || (await at.holds?.(context, name)) === 'machine') {
+        return false;
+    }
+    const { guests } = await foundAt(context, at, name);
+    return guests.length > 0;
+}
+
 // value: whose the guest under an image's name is. One of a machine is never an image's, nor is one no record names
-// under a name this build does not fetch: there is nothing to delete there.
+// under a name this build neither fetches nor makes an image in: there is nothing to delete there.
 async function imageJudged(context: Context, at: Naming, name: string, kept: Kept) {
     const machine = (await at.holds?.(context, name)) === 'machine';
-    return machine || (!kept.recorded && !fixed(name))
+    return machine || (!kept.recorded && !fixed(name) && !besideName(name))
         ? ({ is: 'absent' } as const)
         : await judged(context, at.opened, name, kept);
 }

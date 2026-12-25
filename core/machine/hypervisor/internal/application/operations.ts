@@ -1,6 +1,7 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { behind, bridged, current, review, verified } from '../../contract/hypervisor.ts';
 import type { Expected, Hypervisor, Made, Network, Receipt } from '../../contract/hypervisor.ts';
+import { LeftError } from '../../contract/left.ts';
 import { missing, unstopped } from '../../contract/modes.ts';
 import type { Technology } from './gateway/technology.ts';
 import { boots, withoutCancel } from './opened.ts';
@@ -81,7 +82,7 @@ export async function made(
             await verified(technology, undo, name, { receipt, running: false });
             await technology.delete(undo, name, receipt);
         } catch {
-            throw review(name, error);
+            throw new LeftError(name, { cause: error, identity: receipt.identity });
         } finally {
             await receipt.release();
         }

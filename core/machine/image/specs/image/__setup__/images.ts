@@ -84,6 +84,8 @@ export class Built {
     readonly made = new Map<string, string>();
     // value: the identity kept with the record of a build guest, by its name.
     readonly proved = new Map<string, string>();
+    // value: the build guests whose clone was asked, as the machine brick writes it before that clone.
+    readonly cloning = new Set<string>();
     readonly underway = underway().underway;
     readonly machines = new Set<string>();
     readonly baked: string[] = [];
@@ -91,6 +93,8 @@ export class Built {
     readonly sealed: string[] = [];
     readonly running: boolean[] = [];
     fail: Error | undefined;
+    // value: the boot of a build guest, answered at once when none is said.
+    wakes: ((context: Context, guest: string) => Promise<void>) | undefined;
     unsealed: Error | undefined;
     readonly #runs: (guest: string) => boolean;
 
@@ -100,6 +104,9 @@ export class Built {
 
     builds(): Builds {
         return {
+            awake: async (context, guest) => {
+                await this.wakes?.(context, guest);
+            },
             bake: async (_context, guest, file) => {
                 this.baked.push(`bake ${guest} ${file}`);
                 this.marked.push(this.made.has(guest));
@@ -115,10 +122,12 @@ export class Built {
                     throw new Error(`${guest} is taken`);
                 }
                 this.made.set(guest, source);
+                this.cloning.add(guest);
                 await Promise.resolve();
             },
             prove: async (_context, guest, identity) => {
                 this.proved.set(guest, identity);
+                this.cloning.delete(guest);
                 await Promise.resolve();
             },
             seal: async (_context, guest, system: System) => {
@@ -132,6 +141,7 @@ export class Built {
                 await Promise.resolve(
                     [...this.made].map(([guest, source]) => ({
                         base: source,
+                        cloning: this.cloning.has(guest),
                         guest,
                         identity: this.proved.get(guest) ?? '',
                     })),
@@ -139,6 +149,7 @@ export class Built {
             unmark: async (_context, guest) => {
                 this.made.delete(guest);
                 this.proved.delete(guest);
+                this.cloning.delete(guest);
                 await Promise.resolve();
             },
         };
