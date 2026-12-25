@@ -84,7 +84,8 @@ const quiet = 30_000;
 type Hints = {
     readonly since: AbortSignal;
     readonly changes: () => AbortSignal;
-    readonly stamp: () => Promise<string | undefined>;
+    // value: whether the files of the guests tell a change, which then ends the signal.
+    readonly tells: () => boolean;
 };
 
 async function slept(
@@ -107,28 +108,19 @@ export async function watched(
     const hints = given ?? {
         since: context.signal,
         changes: () => context.signal,
-        stamp: async () => await Promise.resolve<string | undefined>(undefined),
+        tells: () => false,
     };
     let wait = every;
-    let left = wait;
     let signal = hints.since;
-    let stamp = await hints.stamp();
     while (!context.signal.aborted) {
-        const step = Math.min(left, 4000);
-        if (!(await slept(context, signal, step, pause))) {
+        if (!(await slept(context, signal, wait, pause))) {
             return;
         }
-        left -= step;
-        const next = await hints.stamp();
-        if (left > 0 && !signal.aborted && next === stamp) {
-            continue;
-        }
         signal = hints.changes();
-        stamp = next;
-        // invariant: a steady stamp covers the short checks between full lists. Without it, back off gradually.
-        const later = next === undefined ? Math.min(quiet, wait * 2) : quiet;
-        wait = (await changed()) ? every : later;
-        left = wait;
+        const same = !(await changed());
+        // invariant: while the files tell a change, a full list is only the net. Without them, back off gradually.
+        const later = hints.tells() ? quiet : Math.min(quiet, wait * 2);
+        wait = same ? later : every;
     }
 }
 

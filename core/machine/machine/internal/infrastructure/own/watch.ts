@@ -1,8 +1,8 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Machine } from '../../domain/machine.ts';
 import type { Host } from './host.ts';
 import { notMade } from './listing.ts';
+import { Lookout } from './lookout.ts';
 import { Looks } from './looks.ts';
 import { lookupOf } from './lookup.ts';
 import { unread } from './record.ts';
@@ -40,42 +40,50 @@ export async function sampled(host: Host, context: Context): Promise<readonly Ma
     }
 }
 
-async function marksOf(
-    host: Host,
-    context: Context,
-    opened: Hypervisor,
-): Promise<string | undefined> {
+// value: what the records and the files of the guests say of the machines now: each one's name, whether it is made,
+// and the identity and the lock of its guest. None when no guest can be told, by a hypervisor that keeps no such file.
+async function marksOf(host: Host, context: Context): Promise<string | undefined> {
+    const opened = await host.open(context);
     const [records] = await host.book.list(context);
-    const marks: [string, string | undefined][] = [];
-    for (const { document } of records) {
-        const stamp = await opened.stamp?.(context, document.id).catch(() => undefined);
-        marks.push([document.id, stamp]);
+    const marks: (readonly [string, string, string, string | undefined])[] = [];
+    for (const { document: one } of records) {
+        const stamp = await opened.stamp?.(context, one.id).catch(() => undefined);
+        marks.push([one.id, one.name, one.system, stamp]);
     }
-    return marks.some(([, stamp]) => stamp !== undefined) ? JSON.stringify(marks) : undefined;
+    return marks.some((mark) => mark[3] !== undefined) ? JSON.stringify(marks) : undefined;
 }
 
-// invariant: all watches on one host capture the same signal until an act replaces it and wakes every waiter.
+// invariant: all watches on one host capture the same signal until an act, or a guest seen changed outside, replaces it
+// and wakes every waiter.
 export function observing(host: Host) {
     let change = new AbortController();
     const signal = (): AbortSignal => change.signal;
+    const wake = (): void => {
+        const previous = change;
+        change = new AbortController();
+        previous.abort();
+    };
+    const lookout = new Lookout(async (context) => await marksOf(host, context), wake);
     return {
         looks: new Looks(host),
+        outside: lookout.follow,
         signal,
-        wake: () => {
-            const previous = change;
-            change = new AbortController();
-            previous.abort();
-        },
+        wake,
         watch: async (context: Context, changed: () => Promise<boolean>, since = signal()) => {
             if (context.signal.aborted) {
                 return;
             }
-            const opened = await host.open(context);
-            await watched(context, changed, undefined, {
-                since,
-                changes: signal,
-                stamp: async () => await marksOf(host, context, opened),
-            });
+            await host.open(context);
+            const leave = lookout.follow(() => undefined);
+            try {
+                await watched(context, changed, undefined, {
+                    changes: signal,
+                    since,
+                    tells: lookout.tells,
+                });
+            } finally {
+                leave();
+            }
         },
     };
 }

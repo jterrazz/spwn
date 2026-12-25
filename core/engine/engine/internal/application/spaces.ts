@@ -10,6 +10,7 @@ import type { Document } from '../../../../kernel/page/page.ts';
 import type { Carry, Shelf, Store } from '../../../../kernel/record/record.ts';
 import type { Mark } from '../../../../kernel/secret/mark.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
+import type { Folders } from '../../../facts/composition.ts';
 import type { Found as Wanting } from '../../../findings/composition.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import type { Here } from '../../../host/host.ts';
@@ -56,6 +57,8 @@ export type Fleet = Partial<Reached> & {
     readonly calls?: readonly Handler[];
     readonly looking?: Looking;
     readonly wake?: () => void;
+    // value: by the name of a read, what tells it that what it reads changed with no act of Spwn, while it is watched.
+    readonly folders?: Folders;
     // value: the creation of the machine a word names, its id, an `@`, then when its record was written, which every
     // record the engine keeps about it is keyed by; none keys each by the word.
     readonly creation?: (context: Context, machine: string) => Promise<string>;

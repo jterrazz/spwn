@@ -100,6 +100,7 @@ export function beaten(
         calls: listed(world, bricks).map((call) =>
             standing(looked(call, bricks.held.looking), bricks.held),
         ),
+        folders: bricks.held.folders,
         late: (about) => readTimeout.of(about),
         now: () => world.life.clock.now().getTime(),
         random: world.random,

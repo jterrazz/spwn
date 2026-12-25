@@ -53,6 +53,7 @@ each case.
 
 ## What is not here yet?
 
-No fact follows a folder: the table can take a folder watcher as a hint,
-and its specs drive a fake one. A single fact has no size limit of its own. See
+Only `machines.list` follows files: while somebody watches it, the engine
+[looks at them](../../machine/machine/README.md) every two seconds and
+reads the list again when one changed. A single fact has no size limit of its own. See
 [the decision](../../../docs/decisions/047-one-table-of-facts.md).

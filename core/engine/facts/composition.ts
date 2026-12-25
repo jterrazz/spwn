@@ -12,6 +12,9 @@ import { keyOf, telling } from './internal/application/telling.ts';
 
 export type { Kept } from './internal/application/facts.ts';
 
+// value: by the name of a read, what tells it that what it reads changed.
+export type Folders = ReadonlyMap<string, NonNullable<Kept['folder']>>;
+
 function after(ms: number, done: () => void): () => void {
     const timer = setTimeout(done, ms);
     return () => {
@@ -55,7 +58,7 @@ function keeping(facts: Facts, acts: readonly string[], kept: Kept): Handler {
 export function compose(given: {
     readonly after?: Time['after'];
     readonly calls: readonly Handler[];
-    readonly folders?: ReadonlyMap<string, NonNullable<Kept['folder']>>;
+    readonly folders?: Folders | undefined;
     readonly late: Time['late'];
     readonly now: () => number;
     readonly random?: ((count: number) => Uint8Array) | undefined;

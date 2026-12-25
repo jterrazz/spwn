@@ -1,6 +1,7 @@
 import type { Runner } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
+import { list } from '../../../contract/machines.ts';
 import { Upholding } from '../../application/upholding.ts';
 import type { Asked, Upholds } from '../../application/upholds.ts';
 import type { Word } from '../../domain/upheld.ts';
@@ -69,9 +70,11 @@ export function upholdingOn(host: Host, given: Pick<Upholds, 'start' | 'warn'> &
 }
 
 // value: what the engine asks of the machines as a whole: one look at them shared by a reading, the owner's ssh files
-// written again or taken back, the host keys pinned, the machines kept running, and every watch of them woken.
+// written again or taken back, the host keys pinned, the machines kept running, every watch of them woken, and what
+// tells the list of them that a guest changed outside Spwn.
 export function enginesOf(host: Host, upholding: Upholding) {
     return {
+        folders: new Map([[list.name, host.changes.outside]]),
         looking,
         pinned: host.pinnedKey.bind(host),
         proved: trustedOn(host).proved,

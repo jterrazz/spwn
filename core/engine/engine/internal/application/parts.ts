@@ -53,6 +53,7 @@ export type Parts = ReturnType<typeof namedOf> & {
     readonly guests: ReturnType<typeof guestsOf>;
     readonly looking?: Looking | undefined;
     readonly wake?: (() => void) | undefined;
+    readonly folders?: Settled['fleet']['folders'];
     // value: the creation of the machine a word names (`Fleet.creation`).
     readonly creation: (context: Context, machine: string) => Promise<string>;
     // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
@@ -262,9 +263,9 @@ function judged(parts: readonly Extension[]): readonly Extension[] {
 
 function ledOf(
     fleet: Settled['fleet'],
-): Pick<Parts, 'guests' | 'looking' | 'settle' | 'unled' | 'wake'> {
-    const { looking, settle: act, unled, wake } = fleet;
-    return { guests: guestsOf(fleet), looking, settle: act, unled, wake };
+): Pick<Parts, 'folders' | 'guests' | 'looking' | 'settle' | 'unled' | 'wake'> {
+    const { folders, looking, settle: act, unled, wake } = fleet;
+    return { folders, guests: guestsOf(fleet), looking, settle: act, unled, wake };
 }
 
 function targets(
