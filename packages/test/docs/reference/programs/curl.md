@@ -1,6 +1,6 @@
 # curl
 
-`curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from 400; a host of `.invalid` unresolved, exit 6; anything else is refused.
+`curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from 400, exit 28 for one that never answers; a host of `.invalid` unresolved, exit 6; anything else is refused.
 
 Runs on ubuntu-24.04 and macos.
 
@@ -49,6 +49,29 @@ Status:
 
 - ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:53:15Z
 - macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
+
+### unanswered
+
+a URL of the loopback whose process takes the request and never answers is given up after five seconds, exit 28
+
+Case file: `programs/curl/cases/unanswered.spec.yaml`
+
+- Runs on ubuntu-24.04 and macos.
+- Environment: `HOME=$WORKDIR`.
+- Starts `listening` with `ADDRESS=127.0.0.1`, `PORT=50081`.
+
+Run 1: `curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50081/health`, which answers exit 28.
+
+Standard error:
+
+```text
+curl: (28) Operation timed out after 5{{integer:3}} milliseconds with 0 bytes received
+```
+
+Status:
+
+- ubuntu-24.04: attested by runner `af5fdb16` on Ubuntu 24.04.5 LTS, at 2026-12-25T02:51:38Z
+- macos: attested by runner `af5fdb16` on macOS 27.2.1, at 2026-12-25T02:50:36Z
 
 ### unresolved
 

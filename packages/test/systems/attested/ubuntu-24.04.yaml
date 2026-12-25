@@ -6,6 +6,13 @@
   host: Mac-001.lan
   runner: b11a4a97bcfb1d429d9f85bfe2594326169c4a59
   at: '2026-12-01T01:23:40Z'
+- case: programs/curl/cases/unanswered.spec.yaml
+  hash: sha256:d9a641513a8124b68ed128d0b6acaedd5d29d6be80190cd7bb461a3bd059d68f
+  image: sha256:ccccb01d355757a36ddbb9ecff7e2c03dcbb69d4840272bce19cc5f9944647f6
+  release: Ubuntu 24.04.5 LTS
+  host: container
+  runner: af5fdb169bbe97920a6e8973065077285d113f19
+  at: '2026-12-25T02:51:38Z'
 - case: programs/curl/cases/unresolved.spec.yaml
   hash: sha256:daafe8e42702018b532bb7c5b85e4936931b4244196af9becafb688cc637a668
   image: base-ubuntu 2026.11.22
