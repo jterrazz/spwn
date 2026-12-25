@@ -196,6 +196,30 @@ function diskUnits(): void {
     ]);
 }
 
+// value: the line of the images, as `storage show` says them.
+function shown(more: object): string {
+    const usage = { free: 1024, machine: 'This Mac', used: 1024, ...more };
+    const lines = said('storage.show', usage).split('\n');
+    return lines.find((line) => line.startsWith('images')) ?? '';
+}
+
+// invariant: what the images take is told apart from what a free gives back, and one not read is never said 0.
+function imagesTaken(): void {
+    expect([
+        shown({ fetched: { frees: 0, size: 36_221 }, images: 36_221 }),
+        shown({ fetched: { frees: 5120, size: 41_341 }, images: 41_341 }),
+        shown({ fetched: { size: 36_221, unsized: 1 }, images: 36_221 }),
+        shown({ fetched: { size: 0, unsized: 1 }, images: 0 }),
+        shown({}),
+    ]).toStrictEqual([
+        'images\t35.4 GB: none to free now, `spwn images list` names those in use',
+        'images\t40.4 GB: `spwn storage free --folder images` frees 5 GB of it',
+        'images\t35.4 GB, and 1 not sized',
+        'images\t1 not sized',
+        'images\tnot read',
+    ]);
+}
+
 // invariant: a validation says one sentence per thing a file refuses, the key, what is wrong and the repair, and a
 // file that refuses nothing says so.
 function validationRows(): void {
@@ -276,6 +300,8 @@ describe('said', () => {
     );
 
     test('what a disk holds and frees is said in gigabytes', diskUnits);
+
+    test('what the images take is said apart from what a free gives back', imagesTaken);
 
     test('a validation says each refusal as one sentence on its row', validationRows);
 

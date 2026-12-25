@@ -24,6 +24,13 @@ export type Storage = {
     readonly rebuilt?: readonly Rebuildable[];
     readonly unsized?: readonly Unsized[];
     readonly fetched?: readonly FetchedLeft[];
+    // value: what every image fetched for the machines takes, used or not, how many could not be sized, and what a free
+    // value: of them gives back now.
+    readonly fetches?: {
+        readonly frees?: number;
+        readonly size: number;
+        readonly unsized?: number;
+    };
     readonly free: number;
     readonly parts: readonly StoragePart[];
     readonly rest?: StoragePart;

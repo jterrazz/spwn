@@ -17,12 +17,15 @@ const theirs: Fetched = {
     taken: 2048,
 };
 
+const fails = async () => await Promise.reject(new Error('tart is closed'));
+
 const half =
     'Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n';
 
-// value: This Mac, whose engine keeps the images given, and the sources a free was handed.
+// value: This Mac, whose engine keeps the images given beside those in use, and the sources a free was handed.
 async function here(
     left: readonly Fetched[],
+    used: readonly Pick<Fetched, 'source' | 'taken'>[] = [],
 ): Promise<{ readonly freed: string[]; readonly machine: Machine }> {
     const root = laid({});
     const freed: string[] = [];
@@ -33,6 +36,7 @@ async function here(
         .answer(`${root}\n`, 0, 'printenv', 'HOME');
     const home = await machine.home();
     const fetched: NonNullable<Home['fetched']> = {
+        all: async () => await Promise.resolve([...used, ...kept]),
         free: async (_context, sources) => {
             freed.push(...sources);
             kept = kept.filter((one) => !sources.includes(one.source));
@@ -120,6 +124,45 @@ describe('left', () => {
         expect(page).not.toMatch(/of images|Free the images/u);
         expect(plan).toContain(`Leave the fetched image ${ours.source}: dev may share its disk`);
         expect(freed).toStrictEqual([]);
+    });
+
+    test('what the fetched images take is said whole, apart from what a free gives back, and never a shared one', async () => {
+        // Given - 5,061 and 31,160 MB in use, then one a free takes, and one dev shares
+        const used = [
+            { source: 'ghcr.io/x/u@sha256:dd', taken: 5061 },
+            { source: 'ghcr.io/x/m@sha256:ee', taken: 31_160 },
+        ];
+        const read = async (left: readonly Fetched[], more = used) => {
+            const { machine } = await here(left, more);
+            const [, answer] = await machine.command('storage', 'show', '--on', mac);
+            return JSON.parse(answer) as unknown;
+        };
+
+        // Then - all of them are counted, what goes alone is given back, and one not sized is said
+        expect([
+            await read([]),
+            await read([ours, theirs]),
+            await read([{ ours: true, source: ours.source }]),
+        ]).toMatchObject([
+            { fetched: { frees: 0, size: 36_221 }, images: 36_221 },
+            { fetched: { frees: 5120, size: 43_389 }, images: 43_389 },
+            { fetched: { size: 36_221, unsized: 1 }, images: 36_221 },
+        ]);
+    });
+
+    test('fetched images that cannot be read are left out, never said zero', async () => {
+        // Given - This Mac, whose engine cannot list what it fetched
+        const { machine } = await here([]);
+        const home = await machine.home();
+        const fetched = { all: fails, free: fails, list: fails };
+        Object.assign(machine, { home: async () => await Promise.resolve({ ...home, fetched }) });
+
+        // When - its storage is read
+        const [exit, answer] = await machine.command('storage', 'show', '--on', mac);
+
+        // Then - the disk is said, with no figure of the images
+        expect([exit, JSON.parse(answer)]).toMatchObject([0, { free: 5120 }]);
+        expect(answer).not.toMatch(/"images"|"fetched"/u);
     });
 
     test('another machine keeps none, so a free of them there runs nothing', async () => {

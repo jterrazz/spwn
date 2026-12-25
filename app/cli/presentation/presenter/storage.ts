@@ -28,6 +28,27 @@ function leftWhy(image: unknown, program: string): string {
         : `nothing uses it: \`${program} storage free --folder images\` deletes it`;
 }
 
+// value: what the images of the host take, and beside it what a free gives back of it now, or that none does and what
+// names them; images that could not be read are said so, never 0.
+function imaged(document: unknown, program: string): string {
+    const [images, fetched] = [held(document, 'images'), held(document, 'fetched')];
+    if (images === undefined) {
+        return 'not read';
+    }
+    const [size, unsized] = [held(fetched, 'size'), held(fetched, 'unsized')];
+    const missed = typeof unsized === 'number' ? `${String(unsized)} not sized` : '';
+    const said = [images === 0 && missed !== '' ? '' : gigabytes(document, 'images'), missed]
+        .filter((part) => part !== '')
+        .join(', and ');
+    const frees = held(fetched, 'frees');
+    if (typeof frees !== 'number' || (size === 0 && missed === '')) {
+        return said;
+    }
+    return frees === 0
+        ? `${said}: none to free now, \`${program} images list\` names those in use`
+        : `${said}: \`${program} storage free --folder images\` frees ${gigabytes(fetched, 'frees')} of it`;
+}
+
 // invariant: what a machine keeps is said with its unit: its disk used and free, the images the host keeps, then each
 // folder its tools rebuild with its size, and each folder not sized with why, and each fetched image left with why.
 export function stored(document: unknown, program: string): View {
@@ -51,7 +72,7 @@ export function stored(document: unknown, program: string): View {
                 { label: 'machine', value: cell(text(document, 'machine'), 'strong') },
                 { label: 'used', value: plain(gigabytes(document, 'used')) },
                 { label: 'free', value: plain(gigabytes(document, 'free')) },
-                { label: 'images', value: plain(gigabytes(document, 'images')) },
+                { label: 'images', value: plain(imaged(document, program)) },
             ],
             kind: 'fields',
         },

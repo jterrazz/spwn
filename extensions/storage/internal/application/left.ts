@@ -3,7 +3,7 @@ import type { Context, Fetched, Home, Machine } from '@spwn/core/extension';
 
 import { fetchedImages } from '../../contract/acts.ts';
 import { homeCache, unreadable } from '../../contract/storage.ts';
-import type { LeftImage } from '../../contract/usage.ts';
+import type { FetchedImages, LeftImage } from '../../contract/usage.ts';
 
 type Reach = NonNullable<Home['fetched']>;
 
@@ -22,6 +22,49 @@ export async function fetchedOn(
     } catch {
         return undefined;
     }
+}
+
+type Sized = Pick<Fetched, 'source' | 'taken'>;
+
+// value: every image fetched for the machines, used or not: `none` on a machine whose engine keeps none, and `unread`
+// when they could not be read, which is never said zero.
+export async function allOn(
+    context: Context,
+    machine: Machine,
+): Promise<'none' | 'unread' | readonly Sized[]> {
+    if (machine.name() !== thisMac) {
+        return 'none';
+    }
+    try {
+        const home = await machine.home(context);
+        return (await home.fetched?.all(context)) ?? 'none';
+    } catch {
+        return 'unread';
+    }
+}
+
+// value: what the images fetched take, and what a free gives back of it.
+// invariant: only an image a free takes, whose disk nothing shares, is counted as given back; with one of those not
+// sized, or with nobody able to say what is left, no figure is.
+export function sumOf(
+    all: 'none' | 'unread' | readonly Sized[],
+    left: readonly Fetched[] | undefined,
+): 'none' | 'unread' | FetchedImages {
+    if (all === 'none' || all === 'unread') {
+        return all;
+    }
+    const unsized = all.filter((one) => one.taken === undefined).length;
+    const going = left === undefined ? undefined : goingOf(left);
+    const known = going?.every((one) => one.taken !== undefined) === true;
+    return {
+        size: takenOf(all),
+        ...(unsized === 0 ? {} : { unsized }),
+        ...(going !== undefined && known ? { frees: takenOf(going) } : {}),
+    };
+}
+
+function takenOf(images: readonly Sized[]): number {
+    return images.reduce((sum, { taken = 0 }) => sum + taken, 0);
 }
 
 export function leftSaid(left: readonly Fetched[]): readonly LeftImage[] {
@@ -44,7 +87,13 @@ export async function reachOf(context: Context, machine: Machine): Promise<Reach
     }
     try {
         const { fetched } = await machine.home(context);
-        return fetched ?? { free: async () => await none(), list: async () => await none() };
+        return (
+            fetched ?? {
+                all: async () => await none(),
+                free: async () => await none(),
+                list: async () => await none(),
+            }
+        );
     } catch (error) {
         throw unreadable.because('the fetched images', error);
     }

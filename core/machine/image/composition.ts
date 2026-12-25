@@ -24,6 +24,7 @@ import { buildsEnded, fetchesLeft } from './internal/infrastructure/own/orphans.
 import {
     downloadSaid,
     downloadsOf,
+    pulledAll,
     pulledFreed,
     pulledLeft,
     sourceFreed,
@@ -263,8 +264,9 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         const halves = await finished(context, leaving, tell);
         return (await settled(context, leaving, tell)) && halves;
     };
-    // value: the images fetched that nothing here uses any more, and what frees the ones Spwn fetched.
+    // value: every image fetched, those that nothing here uses any more, and what frees the ones Spwn fetched.
     const pulls = {
+        all: async (context: Context) => await pulledAll(context, leaving),
         free: async (context: Context, sources: readonly string[]) =>
             await pulledFreed(context, leaving, sources),
         list: async (context: Context) => await pulledLeft(context, leaving),

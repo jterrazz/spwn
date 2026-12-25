@@ -87,6 +87,7 @@ describe('left', () => {
         const { deletes, fetches, images, technology } = engine();
         await fetches('macos');
         const fetched = technology.pulls.sources();
+        const all = await images.pulls.all(context);
 
         // When - it is deleted
         const answer = await deletes('macos');
@@ -99,6 +100,10 @@ describe('left', () => {
         ]).toStrictEqual([[pinned], [], []]);
         expect(technology.asked().at(-1)).toBe(`free ${pinned}`);
         expect(answer).toStrictEqual({ download: { size: 5000 }, name: 'macos' });
+        expect([all, await images.pulls.all(context)]).toStrictEqual([
+            [{ source: pinned, taken: 5000 }],
+            [],
+        ]);
     });
 
     test('an image that was there before Spwn stays, and is said left, with nobody it can be told to be of', async () => {

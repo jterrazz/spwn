@@ -95,7 +95,7 @@ const summarised: Readonly<Record<string, readonly string[]>> = {
     'machinefile.update': ['output'],
     'machines.show': ['doubt', 'proof', 'seen'],
     'storage.free': ['free'],
-    'storage.show': ['free', 'images', 'ours', 'size', 'used', 'why'],
+    'storage.show': ['free', 'frees', 'images', 'ours', 'size', 'used', 'why'],
 };
 
 // value: the calls a presenter of this table draws, in no order.

@@ -130,6 +130,21 @@ describe('storage', () => {
         expect(/Everything else\s*342\sGB/u.test(text)).toBe(!shared);
     });
 
+    test('what the fetched images take is said apart from what a free gives back, used or not', async () => {
+        // Given - 35.4 GB fetched, all in use, then one nobody sized
+        const all = await draw({ ...disk, fetches: { frees: 0, size: 35.4 } }, []);
+        const none = await draw({ ...disk, fetches: { size: 0, unsized: 1 } }, []);
+        const plain = await draw(disk, []);
+
+        // Then - the size is there with nothing to free, and the unsized one is said, never 0
+        expect(all.content.text).toMatch(
+            /Fetched images[\s\S]*None can be freed now\.\s*35\.4\sGB/u,
+        );
+        expect(none.content.text).toContain('1 more image could not be sized.');
+        expect(none.content.text).not.toMatch(/\b0\sGB|can be freed/u);
+        expect(plain.content.text).not.toContain('Fetched images');
+    });
+
     test('images nobody sized are absent, never 0', async () => {
         // Given - an image that was not sized
         const result = await draw(disk, [image(UNSERVED)]);

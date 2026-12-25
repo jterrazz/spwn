@@ -385,16 +385,16 @@ describe('exposed', () => {
         ]);
     });
 
-    test('the volume of a disk is kept, and its count of images, which no image of a machine is in, is not', () => {
-        // Given - a disk of 120 GB that names its volume, one that counts images, and one that says neither
+    test('the volume of a disk and what its fetched images take are kept, its count with a folder is not', () => {
+        // Given - a disk of 120 GB that names its volume, one that counts 35.4 GB fetched, and one that says neither
         const disk = { free: 51_200, rebuilt: [], unread: [], used: 71_680 };
-        const [named, counted, bare] = [{ volume: '/dev/disk3s5' }, { images: 59_392 }, {}].map(
-            (more) => storageOf({ ...disk, ...more }),
-        );
+        const fetched = { frees: 0, size: 36_221 };
+        const [counted, bare] = [storageOf({ ...disk, fetched, images: 1 }), storageOf(disk)];
 
-        // Then - the volume is said where there is one, and the disk is the same in the three
+        // Then - each is said where there is one, and the disk is the same in the three
         const held = { free: 50, parts: [], rest: { name: 'Used', size: 70 }, total: 120 };
-        expect(named).toStrictEqual({ ...held, volume: '/dev/disk3s5' });
-        expect([counted, bare]).toStrictEqual([held, held]);
+        const [fetches, volume] = [{ frees: 0, size: 35.4 }, '/dev/disk3s5'];
+        expect(storageOf({ ...disk, volume })).toStrictEqual({ ...held, volume });
+        expect([counted, bare]).toStrictEqual([{ ...held, fetches }, held]);
     });
 });

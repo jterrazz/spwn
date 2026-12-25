@@ -37,7 +37,7 @@ export const configuration = defineConfiguration({
     fields: {
         images: {
             default: '.spwn/images',
-            help: 'the one folder of this host storage measures as images, everything in it counted; an image kept elsewhere, as the disks of Tart are, is not counted',
+            help: 'one more folder of this host storage measures as images, everything in it counted, beside the images fetched for the machines, which are always counted',
             json: 'images',
             kind: 'text',
         },
@@ -190,7 +190,7 @@ export const usageOf = {
     mark: 'reads',
     name: 'storage.show',
     summary:
-        "Read what a machine's disk holds and has free, what its tools can rebuild, and what the images folder of this host holds.",
+        "Read what a machine's disk holds and has free, what its tools can rebuild, and what the images of this host take.",
 } as const;
 
 export const homeCache = new Mode({

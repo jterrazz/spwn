@@ -11,6 +11,7 @@ import { capital, gb, percent, plural } from '../../../../../application/fleet/s
 import { slotAt } from '../../parts/slots.ts';
 import { useRead } from '../../shell/context.tsx';
 import { Exposed } from './exposed.tsx';
+import { Fetched } from './fetched.tsx';
 import { isLocal, notRead } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
@@ -71,50 +72,6 @@ function Rebuilt({
                     <span className="t3">
                         {one.slow === true ? 'Took too long to size' : 'Could not be read'}
                     </span>
-                </div>
-            ))}
-        </Section>
-    );
-}
-
-// value: the images fetched for machines that no image uses any more, with one act for those nothing holds.
-function Fetched({
-    here,
-    fetched = [],
-}: {
-    readonly here: Here;
-    readonly fetched?: Held['fetched'];
-}): null | ReactElement {
-    if (fetched.length === 0) {
-        return null;
-    }
-    const call = {
-        inputs: { device: here.spot.id, folder: 'images' },
-        name: 'storage.free',
-    } as const;
-    return (
-        <Section
-            action={
-                fetched.every((one) => one.kept !== undefined) ? undefined : (
-                    <Offer call={call} here={here} row>
-                        Free images…
-                    </Offer>
-                )
-            }
-            description="Fetched to make a System image, and no image uses them now."
-            title="Fetched images left"
-        >
-            {fetched.map((one, at) => (
-                <div className="row" key={`${one.name} ${String(at)}`}>
-                    <div className="tx">
-                        <span className="mono">{one.name}</span>
-                        {one.kept === undefined ? null : (
-                            <span className="t3">Kept: {one.kept}</span>
-                        )}
-                    </div>
-                    {one.size === undefined ? null : (
-                        <span className="mono t2">{gb(one.size)}</span>
-                    )}
                 </div>
             ))}
         </Section>
@@ -280,7 +237,7 @@ export function Storage({ here }: { readonly here: Here }): ReactElement {
                     {storage.rebuilt === undefined && storage.unsized === undefined ? null : (
                         <Rebuilt here={here} rebuilt={storage.rebuilt} unsized={storage.unsized} />
                     )}
-                    <Fetched fetched={storage.fetched} here={here} />
+                    <Fetched here={here} storage={storage} />
                     {left === undefined ? null : <Behind follow={left} here={here} />}
                 </>
             )}

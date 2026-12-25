@@ -70,8 +70,9 @@ export type Home = {
     // them; none elsewhere.
     // invariant: `free` takes, of the sources named, the ones Spwn is proved to have fetched, each read again right
     // before it goes, and answers the ones that went; one whose owner cannot be told, or whose disk a machine may
-    // share, is listed, never freed.
+    // share, is listed, never freed. `all` names every image fetched, used or not, with the megabytes its disk takes.
     readonly fetched?: {
+        readonly all: (context: Context) => Promise<readonly Pick<Fetched, 'source' | 'taken'>[]>;
         readonly free: (context: Context, sources: readonly string[]) => Promise<readonly string[]>;
         readonly list: (context: Context) => Promise<readonly Fetched[]>;
     };

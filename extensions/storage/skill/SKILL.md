@@ -11,7 +11,7 @@ Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and
 
 ## storage show
 
-Read what a machine's disk holds and has free, what its tools can rebuild, and what the images folder of this host holds.
+Read what a machine's disk holds and has free, what its tools can rebuild, and what the images of this host take.
 
 ```sh
 spwn-next storage show dev

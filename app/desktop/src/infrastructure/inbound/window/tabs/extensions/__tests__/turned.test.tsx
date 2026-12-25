@@ -46,6 +46,7 @@ const DISK = {
 // value: a disk that still holds an image Spwn fetched, and one it did not.
 const LEFT: Disk = {
     ...DISK,
+    fetches: { frees: 5, size: 61 },
     fetched: [
         { name: 'ghcr.io/x/ubuntu', size: 5 },
         { kept: 'delete the folder ~/kept', name: 'ghcr.io/x/macos', size: 24 },
@@ -101,7 +102,9 @@ describe('turned', () => {
         const { asked, text } = await draw(on, 'Free images…', LEFT);
 
         // Then - each is named, the last two are said kept, and the question is of the images
-        expect(text).toContain('Fetched images left');
+        expect(text).toMatch(
+            /Fetched images[\s\S]*On this disk\s*5\sGB can be freed now\.\s*61\sGB/u,
+        );
         expect(text).toMatch(/Kept: delete the folder ~\/kept.*Kept: dev may share its disk/su);
         expect(asked.map(({ call }) => [call.name, call.inputs])).toStrictEqual([
             ['storage.free', { device: PLACE, folder: 'images' }],

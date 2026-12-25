@@ -73,6 +73,20 @@ function isFree(kept: Kept, source: string): boolean {
     return one !== undefined && staysFor(holdsOf(kept, one)) === '';
 }
 
+// value: every image of a registry kept here, used or not, with what its disk takes. A guest made from one shares its
+// blocks, so what is said here is on the disk once, and is no promise of what a free gives back.
+export async function pulledAll(
+    context: Context,
+    at: Pick<Using, 'open'>,
+): Promise<readonly Pick<Pulled, 'source' | 'taken'>[]> {
+    const { pulls } = await at.open(context);
+    const pulled = (await pulls?.list(context)) ?? [];
+    return pulled.map(({ source, taken }) => ({
+        source,
+        ...(taken === undefined ? {} : { taken }),
+    }));
+}
+
 // value: the images of a registry that no image and no build names: what a deletion, or a fetch cut, left on the disk.
 export async function pulledLeft(context: Context, at: Using): Promise<readonly Left[]> {
     const kept = await keptOf(context, at);

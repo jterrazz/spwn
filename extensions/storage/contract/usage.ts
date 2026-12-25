@@ -31,15 +31,26 @@ export const leftImage = wire.document('', {
     stays: wire.sometimes(wire.text()),
 });
 
+// value: the images fetched for the machines of This Mac, used or not: the megabytes their disks take, how many could
+// not be sized, and the megabytes a free of them gives back now, which counts none a machine or an image shares, and is
+// left out when it is not known.
+export const fetchedImage = wire.document('', {
+    size: wire.integer(),
+    unsized: wire.sometimes(wire.integer()),
+    frees: wire.sometimes(wire.integer()),
+});
+
 // value: what a machine keeps, in megabytes: its own disk, a Mac's the volume its data is on, the images the host
-// keeps, none for a virtual machine, which keeps none of its own, what of its home its tools rebuild, each folder by the plugin it is the cache of, and the folders of those that were not sized, and why.
+// keeps, those of its folder and those fetched, left out when those fetched could not be read, never said zero, and
+// none for a virtual machine, which keeps none of its own, what of its home its tools rebuild, each folder by the plugin it is the cache of, and the folders of those that were not sized, and why.
 // The volume is said of the host alone, as `images.list` names the one each image is on: the two say whether `used`
 // holds them. The fetched images left are This Mac's alone, and left out when they could not be read.
 export const usage = wire.document('', {
     machine: wire.text(),
     used: wire.integer(),
     free: wire.integer(),
-    images: wire.integer(),
+    images: wire.sometimes(wire.integer()),
+    fetched: wire.sometimes(fetchedImage),
     rebuilt: wire.list(rebuildable),
     unread: wire.list(unread),
     volume: wire.sometimes(wire.text()),
@@ -58,11 +69,18 @@ export type LeftImage = {
     readonly stays?: string;
 };
 
+export type FetchedImages = {
+    readonly size: number;
+    readonly unsized?: number;
+    readonly frees?: number;
+};
+
 export type Usage = {
     readonly machine: string;
     readonly used: number;
     readonly free: number;
-    readonly images: number;
+    readonly images?: number;
+    readonly fetched?: FetchedImages;
     readonly rebuilt: readonly Rebuildable[];
     readonly unread: readonly Unread[];
     readonly volume?: string;

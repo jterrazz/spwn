@@ -13,7 +13,7 @@ import { cacheFolder } from '../../contract/acts.ts';
 import { configuration, unreadable } from '../../contract/storage.ts';
 import type { Wanted } from '../../contract/storage.ts';
 import { couldNotRead, tooSlow } from '../../contract/usage.ts';
-import type { Rebuildable, Unread, Usage } from '../../contract/usage.ts';
+import type { FetchedImages, Rebuildable, Unread, Usage } from '../../contract/usage.ts';
 import { clearing, clearingUnused, emptiedOn, within } from '../domain/clearing.ts';
 import {
     absent,
@@ -31,7 +31,7 @@ import {
 import type { Disk as Read, Sized } from '../domain/disk.ts';
 import type { Bound } from './gateway/bound.ts';
 import type { Images } from './gateway/images.ts';
-import { fetchedOn, leftSaid } from './left.ts';
+import { allOn, fetchedOn, leftSaid, sumOf } from './left.ts';
 import { isUnmade, nameless, unanswered, unborn } from './resting.ts';
 
 // invariant: the system is the one the machine's facts name, never asked of it, so a Mac's disk is read on the volume
@@ -88,6 +88,18 @@ export async function asked(context: Context, machine: Machine): Promise<string>
     return home;
 }
 
+// value: what the images the host keeps take: its folder's and those fetched, the latter said apart too, and nothing
+// when those fetched could not be read.
+function imagesOf(
+    kept: number,
+    fetched: 'none' | 'unread' | FetchedImages,
+): Pick<Usage, 'fetched' | 'images'> {
+    if (fetched === 'unread') {
+        return {};
+    }
+    return fetched === 'none' ? { images: kept } : { fetched, images: kept + fetched.size };
+}
+
 // value: the use cases of a machine's disk: the host's images, and how long one folder may take to size.
 export class Disk {
     readonly #images: Images;
@@ -113,11 +125,12 @@ export class Disk {
             }
         }
         const left = await fetchedOn(context, machine);
+        const fetched = sumOf(await allOn(context, machine), left);
         return {
             machine: machine.name(),
             used: disk.used,
             free: disk.free,
-            images: megabytes(kept),
+            ...imagesOf(megabytes(kept), fetched),
             rebuilt: rows,
             unread: missed,
             ...(machine.guest() || disk.volume === undefined ? {} : { volume: disk.volume }),
