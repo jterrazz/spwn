@@ -39,11 +39,10 @@ export const serviceOf = (call: Call): string =>
 
 // invariant: a service that waits for an answer typed in a terminal never ends here: the owner is told where to go, and
 // invariant: may stop waiting, which is never said to stop the sign-in.
-function stuckOf(call: Call, { said }: Asking, away?: () => void): Pick<Request, 'stuck'> {
+function stuckOf(call: Call, { said }: Asking): Pick<Request, 'stuck'> {
     return call.name === 'accounts.sign-in'
         ? {
               stuck: {
-                  away,
                   left: `Spwn no longer waits for the sign-in to ${serviceOf(call)} on ${said}. It may still be running there.`,
                   said: `${serviceOf(call)} may be waiting for an answer. Sign in from a terminal on ${said}.`,
               },
@@ -60,19 +59,18 @@ function seenOf({ marks, name, shown }: Call, asking: Asking, answer: Answer): W
     return seen === undefined ? {} : { seen };
 }
 
-// value: what the owner answered, the name the target was shown by, and who is told when an act that lasts is left.
+// value: what the owner answered, and the name the target was shown by.
 type Given = {
     readonly answer: Answer;
-    readonly away: (() => void) | undefined;
     readonly shown: string | undefined;
 };
 
-export const requestOf = (call: Call, asking: Asking, { answer, away, shown }: Given): Request => ({
+export const requestOf = (call: Call, asking: Asking, { answer, shown }: Given): Request => ({
     call: asking.call,
     input: asking.input,
     word: {
         ...wordOf(call, answer, asking, call.shown?.name ?? shown),
         ...seenOf(call, asking, answer),
     },
-    ...stuckOf(call, asking, away),
+    ...stuckOf(call, asking),
 });

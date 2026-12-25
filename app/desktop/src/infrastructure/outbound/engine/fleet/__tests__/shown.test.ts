@@ -61,9 +61,10 @@ describe('shown', () => {
             ?.tell(line({ answer: { name: 'Tart', trust: 'trusted', version: 2 } }));
 
         // Then - each unread, in its own words
+        const retry: unknown = expect.any(Function);
         expect(reads.map((one) => last(one))).toStrictEqual([
-            { kind: 'unread', said: 'no engine answers' },
-            { kind: 'unread', said: 'the engine stopped' },
+            { kind: 'unread', retry, said: 'no engine answers' },
+            { kind: 'unread', retry, said: 'the engine stopped' },
             {
                 kind: 'unread',
                 said: 'the engine answered the hypervisor this desktop cannot read',

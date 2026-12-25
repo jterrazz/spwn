@@ -25,8 +25,8 @@ export function seats(remove: boolean) {
     const fleet = engineFleet({
         timer: clock(),
         transport: lined((call, input, tell, word) => {
-            if (call === 'machines.watch') {
-                tell(line({ each: { machines } }));
+            if (call === 'machines.list') {
+                tell(line({ answer: { machines } }));
             }
             if (call === 'devices.list') {
                 tell(line({ answer: { devices: [], linked: [{ name: 'dev' }] } }));

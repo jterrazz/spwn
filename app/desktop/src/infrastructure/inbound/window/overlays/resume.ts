@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { Act } from '../../../../application/fleet/acts.ts';
-import type { Ran } from '../../../../application/fleet/gateway.ts';
+import type { Fleet, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Machine } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
@@ -135,6 +135,11 @@ async function advance(
 const held = (job: Creation | undefined): Setup | undefined =>
     job?.approved === true && job.done !== true ? doing['machines.start'] : undefined;
 
+// invariant: while the list is not read again, its own notice says why and holds the one button.
+const isWaiting = (fleet: Fleet, id: string, setup: Setup | undefined): boolean =>
+    setup?.old === true &&
+    fleet.held?.({ inputs: checking(id).inputs, name: 'checks.run' }) === true;
+
 export function useResume({ job, journey, machine }: Resumed) {
     const { ask, begin, fleet } = usePage();
     const { start } = useAttempt();
@@ -191,7 +196,5 @@ export function useResume({ job, journey, machine }: Resumed) {
             }
         });
     };
-    // invariant: while the list is not read again, its own notice says why and holds the one button.
-    const waits = setup?.old === true && !fleet.built('checks.run', checking(id));
-    return { busy, next: next.label, resume, setup, step, waits };
+    return { busy, next: next.label, resume, setup, step, waits: isWaiting(fleet, id, setup) };
 }

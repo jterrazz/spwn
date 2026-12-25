@@ -36,6 +36,14 @@ export type Plugins = {
         context: Context,
         unread?: (error: Error) => void,
     ) => Promise<readonly string[]>;
+    // value: the file of every plugin by its name, each source opened once for all of them; a program that hands none
+    // has each plugin read by itself.
+    readonly manifests?:
+        | ((
+              context: Context,
+              unread?: (error: Error) => void,
+          ) => Promise<ReadonlyMap<string, Uint8Array>>)
+        | undefined;
 };
 
 // value: the creation of a machine, by the name it is called now: a word its record keeps for as long as it lives,
@@ -51,6 +59,8 @@ export type Data = {
 
 // value: the value each setting has on each machine: the one writer of what a setting is set to.
 export type Values = {
+    // value: every value kept for a machine, by the name of its setting, in one look.
+    readonly all: (machine: string) => Promise<ReadonlyMap<string, string>>;
     readonly get: (
         machine: string,
         name: string,

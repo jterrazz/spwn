@@ -8,10 +8,11 @@ import { engineFleet } from '../fleet/fleet.ts';
 import { actsOf } from '../watched.ts';
 
 function buttonOf(read: Read<unknown> | undefined): () => void {
-    if (read === undefined || read.kind === 'read' || read.retry === undefined) {
+    const wait = read?.kind === 'read' ? read.refresh : read;
+    if (wait?.retry === undefined) {
         throw new Error('Missing retry for a stalled read');
     }
-    return read.retry;
+    return wait.retry;
 }
 
 const settings = line({ answer: { settings: [] } });
@@ -146,8 +147,8 @@ describe('deadline', () => {
         expect(reads.map((one) => one.kind)).toStrictEqual(['waiting', 'waiting']);
     });
 
-    test('a settings change starts a fresh deadline and retry repeats only the read', async () => {
-        // Given - the settings loaded and the engine answered an action
+    test('settings asked for again start a fresh deadline and retry repeats only the read', async () => {
+        // Given - the settings loaded, an action answered, and a person who asks for them again
         const engine = holding();
         const timer = clock();
         const fleet = engineFleet({ acts: actsOf(), timer, transport: engine.transport });
@@ -163,6 +164,9 @@ describe('deadline', () => {
         const ran = fleet.run({ name: 'settings.unset', inputs }, { kind: 'yes' });
         engine.of('settings.unset')[0]?.tell(line({ answer: {} }));
         await ran;
+        fleet.choices((read) => {
+            reads.push(read);
+        }, true);
         const stalled = requests()[1];
         timer.pass(3999);
         const early = last(reads);
@@ -171,13 +175,16 @@ describe('deadline', () => {
         // Then - a fresh retry, a closed request at the deadline, no second mutation or late answer
         expect([first, early, last(reads)?.kind, typeof buttonOf(last(reads))]).toStrictEqual([
             [],
-            { kind: 'waiting' },
-            'waiting',
+            { ...early, kept: true, kind: 'read', value: [] },
+            'read',
             'function',
         ]);
         timer.pass(28_000);
         expect(stalled?.hung()).toBe(true);
-        expect(last(reads)).toMatchObject({ kind: 'unread', said: 'No response.' });
+        expect(last(reads)).toMatchObject({
+            kept: true,
+            refresh: { kind: 'unread', said: 'No response.' },
+        });
         buttonOf(last(reads))();
         requests()[2]?.tell(settings);
         stalled?.tell(line({ answer: {} }));
@@ -199,7 +206,7 @@ describe('deadline', () => {
         const shell = heard(fleet.devices);
         timer.pass(4000);
         const page = heard(fleet.devices);
-        const watches = () => engine.of('machines.watch');
+        const watches = () => engine.of('machines.list');
 
         // Then - one fresh watch for both listeners, immune to duplicate clicks and old replies
         expect(watches()).toHaveLength(1);
@@ -207,12 +214,11 @@ describe('deadline', () => {
         again();
         again();
         expect(watches().map((one) => one.hung())).toStrictEqual([true, false]);
-        watches()[1]?.tell(line({ each: FLEET }));
-        watches()[0]?.tell(line({ each: { machines: [] } }));
+        watches()[1]?.tell(line({ answer: FLEET }));
+        watches()[0]?.tell(line({ answer: { machines: [] } }));
         timer.pass(60_000);
         expect(valueOf(last(shell))[0]?.name).toBe('Mac mini');
         expect(last(page)).toStrictEqual(last(shell));
-        expect(watches()[1]?.hung()).toBe(false);
     });
 
     test('one retry replaces a silent first activity read for every chart in that span', () => {
@@ -235,35 +241,5 @@ describe('deadline', () => {
         expect(valueOf(last(cpu))).toMatchObject({ bars: [70] });
         expect(valueOf(last(memory))).toMatchObject({ bars: [4] });
         expect(polls()[1]?.hung()).toBe(true);
-    });
-
-    test('a silent later poll retires the old sample and resumes on its own', () => {
-        // Given - fresh figures and a second poll with no answer
-        const { fleet, engine, timer } = told();
-        const cpu = heard(fleet.usage('m1', 'cpu', '1h'));
-        const memory = heard(fleet.usage('m1', 'memory', '1h'));
-        const polls = () => engine.of('activity.show');
-        polls()[0]?.tell(activity(182));
-        timer.pass(60_000);
-        const count = polls().length;
-
-        // Then - neither metric stays current, even for a later subscriber
-        expect([count, last(cpu)?.kind]).toStrictEqual([2, 'waiting']);
-        timer.pass(4000);
-        expect(buttonOf(last(cpu))).toBe(buttonOf(last(memory)));
-        timer.pass(28_000);
-        const hung = polls()[1]?.hung();
-        const late = heard(fleet.usage('m1', 'cpu', '1h'));
-        expect([hung, last(late)?.kind, buttonOf(last(late))]).toStrictEqual([
-            true,
-            'unread',
-            buttonOf(last(cpu)),
-        ]);
-        timer.pass(60_000);
-        const resumed = polls().length;
-        polls()[2]?.tell(activity(65));
-        polls()[1]?.tell(activity(185));
-        expect([resumed, valueOf(last(late))]).toMatchObject([3, { bars: [65] }]);
-        expect(last(late)).toStrictEqual(last(cpu));
     });
 });

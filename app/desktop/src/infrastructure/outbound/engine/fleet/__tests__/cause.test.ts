@@ -7,11 +7,14 @@ import { told } from './told.ts';
 const XCODE = { name: 'Xcode', processes: 6, share: 48 };
 
 describe('cause', () => {
-    test('it is asked once for a look, never again by the clock, and once more for a new look', () => {
+    test('it is asked once for a look, watched while it lasts, and asked again for a new look', async () => {
         // Given - the engine's fleet, and its first device looked at
         const { engine, fleet, timer } = told();
         const look = fleet.cause?.('this-mac') ?? (() => () => undefined);
-        const looks = heard(look);
+        const looks: Parameters<Parameters<typeof look>[0]>[0][] = [];
+        const leave = look((read) => {
+            looks.push(read);
+        });
         engine
             .of('activity.cause')[0]
             ?.tell(line({ answer: { cause: 'programs', over: 60, programs: [XCODE] } }));
@@ -19,9 +22,12 @@ describe('cause', () => {
         // When - ten minutes pass, then the page is opened again
         timer.pass(600_000);
         const waited = engine.of('activity.cause').length;
-        heard(look);
+        leave();
+        await Promise.resolve();
+        const [fresh] = heard(look);
 
-        // Then - one call for each look
+        // Then - one call for each look, and nothing kept of the one before
+        expect(fresh).toStrictEqual({ kind: 'waiting' });
         expect([waited, engine.of('activity.cause').length]).toStrictEqual([1, 2]);
         expect(last(looks)).toMatchObject({
             kind: 'read',

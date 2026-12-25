@@ -102,6 +102,17 @@ export type Freshened =
     | { readonly state: 'refused'; readonly why: string };
 
 /**
+ * Where the window keeps the last list of machines it drew, one text, for the next opening: only for the `build` that
+ * wrote it, and `closing` hears the page go, when it is written if the window was not hidden first.
+ */
+export type Picture = {
+    readonly build: string;
+    readonly closing: (then: () => void) => () => void;
+    readonly keep: (text: string) => void;
+    readonly kept: () => string | undefined;
+};
+
+/**
  * The system the desktop app runs on, as the app needs it: its name, which the window says; `drawn`, which tells
  * the shell the window has something to read, so it is shown; and what the app keeps of its own between two
  * launches, one text `keep` writes and `kept` reads back, held by the app itself and never by the engine; what
@@ -126,6 +137,8 @@ export type Freshened =
  */
 export type Shell = {
     readonly app: string;
+    // value: there only where the app says which build it is.
+    readonly picture?: Picture;
     readonly quit?: () => void;
     readonly quitting?: (heard: (running: readonly string[]) => void) => () => void;
     readonly allow: () => void;

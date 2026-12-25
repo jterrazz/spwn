@@ -322,7 +322,7 @@ describe('page', () => {
 
         // Then - the shelves under the stamp of their read, dimmed
         expect(result.content.text).toContain(`as of ${hm(KEPT_AT)}`);
-        expect(result.html.text).toMatch(/class="asof"[\s\S]*class="asv"[\s\S]*Jobs · 12/u);
+        expect(result.html.text).toMatch(/class="asof whole"[\s\S]*class="asv"[\s\S]*Jobs · 12/u);
     });
 
     test('the System images never answered draw bones, and ones the engine could not read say so', async () => {
@@ -385,7 +385,7 @@ describe('page', () => {
         // Then - the page under the stamp of its read, dimmed
         expect(result.content.text).toContain(`as of ${hm(KEPT_AT)}`);
         expect(result.html.text).toMatch(
-            /class="asof"[\s\S]*class="asv"[\s\S]*What the agent gets/u,
+            /class="asof whole"[\s\S]*class="asv"[\s\S]*What the agent gets/u,
         );
     });
 });

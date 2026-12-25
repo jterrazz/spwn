@@ -35,10 +35,10 @@ describe('looked', () => {
         const gone = await on.run('machines', 'delete', 'lab', '--confirm', 'lab');
         const after = await on.run('machines', 'list');
 
-        // Then - each looked once beside its commands, and the list after the act no longer holds lab
+        // Then - each looked once, the first read of a check apart; the needs ran no command; and lab is gone
         expect(read).toStrictEqual([
-            [0, 2, 1],
-            [0, 2, 1],
+            [0, 3, 1],
+            [0, 1, 0],
             [0, 1, 0],
             [0, 1, 0],
             [0, 2, 1],

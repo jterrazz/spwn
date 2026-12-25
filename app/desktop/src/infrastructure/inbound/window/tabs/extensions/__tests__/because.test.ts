@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Cause } from '../../../../../../application/fleet/gateway.ts';
+import type { Pending } from '../../../../../../application/fleet/read.ts';
 import { becauseOf } from '../because.tsx';
 
 const AT = Date.parse('2026-12-13T10:00:00Z');
@@ -91,5 +92,18 @@ describe('because', () => {
             { said: 'Looking for what overloads it…' },
             { engine: 'The engine left.', said: 'What overloads it could not be read.' },
         ]);
+    });
+
+    test('a cause kept while it is looked for again says so, and what broke that look', () => {
+        // Given - a cause of before the last sample, looked for again by its button
+        const value = { over: 60, programs: [program('Xcode', 48)] };
+        const kept = { at: AT, kept: true, kind: 'read', value } as const;
+        const words = (refresh: Pending) => becauseOf({ ...kept, refresh }, AT + 1, 'Mac mini');
+
+        // Then - never the button again while it is asked, nor the old programs as those of now
+        expect(words({ kind: 'waiting' })).toStrictEqual({
+            said: 'Looking for what overloads it…',
+        });
+        expect(words({ kind: 'unread', said: 'no' })).toMatchObject({ engine: 'no' });
     });
 });

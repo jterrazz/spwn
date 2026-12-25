@@ -54,7 +54,6 @@ const claims = (asking: Asking, index: number, progress?: Progress) => (raw: unk
 type Running = {
     readonly answer: Answer;
     readonly attempt?: Attempt | undefined;
-    readonly away?: () => void;
     readonly progress?: Progress | undefined;
 };
 
@@ -70,7 +69,7 @@ export async function run(
     link: Link,
     known: Known,
     call: Call,
-    { answer, attempt, away, progress }: Running,
+    { answer, attempt, progress }: Running,
 ): Promise<Ran> {
     if (call.name === 'machines.rebuild') {
         return { kind: 'refused', said: unavailable };
@@ -96,7 +95,7 @@ export async function run(
                 return refused(why);
             }
             const shown = shownAs(known, asking.target);
-            const asked = requestOf(call, asking, { answer, away, shown });
+            const asked = requestOf(call, asking, { answer, shown });
             const told = await once(link, asked, attempt, claims(asking, done.length, progress));
             if (told.kind !== 'answer') {
                 return refusedOf(call, asking, told, done.length);

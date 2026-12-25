@@ -68,8 +68,8 @@ const cleared = wire.document('Cleared', { need: wire.text() });
 // value: how many needs one machine has, in the order the machines are listed.
 export type Count = { readonly machine: string; readonly needs: number };
 
-// value: every need and how many each machine has, and when the engine began to read this list: a need in it can rest on
-// an older record, one of an earlier run of the checks or one another Mac reported.
+// value: every need and how many each machine has, and when the oldest answer it stands on was read: a check that could
+// not be says itself since when. A need another Mac reported is as old as that Mac's own list.
 export type Needs = {
     readonly at?: string;
     readonly counts: readonly Count[];
@@ -171,9 +171,9 @@ export const list: Reads<typeof listInput, Needs> = {
     errors: [unread],
     example: 'needs list',
     far: true,
-    // value: every act may settle a need. The notices read the needs every five minutes while they are watched, so a
+    // value: every act may settle a need, and so may a machine or a permission read otherwise. The notices read the needs every five minutes while they are watched, so a
     // little more than that adds no reading to theirs.
-    fresh: { after: ['*'], most: 360 },
+    fresh: { after: ['*', 'machines.list', 'permissions.list'], most: 360 },
     inputs: listInput,
     mark: 'reads',
     name: 'needs.list',

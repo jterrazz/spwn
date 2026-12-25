@@ -6,11 +6,13 @@ import type { Shelf, Store } from '../../../../kernel/record/record.ts';
 import { markedBy } from '../../../../kernel/secret/mark.ts';
 import type { Device } from '../../../device/composition.ts';
 import { unknown as unknownDevice } from '../../../device/contract/modes.ts';
+import type { Last } from '../../../facts/contract/lasting.ts';
 import type { Findings } from '../../../findings/composition.ts';
 import {
     carried as findingsCarried,
     unnamed as findingsUnnamed,
 } from '../../../findings/composition.ts';
+import type { Link } from '../../../link/composition.ts';
 import type { Memory } from '../../../memory/composition.ts';
 import { carried as vaultCarried, unnamed as vaultUnnamed } from '../../../vault/composition.ts';
 import type { Vault } from '../../../vault/composition.ts';
@@ -22,9 +24,11 @@ import { carried as switchesCarried } from './rows.ts';
 import type { Reach } from './spaces.ts';
 
 // value: the bricks the engine composes after the parts it holds, which what the spaces are handed reads once they
-// stand: the devices, the needs and the notices.
+// stand: the devices, the needs and the notices; and what keeps the last word of a read of the engine's own.
 export type Late = {
     devices?: Device;
+    last?: Last;
+    link?: Link;
     needs?: Findings;
     notices?: ReturnType<typeof composeNotices>;
 };

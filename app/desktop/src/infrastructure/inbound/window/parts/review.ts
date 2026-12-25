@@ -40,6 +40,34 @@ export function useAttempt(report?: (read?: Pending) => void) {
 const retried = (ran: Ran, call: Call): boolean =>
     ran.kind === 'refused' && (ran.old === true || ran.offer?.call.name === call.name);
 
+type Performing = Pick<PageContext, 'announce' | 'ask' | 'fleet'> & {
+    readonly attempt: Attempt;
+    readonly confirmed: (() => void) | undefined;
+    readonly view: () => View;
+};
+
+// invariant: a press on an old list waits for the next one before anything is reviewed or asked.
+async function performed(call: Call, on: Performing): Promise<Ran | undefined> {
+    const refusal = await on.fleet.ready?.(call);
+    if (on.attempt.signal.aborted || refusal !== undefined) {
+        return on.attempt.signal.aborted ? undefined : refusal;
+    }
+    const act = await reviewed(call, on.view(), on.fleet, on.attempt);
+    if (on.attempt.signal.aborted) {
+        return undefined;
+    }
+    if (!act) {
+        on.announce('Nothing to apply');
+        return undefined;
+    }
+    const answer = await on.ask(act);
+    if (!answer || !('line' in act.command)) {
+        return undefined;
+    }
+    on.confirmed?.();
+    return await on.fleet.run(act.call, answer);
+}
+
 // invariant: both the overlay and the machine list review the current targets before asking for approval.
 export function usePerform(
     { announce, ask, begin, fleet }: Pick<PageContext, 'announce' | 'ask' | 'begin' | 'fleet'>,
@@ -65,28 +93,20 @@ export function usePerform(
                     }
                 },
             );
-            const failed = (error: unknown) => {
-                if (!attempt.signal.aborted) {
-                    (refuse ?? announce)(error instanceof Error ? error.message : String(error));
-                }
-            };
+            const view = (): View => ('current' in source ? source.current.view : source);
             begin(async () => {
                 try {
-                    const view = 'current' in source ? source.current.view : source;
-                    const act = await reviewed(call, view, fleet, attempt);
-                    if (attempt.signal.aborted) {
+                    const ran = await performed(call, {
+                        announce,
+                        ask,
+                        attempt,
+                        confirmed,
+                        fleet,
+                        view,
+                    });
+                    if (ran === undefined) {
                         return;
                     }
-                    if (!act) {
-                        announce('Nothing to apply');
-                        return;
-                    }
-                    const answer = await ask(act);
-                    if (!answer || !('line' in act.command)) {
-                        return;
-                    }
-                    confirmed?.();
-                    const ran = await fleet.run(act.call, answer);
                     if (refuse && ran.kind === 'refused') {
                         refuse(ran.said, retried(ran, call) ? again : undefined);
                     } else {
@@ -94,7 +114,11 @@ export function usePerform(
                         announce(ran.said);
                     }
                 } catch (error) {
-                    failed(error);
+                    if (!attempt.signal.aborted) {
+                        (refuse ?? announce)(
+                            error instanceof Error ? error.message : String(error),
+                        );
+                    }
                 }
             });
         },

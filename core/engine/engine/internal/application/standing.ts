@@ -53,7 +53,7 @@ function naming(meta: Meta): Meta['inputs'][number] | undefined {
 }
 
 // value: the machine a call is asked on, This Mac when its selector is left out; none for a call that names none.
-function aimed(meta: Meta, raw: string): string {
+export function aimed(meta: Meta, raw: string): string {
     const input = naming(meta);
     if (input === undefined) {
         return '';

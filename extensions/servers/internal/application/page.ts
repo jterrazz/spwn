@@ -25,6 +25,7 @@ import {
     unapproved,
     unasked,
     unreached,
+    unread,
 } from '../../contract/servers.ts';
 
 // value: what a row says of a server's health, by what its check answered.
@@ -34,6 +35,7 @@ const health: ReadonlyMap<string, Badge> = new Map([
     [noCurl, badge({ text: 'No curl', tone: warn })],
     [noNc, badge({ text: 'No nc', tone: warn })],
     [unreached, badge({ text: 'Not reached', tone: warn })],
+    [unread, badge({ text: 'Not read', tone: warn })],
 ]);
 
 const words: ReadonlyMap<string, string> = new Map([

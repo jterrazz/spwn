@@ -70,14 +70,12 @@ export type Asked<T> = {
     readonly input?: Readonly<Record<string, unknown>>;
     readonly read: (answer: unknown) => T | undefined;
     readonly what: string;
-    readonly every?: number;
-    readonly at?: (answer: unknown) => number;
 };
 
 export { whenAvailable };
 
 export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
-    const { call, input = {}, read, what, every, at } = asked;
+    const { call, input = {}, read, what } = asked;
     return (heard) => {
         const answer = (told: Told) => {
             const value = told.kind === 'answer' ? read(told.answer) : undefined;
@@ -89,14 +87,14 @@ export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
                 );
             } else {
                 heard({
-                    at: at?.(told.answer) ?? takenAt(link, told.answer),
+                    at: takenAt(link, told.answer),
                     kept: false,
                     kind: 'read',
                     value,
                 });
             }
         };
-        return whenAvailable(link, { call, input, word: {} }, answer, { report: heard, every, at });
+        return whenAvailable(link, { call, input, word: {} }, answer, { report: heard });
     };
 }
 

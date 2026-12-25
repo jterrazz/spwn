@@ -146,7 +146,18 @@ export const list = {
     answers: portsDocument,
     errors: [unreadable],
     example: 'ports list --on build',
-    fresh: { after: ['ports.*', 'machines.*', 'servers.*', 'plugins.*'], most: 30 },
+    fresh: {
+        after: [
+            'extensions.*',
+            'machinefile.*',
+            'machines.*',
+            'memory.reset',
+            'plugins.*',
+            'ports.*',
+            'servers.*',
+        ],
+        most: 30,
+    },
     inputs: {
         all: {
             help: 'also list the ports that listen on their machine only; it reads one machine, not every machine',

@@ -165,7 +165,7 @@ export class Judging {
         }
     }
 
-    async #checks(context: Context, machine: Machine, only?: string): Promise<readonly Row[]> {
+    async checks(context: Context, machine: Machine, only?: string): Promise<readonly Row[]> {
         const { declared } = this.#given;
         if (declared === undefined) {
             return [];
@@ -208,22 +208,20 @@ export class Judging {
             only === undefined
                 ? [
                       ...(await this.#items(context, machine)),
-                      ...(await this.#checks(context, machine)),
+                      ...(await this.checks(context, machine)),
                   ]
-                : await this.#checks(context, machine, only);
+                : await this.checks(context, machine, only);
         return { rows, verdict: verdictOf(rows) };
     }
+}
 
-    // invariant: what a machine needs from its owner of its checks is each check that reads another value than the one
-    // its file expects, with the sentence its plugin gives to bring it back; a check as expected, or one not read,
-    // is no need.
-    async findings(context: Context, machine: Machine): Promise<readonly Finding[]> {
-        const rows = await this.#checks(context, machine);
-        return rows
-            .filter((row) => row.state === needsALook)
-            .map((row) => ({
-                repair: row.fix ?? '',
-                says: `${row.item} is ${row.have ?? ''}, and its Machinefile expects ${row.want ?? ''}`,
-            }));
-    }
+// invariant: what a machine needs from its owner of its checks is each check that reads another value than the one its
+// file expects, with the sentence its plugin gives to bring it back; a check as expected, or one not read, is no need.
+export function needed(rows: readonly Row[]): readonly Finding[] {
+    return rows
+        .filter((row) => row.state === needsALook)
+        .map((row) => ({
+            repair: row.fix ?? '',
+            says: `${row.item} is ${row.have ?? ''}, and its Machinefile expects ${row.want ?? ''}`,
+        }));
 }

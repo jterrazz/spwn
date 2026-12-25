@@ -1,8 +1,13 @@
+import type { Fresh } from '../kernel/call/declaration.ts';
 import type { Context } from '../kernel/confirmation/context.ts';
 import type { Machine } from './machine.ts';
 
-// value: a read that answers what is wrong on a machine, each finding with its repair. It changes nothing.
+// value: a read that answers what is wrong on a machine, each finding with its repair. It changes nothing. What it found
+// is kept, and read again behind whoever asks what the machine needs. `fresh` names the acts and the reads that may
+// change it, and how old it may be in seconds: every act and four minutes when it says nothing. One that starts no
+// program and opens no connection says `most: 0`, and is read each time.
 export type Check = {
+    readonly fresh?: Fresh;
     readonly name: string;
     readonly read: (context: Context, machine: Machine) => Promise<readonly Finding[]>;
 };

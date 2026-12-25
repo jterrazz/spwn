@@ -6,7 +6,7 @@ import { heard, last, line, readNow, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
 // value: what the list of the devices asks on its own, beside any read.
-const BESIDE = new Set(['checks.list', 'devices.list', 'machines.show', 'machines.watch']);
+const BESIDE = new Set(['checks.list', 'devices.list', 'machines.show', 'machines.list']);
 
 describe('exposed', () => {
     test('storage.show is asked of the machine, and its megabytes are said in GB: its caches, the rest, what is free', () => {
@@ -218,22 +218,18 @@ describe('exposed', () => {
                 },
             }),
         );
-        const none = heard(fleet.servers('m1'));
-        engine.of('servers.list')[1]?.tell(line({ answer: { servers: [] } }));
+        const other = told();
+        const none = heard(other.fleet.servers('m1'));
+        other.engine.of('servers.list')[0]?.tell(line({ answer: { servers: [] } }));
 
         // Then - the check's word and when it was asked; then not a server
-        const serving = valueOf(last(served));
-        if (isUnserved(serving)) {
-            throw new Error('served');
-        }
-        expect([serving.server, serving.health, serving.tone, serving.checked]).toStrictEqual([
-            true,
-            'its check answers',
-            'ok',
-            Date.parse('2026-12-13T10:00:00Z'),
-        ]);
-        const not = valueOf(last(none));
-        expect(isUnserved(not) ? undefined : not.server).toBe(false);
+        expect(valueOf(last(served))).toMatchObject({
+            checked: Date.parse('2026-12-13T10:00:00Z'),
+            health: 'its check answers',
+            server: true,
+            tone: 'ok',
+        });
+        expect(valueOf(last(none))).toMatchObject({ server: false });
     });
 
     test('awake.show says until when this device is kept awake and how it is powered, or that it may sleep', () => {
@@ -253,8 +249,9 @@ describe('exposed', () => {
                 },
             }),
         );
-        const free = heard(fleet.awake('this-mac'));
-        engine.of('awake.show')[1]?.tell(
+        const other = told();
+        const free = heard(other.fleet.awake('this-mac'));
+        other.engine.of('awake.show')[0]?.tell(
             line({
                 answer: {
                     battery: false,
@@ -296,8 +293,10 @@ describe('exposed', () => {
         );
 
         // Then - unread, in the engine's words
+        const retry: unknown = expect.any(Function);
         expect(last(reads)).toStrictEqual({
             kind: 'unread',
+            retry,
             said: 'the disk of the machine could not be read',
         });
     });
@@ -354,12 +353,12 @@ describe('exposed', () => {
 
     test('an answer is as old as its reading, or as its hearing when the engine gives no time it can have been', () => {
         // Given - a keep-awake of two hours read a quarter of an hour ago, one undated, one from a clock ahead
-        const { engine, fleet } = told();
         const held = { battery: true, kept: { for: 7200, left: 7200 }, percent: 80 };
         const reads = ['2026-12-13T09:45:00.000Z', undefined, '2026-12-13T11:00:00.000Z'].map(
-            (at, index) => {
+            (at) => {
+                const { engine, fleet } = told();
                 const all = heard(fleet.awake('this-mac'));
-                engine.of('awake.show')[index]?.tell(
+                engine.of('awake.show')[0]?.tell(
                     line({
                         answer: {
                             ...held,

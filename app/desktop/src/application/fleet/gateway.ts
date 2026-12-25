@@ -193,13 +193,18 @@ export type Fleet = {
     readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;
     readonly automations: (place: string) => Follow<Served<readonly BackgroundJob[]>>;
     readonly awake: (device: string) => Follow<Served<Awake>>;
-    // invariant: read when a person looks at an overloaded machine, and never again by itself.
+    // invariant: read while a person looks at an overloaded machine alone, once a sample at most.
     readonly cause?: (machine: string) => Follow<Cause>;
     readonly built: (name: string, call?: Call) => boolean;
     readonly device: Follow<ThisDevice>;
     readonly devices: Follow<readonly Device[]>;
     // invariant: true once the machines were read again after the last act. An act on a guest waits for it.
     readonly fresh?: () => Promise<boolean>;
+    // value: whether an act names a machine of a list not read again, which it waits for.
+    readonly held?: (call: Call) => boolean;
+    // invariant: waits for that list. Answers why the act cannot be asked on it: not read, the machine gone, or nothing
+    // invariant: left to do; none when it can.
+    readonly ready?: (call: Call) => Promise<Extract<Ran, { kind: 'refused' }> | undefined>;
     readonly engine: Follow<EngineLine>;
     readonly extensions: Follow<readonly Extension[]>;
     readonly health: Follow<Served<readonly MachineChecks[]>>;

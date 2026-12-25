@@ -77,6 +77,7 @@ describe('reviewed', () => {
         const part = over(
             store,
             {
+                all: store.all,
                 get: store.get,
                 set: store.set,
                 unset: async (machine, name) => {

@@ -26,8 +26,8 @@ describe('idle', () => {
         expect(elapsed).toBe(62_000);
     });
 
-    test('a quiet managed fleet rechecks its stamp without launching Tart for each check', async () => {
-        // Given - a stable file and lock with no engine mutations
+    test('a quiet fleet whose files tell a change is listed whole twice a minute at most', async () => {
+        // Given - files that tell a change, and none that comes
         const context = background();
         let elapsed = 0;
         const polls: number[] = [];
@@ -44,7 +44,7 @@ describe('idle', () => {
             {
                 changes: () => context.signal,
                 since: context.signal,
-                stamp: async () => await Promise.resolve('stopped'),
+                tells: () => true,
             },
         );
 
@@ -80,6 +80,10 @@ describe('idle', () => {
                     elapsed += 1;
                     wake();
                 }
+                if (elapsed === 31_001 && lists.length === 4) {
+                    elapsed += 2000;
+                    wake();
+                }
                 if (!sleeping.signal.aborted) {
                     elapsed += ms;
                 }
@@ -88,11 +92,11 @@ describe('idle', () => {
             {
                 changes: () => next.signal,
                 since: next.signal,
-                stamp: async () => await Promise.resolve(elapsed > 31_001 ? 'running' : 'stopped'),
+                tells: () => true,
             },
         );
 
-        // Then - one list per wake, no concurrent reads, and at most four seconds to detect a direct change
-        expect(lists).toStrictEqual([1000, 31_000, 31_001, 31_001, 35_001]);
+        // Then - one list per wake, no concurrent reads, and none waits for the thirty seconds
+        expect(lists).toStrictEqual([1000, 31_000, 31_001, 31_001, 33_001]);
     });
 });

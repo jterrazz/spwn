@@ -89,6 +89,8 @@ export const list: Reads<typeof noInput, Permissions> = {
     answers: permissions,
     errors: [],
     example: 'permissions list',
+    // value: the owner gives a permission in System Settings, where no act says so.
+    fresh: { after: ['extensions.*', 'needs.fix', 'permissions.*'], most: 60 },
     inputs: noInput,
     mark: 'reads',
     name: 'permissions.list',

@@ -3,6 +3,7 @@ import type { Operation } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
 import { operationOf } from '../operation.ts';
+import type { Store } from '../store.ts';
 import type { Link } from '../watched.ts';
 import { aboutOf } from './about.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
@@ -183,11 +184,11 @@ function verifyOf(link: Link, acting: () => Known): NonNullable<Fleet['verify']>
 
 // value: what the window reads of a job: its steps, whether its guest still matches, and its default sizes.
 export function jobs(
-    link: Link,
+    { link, store }: { readonly link: Link; readonly store: Store },
     acting: () => Known,
 ): Pick<Fleet, 'about' | 'defaults' | 'job' | 'verify'> {
     return {
-        about: (file) => aboutOf(link, file),
+        about: (file) => aboutOf(store, file),
         defaults: (file) => defaultsOf(link, file),
         job: async (file) => {
             const job = await jobOf(link, file);

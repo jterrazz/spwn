@@ -2,6 +2,7 @@ import { marshal } from '../../../../kernel/call/json.ts';
 import { withheld } from '../../../../kernel/confirmation/confirmation.ts';
 import { recording, recordTarget } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { doing } from '../../../../kernel/confirmation/doing.ts';
 import { several } from '../../../../kernel/failure/several.ts';
 import { open } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
@@ -36,6 +37,17 @@ const calls = {
     'old-benches': 'machines.cleanup',
     images: 'images.delete',
 } as const;
+
+// value: the acts a rule does as it runs at night, as a person would call them: each says at least when it last ran, one
+// that installs what the system asks for runs a command on its machine, and two let go of what nobody uses.
+const does: Readonly<Record<Id, readonly string[]>> = {
+    accounts: [],
+    difference: ['rules.difference'],
+    disk: [],
+    images: ['rules.images', 'images.delete'],
+    'old-benches': ['rules.old-benches', 'machines.cleanup'],
+    security: ['rules.security', 'machines.exec'],
+};
 
 export class Actions {
     readonly #book;
@@ -175,11 +187,13 @@ export class Actions {
             ) {
                 const start = this.#now();
                 const line = recording(context, calls[id]);
-                const ended: unknown = await run(context, target, id, (name) => {
-                    recordTarget(line, calls[id], name);
-                }).catch((error: unknown) => error);
-                await this.#write(line, id, start, ended);
-                return exclusive && ended !== undefined;
+                return await doing(context, does[id], async () => {
+                    const ended: unknown = await run(context, target, id, (name) => {
+                        recordTarget(line, calls[id], name);
+                    }).catch((error: unknown) => error);
+                    await this.#write(line, id, start, ended);
+                    return exclusive && ended !== undefined;
+                });
             }
             return false;
         } finally {

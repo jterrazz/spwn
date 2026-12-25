@@ -45,7 +45,7 @@ export function useRead<T>(follow: Follow<T>, asked = 0): Read<T> {
         () =>
             follow((read) => {
                 setState({ follow, read });
-            }),
+            }, asked > 0),
         [follow, asked],
     );
     return state?.follow === follow ? state.read : { kind: 'waiting' };

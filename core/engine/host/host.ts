@@ -4,8 +4,9 @@ import type { FailureError } from '../../kernel/failure/failure.ts';
 import { refused } from './modes.ts';
 import { listed, noun, refusal } from './refusal.ts';
 
-export { calls, machine } from './calls.ts';
+export { calls } from './calls.ts';
 export type { Open } from './calls.ts';
+export type { Fans } from './fanned.ts';
 export type { Here } from './named.ts';
 export { entries } from './entries.ts';
 export { claimed, home, homeless } from './home.ts';
@@ -17,6 +18,7 @@ export { every, offers, reads } from './pages.ts';
 export { grants, listed, section } from './refusal.ts';
 export { hold, plan, root } from './root.ts';
 export { keeps, scoped } from './scoped.ts';
+export { machine } from './selector.ts';
 
 // value: the keys of the configuration an extension declares, or will.
 function configured(e: Extension): readonly string[] {

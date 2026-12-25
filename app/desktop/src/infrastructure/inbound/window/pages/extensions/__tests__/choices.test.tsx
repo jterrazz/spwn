@@ -3,6 +3,8 @@ import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import {
+    ABSENT,
+    changed,
     clock,
     FLEET,
     holding,
@@ -95,17 +97,9 @@ async function shown(given: Readonly<Record<string, readonly Row[]>>) {
 
 async function choose({ name, set }: { name: string; set: boolean }) {
     const { fleet, engine } = told();
-    engine.of('machines.watch')[0]?.tell(
-        line({
-            each: {
-                machines: [
-                    ...FLEET.machines,
-                    ...names.map((id) => ({ id, name: id, state: 'running' })),
-                ],
-            },
-        }),
-    );
     const seen = heard();
+    const more = names.map((id) => ({ id, name: id, state: 'running' }));
+    await changed(engine, 'machines.list', { answer: { machines: [...FLEET.machines, ...more] } });
     await component.render(drawn(<Choices follow={follow} />, fleet, seen), async (visitor) => {
         await visitor.click(content('Change a setting…'));
         await visitor.see(button('Remove…'));
@@ -137,7 +131,7 @@ async function choose({ name, set }: { name: string; set: boolean }) {
     ask?.tell(line({ answer: {} }));
 }
 describe('choices', () => {
-    test('a stalled refresh after an action shows its age and recovers in place', async () => {
+    test('an engine that stops answering leaves the settings dated, and they recover in place', async () => {
         // Given - the editor was visible before the engine stopped answering
         const timer = clock();
         const engine = holding();
@@ -156,10 +150,11 @@ describe('choices', () => {
                 requests()[0]?.tell(answer);
                 await visitor.click(content('Change a setting…'));
                 await visitor.see(button('Remove…'));
-                acts.answered();
+                engine.of('facts.watch').at(-1)?.tell(ABSENT);
+                timer.pass(1000);
                 timer.pass(4000);
                 await visitor.see(button('Try again'));
-                await visitor.gone(button('Remove…'));
+                await visitor.see(button('Remove…'));
                 notice = document.querySelector('.notice')?.textContent;
                 await visitor.click(button('Try again'));
                 requests()[2]?.tell(answer);

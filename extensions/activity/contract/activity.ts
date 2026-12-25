@@ -172,10 +172,23 @@ export const unknownSpan = new Mode({
     when: 'the span asked is none of 6m, 1h and 24h',
 });
 
+// value: what changes the samples of a machine beside time: one deleted or made again under its name, whose samples start
+// empty, a beat asked by hand, and the settings that say when it is overloaded.
+const after = [
+    'engine.beat',
+    'extensions.*',
+    'machinefile.*',
+    'machines.*',
+    'memory.reset',
+    'settings.*',
+];
+
 export const read = {
     answers: activity,
     errors: [unreadable, unknownSpan],
     example: 'activity show --on dev --span 1h',
+    // value: a machine is sampled once a minute, and naming it costs a look at the machines, so no more is asked of it.
+    fresh: { after, most: 60 },
     inputs: {
         span: {
             help: 'the span read back from the newest sample: 6m, 1h or 24h',
@@ -194,6 +207,8 @@ export const cause = {
     answers: caused,
     errors: [unreadable],
     example: 'activity cause --on dev',
+    // value: the machine itself is read once per sample at most.
+    fresh: { after, most: 60 },
     inputs: {},
     mark: 'reads',
     name: 'activity.cause',

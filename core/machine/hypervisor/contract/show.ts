@@ -19,10 +19,24 @@ const noInput = {} as const;
 // invariant: showing changes nothing and takes nothing: no input, no word and no path from its caller; it reads the
 // engine's own copy at its own place and answers fixed words and a version alone, never a path nor what a refusal
 // said, and it is answered to This Mac alone.
+// value: an act that runs a guest or fetches an image places that copy where there is none, and the engine's own may
+// replace it; nothing else touches it, so six minutes at most tells one changed by hand.
 export const show: Reads<typeof noInput, Shown> = {
     answers: shown,
     errors: [],
     example: 'hypervisor show',
+    fresh: {
+        after: [
+            'engine.*',
+            'machines.*',
+            'machinefile.*',
+            'images.*',
+            'memory.reset',
+            'needs.fix',
+            'setup.init',
+        ],
+        most: 360,
+    },
     inputs: noInput,
     mark: 'reads',
     name: 'hypervisor.show',

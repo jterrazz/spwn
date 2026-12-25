@@ -1,21 +1,8 @@
 import type { Follow, Read } from '../../../../application/fleet/read.ts';
 import type { Link } from '../watched.ts';
 
-// value: the acts that can change who is signed in on a machine, or whether it can be asked.
-export const SIGNS: ReadonlySet<string> = new Set([
-    'accounts.sign-in',
-    'accounts.sign-out',
-    'machinefile.apply',
-    'machines.restart',
-    'machines.start',
-    'machines.stop',
-    'needs.fix',
-]);
-
-// value: the acts that change what a disk holds, what a machine shares, the jobs it runs and which extensions are on.
+// value: the acts that change what can be freed on a disk, and which extensions are on.
 export const EASES: ReadonlySet<string> = new Set(['storage.free', 'storage.move']);
-export const SHARES: ReadonlySet<string> = new Set(['ports.unshare']);
-export const JOBS: ReadonlySet<string> = new Set(['automations.remove']);
 export const TURNS: ReadonlySet<string> = new Set([
     'extensions.off',
     'extensions.on',
@@ -51,7 +38,8 @@ export function keeping<T>(follow: Follow<T>): Follow<T> {
         };
         const stop = follow((read) => {
             if (read.kind === 'waiting') {
-                heard(last?.kind === 'read' ? { ...last, kept: true } : read);
+                const refresh = read.retry === undefined ? {} : { refresh: read };
+                heard(last?.kind === 'read' ? { ...last, kept: true, ...refresh } : read);
                 return;
             }
             others.delete(own);

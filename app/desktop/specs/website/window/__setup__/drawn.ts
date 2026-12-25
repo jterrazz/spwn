@@ -87,6 +87,15 @@ export async function shown(page: Page, selector: string, index = 0): Promise<vo
     await page.locator(selector).nth(index).waitFor();
 }
 
+/** A text is drawn in a part of the page, or is no more. */
+export async function textIn(
+    page: Page,
+    [selector, text]: readonly [string, RegExp | string],
+    state: 'hidden' | 'visible' = 'visible',
+): Promise<void> {
+    await page.locator(selector, { hasText: text }).first().waitFor({ state });
+}
+
 export async function textOn(page: Page, text: RegExp | string): Promise<void> {
     await page.locator('main').getByText(text).first().waitFor({ timeout: 3000 });
 }
@@ -94,6 +103,11 @@ export async function textOn(page: Page, text: RegExp | string): Promise<void> {
 /** The read a page was asked to stall was made: only from there does its wait run. */
 export async function stalled(page: Page): Promise<void> {
     await page.locator('html[data-stalled]').waitFor({ state: 'attached' });
+}
+
+/** The window asked its engine for the machines and follows them: only from there is what the engine says heard. */
+export async function following(page: Page): Promise<void> {
+    await page.locator('html[data-asked]').waitFor({ state: 'attached' });
 }
 
 export async function waitingFor(page: Page, state: 'hidden' | 'visible'): Promise<void> {

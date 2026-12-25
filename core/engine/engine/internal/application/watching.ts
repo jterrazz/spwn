@@ -1,6 +1,8 @@
 import { asksFor, isPlanning } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Meta } from '../../../../kernel/call/meta.ts';
+import { withBegins } from '../../../../kernel/confirmation/doing.ts';
+import type { Begins } from '../../../../kernel/confirmation/doing.ts';
 
 // value: whether the process that serves this call tells its end itself, as it does for an act that asks the yes.
 function endTold(meta: Meta, raw: string): boolean {
@@ -21,6 +23,19 @@ export type Told = {
     readonly wake: (told: boolean) => void;
 };
 
+// invariant: an act the engine does by itself, in a beat, tells what an act somebody called does.
+export function begun({ acting, wake }: Told): Begins {
+    return (acts) => {
+        const ends = acts.map((act) => acting(act));
+        return () => {
+            for (const ended of ends) {
+                ended();
+            }
+            wake(false);
+        };
+    };
+}
+
 // invariant: every act tells that it begins and that it ended; a read or a plan tells nothing, so no page a window
 // reads makes the engine beat sooner.
 export function watching(program: readonly Handler[], told: Told): readonly Handler[] {
@@ -38,7 +53,7 @@ export function watching(program: readonly Handler[], told: Told): readonly Hand
                 }
                 const ended = told.acting(meta.name);
                 try {
-                    return await handler.invoke(context, raw, each);
+                    return await handler.invoke(withBegins(context, begun(told)), raw, each);
                 } finally {
                     ended();
                     told.wake(endTold(meta, raw));

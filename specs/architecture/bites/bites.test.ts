@@ -47,6 +47,7 @@ import { fixturesE01, fixturesE02, fixturesOwners, ownNoun } from './__fixtures_
 import { fixturesI35, fixturesI36 } from './__fixtures__/guard.ts';
 import { fixturesS13 } from './__fixtures__/held.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
+import { fixturesTicking } from './__fixtures__/ticking.ts';
 import { fixturesP06 } from './__fixtures__/iconed.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
 import { fixturesS08 } from './__fixtures__/manifests.ts';
@@ -107,6 +108,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI24,
     ...fixturesI25,
     ...fixturesI26,
+    ...fixturesTicking,
     ...fixturesI28,
     ...fixturesI29,
     ...fixturesI30,

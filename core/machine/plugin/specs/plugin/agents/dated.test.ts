@@ -115,6 +115,8 @@ describe('dated', () => {
         }
     });
 
+    // value: some thirty runs of the real Git and of the sums, the first of the file: 2.7 to 3.9 s on GitHub's Mac, beside
+    // the other suites.
     test('an untouched skill of an older Spwn is updated, and its mark now holds a sum', () => {
         // Given - the first version, as an older Spwn left it, opened in the Finder
         const at = dated();
@@ -139,7 +141,7 @@ describe('dated', () => {
         ]);
         expect(mark.at(-1)).toMatch(/^[0-9a-f]{64}$/u);
         expect(at.skills()).toStrictEqual(['lore']);
-    });
+    }, 30_000);
 
     test.each([
         ['a file changed', 'SKILL.md'],

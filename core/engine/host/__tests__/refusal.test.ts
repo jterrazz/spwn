@@ -198,6 +198,16 @@ const refusals: readonly (readonly [string, Partial<Extension>, string])[] = [
         'does not say in one line, under `why`',
     ],
     [
+        'a job whose act is never cut',
+        { jobs: [{ ...first(specimen.jobs), acts: { bound: Number.POSITIVE_INFINITY } }] },
+        'acts for at most Infinity s, and the engine holds an act to a bound above 0',
+    ],
+    [
+        'a job whose act is cut as it starts',
+        { jobs: [{ ...first(specimen.jobs), acts: { bound: 0 } }] },
+        'acts for at most 0 s',
+    ],
+    [
         'a history that keeps nothing',
         { histories: [{ ...first(specimen.histories), keeps: 0 }] },
         'has no name, or keeps nothing',

@@ -9,6 +9,7 @@ import { awayOf, deviceState, freeMemory } from '../../../../../application/flee
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import { Pairing } from '../../overlays/pairing.tsx';
 import { useNow } from '../../parts/aged.ts';
+import { Dated } from '../../parts/dated.tsx';
 import { Dots } from '../../parts/dots.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { useLooked } from '../../parts/looked.ts';
@@ -271,13 +272,14 @@ function Page(): ReactElement {
                     </Button>
                 }
                 sub={
-                    devices.kind === 'read'
-                        ? `${plural(listed.length, 'computer')} listed`
-                        : undefined
+                    devices.kind === 'read' ? (
+                        <Dated>{`${plural(listed.length, 'computer')} listed`}</Dated>
+                    ) : undefined
                 }
                 title="Devices"
             />
-            {devices.kind === 'waiting' ? <Bones /> : <ReadNote read={devices} />}
+            {devices.kind === 'waiting' ? <Bones /> : null}
+            {devices.kind === 'unread' ? <ReadNote read={devices} /> : null}
             {adding ? (
                 <Pairing
                     aimed={fleet.aimed}

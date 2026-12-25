@@ -180,6 +180,11 @@ export class Store implements Shelf, Values {
         await this.#write(machine, kept, seen);
     };
 
+    readonly all = async (machine: string): Promise<ReadonlyMap<string, string>> => {
+        const [kept] = await this.#values(machine);
+        return kept;
+    };
+
     readonly get = async (machine: string, name: string): Promise<readonly [string, boolean]> => {
         const [kept] = await this.#values(machine);
         const value = kept.get(name);

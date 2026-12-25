@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import { engineFleet } from '../fleet.ts';
-import { ABSENT, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
+import { clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
 
 const [MAC, DEV, BENCH] = FLEET.machines;
 
@@ -21,7 +21,7 @@ function following(machines: readonly object[]) {
     const engine = holding();
     const timer = clock();
     const reads = heard(engineFleet({ timer, transport: engine.transport }).devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: { machines } }));
+    engine.of('machines.list')[0]?.tell(line({ answer: { machines } }));
     const seen = () => {
         const [mac] = valueOf(last(reads));
         return servedOf(mac?.machines) ?? [];
@@ -72,7 +72,8 @@ describe('followed', () => {
         const { engine, reads, seen } = following(FLEET.machines);
 
         // When - the checks cannot be read
-        engine.of('checks.list')[0]?.tell(ABSENT);
+        const failure = { code: 'checks.unread', when: 'they could not be read' };
+        engine.of('checks.list')[0]?.tell(line({ failure }));
 
         // Then - the machines stand
         expect(last(reads)).toMatchObject({ kept: false, kind: 'read' });

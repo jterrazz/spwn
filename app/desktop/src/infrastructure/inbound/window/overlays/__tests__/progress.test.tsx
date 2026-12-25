@@ -63,9 +63,9 @@ describe('progress', () => {
             time.pass(1000);
             const guest = { id: 'lab-2', name: 'Lab', state: 'running' };
             one.engine
-                .of('machines.watch')
+                .of('machines.list')
                 .at(-1)
-                ?.tell(line({ each: { machines: [guest] } }));
+                ?.tell(line({ answer: { machines: [guest] } }));
             await visitor.see(button('Continue'));
         });
 

@@ -23,7 +23,7 @@ import { useRail } from './rail.tsx';
 import { Sidebar } from './sidebar.tsx';
 import { focusHeading, Skip } from './skip.tsx';
 import type { Soon } from './space.tsx';
-import { guestAt } from './stale.tsx';
+import { cutOf } from './stale.tsx';
 import { Top } from './top.tsx';
 import { deviceOf } from './view.ts';
 import type { ShellView } from './view.ts';
@@ -148,11 +148,7 @@ function Column({
                 open={open}
                 view={shown.view}
             />
-            <PageReads
-                guest={guestAt(shown.view, address.route)}
-                page={page}
-                refreshing={shown.view.refreshing}
-            >
+            <PageReads page={page} refreshing={shown.view.refreshing}>
                 {drawn === undefined ? (
                     <p className="nowhere">
                         No such place. <a href={COMMAND_POST}>Go to the Command post</a>
@@ -186,8 +182,10 @@ function Window({
     shown,
 }: WindowProps): ReactElement {
     const rail = useRail(drawer.small);
+    const cut = useRef(false);
+    cut.current = cutOf(shown.view.refreshing, cut.current);
     return (
-        <div className="root">
+        <div className="root" data-cut={cut.current || undefined}>
             <div className="stage">
                 <div className="win" ref={rail.frame} style={rail.style}>
                     <aside

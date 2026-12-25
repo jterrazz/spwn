@@ -1,16 +1,18 @@
 import { Dot, Section } from '@spwn/components/graphite';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import { leftName } from '../../../../../application/fleet/erased.ts';
 import type { Call, Image } from '../../../../../application/fleet/model.ts';
 import { unreadAgain } from '../../../../../application/fleet/read.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
+import { alike } from '../../../../../application/fleet/same.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { lastReadAt, useNow } from '../../parts/aged.ts';
 import { fresh } from '../../parts/fresh.ts';
 import { Refusal } from '../../parts/refused.tsx';
 import type { Refused } from '../../parts/refused.tsx';
+import { useSteady } from '../../parts/steady.ts';
 import { Head } from './head.tsx';
 import { stateOf } from './state.ts';
 import { Stated } from './stated.tsx';
@@ -147,18 +149,19 @@ function useDeletion(
     ];
 }
 
-function ImageRow({
+function ImageOf({
     acting,
     image,
-    images,
+    sized,
+    system,
 }: {
     readonly acting: Pressed;
     readonly image: Image;
-    readonly images: readonly Image[];
+    readonly sized: boolean;
+    readonly system: ReturnType<typeof systemOf>;
 }): ReactElement {
     const [checking, press] = useDeletion(acting, image);
     const [tone, word] = stateOf(image);
-    const system = systemOf(image, images);
     const way = wayOutOf(image);
     return (
         <>
@@ -178,7 +181,7 @@ function ImageRow({
                     </span>
                 </td>
                 <UsedBy image={image} />
-                {isSized(images) ? <Sized image={image} /> : null}
+                {sized ? <Sized image={image} /> : null}
                 <td className="n1 act">
                     {way === undefined ? null : (
                         <button
@@ -199,6 +202,9 @@ function ImageRow({
         </>
     );
 }
+
+// invariant: an image is drawn again only when what it says changed, whatever became of the others.
+const ImageRow = memo(ImageOf, alike);
 
 function Listed({
     acting,
@@ -236,8 +242,9 @@ function Listed({
                                 <ImageRow
                                     acting={acting}
                                     image={image}
-                                    images={images}
                                     key={image.name}
+                                    sized={isSized(images)}
+                                    system={systemOf(image, images)}
                                 />
                             ))}
                         </tbody>
@@ -261,18 +268,15 @@ export function Images({
 }): ReactElement {
     const live = useNow();
     const [told, say] = useState<Refused>();
-    const acting: Pressed = {
-        ...reads,
-        renew: () => {
-            say(undefined);
-            reads.renew();
-        },
-        act: (call) => {
-            say(undefined);
-            act(call);
-        },
-        say,
-    };
+    const renew = useSteady(() => {
+        say(undefined);
+        reads.renew();
+    });
+    const asks = useSteady((call: Call) => {
+        say(undefined);
+        act(call);
+    });
+    const acting: Pressed = { act: asks, follow: reads.follow, renew, say };
     return (
         <>
             <Head open={open} tab="images" />

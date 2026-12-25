@@ -36,8 +36,8 @@ async function checked(sources: Sources, context: Context, written: string): Pro
             throw unreadable.because(written, error);
         }
     }
-    const { entry, name } = await found(sources, context, written);
-    const tree = await treeOf(sources, context, name);
+    const { entry, name, pinned } = await found(sources, context, written);
+    const [tree] = pinned;
     return { from: name.source, only: fileOf(entry), tree, within: name.listed() };
 }
 

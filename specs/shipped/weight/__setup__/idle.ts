@@ -59,9 +59,9 @@ async function minute(
     return visible
         ? calls.length <= 6 &&
               calls.length >= 2 &&
-              calls.includes('activity.show') &&
+              !calls.includes('activity.show') &&
               children >= 1 &&
-              children <= 7
+              children <= 5
         : calls.length === 0 && children <= 2;
 }
 
@@ -105,7 +105,7 @@ async function freshness(place: Place): Promise<void> {
         const ended = performance.now();
         const stopped = await soon(() => power === 'stopped');
         const stop = performance.now() - ended;
-        const watches = calls.filter((one) => one === 'machines.watch').length;
+        const watches = calls.filter((one) => one === 'facts.watch').length;
         process.stdout.write(
             `${JSON.stringify({ client, renamed, tart, running, stop, stopped, watches })}\n`,
         );

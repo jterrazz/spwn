@@ -42,6 +42,7 @@ const calls: Record<string, unknown> = {
     'engine.status': { pid: 12 },
     'extensions.list': { extensions: [] },
     'extensions.state': { extensions: [{ name: 'storage', state: 'on' }] },
+    'facts.watch': { epoch: 'e1', facts: [], gone: [], whole: false },
     'hypervisor.show': { name: 'Tart', trust: 'trusted' },
     'images.list': { images: [] },
     'journal.show': { lines: [] },
@@ -53,7 +54,7 @@ const calls: Record<string, unknown> = {
     'machinefile.list': { files: [{ file: 'dev.yaml', matches: false, source: 'project' }] },
     'machinefile.plan': plan,
     'machines.show': { cpus: 2, memory: 4096 },
-    'machines.watch': FLEET,
+    'machines.list': FLEET,
     'navigation.read': { machine: [], agent: [], os: [] },
     'needs.list': { needs: [] },
     'operations.list': { operations: [operation] },
@@ -366,7 +367,8 @@ describe('transport', () => {
         ]);
     });
 
-    test.each([...Object.keys(calls), removal])(
+    // value: the watch of the facts is quiet: its own specs hold what it does, and no notice ever speaks of it.
+    test.each([...Object.keys(calls).filter((call) => call !== 'facts.watch'), removal])(
         '%s bounds first and subsequent requests and ignores late replies',
         async (call) => {
             // Given - a silent first request, then the same source opened after a good answer
@@ -389,8 +391,8 @@ describe('transport', () => {
             expect(first).toStrictEqual({ ...expected, dated: false });
             expect(later).toStrictEqual(expected);
             expect(slow).toStrictEqual({ ...expected, cancelled: false, expired: 'waiting' });
-            // Then - the list of the devices asks the checks too, once each time it opens
-            expect(on.engine.asked).toHaveLength(call === 'checks.list' ? 9 : 6);
+            // Then - whoever shows it, it is asked once each time it opens
+            expect(on.engine.asked).toHaveLength(6);
         },
     );
 });

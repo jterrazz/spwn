@@ -1,7 +1,8 @@
 import type { Machine } from '../../../../extension/machine.ts';
+import { marshal } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { verdictOf } from '../../../overview/contract/rows.ts';
-import type { Judged, Verdict } from '../../../overview/contract/rows.ts';
+import type { Judged, Row, Verdict } from '../../../overview/contract/rows.ts';
 import { noCheck } from '../../contract/checks.ts';
 import type { Checked, Fleet, Last } from '../../contract/checks.ts';
 import { matching, merged } from '../domain/results.ts';
@@ -45,10 +46,44 @@ export async function checked(
     const expected =
         only === null ? undefined : await given.expected(context, machine, machinefile);
     await given.amend(context, key, (current) => {
-        const combined = merged(current, answer, machinefile, only);
+        const combined = merged(current, answer, machinefile, only === null ? null : [only]);
         return expected === undefined ? combined : matching(combined, expected);
     });
     return answer;
+}
+
+// value: how old a date may be, in milliseconds, before a result that says the same is dated again: half of what the list
+// calls stale, so a check that is read by itself is never said stale there.
+const dated = 43_200_000;
+
+// value: a row as one text, whatever the order its fields were written in.
+function worded(row: Row | undefined): string {
+    return marshal(Object.entries(row ?? {}).toSorted(([one], [other]) => (one < other ? -1 : 1)));
+}
+
+// invariant: what the needs read is kept as a run would keep it, and written only when it says another thing or its date
+// grows old, so needs read all day write next to nothing. The rows no need reads stay as they were.
+export async function recorded(
+    given: Pick<Listing, 'clock' | 'creation' | 'file' | 'get'> & Pick<Reader, 'amend'>,
+    context: Context,
+    machine: string,
+    read: readonly Row[],
+): Promise<void> {
+    const now = given.clock();
+    const machinefile = await given.file(context, machine);
+    const key = await given.creation(context, machine);
+    const saved = await given.get(context, key);
+    const held = saved?.machinefile === machinefile ? saved : undefined;
+    const rows = read.filter((row) => {
+        const before = held?.rows.find((one) => one.item === row.item);
+        const age = now.getTime() - Date.parse(held?.observed[row.item] ?? '');
+        return !(age >= 0 && age < dated) || worded(before) !== worded(row);
+    });
+    if (rows.length > 0) {
+        const answer = { at: now.toISOString(), rows };
+        const names = rows.map((one) => one.item);
+        await given.amend(context, key, (current) => merged(current, answer, machinefile, names));
+    }
 }
 
 // value: the two verdicts of a machine nothing is expected of: it follows no file, or its file expects no check.

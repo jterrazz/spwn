@@ -87,7 +87,10 @@ Use the [command description](command.ts) to state what the call supports.
   Only a bound plan enables `--plan`. Mark the declaration `plans` and give
   [`defineCall`](bind.ts) a `plan`, which answers its steps and what it writes.
   Check the command's `--help` before requesting a preview.
-  `watches` describes a repeated read and `fans` a read over machines.
+  `watches` describes a repeated read. A read given `joins` in `defineCall`
+  answers for every machine of this Mac when none is named: the host reads them
+  side by side, and `joins` makes one answer of what each said or why it could
+  not be read. The maker writes `fans` for it.
   `far` makes a call eligible for a link. The [shipped transport](../engine/link/README.md)
   still limits reach. `terminal` requires a person. An `owed` command or
   input can have a name before it works.

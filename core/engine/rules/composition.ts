@@ -208,6 +208,8 @@ export class Upkeep {
 // value: what an interrupted image build left on This Mac, said as a need of it.
 function leftovers(builds: Upkeep): NonNullable<Extension['checks']>[number] {
     return {
+        // value: judged from the memory, so it costs nothing to read.
+        fresh: { after: [], most: 0 },
         name: 'builds',
         read: async (context, machine) =>
             machine.name() === thisMac ? ((await builds.left?.(context)) ?? []) : [],

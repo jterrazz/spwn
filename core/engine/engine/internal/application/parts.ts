@@ -4,6 +4,7 @@ import type { Section } from '../../../../kernel/configuration/configuration.ts'
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
+import type { Check } from '../../../findings/composition.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import { calls, hold, noMachine, scoped, section, validate } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
@@ -22,13 +23,12 @@ import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
 import type { Looking } from './looked.ts';
-import { identifiedBy, namedOf } from './named.ts';
+import { fansOf, identifiedBy, namedOf } from './named.ts';
 import { openers, reachedOf } from './opened.ts';
 import type { Opening, Settled } from './opened.ts';
 import { briefsOf, toldOf } from './pages.ts';
 import { homedOver } from './placed.ts';
 import { checksOf, endsOf, heldEffects, heldKeys, opensOf, spelledFirst } from './planned.ts';
-import type { Check } from './planned.ts';
 import { readsOf } from './reads.ts';
 import { openSwitches } from './rows.ts';
 import type { Given, Pinned, Reach, Settle, Sized, Spaces } from './spaces.ts';
@@ -46,6 +46,7 @@ export type Parts = ReturnType<typeof namedOf> & {
     readonly guests: ReturnType<typeof guestsOf>;
     readonly looking?: Looking | undefined;
     readonly wake?: (() => void) | undefined;
+    readonly folders?: Settled['fleet']['folders'];
     // value: the creation of the machine a word names (`Fleet.creation`).
     readonly creation: (context: Context, machine: string) => Promise<string>;
     // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
@@ -204,6 +205,7 @@ export function composeParts(given: Holding): Parts {
     const parts = judged([...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held]);
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, { configuration, parts });
+    const fans = fansOf(() => settled.fleet);
     const gate = gateOf(known, switches);
     const { looking } = settled.fleet;
     return {
@@ -217,7 +219,7 @@ export function composeParts(given: Holding): Parts {
                 switches,
             }),
             ...(given.spaces?.calls?.(keys) ?? []),
-            ...parts.flatMap((part) => calls(part, open(part), settled.here)),
+            ...parts.flatMap((part) => calls(part, open(part), settled.here, fans)),
         ],
         checks: [
             ...checksOf(parts, opened, gate),
@@ -252,9 +254,9 @@ function judged(parts: readonly Extension[]): readonly Extension[] {
 
 function ledOf(
     fleet: Settled['fleet'],
-): Pick<Parts, 'guests' | 'looking' | 'settle' | 'unled' | 'wake'> {
-    const { looking, settle: act, unled, wake } = fleet;
-    return { guests: guestsOf(fleet), looking, settle: act, unled, wake };
+): Pick<Parts, 'folders' | 'guests' | 'looking' | 'settle' | 'unled' | 'wake'> {
+    const { folders, looking, settle: act, unled, wake } = fleet;
+    return { folders, guests: guestsOf(fleet), looking, settle: act, unled, wake };
 }
 
 function targets(

@@ -1,15 +1,17 @@
 import { Chip, PageHead, Section } from '@spwn/components/graphite';
-import { useId, useMemo, useState } from 'react';
+import { memo, useId, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Rule } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { hm, plural } from '../../../../../application/fleet/said.ts';
+import { alike } from '../../../../../application/fleet/same.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { machinesOf } from '../../overlays/read.ts';
 import { Refusal } from '../../parts/refused.tsx';
+import { useSteady } from '../../parts/steady.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, useView } from './acting.ts';
 
@@ -27,13 +29,13 @@ export function lastOf(rule: Rule): string {
     return `Last ran ${hm(at)} on ${on}${more}`;
 }
 
-function RuleRow({
+function RuleOf({
     act,
     at,
     open,
     rule,
 }: {
-    readonly act: () => void;
+    readonly act: ReturnType<typeof useAct>['act'];
     readonly at: number;
     readonly open: (route: Route) => void;
     readonly rule: Rule;
@@ -65,7 +67,12 @@ function RuleRow({
                 aria-describedby={rule.caveat === undefined ? undefined : description}
                 aria-label={rule.sentence}
                 className="swt"
-                onClick={act}
+                onClick={() => {
+                    act({
+                        inputs: { rule: String(at + 1) },
+                        name: rule.on ? 'rules.disable' : 'rules.enable',
+                    });
+                }}
                 role="switch"
                 type="button"
             />
@@ -77,6 +84,9 @@ function RuleRow({
         </div>
     );
 }
+
+// invariant: a rule is drawn again only when what it says changed, whatever became of the others.
+const RuleRow = memo(RuleOf, alike);
 
 const noHour = () => () => undefined;
 const CHANGE = { color: 'var(--t2)' } as const;
@@ -141,6 +151,7 @@ function Global({
     readonly act: ReturnType<typeof useAct>['act'];
 }): ReactElement {
     const overlays = useOverlays();
+    const [steady, opened] = [useSteady(act), useSteady(open)];
     const on = rules.rules.filter((rule) => rule.on).length;
     return (
         <>
@@ -165,18 +176,7 @@ function Global({
             {scope}
             <Section title="Rules">
                 {rules.rules.map((rule, at) => (
-                    <RuleRow
-                        act={() => {
-                            act({
-                                inputs: { rule: String(at + 1) },
-                                name: rule.on ? 'rules.disable' : 'rules.enable',
-                            });
-                        }}
-                        at={at}
-                        key={rule.sentence}
-                        open={open}
-                        rule={rule}
-                    />
+                    <RuleRow act={steady} at={at} key={rule.sentence} open={opened} rule={rule} />
                 ))}
             </Section>
         </>

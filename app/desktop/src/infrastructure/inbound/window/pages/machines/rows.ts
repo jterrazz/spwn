@@ -210,7 +210,9 @@ function machineRow(seen: Seen, device: Device, machine: Machine): Row {
     const on = state.key === 'running' || state.key === 'busy';
     const live = on && machine.power === 'running';
     const spawn = spawnOf(operation, seen.now);
-    const verb = verbOf(machine, state, operation !== undefined);
+    // invariant: a row whose act was pressed offers none until its word leaves, so nothing is pressed twice.
+    const verb =
+        machine.doing === undefined ? verbOf(machine, state, operation !== undefined) : undefined;
     return {
         checks: checkedOf(seen, machine.id),
         device: device.id,

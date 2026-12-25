@@ -3,9 +3,9 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { nearest } from '../../../../kernel/schema/wording.ts';
 import { pasted } from '../../../../kernel/step/pasted.ts';
+import type { Check } from '../../../findings/composition.ts';
 import { badSwitches } from '../../../host/host.ts';
 import { strangeName, switchesKey } from '../../contract/switches.ts';
-import type { Check } from './planned.ts';
 
 // value: what the key `extensions` of a file says, line by line: the switch of each extension of this build it names,
 // or why its value is no switch; and the names it holds that are no extension of this build, each with the nearest this

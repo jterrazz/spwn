@@ -15,7 +15,6 @@ const STEADY_EVERY = 30_000;
 type Schedule = {
     readonly acts?: Acts;
     readonly every?: number | undefined;
-    readonly at?: ((answer: unknown) => number) | undefined;
     readonly coming?: Hearing['coming'];
     readonly ready?: () => boolean;
     readonly report?: ((read: Pending) => void) | undefined;

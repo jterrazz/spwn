@@ -20,6 +20,7 @@ import {
     disable as disabling,
     enable as enabling,
     enabling as foretold,
+    joined,
     list as listing,
 } from './internal/application/servers.ts';
 import { silences, unanswered, watch, watched } from './internal/application/watched.ts';
@@ -29,6 +30,7 @@ function calls(): readonly Call[] {
         defineCall({
             command: { bare: true, far: true, on: onMachine, refuses: [] },
             declaration: list,
+            joins: joined,
             run: listing,
         }),
         defineCall({
@@ -71,7 +73,8 @@ function calls(): readonly Call[] {
 export function servers(): Extension {
     return defineExtension({
         calls: calls(),
-        checks: [{ name: 'server', read: unanswered }],
+        // value: judged from what the job last heard, in the memory, so it costs nothing to read.
+        checks: [{ fresh: { after: [], most: 0 }, name: 'server', read: unanswered }],
         grants: [runOnMachine, keepRunning],
         histories: [
             {

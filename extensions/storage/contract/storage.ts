@@ -182,10 +182,26 @@ export type PluginInput = { readonly plugin: string };
 
 export type FolderInput = { readonly folder: string };
 
+// value: how long a disk's reading is worth showing: until an act that fills it or empties it. A tool that writes in a
+// guest is no act of Spwn, so six minutes at most: a disk fills in hours, and a reading measures every folder of it.
 export const usageOf = {
     answers: usage,
     errors: [unreadable, machineUnmade],
     example: 'storage show dev',
+    fresh: {
+        after: [
+            'storage.*',
+            'images.*',
+            'machines.*',
+            'machinefile.*',
+            'plugins.*',
+            'extensions.*',
+            'memory.reset',
+            'needs.fix',
+            'setup.init',
+        ],
+        most: 360,
+    },
     inputs: {},
     mark: 'reads',
     name: 'storage.show',

@@ -1,4 +1,9 @@
-import { clock, holding, line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
+import {
+    changed,
+    clock,
+    holding,
+    line,
+} from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
@@ -55,14 +60,14 @@ function planOf(id: string, fault: string) {
     };
 }
 
-function explanation(key: string, fault: string, changed: boolean) {
+function explanation(key: string, fault: string, isOther: boolean) {
     if (key === 'plugins' && fault === 'unread') {
         return {};
     }
     const keys: Record<string, unknown> = {
         size: { cpus: 2, memory: '4G', disk: '64G' },
         image: '@spwn/ubuntu',
-        plugins: changed ? ['@spwn/other'] : ['@spwn/ruff'],
+        plugins: isOther ? ['@spwn/other'] : ['@spwn/ruff'],
         packs: /^packs|foreseen/u.test(fault) ? ['@spwn/agent-base'] : [],
     };
     return { machine: 'This Mac', file, values: [{ key, from: file, value: keys[key] }] };
@@ -225,7 +230,8 @@ function pairOf(fault: string) {
 const runs = (fault: string): boolean => fault === 'settled' || fault === 'unread';
 // value: the calls that are left without an answer.
 const unheard = (fault: string, call: string): boolean =>
-    call === 'operations.watch' || (fault === 'unread' && call === 'machinefile.list');
+    ['facts.watch', 'operations.watch'].includes(call) ||
+    (fault === 'unread' && call === 'machinefile.list');
 
 // invariant: wired as the window is composed. Every answered act has the lists read again, and nothing answers at once.
 export function workstation(fault = '', seed = 1) {
@@ -253,9 +259,7 @@ export function workstation(fault = '', seed = 1) {
         const answer = reply(call, '');
         known = [{ ...guest }];
         if (!silent()) {
-            for (const one of engine.of('machines.watch')) {
-                one.tell(line({ each: { machines: machines() } }));
-            }
+            void changed(engine, 'machines.list', { answer: { machines: machines() } });
         }
         for (const one of engine.of('operations.watch')) {
             one.tell(line({ each: op }));
@@ -270,9 +274,9 @@ export function workstation(fault = '', seed = 1) {
             heard(line(data));
         };
         const refusal = refusalOf(fault, call, guest.id);
-        if (call === 'machines.watch') {
+        if (call === 'machines.list') {
             if (!silent()) {
-                tell({ each: { machines: machines() } });
+                tell({ answer: { machines: machines() } });
             }
         } else if (!unheard(fault, call) && pair?.answer(call, input, tell) !== true) {
             if (call === 'machines.create' || call === 'machines.start') {

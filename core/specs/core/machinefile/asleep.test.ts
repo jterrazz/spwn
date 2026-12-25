@@ -5,11 +5,11 @@ import { runOnMachine } from '../../../extension/extension.ts';
 import { defineKey } from '../../../extension/key.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { writes } from '../../../kernel/step/step.ts';
+import { ask } from '../__setup__/ask.ts';
 import type { Laid } from '../__setup__/laid.ts';
 import { debian } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
-import { ask } from './__setup__/ask.ts';
 
 const file = '@studio/dev';
 const booted = debian([]);

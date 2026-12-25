@@ -1,8 +1,9 @@
 import type { Fresh } from '../../../kernel/call/call.ts';
 
-// value: how long the list of the machines is worth showing: until an act that makes, changes or drops one, and ten
-// seconds at most, since a guest may stop with no act of Spwn.
+// value: how long the list of the machines is worth showing: until an act that makes, changes or drops one, or
+// until a look at the files of the guests finds one changed outside Spwn. Thirty seconds at most is the net under it,
+// since each read starts a program.
 export const fresh: Fresh = {
     after: ['machines.*', 'machinefile.*', 'images.*', 'storage.*', 'memory.reset', 'setup.init'],
-    most: 10,
+    most: 30,
 };

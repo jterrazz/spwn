@@ -266,6 +266,8 @@ export const list: Reads<typeof listInput, Listing> = {
     errors: [],
     example: 'machinefile list --on dev',
     far: true,
+    // value: it plans every key of the file, so any act may change its answer; an edit by hand is no act.
+    fresh: { after: ['*'], most: 360 },
     inputs: listInput,
     mark: 'reads',
     name: 'machinefile.list',

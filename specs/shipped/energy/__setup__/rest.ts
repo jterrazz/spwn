@@ -23,8 +23,10 @@ export type State = (typeof states)[number];
 // value: what one minute of a state took: what the engine's kernel counted, by reason; the programs the stand-in for
 // `tart` saw started; the bytes the engine handed the system, those of its memory and of its sockets with them; the
 // seconds of processor of the engine and of what it ran; the times one of its threads slept and woke.
-// `loaded` says the machine was too loaded for the minute to be judged.
+// `loaded` says the machine was too loaded for the minute to be judged; `busy` is the share of its processors that
+// anything but the engine and what it ran kept meanwhile.
 export type Minute = {
+    readonly busy: number;
     readonly counted: Tally;
     readonly handed: number;
     readonly launched: number;
@@ -89,6 +91,8 @@ async function tallied(pid: number, file: string): Promise<Tally> {
 }
 
 type Said = {
+    readonly all: number;
+    readonly busy: number;
     readonly bytes: number;
     readonly ran: number;
     readonly ticks: number;
@@ -97,8 +101,8 @@ type Said = {
 };
 
 // value: what Linux says of the process and of each of its threads: the times one slept and woke, the hundredths of a
-// second of processor it and the programs it waited for took, the bytes it handed the system to write, and how long its
-// first thread ran and waited for a processor.
+// second of processor it and the programs it waited for took, the bytes it handed the system to write, how long its first
+// thread ran and waited for a processor, and the hundredths of a second every processor had and spent.
 function said(pid: number): Said {
     const folder = `/proc/${String(pid)}`;
     const text = (file: string): string => readFileSync(join(folder, file), 'utf8');
@@ -108,8 +112,13 @@ function said(pid: number): Said {
     const spent = text('stat')
         .replace(/^.*\) /su, '')
         .split(' ');
+    const [every = ''] = readFileSync('/proc/stat', 'utf8').split('\n');
+    const [, ...had] = every.split(/\s+/u).map(Number);
+    const all = had.slice(0, 8).reduce((sum, one) => sum + one, 0);
     const [ran = 0, waited = 0] = text('schedstat').split(' ').map(Number);
     return {
+        all,
+        busy: all - (had[3] ?? 0) - (had[4] ?? 0),
         bytes: figure('io', /^wchar: (?<many>\d+)$/mu),
         ran,
         ticks: spent.slice(11, 15).reduce((sum, one) => sum + Number(one), 0),
@@ -164,12 +173,14 @@ async function watched({ counts, pid, runs }: Watched): Promise<Minute> {
     const before = [await tallied(pid, counts), said(pid)] as const;
     await Bun.sleep(60_000);
     const after = [said(pid), await tallied(pid, counts)] as const;
+    const ticks = after[0].ticks - before[1].ticks;
     return {
+        busy: (after[0].busy - before[1].busy - ticks) / (after[0].all - before[1].all),
         counted: less(after[1], before[0]),
         handed: after[0].bytes - before[1].bytes,
         launched: launched(runs).length - starts,
         loaded: after[0].waited - before[1].waited > after[0].ran - before[1].ran,
-        processor: (after[0].ticks - before[1].ticks) / 100,
+        processor: ticks / 100,
         woken: wokenSince(before[1], after[0]),
     };
 }
@@ -197,7 +208,6 @@ export async function minute(state: State): Promise<Minute> {
     if (!(await soon(async () => await holding(place, engine)))) {
         throw new Error('the engine did not answer');
     }
-    const window = state === 'page-one-machine' ? windowOf(place, []) : undefined;
     if (state === 'closed-no-machine') {
         await Bun.sleep(collecting);
     } else {
@@ -206,6 +216,11 @@ export async function minute(state: State): Promise<Minute> {
         while (!sampled(runs) && Date.now() < most) {
             await Bun.sleep(100);
         }
+    }
+    // invariant: the page opens on a machine that runs, so its charts are watched all through the minute.
+    const window = state === 'page-one-machine' ? windowOf(place, []) : undefined;
+    if (window !== undefined && !(await soon(() => window.listed().every((read) => read > 0)))) {
+        throw new Error('the page drew no machine');
     }
     const watching = { counts, pid: engine.pid, runs };
     const first = await watched(watching);

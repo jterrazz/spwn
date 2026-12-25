@@ -37,7 +37,7 @@ export function sizedAll(on: Fleet, guests: readonly { readonly name: string }[]
 
 type Adds = Pick<
     NonNullable<Parameters<typeof fleet>[1]>,
-    'besides' | 'extensions' | 'guests' | 'world'
+    'besides' | 'extensions' | 'guests' | 'mac' | 'world'
 > & {
     // value: the machines laid in place of dev and lab.
     readonly laid?: readonly Laid[];

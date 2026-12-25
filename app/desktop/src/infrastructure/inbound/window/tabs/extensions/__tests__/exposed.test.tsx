@@ -128,14 +128,14 @@ describe('exposed', () => {
             },
         );
 
-        // Then - bones and no figure; the sentence beside a red dot; the figures under their stamp
+        // Then - bones and no figure; the sentence beside a red dot; the figures over their stamp
         expect(waiting.html.text).toContain('aria-busy="true"');
         expect(waiting.content.text).not.toContain('GB');
         expect(refused.html.text).toMatch(
             /data-tone="bad"[\s\S]*the disk of the machine could not be read/u,
         );
         expect(refused.html.text).not.toContain('aria-busy');
-        expect(stale.content.text).toMatch(/as of[\s\S]*Everything else\s*67\sGB/u);
+        expect(stale.content.text).toMatch(/Everything else\s*67\sGB[\s\S]*as of/u);
     });
 
     test('ports omits columns with no program or description', async () => {

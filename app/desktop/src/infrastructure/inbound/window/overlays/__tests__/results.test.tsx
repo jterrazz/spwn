@@ -170,7 +170,7 @@ function answeringLater() {
     const timer = clock();
     const fleet = engineFleet({ acts: actsOf(), timer, transport: engine.transport });
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
     for (const one of engine.of('machines.show')) {
         one.tell(line({ answer: { cpus: 4, memory: 8192 } }));

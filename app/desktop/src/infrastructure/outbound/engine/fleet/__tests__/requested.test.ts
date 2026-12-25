@@ -17,7 +17,7 @@ function sent(name: string, answer: Answer) {
         target: 'macos',
         word: 'typed',
     } as const;
-    return requestOf(call, asking, { answer, away: undefined, shown: undefined });
+    return requestOf(call, asking, { answer, shown: undefined });
 }
 
 describe('requested', () => {
@@ -51,7 +51,7 @@ describe('requested', () => {
         // Given - the marks of two machines, and an act on one of them
         const call: Call = { inputs: {}, marks: { bench: 'b', dev: 'd' }, name };
         const asking = { call: name, input, said: 'dev', target, word: 'yes' } as const;
-        const given = { answer: { kind: 'yes' }, away: undefined, shown: undefined } as const;
+        const given = { answer: { kind: 'yes' }, shown: undefined } as const;
 
         // Then - its own beside the yes, and none on a machine that has none
         expect(requestOf(call, asking, given).word).toMatchObject({ confirmed: true, seen: 'd' });

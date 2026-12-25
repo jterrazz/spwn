@@ -13,6 +13,7 @@ import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { needsNamed } from '../../../../../application/fleet/said.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
+import { Dated } from '../../parts/dated.tsx';
 import { Ghost } from '../../parts/ghost.tsx';
 import { Refusal } from '../../parts/refused.tsx';
 import { Unread } from '../../parts/unread.tsx';
@@ -173,7 +174,7 @@ export function CommandPost(): ReactElement {
     const around: Around = { act, names: namesOf(view.devices), open, operations: view.operations };
     return (
         <>
-            <PageHead title="Command post" />
+            <PageHead sub={<Dated />} title="Command post" />
             <Refusal refused={refused} />
             {unchecked === undefined ? (
                 <Needs

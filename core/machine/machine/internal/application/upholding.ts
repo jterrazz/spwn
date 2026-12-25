@@ -7,6 +7,7 @@ import {
     recordTarget,
 } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { doing } from '../../../../kernel/confirmation/doing.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import { start } from '../../contract/machines.ts';
 import type { Machine } from '../domain/machine.ts';
@@ -149,7 +150,9 @@ export class Upholding {
         }
         let failed: unknown;
         try {
-            await this.#given.start(context, one.id);
+            await doing(context, [start.name], async () => {
+                await this.#given.start(context, one.id);
+            });
         } catch (error) {
             if (context.signal.aborted) {
                 return;

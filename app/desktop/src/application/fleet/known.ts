@@ -11,7 +11,7 @@ import { machineName, placed, text } from './viewed.ts';
 import type { View } from './viewed.ts';
 
 type Again = NonNullable<Extract<Ran, { kind: 'refused' }>['again']>;
-type Source = Pick<Fleet, 'built' | 'known' | 'plan' | 'preview' | 'run'>;
+type Source = Pick<Fleet, 'built' | 'known' | 'plan' | 'preview' | 'ready' | 'run'>;
 // value: `tell` draws what ended an act before it left, which no result of the engine says.
 type Asking = {
     readonly ask: Ask;
@@ -127,12 +127,20 @@ function showing({ ask, source, tell, view }: Asking, otherwise: Fleet['run']): 
     };
 }
 
-// invariant: every page's act passes here: one that names a machine without a plan of its own is held by that machine.
+// invariant: every page's act passes here: one that names a machine without a plan of its own is held by that machine. A
+// invariant: yes or a name typed is asked only of what the machines say now.
 export function knowing(asking: Asking): Held {
     const stands = standing(asking);
     const { ask, run } = showing(asking, stands.run);
     return {
-        ask: async (act) => await (isStanding(act.call) ? stands.ask(act) : ask(act)),
+        ask: async (act) => {
+            const refusal = act.asks === false ? undefined : await asking.source.ready?.(act.call);
+            if (refusal === undefined) {
+                return await (isStanding(act.call) ? stands.ask(act) : ask(act));
+            }
+            asking.tell(refusal.said);
+            return;
+        },
         run,
     };
 }

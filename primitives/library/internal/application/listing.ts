@@ -14,7 +14,7 @@ import type { ListedEntry } from '../domain/layout.ts';
 import { Name, named, resolved, shipped, yours } from '../domain/name.ts';
 import type { Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
-import { all, entriesOf, found, pinnedOf, sourced, textOf } from './reading.ts';
+import { all, entriesOf, found, sourced, textOf } from './reading.ts';
 import type { Read, Unread } from './reading.ts';
 import { shownSkills } from './skills.ts';
 
@@ -85,7 +85,7 @@ async function kindsOf(
 
 // invariant: a shared source whose files cannot be told is told apart, and refuses none of the others; yours and what
 // ships refuse the read.
-async function apart<Value>(
+export async function apart<Value>(
     one: Read,
     unread: Unread,
     reading: () => Promise<Value>,
@@ -231,8 +231,8 @@ export async function entryOf(
     context: Context,
     written: string,
 ): Promise<readonly [files: ReadonlyMap<string, Uint8Array>, commit: string, origin: string]> {
-    const { entry, name, raw } = await found(sources, context, written);
-    const [tree, commit, origin] = await pinnedOf(sources, context, name);
+    const { entry, pinned, raw } = await found(sources, context, written);
+    const [tree, commit, origin] = pinned;
     const files = new Map([[fileOf(entry), raw]]);
     const folder = `${entry.kind.folder}/${entry.base}`;
     const held = await tree.stat(context, folder).catch((error: unknown): 'nothing' => {

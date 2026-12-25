@@ -129,8 +129,8 @@ describe('page', () => {
         const fleet = engineFleet({
             timer: clock(),
             transport: lined((call, _, tell) => {
-                if (call === 'machines.watch') {
-                    tell(line({ each: { machines } }));
+                if (call === 'machines.list') {
+                    tell(line({ answer: { machines } }));
                 }
                 if (call === 'journal.show') {
                     tell(line({ answer: { lines } }));

@@ -8,9 +8,11 @@ import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { checkNamed } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
+import { Dated } from '../../parts/dated.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { Refusal } from '../../parts/refused.tsx';
+import { useSteady } from '../../parts/steady.ts';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
@@ -78,7 +80,7 @@ function useSelection(rows: readonly Row[]): Selecting & { readonly clear: () =>
     const clear = useCallback((): void => {
         pick(new Set());
     }, []);
-    return { clear, kids, selected, toggle };
+    return { clear, kids, selected, toggle: useSteady(toggle) };
 }
 
 // value: the bar over the cards while machines are selected: Stop the running ones, Apply their Machinefile, Clear.
@@ -192,7 +194,7 @@ function Head({ count }: { readonly count: number }): ReactElement {
                     Spawn a computer
                 </Button>
             }
-            sub={countOf(count)}
+            sub={<Dated>{countOf(count)}</Dated>}
             title="Machines"
         />
     );
@@ -210,12 +212,12 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
         filter({ page: 'machines', query: written(query, key, value) });
     };
     const acts: Acts = {
-        act: (verb) => {
+        act: useSteady((verb) => {
             act(verb.call);
-        },
-        open: (row) => {
+        }),
+        open: useSteady((row) => {
             open({ machine: row.id, page: 'machine', tab: 'overview' });
-        },
+        }),
     };
     if (devices.kind === 'waiting') {
         return <Bones />;

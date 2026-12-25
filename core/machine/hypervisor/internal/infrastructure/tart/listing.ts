@@ -57,8 +57,7 @@ export class Listing {
             }
         }
         try {
-            const ran = await this.#runs.ask(context, '', ['list', '--format', 'json']);
-            this.#last = listed(ran.output);
+            this.#last = listed(await this.#runs.list(context));
             return this.#last;
         } catch (error) {
             if (held(error)?.mode.code !== stalled.code) {

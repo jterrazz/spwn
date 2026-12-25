@@ -1,14 +1,6 @@
+import { drawing } from '../__setup__/chance.ts';
 import { settled } from '../__setup__/clock.ts';
 import { cups, Desk } from '../__setup__/desk.ts';
-
-// value: a chance that says the same each time it is given the same seed.
-function chance(seed: number): (below: number) => number {
-    let state = seed;
-    return (below) => {
-        state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
-        return Math.floor((state / 2_147_483_648) * below);
-    };
-}
 
 // value: what one step may do, drawn by its number: an act that begins, one that changes the cups and ends, a call, a
 // reader that comes, one that leaves, time that passes, and the reads held back let go.
@@ -53,7 +45,7 @@ describe('crossings', () => {
         'acts, reads and readers that cross end on the truth, seed %d',
         async (seed) => {
             // Given - a hundred steps drawn from the seed, over reads that are held back
-            const draw = chance(seed);
+            const draw = drawing(seed);
             const desk = new Desk({ fresh: { after: ['cups.*'], most: 60 } });
             desk.held = true;
             const { acts, asked, each, watched } = steps(desk, draw);

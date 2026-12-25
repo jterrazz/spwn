@@ -53,7 +53,8 @@ export function activity(): Extension {
             }),
             causing(new Causes(kernel)),
         ],
-        checks: [{ name: 'overloaded', read: overloaded }],
+        // value: judged from the samples in the memory, so it costs nothing to read.
+        checks: [{ fresh: { after: [], most: 0 }, name: 'overloaded', read: overloaded }],
         configuration,
         grants: [runOnMachine],
         histories: [

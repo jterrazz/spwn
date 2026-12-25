@@ -169,7 +169,7 @@ export class Images {
                 }
                 const make = async (beside: boolean): Promise<void> => {
                     progressOf(context).step(`fetch ${name}`);
-                    await this.#fetching.during(name, async () => {
+                    await this.#fetching.during(context, name, async () => {
                         await this.store.fetch(context, image, beside);
                     });
                 };
@@ -238,7 +238,7 @@ export class Images {
             const build = async (): Promise<void> => {
                 await this.store.build(context, recipe, beside);
             };
-            await (again ? build() : this.#fetching.during(name, build));
+            await (again ? build() : this.#fetching.during(context, name, build));
         };
         const same = (held: Held): boolean => held.recipe === read;
         return await renewed(context, this.store, { again, make, name, same });

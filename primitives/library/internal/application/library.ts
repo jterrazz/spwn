@@ -23,11 +23,13 @@ import type {
     ValidateInput,
 } from '../../contract/inputs.ts';
 import type { Filesystem } from '../../contract/ports.ts';
+import { kindOf } from '../domain/kind.ts';
 import type { Titles } from '../domain/titles.ts';
 import type { Clones, Copies, Followed, Sources, Yours } from './gateway/gateways.ts';
 import { entryOf, listed, shownOf } from './listing.ts';
 import type { Unread } from './reading.ts';
 import { added, kept, removed, updated } from './sources.ts';
+import { textsOf } from './texts.ts';
 import { updating } from './updating.ts';
 import { validated } from './validate.ts';
 import { copied, edited, made } from './writing.ts';
@@ -58,6 +60,10 @@ export class Library {
 
     async files(context: Context, name: string): ReturnType<typeof entryOf> {
         return await entryOf(this.#sources, context, name);
+    }
+
+    async texts(context: Context, kind: string, unread: Unread): ReturnType<typeof textsOf> {
+        return await textsOf(this.#sources, context, kindOf(kind), unread);
     }
 
     async new(context: Context, input: NewInput): Promise<Made> {

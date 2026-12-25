@@ -17,6 +17,6 @@ export function told(visibility?: Visibility): {
         ...(visibility === undefined ? {} : { visibility }),
     });
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     return { engine, fleet, timer };
 }

@@ -3,7 +3,7 @@ import { settled } from '@spwn/test/double';
 import { background } from '../../../kernel/confirmation/context.ts';
 import { personAsked } from '../../../kernel/confirmation/known.ts';
 import { released } from '../__setup__/machines.ts';
-import { acting, asking, dev, readied, typed } from './__setup__/remade.ts';
+import { acting, asking, dev, readied, typed } from '../__setup__/remade.ts';
 
 const context = background();
 const tool = { machine: 'dev', plugin: 'tool' };

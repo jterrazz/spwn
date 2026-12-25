@@ -6,7 +6,6 @@ import { question } from '../../kernel/call/awaited.ts';
 import { badInput, isPlanning, undeclared } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
 import { foreseen, isPlan } from '../../kernel/call/foreseen.ts';
-import { fold, keys, marshalMap } from '../../kernel/call/json.ts';
 import { held as heldOf } from '../../kernel/call/meta.ts';
 import { nameNeeded, needed, typedOf } from '../../kernel/confirmation/confirmation.ts';
 import { recordTarget, targeting } from '../../kernel/confirmation/context.ts';
@@ -15,19 +14,19 @@ import { asksPerson, itself, markOf, recognised } from '../../kernel/confirmatio
 import type { Known } from '../../kernel/confirmation/known.ts';
 import { held as failureOf } from '../../kernel/failure/failure.ts';
 import type { FailureError } from '../../kernel/failure/failure.ts';
+import { fanning } from './fanned.ts';
+import type { Fans } from './fanned.ts';
 import { lent } from './lent.ts';
 import { badSwitches, noMachine, unreachable } from './modes.ts';
 import { asksMachine, namedHere, thisMacNamed } from './named.ts';
 import type { Here } from './named.ts';
 import { nowhere } from './nowhere.ts';
 import { scoped } from './scoped.ts';
+import { hereOf, machine, split } from './selector.ts';
 
 // value: how the core opens the machine a call names, before the extension hears of it.
 type Opened = Machine & { readonly display?: string; readonly known?: Known };
 export type Open = (context: Context, machine: string) => Promise<Opened>;
-
-// value: the host adds this selector and strips it before the extension checks local paths.
-export const machine = 'machine';
 
 // value: every command of an extension: the one each written call carries, then the ones of the calls it owes.
 export function commandsOf(e: Extension): readonly Command[] {
@@ -46,37 +45,14 @@ function namesMachine(e: Extension, meta: Meta): boolean {
     );
 }
 
-// value: a document's keys and values as Go decodes it into a map of raw values: the last writing of a key wins, a
-// null is no map, and what is no document is an error.
-function fieldsOf(raw: string): null | ReadonlyMap<string, string> {
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed === null) {
-        return null;
-    }
-    const written = keys(raw);
-    if (written === undefined) {
-        throw new TypeError('json: the input is no document');
-    }
-    return new Map(written.map((one) => [one.key, one.raw]));
+// value: what the selector of a call says of itself: a call that fans answers for every machine when it names none.
+function selectorHelp(fans: boolean): string {
+    return fans
+        ? 'the machine it answers for; every machine of this Mac, or the one spwn use chose, when it is left out'
+        : 'the machine it acts on; This Mac, or the one spwn use chose, when it is left out';
 }
 
-function hereOf(names: (raw: string) => boolean): (raw: string) => boolean {
-    return (raw) => {
-        let fields: null | ReadonlyMap<string, string> = new Map();
-        if (raw !== '') {
-            try {
-                fields = fieldsOf(raw);
-            } catch {
-                return true;
-            }
-        }
-        const rest =
-            fields === null ? 'null' : marshalMap([...fields].filter(([key]) => key !== machine));
-        return names(rest);
-    };
-}
-
-function metaOf(e: Extension, own: Meta): Meta {
+function metaOf(e: Extension, own: Meta, fans: boolean): Meta {
     return {
         ...own,
         errors: [...own.errors, noMachine, unreachable],
@@ -85,7 +61,7 @@ function metaOf(e: Extension, own: Meta): Meta {
         inputs: [
             {
                 argument: false,
-                help: 'the machine it acts on; This Mac, or the one spwn use chose, when it is left out',
+                help: selectorHelp(fans),
                 many: false,
                 name: machine,
                 on: true,
@@ -99,36 +75,6 @@ function metaOf(e: Extension, own: Meta): Meta {
         knows: machine,
         names: namesMachine(e, own) ? machine : own.names,
     };
-}
-
-// value: the selector, defaulting to This Mac, and the extension's input without it.
-function split(name: string, raw: string): readonly [string, string] {
-    let fields: null | ReadonlyMap<string, string> = new Map();
-    if (raw !== '') {
-        try {
-            fields = fieldsOf(raw);
-        } catch (error) {
-            throw badInput.because(name, error);
-        }
-    }
-    const given = heldOf(raw, machine);
-    if (given.length > 1) {
-        throw badInput.of(`${name}: the machine is named twice`);
-    }
-    const [one] = given;
-    let opened = thisMac;
-    if (one !== undefined && one !== 'null') {
-        const parsed: unknown = JSON.parse(one);
-        if (typeof parsed !== 'string') {
-            throw badInput.because(name, new TypeError('json: the machine is no text'));
-        }
-        opened = parsed;
-    }
-    const rest =
-        fields === null
-            ? 'null'
-            : marshalMap([...fields].filter(([key]) => fold(key) !== fold(machine)));
-    return [opened, rest];
 }
 
 // value: the failures of the core any call on a machine may meet, whatever its extension declares: a machine not there
@@ -285,15 +231,19 @@ function onMachine(
                 throw reached(error);
             }
         },
-        meta: () => (meta ??= metaOf(e, ownOf())),
+        meta: () => (meta ??= metaOf(e, ownOf(), bound.fanned !== undefined)),
     };
 }
 
-// value: the calls of an extension as the program hears them, each on the machine `--on` names, This Mac by default.
+// value: the calls of an extension as the program hears them, each on the machine `--on` names, This Mac by default; one
+// that fans answers for every machine of `fans` instead.
 export function calls(
     e: Extension,
     open: Open | undefined,
     here: Here | undefined,
+    fans?: Fans,
 ): readonly Handler[] {
-    return (e.calls ?? []).map((bound) => onMachine(e, bound, open, here));
+    return (e.calls ?? []).map((bound) =>
+        fanning(e, bound, { handler: onMachine(e, bound, open, here), fans, open }),
+    );
 }

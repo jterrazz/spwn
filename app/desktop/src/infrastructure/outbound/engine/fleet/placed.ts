@@ -47,6 +47,12 @@ export function shownAs(known: Known, target: string): string | undefined {
         : (servedOf(here?.machines) ?? []).find((one) => one.id === target)?.name;
 }
 
+// value: the power of a machine of this device, by its id or its name.
+export const powerOf = (known: Known, target: string): string | undefined =>
+    (servedOf(known.devices?.find((one) => one.local)?.machines) ?? []).find(
+        (one) => one.id === target || one.name === target,
+    )?.power;
+
 // value: the input each act names its machine by.
 const SEATS: Readonly<Record<string, string>> = {
     'accounts.sign-in': 'on',
