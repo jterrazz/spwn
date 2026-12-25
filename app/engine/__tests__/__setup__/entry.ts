@@ -14,7 +14,11 @@ export function told(
     const done = Bun.spawnSync([process.execPath, cli, ...args], {
         env: { BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0', HOME: home },
     });
-    return { exit: done.exitCode, stderr: done.stderr.toString(), stdout: done.stdout.toString() };
+    return {
+        exit: done.exitCode ?? -1,
+        stderr: done.stderr.toString(),
+        stdout: done.stdout.toString(),
+    };
 }
 
 // value: a status told of an engine that answers, never of a home where none is open.

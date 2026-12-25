@@ -102,7 +102,7 @@ function guest(fixture: string) {
                 const ran = Bun.spawnSync([process.execPath, tart, 'exec', machine, ...argv], {
                     env: { TART_HOME: home },
                 });
-                return { exit: ran.exitCode, output: ran.stdout.toString() };
+                return { exit: ran.exitCode ?? -1, output: ran.stdout.toString() };
             },
         },
     );

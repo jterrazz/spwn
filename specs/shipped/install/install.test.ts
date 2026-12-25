@@ -158,7 +158,7 @@ function installed(
     words: readonly string[],
 ): { readonly exit: number; readonly said: string } {
     const run = Bun.spawnSync(['/bin/sh', installer, ...words], { env: { ...mac.env } });
-    return { exit: run.exitCode, said: `${run.stdout.toString()}${run.stderr.toString()}` };
+    return { exit: run.exitCode ?? -1, said: `${run.stdout.toString()}${run.stderr.toString()}` };
 }
 
 function names(mac: Mac, under: string): readonly string[] {

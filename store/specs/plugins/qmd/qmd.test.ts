@@ -48,7 +48,7 @@ function guest(holds: 'mise' | 'nothing') {
         const ran = Bun.spawnSync(['sh', '-c', body], {
             env: { HOME: home, PATH: '/usr/bin:/bin' },
         });
-        return [ran.exitCode, ran.stderr.toString()];
+        return [ran.exitCode ?? -1, ran.stderr.toString()];
     };
     const share = () => {
         const at = join(home, '.local/share');

@@ -12,23 +12,10 @@ const bun = read('.bun-version').trim();
 // that hold its terms. The others it names there are crates, or for Windows alone.
 const linked: Readonly<Record<string, readonly [license: string, ...files: string[]]>> = {
     boringssl: ['Apache-2.0 and others', 'LICENSE', 'third_party/fiat/LICENSE'],
-    brotli: ['MIT', 'LICENSE'],
-    cares: ['MIT', 'LICENSE.md'],
-    hdrhistogram: ['BSD-2-Clause OR CC0-1.0', 'LICENSE.txt', 'COPYING.txt'],
     highway: ['Apache-2.0 OR BSD-3-Clause', 'LICENSE'],
-    libarchive: ['BSD-2-Clause and others', 'COPYING'],
-    libdeflate: ['MIT', 'COPYING'],
-    'libjpeg-turbo': ['BSD-3-Clause, IJG and Zlib', 'LICENSE.md', 'README.ijg'],
-    libspng: ['BSD-2-Clause', 'LICENSE'],
-    libwebp: ['BSD-3-Clause', 'COPYING', 'PATENTS'],
-    lshpack: ['MIT', 'LICENSE'],
     lsqpack: ['MIT', 'LICENSE'],
     lsquic: ['MIT and BSD-3-Clause', 'LICENSE', 'LICENSE.chrome'],
-    mimalloc: ['MIT', 'LICENSE'],
-    picohttpparser: ['Artistic-1.0-Perl OR MIT', 'picohttpparser.h'],
     tinycc: ['LGPL-2.1', 'COPYING', 'RELICENSING'],
-    zlib: ['Zlib', 'LICENSE.md'],
-    zstd: ['BSD-3-Clause OR GPL-2.0', 'LICENSE'],
 };
 const elsewhere = new Set(['libuv', 'lolhtml', 'rust-argon2']);
 
@@ -100,7 +87,7 @@ function webkit({ repository, version }: Pin): Part {
 
 const folder = taken('oven-sh/bun', `refs/tags/bun-v${bun}`, []);
 const pinned = pins(folder);
-const engineAt = /WEBKIT_VERSION = "(?<at>\w+)"/u.exec(
+const engineAt = /WEBKIT_VERSION = "(?:autobuild-)?(?<at>[0-9a-f]{40})"/u.exec(
     readFileSync(join(folder, 'scripts/build/deps/webkit.ts'), 'utf8'),
 )?.groups?.at;
 if (engineAt === undefined) {
@@ -122,9 +109,8 @@ const icu = word(
     JSON.parse(await raw(engineOf.repository, engineOf.version, 'icu/source.json')),
     'version',
 );
-const node = /NODEJS_VERSION[^"]*"(?<at>[\d.]+)"/u.exec(
-    readFileSync(join(folder, 'scripts/build/deps/nodejs-headers.ts'), 'utf8') +
-        readFileSync(join(folder, 'scripts/build/config.ts'), 'utf8'),
+const node = /\n {2}nodejs: \{\s*version: "(?<at>[\d.]+)"/u.exec(
+    readFileSync(join(folder, 'scripts/build/ci-images/spec.ts'), 'utf8'),
 )?.groups?.at;
 if (node === undefined) {
     throw new Error(`Bun ${bun} names no version of Node.js`);
@@ -183,14 +169,12 @@ const own: readonly Part[] = [
 ];
 const base = [...own, ...libraries, ...known];
 // value: what Bun's page calls some of them, so that none is read twice.
-const called = ['boringssl', 'ls-hpack', 'ls-qpack', 'lol-html', 'picohttp', 'libicu', 'libuv'];
+const called = ['boringssl', 'ls-qpack', 'lol-html', 'libicu'];
 const held = [
     ...called,
     ...base.map(({ name }) => name.replace(/ [^ ]+$/u, '')),
     'uSockets',
     'uWebsockets',
-    'zlib-ng',
-    'c-ares',
 ];
 const parts = [
     ...new Map([...base, ...(await ports(folder, held))].map((one) => [one.name, one])).values(),

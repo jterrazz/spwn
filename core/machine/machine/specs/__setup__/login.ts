@@ -52,7 +52,7 @@ export function dialedByTheRealSsh(folders: Folders): Dialed {
                 stderr: 'pipe',
                 stdin: 'ignore',
                 stdout: 'pipe',
-            }).exitCode,
+            }).exitCode ?? -1,
     );
     const dialed = join(place, 'dialed');
     return {

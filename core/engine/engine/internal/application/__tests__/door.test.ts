@@ -41,7 +41,7 @@ function guest(
             stderr: 'pipe',
             stdout: 'pipe',
         });
-        return await Promise.resolve({ exit: done.exitCode, output: done.stdout.toString() });
+        return await Promise.resolve({ exit: done.exitCode ?? -1, output: done.stdout.toString() });
     });
     return { door, ran };
 }

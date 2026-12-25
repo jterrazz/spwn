@@ -28,7 +28,7 @@ function answered(
     stdin: 'ignore' | Uint8Array,
 ): readonly [number, string] {
     const done = Bun.spawnSync([...words], { stderr: 'pipe', stdin, stdout: 'pipe' });
-    return [done.exitCode, done.stdout.toString()];
+    return [done.exitCode ?? -1, done.stdout.toString()];
 }
 
 function scripted(script: Readonly<Record<string, string>>, body = ''): readonly Step[] {

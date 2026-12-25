@@ -38,7 +38,7 @@ export function shell(home: string | undefined, ran: string[][], hostile = false
             stdin: input?.reveal() ?? 'ignore',
             stdout: 'pipe',
         });
-        return await Promise.resolve({ exit: done.exitCode, output: done.stdout.toString() });
+        return await Promise.resolve({ exit: done.exitCode ?? -1, output: done.stdout.toString() });
     };
 }
 

@@ -16,7 +16,7 @@
         "@spwn/extensions": "workspace:*",
         "@spwn/primitives": "workspace:*",
         "@spwn/test": "workspace:*",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/node": "^26.6.5"
     }
 }

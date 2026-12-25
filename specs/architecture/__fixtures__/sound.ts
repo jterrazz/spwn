@@ -46,7 +46,7 @@ export const workspace = members(
 // value: the member that declares the transport library's types: its manifest, its declaration and its configuration.
 const declarations = {
     'packages/ssh2-types/package.json': member('@types/ssh2', {
-        devDependencies: { '@types/bun': '1.4.5' },
+        devDependencies: { '@types/bun': '1.5.0' },
         exports: { '.': { types: './index.d.ts' } },
     }),
     'packages/ssh2-types/index.d.ts': "declare module 'ssh2' {\n    export const Server: unknown;\n}\n",

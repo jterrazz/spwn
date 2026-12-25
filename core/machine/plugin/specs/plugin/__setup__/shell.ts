@@ -50,7 +50,7 @@ export function ran(home: string, step: readonly string[] | Step, bin = path): n
         stderr: 'pipe',
         stdout: 'pipe',
     });
-    return done.exitCode;
+    return done.exitCode ?? -1;
 }
 
 // value: the words of a script of Spwn's own, which finds its programs in the folders given in place of the system's; one
@@ -73,7 +73,10 @@ export function shell(home: string, bin: string): Parameters<typeof homeOf>[1] {
                 stderr: 'pipe',
                 stdout: 'pipe',
             });
-            return await Promise.resolve({ exit: done.exitCode, output: done.stdout.toString() });
+            return await Promise.resolve({
+                exit: done.exitCode ?? -1,
+                output: done.stdout.toString(),
+            });
         },
     };
 }

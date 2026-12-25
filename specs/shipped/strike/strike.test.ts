@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,6 +72,52 @@ describe('strike', () => {
         });
         expect(statSync(copy).size).toBe(statSync(process.execPath).size);
         expect(open(copy, readFileSync(copy))).toStrictEqual([]);
+    });
+
+    test('a switch named in the source of a built-in module is renamed, so the module still parses', () => {
+        // Given - a runtime whose own JavaScript reads a switch and writes it, beside the name its native code asks for
+        const made = struck(
+            bytes(
+                'BUN_OPTIONS BUN_INSPECT \0BUN_BE_BUN\0 !!env.BUN_BE_BUN,{ ...env, BUN_BE_BUN: "1" }',
+            ),
+        );
+
+        // Then - the native name holds a NUL, and the source holds a name JavaScript reads
+        expect(text(made.runtime)).toBe(
+            '\0UN_OPTIONS \0UN_INSPECT \0\0UN_BE_BUN\0 !!env._UN_BE_BUN,{ ...env, _UN_BE_BUN: "1" }',
+        );
+    });
+
+    test('a program built from the struck runtime of this Bun compiles every built-in it starts processes with', () => {
+        // Given - the struck runtime, and a program that forks nothing but holds the module that could
+        const copy = join(scratch, 'built-from');
+        Bun.spawnSync([process.execPath, strike, 'host', copy], { env: {} });
+        const entry = join(scratch, 'entry.ts');
+        writeFileSync(
+            entry,
+            "import { execFileSync, fork } from 'node:child_process';\nconsole.log(typeof fork, execFileSync('/bin/echo', ['ran']).toString().trim());\n",
+        );
+
+        // When - it is built with its bytecode, as a shipped program is
+        const built = Bun.spawnSync(
+            [
+                process.execPath,
+                'build',
+                '--compile',
+                '--bytecode',
+                '--format=esm',
+                `--compile-executable-path=${copy}`,
+                `--outfile=${join(scratch, 'program')}`,
+                entry,
+            ],
+            { cwd: scratch, env: { PATH: '/usr/bin:/bin' } },
+        );
+
+        // Then - no built-in is refused by its compiler
+        expect({ exitCode: built.exitCode, said: built.stderr.toString() }).toStrictEqual({
+            exitCode: 0,
+            said: '',
+        });
     });
 
     test('refuses a run given no target', () => {

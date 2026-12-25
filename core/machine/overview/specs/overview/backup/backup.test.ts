@@ -19,7 +19,7 @@ function backup(sample: string, zone: string, local: string, instant: string): v
             env: { BACKUP: sample, TZ: processZone, MAC_ZONE: zone },
         });
         const output = run.stdout.toString();
-        const taken = timeMachine.value([{ exit: run.exitCode, output }], new Date(0));
+        const taken = timeMachine.value([{ exit: run.exitCode ?? -1, output }], new Date(0));
         return [run.exitCode, output, taken];
     });
     const expected = [0, `${local}\n`, instant];

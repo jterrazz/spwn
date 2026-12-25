@@ -126,13 +126,15 @@ export async function planned(
 }
 
 export function run(at: string, step: readonly string[] | Step): number {
-    return Bun.spawnSync([...onFake(at, wordsOf(step))], {
-        ...stdinOf(step),
-        cwd: at,
-        env: { HOME: at, PATH: theirPath(at) },
-        stderr: 'pipe',
-        stdout: 'pipe',
-    }).exitCode;
+    return (
+        Bun.spawnSync([...onFake(at, wordsOf(step))], {
+            ...stdinOf(step),
+            cwd: at,
+            env: { HOME: at, PATH: theirPath(at) },
+            stderr: 'pipe',
+            stdout: 'pipe',
+        }).exitCode ?? -1
+    );
 }
 
 export async function applied(

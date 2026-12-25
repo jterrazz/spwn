@@ -92,7 +92,7 @@ describe('guests', () => {
         const packing = (from: string): number =>
             Bun.spawnSync([process.execPath, packer, from, join(folder, 'linux-arm64')], {
                 env: {},
-            }).exitCode;
+            }).exitCode ?? -1;
         const [packedOne, missing] = [packing(program), packing(join(folder, 'gone'))];
 
         // Then - the compressed program unpacks to its bytes, the sum is theirs, and the missing one is refused

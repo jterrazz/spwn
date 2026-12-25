@@ -57,7 +57,7 @@ runtime() {
     cp "$name/bun" "$tools/cache/$name-v$version"
 }
 mkdir cache
-runtime linux 18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84 04778f1f42399a69d086853e9c7af4acf574b2f21a43d0dc673853d8b84a2923
-runtime darwin b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10 e2984124f1514e1e6bbda20adedbf07a02c443c6a5828853a15c7c7abf78e19f
+runtime linux 24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159 7f88e16aa5cf5a683d25b6896d10f1c9bd3d3c060055f668c309904da4d04a29
+runtime darwin f194c2c97c18cf3b1e55b5be86bcc6f31d8fb614e196da266986df44027e6e67 1a41a4c12c8d5ea97ae760da50fdd914a8c912214ac12581026530f75f3a3a00
 echo "$tools/bun-$host-aarch64" >> "$GITHUB_PATH"
 echo "BUN_INSTALL_CACHE_DIR=$tools/cache" >> "$GITHUB_ENV"

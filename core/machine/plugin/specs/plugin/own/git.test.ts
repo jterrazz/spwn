@@ -48,7 +48,7 @@ function mac(holds: Holds) {
         const done = Bun.spawnSync([...placed(words)], { cwd: '/', env: { HOME: at.home } });
         return {
             errors: done.stderr.toString(),
-            exit: done.exitCode,
+            exit: done.exitCode ?? -1,
             output: done.stdout.toString(),
         };
     };

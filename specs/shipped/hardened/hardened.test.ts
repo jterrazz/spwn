@@ -137,7 +137,7 @@ describe('hardened', () => {
     }, 60_000);
 
     test('no switch of Bun, no file of the working folder and no module beside it runs a planted file inside the engine', () => {
-        // Given - the engine built, driven each way a program built by Bun 1.4.5 is
+        // Given - the engine built, driven each way a program built by Bun 1.5.0 is
         const ran = {
             beBun: driven((_, planted) => ({
                 command: [planted],

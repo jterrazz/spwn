@@ -15,7 +15,7 @@ function checked(...words: readonly string[]): {
     readonly said: string;
 } {
     const run = Bun.spawnSync([process.execPath, check, ...words], { env: {} });
-    return { exitCode: run.exitCode, said: run.stderr.toString() };
+    return { exitCode: run.exitCode ?? -1, said: run.stderr.toString() };
 }
 
 describe('check', () => {

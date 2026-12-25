@@ -80,7 +80,7 @@ export function contracted(): Contracted {
         run: (argv) => {
             const done = Bun.spawnSync([...argv]);
             return {
-                exitCode: done.exitCode,
+                exitCode: done.exitCode ?? -1,
                 stderr: done.stderr.toString(),
                 stdout: done.stdout.toString(),
             };

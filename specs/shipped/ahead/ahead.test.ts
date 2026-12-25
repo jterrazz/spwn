@@ -20,7 +20,7 @@ function ran(command: readonly string[]) {
         env: { HOME: scratch, PATH: '/usr/bin:/bin' },
         timeout: 60_000,
     });
-    return { exit: run.exitCode, said: run.stdout.toString(), wrong: run.stderr.toString() };
+    return { exit: run.exitCode ?? -1, said: run.stdout.toString(), wrong: run.stderr.toString() };
 }
 
 // value: the runtime a shipped program is built over, made as the build makes it.
