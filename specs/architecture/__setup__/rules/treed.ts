@@ -10,7 +10,7 @@ const treeFile = `${pageBrick}/navigation.ts`;
 const readFile = `${api}/navigation.ts`;
 
 // value: each shape of the tree, by the name the kernel writes it under and the name the API reads it under; the
-// button of an unread group is the kernel's `Button`, which the API reads as its `Action` (QA-FIX-8 ruling).
+// button of an unread group is the kernel's `Button`, which the API reads as its `Action`.
 const treeShapes: readonly (readonly [string, string])[] = [
     ['Button', 'Action'],
     ['Note', 'NavigationNote'],

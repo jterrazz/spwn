@@ -260,10 +260,10 @@ function programs(tree: Tree): ReadonlySet<string> {
 // from the product, that any code changes by a member, an assignment, a step or a deletion, a static field changed
 // through its class or through `this` in a static member included; and no reach into the process, Bun or a module
 // of the runtime's own but from a function. An entry of a shipped program, and the face that loads the door, are the
-// program's own level, and may reach the world as they load (TEST-SYSTEM 3.5). What no syntax holds: a `let` inside
-// a closure the module's level keeps, as a counter an immediately called function returns; a value changed through
-// another name, a function it is handed, or a method that is none of the mutators named; and the place a global
-// pattern keeps between two searches.
+// program's own level, and may reach the world as they load. What no syntax holds: a `let` inside a closure the
+// module's level keeps, as a counter an immediately called function returns; a value changed through another name, a
+// function it is handed, or a method that is none of the mutators named; and the place a global pattern keeps between
+// two searches.
 export const stateless: Rule = {
     check(tree) {
         const own = programs(tree);

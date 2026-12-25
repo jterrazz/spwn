@@ -2,7 +2,8 @@ import { fixtureSum, hash } from './attested.ts';
 import { caseFiles, programOf, read, treeOf } from './case.ts';
 import type { Tree } from './case.ts';
 import type { Folder } from './data.ts';
-import { quote } from './program.ts';
+import { keyed, match, quote } from './program.ts';
+import { doubles } from './systems.ts';
 import { same } from './verify.ts';
 
 // value: what a real program said to one run: its exit and its streams, the folder it ran in written as the word a
@@ -35,6 +36,16 @@ export interface Attested {
     readonly row: string;
 }
 
+// invariant: the output of a run is read whatever order its JSON members came in when the scenario that answers it is
+// `keyed`, as the emulator writes it, and as it was printed otherwise.
+function ordered(program: string, words: readonly string[]): (stream: string) => string {
+    const free = doubles()
+        .filter((double) => double.program === program)
+        .flatMap((double) => double.scenarios)
+        .some((scenario) => scenario.keyed === true && match(scenario, words) !== undefined);
+    return free ? keyed : (stream) => stream;
+}
+
 // invariant: a real run attests a case when each of its runs exits as the case says and prints, stream by stream, what
 // the case says: byte for byte outside its placeholders, each placeholder one value of its shape. A case a real run
 // disagreed with has a finding for each run and no row, and the case file is never rewritten.
@@ -49,16 +60,14 @@ export function attest(folder: Folder, path: string, ask: Ask, marks: Marks): At
     const started = sum === '' ? '' : `  fixture: ${sum}\n`;
     const findings = found.runs.flatMap((run, at) => {
         const where = `${path}, run ${at + 1} \`${run.command}\``;
-        const printed = ask(
-            programOf(path),
-            run.command.split(/\s+/u).filter((word) => word !== ''),
-            run.stdin,
-        );
+        const words = run.command.split(/\s+/u).filter((word) => word !== '');
+        const printed = ask(programOf(path), words, run.stdin);
+        const plain = ordered(programOf(path), words);
         return [
             printed.exit === run.exit
                 ? ''
                 : `${where}: exits ${printed.exit}, the case says ${run.exit}`,
-            same(run.stdout, printed.stdout)
+            same(plain(run.stdout), plain(printed.stdout))
                 ? ''
                 : `${where}: prints ${quote(printed.stdout)} on stdout, the case says ${quote(run.stdout)}`,
             same(run.stderr, printed.stderr)

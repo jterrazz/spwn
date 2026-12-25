@@ -140,7 +140,7 @@ describe('secrets', () => {
         expect([got, got.length > 0]).toStrictEqual([want, true]);
     });
 
-    test('the page is called Accounts in the tree, and its table keeps the name Sign-ins (D22)', async () => {
+    test('the page is called Accounts in the tree, and its table keeps the name Sign-ins', async () => {
         // Given - the extension of the accounts, and a machine signed in to GitHub
         const [kind] = kinds;
         const { machines } = plant(kind, kind.tokens[0], 'ada');

@@ -95,7 +95,7 @@ describe('navigation', () => {
         );
     });
 
-    test('a place may open on its own page, its Home, and still names no page of another (D10)', () => {
+    test('a place may open on its own page, its Home, and still names no page of another', () => {
         // Given - a place whose first entry is the place itself, and one whose entry only shares its name's start
         const homed = place({
             back: toMachines,
@@ -121,7 +121,7 @@ describe('navigation', () => {
         );
     });
 
-    test('a Mac is marked by its icon, flat, and each machine a Mac runs by the dot of the next data colour, nested, the first again after the last (D23)', () => {
+    test('a Mac is marked by its icon, flat, and each machine a Mac runs by the dot of the next data colour, nested, the first again after the last', () => {
         // Given - ten machines a Mac runs, counted from the first
 
         // When - each is marked

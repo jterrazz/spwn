@@ -11,7 +11,7 @@ export async function heldPast(ms: number): Promise<string> {
 }
 
 // value: what the emulated pull prints on its output before it holds, and once let go, as the real `tart clone` prints
-// it on a pipe (LA-L0's recording, `toolkit/t0/la-l0-measure.txt`, H1): the disk's compressed size, then whole percents.
+// it on a pipe (as recorded from the real one): the disk's compressed size, then whole percents.
 export const pulledBefore = 'pulling manifest...\npulling disk (3.1 GB compressed)...\n0%\n4%\n';
 const pulledAfter = '100%\npulling NVRAM...\n';
 
@@ -27,6 +27,16 @@ function pulling(runs: string, release: string): string {
         );
 }
 
+// value: the emulated `tart` of the proof, whose clone of a base from the registry holds until the proof writes
+// `release`, then makes its guest.
+export function holding(runs: string, release: string): string {
+    const to = "at(args[2] ?? '')";
+    return guests(runs).replace(
+        "case 'clone': {",
+        `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), '{"os":"linux"}', { mode: 0o600 }); break; }`,
+    );
+}
+
 // value: the code of the failure a line says, or the line itself when it says none.
 export function codeOf(line: string): string {
     return /^\{"failure":\{"code":"(?<code>[^"]+)"/u.exec(line)?.groups?.code ?? line;
@@ -34,7 +44,7 @@ export function codeOf(line: string): string {
 
 // value: an engine of a home, a machine image base held, whose own `tart` holds its pull of macos until the
 // proof writes `release`, and writes each of its runs to `runs`.
-export async function pullHeld(): Promise<{
+export async function pullHeld(listed: 'itself' | 'script' = 'script'): Promise<{
     readonly engine: ReturnType<typeof opened>;
     readonly opening: boolean;
     readonly place: ReturnType<typeof placed>;
@@ -44,7 +54,7 @@ export async function pullHeld(): Promise<{
     const place = placed();
     const runs = join(homed(), 'tart-runs');
     const release = join(place.machines, 'release');
-    ownTart(place, pulling(runs, release));
+    ownTart(place, pulling(runs, release), listed);
     const base = join(place.machines, 'vms', 'base');
     mkdirSync(base, { mode: 0o700, recursive: true });
     writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });

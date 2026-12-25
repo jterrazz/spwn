@@ -7,32 +7,54 @@ import { describe, expect, test } from 'vitest';
 
 const root = fileURLToPath(new URL('../../../../../', import.meta.url));
 
-// value: the calls the program declares that change something, and a file of the repository by its path from the root.
+// value: the calls the program declares, and a file of the repository by its path from the root.
 type Tree = {
-    readonly acts: ReadonlySet<string>;
+    readonly calls: ReadonlySet<string>;
     readonly read: (path: string) => string | undefined;
 };
 
 const page = 'docs/reference/commands.md';
-const passing = 'specs/port/stories-passing.txt';
+const manual = 'core/machine/machinefile/README.md';
+const passing = 'specs/stories/passing.txt';
 const elsewhere = 'app/cli/specs/stories/elsewhere.txt';
 
 function lines(tree: Tree, path: string): readonly string[] {
     return (tree.read(path) ?? '').split('\n').filter((line) => line !== '');
 }
 
-// value: each command of the reference, by its first words, with the call it asks.
+// value: each command of the reference, a noun typed alone included, by its first words, with the call it asks.
 function commands(tree: Tree): ReadonlyMap<string, string> {
     const found = new Map<string, string>();
     for (const line of lines(tree, page)) {
         const [, command = '', call = ''] = line.split('|').map((cell) => cell.trim());
-        const words = /^`spwn (?<words>[^`]+)`/u.exec(command)?.groups?.words;
         const name = /^`(?<call>[a-z-]+\.[a-z-]+)`/u.exec(call)?.groups?.call;
-        if (words !== undefined && name !== undefined) {
-            found.set(words, name);
+        if (name !== undefined && tree.calls.has(name) && command.startsWith('`spwn ')) {
+            for (const one of command.matchAll(/`spwn (?<words>[^`]+)`/gu)) {
+                found.set(one.groups?.words ?? '', name);
+            }
         }
     }
     return found;
+}
+
+// value: each command line the manual of the Machinefile shows, a line it is cut at read as one space.
+function written(tree: Tree): readonly string[] {
+    return [...(tree.read(manual) ?? '').matchAll(/`spwn (?<shown>[^`]+)`/gu)].map((one) =>
+        (one.groups?.shown ?? '').replaceAll(/\s+/gu, ' '),
+    );
+}
+
+// value: whether a line typed is the one shown: each word of it in its order, a `<word>` being any, and whatever else a
+// person adds.
+function types(line: string, shown: string): boolean {
+    let left = shown.split(' ');
+    for (const word of line.split(' ')) {
+        const [next = ''] = left;
+        if (word === next || next.startsWith('<')) {
+            left = left.slice(1);
+        }
+    }
+    return left.length === 0;
 }
 
 function field(of: unknown, name: string): unknown {
@@ -51,18 +73,18 @@ function done(story: string): readonly string[] {
     });
 }
 
-function actsOf(tree: Tree): ReadonlyMap<string, string> {
-    return new Map([...commands(tree)].filter(([, call]) => tree.acts.has(call)));
+function ranIn(tree: Tree): readonly string[] {
+    return lines(tree, passing).flatMap((path) => done(tree.read(path) ?? ''));
 }
 
-// value: the acts a story of the passing list does, by their words.
+// value: the commands a story of the passing list runs to a good end, by their words.
 function provedHere(tree: Tree): readonly string[] {
-    const ran = lines(tree, passing).flatMap((path) => done(tree.read(path) ?? ''));
+    const ran = ranIn(tree);
     const every = [...commands(tree).keys()].toSorted((a, b) => b.length - a.length);
     const asked = new Set(
         ran.map((one) => every.find((words) => one === words || one.startsWith(`${words} `))),
     );
-    return [...actsOf(tree).keys()].filter((words) => asked.has(words)).toSorted();
+    return [...commands(tree).keys()].filter((words) => asked.has(words)).toSorted();
 }
 
 type Elsewhere = { readonly path: string; readonly why: string; readonly words: string };
@@ -74,20 +96,32 @@ function told(tree: Tree): readonly Elsewhere[] {
     });
 }
 
-// value: the acts of the reference that no story does and no line places elsewhere.
+// value: the commands of the reference and the lines of the manual that no story runs and no line places elsewhere.
 function owed(tree: Tree): readonly string[] {
-    const settled = new Set([...provedHere(tree), ...told(tree).map((one) => one.words)]);
-    return [...actsOf(tree).keys()].filter((words) => !settled.has(words)).toSorted();
+    const placed = told(tree).map((one) => one.words);
+    const settled = new Set([...provedHere(tree), ...placed]);
+    const ran = ranIn(tree);
+    return [
+        ...[...commands(tree).keys()].filter((words) => !settled.has(words)),
+        ...written(tree).filter(
+            (shown) =>
+                !ran.some((line) => types(line, shown)) &&
+                !placed.some((words) => shown === words || shown.startsWith(`${words} `)),
+        ),
+    ].toSorted();
 }
 
-// invariant: a line stands only for an act no story does, with a reason and a file that asks its call, by its whole name
+// invariant: a line stands only for a command no story runs, with a reason and a file that asks its call, by its whole name
 // or its last word, so it leaves with the story that does it or with the proof it names.
 function stale(tree: Tree): readonly string[] {
-    const acts = actsOf(tree);
+    const every = commands(tree);
+    const shown = written(tree);
     const proved = new Set(provedHere(tree));
     return told(tree)
         .filter(({ path, why, words }) => {
-            const call = acts.get(words);
+            const call =
+                every.get(words) ??
+                (shown.some((one) => one.startsWith(words)) ? words.replace(' ', '.') : undefined);
             const asks = new RegExp(`\\b${call?.split('.')[1] ?? words}\\b`, 'u');
             return (
                 call === undefined ||
@@ -99,71 +133,91 @@ function stale(tree: Tree): readonly string[] {
         .map(({ path, words }) => `${words} | ${path}`);
 }
 
-// value: a tree of two acts, one of which a story shows done, and the other refused.
+// value: a tree of two commands, one of which a story shows done, and the other refused.
 function small(more: Readonly<Record<string, string>> = {}): Tree {
     const files: Readonly<Record<string, string>> = {
         'app/cli/specs/stories/elsewhere.txt': '',
         'docs/reference/commands.md': [
             '| `spwn ports share` | `ports.share` | No | `<port>` | |',
-            '| `spwn ports unshare`, `spwn ports back` | `ports.unshare` | No | `<port>` | `--plan` |',
-            '| `spwn ports list` | `ports.list` | No | | |',
+            '| `spwn ports unshare` | `ports.unshare` | No | `<port>` | `--plan` |',
+            '| `spwn ports list`, `spwn ports` | `ports.list` | No | | |',
         ].join('\n'),
         'spec.ts': 'asks ports.unshare',
-        'specs/port/stories-passing.txt': 'share.spec.yaml\n',
+        'specs/stories/passing.txt': 'share.spec.yaml\n',
         'share.spec.yaml': [
             'runs:',
             '    - { command: ports share 80, exit: 0 }',
             '    - { command: ports unshare 80 --plan, exit: 0 }',
             '    - { command: ports unshare 80, exit: 2 }',
+            '    - { command: ports --on dev, exit: 0 }',
+            '    - { command: ports list --all, exit: 0 }',
         ].join('\n'),
         'unlisted.spec.yaml': 'runs: [{ command: ports unshare 80, exit: 0 }]',
         ...more,
     };
-    return { acts: new Set(['ports.share', 'ports.unshare']), read: (path) => files[path] };
+    return {
+        calls: new Set(['ports.list', 'ports.share', 'ports.unshare']),
+        read: (path) => files[path],
+    };
 }
 
 const line = 'ports unshare | spec.ts | the spec of its brick takes the port back';
 const saying = (text: string) => small({ 'app/cli/specs/stories/elsewhere.txt': text });
 
 describe('proved', () => {
-    test('each act the reference lists is done by a story that runs, or says where it is proved instead', () => {
+    test('each command of the reference and of the manual of the Machinefile is run by a story, or says where it is proved instead', () => {
         // Given - the calls the program declares, and the files of this repository
         const kernel = realKernel(() => {
             throw new Error('the proof ends no process');
         });
-        const metas = declared(kernel).map((one) => one.meta());
-        const acts = metas.filter((one) => one.acts || one.plans || one.confirms);
         const tree: Tree = {
-            acts: new Set(acts.map((one) => one.name)),
+            calls: new Set(declared(kernel).map((one) => one.meta().name)),
             read: (path) =>
                 existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : undefined,
         };
 
-        // Then - no act is owed a proof, and no line of the other places is stale
-        expect(provedHere(tree).length).toBeGreaterThan(15);
+        // Then - no command is owed a proof, and no line of the other places is stale
+        expect(provedHere(tree).length).toBeGreaterThan(90);
+        expect(written(tree).length).toBeGreaterThan(15);
         expect([owed(tree), stale(tree)]).toStrictEqual([[], []]);
     });
 
-    test('a plan, a refusal and a story that never runs do not prove an act', () => {
-        // Given - an act only planned and refused, and done by a story no list runs
+    test('a plan, a refusal and a story that never runs do not prove a command', () => {
+        // Given - a command only planned and refused, and done by a story no list runs
         const tree = small();
 
-        // Then - it is owed, by its first words
-        expect([provedHere(tree), owed(tree)]).toStrictEqual([['ports share'], ['ports unshare']]);
+        // Then - it is owed, by its first words, and a noun typed alone is proved apart from its verb
+        expect([provedHere(tree), owed(tree)]).toStrictEqual([
+            ['ports', 'ports list', 'ports share'],
+            ['ports unshare'],
+        ]);
     });
 
-    test('a line names an act no story does, a file that asks its call and a reason', () => {
+    test('a line of the manual is run as it is shown, a word it leaves to the reader being any', () => {
+        // Given - a manual that shows a line a story runs, one cut by the page, and one no story runs
+        const shown =
+            '`spwn ports share\n<port>`, `spwn ports list --all`, `spwn ports list --json`';
+        const tree = small({
+            'app/cli/specs/stories/elsewhere.txt': line,
+            [manual]: shown,
+        });
+
+        // Then - the last alone is owed
+        expect(owed(tree)).toStrictEqual(['ports list --json']);
+    });
+
+    test('a line names a command no story runs, a file that asks its call and a reason', () => {
         // Given - a whole line, then one with each part wrong
         const wrong = [
             'ports share | spec.ts | a story does it',
-            'ports list | spec.ts | it is no act',
+            'ports close | spec.ts | it is no command',
             'ports unshare | gone.ts | its file is gone',
             'ports unshare | docs/other.md | its file says nothing of it',
             'ports unshare | spec.ts |',
         ];
         const other = { 'docs/other.md': 'nothing' };
 
-        // Then - the first settles the act, and each other is stale
+        // Then - the first settles the command, and each other is stale
         expect([owed(saying(line)), stale(saying(line))]).toStrictEqual([[], []]);
         expect(
             wrong.map(

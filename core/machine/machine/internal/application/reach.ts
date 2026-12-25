@@ -2,7 +2,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Reached } from '../../contract/documents.ts';
 import type { ExecInput, MachineInput } from '../../contract/inputs.ts';
 import { badCommand, elsewhere, hostFailed, unpinned } from '../../contract/modes.ts';
-import { runs } from '../domain/machine.ts';
+import { runs } from '../domain/made.ts';
 import { identified } from '../domain/name.ts';
 import type { Machines } from './machines.ts';
 
@@ -16,9 +16,9 @@ async function asked<T>(name: string, answer: Promise<T>): Promise<T> {
 
 // invariant: a machine is reached only when it is one of this Mac, runs, and has a host key pinned: a machine of
 // another Mac (`mac/machine`) is refused by that Mac's name before anything is read, since its machines trust that
-// Mac's key alone, and a machine is asked by its id alone, as ssh knows it (plan amendment 160), found among the
-// machines of this Mac before any pin, so no word ssh reads as an option is ever handed on. Spwn's own ssh files are
-// written again before the answer, so the configuration the owner's ssh reads holds the machine.
+// Mac's key alone, and a machine is asked by its id alone, as ssh knows it, found among the machines of this Mac before
+// any pin, so no word ssh reads as an option is ever handed on. Spwn's own ssh files are written again before the
+// answer, so the configuration the owner's ssh reads holds the machine.
 export async function reach(machines: Machines, context: Context, raw: string): Promise<Reached> {
     const slash = raw.indexOf('/');
     if (slash !== -1) {

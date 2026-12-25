@@ -93,8 +93,8 @@ describe('instance', () => {
         ]);
     });
 
-    // invariant: a machine made `--from` a Machinefile is an instance of it (ADR-029, I1): the file's image and size are
-    // its defaults (K7), and it follows the file once made, nothing applied.
+    // invariant: a machine made `--from` a Machinefile is an instance of it: the file's image and size are
+    // its defaults, and it follows the file once made, nothing applied.
     test("a create --from takes the file's image and size, then follows the file", async () => {
         // Given - a host and the file @fleet/berth-workshop, which names an image and a size
         const host = new Ordered();
@@ -118,7 +118,7 @@ describe('instance', () => {
     });
 
     // invariant: a flag typed at the create wins over the file's default, key by key: two instances of one file differ
-    // by what each was told alone (ADR-029: `--memory 32G`).
+    // by what each was told alone (`--memory 32G`).
     test('a flag typed wins over the default of the file, and the rest keeps it', async () => {
         // Given - a host and the same file
         const host = new Ordered();
@@ -274,7 +274,7 @@ describe('instance', () => {
         ]);
     });
 
-    // invariant: `image:` and `size:` are keys of a Machinefile this brick owns (K7): each plans nothing, and refuses a
+    // invariant: `image:` and `size:` are keys of a Machinefile this brick owns: each plans nothing, and refuses a
     // document that is no image's name or no size.
     test('the keys image and size plan nothing and refuse what is no image or no size', async () => {
         // Given - the brick's keys

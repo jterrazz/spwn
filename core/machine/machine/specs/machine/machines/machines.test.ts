@@ -1,12 +1,14 @@
 import { bindPlan } from '../../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../../kernel/call/call.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../../../kernel/confirmation/known.ts';
 import { over } from '../../../composition.ts';
+import { unknownCopy } from '../../../contract/cancelled.ts';
 import type { Page } from '../../../contract/documents.ts';
 import { moved, strange, unproved as unidentified } from '../../../contract/guests.ts';
+import type { CopyInput } from '../../../contract/inputs.ts';
 import { copy } from '../../../contract/machines.ts';
 import {
     badMount,
@@ -19,6 +21,7 @@ import {
     unreached,
     unready,
 } from '../../../contract/modes.ts';
+import type { Copier } from '../../../internal/application/copy.ts';
 import { copying as foretelling } from '../../../internal/application/copying.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
@@ -63,9 +66,11 @@ const pages: readonly Page[] = [
 ];
 
 // value: the calls of the hosts the outcomes are asked of: one held in memory that the outcomes change in order, whose
-// watch ticks once more with nothing changed, which a watch tells nothing of (E2E-FIX-A #22), one unplugged, two macOS running beside a third, one whose machine made cannot follow its Machinefile, one whose
-// Machinefile is refused when read, a Mac whose start is not read locked down, machines whose delete is refused for their guest, and machines whose start fails unpinned, unreached, crowded or on a shared folder swapped,
-// and one whose make finds its record taken by another before its guest.
+// watch ticks once more with nothing changed, which a watch tells nothing of, one unplugged, two macOS running beside a
+// third, one whose machine made cannot follow its Machinefile, one whose Machinefile is refused when read, a Mac whose
+// start is not read locked down, machines whose delete is refused for their guest, and machines whose start fails
+// unpinned, unreached, crowded or on a shared folder swapped, and one whose make finds its record taken by another
+// before its guest.
 function hosts() {
     const host = new Host({ name: 'dev', state: 'stopped' }, { name: 'lab', state: 'running' });
     host.changes = [
@@ -159,6 +164,7 @@ const long = 'x'.repeat(65);
 const lines = [
     'machines.keep | done | retained | machines keep dev | 0 | {"id":"dev","name":"Workshop","state":"stopped","disk":40,"system":"linux"} | ',
     'machines.keep | machine.no-machine | onHost | machines keep gone | 2 |  | machine.no-machine: gone',
+    'machines.keep | machine.unmade | onReach | machines keep half | 2 |  | machine.unmade: half',
     `machines.keep | machine.bad-name | onHost | machines keep ${long} | 2 |  | machine.bad-name: ${long}`,
     'machines.keep | machine.host-failed | offHost | machines keep dev | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.rebuild | machine.rebuild-unavailable | offHost | machines rebuild dev --confirm dev | 2 |  | machine.rebuild-unavailable',
@@ -180,6 +186,7 @@ const lines = [
     'machines.start | machine.already-running | onHost | machines start dev | 2 |  | machine.already-running: dev',
     'machines.start | machine.already-running, of another | onHost | machines start lab | 2 |  | machine.already-running: lab',
     'machines.start | machine.no-machine | onHost | machines start ghost | 2 |  | machine.no-machine: ghost',
+    'machines.start | machine.unmade | onReach | machines start half | 2 |  | machine.unmade: half',
     `machines.start | machine.bad-name | onHost | machines start ${long} | 2 |  | machine.bad-name: ${long}`,
     'machines.start | machine.host-failed | offHost | machines start dev | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.watch | done | onHost | machines watch | 0 | {"machines":[{"id":"dev","name":"dev","state":"running"},{"id":"lab","name":"lab","state":"running"}]}\n{"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
@@ -203,6 +210,7 @@ const lines = [
     'machines.stop | confirmation.needed | onHost | machines stop lab | 2 |  | confirmation.needed: what runs on the machine lab and was not saved',
     'machines.stop | done | onHost | machines stop lab --yes | 0 | {"id":"lab","name":"lab","state":"stopped"} | ',
     'machines.stop | machine.no-machine | onHost | machines stop ghost --yes | 2 |  | machine.no-machine: ghost',
+    'machines.stop | machine.unmade | onReach | machines stop half --yes | 2 |  | machine.unmade: half',
     `machines.stop | machine.bad-name | onHost | machines stop ${long} --yes | 2 |  | machine.bad-name: ${long}`,
     'machines.stop | machine.host-failed | offHost | machines stop dev --yes | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.delete | done | onHost | machines delete lab --confirm lab | 0 | {"id":"lab","name":"lab"} | ',
@@ -239,12 +247,14 @@ const lines = [
     'machines.edit | machine.bad-size | onHost | machines edit dev --cpus zero | 2 |  | machine.bad-size: zero',
     'machines.edit | machine.unasked | onHost | machines edit dev | 2 |  | machine.unasked: dev',
     'machines.edit | machine.no-machine | onHost | machines edit ghost --memory 8G | 2 |  | machine.no-machine: ghost',
+    'machines.edit | machine.unmade | onReach | machines edit half --memory 8G | 2 |  | machine.unmade: half',
     `machines.edit | machine.bad-name | onHost | machines edit ${long} --memory 8G | 2 |  | machine.bad-name: ${long}`,
     'machines.edit | machine.running | onMacs | machines edit one --memory 8G | 2 |  | machine.running: one',
     'machines.edit | machine.host-failed | offHost | machines edit dev --memory 8G | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.restart | confirmation.needed | onHost | machines restart dev | 2 |  | confirmation.needed: what runs on the machine dev and was not saved',
     'machines.restart | done | onHost | machines restart dev --yes | 0 | {"id":"dev","name":"dev","state":"running"} | ',
     'machines.restart | machine.no-machine | onHost | machines restart ghost --yes | 2 |  | machine.no-machine: ghost',
+    'machines.restart | machine.unmade | onReach | machines restart half --yes | 2 |  | machine.unmade: half',
     `machines.restart | machine.bad-name | onHost | machines restart ${long} --yes | 2 |  | machine.bad-name: ${long}`,
     'machines.restart | machine.host-failed | offHost | machines restart dev --yes | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.restart | machine.two-macs | onMacs | machines restart three --yes | 2 |  | machine.two-macs: three: one and two run',
@@ -286,15 +296,24 @@ describe('machines', () => {
     test('testEveryDeclaredOutcomeOfMachines', async () => {
         // Given - one host held in memory that the outcomes change in order, and hosts that refuse each in its way
         const c = await copying();
+        const [left, cancel] = withCancel(background());
+        cancel();
+        const copies = (
+            carry: (context: Context, input: CopyInput) => ReturnType<Copier['copy']>,
+        ) => [
+            bindPlan(
+                copy,
+                carry,
+                async (context, input) => await foretelling(c.copier, context, input),
+            ),
+        ];
         const calls = {
             ...hosts(),
-            onCopy: [
-                bindPlan(
-                    copy,
-                    async (context, input) => await c.copier.copy(context, input),
-                    async (context, input) => await foretelling(c.copier, context, input),
-                ),
-            ],
+            onCopy: copies(async (context, input) => await c.copier.copy(context, input)),
+            onDoubt: copies(
+                async (_, input) => await Promise.reject(unknownCopy.of(input.destination)),
+            ),
+            onLeft: copies(async (_, input) => await c.copier.copy(left, input)),
             onReach: reachable(
                 async (_context, name) =>
                     await Promise.resolve(name === 'loose' ? '' : `SHA256:${name}`),

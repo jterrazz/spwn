@@ -24,13 +24,28 @@ The check can report that it could not read the disk, or that the disk is
 nearly full with the free and total sizes. The default threshold is less
 than 10% free. Each folder gets
 [30 seconds](internal/infrastructure/timer/bound.ts) for `/usr/bin/du -skPx` on its
-own file system, without following links. An absent folder can have no row.
-An unreadable or slow folder has a reason instead of a size. For host images
+own file system, without following links.
+
+An absent folder can have no row.
+An unreadable or slow folder has a reason instead of a size, and a sum of
+the caches that lacks one says so. For host images
 the [local reader](internal/infrastructure/local/folder.ts) counts a link
 itself and checks for cancellation between entries. A missing path can
 give a total of zero. That folder holds no image of a machine: `spwn images list`
 says the size of those. The host's answer names the `volume` it read, as that
 list does, so both can tell whether `used` holds them.
+
+### Which fetched images are left?
+
+On This Mac the answer also lists `left`: the [images fetched](internal/application/left.ts)
+from a registry that no image and no build uses any more, with their size
+and whether Spwn is proved to have fetched them. One whose disk a machine
+may share carries `machines`, the names of those machines, and no size: a
+free of it would give back less, so none is offered. An empty `machines`
+means that Spwn could not read which. An answer without `left` could not
+read that list.
+
+### Which folder is counted?
 
 `storage.images` selects the folder to count. The default `.spwn/images`
 is relative to the engine's working directory. The reader counts unrelated
@@ -51,13 +66,14 @@ The question asked before a cleanup names every folder it empties, and
 nothing outside those folders is removed. `spwn storage show --on dev`
 gives their sizes first. It can list a folder it could not size, which
 the cleanup still empties. The [Storage page](internal/application/page.ts)
-offers no Free action on This Mac.
+offers one Free action on This Mac, for the fetched images nothing uses.
 
 | Command                                               | Folders emptied under that user's home                              |
 | ----------------------------------------------------- | ------------------------------------------------------------------- |
 | `spwn storage free --on dev --yes`                    | `.cache`, `.npm/_cacache` and `Library/Developer/Xcode/DerivedData` |
 | `spwn storage free --on dev --folder .cache --yes`    | `.cache` alone                                                      |
-| `spwn storage free --folder .cache --yes` on This Mac | `.cache` alone. Without `--folder .cache` it is refused             |
+| `spwn storage free --folder .cache --yes` on This Mac | `.cache` alone. Without `--folder` it is refused                    |
+| `spwn storage free --folder images --yes` on This Mac | No folder: the fetched images nothing uses, those Spwn fetched      |
 
 `.cache` is shared by every program of the user, not only the ones Spwn knows.
 
@@ -158,6 +174,10 @@ opened, expect `storage.no-home`. Check the
 machine and [folders](contract/acts.ts) before confirming. For example,
 `spwn storage erase npm --on dev --confirm npm` targets the guest's **whole** `.npm`.
 Erase checks the listed folders before it starts and skips missing ones.
+On a disk that ignores letter case, a folder spelled otherwise, such as
+`.NPM`, is not `.npm`: Spwn erases nothing, exits with `storage.other-spelling`
+and names the folder it found. Rename it or delete it yourself.
+
 A link at or above a target blocks it. A link inside an erased folder is
 removed as a name. A different owner or a nested folder on another
 disk can stop erasure. The folder can disappear from its old name

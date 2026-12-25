@@ -274,7 +274,7 @@ async function copied(shelf: Shelf): Promise<Seen> {
 export const cases: readonly (readonly [string, (shelf: Shelf) => Promise<Seen>])[] = [
     ['a document written is read back by its key, byte for byte', readBack],
     ['a list holds its own store alone, sorted by key', sorted],
-    ['keys and stores are sorted by their UTF-8 bytes, as the oracle compares them', byBytes],
+    ['keys and stores are sorted by their UTF-8 bytes', byBytes],
     ['a document handed or answered is a copy the shelf never shares', copied],
     ['a document written again replaces the one before', replaced],
     ['two writers at once lose no record', noLoss],

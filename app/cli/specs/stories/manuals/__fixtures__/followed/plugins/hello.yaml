@@ -1,0 +1,7 @@
+kind: plugin
+summary: Say hello
+app:
+    install:
+        script:
+            - run: echo hello
+              installed-if: { path: ~/.hello }

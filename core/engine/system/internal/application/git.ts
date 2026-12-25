@@ -9,7 +9,8 @@ import { fields, trimmed } from '../domain/spaces.ts';
 
 // invariant: every run of git carries these words first and this environment whole: no system or global file of the
 // owner is read, nor the file of attributes his home holds, no hook runs, no protocol but https and ssh is spoken, and
-// nothing asks at a terminal or for a password.
+// nothing asks at a terminal or for a password. A server that sent nothing for a minute over https, or answers no sign
+// of life for 40 s over ssh, ends the run, so a dead one holds no install.
 const guarded = [
     '-c',
     'core.hooksPath=/dev/null',
@@ -29,7 +30,9 @@ const sealed = [
     'GIT_TERMINAL_PROMPT=0',
     'GIT_ASKPASS=/usr/bin/false',
     'SSH_ASKPASS=/usr/bin/false',
-    'GIT_SSH_COMMAND=ssh -o BatchMode=yes',
+    'GIT_SSH_COMMAND=ssh -o BatchMode=yes -o ServerAliveInterval=10 -o ServerAliveCountMax=3',
+    'GIT_HTTP_LOW_SPEED_LIMIT=1',
+    'GIT_HTTP_LOW_SPEED_TIME=60',
 ] as const;
 
 // invariant: git takes an address as a word, and hands it as a word to the program that speaks https or ssh, so every

@@ -32,7 +32,7 @@ const list = '{"call":"permissions.list","input":{}}';
 describe('permissions', () => {
     // invariant: the engine as composed reads what a window told it from the one list of permissions every reader asks:
     // a tell sent over the socket is what `permissions.list` answers next, a tell that follows replaces it whole, and
-    // the needs read beside it are still answered (plan amendment 195 (b), GUIDE-FIX-C finding 1).
+    // the needs read beside it are still answered.
     test('a tell sent to the composed engine is what the next list of permissions reads, and the needs are still answered', async () => {
         // Given - an engine open on a home of its own, that heard nothing
         const place = placed();

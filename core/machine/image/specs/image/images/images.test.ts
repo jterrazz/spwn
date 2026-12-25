@@ -3,16 +3,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { locks } from '../../../composition.ts';
-import {
-    absent,
-    build,
-    here,
-    list,
-    older as olderState,
-    remove,
-    show,
-    update,
-} from '../../../contract/images.ts';
+import { absent, here, older as olderState } from '../../../contract/images.ts';
 import { hostFailed, noImage, occupied, running } from '../../../contract/modes.ts';
 import { Images } from '../../../internal/application/images.ts';
 import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
@@ -362,15 +353,4 @@ describe('images', () => {
             ]);
         },
     );
-
-    test('no call of the images declares image.released, a refusal of the old program', () => {
-        // Given - the five calls of the images
-        const calls = [list, show, update, build, remove];
-
-        // When - the codes each declares are read
-        const codes = calls.flatMap((one) => one.errors.map((mode) => mode.code));
-
-        // Then - none is the old program's refusal
-        expect(codes.filter((one) => one === 'image.released')).toStrictEqual([]);
-    });
 });

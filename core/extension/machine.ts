@@ -6,10 +6,23 @@ import type { Step, Values } from './vocabulary.ts';
 // it: a machine's id is a slug, which has no capital and no space, and a name whose slug is This Mac's is refused.
 export const thisMac = 'This Mac';
 
+// value: what a command answered and how it ended. `bytes` is there only when what it printed is no UTF-8 text, which
+// `output` then holds altered: they are what it printed, exactly.
 export type Ran = {
+    readonly bytes?: Uint8Array;
     readonly errors?: string;
     readonly output: string;
     readonly exit: number;
+};
+
+// value: an image of a machine fetched from a registry that no image and no build uses any more: its source, the
+// megabytes it takes, left out when they cannot be read, whether Spwn is proved to have fetched it, and the machines
+// that may share its disk: left out when none may, and empty when one may and nobody can say which.
+export type Fetched = {
+    readonly ours: boolean;
+    readonly source: string;
+    readonly taken?: number;
+    readonly machines?: readonly string[];
 };
 
 export type Entry = {
@@ -33,10 +46,12 @@ export type Home = {
     // invariant: what tells the folder at a name from any other put there since, or from the one of a machine made
     // again, and never what it holds; empty when no folder is there. A link at it or on its way is refused. It is not
     // sure where the disk does not say when the folder was made, since a number is given again once its folder went.
+    // A disk that answers to the name but spells it otherwise, by letter case or by form, holds no folder of that name:
+    // `spelled` is then the name it has, by its path from the home.
     readonly identity: (
         context: Context,
         folder: string,
-    ) => Promise<{ readonly is: string; readonly sure: boolean }>;
+    ) => Promise<{ readonly is: string; readonly spelled?: string; readonly sure: boolean }>;
     // invariant: no file is lost: each is copied, held to the sum of its source, and landed at to where nothing is, in
     // one rename; only then the source goes, a file changed since kept. Until it lands, an interruption included, the
     // source is whole. A link or a file of a second name under from refuses it before anything is copied.
@@ -49,6 +64,15 @@ export type Home = {
     // not whole and clean are none, and one in a folder another program keeps in the home is refused. `make`, `erase`
     // and `move` refuse it too, so nothing of another program's folder changes.
     readonly within: (context: Context, path: string) => Promise<readonly [string, boolean]>;
+    // value: the images fetched for the machines that no image uses any more, on This Mac alone, whose engine keeps
+    // them; none elsewhere.
+    // invariant: `free` takes, of the sources named, the ones Spwn is proved to have fetched, each read again right
+    // before it goes, and answers the ones that went; one whose owner cannot be told, or whose disk a machine may
+    // share, is listed, never freed.
+    readonly fetched?: {
+        readonly free: (context: Context, sources: readonly string[]) => Promise<readonly string[]>;
+        readonly list: (context: Context) => Promise<readonly Fetched[]>;
+    };
 };
 
 // value: a plan of admin steps an extension declares, as the manifest of a plugin says `sudo: true`: the steps that
@@ -79,9 +103,9 @@ export type Rooted = {
 // its hypervisor.
 export type Role = 'guest' | 'host';
 
-// value: what a machine says it is, read by the engine once per start of the machine (plan amendment 159): its role;
-// its system, the kernel's name lowercased, Darwin said `macos`; the distribution it says it is, `macos` on a Mac and
-// empty when it says none; the distributions it says it is like, in its order; its version; and its architecture.
+// value: what a machine says it is, read by the engine once per start of the machine: its role; its system, the
+// kernel's name lowercased, Darwin said `macos`; the distribution it says it is, `macos` on a Mac and empty when it
+// says none; the distributions it says it is like, in its order; its version; and its architecture.
 export type Traits = {
     readonly role: Role;
     readonly system: string;

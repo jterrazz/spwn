@@ -11,14 +11,14 @@ export type Target = {
     readonly source: 'fleet' | 'library';
 };
 
-// value: the target fleet, an invented one at the repo design v7 (ADR-028 to ADR-033), and the Library's five launch jobs written
+// value: the target fleet, an invented one, and the Library's five launch jobs written
 // as the store will hold them, which no test of the green suite reads: what refuses them is the backlog of the setup
 // lots, red on purpose until they land. The fleet plans its Macs and macOS VMs on the fake macOS, its Linux VMs on the
 // fake Ubuntu, `base` on both; every launch job is planned on both.
 const jobs = ['developer', 'customer-support', 'data-analyst', 'bookkeeper', 'video-editor'];
 export const targets: Readonly<Record<'fleet' | 'library', Target>> = {
     fleet: {
-        folder: join(import.meta.dir, '../__fixtures__/v7/harbour-fleet'),
+        folder: join(import.meta.dir, '../__fixtures__/aimed/harbour-fleet'),
         planned: {
             linux: [
                 'common-all',
@@ -52,7 +52,7 @@ export const targets: Readonly<Record<'fleet' | 'library', Target>> = {
 export const folders = ['machinefiles', 'packs', 'plugins'];
 
 // value: the Library name of every file of a target, by its folder: a file `<name>.yaml`, or a plugin's own folder
-// that holds its `plugin.yaml` (ADR-028); none for a folder the target does not hold, as the Library's jobs hold no
+// that holds its `plugin.yaml`; none for a folder the target does not hold, as the Library's jobs hold no
 // pack since theirs moved to the store.
 export function namesIn(target: Target, folder: string): readonly string[] {
     const at = join(target.folder, folder);

@@ -1,7 +1,7 @@
 import { brick, manifest } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
-// value: the oracle's fixtures of V-02 (`v02_nouns_test.go`), under their names.
+// value: crossings of V-02.
 export const fixturesV02: readonly Fixture[] = [
     {
         rule: 'V-02',

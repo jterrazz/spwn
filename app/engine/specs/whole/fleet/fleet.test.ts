@@ -24,7 +24,7 @@ afterAll(async () => {
 });
 
 // value: the run of the identity's effect that writes the file of @fleet/base's `git-identity`, from its input,
-// in the home of the guest's user, where a setting's steps run (plan amendment 203 (b)).
+// in the home of the guest's user, where a setting's steps run.
 const identityWritten = 'home: /bin/sh -c set -eu\numask 077\nt=$(mktemp "$1.XXXXXX")\n';
 
 // value: the steps of the bench that fetch the script their maker serves, as the install runs: mise's, which the store
@@ -51,7 +51,7 @@ const readByEveryBrick: readonly string[] = [
 
 // value: the same on the build Mac's plan: a plugin of the fleet, one of the store, the Bun package of a plugin of the
 // store only the fleet's pack `@fleet/agent-ready` names, the setting of `@fleet/base`, and the gate toolchain of the
-// fleet's pack `@fleet/macos-toolchain` with the plugins of the store it requires (plan amendment 210).
+// fleet's pack `@fleet/macos-toolchain` with the plugins of the store it requires.
 const readOnAMac: readonly string[] = [
     'run the install script of @fleet/claude-code',
     'run the install script of @spwn/bun',
@@ -66,7 +66,7 @@ const readOnAMac: readonly string[] = [
 
 describe('fleet', () => {
     // invariant: no file of the fleet target writes a sum beside a download, by the key `sha256` or by a script's own
-    // `want=` (DECISIONS of 2026-12-14).
+    // `want=`.
     test('the fleet target writes no sum beside a download', () => {
         // Given - the target of the fleet
         const held = heldIn(targets.fleet.folder);
@@ -81,11 +81,11 @@ describe('fleet', () => {
         expect(summed).toStrictEqual([]);
     });
 
-    // invariant: the fleet's Linux bench is made through the real program, as the owner makes it on a real day (MF day
-    // M1, plan amendment 201): a throwaway clone of the fleet is followed by `sources add --clone`, then a fresh Ubuntu
-    // follows @fleet/workshop, plans it, and applies the plan it read by its digest; every key of the file, the
-    // settings @fleet/base gives among them, reaches a brick that reads the Library the source added; once applied, the
-    // machine matches the file it follows, agent-browser seen among Bun's global packages (plan amendment 204 (c)).
+    // invariant: the fleet's Linux bench is made through the real program, as the owner makes it on a real day: a
+    // throwaway clone of the fleet is followed by `sources add --clone`, then a fresh Ubuntu follows @fleet/workshop,
+    // plans it, and applies the plan it read by its digest; every key of the file, the settings @fleet/base gives among
+    // them, reaches a brick that reads the Library the source added; once applied, the machine matches the file it
+    // follows, agent-browser seen among Bun's global packages.
     test('testTheFleetsLinuxBenchPlansAndAppliesThroughTheProgram: sources add --clone, follow, plan and apply --seen of @fleet/workshop on a fresh Ubuntu', async () => {
         // Given - an engine whose own tart holds a fresh Ubuntu, and a clone of the fleet in the owner's home
         const { engine, place, state } = await openedOver('linux');
@@ -145,7 +145,7 @@ describe('fleet', () => {
     }, 240_000);
 
     // invariant: every file of the fleet, each Machinefile, pack and plugin, is checked by the real program's Library
-    // once the source is added, and none is refused (plan amendment 204: the fleet's guest-shell among them).
+    // once the source is added, and none is refused (the fleet's guest-shell among them).
     test('every file of the fleet passes library validate through the program', async () => {
         // Given - an engine whose own tart holds a fresh Ubuntu, and a clone of the fleet in the owner's home
         const { engine, place } = await openedOver('linux');
@@ -171,8 +171,8 @@ describe('fleet', () => {
         ]).toStrictEqual([[0, ''], names.map((name) => [name, 0, '']), true, 22, 0]);
     }, 120_000);
 
-    // invariant: the fleet's macOS build machine plans through the real program on a fresh Mac (plan amendment 201): its
-    // settings, its packs and the plugins of the store they name are each read from the Library the source added.
+    // invariant: the fleet's macOS build machine plans through the real program on a fresh Mac: its settings, its packs
+    // and the plugins of the store they name are each read from the Library the source added.
     test('testTheFleetsMacBuildMachinePlansThroughTheProgram: sources add --clone, follow and plan of @fleet/foundry on a fresh Mac', async () => {
         // Given - an engine whose own tart holds a fresh Mac, and a clone of the fleet in the owner's home
         const { engine, place, state } = await openedOver('macos');
@@ -207,7 +207,7 @@ describe('fleet', () => {
 
     // invariant: a setting a plugin of the store declares as data alone, with no effect, is found by the composed
     // engine in the Library, whatever folder it was started in, and its value is kept in the engine's data folder when
-    // it has no project, never in `/` (plan amendments 138 (Q1) and 201).
+    // it has no project, never in `/`.
     test('testASettingTheStoreDeclaresIsSetThroughTheProgram: the timezone of @spwn/system is set on a fresh Ubuntu by an engine with no project', async () => {
         // Given - an engine opened in the root of the computer, whose own tart holds a fresh Ubuntu
         const { engine, place } = await openedOver('linux');

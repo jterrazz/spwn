@@ -56,7 +56,7 @@ import {
     versionAlias,
     widens,
 } from './modes.ts';
-import { stillNeeded } from './needed.ts';
+import { alreadyThere, stillNeeded } from './needed.ts';
 
 const reading = [
     unknown,
@@ -173,7 +173,7 @@ export const installOf: Plans<typeof installInput, Changed> = {
     confirm: (input) => ({
         consequence: `${input.plugin} and what it requires is installed on the machine, a script among them running what it alone says`,
     }),
-    errors: [...acting, planChanged],
+    errors: [...acting, alreadyThere, planChanged],
     example: 'plugins install @spwn/git --confirm @spwn/git',
     inputs: installInput,
     lasts: 'operation',
@@ -185,7 +185,7 @@ export const installOf: Plans<typeof installInput, Changed> = {
 };
 
 // invariant: an update runs on the name typed again, the engine's word: the plugins it names, or, none named, the
-// machine's, since it then updates every plugin the machine holds; a yes never runs it (plan amendment 150 (b)).
+// machine's, since it then updates every plugin the machine holds; a yes never runs it.
 export const update: Plans<typeof updateInput, Changed> = {
     answers: changed,
     confirm: (input) => ({
@@ -234,7 +234,7 @@ export const move: Plans<typeof moveInput, Changed> = {
 
 // invariant: an import reads a machine and never changes it: it asks each manager the machine holds what it holds, as
 // the user, by words that write nothing, installs nothing and removes nothing; what it writes is two files in the
-// folder named, on the Mac that answers, and nothing anywhere else (ADR-036).
+// folder named, on the Mac that answers, and nothing anywhere else.
 export const importOf: Acts<typeof importInput, Imported> = {
     answers: imported,
     errors: [

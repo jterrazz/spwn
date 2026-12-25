@@ -1,7 +1,7 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { changed, mountedIn } from '@spwn/core/extension';
-import type { Extension, Mode } from '@spwn/core/extension';
+import type { Extension, Home, Mode } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,6 +24,7 @@ import {
     scratch,
     set,
     unborn,
+    unmadeMachine,
 } from '../__setup__/homes.ts';
 
 const npm = '.npm/_cacache';
@@ -78,8 +79,10 @@ const home = '/home/admin';
 
 // value: a machine told what its disk holds, the home it names, and that neither cache is there.
 function shownOn(e: Extension): Machine {
-    const gone = (folder: string): string =>
-        `du: cannot access '${home}/${folder}': No such file or directory\n`;
+    const gone = (folder: string) => ({
+        errors: `du: cannot access '${home}/${folder}': No such file or directory\n`,
+        output: '',
+    });
     return newMachine('dev', e, 'linux')
         .answer(
             'Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/vda1         30298176   4862140  25436036      17% /\n',
@@ -120,6 +123,16 @@ function reads(e: Extension): readonly Outcome[] {
             newMachine('off', e, 'linux').unplug(),
             ['show', '--on', 'off'],
             [1, '', 'storage.unreadable: off: the machine does not answer'],
+        ),
+        outcome(
+            unmadeMachine(e, ''),
+            ['show', '--on', 'dev'],
+            [2, '', 'storage.machine-unmade: dev'],
+        ),
+        outcome(
+            unmadeMachine(e, ''),
+            ['free', '--on', 'dev', '--yes'],
+            [2, '', 'storage.machine-unmade: dev'],
         ),
         outcome(
             freed,
@@ -176,6 +189,13 @@ function reads(e: Extension): readonly Outcome[] {
 
 // value: a machine that is stopped, and one not made yet.
 type Resting = { readonly making: Machine; readonly stopped: Machine };
+
+// value: a home whose disk ignores case and holds npm's folder in capitals.
+function respelled(): Partial<Home> {
+    return {
+        identity: async () => await Promise.resolve({ is: '', spelled: '.NPM', sure: true }),
+    };
+}
 
 function erases(e: Extension, { making, stopped }: Resting): readonly Outcome[] {
     return [
@@ -294,7 +314,13 @@ describe('outcomes', () => {
         const opened = await homedWith(e, laid(npmHome), asleep);
         const born = await homedWith(e, laid(npmHome), unborn);
         const resting = { making: born.hosted(), stopped: opened.hosted() };
-        const outcomes = [...reads(e), ...erases(e, resting), ...moves(e, resting)];
+        const other = await homedWith(e, laid(npmHome), respelled);
+        const outcomes = [
+            ...reads(e),
+            ...erases(e, resting),
+            outcome(other, erase, [2, '', 'storage.other-spelling: found .NPM, expected .npm']),
+            ...moves(e, resting),
+        ];
 
         // When - each is commanded
         const told: (readonly [string, readonly [number, string, string]])[] = [];

@@ -65,7 +65,7 @@ describe('home', () => {
         }
     });
 
-    test("a setting's step runs in a real /bin/sh from the user's home wherever it starts, its words read by no shell, and ends 70 with nothing run when HOME is none, no folder or absent (plan amendment 204)", () => {
+    test("a setting's step runs in a real /bin/sh from the user's home wherever it starts, its words read by no shell, and ends 70 with nothing run when HOME is none, no folder or absent", () => {
         // Given - a home of the proof's own, a file where a home would be, and a path to nothing
         const made = mkdtempSync(join(tmpdir(), 'guest-bin-home-'));
         const home = realpathSync(made);

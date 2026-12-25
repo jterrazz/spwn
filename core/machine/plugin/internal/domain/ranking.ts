@@ -2,8 +2,8 @@ import type { Method } from './method.ts';
 import { providerOf } from './providers/registry.ts';
 import type { Facts, Policy } from './resolution.ts';
 
-// invariant: a word of a policy names a manager whole, every key it answers to, as `--manager` does (R3): `brew`
-// covers casks and formulae, `cask` the casks alone.
+// invariant: a word of a policy names a manager whole, every key it answers to, as `--manager` does: `brew` covers
+// casks and formulae, `cask` the casks alone.
 export function coverer(words: readonly string[], key: string): string | undefined {
     const answers = providerOf(key)?.answers;
     return words.find((word) => word === key || word === answers);

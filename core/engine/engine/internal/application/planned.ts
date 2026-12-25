@@ -29,7 +29,7 @@ export type Check = {
 
 // invariant: the checks of every part, each read through the handle the part is opened with on the machine named,
 // scoped by what the part declared: a check reaches no more than its part's grants. A check of a part that is not
-// active on the machine, off or not applying there by the one gate, is not read and finds nothing (plan amendment 159).
+// active on the machine, off or not applying there by the one gate, is not read and finds nothing.
 export function checksOf(parts: readonly Extension[], open: Opened, gate: Gate): readonly Check[] {
     return parts.flatMap((part) =>
         (part.checks ?? []).map((check): Check => ({
@@ -44,9 +44,9 @@ export function checksOf(parts: readonly Extension[], open: Opened, gate: Gate):
 
 // invariant: a job reaches its machine through the handle of the part that gave it, scoped by what that part declared,
 // and is due every `every` seconds it says. It applies to a machine where its part is active by the one gate, as the
-// tree lists its pages (plan amendments 158 and 159: a switch off stops its extension's work). One the program
-// itself lists as releasing runs wherever its part applies, whatever its switch says or fails to say: a hold never
-// outlives what ends it. An extension cannot ask it for its own job.
+// tree lists its pages (a switch off stops its extension's work). One the program itself lists as releasing runs
+// wherever its part applies, whatever its switch says or fails to say: a hold never outlives what ends it. An extension
+// cannot ask it for its own job.
 export function jobsOf(
     parts: readonly Extension[],
     open: Opened,
@@ -96,7 +96,7 @@ function refusalOf(error: unknown): string {
 
 // invariant: an admin effect's steps are each an admin step of its own, by the absolute path of its program, which
 // never reaches root by itself and never opens with a dash: the Machinefile's plan names each with its exact command and
-// runs it only through the one authorization the owner gives by day (ADR-027, repo ADR-011, ADR-035 and ADR-038).
+// runs it only through the one authorization the owner gives by day (ADR-011, ADR-035 and ADR-038).
 function asAdmin(effect: Effect, steps: readonly Step[]): void {
     for (const step of steps) {
         const wrong = effect.rooted(step);
@@ -250,8 +250,7 @@ export function opensOf(
 }
 
 // invariant: as the engine ends, every part that lets something go does, in the order the parts are held, each waited
-// for before the next; what one fails with is no reason to skip the next, and nothing of it is said (Go
-// `composition.go:985`).
+// for before the next; what one fails with is no reason to skip the next, and nothing of it is said.
 export function endsOf(parts: readonly Extension[]): (context: Context) => Promise<void> {
     return async (context) => {
         for (const { ends } of parts) {
@@ -263,8 +262,7 @@ export function endsOf(parts: readonly Extension[]): (context: Context) => Promi
 }
 
 // invariant: as the engine opens, the owner's ssh files are written again first, then every part sets right what it
-// sets on This Mac; a failure of the first is said once every part had its turn, as the oracle does
-// (`composition.go:957`).
+// sets on This Mac; a failure of the first is said once every part had its turn.
 export function spelledFirst(
     spell: ((context: Context) => Promise<void>) | undefined,
     opens: (context: Context) => Promise<void>,

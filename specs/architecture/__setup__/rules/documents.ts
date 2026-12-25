@@ -24,9 +24,8 @@ const provision = 'core/plugin/specs/schema/provision.cases.yaml';
 
 // invariant: an effect of a plugin is proved in the provisioning cases alone, where the bricks of the engine read the
 // file themselves. No run is handed a document here, so a proof that reads a field for the product has nowhere to stand.
-// value: every document a person writes that is described on the schema of the kernel: a plugin, and a plugin pack
-// (plan amendment 187); the next one is the Machinefile. A record of the engine's memory is not one: S-13 leaves it to
-// the memory's own proofs.
+// value: every document a person writes that is described on the schema of the kernel: a plugin, and a plugin pack; the
+// next one is the Machinefile. A record of the engine's memory is not one: S-13 leaves it to the memory's own proofs.
 export const documents: readonly Described[] = [
     {
         document: manifest,

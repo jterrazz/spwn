@@ -32,9 +32,9 @@ function alive(now: readonly { address: string; expires: number }[], address: st
 
 // value: the boots onto the network the engine made, one per guest, the last: held in its memory and kept by the
 // technology, so an engine opened again over a guest an earlier engine booted onto the network locates it as that one
-// did (BRIDGED-FIND, 2026-12-12: the mini's engine opened again lost a guest it had not booted itself). A boot the
-// technology could not keep or forget fails no start and no stop; one kept past its end is forgotten at the first
-// asking that finds its guest stopped, or replaced at the guest's next start.
+// did (2026-12-12: the mini's engine opened again lost a guest it had not booted itself). A boot the technology could
+// not keep or forget fails no start and no stop; one kept past its end is forgotten at the first asking that finds its
+// guest stopped, or replaced at the guest's next start.
 export class Booted {
     readonly #boots = new Map<string, Boot>();
     readonly #onNetwork = new Set<string>();
@@ -60,9 +60,9 @@ export class Booted {
     // a time through it (2026-12-11: a second guest bridged onto the mini's Wi-Fi only ever gave itself 169.254/16,
     // and was leased the moment the first stopped). So a guest is refused onto a Wi-Fi interface while another guest
     // runs on the network, before anything boots. Who holds the network is read from the guests that run and the boots
-    // this engine or an earlier one made, never the memory alone, so it outlives an engine's end (BRIDGED-FIND); a kept
-    // boot whose guest no longer runs holds nothing, and is forgotten. An interface that is not Wi-Fi, or whose kind
-    // cannot be read, refuses nothing here.
+    // this engine or an earlier one made, never the memory alone, so it outlives an engine's end; a kept boot whose
+    // guest no longer runs holds nothing, and is forgotten. An interface that is not Wi-Fi, or whose kind cannot be
+    // read, refuses nothing here.
     async alone(
         context: Context,
         technology: Technology,
@@ -101,14 +101,13 @@ export class Booted {
 
     // invariant: a guest booted onto the network, by this engine or by an earlier one whose boot the technology kept, is
     // located only at an entry of its own hardware address newer than that boot, never at an entry that stood at the
-    // boot nor at the lease its run behind the Mac left (plan amendment 210); none yet is no address. The first such
-    // address is kept for the boot's life, which ends when the guest is found stopped, by the engine or by its own
-    // shutdown. From then on that address is the answer and the table only a hint: where the table does not hold it
-    // alive, or cannot be read, the address is probed directly once before it is answered, so the Mac asks the wire for
-    // it again (plan amendment 212, BRIDGED-FIND). The address proves nothing, the host key that answers at it does. A
-    // guest booted onto the network by no engine whose boot is kept is undefined. An entry of 169.254/16 is never that
-    // address: a guest newer than its boot only there leased nothing, and is `self-assigned` until it leases
-    // (2026-12-11, the mini's Wi-Fi).
+    // boot nor at the lease its run behind the Mac left; none yet is no address. The first such address is kept for the
+    // boot's life, which ends when the guest is found stopped, by the engine or by its own shutdown. From then on that
+    // address is the answer and the table only a hint: where the table does not hold it alive, or cannot be read, the
+    // address is probed directly once before it is answered, so the Mac asks the wire for it again. The address proves
+    // nothing, the host key that answers at it does. A guest booted onto the network by no engine whose boot is kept is
+    // undefined. An entry of 169.254/16 is never that address: a guest newer than its boot only there leased nothing,
+    // and is `self-assigned` until it leases (2026-12-11, the mini's Wi-Fi).
     async located(
         context: Context,
         technology: Technology,

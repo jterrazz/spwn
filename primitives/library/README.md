@@ -110,8 +110,9 @@ failed update can leave the copy and record out of sync.
 
 ### How is an owner's clone different?
 
-`spwn sources add --clone` needs a clean absolute path to a work tree you own,
-outside the data directories of both app channels. The
+`spwn sources add --clone` takes the path of a work tree you own, read
+from the folder you stand in, outside the data directories of both app
+channels. The
 [clone adapter](../../core/engine/system/internal/application/clone.ts)
 checks both written and resolved paths against those directories.
 It rejects links, other owners or group or world write access on the

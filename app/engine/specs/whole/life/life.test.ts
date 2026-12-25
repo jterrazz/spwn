@@ -104,9 +104,9 @@ describe('life', () => {
         60_000,
     );
 
-    // invariant: the owner's case of LONG-ACTIONS, on the built engine: while a machine is made and its `tart clone`
-    // holds, the images, a page and the engine's status are each read, never refused busy, the clone still held at
-    // each answer, and the machine is made once let go (plan amendment 160, JUDGEMENT-2026-12-05 section 1.6, L1a).
+    // invariant: on the built engine: while a machine is made and its `tart clone` holds, the images, a page and the
+    // engine's status are each read, never refused busy, the clone still held at each answer, and the machine is made
+    // once let go.
     test(
         'testAReadAnswersWhileAMachineIsMade: the images, a page and the status each answer while a held tart clone makes a machine',
         concurrentReads,
@@ -114,8 +114,7 @@ describe('life', () => {
     );
 
     // invariant: on a Mac the tree names This Mac first in any home, and no group of it carries a remedy to set the
-    // account up, since there is no marker to make (DECISIONS 2026-12-15, "no marker"); off a Mac the tree names no
-    // This Mac (plan amendment 144, GUI-A (2)).
+    // account up, since there is no marker to make; off a Mac the tree names no This Mac.
     test(
         'the tree of a fresh home names This Mac first on a Mac, and never names a marker nor setup.own',
         freshTree,

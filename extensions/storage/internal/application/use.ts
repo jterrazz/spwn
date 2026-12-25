@@ -1,6 +1,7 @@
 import { thisMac } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
+import { fetchedImages } from '../../contract/acts.ts';
 import type { FolderInput } from '../../contract/storage.ts';
 import { emptiedOn, looking } from '../domain/clearing.ts';
 import { usedBy, useOf } from '../domain/using.ts';
@@ -8,6 +9,7 @@ import type { Use } from '../domain/using.ts';
 import { chosen } from './chosen.ts';
 import { asked } from './disk.ts';
 import type { Bound } from './gateway/bound.ts';
+import { goingOf, listedOf, sizeOfImage } from './left.ts';
 
 const unknown: Use = { known: false, names: [] };
 
@@ -26,6 +28,12 @@ export class InUse {
         machine: Machine,
         input: FolderInput,
     ): Promise<string> => {
+        if (input.folder === fetchedImages) {
+            const going = goingOf(await listedOf(context, machine));
+            return going.length === 0
+                ? 'none that Spwn fetched and no machine may share is left'
+                : going.map((one) => `${one.source}: ${sizeOfImage(one)}`).join('; ');
+        }
         const says = await this.#said(context, machine, chosen(machine, input));
         return says.join('; ');
     };

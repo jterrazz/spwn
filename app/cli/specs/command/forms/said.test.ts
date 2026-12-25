@@ -28,7 +28,7 @@ const planned = {
     ],
 };
 
-// invariant: E2E-FIX-B #3: a document no presenter of its own draws is never printed as the JSON of `--json`.
+// invariant: a document no presenter of its own draws is never printed as the JSON of `--json`.
 function genericFields(): void {
     const doctor = {
         findings: [{ check: 'install', repair: 'put the folder on PATH', says: 'no program' }],
@@ -51,8 +51,8 @@ function emptyList(): void {
     expect(told).toBe('machine\tThis Mac\nplugins\nnone\n');
 }
 
-// invariant: E2E-FIX-B #15: a plan says what each step does, never the command its manager runs, and ends with the
-// one line that applies it; a plan with nothing to do says so.
+// invariant: a plan says what each step does, never the command its manager runs, and ends with the one line that
+// applies it; a plan with nothing to do says so.
 function planSteps(): void {
     const told = said('machinefile.plan', planned);
 
@@ -122,7 +122,7 @@ function planPhase(): void {
     );
 }
 
-// invariant: E2E-FIX-B #15: an apply says one line per step, the last line its manager wrote, never all of it.
+// invariant: an apply says one line per step, the last line its manager wrote, never all of it.
 function appliedSteps(): void {
     const applied = {
         ...planned,
@@ -145,8 +145,8 @@ function appliedSteps(): void {
     );
 }
 
-// invariant: E2E-FIX-B #15: an update answers what an apply does, so it says one line per step too, and an update
-// that moves nothing says no step ran.
+// invariant: an update answers what an apply does, so it says one line per step too, and an update that moves nothing
+// says no step ran.
 function updatedSteps(): void {
     const updated = {
         ...planned,
@@ -169,14 +169,17 @@ function updatedSteps(): void {
     ]);
 }
 
-// invariant: E2E-FIX-B #24: what a disk holds is said with its unit, in gigabytes to a tenth as the page says it.
+// invariant: what a disk holds is said with its unit, in gigabytes to a tenth as the page says it.
 function diskUnits(): void {
     const usage = {
         free: 444_104,
         images: 0,
         machine: 'This Mac',
         rebuilt: [{ goes: 'npm cache', plugin: 'npm', size: 907 }],
-        unread: [{ folder: '.cache/go-build', why: 'too-slow' }],
+        unread: [
+            { folder: '.cache/go-build', why: 'too-slow' },
+            { folder: 'Library/Developer/Xcode/DerivedData', why: 'unreadable' },
+        ],
         used: 469_217,
     };
 
@@ -187,7 +190,8 @@ function diskUnits(): void {
 
     expect(told).toStrictEqual([
         'machine\tThis Mac\nused\t458.2 GB\nfree\t433.7 GB\nimages\t0 GB\n' +
-            'npm\tnpm cache\t0.9 GB\n.cache/go-build\ttoo slow to size\n',
+            'npm\tnpm cache\t0.9 GB\n.cache/go-build\ttoo slow to size\n' +
+            'Library/Developer/Xcode/DerivedData\tnot read\n',
         'machine\tThis Mac\nfree\t434.6 GB\n',
     ]);
 }
@@ -223,7 +227,7 @@ function validationRows(): void {
     );
 }
 
-// invariant: E2E-FIX-B #23: an empty journal says so, and the memory is the sorted text its call promises.
+// invariant: an empty journal says so, and the memory is the sorted text its call promises.
 function journalAndMemory(): void {
     const dump = {
         rows: [

@@ -77,7 +77,7 @@ export function heldBy(extension: Extension): Ledger {
         );
     }
     const made: Ledger = {
-        held: { scenarios: read.scenarios, listed: read.listed },
+        held: { scenarios: read.scenarios, listed: [...read.listed, ...read.shaped] },
         list: `${path}/unattested.txt`,
     };
     held.set(extension, made);

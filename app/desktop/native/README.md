@@ -101,9 +101,9 @@ A lost reply does not mean that an action had no effect.
 
 ## Can I reach a terminal from the window?
 
-The [window button](../src/infrastructure/inbound/window/overlays/overlaid.tsx)
-still reports **Open terminal** as unavailable. The [native adapter](src/machines.rs)
-has its own commands outside the window's engine socket. For a guest it uses
+[Open terminal](../src/infrastructure/inbound/window/overlays/terminal.tsx) opens
+This Mac or a running local guest. The [native adapter](src/machines.rs) runs it
+outside the window's engine socket. For a guest it uses
 the bundled CLI, `Contents/Resources/bin/spwn`. A guest name must have 1–63 lowercase ASCII
 letters, digits or dashes and cannot begin with a dash.
 
@@ -202,6 +202,11 @@ Use `make mac-menubar` for the Swift stories and placement checks on a
 disposable macOS VM. The story runner's `--write` option overwrites the expected
 drawings. The [test guide](../../../docs/guides/test.md) separates the native VM tests from the browser stories.
 [Release](../../../docs/guides/release.md) owns the signing and archive steps.
+
+### Where does the app keep the licenses of others?
+
+[The app bundle](tauri.conf.json) includes `Credits.rtf`, which macOS shows in the About window.
+`make licenses` writes it from the lockfiles. Run it when a dependency moves.
 
 ### Which icon files travel together?
 

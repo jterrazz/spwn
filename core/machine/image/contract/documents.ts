@@ -12,6 +12,9 @@ export type Way = {
     readonly machinefile?: string;
 };
 
+// value: the copy an image was fetched from, with the megabytes it takes, left out when they could not be read.
+export type Download = { readonly size?: number };
+
 const way = wire.document('ImageWay', {
     act: wire.words('finish', 'again', 'delete'),
     image: wire.text(),
@@ -23,6 +26,8 @@ const way = wire.document('ImageWay', {
 // to run when an interrupted build or update left it unfinished, as a sentence and as the act it says. A guest that is
 // not Spwn's has a sentence and no act.
 export type Image = {
+    // value: what its delete frees besides, left out when that stays or nobody can tell.
+    readonly download?: Download;
     readonly fetched?: string;
     // value: the names of the machines of this Mac made from it, empty when none is; left out when their records could not
     // be read, so nobody takes an image in use for one that may go.
@@ -45,6 +50,8 @@ export type Image = {
 
 const names = wire.list(wire.text());
 
+const download = wire.document('ImageDownload', { size: wire.sometimes(wire.integer()) });
+
 export const image = wire.document('Image', {
     name: wire.text(),
     system: wire.text(),
@@ -58,6 +65,7 @@ export const image = wire.document('Image', {
     machines: wire.sometimes(names),
     size: wire.sometimes(wire.integer()),
     volume: wire.sometimes(wire.text()),
+    download: wire.sometimes(download),
 });
 
 // value: why nothing can tell whose the guest under a name is, and the mark a person is asked about it by; both or none.

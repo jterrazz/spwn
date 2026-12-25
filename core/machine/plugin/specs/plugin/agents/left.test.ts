@@ -28,7 +28,7 @@ describe('left', () => {
 
     // invariant: what Spwn placed and now writes otherwise, a skill at another commit or a server's entry or block
     // changed, is a change of the plugin: with no word given, as at night, the carry is `plugins.source-changed` and
-    // nothing runs; the word given to the day's apply carries it (DECISIONS of 2026-12-10, FLEET-CONSENT).
+    // nothing runs; the word given to the day's apply carries it.
     test('a skill at another commit and a changed server run only on the word given', async () => {
         // Given - a skill Spwn placed at an older commit, and a server it wrote with another version, in both agents
         const both = `${skilled(commit)}${mcp({ lore: npx('lore-mcp@1.2.3') })}`;
@@ -73,8 +73,7 @@ describe('left', () => {
 
     // invariant: a plugin of skills or MCP servers alone keeps no record: the sum each item it placed keeps is its
     // record, so a file of it that changed plans every step it adds, a new server, a new skill, or a server renamed with
-    // its old entry taken back, as a change, which runs only on the word given to the day's apply (DECISIONS of
-    // 2026-12-10, FLEET-CONSENT).
+    // its old entry taken back, as a change, which runs only on the word given to the day's apply.
     test.each([
         [
             'an MCP-only plugin whose file gains a server',
@@ -255,7 +254,7 @@ describe('left', () => {
 
     // invariant: a plugin still in the file whose file dropped every skill and server is a change: what Spwn placed of
     // it is planned to be taken back, refused at night (`plugins.source-changed`), taken back on the word given to the
-    // day's apply with every byte of the owner's left, and then plans nothing (DECISIONS of 2026-12-10, FLEET-CONSENT).
+    // day's apply with every byte of the owner's left, and then plans nothing.
     test('a plugin kept in the file whose file dropped every item is taken back on the word', async () => {
         // Given - an app with a skill and a server carried for both agents beside the owner's own skill, entry and table
         const app = agent('lore');

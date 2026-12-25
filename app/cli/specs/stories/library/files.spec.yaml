@@ -21,10 +21,10 @@ runs:
     - command: library validate ./broken --json
       exit: 2
       stdout: |
-          {"error":{"code":"library.invalid","type":"refused","subject":"./broken\ngadgets/: is no kind of the Library; its folders are images, plugins, packs, templates, machinefiles","when":"the Library found an unexpected file layout or a missing reference","repair":"correct the listed files or references, then run `spwn-next library validate` again"}}
+          {"error":{"code":"library.invalid","type":"refused","subject":"$PROJECT/broken\ngadgets/: is no kind of the Library; its folders are images, plugins, packs, templates, machinefiles","when":"the Library found an unexpected file layout or a missing reference","repair":"correct the listed files or references, then run `spwn-next library validate` again"}}
       stderr: ''
     - command: library validate ./missing --json
       exit: 1
       stdout: |
-          {"error":{"code":"library.unreadable","type":"failed","subject":"./missing","when":"the files of a source could not be read or written","repair":"check that the path exists and that you have permission to access it","cause":"file does not exist"}}
+          {"error":{"code":"library.unreadable","type":"failed","subject":"$PROJECT/missing","when":"the files of a source could not be read or written","repair":"check that the path exists and that you have permission to access it","cause":"file does not exist"}}
       stderr: ''

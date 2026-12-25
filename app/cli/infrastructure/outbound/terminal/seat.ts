@@ -9,10 +9,10 @@ import type { Editor, Seat } from '../../../application/gateway/terminal.ts';
 // pattern, a redirection, a pipe, a list, a group, a comment, a home's tilde, a history's mark or a new line.
 const shellish = /[\n\r`$\\'"|&;<>()*?[\]{}~#!]/u;
 
-// invariant: an editor is run with no shell, its name split into words at its spaces and tabs as the oracle's `sh -c`
-// split a plain one; a name a shell would read otherwise is refused, and so is one whose program is not named by its
-// path from the root, since no PATH is searched for it here (plan amendment 112, the SMOKE-FIX re-check's finding 8). One already
-// split is a path found for a name and the words after it, which may hold a space.
+// invariant: an editor is run with no shell, its name split into words at its spaces and tabs as a shell
+// splits a plain one; a name a shell would read otherwise is refused, and so is one whose program is not named by its
+// path from the root, since no PATH is searched for it here. One already split is a path found for a name and the words
+// after it, which may hold a space.
 export function editorOf(
     editor: Editor,
     file: string,
@@ -37,7 +37,7 @@ export function seated(answers: readonly object[]): boolean {
 }
 
 // invariant: a program run at this terminal is handed the owner's home, the kind of his terminal and his language, as
-// each is set, and no other variable (K-01, plan amendment 112, the SMOKE-FIX re-check's findings 5 and 6).
+// each is set, and no other variable.
 export function handed(
     home: string | undefined,
     terminal: Readonly<Partial<Record<'LANG' | 'TERM', string>>>,

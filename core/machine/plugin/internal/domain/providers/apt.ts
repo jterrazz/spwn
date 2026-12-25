@@ -4,38 +4,42 @@ import { aptCache, aptGet, aptMark } from '../pathed.ts';
 import { saidInC } from '../spoken.ts';
 import { exactly, fields, lines } from './read.ts';
 
-// value: what a simulation of apt replaces: a line `Inst <name> [<there>] (<to come> …)`; a new package has no version there.
-// invariant: one that would remove a package (`Remv`) is no answer, however apt ends.
-function moves(output: string): readonly Moved[] | undefined {
+// value: the packages apt lists under one of its headings, an indented line each, as `-V` prints them.
+function under(output: string, heading: string): readonly string[] {
     const said = output.split('\n');
-    if (said.some((line) => line.startsWith('Remv '))) {
-        return undefined;
-    }
-    return said.flatMap((line) => {
-        const { from, name, to } =
-            /^Inst (?<name>[^\s:]+)(?::\S+)? \[(?<from>[^\]]+)\] \((?<to>\S+)/u.exec(line)
-                ?.groups ?? {};
-        return name === undefined || from === undefined || to === undefined
-            ? []
-            : [{ from, name, to }];
-    });
+    const from = said.indexOf(heading) + 1;
+    const past = said.slice(from).findIndex((line) => !line.startsWith(' '));
+    return from === 0 ? [] : said.slice(from, past === -1 ? undefined : from + past);
 }
 
-// value: the packages a dry run of apt would remove: a line `Remv <name> …`, or, when it refuses to, the indented names
-// under the line that says they would be, each without its architecture or the mark of a purge.
-function removes(output: string): readonly string[] {
-    const found = new Set<string>();
-    let listing = false;
-    for (const line of output.split('\n')) {
-        const simulated = /^Remv (?<name>\S+)/u.exec(line)?.groups?.name;
-        const listed: readonly string[] =
-            listing && line.startsWith(' ') ? line.trim().split(/\s+/u) : [];
-        for (const name of simulated === undefined ? listed : [simulated]) {
-            found.add(name.replace(/(?::\S+)?\*?$/u, ''));
-        }
-        listing = listed.length > 0 || line === 'The following packages will be REMOVED:';
+const removing = 'The following packages will be REMOVED:';
+const replacing = [
+    'The following packages will be upgraded:',
+    'The following packages will be DOWNGRADED:',
+];
+
+// value: what an install of apt would replace: a line `<name> (<there> => <to come>)` under one of its two headings.
+// invariant: one that would remove a package is no answer, however apt ends.
+function moves(output: string): readonly Moved[] | undefined {
+    if (output.split('\n').includes(removing)) {
+        return undefined;
     }
-    return [...found];
+    return replacing
+        .flatMap((heading) => under(output, heading))
+        .flatMap((line) => {
+            const { from, name, to } =
+                /^ +(?<name>[^\s:]+)(?::\S+)? \((?<from>\S+) => (?<to>[^)\s]+)\)/u.exec(line)
+                    ?.groups ?? {};
+            return name === undefined || from === undefined || to === undefined
+                ? []
+                : [{ from, name, to }];
+        });
+}
+
+// value: the packages an install of apt would remove, each without its architecture or the mark of a purge.
+function removes(output: string): readonly string[] {
+    const names = under(output, removing).map((line) => line.trim().split(/\s+/u)[0] ?? '');
+    return [...new Set(names.map((name) => name.replace(/(?::\S+)?\*?$/u, '')))];
 }
 
 const written = ['/usr', '/etc', '/var/lib/dpkg'];
@@ -87,11 +91,14 @@ function apart(names: readonly string[], output: string): ReadonlyMap<string, st
 export const apt: Provider = {
     can: { batch: true, behind: true, root: 'install', versions: 'names' },
     detect: [aptGet, '--version'],
+    // invariant: `--print-uris` names what an install would fetch and installs nothing, as the user. `-s` answers the same
+    // and orders every step of it first, seven times as long for a role. Never `-y`: with it apt refuses a downgrade.
     dry: {
         asks: (asked, { options, update }) => [
             aptGet,
             ...options,
-            '-s',
+            '-V',
+            '--print-uris',
             'install',
             '--no-remove',
             ...(update ? ['--only-upgrade'] : []),

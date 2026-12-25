@@ -28,7 +28,7 @@ import {
     text,
 } from './viewed.ts';
 
-// value: an act as its confirmation says it (ADR-023), with the call that runs once it is confirmed (the call the page
+// value: an act as its confirmation says it, with the call that runs once it is confirmed (the call the page
 // value: formed, and for an apply the digest of each plan drawn) and the command line that call is.
 export type Act = Said & { readonly call: Call; readonly command: Command };
 
@@ -171,7 +171,7 @@ function simple(target: string, [title, verb, body]: readonly [string, string, s
     return plain(target, { body, title, verb });
 }
 
-// value: each act's words, as the demo's confirmations say them (demo v9, src/js/main.js `A`).
+// value: each act's words, as the demo's confirmations say them.
 const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'accounts.sign-in': (call) =>
         simple(text(call, 'on'), [

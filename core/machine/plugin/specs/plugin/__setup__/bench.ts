@@ -74,7 +74,7 @@ export function simulates(dev: Machine, name: string): void {
 }
 
 // value: the folder a machine of the proofs keeps the lists its plans read in, as the user, and the words that point apt
-// at its lists and its cache there (QA-FINAL's N2).
+// at its lists and its cache there.
 export const folder = '/home/me/.cache/spwn-next/apt';
 export const pointed = [
     '-o',
@@ -93,7 +93,7 @@ export const archiveRead = {
 
 // value: the simulation a plan of an install asks of the same archive, as the user, for what else its packages replace.
 export const simulating = (...packages: readonly string[]): string =>
-    ['apt-get', ...pointed, '-s', 'install', '--no-remove', ...packages].join(' ');
+    ['apt-get', ...pointed, '-V', '--print-uris', 'install', '--no-remove', ...packages].join(' ');
 
 // value: what apt-cache answers of a name from the archive a plan reads, whatever the machine's own lists say.
 export function inArchive(dev: Machine, answer: string, exit: number, name: string): void {

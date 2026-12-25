@@ -203,23 +203,15 @@
         padding-top: var(--sp2);
         padding-bottom: var(--sp2);
     }
-    .srow .sv {
-        grid-column: 1;
+    /* value: every row says its state at one place, on its own line under the value, or under the name where none is. */
+    .srow .sv,
+    .srow .ck {
+        grid-column: 1/-1;
+        justify-self: start;
         padding: 0;
     }
-    .srow .ck {
-        grid-column: 2;
-        grid-row: 2;
-        justify-self: end;
-    }
-    /* value: a failed check says its reading on its own line, so the value above it keeps the width. */
-    .srow:has(> .ck b) .sv {
-        grid-column: 1/-1;
-    }
-    .srow .ck:has(b) {
-        grid-column: 1/-1;
-        grid-row: 3;
-        justify-self: start;
+    .srow .sv:has(> .v:only-child:empty) {
+        display: none;
     }
     .srow .sverb {
         grid-column: 2;

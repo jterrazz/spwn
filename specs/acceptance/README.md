@@ -110,7 +110,8 @@ whose results are distinguishable. Record each result separately.
 
 For a host `machinefile apply`, the [plan child](../../core/engine/system/README.md#who-can-run-an-administrator-step)
 asks once with `sudo -A -v` and uses `sudo -n --` for each supervised step.
-It tries `sudo -k` on exit. A crash or failed cleanup can leave a ticket.
+It tries `sudo -k` on exit. A crash or failed cleanup can leave a ticket
+that [no other process can use](../../core/engine/system/README.md#who-can-run-an-administrator-step).
 
 1. Before either step runs, expect one app dialog naming both steps and their
    commands. On approval, both run as root in order with no second prompt.
@@ -120,8 +121,8 @@ It tries `sudo -k` on exit. A crash or failed cleanup can leave a ticket.
    Repeat after a failure in the second step and after interruption with Ctrl-C.
 4. Refuse the request. Check that neither step ran and the same session has no rights.
 5. In a separate run, forcibly terminate only the disposable plan's child.
-   Restart the engine. Check that `sudo -n true` fails again in the original
-   session. Record this separately from an orderly interruption.
+   Before and after restarting the engine, check that `sudo -n true` fails in
+   the original session. Record this separately from an orderly interruption.
 6. Where the test guest supports it, record whether Touch ID can answer
    with `pam_tid` enabled for `sudo` and what happens without it.
 
@@ -129,5 +130,5 @@ Keep each command, exit status and relevant `sudo` output with the case.
 Exclude passwords and private data from the record.
 
 Compare the observations with the [root cases](../../core/engine/system/specs/root/)
-and the [startup cleanup](../../core/engine/system/composition.ts). Passing
-tests on doubles cannot attest to the lifetime of a real authorization.
+and [what a killed child leaves](../../docs/decisions/011-root-on-a-host-is-one-sudo-authorization-per-plan-given-back-at-its-end.md#consequences).
+Passing tests on doubles cannot attest to the lifetime of a real authorization.

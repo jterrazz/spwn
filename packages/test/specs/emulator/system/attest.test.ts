@@ -11,10 +11,15 @@ const marks: Marks = {
     runner: 'emulate',
 };
 
-const root = 'programs/df/emulated/root-seeded-on-darwin.spec.yaml';
+const root = 'programs/df/cases/root-seeded-on-darwin.spec.yaml';
 
 const header = 'Filesystem     1024-blocks     Used Available Capacity  Mounted on\n';
 const body = '/dev/disk2s1s1    77612960 12342820  15202476    45%    /\n';
+
+// value: a machine as the real program lists it, its members at other places than a case writes them.
+function member(name: string): string {
+    return `{"State":"stopped","Name":"${name}","Size":0,"Running":false,"Source":"local","Accessed":"2026-12-24T11:26:02Z","Disk":0}`;
+}
 
 function answering(stdout: string): Ask {
     return () => ({ exit: 0, stderr: '', stdout });
@@ -59,17 +64,48 @@ describe('attest', () => {
     });
 
     test('a path that is no case of the emulator is no attestation', () => {
-        // Given - the old case of the shared folder, which `dropped.txt` names
+        // Given - a path the emulator holds no case at
         const done = attest(
             packageData(),
-            'programs/id/cases/user.spec.yaml',
+            'programs/id/cases/none.spec.yaml',
             answering('502\n'),
             marks,
         );
 
         // Then - it says so
         expect(done.findings).toStrictEqual([
-            'programs/id/cases/user.spec.yaml: is no case of the emulator',
+            'programs/id/cases/none.spec.yaml: is no case of the emulator',
         ]);
+    });
+
+    test('members of JSON in any order are the answer of a scenario that says so, and of no other', () => {
+        // Given - the machines as the real program lists them, each member at another place, and a value of another
+        const path = 'programs/tart/cases/list-json.spec.yaml';
+        const listed = `[${member('alpha')},${member('zeta')}]`;
+        const pretty = `${JSON.stringify(JSON.parse(listed), undefined, 2).replaceAll('": ', '" : ')}\n`;
+        const findings = (stdout: string): number =>
+            attest(packageData(), path, answering(stdout), marks).findings.length;
+
+        // When - gh, whose scenario promises no order, prints a case of its own, then its members in another
+        const unordered = 'programs/gh/cases/listed.spec.yaml';
+        const text =
+            'description: gh\nruns:\n    - command: api user --jq .login\n      exit: 0\n      stdout: |\n          {\n            "a": 1,\n            "b": 2\n          }\n';
+        const ordered = ['{\n  "a": 1,\n  "b": 2\n}\n', '{\n  "b": 2,\n  "a": 1\n}\n'].map(
+            (stdout) =>
+                attest(
+                    { files: { [unordered]: text }, path: '' },
+                    unordered,
+                    answering(stdout),
+                    marks,
+                ).findings.length,
+        );
+
+        // Then - the order of members alone changes Tart's answer in nothing, and gh's it does
+        expect([
+            findings(pretty),
+            findings(pretty.replace('"stopped"', '"running"')),
+            findings(pretty.replace('alpha', 'other').replace('zeta', 'alpha')),
+            ...ordered,
+        ]).toStrictEqual([0, 1, 1, 0, 1]);
     });
 });

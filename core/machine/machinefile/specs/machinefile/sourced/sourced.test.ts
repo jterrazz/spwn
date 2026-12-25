@@ -45,7 +45,7 @@ describe('sourced', () => {
 
     // invariant: the calls that read a Machinefile read a Library name from the Library, a shared source at the commit
     // its record holds, as `images build` does: a machine follows `@<source>/<name>`, its plan, apply and explain read
-    // it and what it extends there, and a file of the project extends a Library name (plan amendment 187, MF-2b).
+    // it and what it extends there, and a file of the project extends a Library name.
     test('a machine follows a Machinefile of a shared source by its Library name, and plan, apply, explain and list read it from the Library', async () => {
         // Given - a project whose Machinefile extends `@studio/base`, and a Library that holds `@studio/dev` and its base
         const project = await projectOf({ Machinefile: "extends: '@studio/base'\nwords: [a]\n" });
@@ -96,7 +96,7 @@ describe('sourced', () => {
 
     // invariant: a shared source moved by `sources update` under a machine that follows one of its files moves what
     // the plan reads, so the plan shown before has another digest and an apply of it runs nothing; only the plan of the
-    // source as it is now runs (plan amendment 187: a source update changes the plan's digest).
+    // source as it is now runs (a source update changes the plan's digest).
     test('a shared source that moves under a followed machine changes its plan digest, and the plan shown before it runs nothing', async () => {
         // Given - dev following `@studio/dev`, and the digest of its plan at the source's first commit
         const project = await projectOf();

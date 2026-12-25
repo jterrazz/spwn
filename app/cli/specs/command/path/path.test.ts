@@ -23,8 +23,8 @@ afterEach(() => {
 });
 
 describe('path', () => {
-    // invariant: the doctor judges the PATH of the terminal that asks it (plan amendment 121 (a)): a terminal whose
-    // PATH holds no program named spwn-next is told so, one whose PATH holds it first is not.
+    // invariant: the doctor judges the PATH of the terminal that asks it: a terminal whose PATH holds no program named
+    // spwn-next is told so, one whose PATH holds it first is not.
     test('the doctor of Spwn closed judges the PATH of the terminal that asks it', async () => {
         // Given - a home with no engine, a folder holding no spwn-next, and one holding it
         const home = folderOf();
@@ -54,7 +54,7 @@ describe('path', () => {
     });
 
     // invariant: the terminal's PATH reaches the doctor alone: of every file of the product, only the command line's
-    // composition root takes it from K-01's adapter (plan amendment 121 (a)).
+    // composition root takes it from K-01's adapter.
     test("the terminal's PATH is taken from the adapter by the command line's composition root alone", async () => {
         // Given - every TypeScript file of the product, its proofs left out
         const root = fileURLToPath(new URL('../../../../../', import.meta.url));

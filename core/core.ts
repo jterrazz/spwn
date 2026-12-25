@@ -20,12 +20,11 @@ import type { Store } from './kernel/record/record.ts';
 import { evidence, listing, compose as run, sources, store } from './machine/checks/composition.ts';
 import { opener, showing, standing, unplaced } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
-import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
+import { leaseOf } from './machine/hypervisor/contract/lease.ts';
 import {
     store as images,
     keyOf,
-    knows,
-    locks,
+    knowing,
     own as ownImages,
     reclaimable,
     underway,
@@ -38,7 +37,7 @@ import {
     inventory,
     listedFirst,
     macCalls,
-    store as machines,
+    stores as machines,
     own,
     pairedMacs,
     shipped,
@@ -91,7 +90,7 @@ export type Grounds = {
     readonly askpass?: string;
     readonly project: { readonly files: Files; readonly path: string };
     readonly self: string;
-    // value: the data folder of an engine with no project, its settings' values kept there (plan amendment 202).
+    // value: the data folder of an engine with no project, its settings' values kept there.
     readonly settings?: Parameters<typeof forgetting>[0];
     readonly state: string;
     readonly stores?: readonly Store[];
@@ -104,7 +103,7 @@ export type Question = { readonly call: string; readonly input: string; readonly
 
 export const questions: readonly Question[] = [naming];
 
-const stores = [machines, images, installs, setups, store, levelStore, ...ruleStores];
+const stores = [...machines, images, installs, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
 // value: the calls that read the Library, whose refusal of a read (`unread`) each says as its own.
 const readers = /^(?:checks|images|machinefile|plugins|settings)\.|^machines\.create$/u;
@@ -194,7 +193,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
             const declared = declaredBy(given);
             const prefs = setting(project, given.effects, besides(given), { ...given, declared });
-            const { part: plugins, standing: items } = plugin({
+            const { part: plugins, ...held } = plugin({
                 ...besides(given),
                 confine: confined,
                 declared,
@@ -204,7 +203,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 shelf: given.shelf,
                 wait: grounds.hosting.wait,
             });
-            const checked = { ...besides(given), declared, items };
+            const checked = { ...besides(given), ...held, declared, items: held.standing };
             const reads = { ...given.reads, checked, evidence: evidence(observing(given)) };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
             const keys = [
@@ -212,10 +211,11 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 ...[{ keys: defaultKeys() }, plugins, prefs, read].flatMap((one) => one.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
-            const [judges, seer] = [judging(checked), foreseeing(blanks, born, given)];
+            const judges = judging(checked);
+            const seer = foreseeing({ ...blanks, known: knowing(given.shelf).system }, born, given);
             const files = machinefile({ journal, judges, keys, library, project, root, seer });
             builds.by = forFleet({ folder, keys, library, open: open(files), project, root, seer });
-            const inspect = judging({ ...besides(given), declared, clock: given.now });
+            const inspect = judging({ ...besides(given), ...held, declared, clock: given.now });
             const checks = run({ ...observing(given), judges: inspect });
             return [read, prefs, upkeep.maintain(files, declared), plugins, checks];
         },
@@ -240,8 +240,8 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         home: homeOf(grounds.home),
         journal: given.builds.upkeep.journal,
         key: reach.own,
-        knows: knows(reach.shelf),
-        locks: locks(reach.shelf),
+        knows: knowing(reach.shelf).knows,
+        locks: knowing(reach.shelf).locks,
         mac: grounds.system.programs,
         machinefiles: given.builds.by?.instances,
         monotonic: grounds.kernel.clock.monotonic,
@@ -267,7 +267,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const [{ now: clock, paired, shelf, tell }, { recipes }] = [reach, fleeted.builds];
     const macs = macCalls(pairedMacs({ paired, state: grounds.state, tell }));
     const builds = buildsOf(fleeted.builds, owned);
-    const disks = reclaimable({ builds, clock, open, recipes, shelf });
+    const disks = reclaimable({ builds, clock, inventory, open, recipes, shelf });
     const imaged = ownImages({ builds, clock, inventory, open, recipes, shelf });
     fleeted.builds.upkeep.connect(owned.benches, disks, creationOf(shelf));
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);

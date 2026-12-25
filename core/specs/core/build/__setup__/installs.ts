@@ -6,8 +6,8 @@ const decoder = new TextDecoder();
 // value: the store of the records of the plugins installed on each machine.
 const installs = 'plugins.installs';
 
-// value: the record of the plugins installed on a machine, as the memory keeps it, under its creation (plan amendment
-// 206): its id, an `@`, then when it was made.
+// value: the record of the plugins installed on a machine, as the memory keeps it, under its creation: its id, an `@`,
+// then when it was made.
 export async function installed(on: Fleet, machine: string): Promise<string> {
     const rows = await on.rows();
     const row = rows.find(

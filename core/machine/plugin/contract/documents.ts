@@ -151,13 +151,24 @@ export const installDocument = new Document({
     root: install,
 });
 
+// value: what a person did by hand to a thing a plugin placed: whether it is gone or changed, why it is said, and what
+// brings the plugin's own back.
+export type ByHand = {
+    readonly state: 'changed' | 'gone';
+    readonly why: string;
+    readonly fix: string;
+};
+
 // value: what is known of one app a plugin installs, on one machine, which the overview judges into a row: whether the
 // file the machine follows names it; the manager, name and version Spwn's record holds it by (`kept`); whether it is
 // seen with no record; the manager and name an app with no record is held by, or the file picks (`picks`); the manager
 // the file now picks for an app kept by another (`moves`); whether its plugin changed since its install; whether its
 // install is still begun; whether it is a manager Spwn installed that the machine lacks now (`gone`); and the newer
-// version its manager names (`latest`), and why an update would leave it at the one it has (`left`).
+// version its manager names (`latest`), and why an update would leave it at the one it has (`left`); what a person did by
+// hand to what it placed (`handmade`); and whether it installs no app and is there by what it placed alone (`placed`).
 export type Standing = {
+    readonly handmade?: ByHand;
+    readonly placed?: boolean;
     readonly plugin: string;
     readonly named: boolean;
     readonly kept?: { readonly manager: string; readonly pkg: string; readonly version?: string };
@@ -204,7 +215,8 @@ export const carries = wire.document('Carries', {
 
 // value: one plugin of the Library on a machine: whether it is installed, by which way, the method chosen for the
 // machine's system, what it requires, what its install added, and each name its manager was asked for with the version
-// Spwn installed it at, none when nobody said one, and the version its manager names now when it is newer (`newest`).
+// Spwn installed it at, none when nobody said one, the version its manager names now when it is newer
+// (`newest`), and what a person must know of it: a file gone or changed by hand, with what repairs it (`notices`).
 export type Shown = {
     readonly plugin: string;
     readonly summary: string;
@@ -215,6 +227,7 @@ export type Shown = {
     readonly added: readonly string[];
     readonly versions?: readonly { readonly name: string; readonly version: string }[];
     readonly newest?: string;
+    readonly notices?: readonly string[];
 };
 
 const version = wire.document('PluginVersion', { name: wire.text(), version: wire.text() });
@@ -229,6 +242,7 @@ export const shown = wire.document('PluginShown', {
     added: texts,
     versions: wire.sometimes(wire.list(version)),
     newest: wire.sometimes(wire.text()),
+    notices: wire.sometimes(texts),
 });
 
 // value: one step that ran, the words a person approved, whether it ran as root, and the files it said it may change,

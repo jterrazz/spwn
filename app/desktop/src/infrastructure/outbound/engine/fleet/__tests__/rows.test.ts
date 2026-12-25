@@ -83,11 +83,30 @@ describe('rows', () => {
         ]);
     });
 
+    test('an app keeps what a person did by hand to what it placed, and still passes', () => {
+        // Given - an app untouched, and one whose file is gone, one changed, and one in a state said later
+        const made = { fix: 'Install it again', why: 'its file' };
+        const read = readOf([
+            app('bun', 'present'),
+            ...['gone', 'changed', 'later'].map((state) =>
+                app(state, 'present', { handmade: { ...made, state } }),
+            ),
+        ]);
+
+        // Then - each says it, a state this window does not know as a change, and none fails
+        expect(read.checks.map((one) => [one.state, one.app?.handmade])).toStrictEqual([
+            ['pass', undefined],
+            ['pass', { ...made, state: 'gone' }],
+            ['pass', { ...made, state: 'changed' }],
+            ['pass', { ...made, state: 'changed' }],
+        ]);
+    });
+
     test('a listing with no rows, or one row nobody can read, serves none of them', () => {
-        // Given - an older engine, and a row without its name
+        // Given - an answer without rows, and a row without its name
         const nameless = { files: [{ rows: [app('bun', 'present'), { kind: 'item' }] }] };
 
-        // Then - an older engine and a broken row leave the apps unserved rather than half drawn
+        // Then - no row and a broken row leave the apps unserved rather than half drawn
         expect(rowsOf({ files: [] }, AT)).toStrictEqual({});
         expect(rowsOf(nameless, AT)).toStrictEqual({});
     });

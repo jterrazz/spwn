@@ -32,8 +32,7 @@ export function written(steps: readonly string[], ending: Ending): Plan {
 const restarts = 'Spwn starts again in the same process, and the machines that run keep running';
 
 // invariant: an end asked while operations run asks its word first, a restart too, which asks none otherwise, and its
-// question names each operation it cancels; confirmed, it ends as asked, and the engine cancels them (plan amendments
-// 162, "quitting asks first", and 170).
+// question names each operation it cancels; confirmed, it ends as asked, and the engine cancels them.
 export function asksFirst(handler: Handler, ending: Ending): Handler {
     const named = (context: Context): string => (isPlanning(context) ? '' : cancelling(ending));
     return {

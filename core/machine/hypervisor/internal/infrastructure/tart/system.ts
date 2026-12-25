@@ -14,8 +14,7 @@ function takenOf(size: unknown): Pick<Guest, 'taken'> {
         : {};
 }
 
-// invariant: a guest is a local machine of the folder `tart` lists; an image it cached from a registry is no guest.
-export function listed(output: string): readonly Guest[] {
+function rowsOf(output: string): readonly Record<string, unknown>[] {
     let parsed: unknown;
     try {
         parsed = JSON.parse(output);
@@ -27,8 +26,22 @@ export function listed(output: string): readonly Guest[] {
     if (!Array.isArray(parsed)) {
         throw new TypeError('tart list: not a list of machines');
     }
-    return parsed
-        .filter((one): one is Record<string, unknown> => typeof one === 'object' && one !== null)
+    return parsed.filter(
+        (one): one is Record<string, unknown> => typeof one === 'object' && one !== null,
+    );
+}
+
+// value: the names of the images `tart` keeps from a registry, by digest and by tag.
+export function cachedIn(output: string): readonly string[] {
+    return rowsOf(output)
+        .filter((one) => one.Source !== 'local')
+        .map((one) => (typeof one.Name === 'string' ? one.Name : ''))
+        .toSorted();
+}
+
+// invariant: a guest is a local machine of the folder `tart` lists; an image it cached from a registry is no guest.
+export function listed(output: string): readonly Guest[] {
+    return rowsOf(output)
         .filter((one) => one.Source === 'local')
         .map((one) => {
             if (typeof one.Running !== 'boolean') {
@@ -57,15 +70,20 @@ export async function stampOf(context: Context, files: Files | undefined, name: 
     return await files?.fileStamp?.(context, `${machines}/${kept}/${name}/config.json`);
 }
 
-// invariant: `tart` cuts a size to the whole gigabyte below it, so the disk image itself is asked what it takes, in
-// megabytes; none when it cannot be read, or where nothing counts it.
 export async function takesOf(
     context: Context,
     files: Pick<Files, 'fileTakes'> | undefined,
     name: string,
 ): Promise<number | undefined> {
-    const disk = `${machines}/${kept}/${name}/disk.img`;
-    const bytes = await files?.fileTakes?.(context, disk).catch(() => undefined);
+    return await takenBy(context, files, `${machines}/${kept}/${name}`);
+}
+
+export async function takenBy(
+    context: Context,
+    files: Pick<Files, 'fileTakes'> | undefined,
+    folder: string,
+): Promise<number | undefined> {
+    const bytes = await files?.fileTakes?.(context, `${folder}/disk.img`).catch(() => undefined);
     return bytes === undefined ? undefined : Math.round(bytes / megabyte);
 }
 
@@ -99,9 +117,9 @@ function counted(config: unknown, key: string): number | undefined {
 }
 
 // invariant: a guest's size is read at each asking from the configuration `tart` wrote for it, where its system is
-// read, and kept nowhere (plan amendment 151): its processors, `cpuCount`, and its memory, `memorySize` in bytes, said
-// in whole megabytes; each is left out when the configuration holds no whole number above zero for it, and a
-// configuration that cannot be read is a failure, never a guess.
+// read, and kept nowhere: its processors, `cpuCount`, and its memory, `memorySize` in bytes, said in whole megabytes;
+// each is left out when the configuration holds no whole number above zero for it, and a configuration that cannot be
+// read is a failure, never a guess.
 export async function sizeOf(
     context: Context,
     files: Files | undefined,

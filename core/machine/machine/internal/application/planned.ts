@@ -23,15 +23,15 @@ import {
 
 // value: what a make or a rename reads beside the machines.
 export type Making = {
-    // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
+    // value: the reader and the follow of a Machinefile a create `--from` is an instance of.
     readonly machinefiles?: Machinefiles | undefined;
     // value: the name This Mac's first run gave it, and whether it gave one; none where no first run names This Mac.
     readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
 };
 
-// invariant: the name This Mac's first run gave it names This Mac in `--machine` (LA-L8 F7), so no machine is made or
-// renamed under it, its case aside: a machine of that name would take This Mac's calls while it stands, then hand them
-// back unasked once deleted (LA-L9 read finding 4). It is read only by a make or a rename that names one.
+// invariant: the name This Mac's first run gave it names This Mac in `--machine`, so no machine is made or renamed
+// under it, its case aside: a machine of that name would take This Mac's calls while it stands, then hand them back
+// unasked once deleted. It is read only by a make or a rename that names one.
 async function notThisMac(
     context: Context,
     thisMac: Making['thisMac'],

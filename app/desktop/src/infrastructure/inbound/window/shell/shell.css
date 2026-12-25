@@ -87,9 +87,6 @@
     border-radius: var(--r-pill);
     background: var(--s3);
 }
-.nav .lights .rpin {
-    margin-left: auto;
-}
 .sw {
     position: relative;
     z-index: 3;

@@ -102,8 +102,7 @@ describe('init', () => {
     }, 60_000);
 
     // invariant: the engine as composed judges This Mac's name by the machine brick's rule, so a name macOS gives a Mac,
-    // "Mac Mini" with its capital and its space, is kept, and "This Mac" is refused (plan amendments 193 (3) and 195,
-    // GUIDE-FIX finding 3).
+    // "Mac Mini" with its capital and its space, is kept, and "This Mac" is refused.
     test('the composed engine keeps "Mac Mini" as the name of This Mac and refuses "This Mac"', async () => {
         // Given - an engine open on a home of its own
         const place = placed();
@@ -129,7 +128,7 @@ describe('init', () => {
     }, 60_000);
 
     // invariant: an account whose engine was never set up lists its machines on its own tart at once: there is no marker
-    // to make first, and no call makes one (DECISIONS 2026-12-15, "no marker").
+    // to make first, and no call makes one.
     test(
         'any account: init makes no marker, and machines.list answers from tart with nothing made first',
         firstRun,
@@ -137,7 +136,7 @@ describe('init', () => {
     );
 
     // invariant: the name a first run kept is the name this Mac shows itself by: `devices show` of this Mac reads it from
-    // the memory of the setup, and none before any was kept (E2E-FIX-A #17).
+    // the memory of the setup, and none before any was kept.
     test(
         'devices show names this Mac by the name setup init kept, and by none before it',
         namedDevice,

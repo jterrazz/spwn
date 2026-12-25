@@ -12,8 +12,7 @@ const ordered = (file: string, line: number, said: string): string =>
 const tolerant = (file: string, line: number, said: string): string =>
     `${file}: line ${String(line)} ${said}: a proof states the exact answer once`;
 
-// value: the oracle's fixtures of T-01 (`t01_home_test.go`) the port refuses, under their names, and the forms the
-// port reads the home by; the two that name a folder written as data are kept (PLAN-TS amendment 119 (c)).
+// value: crossings of T-01, and the forms the home is read by; a folder written as data is kept.
 export const fixturesT01: readonly Fixture[] = [
     {
         rule: 'T-01',
@@ -55,7 +54,7 @@ export const fixturesT01: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of T-05 (`t05_skipped_test.go`), under their names, the build constraint read as the
+// value: crossings of T-05, the build constraint read as the
 // test a condition runs; and a suite skipped by a choice no marked guest makes.
 export const fixturesT05: readonly Fixture[] = [
     {
@@ -96,7 +95,7 @@ export const fixturesT05: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of T-06 (`t06_ordered_test.go`), under their names, `TestMain` read as a hook that
+// value: crossings of T-06, `TestMain` read as a hook that
 // runs before the tests.
 export const fixturesT06: readonly Fixture[] = [
     {
@@ -128,7 +127,7 @@ export const fixturesT06: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of T-04 (`t04_tolerance_test.go`), under their names, each in the words of bun test.
+// value: crossings of T-04, each in the words of bun test.
 export const fixturesT04: readonly Fixture[] = [
     {
         rule: 'T-04',
@@ -180,9 +179,9 @@ export const fixturesT04: readonly Fixture[] = [
 
 const window = 'app/desktop/src/__tests__';
 
-// value: the forms the T5-RULES-2G read found the rules of the proofs let pass: the window's proofs left out, a skip
-// chosen by a binding named for the guest that asks no marker, the home taken out of an environment by its name or
-// asked of the module of os by a written key, and a state prepared or written under a name the test does not own.
+// value: the forms the rules of the proofs once let pass: the window's proofs left out, a skip chosen by a binding
+// named for the guest that asks no marker, the home taken out of an environment by its name or asked of the module of
+// os by a written key, and a state prepared or written under a name the test does not own.
 export const fixturesProofsReached: readonly Fixture[] = [
     {
         rule: 'T-05',
@@ -261,9 +260,9 @@ const marked =
     "import { guest, guestMarker } from '@spwn/test/bin';\nexport const onGuest = guest(guestMarker) ? describe : describe.skip;\n";
 const suite = "('one', () => {\n    test('one', () => {\n        expect(1).toBe(1);\n    });\n});\n";
 
-// value: the forms the T5-RULES-2H read found the rules of the proofs let pass: a skip beside an imported onGuest
-// chosen by no platform, an onGuest imported from a file that binds it to no guest, a skip by its written key, a
-// stream read as a member for a part of it, and a browser's wait on a locator the page does not hand.
+// value: the forms the rules of the proofs once let pass: a skip beside an imported onGuest chosen by no platform, an
+// onGuest imported from a file that binds it to no guest, a skip by its written key, a stream read as a member for a
+// part of it, and a browser's wait on a locator the page does not hand.
 export const fixturesProofsProbed: readonly Fixture[] = [
     {
         rule: 'T-05',
@@ -310,10 +309,9 @@ export const fixturesProofsProbed: readonly Fixture[] = [
     },
 ];
 
-// value: what the rules of the proofs leave alone: a path written as the data of a fake system (the oracle's two
-// fixtures of T-01 that name one, PLAN-TS amendment 119 (c)), a suite the guest marker chooses to run, a table looped
-// over its cases, a stream held whole, a variable a test declares, a hook that cleans after each test, and a browser's
-// wait for an element of the page it draws.
+// value: what the rules of the proofs leave alone: a path written as the data of a fake system, a suite the guest
+// marker chooses to run, a table looped over its cases, a stream held whole, a variable a test declares, a hook that
+// cleans after each test, and a browser's wait for an element of the page it draws.
 export const proofsKept: Readonly<Record<string, string>> = {
     [`${domain}/keys.test.ts`]: "export const keys = '/Users/someone/.ssh';\n",
     [`${kit}/tilde.ts`]: "export const dir = '~/work';\n",
@@ -329,9 +327,9 @@ export const proofsKept: Readonly<Record<string, string>> = {
         "import type { Browser, Page } from 'playwright';\nasync function paged(browser: Browser): Promise<Page> {\n    return await browser.newPage();\n}\nexport async function opened(browser: Browser): Promise<void> {\n    const page = await paged(browser);\n    await page.locator('.nav').waitFor();\n}\n",
 };
 
-// value: the forms the T5-RULES-2I read found the rules of the proofs let pass: a skip by a constant key, taken out of
-// the tester by its name, or of a tester imported under another name, a test run on a condition, a stream read by its
-// written key, and a browser's wait on a `page` of the file's own making.
+// value: the forms the rules of the proofs once let pass: a skip by a constant key, taken out of the tester by its
+// name, or of a tester imported under another name, a test run on a condition, a stream read by its written key, and a
+// browser's wait on a `page` of the file's own making.
 export const fixturesProofsRead: readonly Fixture[] = [
     {
         rule: 'T-05',

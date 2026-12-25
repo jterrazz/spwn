@@ -23,3 +23,13 @@ runs:
       stderr: |
           the preview names a system this build plans for no machine: beos
             repair: name a system Spwn makes machines of: `--system ubuntu`, `debian`, `linux` or `macos`
+    - command: machinefile preview pack.yaml --system ubuntu
+      exit: 2
+      stderr: |
+          the owner of the key did not accept what the file declares under it: packs: a pack the Machinefile names under `packs` is held by no source of the Library: nosuch
+            repair: correct the value using the reported reason, then run `spwn-next machinefile validate <file> --on <machine>`
+    - command: machines create demo --from pack.yaml
+      exit: 2
+      stderr: |
+          this Mac has no image of that name to make the machine from
+            repair: run `spwn-next images list` and choose an image available on this Mac

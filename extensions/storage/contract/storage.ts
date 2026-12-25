@@ -8,37 +8,8 @@ import {
     wire,
 } from '@spwn/core/extension';
 
-import { cacheFolder, emptied, listed, moving } from './acts.ts';
-
-// value: one folder of a machine's home its tool rebuilds that was not sized, by its path from the home, and why.
-export const unread = wire.document('', { folder: wire.text(), why: wire.text() });
-
-// value: why a folder was not sized, one of two words: the machine could not read it, or sizing it took longer than
-// the bound.
-export const couldNotRead = 'unreadable';
-export const tooSlow = 'too-slow';
-
-// value: one folder of a machine's home its tool rebuilds: the plugin it is the cache of, what goes when it is freed,
-// and the megabytes it holds. A folder that is not there is no row.
-export const rebuildable = wire.document('', {
-    plugin: wire.text(),
-    goes: wire.text(),
-    size: wire.integer(),
-});
-
-// value: what a machine keeps, in megabytes: its own disk, a Mac's the volume its data is on, the images the host
-// keeps, none for a virtual machine, which keeps none of its own, what of its home its tools rebuild, each folder by the plugin it is the cache of, and the folders of those that were not sized, and why.
-// The volume is said of the host alone, as `images.list` names the one each image is on: the two say whether `used`
-// holds them.
-export const usage = wire.document('', {
-    machine: wire.text(),
-    used: wire.integer(),
-    free: wire.integer(),
-    images: wire.integer(),
-    rebuilt: wire.list(rebuildable),
-    unread: wire.list(unread),
-    volume: wire.sometimes(wire.text()),
-});
+import { cacheFolder, emptied, fetchedImages, listed, moving, spelled } from './acts.ts';
+import { usage } from './usage.ts';
 
 export const freed = wire.document('', { machine: wire.text(), free: wire.integer() });
 
@@ -138,9 +109,9 @@ export const machineOff = new Mode({
 
 export const machineUnmade = new Mode({
     code: 'storage.machine-unmade',
-    repair: 'wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it again',
+    repair: 'wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`',
     type: refused,
-    when: 'the machine is not made yet, so it has no home to read and nothing changed',
+    when: 'the machine is not made yet, so nothing of it could be read and nothing changed',
 });
 
 const resting = [machineOff, machineUnmade];
@@ -180,20 +151,6 @@ export const notFreed = new Mode({
     when: 'a cache folder was not cleared whole, so no space is said freed',
 });
 
-export type Unread = { readonly folder: string; readonly why: string };
-
-export type Rebuildable = { readonly plugin: string; readonly goes: string; readonly size: number };
-
-export type Usage = {
-    readonly machine: string;
-    readonly used: number;
-    readonly free: number;
-    readonly images: number;
-    readonly rebuilt: readonly Rebuildable[];
-    readonly unread: readonly Unread[];
-    readonly volume?: string;
-};
-
 export type Freed = { readonly machine: string; readonly free: number };
 
 export type Wanted = { readonly free: number };
@@ -227,7 +184,7 @@ export type FolderInput = { readonly folder: string };
 
 export const usageOf = {
     answers: usage,
-    errors: [unreadable],
+    errors: [unreadable, machineUnmade],
     example: 'storage show dev',
     inputs: {},
     mark: 'reads',
@@ -238,15 +195,16 @@ export const usageOf = {
 
 export const homeCache = new Mode({
     code: 'storage.home-cache',
-    repair: 'run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names',
+    repair: 'run it again with --folder .cache and --yes to empty .cache whole, or with --folder images and --yes to delete the fetched images nothing uses. On another machine, leave --folder out to empty every folder the question names',
     type: refused,
-    when: '--folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone',
+    when: '--folder takes .cache, or images on This Mac, where a free empties nothing until its owner types one, never on a yes alone',
 });
 
-// value: what a free takes: the folder of the home it empties, typed by the owner on This Mac.
+// value: what a free takes: the folder of the home it empties, or the word for the fetched images nothing uses, typed
+// by the owner on This Mac.
 export const folderInput = {
     folder: {
-        help: 'the one folder of the home to empty, `.cache`, which every program of the user shares: This Mac empties nothing until it is typed',
+        help: 'the one folder of the home to empty, `.cache`, which every program of the user shares, or `images` for the fetched images nothing uses on This Mac, which empties nothing until one is typed',
         how: 'flag',
     },
 } as const;
@@ -256,9 +214,12 @@ export const folderInput = {
 export const free = {
     answers: freed,
     confirm: (input: FolderInput) => ({
-        consequence: `everything in ${emptied(input.folder).join(', ')} of the home, which its tools fetch or build again${emptied(input.folder).includes(cacheFolder) ? '; every program of the user shares .cache' : ''}; close what uses it first`,
+        consequence:
+            input.folder === fetchedImages
+                ? 'the fetched images that no image, build or machine uses any more, each fetched again when an image needs it. One Spwn cannot prove it fetched stays'
+                : `everything in ${emptied(input.folder).join(', ')} of the home, which its tools fetch or build again${emptied(input.folder).includes(cacheFolder) ? '; every program of the user shares .cache' : ''}; close what uses it first`,
     }),
-    errors: [unreadable, notFreed, homeCache, changed],
+    errors: [unreadable, machineUnmade, notFreed, homeCache, changed],
     example: 'storage free --on dev --yes',
     here: (input: FolderInput) => input.folder !== '',
     inputs: folderInput,
@@ -272,7 +233,7 @@ export const erase = {
     confirm: (input: PluginInput) => ({
         consequence: `what ${input.plugin} keeps in the home, which nothing rebuilds: ${listed(input.plugin)}`,
     }),
-    errors: [noData, ...resting, linked, homeless, untold, replaced, notErased, changed],
+    errors: [noData, ...resting, linked, homeless, untold, spelled, replaced, notErased, changed],
     example: 'storage erase npm --confirm npm',
     inputs: pluginInput,
     mark: 'plans',

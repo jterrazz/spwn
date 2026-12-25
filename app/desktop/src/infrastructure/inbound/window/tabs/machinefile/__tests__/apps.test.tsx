@@ -71,6 +71,36 @@ describe('apps', () => {
         expect(text).not.toContain('@spwn/');
     });
 
+    test('what a person did by hand is one quiet word on the row, its words and its repair under it', async () => {
+        // Given - an app untouched, one whose file is gone and one changed by hand
+        const made = {
+            fix: 'Install the plugin again',
+            why: '~/.a is gone',
+        };
+        const rows = [
+            PRESENT,
+            app('hushlogin', 'present', { handmade: { ...made, state: 'gone' } }),
+            app('zsh', 'present', { handmade: { ...made, state: 'changed' } }),
+        ];
+        const tones: (string | undefined)[] = [];
+
+        // When - the row of the first is unfolded
+        const { text } = await opened({ rows }, async (visitor) => {
+            for (const dot of document.querySelectorAll<HTMLElement>('.srow .dot')) {
+                tones.push(dot.dataset.tone);
+            }
+            await visitor.click(button('hushlogin'));
+            await visitor.see(content('Placed'));
+        });
+
+        // Then - each says its word in the quiet tone, no difference is counted, and nothing is offered to apply
+        expect(tones).toStrictEqual(['off', 'off']);
+        expect(text).toMatch(/hushlogin[^]*Removed by hand[^]*zsh[^]*Changed by hand/u);
+        expect(text).toContain(made.why);
+        expect(text).toContain(made.fix);
+        expect(text).not.toMatch(/\d difference|Apply \d/u);
+    });
+
     test('an app has its own button only when the engine ties a step to it alone', async () => {
         // Given - two apps missing
         const rows = [app('jq', 'absent'), app('gh', 'absent')];

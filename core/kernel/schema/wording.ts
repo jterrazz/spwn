@@ -30,7 +30,7 @@ export function editDistance(left: string, right: string): number {
 }
 
 // value: the name of a list the one written could have meant: the closest by edits, when it is close enough to be a
-// slip of the hand. Edits are counted on bytes, as the oracle counts them.
+// slip of the hand. Edits are counted on bytes.
 // invariant: a name whose length differs by the bound or more is never compared, since its distance is at least that
 // difference: a long hostile key costs no more than a short one.
 export function nearest(written: string, known: readonly string[]): string {

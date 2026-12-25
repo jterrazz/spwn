@@ -5,6 +5,7 @@ import type { App, Script } from '../../../../plugin/manifest.ts';
 import type { Removal } from '../../contract/documents.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import { runsScript, whole } from './handed.ts';
+import type { Body } from './handed.ts';
 import { removalStep, root, scriptedStep, shellOf, way } from './method.ts';
 import type { Method } from './method.ts';
 import { packaged } from './providers/pkg.ts';
@@ -20,8 +21,8 @@ export function managed(method: Method): readonly string[] {
     return [...method.names];
 }
 
-// value: the shell a script runs by, named from the root, so no `sh` or `bash` found earlier on a PATH runs in its place
-// (plan amendment 204).
+// value: the shell a script runs by, named from the root, so no `sh` or `bash` found earlier on a PATH runs in its
+// place.
 const shells = { bash: '/bin/bash', sh: '/bin/sh' } as const;
 
 // value: the most bytes a fetched script's body may hold: half of what a command is handed on its input.
@@ -45,7 +46,7 @@ function rooted(steps: readonly Step[], asRoot: boolean): readonly Step[] {
 // way or for a plan, which fetches nothing; the version its manager holds each name at, as the manager itself
 // answered; and the sum of the plugin, which names a fetched script beside its address.
 export type Confirmed = {
-    readonly body: string;
+    readonly body: Body;
     readonly held: ReadonlyMap<string, string>;
     readonly program?: string | undefined;
     readonly source: string;
@@ -65,13 +66,12 @@ function versionOf(pkg: string, held: ReadonlyMap<string, string>): string {
 // invariant: the steps of an install, one per name its manager is asked, each built by its provider and saying what
 // it may change; a script cannot say its writes, so its step says why, and the plan that holds it asks the owner. A
 // script fetched from its address runs the very bytes that were fetched, handed whole to the shell
-// its plugin names (`sh` or `bash`, plan amendment 203 (a), by `/bin/sh` or `/bin/bash`, plan amendment 204), never
-// piped, never fetched or read again. A method its app or itself marks `sudo: true`, or whose manager installs as
-// root (apt), gives admin steps, which run through the one port of root alone. A step that asks a manager names the
-// package at the version the manager holds it at, so the plan shows the exact package, and asks apt, Bun and uv for
-// that very version, so a list refreshed before it runs never installs another; Homebrew installs no cask nor formula
-// at a version, and is asked again just before its step. An installer package of macOS is one admin step that fetches
-// it and installs it (`packaged`).
+// its plugin names (`sh` or `bash`, by `/bin/sh` or `/bin/bash`), never piped, never fetched or read again. A method
+// its app or itself marks `sudo: true`, or whose manager installs as root (apt), gives admin steps, which run through
+// the one port of root alone. A step that asks a manager names the package at the version the manager holds it at, so
+// the plan shows the exact package, and asks apt, Bun and uv for that very version, so a list refreshed before it runs
+// never installs another; Homebrew installs no cask nor formula at a version, and is asked again just before its step.
+// An installer package of macOS is one admin step that fetches it and installs it (`packaged`).
 export function installs(
     name: string,
     app: App,
@@ -108,8 +108,7 @@ export function installs(
 
 // invariant: the step of an install whose manager an earlier step of the same plan installs, as the plan shows it: it
 // names its package, checked once that manager is installed, and runs only as the step `installs` builds then, at the
-// version the manager answers just before it (plan amendment 199, EXACT-LATER). apt is always on a machine, so its
-// names are always asked at plan time.
+// version the manager answers just before it. apt is always on a machine, so its names are always asked at plan time.
 export function later(name: string, app: App, method: Method, says: string): readonly Step[] {
     const checked = `, checked once ${says} is installed`;
     const shown = providerOf(way(method))?.later;
@@ -122,7 +121,7 @@ export function later(name: string, app: App, method: Method, says: string): rea
 // invariant: the step that refreshes apt's lists, first of a plan whose steps ask apt for a name, as root when they
 // run as root. It says that each version the plan shows was read from apt's archive when the plan was read, as the
 // user and into a folder plans keep, so the refresh brings the machine's lists to it: the plan is shown, and
-// may be read by a call that never carries it, before anything refreshes them (amendments 139 (Q2) and 156).
+// may be read by a call that never carries it, before anything refreshes them.
 export function refreshes(asRoot: boolean): Step {
     const step = writing(
         "refresh the lists of apt: each version shown below was read from apt's archive when the plan was read, and one that moved since refuses the rest",

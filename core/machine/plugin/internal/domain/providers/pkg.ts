@@ -8,9 +8,9 @@ import { addressed, restGiven } from '../bounded.ts';
 // invariant: an installer package is fetched and installed in one admin step, so no other account of the machine can
 // swap its bytes between the fetch and the install: fetched over https alone into a folder of root's own, then handed
 // to macOS's `installer`, and the folder removed. Every program is named from the root, so none found earlier on a PATH
-// runs in its place (plan amendment 204); the address is handed on the step's input, which curl alone reads, and as it is shown
-// in the one word the refusal names it by.
-// A stalled server is given up after a minute, any other after 25 minutes or 4 GiB, and the refusal names the address.
+// runs in its place; the address is handed on the step's input, which curl alone reads, and as it is shown in the one
+// word the refusal names it by. A stalled server is given up after a minute, any other after 25 minutes or 4 GiB, and
+// the refusal names the address.
 const fetching =
     '/usr/bin/curl -fsSL --proto =https --proto-redir =https -o "$tmp/package.pkg" --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1500 --max-filesize 4294967296 -K - || { s=$?; echo "$1 could not be fetched whole within 25 minutes and 4 GiB" >&2; exit "$s"; }';
 const installing = [

@@ -33,23 +33,25 @@ stop someone who means to get past it, so never write the mark on a machine you 
 
 ### On a marked macOS guest
 
-| Target              | What it runs                                                                                             |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `make mac-real`     | The contract suites                                                                                      |
-| `make guest-sheet`  | Where no finger can be read, Spwn answers at once and nobody is waited for                               |
-| `make guest-unseen` | Touch ID asked where no session is open on the screen. GitHub's Macs have one open, so no job can run it |
+| Target              | What it runs                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `make mac-real`     | The contract suites                                                                                         |
+| `make attest-mac`   | The answers only their [shape](../../packages/test/systems/shaped.txt) can be compared by, beside the model |
+| `make guest-sheet`  | Where no finger can be read, Spwn answers at once and nobody is waited for                                  |
+| `make guest-unseen` | Touch ID asked where no session is open on the screen. GitHub's Macs have one open, so no job can run it    |
 
 ### With other needs
 
-- **`make port-ssh`** talks to a real SSH server and client, and checks the connection to a guest and the agent. Its
-  [setup](../../specs/port/ssh-settle/run.sh) uses temporary keys and, on Linux, Docker and downloads. The cleanup can fail,
+- **`make guest-ssh`** talks to a real SSH server and client, and checks the connection to a guest and the agent. Its
+  [setup](../../specs/adapters/ssh2/run.sh) uses temporary keys and, on Linux, Docker and downloads. The cleanup can fail,
   so look for leftovers after an interruption. The everyday suite runs only its
-  [capability test](../../specs/port/ssh-settle/capabilities.test.ts), which expects the missing algorithms by name.
+  [capability test](../../specs/adapters/ssh2/capabilities.test.ts), which expects the missing algorithms by name.
 - **`make attest-linux`** asks the programs of an Ubuntu container it makes itself. It needs Docker and no mark. Check the
   [pending cases](../../packages/test/systems/pending.txt) before you rely on the model for another program or system.
 - **`make store-installs`** installs one plugin of the store by each way it installs on Linux (APT, a script, mise, uv, Bun)
-  from its real source, starts its command and removes it, in an Ubuntu container it makes itself. It needs Docker and the
-  network, so a source that is down makes it red.
+  from its real source, starts its command and removes it, in an Ubuntu container it makes itself. In another, on Arm, it
+  installs what the customer support job asks for and opens a page in its Chromium. It needs Docker and the network, so a
+  source that is down makes it red. It loads no AppArmor profile, which stays unproved there.
 - **`make fleet-target` and `make library-target`** run on invented systems and report refusals. They can be red by design:
   compare the lists and counts with the same target on the commit you started from.
 
@@ -87,6 +89,8 @@ measure the shipped programs against [their budgets](../../specs/shipped/weight/
 - [What is measured](../../specs/shipped/weight/__setup__/weight.ts): the size of the programs, the start and `status` of the
   command line, and the engine's memory at start, idle, after load, and 30 seconds later.
 - Linux counts resident memory. macOS counts physical footprint, and its peak. Compare only runs on the same kind of guest.
+- The opening of the app is measured on a full home: a day of history, a journal, images, eight machines. Its highest reading has
+  a budget of its own on both systems.
 - Memory kept after load is the lowest reading of the two seconds that follow. The highest during load is only for information.
 - A missing measurement, a call with no answer or a budget passed fails the run. `OWED` marks a measure nobody can take yet, with
   a reason. A [test](../../specs/shipped/weight/weight.test.ts) refuses a budget raised above the base branch.

@@ -223,15 +223,25 @@ describe('images', () => {
     });
 
     test('users the engine did not say, or not in names, are unread, never none', () => {
-        // Given - an older engine, or an engine that could not read them, then two answers that are no names
+        // Given - machines that were not read, then two answers that are no names
         const said = [usersOf({}), usersOf({ machines: 'web' }), usersOf({ machines: [1] })];
 
         // Then - all three unserved
         expect(said).toStrictEqual([UNSERVED, UNSERVED, UNSERVED]);
     });
 
+    test('the download a delete frees is said in GB, and one that stays is not said', () => {
+        // Given - an image whose download goes with it, with its size or without, and one whose download stays
+        const said = [{ download: { size: 5000 } }, { download: {} }, {}].map((more) =>
+            imagesIn({ images: [{ name: 'macos', state: 'here', system: '', ...more }] }),
+        );
+
+        // Then - each as the engine says it
+        expect(said.map((one) => one?.[0]?.download)).toStrictEqual([{ size: 4.9 }, {}, undefined]);
+    });
+
     test('a size is said in GB with its volume, and one that was not measured is unserved, never 0', () => {
-        // Given - an image of 50 GB, then an older engine, a zero and what is no number
+        // Given - an image of 50 GB, then one not sized, a zero and what is no number
         const said = [
             { size: 51_200, volume: '/dev/disk3s5' },
             {},

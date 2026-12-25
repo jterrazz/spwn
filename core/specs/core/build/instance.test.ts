@@ -11,8 +11,8 @@ import { choosing } from '../__setup__/uses.ts';
 // value: the image of a registry the Library's image of the proofs starts from, held to its digest.
 const base = `ghcr.io/cirruslabs/ubuntu@sha256:${'2'.repeat(64)}`;
 
-// value: the Machinefile of the proofs, as the owner's tree writes one (K7): the image it is made from, by its
-// Library name, and the size it starts with.
+// value: the Machinefile of the proofs, as the owner's tree writes one: the image it is made from, by its Library name,
+// and the size it starts with.
 const sized = "image: '@studio/ubuntu-24.04'\nsize: { cpus: 4, memory: 8G, disk: 40G }\n";
 
 // value: the composed core over a registry's image, its Library holding the image `@studio/ubuntu-24.04`, built
@@ -47,7 +47,7 @@ afterEach(settled);
 describe('instance', () => {
     afterEach(released);
 
-    // invariant: `image:` and `size:` are keys the composed program owns (K7): a file that holds them is planned on the
+    // invariant: `image:` and `size:` are keys the composed program owns: a file that holds them is planned on the
     // machine made from it with no step and no key refused, and a key nothing owns still is refused.
     test('a Machinefile with image and size plans no step on its machine, and a key nothing owns is still refused', async () => {
         // Given - the composed core, a machine made from the file, and a file that holds `tags` beside them
@@ -66,9 +66,9 @@ describe('instance', () => {
         expect(stray).toStrictEqual([2, '', 'machinefile.unknown-key: tags']);
     });
 
-    // invariant: a machine made `--from` a Machinefile through the composed program is an instance of it (I1): made
-    // from the image the file names, at the file's size, a flag typed winning over its default alone, and following
-    // the file once made, with no hour of nightly update and nothing applied.
+    // invariant: a machine made `--from` a Machinefile through the composed program is an instance of it: made from the
+    // image the file names, at the file's size, a flag typed winning over its default alone, and following the file
+    // once made, with no hour of nightly update and nothing applied.
     test('machines create --from makes the machine from the image and size of the file, a typed --memory wins, and the machine follows the file', async () => {
         // Given - the composed core, and a project file naming the image and a size
         const on = await imaged();

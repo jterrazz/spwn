@@ -49,6 +49,7 @@ export type Value =
 export type Said =
     | { readonly kind: 'checking' }
     | { readonly kind: 'fail'; readonly read?: string; readonly word?: string }
+    | { readonly kind: 'note'; readonly said: string }
     | { readonly kind: 'pass'; readonly title: string }
     | { readonly kind: 'unread'; readonly said: string };
 

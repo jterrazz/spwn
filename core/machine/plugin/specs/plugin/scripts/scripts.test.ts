@@ -153,7 +153,7 @@ app:
 
         // Then - the step owns no path, and without consent it cannot run or record anything
         expect(
-            plan.steps.map((step) => [scriptOf(step), step.files(), step.unknown()]),
+            plan.steps.map((step) => [scriptOf(step).toString(), step.files(), step.unknown()]),
         ).toStrictEqual([[body, [], ['it runs a script, whose writes are not declared', true]]]);
         const [, refused] = await plan.carry(context, noRoot);
         expect(refused?.message).toContain('plugins.unknown-writes');

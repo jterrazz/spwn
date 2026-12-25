@@ -1,6 +1,9 @@
+import { bind } from '@spwn/core/kernel/call/call';
+import { steppingOf } from '@spwn/core/kernel/call/stepping';
+
 import { Operations } from '../operations.ts';
-import { asker, found, reading } from './__setup__/lasting.ts';
-import { engine, gate, making, open, replacing, sorted } from './__setup__/staged.ts';
+import { asker, fieldOf, found, reading } from './__setup__/lasting.ts';
+import { engine, gate, lasts, making, open, replacing, sorted } from './__setup__/staged.ts';
 
 const macos = '{"image":"macos"}';
 
@@ -25,7 +28,56 @@ function ground() {
 }
 
 // invariant: an update lends the image it replaces while its new copy is made, and nothing else.
-describe('lent', () => {
+const dev = '{"name":"dev","image":"base"}';
+// value: an apply of the machine it names, which writes, runs a step inside its guest at a gate, then writes again.
+function beside() {
+    const registry = new Operations({ now: () => 0 });
+    const writes = gate();
+    const step = gate();
+    const make = gate();
+    const ran: string[] = [];
+    const apply = bind(
+        {
+            ...lasts,
+            example: 'machinefile apply',
+            inputs: { machine: { help: 'machine', how: 'flag' } },
+            name: 'machinefile.apply',
+            summary: 'Apply.',
+        },
+        async (context, input) => {
+            await writes.through();
+            await steppingOf(context)(async () => {
+                await step.through();
+            });
+            ran.push(`applied ${input.machine}`);
+            return input.machine;
+        },
+    );
+    const calls = engine([apply, making({ claim: open, make }, ran, true)], registry);
+    const lines: unknown[] = [];
+    return {
+        create: async () =>
+            await found(calls, 'machines.create').invoke(asker(lines, reading), dev),
+        lines,
+        make,
+        on: async (machine: string) =>
+            await found(calls, 'machinefile.apply').invoke(
+                asker([], reading),
+                JSON.stringify({ machine }),
+            ),
+        ran,
+        registry,
+        step,
+        writes,
+    };
+}
+// value: the steps of the make a registry holds, by their names.
+function waited(registry: Operations): readonly string[] {
+    const make = registry.list().find((one) => one.call === 'machines.create');
+    return make?.steps.map((one) => one.name) ?? [];
+}
+
+describe('lending', () => {
     test('a machine is made from the old image while its new copy is, and the swap waits for that make', async () => {
         // Given - an update whose copy is held at its gate
         const { copy, create, make, ran, update } = ground();
@@ -67,5 +119,75 @@ describe('lent', () => {
             ['read macos', 'copy macos', 'swap macos', 'read macos', 'copy macos', 'swap macos'],
             ['images.update done', 'images.update done'],
         ]);
+    });
+
+    // invariant: a make names its machine, so it runs beside the steps an act on another machine runs inside its guest; it
+    // waits for what that act writes, and for every act on its own machine, and says which it waits for.
+    test('a machine is made while a step of an apply on another one runs', async () => {
+        // Given - an apply of tour, held in a step inside its guest
+        const { create, make, on, ran, registry, step, writes } = beside();
+        writes.letGo();
+        const applying = on('tour');
+        await step.reached;
+
+        // When - dev is made, and the step ends only then
+        make.letGo();
+        const made = await create();
+        const during = [...ran];
+        step.letGo();
+
+        // Then - dev was made while the step ran, waiting for nothing
+        expect([made, during, await applying, waited(registry)]).toStrictEqual([
+            'dev',
+            ['claim dev', 'make dev'],
+            'tour',
+            [],
+        ]);
+    });
+
+    test('a make waits for what an apply on another machine writes, and names the apply it waits for', async () => {
+        // Given - an apply of tour, held while it writes
+        const { create, make, on, ran, registry, step, writes } = beside();
+        const applying = on('tour');
+        await writes.reached;
+
+        // When - dev is asked, then the apply goes on
+        make.letGo();
+        const creating = create();
+        await Bun.sleep(20);
+        const during = [[...ran], waited(registry)];
+        writes.letGo();
+        step.letGo();
+
+        // Then - dev waited, said for what, and was made
+        expect([during, await creating, await applying]).toStrictEqual([
+            [[], ['wait for machinefile.apply of tour']],
+            'dev',
+            'tour',
+        ]);
+    });
+
+    test('a make waits for an act on the machine of its own name, whatever that act does', async () => {
+        // Given - an apply of dev, held in a step inside its guest
+        const { create, lines, make, on, ran, step, writes } = beside();
+        writes.letGo();
+        const applying = on('dev');
+        await step.reached;
+
+        // When - dev is asked, then the step ends
+        make.letGo();
+        const creating = create();
+        await Bun.sleep(20);
+        const during = [...ran];
+        step.letGo();
+
+        // Then - the make ran only after the apply, and its asker was told of it from its claim on
+        expect([during, await applying, await creating, ran]).toStrictEqual([
+            [],
+            'dev',
+            'dev',
+            ['applied dev', 'claim dev', 'make dev'],
+        ]);
+        expect(lines.map((line) => fieldOf(line, 'state')).at(-1)).toBe('done');
     });
 });

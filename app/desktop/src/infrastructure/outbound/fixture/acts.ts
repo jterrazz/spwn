@@ -68,7 +68,7 @@ function served(run: Running): Ran {
     return said(`${text(run.call, 'machine')} is a server`);
 }
 
-// value: each act of the demo, replayed in memory (demo v9, main.js `A`).
+// value: each act of the demo, replayed in memory.
 const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'accounts.sign-in': async (run) =>
         await operate(run, {

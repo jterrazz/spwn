@@ -10,9 +10,8 @@ import { ownPath } from './kept.ts';
 export const onGuest = guest(guestMarker) ? describe : describe.skip;
 
 // value: the files a program of the owner's writes of its own on its first run whoever runs it, the owner's own use
-// included, by their whole path in the home (plan amendments 126 and 129): `gh`'s device id and its folder, and npm's
-// empty `.npm` folder. Only these, never a folder's whole content: any other file of that program, or of another, is
-// still a write.
+// included, by their whole path in the home: `gh`'s device id and its folder, and npm's empty `.npm` folder. Only
+// these, never a folder's whole content: any other file of that program, or of another, is still a write.
 export const programsOwn: readonly string[] = [
     '.local/state/gh',
     '.local/state/gh/device-id',
@@ -53,9 +52,7 @@ export function seeded(home: string): void {
 // value: every read the pages of This Mac ask of it while it is only looked at, by its words, each a read that changes
 // nothing: the signed-in accounts, the disk, the power, the clock, the home, the jobs, the kernel, the architecture,
 // the version of macOS, the listeners, the processors, the load, the memory and the disks' counters; the facts of This
-// Mac are three of them (plan amendment 159). The old program's list of its machines is no read of the port: the old
-// program is no concept of it (plan amendment 71); nor are the oracle's logins into `dev`, a machine absent from this
-// fleet. The engine reaches its own machines through Spwn's ssh files alone.
+// Mac are three of them. The engine reaches its own machines through Spwn's ssh files alone.
 export const readsOnAMac: readonly (readonly string[])[] = [
     ['gh', 'api', 'user', '--jq', '.login'],
     ['npm', 'whoami', '--logs-max=0'],
@@ -86,7 +83,9 @@ export const readsOnAMac: readonly (readonly string[])[] = [
 ];
 
 // value: the reads whose last word is a folder, any of them: the size of a folder Storage measures.
-export const readsOfAFolder: readonly (readonly string[])[] = [['/usr/bin/du', '-skPx']];
+export const readsOfAFolder: readonly (readonly string[])[] = [
+    ['/usr/bin/env', 'LC_ALL=C', '/usr/bin/du', '-skPx'],
+];
 
 // value: a run as a recorder writes it down: the name of its program, then each word in brackets.
 export function recorded(argv: readonly string[]): string {

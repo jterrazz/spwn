@@ -2,6 +2,7 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { Copier } from '../../../internal/application/copy.ts';
+import { Marks, unkept } from '../../../internal/application/marks.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
 
 const context = background();
@@ -19,12 +20,16 @@ function withUnder(door: Files, under: Files['under']): Files {
             await door.exchange(c, one, other);
         },
         identity: async (c, folder) => await door.identity(c, folder),
+        folderMode: async (c, folder) => await door.folderMode(c, folder),
         list: async (c, folder) => await door.list(c, folder),
         make: async (c, folder) => {
             await door.make(c, folder);
         },
         move: async (c, from, to) => {
             await door.move(c, from, to);
+        },
+        pour: async (c, name, put) => {
+            await door.pour(c, name, put);
         },
         private: async (c, folder) => {
             await door.private(c, folder);
@@ -33,6 +38,7 @@ function withUnder(door: Files, under: Files['under']): Files {
         remove: async (c, name, seen) => {
             await door.remove(c, name, seen);
         },
+        stream: async (c, name, most) => await door.stream(c, name, most),
         tighten: async (c, name) => {
             await door.tighten(c, name);
         },
@@ -68,6 +74,7 @@ describe('home', () => {
             return await Promise.resolve(answer());
         });
         const copier = new Copier({
+            marks: new Marks(unkept()),
             guests: c.guests,
             home: async () => await Promise.resolve({ files, path: c.mac }),
             machines: c.machines,

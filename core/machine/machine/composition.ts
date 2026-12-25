@@ -14,6 +14,7 @@ import type { Fleet, Given } from './internal/application/fleet.ts';
 import type { Host, Machinefiles } from './internal/application/gateway/host.ts';
 import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
+import { Marks } from './internal/application/marks.ts';
 import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
 import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.ts';
@@ -22,6 +23,7 @@ import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
 import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
 import { inGuest } from './internal/infrastructure/here/local.ts';
+import { copiesOn } from './internal/infrastructure/own/copies.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
@@ -37,7 +39,7 @@ async function none(): Promise<readonly never[]> {
     return await Promise.resolve([]);
 }
 
-// invariant: a Machinefile's `image:` and `size:` are the brick's keys (K7, ADR-029): each plans nothing on a machine
+// invariant: a Machinefile's `image:` and `size:` are the brick's keys: each plans nothing on a machine
 // that exists, since they are read once, as defaults, by a create `--from` the file; a document that is no image's
 // name or no size is refused when the file is read, by the words a create would refuse it with.
 export function keys(): readonly Key[] {
@@ -166,7 +168,7 @@ export type Owned = Reads & {
     readonly key?: (context: Context) => Promise<string>;
     readonly knows?: (context: Context, image: string) => Promise<boolean>;
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
-    // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
+    // value: the reader and the follow of a Machinefile a create `--from` is an instance of.
     readonly machinefiles?: Machinefiles | undefined;
     readonly open: (context: Context) => Promise<Hypervisor>;
     readonly pages?: readonly Page[];
@@ -196,7 +198,9 @@ export type OwnFleet = Fleet &
         readonly unmark: (context: Context, name: string) => Promise<void>;
     };
 
-// value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says.
+// value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says; and
+// the copies that may have left something in one.
+export { stores } from './internal/infrastructure/own/copies.ts';
 export { creationOf, inventory, store, takenOn } from './internal/infrastructure/own/record.ts';
 
 // invariant: a command run on a machine looks at the machines again, in every fleet of the engine's own, so a machine
@@ -230,8 +234,8 @@ function hosted(given: Owned): OwnHost {
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
 // put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; a start's keep waits for
 // the guest's sshd within its boot, and for a machine booted onto the network, for an address of its own newer than
-// the boot within `reached` milliseconds after it, 90 s when none is given (plan amendment 210); with ssh, `machines ssh` and `machines exec` reach a machine through Spwn's own ssh
-// files. A rename writes the machine's new name alone, under its id.
+// the boot within `reached` milliseconds after it, 90 s when none is given; with ssh, `machines ssh` and `machines
+// exec` reach a machine through Spwn's own ssh files. A rename writes the machine's new name alone, under its id.
 export function own(given: Owned): OwnFleet {
     const { ssh: files } = given;
     const host = hosted(given);
@@ -265,6 +269,7 @@ export function own(given: Owned): OwnFleet {
             pinned,
         },
         made: async (context, name) => await host.made(context, name),
+        marks: new Marks(copiesOn(given.shelf, given.clock)),
         started: given.started,
         unplaced: given.unplaced,
         ...(given.home && { home: given.home }),

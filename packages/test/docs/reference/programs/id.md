@@ -14,7 +14,7 @@ Runs on macos.
 
 the number of the Mac's user is the one its account has, 502 on the guest of a real run
 
-Case file: `programs/id/emulated/user-seeded-on-darwin.spec.yaml`
+Case file: `programs/id/cases/user-seeded-on-darwin.spec.yaml`
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.

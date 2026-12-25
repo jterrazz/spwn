@@ -18,9 +18,7 @@ const retired = 'says `tabs` or `glances`: a page replaced both, and says who dr
 
 const unnamed = 'a body no page of its unit names: a coded page is declared, and a page of blocks holds no TypeScript';
 
-// value: the oracle's fixtures of P-01 (`p01_paged_test.go`), under their names. Its last three, TypeScript of an
-// extension outside its coded pages and the two of a presenter in Go under `page/`, have no meaning in a tree whose
-// extensions are TypeScript.
+// value: crossings of P-01.
 export const fixturesP01: readonly Fixture[] = [
     {
         rule: 'P-01',
@@ -109,9 +107,7 @@ function product(parts: string): string {
     return (sound()['product.yaml'] ?? '').replace(/parts:\n[\s\S]*$/u, `parts:\n${parts}`);
 }
 
-// value: the oracle's fixtures of D-01 (`d01_described_test.go`), under their names, and the port's own of a part
-// drafted outside the drafts (PLAN-TS amendment 66, refined by BETA-CUT) and of a part's state and space, which the
-// oracle checked with no fixture.
+// value: crossings of D-01, and of a part drafted outside the drafts and of a part's state and space.
 export const fixturesD01: readonly Fixture[] = [
     {
         rule: 'D-01',
@@ -249,7 +245,7 @@ export const fixturesD01: readonly Fixture[] = [
     },
 ];
 
-// value: a part drafted under the drafts, which D-01 keeps (PLAN-TS amendment 66, refined by BETA-CUT).
+// value: a part drafted under the drafts, which D-01 keeps.
 export const describedKept = {
     'product.yaml': product(
         '    - {name: Machines, space: machine, state: running, home: [core/machine]}\n    - {name: Agents, space: agent, state: drafted, home: [__drafts__/outline/core/agent]}\n',

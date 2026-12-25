@@ -63,7 +63,7 @@ function stays(
 // `plugins` or in its packs, with what they require, and never a record begun, which an apply finishes. A plugin
 // whose file changed since its install is left: its new steps are consented to by the day's apply of the plan that
 // shows them (ADR-032), and nothing of it is fetched; a record whose manager the file forbids for it is left (an item
-// moves only once removed, ADR-022). At night, with the word withheld, a script fetched from its address is left too:
+// moves only once removed). At night, with the word withheld, a script fetched from its address is left too:
 // what it serves now runs only on a person's word, as `plugins update` asks the name typed again.
 async function sorted(context: Context, handed: Handed, machine: Machine): Promise<Sorted> {
     const records = await recordsOf(context, handed, machine);
@@ -135,7 +135,7 @@ function sifting(
 // each by the manager it was installed by, to the version that manager names now, and refreshes matching receipts
 // as `plugins update` does. At night, with the word withheld, it moves only what
 // needs no admin: a plugin one of whose updates is an admin step is left whole, with every record it leaves said as a
-// notice, never a step, so the night carries no admin step and fetches nothing it would not run (ADR-027). By day
+// notice, never a step, so the night carries no admin step and fetches nothing it would not run. By day
 // its admin steps run through the one authorization of the plan. A Node older than one of the plugins it moves needs is
 // said, and stops nothing, as by day. Each manager is asked again, at the version the plan
 // named, before any step runs.

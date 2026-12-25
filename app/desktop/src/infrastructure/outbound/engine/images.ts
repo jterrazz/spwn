@@ -26,19 +26,25 @@ function doubtIn(value: Readonly<Record<string, unknown>>): Pick<Image, 'doubt' 
         : { ...(doubt === undefined ? {} : { doubt }), unproved: true };
 }
 
-// invariant: machines an older engine does not say, or that were not read, are unserved: an image is never said unused
+// invariant: machines the engine does not say, or that were not read, are unserved: an image is never said unused
 // invariant: for want of an answer.
 const usersIn = (value: unknown): Image['usedBy'] =>
     everyOf(listOf(value, 'machines'), (one) => (typeof one === 'string' ? one : undefined)) ??
     UNSERVED;
 
-// invariant: a size an older engine does not say, or that was not measured, is unserved, and so is a zero.
+// invariant: a size the engine does not say, or that was not measured, is unserved, and so is a zero.
 function sizeIn(value: unknown): Pick<Image, 'size' | 'volume'> {
     const [size = 0, volume] = [numberOf(value, 'size'), textOf(value, 'volume')];
     return {
         size: size > 0 ? gbOf(size) : UNSERVED,
         ...(volume === undefined ? {} : { volume }),
     };
+}
+
+// value: the copy downloaded for an image that its delete frees too, as the engine says it.
+function downloadIn(value: Readonly<Record<string, unknown>>): Pick<Image, 'download'> {
+    const size = numberOf(value.download, 'size') ?? 0;
+    return isObject(value.download) ? { download: size > 0 ? { size: gbOf(size) } : {} } : {};
 }
 
 // invariant: whatever stands in `unproved` is a doubt: a word this window does not know never hides one.
@@ -57,7 +63,9 @@ function imageIn(value: unknown): Image | undefined {
     const [repair, source] = [textOf(value, 'repair'), textOf(value, 'source')];
     return {
         ...(repair === undefined ? {} : { repair }),
-        ...(isObject(value) ? { ...doubtIn(value), ...wayIn(value.way) } : {}),
+        ...(isObject(value)
+            ? { ...doubtIn(value), ...downloadIn(value), ...wayIn(value.way) }
+            : {}),
         name,
         state,
         system,

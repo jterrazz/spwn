@@ -121,9 +121,7 @@ describe('extension', () => {
             drawn(<Tab machine="domekitchen-linux" />, fixture('unserved'), got),
             async (visitor) => {
                 await visitor.see(
-                    content(
-                        'This Spwn is older and does not give this. Install the latest Spwn to see it.',
-                    ),
+                    content('This is another version of Spwn. Update it to see this.'),
                 );
             },
         );

@@ -5,7 +5,7 @@ import type { Call } from '../../../../../application/fleet/model.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { usePage } from '../../shell/context.tsx';
 
-// invariant: every act of the Library is confirmed through the Ask port first (ADR-023), its command line formed by
+// invariant: every act of the Library is confirmed through the Ask port first, its command line formed by
 // commandOf alone, and it runs only on the answer the owner gave; what it became is said in the live region.
 export function useAct(view: () => View): (call: Call) => Promise<void> {
     const { announce, ask, fleet } = usePage();

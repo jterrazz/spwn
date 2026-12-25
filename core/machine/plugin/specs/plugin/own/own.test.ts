@@ -114,6 +114,33 @@ describe('own', () => {
         },
     );
 
+    test.each<[string, readonly number[], string]>([
+        ['a byte of another encoding', [0x23, 0x20, 0xe9, 0x0a, 0x3a], 'fetched'],
+        ['the letter U+FFFD, written as itself', [0x23, 0xef, 0xbf, 0xbd, 0x0a, 0x3a], 'fetched'],
+        ['a NUL byte', [0x3a, 0x00, 0x3a], 'holds a NUL byte'],
+    ])(
+        'a script that holds %s is refused only when no command can carry it',
+        async (_, bytes, end) => {
+            // Given - a machine whose curl reads that body
+            const dev = inWorld('linux', { beside: new Map(), store: false });
+            const body = new TextDecoder().decode(Uint8Array.from(bytes));
+            Object.defineProperty(dev, 'runGiven', {
+                value: async () => await Promise.resolve({ errors: '', exit: 0, output: body }),
+            });
+
+            // When - it is fetched
+            let ended = 'fetched';
+            try {
+                await fetched(background(), dev, 'tool', 'https://tools.example/install.sh');
+            } catch (error) {
+                ended = String(error);
+            }
+
+            // Then - it is handed on, or refused with why
+            expect(ended).toContain(end);
+        },
+    );
+
     test('a fetch, a read of a manager and the read of apt name their programs', async () => {
         // Given - a machine that keeps the words it is handed
         const dev = inWorld('linux', { beside: new Map(), store: false });

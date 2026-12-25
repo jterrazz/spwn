@@ -7,7 +7,9 @@ import { noTarget, twoTargets } from './modes.ts';
 // value: a call asked of a program that runs in another process, as one line: its name, its input, the thing it is
 // made on when a face names it apart, whether the yes was given, the text typed after `--confirm`, whether its
 // plan is asked instead, and the mark of what the face showed when it asked. An input not given is the empty text.
+// value: `attended` says that a person waits for the answer where they asked, so their going cancels a call that halts.
 export type Asked = {
+    readonly attended?: boolean;
     readonly call: string;
     readonly confirmed: boolean;
     readonly input: string;
@@ -17,13 +19,23 @@ export type Asked = {
     readonly typed: string;
 };
 
-const askedNames = ['call', 'input', 'target', 'confirmed', 'typed', 'planned', 'seen'] as const;
+const askedNames = [
+    'call',
+    'input',
+    'target',
+    'confirmed',
+    'typed',
+    'planned',
+    'seen',
+    'attended',
+] as const;
 
 // invariant: a line asked is read as Go decodes it: its input as it was written, the other fields by their kind, a
 // field of another kind refused, and a key it does not name passed over.
 export function askedOf(line: string): Asked {
     const fields = fieldsOf(line, askedNames);
     return {
+        attended: flag(fields.attended, 'attended'),
         call: text(fields.call, 'call'),
         confirmed: flag(fields.confirmed, 'confirmed'),
         input: fields.input ?? '',
@@ -34,7 +46,7 @@ export function askedOf(line: string): Asked {
     };
 }
 
-// value: a key of the line written twice in any case, which `serve` refuses before any field is read (WIRE-ONE-KEY).
+// value: a key of the line written twice in any case, which `serve` refuses before any field is read.
 export function writtenTwice(line: string): string | undefined {
     return twice(keys(line) ?? []);
 }
@@ -50,6 +62,7 @@ export function askedLine(asked: Asked): string {
         asked.typed === '' ? '' : `"typed":${quote(asked.typed)}`,
         asked.planned ? '"planned":true' : '',
         (asked.seen ?? '') === '' ? '' : `"seen":${quote(asked.seen ?? '')}`,
+        asked.attended === true ? '"attended":true' : '',
     ];
     return `{${written.filter((one) => one !== '').join(',')}}`;
 }

@@ -226,9 +226,9 @@ const headed = [
     }),
 ];
 
-// value: the page the Library is read as, once for the whole Machine space (QA-REAL part 3, R6; the demo-parity audit,
-// D6): the tree of every file of every source, as `library list` answers them, beside the file its page names under
-// it, as `library show` answers it, read only and with its text; a file that is not the owner's offers its copy to his.
+// value: the page the Library is read as, once for the whole Machine space: the tree of every file of every source, as
+// `library list` answers them, beside the file its page names under it, as `library show` answers it, read only and
+// with its text; a file that is not the owner's offers its copy to his.
 export const libraryPage = {
     acts: [copy.name, create.name, add.name],
     answer: async (context: Context, peers: Router, path: string): Promise<Opened> => {

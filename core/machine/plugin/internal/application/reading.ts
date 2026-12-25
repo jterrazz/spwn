@@ -39,7 +39,8 @@ export type Handed = {
 
 // value: a plugin of a plan, read: its manifest, the method chosen for the machine, when it has an app, the digest of
 // what the Library gave, which the owner consents to, and, for an item kept by the manager that installed it, the
-// manager the policy now picks (`moves`) and what in the policy forbids the one it is kept by (`forbidden`).
+// manager the policy now picks (`moves`) and what in the policy forbids the one it is kept by (`forbidden`); and the
+// copy its shells find that Spwn did not install, which stays as it is (`theirs`).
 export type Chosen = {
     readonly name: string;
     readonly manifest: Manifest;
@@ -48,6 +49,7 @@ export type Chosen = {
     readonly source: string;
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
+    readonly theirs?: string | undefined;
 };
 
 // value: what is thrown, as the error it is, or one that says it.
@@ -78,9 +80,11 @@ export async function recordsOf(
             );
         }
     }
-    // value: a record an older engine wrote holds the whole address of its script.
+    // value: a record an older engine wrote holds the whole address of its script, among what it added too.
     return records.map((record) =>
-        record.way === 'script' ? { ...record, names: shownWords(record.names) } : record,
+        record.way === 'script'
+            ? { ...record, added: shownWords(record.added), names: shownWords(record.names) }
+            : record,
     );
 }
 
@@ -159,7 +163,7 @@ function requiresOf(
         }
         const { method } = one;
         const needs = [
-            ...(one.theirs === true ? [] : (one.manifest.requires ?? [])),
+            ...(one.theirs === undefined ? (one.manifest.requires ?? []) : []),
             ...(method === undefined
                 ? []
                 : bringing({ method, name, seen: one.seen ?? false }, walk, walking)),
@@ -192,18 +196,18 @@ function chosenOf(
         if (one === undefined || !('manifest' in one)) {
             return [];
         }
-        const { forbidden, manifest, method, moves, runs, source } = one;
-        return [{ forbidden, manifest, method, moves, name, runs, source }];
+        const { forbidden, manifest, method, moves, runs, source, theirs } = one;
+        return [{ forbidden, manifest, method, moves, name, runs, source, theirs }];
     });
 }
 
 // invariant: the plugins asked, and every one they require, read from the Library in the order they install in, each
-// read once and only when the order reaches it, as the oracle reads them; each app's manager resolved by the policy
-// the plan is asked with and the manager the machine's records installed it by (`resolve`), a record still begun
-// holding its manager as a settled one does, so an install cut short is finished by the manager that began it, never
-// by another that appeared since or that the policy now picks; a record that cannot be read refusing the plan rather
-// than choosing a manager without it; a manager no system gives brought only when a file of the plan names a plugin
-// that brings it; an app no manager can install refuses the whole plan.
+// read once and only when the order reaches it; each app's manager resolved by the policy the plan is asked with and
+// the manager the machine's records installed it by (`resolve`), a record still begun holding its manager as a settled
+// one does, so an install cut short is finished by the manager that began it, never by another that appeared since or
+// that the policy now picks; a record that cannot be read refusing the plan rather than choosing a manager without it;
+// a manager no system gives brought only when a file of the plan names a plugin that brings it; an app no manager can
+// install refuses the whole plan.
 export async function read(
     context: Context,
     handed: Handed,

@@ -16,6 +16,8 @@ const format = ['--showformat=$', String.raw`{Package}\t$`, String.raw`{Status}\
 const status =
     /^(?:unknown|install|hold|deinstall|purge) (?:ok|reinstreq) (?:not-installed|config-files|half-installed|unpacked|half-configured|triggers-awaited|triggers-pending|installed)$/u;
 
+// invariant: a package whose settings alone remain, as `apt-get remove` leaves it, is not installed: an install of Spwn
+// brings it, and its receipt is Spwn's.
 function packages(output: string): Inventory {
     const states = new Map<string, string>();
     const multiple = new Set<string>();
@@ -30,7 +32,7 @@ function packages(output: string): Inventory {
         if (states.has(name)) {
             multiple.add(name);
         }
-        if (!value.endsWith(' not-installed')) {
+        if (!/ (?:not-installed|config-files)$/u.test(value)) {
             states.set(name, value);
         }
     }
@@ -165,8 +167,8 @@ type Kept = {
 };
 
 // value: the words that ask, as the user and reading only, whether a path is on the machine, a file or a folder
-// (`-e`), by the shell named from the root (plan amendment 204), which tests by itself: one written from the home
-// (`~/`) is read under the user's `$HOME`; `places.ts` refuses every other path that is not absolute.
+// (`-e`), by the shell named from the root, which tests by itself: one written from the home (`~/`) is read under the
+// user's `$HOME`; `places.ts` refuses every other path that is not absolute.
 export function pathProbe(path: string): readonly string[] {
     return path.startsWith('~/')
         ? ['/bin/sh', '-c', 'test -e "$HOME/$1"', 'sh', path.slice('~/'.length)]
@@ -185,9 +187,9 @@ export function signProbes(sign: InstalledIf): readonly (readonly string[])[] {
 
 // invariant: an app or a script that says how it is seen (`installed-if:`) is seen on the machine, as the user and
 // reading only: by its command on the user's PATH, or by one of its paths, each asked of the shell named from the root, as
-// the probe of a path is (`pathProbe`, plan amendment 204), so a command run before the owner's consent never takes a
-// `sh` the PATH finds first. A `script` is a command of the plugin's source, and running one before the owner's
-// consent waits on the security read of L5: it sees nothing yet.
+// the probe of a path is (`pathProbe`), so a command run before the owner's consent never takes a `sh` the PATH finds
+// first. A `script` is a command of the plugin's source, and running one before the owner's consent waits on the
+// security read of L5: it sees nothing yet.
 export async function installedOn(
     context: Context,
     sign: InstalledIf,
@@ -242,7 +244,7 @@ export async function lost(
 
 // invariant: an item kept by a manager the policy now forbids, a `deny` of it or a `via` to another, that would run a
 // step refuses the whole plan: the forbidden manager never acts, no second one installs a copy, and the item moves only
-// once the owner removes it and applies (ADR-022). One that would run no step refuses nothing.
+// once the owner removes it and applies. One that would run no step refuses nothing.
 export function forbids(one: Kept, steps: boolean): void {
     if (!steps || one.forbidden === undefined) {
         return;

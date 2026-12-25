@@ -38,6 +38,9 @@ for your authorization before the first step.
 | `machinefile.unseen`       | You gave no digest. Nothing ran, and the answer shows the plan |
 | `machinefile.plan-changed` | The plan is no longer the one you read. Nothing ran            |
 
+An apply with `--remove` needs the digest and the machine's name. The refusal gives both, in one
+command you can paste after you read the plan.
+
 **Do not approve a preview that ends in an ellipsis.** The digest covers every step, including
 those the preview cut off. Read them all with `spwn machinefile plan --json`.
 
@@ -92,9 +95,6 @@ file lives.
 Following a shared file is your yes to that. `spwn machinefile follow` with `--plan` says so first.
 At night Spwn never updates the source itself, removes things or takes admin rights.
 
-**An older Spwn does more.** Earlier versions apply new work from a project's file at night
-too. Turn the schedule off before you go back to one.
-
 Three things can surprise you:
 
 - **Opening the app during the day can run a missed night.** The first time Spwn sees an hour, it
@@ -125,8 +125,9 @@ spwn plugins install git --on dev --confirm git
 - **A plugin can carry its own script.** Read the path, the digest and the lines the plan shows. If the
   [script](../../core/plugin/README.md#how-do-i-add-an-installer-file) that a step runs changes,
   the digest you had no longer counts.
-- **A script behind a web address can change after you read it.** `spwn plugins plan` does not
-  download it. A Machinefile plan can, and then shows it in the step, so keep those plans private.
+- **A script behind a web address can change after you read it.** Both plans download it, show its
+  address and never its text, and count its bytes in the digest. Give that digest with `--seen`, and
+  Spwn runs those bytes or refuses. Without it, Spwn runs what the address serves at that moment.
   See [what a plan covers](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover).
 - **`spwn plugins move` asks nothing.** It installs the new copy, checks it, then removes the old one.
   If it fails you may have both, and the answer names what is left. Check

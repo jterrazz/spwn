@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { link, noFolder, notAFile, otherDisk, twoNames } from '../../contract/errors.ts';
 import type { Answer } from '../../contract/kernel.ts';
+import { chunk } from './chunks.ts';
 import { writeAll } from './named.ts';
 import type { Reach } from './reach.ts';
 
@@ -91,12 +92,9 @@ export async function beneath(
     return { value: at };
 }
 
-// value: how many bytes a copy or a sum reads at a time.
-export const chunk = 1_048_576;
-
 // invariant: a descriptor is read from where its last read left to its end one chunk at a time, each chunk summed
-// and, when a file to copy into is given, written there at the same place before the next is read: no more than one
-// chunk is held, whatever the file's length.
+// and, when a file to copy into is given, written there at the same place before the next is read: every chunk is
+// read into one buffer, so no more than one chunk is held, whatever the file's length.
 export async function summed(
     reach: Reach,
     fd: number,
@@ -104,8 +102,9 @@ export async function summed(
     into?: number,
 ): Promise<string> {
     const sum = createHash('sha256');
+    const one = new Uint8Array(chunk);
     for (let at = 0; ;) {
-        const bytes = reach.sure(name, await reach.kernel.boot.read(fd, chunk));
+        const bytes = reach.sure(name, await reach.kernel.boot.read(fd, chunk, one));
         if (bytes.length === 0) {
             return sum.digest('hex');
         }

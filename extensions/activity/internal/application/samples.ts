@@ -1,5 +1,5 @@
 import type { Activity, Rate, Sample } from '../../contract/activity.ts';
-import { rate, summary, within } from '../domain/history.ts';
+import { rate, streak, summary, within } from '../domain/history.ts';
 
 const instant =
     /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})T(?<hour>\d{2}):(?<minute>\d{2}):(?<second>\d{2})(?:\.\d+)?(?:Z|(?<sign>[+-])(?<east>\d{2}):(?<past>\d{2}))$/u;
@@ -70,6 +70,50 @@ export function written(at: Date): string {
     return at.toISOString().replace(/\.\d{3}Z$/u, 'Z');
 }
 
+const said = /^\{"at":"(?<at>[^"\\]+)"/u;
+
+// value: the moment a sample kept as text says first, or undefined when it says none that reads.
+function momentOf(raw: string): number | undefined {
+    try {
+        return moment(said.exec(raw)?.groups?.at ?? '');
+    } catch {
+        return undefined;
+    }
+}
+
+// value: a sample that opens as `written` writes its moment, on a day every month has: two such moments are in the
+// order of their letters.
+const plain =
+    /^\{"at":"\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|1\d|2[0-8])T(?:[01]\d|2[0-3])(?::[0-5]\d){2}Z"/u;
+
+// invariant: a day is kept and an hour is shown: only the samples of the span, and the last the verdict is taken on, are
+// worth reading. One whose moment does not read is chosen, so that its reading says what is wrong with it.
+export function spanned(span: number): (kept: readonly string[]) => readonly string[] {
+    return (documents) => {
+        const latest = momentOf(documents.at(-1) ?? '');
+        if (latest === undefined) {
+            return documents;
+        }
+        const last = documents.length - streak;
+        const before = `{"at":"${written(new Date((latest - span) * 1000))}`;
+        return documents.filter((raw, index) => {
+            if (index >= last) {
+                return true;
+            }
+            if (plain.test(raw)) {
+                return raw.slice(0, before.length) > before;
+            }
+            const at = momentOf(raw);
+            return at === undefined || within(at, latest, span);
+        });
+    };
+}
+
+// value: the last samples alone, as many as are asked.
+export function newest(many: number): (kept: readonly string[]) => readonly string[] {
+    return (documents) => documents.slice(-many);
+}
+
 // invariant: a sample is written as its contract says it, its fields in the order the contract holds them, and what
 // was not read left out.
 export function kept(held: Sample): Sample {
@@ -132,8 +176,8 @@ export type Inside = {
 // invariant: the figures are those of the last sample read in the span, and what it wrote and received those of the
 // rate that ends at the last sample, when the sample before it was read too.
 export function inside(history: readonly Sample[], span: number): Inside {
-    const newest = history.at(-1);
-    const latest = newest === undefined ? 0 : moment(newest.at);
+    const last = history.at(-1);
+    const latest = last === undefined ? 0 : moment(last.at);
     const samples: Sample[] = [];
     const rates: Rate[] = [];
     const busy: number[] = [];

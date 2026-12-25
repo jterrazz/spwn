@@ -36,7 +36,7 @@ export function targetOf(call: string, keys: readonly Key[]): Target {
     return call.startsWith('images.') ? { kind: 'image', name } : { kind: 'host', name };
 }
 
-// value: whether a call waits for its word or plans: either is no act yet (JUDGEMENT-2026-12-05 section 1.4).
+// value: whether a call waits for its word or plans: either is no act yet.
 function unasked(context: Context, meta: Meta, input: string): boolean {
     return (
         isPlanning(context) ||
@@ -79,6 +79,21 @@ function passed(each: ((document: unknown) => void) | undefined): (document: unk
 // value: the target of a make registered before its claim named its machine.
 const unclaimed: Target = { kind: 'machine', name: '' };
 
+// invariant: a make that waits before its claim tells its asker what it waits for, at once, on lines that name no machine
+// yet: its queued operation alone, never the end of one withdrawn, whose refusal its call answers.
+function awaiting(
+    registry: Operations,
+    asked: { readonly call: string; readonly cancel: () => void; readonly id: string },
+    tell: (operation: Operation) => void,
+): () => void {
+    registry.begun({ ...asked, target: unclaimed });
+    return registry.watched((one) => {
+        if (one.id === asked.id && one.state === 'queued' && one.target === unclaimed) {
+            toldTo(tell, one);
+        }
+    });
+}
+
 // invariant: an operation is begun once: its first line is told its asker, then each change of it, and one begun
 // once its claim took its keys is running at once. One registered before its claim is begun under the id the claim
 // took, the operation the registry already lists.
@@ -104,6 +119,7 @@ function beginner(
         if (begun === undefined) {
             return;
         }
+        acking.unwatch();
         acking.begun = begun;
         toldTo(tell, begun);
         acking.unwatch = registry.watched((one) => {
@@ -120,14 +136,14 @@ function beginner(
 // invariant: an act that lasts is registered once its word is given, and its first line, queued with its id, is told
 // before it waits for any key. It runs in a context of its own, which the engine's end or its cancel ends and its
 // asker's hang-up never does: what its asker no longer reads is passed over, and its journal line is kept when it
-// ends (plan amendment 160, JUDGEMENT-2026-12-05 sections 1.4 and 1.5). It ends `interrupted` when the engine's end
-// ended it, `cancelled` when it threw once its cancel was asked. Its work is handed its progress, whose steps and
-// measures the registry tells on its lines.
+// ends. It ends `interrupted` when the engine's end ended it, `cancelled` when it threw once its cancel was asked. Its
+// work is handed its progress, whose steps and measures the registry tells on its lines.
 // invariant: an act that `claims` is acked only once its claim took its id, with that id as its target, never the one
-// its input folds to, which may be another machine's (LA-L4 finding 1): one refused at its claim, its name taken, is
-// refused before any line, and leaves no operation. It is registered at once all the same, queued with no machine
-// named, so the tray cancels it and a quit counts it while it waits for the turn (LA-L4 read finding 5): cancelled
-// there it ends cancelled, ended by the engine interrupted, and refused at its claim it is withdrawn.
+// its input folds to, which may be another machine's: one refused at its claim, its name taken, is refused before any
+// line, and leaves no operation. It is registered at once all the same, queued with no machine named, so the tray
+// cancels it and a quit counts it while it waits for the turn: cancelled there it ends cancelled, ended by the engine
+// interrupted, and refused at its claim it is withdrawn. What it waits for before its claim is told its asker as it is
+// begun to be waited for (`awaiting`).
 export function operated(
     handler: Handler,
     asked: {
@@ -158,7 +174,7 @@ export function operated(
                 { acking, tell },
             );
             if (asked.claims) {
-                registry.begun({ call: meta.name, cancel, id, target: unclaimed });
+                acking.unwatch = awaiting(registry, { call: meta.name, cancel, id }, tell);
             } else {
                 begin(target, false);
             }
@@ -235,8 +251,8 @@ export async function reopened(
     return registry;
 }
 
-// value: the four calls of the operations (LONG-ACTIONS section 3.5): the list, the watch of every change, the follow
-// of one until it ended, and the cancel, which asks a plain yes.
+// value: the four calls of the operations: the list, the watch of every change, the follow of one until it ended, and
+// the cancel, which asks a plain yes.
 export function operationsCalls(registry: Operations): readonly Handler[] {
     return [
         bind(operationsListOf, async () => await Promise.resolve({ operations: registry.list() })),

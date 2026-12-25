@@ -30,6 +30,8 @@ export function reachLines(mac: string): readonly string[] {
         `machines.cp | machine.unmade | onCopy | machines cp ${report} half:. | 2 |  | machine.unmade: half`,
         `machines.cp | machine.unpinned | onCopy | machines cp ${report} raw:. | 2 |  | machine.unpinned: raw`,
         `machines.cp | machine.unreached | onCopy | machines cp ${report} far:. | 1 |  | machine.unreached: far: no route to it`,
+        `machines.cp | machine.copy-cancelled | onLeft | machines cp ${report} build:left.pdf | 2 |  | machine.copy-cancelled: build:left.pdf`,
+        `machines.cp | machine.copy-unknown | onDoubt | machines cp ${report} build:left.pdf | 2 |  | machine.copy-unknown: build:left.pdf`,
         `machines.cp | machine.host-failed | offHost | machines cp dev:report.pdf ${mac}/Downloads | 1 |  | machine.host-failed: dev: the host is unplugged`,
     ];
 }

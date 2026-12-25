@@ -7,6 +7,8 @@ import { UnansweredError } from '../../application/gateway/transport.ts';
 import type { Transport } from '../../application/gateway/transport.ts';
 import { agreed, algorithms, Enclave, signer, signing } from './key.ts';
 import type { Key } from './key.ts';
+import { asking, Life, usual } from './life.ts';
+import type { Pulse } from './life.ts';
 import { fingerprintOf, lineOf, typeOf } from './ssh.ts';
 import {
     askChallenge,
@@ -99,12 +101,18 @@ export class Way implements Transport {
     readonly conn: Dialer;
     readonly line: string;
     readonly #channel: Channel;
+    readonly #life: Life;
     readonly #replies: AsyncGenerator<Message>;
     #queue: Promise<undefined> = Promise.resolve(undefined);
 
-    constructor(conn: Dialer, line: string, channel: Channel) {
+    constructor(
+        { conn, life }: { readonly conn: Dialer; readonly life: Life },
+        line: string,
+        channel: Channel,
+    ) {
         this.conn = conn;
         this.line = line;
+        this.#life = life;
         this.#channel = channel;
         this.#replies = read(channel);
     }
@@ -138,7 +146,7 @@ export class Way implements Transport {
             throw new UnansweredError(
                 context.signal.aborted
                     ? 'the context ended before a reply'
-                    : 'the channel ended before a reply',
+                    : (this.#life.why()?.message ?? 'the channel ended before a reply'),
             );
         }
         const reply = readReply(next.value);
@@ -153,7 +161,8 @@ export class Way implements Transport {
         try {
             return await this.#replies.next();
         } catch (error) {
-            throw new UnansweredError(error instanceof Error ? error.message : String(error));
+            const said = error instanceof Error ? error.message : String(error);
+            throw new UnansweredError(this.#life.why()?.message ?? said);
         }
     }
 
@@ -194,11 +203,11 @@ export class Way implements Transport {
 // fingerprint the book holds for the device dialed, or the dial is refused before this Mac's key signs anything; the
 // dialer proves its own device key, as `spwn`, and opens the one channel `link@spwn`. No agent of the owner is asked:
 // the one key offered is the device key handed.
-export async function dial(
+async function dialed(
     context: Context,
     stream: Duplex,
     key: Key,
-    fingerprint: string,
+    { fingerprint, pulse }: { readonly fingerprint: string; readonly pulse: Pulse },
 ): Promise<Way> {
     let own;
     try {
@@ -216,6 +225,7 @@ export async function dial(
             context,
             client,
             {
+                ...asking(pulse),
                 algorithms: algorithms(signing()),
                 authHandler: [{ agent, type: 'agent', username: 'spwn' }],
                 hostVerifier: (blob) => {
@@ -237,7 +247,8 @@ export async function dial(
                       )
                     : undefined,
         );
-        return new Way(client, answered, await opened(client, channelType));
+        const life = new Life(stream, 'the Mac', pulse);
+        return new Way({ conn: client, life }, answered, await opened(client, channelType));
     } catch (error) {
         client.end();
         stream.destroy();
@@ -246,3 +257,13 @@ export async function dial(
         await agent.settled();
     }
 }
+
+// value: the dial of a far Mac's door under the sign of life handed.
+export function dialing(
+    pulse: Pulse,
+): (context: Context, stream: Duplex, key: Key, fingerprint: string) => Promise<Way> {
+    return async (context, stream, key, fingerprint) =>
+        await dialed(context, stream, key, { fingerprint, pulse });
+}
+
+export const dial = dialing(usual);

@@ -1,6 +1,7 @@
 import type { Acts, Plans, Reads } from '../../../kernel/call/call.ts';
 import { undoneIn } from '../../../kernel/call/undone.ts';
 import { changed, untold } from '../../../kernel/confirmation/known.ts';
+import { uncopied } from './cancelled.ts';
 import {
     cleaned,
     copied,
@@ -70,7 +71,7 @@ import {
     unreached,
     unready,
 } from './modes.ts';
-import { idle } from './resting.ts';
+import { idle, unmade } from './resting.ts';
 
 export const read: Reads<typeof nameInput, Detail> = {
     answers: detail,
@@ -99,6 +100,7 @@ export const start: Plans<typeof nameInput, Machine> = {
     errors: [
         badName,
         noMachine,
+        unmade,
         alreadyRunning,
         twoMacs,
         crowded,
@@ -142,6 +144,7 @@ export const create: Plans<typeof createInput, Machine> = {
         hostFailed,
     ],
     example: "machines create 'Dev Linux' --image base-ubuntu --disk 100G",
+    here: (input) => input.from !== '',
     inputs: createInput,
     lasts: 'operation',
     mark: 'plans',
@@ -155,6 +158,7 @@ export const edit: Plans<typeof editInput, Machine> = {
         badName,
         thisMacName,
         noMachine,
+        unmade,
         unasked,
         badSize,
         smallDisk,
@@ -175,7 +179,7 @@ export const restart: Plans<typeof machineInput, Machine> = {
     confirm: (input) => ({
         consequence: `what runs on the machine ${input.machine} and was not saved`,
     }),
-    errors: [badName, noMachine, twoMacs, hostFailed],
+    errors: [badName, noMachine, unmade, twoMacs, hostFailed],
     example: 'machines restart dev --yes',
     inputs: machineInput,
     lasts: 'operation',
@@ -208,7 +212,7 @@ export const stop: Plans<typeof machineInput, Machine> = {
     confirm: (input) => ({
         consequence: `what runs on the machine ${input.machine} and was not saved`,
     }),
-    errors: [badName, noMachine, hostFailed],
+    errors: [badName, noMachine, unmade, hostFailed],
     example: 'machines stop dev --yes',
     inputs: machineInput,
     lasts: 'operation',
@@ -248,9 +252,10 @@ export const logs: Reads<typeof logsInput, Console> = {
 
 export const copy: Plans<typeof copyInput, Copied> = {
     answers: copied,
-    errors: [badPath, badName, noMachine, ...idle, exists, unpinned, unreached, hostFailed],
+    errors: [badPath, badName, noMachine, ...idle, exists, unpinned, ...uncopied, hostFailed],
     example: 'machines cp ./report.pdf build:~/Documents/',
     far: true,
+    halts: true,
     here: (input) => ofThisMac(input.source) || ofThisMac(input.destination),
     inputs: copyInput,
     mark: 'plans',

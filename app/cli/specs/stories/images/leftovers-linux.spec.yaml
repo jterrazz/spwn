@@ -6,13 +6,13 @@ runs:
     - command: images update macos-xcode
       exit: 1
       stderr: |
-          fetch macos-xcode
+          {{time}} fetch macos-xcode
           Spwn could not read or update the images on this Mac: macos-xcode: Check macos-xcode manually before trying again. Its guest may remain. tart clone: the tart of the stories is not asked this: clone ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317 macos-xcode
             repair: check the reported cause and run `spwn-next doctor` before trying again
     - command: images update macos
       exit: 2
       stderr: |
-          fetch macos
+          {{time}} fetch macos
           something that is not a whole image Spwn made has that name on this Mac, so nothing was deleted or replaced: macos
             repair: try `spwn-next images delete macos --confirm macos`, or read what `spwn-next images list` says of that name, then ask again; the machines made from an image keep their own disks
     - command: images delete macos

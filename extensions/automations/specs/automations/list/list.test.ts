@@ -50,7 +50,7 @@ describe('list', () => {
     });
 
     // invariant: a job launchd ended itself by SIGKILL, an idle agent or one past its time, is not failing; any other
-    // status but 0 is, SIGTERM included, since it is sent from outside launchd as well (E2E-FIX-A #9).
+    // status but 0 is, SIGTERM included, since it is sent from outside launchd as well.
     test(
         'a job launchd ended by SIGKILL is not failing, and one ended by SIGTERM or that exited otherwise is',
         launchdStatus,

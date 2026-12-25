@@ -1,6 +1,5 @@
 // value: the surface of `ssh2` 1.17.0 the link and its harness use, with what `ssh2@1.17.0.patch` adds: a client's
-// `channel(type)`, a connection's `channel` event, and a server host key whose `sign` answers by a Promise (plan
-// amendments 52 and 77).
+// `channel(type)`, a connection's `channel` event, and a server host key whose `sign` answers by a Promise.
 declare module 'ssh2' {
     import type { Duplex, Readable } from 'node:stream';
 
@@ -57,6 +56,8 @@ declare module 'ssh2' {
         host?: string;
         hostVerifier: (key: Buffer) => boolean;
         ident?: string;
+        keepaliveCountMax?: number;
+        keepaliveInterval?: number;
         port?: number;
         readyTimeout: number;
         sock?: Duplex;
@@ -130,6 +131,18 @@ declare module 'ssh2' {
         handshake: (negotiated: Negotiated) => void;
         ready: () => void;
         request: (accept: unknown, reject: (() => void) | undefined, name: string) => void;
+        session: (accept: () => Session) => void;
+    }
+
+    export interface Ran extends Channel {
+        exit: (status: number) => void;
+    }
+
+    export interface Session {
+        on: (
+            event: 'exec',
+            listener: (accept: () => Ran, reject: () => void, asked: { command: string }) => void,
+        ) => Session;
     }
 
     export interface Connection {
@@ -144,6 +157,8 @@ declare module 'ssh2' {
         algorithms: Algorithms;
         debug?: (line: string) => void;
         hostKeys: { key: ParsedKey }[];
+        keepaliveCountMax?: number;
+        keepaliveInterval?: number;
         ident: string;
     }
 

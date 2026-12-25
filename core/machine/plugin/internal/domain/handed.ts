@@ -8,15 +8,22 @@ import type { Step } from '../../../../kernel/step/step.ts';
 
 // value: the line that ends a text handed on an input, by which the shell that reads it knows it came whole.
 const end = 'spwn-end';
+const none = new Uint8Array();
+
+const encoder = new TextEncoder();
+
+// value: the text a step is handed: a script fetched is the bytes its maker serves, in whatever encoding they are.
+export type Body = string | Uint8Array;
 
 // value: the input of a step that writes a text: the lines given, then the text as it is.
-export function fed(lines: readonly string[], text: string): Value {
-    return known(new TextEncoder().encode([...lines, text].join('\n')));
+export function fed(lines: readonly string[], text: Body): Value {
+    const before = encoder.encode(lines.map((line) => `${line}\n`).join(''));
+    return known(Buffer.concat([before, typeof text === 'string' ? encoder.encode(text) : text]));
 }
 
 // value: the same, ended by the line that says it came whole, for a shell that reads it by `heard`.
-export function whole(lines: readonly string[], text: string): Value {
-    return fed(lines, `${text}\n${end}`);
+export function whole(lines: readonly string[], text: Body): Value {
+    return fed([], Buffer.concat([fed(lines, text).reveal() ?? none, encoder.encode(`\n${end}`)]));
 }
 
 // invariant: a text cut on its way is never written nor run in part: `heard` holds what is left of the input once it
@@ -36,10 +43,11 @@ export function runsScript(shell: string): readonly string[] {
     return [shell, '-c', running];
 }
 
-// value: the script a step runs, as its input holds it.
-export function scriptOf(step: Step): string {
-    const input = new TextDecoder().decode(step.input()?.reveal());
-    return input.endsWith(`\n${end}`) ? input.slice(0, -end.length - 1) : input;
+// value: the bytes of the script a step runs, as its input holds them.
+export function scriptOf(step: Step): Buffer {
+    const input = Buffer.from(step.input()?.reveal() ?? none);
+    const last = encoder.encode(`\n${end}`);
+    return input.subarray(-last.length).equals(last) ? input.subarray(0, -last.length) : input;
 }
 
 // value: every word a step says to a machine, those of its input after the others.

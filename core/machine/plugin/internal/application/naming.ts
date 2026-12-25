@@ -32,9 +32,9 @@ export async function missingPlugin(
 }
 
 // invariant: a plugin a machine carries is named as its record holds it, or by the bare last word of that name when one
-// record alone holds a plugin of it (LA-L9 read finding 3): after `install git` recorded `@spwn/git`, `remove git`,
-// `update git` and `move git` act on it. A bare name two records hold, or none, stays as typed, and is refused as not
-// installed. The Library's names are read the same way.
+// record alone holds a plugin of it: after `install git` recorded `@spwn/git`, `remove git`, `update git` and `move
+// git` act on it. A bare name two records hold, or none, stays as typed, and is refused as not installed. The Library's
+// names are read the same way.
 export function namedIn(held: readonly string[], given: readonly string[]): string[] {
     return given.map((one) => {
         if (one.includes('/') || held.includes(one)) {
@@ -68,8 +68,8 @@ export function recorded(
 }
 
 // invariant: a plugin is named as the Library holds it, or by the bare last word of that name when one source alone
-// holds a plugin of it (LA-L8 F4): `git` is `@spwn/git` while no other source holds a `git`. A bare name two sources
-// hold, or none, stays as typed, and is refused as no plugin of the Library.
+// holds a plugin of it: `git` is `@spwn/git` while no other source holds a `git`. A bare name two sources hold, or
+// none, stays as typed, and is refused as no plugin of the Library.
 export async function sourcedNames(
     context: Context,
     library: Library,

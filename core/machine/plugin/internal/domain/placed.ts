@@ -1,3 +1,4 @@
+import { kept } from '../../../../kernel/secret/screen.ts';
 import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { markersOf, markLine, opens } from './filed.ts';
@@ -203,7 +204,7 @@ export function unplacesFile(plugin: string, rel: string, mark: string): Step {
 }
 
 // value: the step that keeps a plugin's block in one of the owner's four files; its words show the very lines written
-// between the markers, so the plan shows the block (ADR-024).
+// between the markers, so the plan shows the block.
 export function blocksFile(
     owner: { readonly plugin: string; readonly sum: string },
     given: {
@@ -216,7 +217,7 @@ export function blocksFile(
     const [begin, end] = markersOf(owner.plugin);
     const rel = given.into.slice(2);
     return writes(
-        `${owner.plugin}: keep one block in ${given.into}, between Spwn's markers \`${begin}\` and \`${end}\`: ${given.body.map((line) => `\`${line.trim()}\``).join(' ')}`,
+        `${owner.plugin}: keep one block in ${given.into}, between Spwn's markers \`${begin}\` and \`${end}\`: ${kept(given.body.map((line) => `\`${line.trim()}\``).join(' '))}`,
         [
             sh,
             '-c',

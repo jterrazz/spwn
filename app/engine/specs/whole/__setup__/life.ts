@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
 import { alive, answers, endedWithin, homed, inTree, opened, pidOf, soon } from './homes.ts';
@@ -23,21 +23,49 @@ function launcher(script: string): string {
     ].join('\n');
 }
 
-export function ownTart(place: Place, source: string): void {
+// invariant: the real `tart` is one program, which the system lists by its own path and its own words. This one stays
+// the parent of its script and ends as it ends, so it is listed so; both are in one group.
+function shown(script: string): string {
+    return launcher(script)
+        .replace('#include <unistd.h>', '#include <sys/wait.h>\n#include <unistd.h>')
+        .replace(
+            '    execv(',
+            [
+                '    pid_t child = fork();',
+                '    if (child > 0) {',
+                '        int ended = 0;',
+                '        waitpid(child, &ended, 0);',
+                '        return WIFEXITED(ended) ? WEXITSTATUS(ended) : 1;',
+                '    }',
+                '    execv(',
+            ].join('\n'),
+        );
+}
+
+// value: the engine's own `tart` of a proof, by its path in the engine's folder of data.
+export function tartOf(place: Place): string {
+    return join(place.data, 'tart', 'tart.app', 'Contents', 'MacOS', 'tart');
+}
+
+export function ownTart(
+    place: Place,
+    source: string,
+    listed: 'itself' | 'script' = 'script',
+): void {
     const work = homed();
     const script = join(work, 'tart.ts');
     const built = join(work, 'tart');
     writeFileSync(script, source);
     const main = join(work, 'tart.c');
-    writeFileSync(main, launcher(script));
+    writeFileSync(main, listed === 'itself' ? shown(script) : launcher(script));
     const build = inTree(['cc', main, '-o', built]);
     if (build.exit !== 0) {
         throw new Error(`the engine's own tart of the proof was not built: ${build.stderr}`);
     }
     const bytes = readFileSync(built);
-    const folder = join(place.data, 'tart', 'tart.app', 'Contents', 'MacOS');
-    mkdirSync(folder, { mode: 0o700, recursive: true });
-    writeFileSync(join(folder, 'tart'), bytes, { mode: 0o700 });
+    const program = tartOf(place);
+    mkdirSync(dirname(program), { mode: 0o700, recursive: true });
+    writeFileSync(program, bytes, { mode: 0o700 });
     writeFileSync(
         join(place.data, 'tart', 'tart.sum'),
         new Bun.CryptoHasher('sha256').update(bytes).digest('hex'),
@@ -45,15 +73,15 @@ export function ownTart(place: Place, source: string): void {
     );
 }
 
-// value: a `tart` that keeps its guests as folders under TART_HOME, as the oracle's replaced one does
-// (`__legacy__/go/app/specs/replaced/tart/main.go`): a clone copies the configuration, a run holds a pipe named
-// `running` in the guest's folder until a stop or a shutdown removes it, or the process that ran it ends, which ends
-// the run too, so none outlives the engine that started it; a delete of a running guest is refused, the
+// value: a `tart` that keeps its guests as folders under TART_HOME: a clone copies the configuration, a run holds a
+// pipe named `running` in the guest's folder until a stop or a shutdown removes it, or the process that ran it ends,
+// which ends the run too, so none outlives the engine that started it; a delete of a running guest is refused, the
 // guest's host key and address are fixed, and a program asked inside a running guest is the script of its name in
-// `programs` under TART_HOME, when there is one, asked bare or through the guest's own shell as the engine asks it on
-// a Mac (`inGuest`), whose line before an input that shell takes, and absent (127) when that folder has none of its name; it is started in the root of the computer,
-// stricter than `tart exec`, which starts a command in its user's home, so a step that relies on where it starts is
-// caught (plan amendments 203 (b) and 204), and handed its input only under `-i`, as `tart exec` hands it; every run is written down, word by word, in the file given.
+// `programs` under TART_HOME, when there is one, asked bare or through the guest's own shell as the engine asks it on a
+// Mac (`inGuest`), whose line before an input that shell takes, and absent (127) when that folder has none of its name;
+// it is started in the root of the computer, stricter than `tart exec`, which starts a command in its user's home, so a
+// step that relies on where it starts is caught, and handed its input only under `-i`, as `tart exec` hands it; every
+// run is written down, word by word, in the file given.
 export function guests(runs: string): string {
     return [
         "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';",
@@ -170,7 +198,7 @@ export function keyless(run: string): string {
 }
 
 // value: This Mac as `machines.list` answers it first on a Mac, its kind said, its id the word every caller keys it by,
-// and on no other system (plan amendments 140 (a), 143 (c) and 157, QA-REAL part 3's R4).
+// and on no other system.
 const thisMacListed =
     process.platform === 'darwin'
         ? ['{"id":"This Mac","kind":"this-mac","name":"This Mac","state":"running"}']

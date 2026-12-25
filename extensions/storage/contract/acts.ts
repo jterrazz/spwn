@@ -1,5 +1,10 @@
+import { Mode, refused } from '@spwn/core/extension';
+
 // value: the folder of the home every program of its user may keep a cache in, the word the owner types on This Mac.
 export const cacheFolder = '.cache';
+
+// value: the word typed at the place of a folder for the images fetched for machines that nothing uses any more.
+export const fetchedImages = 'images';
 
 // value: what a plugin keeps in a home that an erase takes back to nothing: its folders, by their path from the home.
 export type Kept = {
@@ -17,7 +22,7 @@ export const keeps: readonly Kept[] = [
 
 // invariant: a free empties only the folders of this table, by their path from the home, each one named and none
 // matched by a pattern: what its tools fetch or build again at their next run. It holds every cache the page lists,
-// so a free removes what the page says it frees (plan amendment 158 (S3)), and the home's `.cache` last.
+// so a free removes what the page says it frees, and the home's `.cache` last.
 export const rebuilt: readonly string[] = [
     'Library/Developer/Xcode/DerivedData',
     '.npm/_cacache',
@@ -45,6 +50,15 @@ export type Left = {
 export const leaves: readonly Left[] = [
     { folder: '.npm', key: 'cache', plugin: 'npm', settings: '.npmrc' },
 ];
+
+// value: a folder of the table a disk holds under another spelling: it answers to the name, and it is not that name, so
+// it may be the owner's own.
+export const spelled = new Mode({
+    code: 'storage.other-spelling',
+    repair: 'look at the folder found. If it is the one to erase, rename it to the name expected or delete it yourself, then run it again',
+    type: refused,
+    when: 'this disk ignores letter case, and the folder found there is not spelled as the one this erase takes, so it may be your own and nothing was erased',
+});
 
 // value: what a plugin's erase takes, as a person reads it before typing its name again.
 export function listed(plugin: string): string {

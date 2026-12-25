@@ -9,7 +9,7 @@ const refused = (at: string, said: string): readonly string[] => [
     'every key it reads: docs/reference/plugin-manifest.md',
 ];
 
-// value: the oracle's fixtures of S-08 (`s08_manifests_test.go`), under their names.
+// value: crossings of S-08.
 export const fixturesS08: readonly Fixture[] = [
     {
         rule: 'S-08',

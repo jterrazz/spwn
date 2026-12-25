@@ -10,7 +10,7 @@ import { held } from '../../../../kernel/failure/failure.ts';
 import type { Mark } from '../../../../kernel/secret/mark.ts';
 import { applies, nights } from '../../contract/documents.ts';
 import type { Plan } from '../../contract/documents.ts';
-import { keyRefused, noTarget } from '../../contract/modes.ts';
+import { keyRefused } from '../../contract/modes.ts';
 import { chosen } from '../../contract/preview.ts';
 import type {
     Change,
@@ -18,7 +18,6 @@ import type {
     CoveredInput,
     Preview,
     PreviewInput,
-    Target,
     Unknown,
 } from '../../contract/preview.ts';
 import { changedOf, moved, uncovered, unreadOf, unsaid } from '../domain/covering.ts';
@@ -36,7 +35,7 @@ import { lasting } from './presses.ts';
 import type { Press, Presses, Shown } from './presses.ts';
 import { planDocument, valuesOf } from './shown.ts';
 import { summed } from './summing.ts';
-import { archOf, elsewhere, systems, unspoken } from './targets.ts';
+import { elsewhere, targetOf, unspoken } from './targets.ts';
 
 // value: whether a key was refused because it plans on the machine alone, somewhere down its reasons.
 function machineOnly(error: unknown): boolean {
@@ -124,22 +123,13 @@ export class Foreseeing {
         context: Context,
         input: PreviewInput,
     ): Promise<readonly [read: Preview, kept: Shown]> {
-        const traits = systems.get(input.system);
-        if (traits === undefined) {
-            throw noTarget.of(input.system);
-        }
         const file = input.machinefile;
-        const target: Target = {
-            system: traits.system,
-            ...(traits.distro === '' ? {} : { distro: traits.distro }),
-            ...(input.release === '' ? {} : { release: input.release }),
-            ...(input.arch === '' ? {} : { arch: archOf(input.arch) }),
-        };
-        const facts = { ...traits, arch: input.arch, version: input.release };
         const witness = new Witness();
         const telling = witnessed(context, witness);
         const resolved = await chainOf(this.#files, telling, file, this.#owners);
         const declared = new Map([...resolved].map(([key, given]) => [key, given.document]));
+        const asking = { files: this.#files, known: this.#seer.known };
+        const { facts, target } = await targetOf(asking, context, input, declared);
         const { keys, unknown } = await this.#foreseen(telling, declared, facts);
         const { unchosen } = this.#seer;
         const says = (version: string | undefined): string =>

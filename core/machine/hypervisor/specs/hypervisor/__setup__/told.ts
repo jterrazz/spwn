@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import type { Command, Installed, Ran } from '../../../../../engine/system/contract/local.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { lister } from '../../../internal/infrastructure/tart/home.ts';
 import { createTart, own } from '../../../internal/infrastructure/tart/own.ts';
 import type { Hosting } from '../../../internal/infrastructure/tart/own.ts';
 import type { Tart } from '../../../internal/infrastructure/tart/tart.ts';
@@ -11,9 +12,10 @@ import { realInstalls } from './disk.adapter.ts';
 import { binary, data } from './places.ts';
 
 // value: a Mac as a proof hosts `tart` on it: its system, and a wait between two looks of a boot that only lets what is
-// pending go first.
+// pending go first; no run is held to a time.
 export const hosting: Hosting = {
     on: 'darwin',
+    pace: undefined,
     wait: async () => {
         await Promise.resolve();
     },
@@ -47,9 +49,12 @@ export function told(
     return [createTart(runner, root, binary, hosting), runner];
 }
 
-// value: each command's arguments, the program left out.
+// value: each command's arguments, the program left out, but for what was asked of the system about a run under way.
 export function argsOf(runner: Runner): readonly (readonly string[])[] {
-    return runner.asked().map((command) => command.args ?? []);
+    return runner
+        .asked()
+        .filter(({ program: asked }) => asked !== lister)
+        .map((command) => command.args ?? []);
 }
 
 export function hex(bytes: Uint8Array): string {

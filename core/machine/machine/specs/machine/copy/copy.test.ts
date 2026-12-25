@@ -6,6 +6,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { over } from '../../../composition.ts';
 import { Copier } from '../../../internal/application/copy.ts';
+import { Marks, unkept } from '../../../internal/application/marks.ts';
 import { bytesOf, cleaned, copying, names, ownTree, spread, text } from '../__setup__/copying.ts';
 import type { Copying } from '../__setup__/copying.ts';
 import { Host } from '../__setup__/host.adapter.ts';
@@ -239,19 +240,17 @@ describe('copy', () => {
         const c = await copying();
         lay(homeOf(c, 'build'), 'site/index.html', '<p>site</p>\n');
         lay(c.mac, 'Archive/site/other.txt', 'other\n');
+        const files = new Proxy(c.files, {
+            get: (door, verb) =>
+                verb === 'exchange'
+                    ? async () => await Promise.reject(new Error('the Mac lost power'))
+                    : (Reflect.get(door, verb) as unknown),
+        });
         c.copier = new Copier({
             guests: c.guests,
-            home: async () =>
-                await Promise.resolve({
-                    files: {
-                        ...c.files,
-                        exchange: async () => {
-                            await Promise.reject(new Error('the Mac lost power'));
-                        },
-                    },
-                    path: c.mac,
-                }),
+            home: async () => await Promise.resolve({ files, path: c.mac }),
             machines: c.machines,
+            marks: new Marks(unkept()),
             project: '',
         });
 
@@ -310,7 +309,7 @@ describe('copy', () => {
         expect(c.dialed.filter((name) => name === 'raw' || name === 'off')).toStrictEqual([]);
     });
 
-    test('an end of a copy is read as the oracle reads it: a machine named as no machine may be, or a path that climbs, is refused', async () => {
+    test('an end of a copy that is a machine named as no machine may be, or a path that climbs, is refused', async () => {
         // Given - ends that name a machine wrongly, a path of a machine that climbs out of its home, or reads as a URL
         const c = await copying();
         const ends = [

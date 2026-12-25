@@ -44,7 +44,7 @@ async function trusted(
 }
 
 // value: a refusal answered, unless it is the one that spends the tries: x/crypto then hangs up without the last
-// failure message (`ssh/server.go:1018-1030`), and so does the door.
+// failure message, and so does the door.
 function goesOn(judged: Judged, asked: OtherContext | PublicKeyContext): boolean {
     const on = judged.failures < tries && judged.seen < attempts;
     if (on) {
@@ -64,9 +64,9 @@ function queried(judged: Judged, asked: PublicKeyContext, line: string | undefin
     return goesOn(judged, asked);
 }
 
-// invariant: the Go door's `MaxAuthTries` 2 as x/crypto counts it (`ssh/server.go:665-1030` at v0.59.0): the first
-// `none` is free, a key offered and refused costs nothing for its first two, a signature refused costs one, and the
-// door hangs up at two; 128 requests of any kind end it too.
+// invariant: the Go door's `MaxAuthTries` 2 as x/crypto counts it: the first `none` is free, a key offered and refused
+// costs nothing for its first two, a signature refused costs one, and the door hangs up at two; 128 requests of any
+// kind end it too.
 export async function judge(
     recognize: Recognize,
     context: Context,

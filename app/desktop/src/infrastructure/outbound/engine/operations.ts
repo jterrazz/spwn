@@ -6,7 +6,7 @@ import { operationOf } from './operation.ts';
 import { breaking } from './watched.ts';
 import type { Link, Told } from './watched.ts';
 
-// value: the calls of the feed of the operations (LONG-ACTIONS section 3.5): the list, then the watch of every change.
+// value: the calls of the feed of the operations: the list, then the watch of every change.
 export const LIST = 'operations.list';
 export const WATCH = 'operations.watch';
 

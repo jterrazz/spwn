@@ -34,6 +34,7 @@ export const validateInput = {
     name: {
         help: "a Library name or a source's folder; every file of yours when absent",
         how: 'argument-optional',
+        path: true,
     },
 } as const;
 
@@ -50,8 +51,9 @@ export const addInput = {
         how: 'flag',
     },
     clone: {
-        help: 'the absolute path of a clone of yours, read at its commit and never fetched nor written',
+        help: 'the path of a clone of yours, read at its commit and never fetched nor written',
         how: 'flag',
+        path: true,
     },
 } as const;
 

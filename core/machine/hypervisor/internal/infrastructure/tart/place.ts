@@ -28,7 +28,7 @@ const fetchBound = 32 * 1024 * 1024;
 // value: the folder the release is placed in, from the engine's folder of data.
 export const placeName = 'tart';
 
-// value: what an archive may hold, as the oracle bounded its unpack: 256 MiB in all, 128 MiB in one entry, 512 entries;
+// value: what an archive may hold: 256 MiB in all, 128 MiB in one entry, 512 entries;
 // and the most its listing may say.
 const archiveMost = 256 * 1024 * 1024;
 const entryMost = 128 * 1024 * 1024;
@@ -150,8 +150,8 @@ async function placed(
         },
         release.url,
     );
-    const archive = await files.read(context, archiveIn, fetchBound);
-    if (summed(archive.bytes) !== release.digest) {
+    const sum = await summed(context, files, archiveIn, fetchBound);
+    if (sum !== release.digest) {
         throw unplaced.of(`${release.url}: the archive does not match the reviewed SHA-256`);
     }
     await bounded(context, runner, { archive: `${data}/${archiveIn}`, url: release.url });
@@ -164,10 +164,10 @@ async function placed(
         },
         release.url,
     );
-    await files.remove(context, archiveIn, archive.seen);
-    const program = await files.read(context, `${staging}/${programIn}`, programBound);
+    await files.remove(context, archiveIn, { sum, there: true });
+    const program = await summed(context, files, `${staging}/${programIn}`, programBound);
     await files.write(context, `${staging}/${sumIn}`, {
-        data: new TextEncoder().encode(summed(program.bytes)),
+        data: new TextEncoder().encode(program),
         mode: 0o600,
         seen: { sum: '', there: false },
     });
@@ -215,7 +215,8 @@ async function landed(context: Context, files: Files, staging: string, still?: S
 // that folder as a file by the system's own `curl`, which reads no configuration file, over https alone and handed no
 // variable but the PATH of the system's folders; its listing is held to the bounds of an archive; and that same file is unpacked into the folder
 // by the system's own `tar`, so no byte of the release ever passes through what a program says. The archive is then
-// taken away, and the sum of the program placed is recorded beside it, which every run is held to. A fetch that fails,
+// taken away, and the sum of the program placed is recorded beside it, which every run is held to. Both are summed chunk
+// by chunk and never held whole: together they weigh twice the engine at rest. A fetch that fails,
 // an archive past its bounds, an unpack that fails, or any step after the folder was made, is
 // `unplaced`, and the folder is discarded whole, so nothing lands.
 export async function install(

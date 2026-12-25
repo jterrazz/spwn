@@ -3,8 +3,6 @@
 **Status:** Accepted
 **Date:** 2026-12-16
 
-The owner accepted this decision without comment on 2026-12-19.
-
 ## Context
 
 A step exposes its key. Several steps can share one carry function and a single record for the key. Splitting those steps could approve an action the plan did not show.

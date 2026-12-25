@@ -140,8 +140,7 @@ function homeless(tree: Tree): readonly string[] {
 
 // invariant: a proof never reads the home of the person who runs it: no `homedir()` of the module of os, no
 // `userInfo().homedir`, no `HOME` of an environment, but in the proofs one list names, which read it because the real
-// home is what they prove. A path written as the data of a fake system is no reading of the home, so it is not judged
-// (PLAN-TS amendment 119 (c)).
+// home is what they prove. A path written as the data of a fake system is no reading of the home, so it is not judged.
 export const homeT01: Rule = {
     check: homeless,
     id: 'T-01',

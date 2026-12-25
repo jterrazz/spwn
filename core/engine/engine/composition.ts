@@ -64,7 +64,7 @@ export type { Process } from './internal/application/gateway/process.ts';
 export { devicesOf, keptIn } from './internal/infrastructure/devices/devices.ts';
 export type { Mac, Standing, Wrapped } from './internal/infrastructure/devices/devices.ts';
 
-// value: the declaration of the call a face asks the engine this Mac's device key by (plan amendment 135, N8).
+// value: the declaration of the call a face asks the engine this Mac's device key by.
 export { keyAsked } from '../device/composition.ts';
 // value: the declaration of the one call of the memory the command line answers with no engine.
 export { print as dumpOf } from '../memory/contract/memory.ts';
@@ -82,7 +82,7 @@ export { followed, openSources as sources } from './internal/application/sources
 export { channels, guards } from './internal/application/channels.ts';
 export { heard } from './internal/application/heard.ts';
 export { told } from './internal/application/notices.ts';
-export { forgetRoot, hereAlone, rooted, rootOnThisMac } from './internal/application/rooted.ts';
+export { hereAlone, rooted } from './internal/application/rooted.ts';
 export { atTheTerminal, home } from './internal/infrastructure/process/environment.ts';
 export { terminalPath } from './internal/infrastructure/process/environment.ts';
 export { fileConfiguration } from './internal/infrastructure/process/configuration.ts';
@@ -168,8 +168,8 @@ const handing = ({ ends: end, identified, opens: open }: Parts) => ({ end, ident
 
 // invariant: the engine holds whatever parts it is handed, none by name, over the spaces that give the machines. The
 // tree and its pages are composed over a space, so a program handed none declares no tree: its tree waits for the
-// Machine composition that gives it its lists (PLAN-TS amendment 76), and is never answered empty. The program is
-// judged once every call is composed.
+// Machine composition that gives it its lists, and is never answered empty. The program is judged once every call is
+// composed.
 export function over(
     world: World,
     spaces: Spaces | undefined,

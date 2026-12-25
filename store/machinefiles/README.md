@@ -8,6 +8,10 @@ Start with a clean Ubuntu 24.04 guest on Apple silicon. The file suggests
 the processor count, memory and disk. Choose a disk at least as large as the
 image. Each job includes Git, Claude Code, RTK and skills for the work.
 
+Every job here is for a Linux machine. On a macOS machine its plan is refused
+before anything is installed, and the refusal says to make a Linux machine.
+A job that needs a browser gets Chromium without a display, and no other browser.
+
 | Job                                       | What it is for                                                       | What its sample shows                                                                        | What needs a person                                                                                                                         |
 | ----------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Developer](developer.yaml)               | Write code, run its tests and review changes before they ship.       | A failing test is fixed and its one-line change is checked.                                  | Sign in to GitHub, set your Git identity and give your user access to Docker.                                                               |
@@ -95,6 +99,9 @@ The store does, since your account cannot. The version is written in the plugin
 with the sum of its download. A newer one comes with a newer Spwn, as an
 administrator step in the plan of your next apply. It replaces the profile
 first, then removes the older browser. The night's updates never do it.
+
+It stays while another plugin of the job needs it. When `browser-ready` says the
+browser is broken, its repair names every plugin to remove with it.
 
 Removing `@spwn/browser-sandbox` shows one more administrator step,
 [its removal script](../plugins/browser-sandbox/scripts/remove.sh). It unloads the

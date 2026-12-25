@@ -9,12 +9,11 @@ import {
     kept,
     noImage,
     noMachine,
-    notRunning,
     running as runningMode,
     smallDisk,
     twoMacs,
-    unmade,
 } from '../../contract/modes.ts';
+import { whole } from './made.ts';
 import { called, guestNamed } from './name.ts';
 import type { Networking } from './network.ts';
 
@@ -28,7 +27,7 @@ export type State = 'not-made' | 'running' | 'stopped' | 'unread';
 // is stopped, any other being kept.
 export type Machine = {
     // value: a guest an image is built in, which the engine reaches as a machine while its image phase runs, and which
-    // is never listed as one (LA-L8 F6).
+    // is never listed as one.
     readonly build?: true;
     readonly disk?: number;
     readonly ephemeral?: boolean;
@@ -245,7 +244,7 @@ export function ends(poweroff: Answer, down: Answer | undefined): Ending {
 // value: how many virtual machines running macOS a Mac runs at once: the most macOS lets one Mac run.
 export const mostMacs = 2;
 
-// invariant: an image is judged by the hypervisor's grammar of an image (amendment 118), before the hypervisor is asked.
+// invariant: an image is judged by the hypervisor's grammar of an image, before the hypervisor is asked.
 export function imageNamed(raw: string): string {
     if (anImage(raw)) {
         return raw;
@@ -264,6 +263,7 @@ export function find(fleet: readonly Machine[], wanted: string): Machine {
 
 // invariant: a running machine cannot be started.
 export function start(machine: Machine): Machine {
+    whole(machine);
     if (machine.state === 'running') {
         throw alreadyRunning.of(machine.name);
     }
@@ -289,12 +289,5 @@ export function room(fleet: readonly Machine[], machine: Machine): void {
 export function deletable(machine: Machine): void {
     if (machine.state === 'running') {
         throw runningMode.of(machine.name);
-    }
-}
-
-// invariant: only a running machine runs a command, and one never made is not said stopped.
-export function runs(machine: Machine): void {
-    if (machine.state !== 'running') {
-        throw (machine.state === 'not-made' ? unmade : notRunning).of(machine.name);
     }
 }

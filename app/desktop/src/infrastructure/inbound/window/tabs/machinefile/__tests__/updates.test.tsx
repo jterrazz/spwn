@@ -215,7 +215,7 @@ describe('updates', () => {
     });
 
     test('an engine that marks no plan asks nothing, runs nothing and gives the line to type', async () => {
-        // Given - an older engine
+        // Given - a plan with no mark
         const { engine, text } = await opened({ rows: [NODE] }, async (visitor, asked) => {
             await press(visitor, 'Update…');
             await answer(asked, 0, planned([MOVES], ''));

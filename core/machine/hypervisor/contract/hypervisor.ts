@@ -1,5 +1,7 @@
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../kernel/secret/value.ts';
+import type { Pulls } from './pulls.ts';
+import type { Works } from './work.ts';
 
 // value: where a run of a guest is: behind the Mac, on a network of the Mac's own that reaches nothing else of the
 // house, or bridged onto the network the Mac is on, where every device of the house reaches it.
@@ -10,8 +12,8 @@ export const bridged: Network = 'bridged';
 
 // invariant: an image is named as a guest of the hypervisor may be: small letters, digits, dots and dashes, a letter or
 // a digit first, at most 63; a name outside it is no image's, wherever it comes from, so it never reaches the
-// hypervisor. The dot is a version's, as the Library's image `ubuntu-24.04` holds one (plan amendment 112). It is the
-// one grammar of an image's name, the image brick's and the machine brick's alike (plan amendment 118, SMOKE-REAL's S4).
+// hypervisor. The dot is a version's, as the Library's image `ubuntu-24.04` holds one. It is the one grammar of an
+// image's name, the image brick's and the machine brick's alike.
 const imageName = /^[a-z0-9][a-z0-9.-]{0,62}$/u;
 
 export function anImage(name: string): boolean {
@@ -33,7 +35,7 @@ export type Guest = {
 export type Size = { readonly cpus: number; readonly disk: number; readonly memory: number };
 
 // value: what a guest is given to run as its hypervisor holds it now: its processors and its memory in megabytes, each
-// left out when the hypervisor holds none (plan amendment 151).
+// left out when the hypervisor holds none.
 export type Sized = { readonly cpus?: number; readonly memory?: number };
 
 // value: what a dial into a guest read of its lockdown, on the run it dialed: `read` is true only when the marker the
@@ -47,7 +49,12 @@ export type Lockdown = {
 };
 
 // value: what a command run in a guest printed, and the status it ended with.
-export type Ran = { readonly errors?: string; readonly exit: number; readonly output: string };
+export type Ran = {
+    readonly bytes?: Uint8Array;
+    readonly errors?: string;
+    readonly exit: number;
+    readonly output: string;
+};
 
 // value: the system a guest runs: macOS or Linux.
 export type System = 'linux' | 'macos';
@@ -120,10 +127,9 @@ export type Start = {
 // The address a guest that runs is reached at is the one on the network when it runs there, else
 // behind the Mac, empty when it leased none; it proves nothing of who answers at it. A guest an engine of this Mac
 // booted onto the network, this one or an earlier one, is reached only at an address of its own hardware address newer
-// than that boot, empty until one is seen, never at one an earlier boot left (plan amendment 210), and the first one
-// seen is kept while that boot runs, across the engine's end, probed directly at an asking where the Mac's table no
-// longer holds it or cannot be read (plan amendment 212, BRIDGED-FIND). The address a share reaches is the
-// lease list's alone, for a guest that runs, never the wire's.
+// than that boot, empty until one is seen, never at one an earlier boot left, and the first one seen is kept while that
+// boot runs, across the engine's end, probed directly at an asking where the Mac's table no longer holds it or cannot
+// be read. The address a share reaches is the lease list's alone, for a guest that runs, never the wire's.
 //
 // invariant: the first act of an engine, before it serves: a guest that runs and is asked onto the network is read
 // again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
@@ -137,6 +143,10 @@ export type Given = {
 export type Hypervisor = {
     // value: only native Tart guests use this Mac’s device identity. A Linux host runs no native Tart guests.
     readonly nativeGuests?: boolean;
+    // value: the programs an earlier engine left running for the images; none for a hypervisor that starts none.
+    readonly works?: undefined | Works;
+    // value: the images kept as they came from a registry; none for a hypervisor that keeps none.
+    readonly pulls?: Pulls | undefined;
     readonly space?: (
         context: Context,
     ) => Promise<undefined | { readonly device: string; readonly free: number }>;
@@ -183,21 +193,6 @@ export type Hypervisor = {
     readonly start: (context: Context, name: string, asked: Start) => Promise<void>;
     readonly stop: (context: Context, name: string, expected?: Expected) => Promise<void>;
 };
-
-// value: where a machine of the fleet runs behind its Mac, as its hypervisor leased it: the lease of a name that is an
-// image's own, opened only for such a name, and none for any other name or for a hypervisor that cannot say.
-export async function leaseOf(
-    open: (context: Context) => Promise<Hypervisor>,
-    context: Context,
-    name: string,
-): Promise<string> {
-    if (!anImage(name)) {
-        return '';
-    }
-    return await open(context)
-        .then(async (opened) => await opened.leased(context, name))
-        .catch(() => '');
-}
 
 export async function identityOf(
     opened: Pick<Hypervisor, 'identity'>,

@@ -32,7 +32,7 @@ function upgrades(trace: readonly string[], name: string): readonly string[] {
     return trace.filter(
         (line) =>
             /--only-upgrade|brew upgrade/u.test(line) &&
-            !/ -s install| --dry-run/u.test(line) &&
+            !/ --print-uris install| --dry-run/u.test(line) &&
             line.split(/[ =]/u).includes(name),
     );
 }

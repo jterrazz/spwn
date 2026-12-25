@@ -105,6 +105,7 @@ When it fails:
 
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.already-running` (refused, exit 2): the machine is running, and a running machine cannot be started. Repair: nothing to do: it is up, and `spwn machines list` shows it.
 - `machine.two-macs` (refused, exit 2): two machines running macOS already run on this Mac, and macOS runs two at most. Repair: save your work and stop one of the running macOS guests before starting another.
 - `machine.crowded` (refused, exit 2): the Mac reaches its network by Wi-Fi, whose bridge leases one guest at a time, and another machine already runs on that network, so nothing was started. Repair: stop the machine named above first, or connect the Mac to its network by Ethernet, then start it again.
@@ -112,7 +113,7 @@ When it fails:
 - `machine.unlocked` (failed, exit 1): the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network. Repair: start it again with `spwn machines start <machine>`: its disk is as it was. When it fails again, the words after its name say why. If it prints another host key, ask who changed it before you use it.
 - `machine.unready` (failed, exit 1): the machine did not finish starting in the time its start waits for it, so it was stopped; nothing says that it is not locked down. Repair: start it again with `spwn machines start <machine>`: its disk is as it was, and a slow boot alone can end this way. When it fails again, `spwn machines logs <machine>` says what it printed.
 - `machine.unpinned` (refused, exit 2): Spwn could not verify the identity of this machine, so it refused the connection. Repair: if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `spwn machines start <machine>` so Spwn can read the key through Tart.
-- `machine.unreached` (failed, exit 1): this Mac's key could not be put in for the machine's user admin, the machine could not be reached under the host key pinned for it by that key, or a step of its program's update did not answer; a start that meets it stops the machine. Repair: start the machine again with `spwn machines start <machine>`; when it fails again, the words after its name say why.
+- `machine.unreached` (failed, exit 1): the machine could not be reached by this Mac's key under the host key pinned for it, that key could not be put in for its user admin, or a step of its program's update did not answer; a start that meets it stops the machine. Repair: start the machine again with `spwn machines start <machine>`; when it fails again, the words after its name say why.
 - `machine.interrupted` (refused, exit 2): Spwn ended in the middle of an earlier start of this machine, before it could see whether it was stopped, so it is not started over. Repair: run `spwn machines stop <machine> --yes`, which checks that it is stopped, then `spwn machines start <machine>`.
 - `machine.no-key` (refused, exit 2): this Mac has no device key, and the image's own login is locked, so nothing could ever open a session on the machine; nothing was made or started. Repair: open the Spwn app, whose signed build holds this Mac's device key, then ask again; `spwn devices key` prints the key once it is there.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
@@ -135,6 +136,7 @@ When it fails:
 
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
 
 ## machines keep
@@ -153,6 +155,7 @@ When it fails:
 
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
 
 ## machines rebuild
@@ -219,6 +222,7 @@ When it fails:
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn machines list` writes it, like `dev-linux`.
 - `machine.this-mac` (refused, exit 2): This Mac is the computer itself, so no machine takes its name. Repair: name the machine another way.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.unasked` (refused, exit 2): the edit gives the machine no name and no size, so it would change nothing. Repair: give at least one of `--name`, `--cpus`, `--memory` and `--disk`.
 - `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
 - `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
@@ -244,6 +248,7 @@ When it fails:
 
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.two-macs` (refused, exit 2): two machines running macOS already run on this Mac, and macOS runs two at most. Repair: save your work and stop one of the running macOS guests before starting another.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
 
@@ -323,7 +328,7 @@ When it fails:
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
 - `machine.elsewhere` (refused, exit 2): the machine is one of another Mac, whose machines trust that Mac's key alone, and no session crosses the link yet. Repair: reach it from that Mac: run the same command there, with the machine's own name.
 - `machine.not-running` (refused, exit 2): the machine is stopped, and only a running machine runs a command. Repair: start it with `spwn machines start <machine>`, then run it again.
-- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it again.
+- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.unpinned` (refused, exit 2): Spwn could not verify the identity of this machine, so it refused the connection. Repair: if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `spwn machines start <machine>` so Spwn can read the key through Tart.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
 
@@ -347,7 +352,7 @@ When it fails:
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
 - `machine.elsewhere` (refused, exit 2): the machine is one of another Mac, whose machines trust that Mac's key alone, and no session crosses the link yet. Repair: reach it from that Mac: run the same command there, with the machine's own name.
 - `machine.not-running` (refused, exit 2): the machine is stopped, and only a running machine runs a command. Repair: start it with `spwn machines start <machine>`, then run it again.
-- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it again.
+- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.unpinned` (refused, exit 2): Spwn could not verify the identity of this machine, so it refused the connection. Repair: if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `spwn machines start <machine>` so Spwn can read the key through Tart.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
 
@@ -374,8 +379,10 @@ When it fails:
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
 - `machine.not-running` (refused, exit 2): the machine is stopped, and only a running machine runs a command. Repair: start it with `spwn machines start <machine>`, then run it again.
-- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it again.
+- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.exists` (refused, exit 2): a file or a folder is already at the destination, and a copy never writes over one unless it is asked. Repair: name another destination, or copy again with --overwrite to replace it.
 - `machine.unpinned` (refused, exit 2): Spwn could not verify the identity of this machine, so it refused the connection. Repair: if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `spwn machines start <machine>` so Spwn can read the key through Tart.
-- `machine.unreached` (failed, exit 1): this Mac's key could not be put in for the machine's user admin, the machine could not be reached under the host key pinned for it by that key, or a step of its program's update did not answer; a start that meets it stops the machine. Repair: start the machine again with `spwn machines start <machine>`; when it fails again, the words after its name say why.
+- `machine.unreached` (failed, exit 1): the machine could not be reached by this Mac's key under the host key pinned for it, that key could not be put in for its user admin, or a step of its program's update did not answer; a start that meets it stops the machine. Repair: start the machine again with `spwn machines start <machine>`; when it fails again, the words after its name say why.
+- `machine.copy-cancelled` (refused, exit 2): the copy was cancelled before it took its place, so what was there is untouched. Repair: copy it again when you want it.
+- `machine.copy-unknown` (refused, exit 2): the copy was cancelled and its machine did not say in time whether it had already taken its place. Repair: look at the destination before you copy again.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.

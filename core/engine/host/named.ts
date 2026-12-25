@@ -9,8 +9,8 @@ import type { Context } from '../../kernel/confirmation/context.ts';
 export type Here = (context: Context) => Promise<readonly [name: string, found: boolean]>;
 
 // invariant: a name typed again for a call on This Mac gives the word when it is the name This Mac's first run gave it,
-// or This Mac, the name `machines list` shows it by, whether a first run named it or not (E2E-FIX-A #12); any other name
-// is refused before the machine is opened, and the refusal names the word it waited for.
+// or This Mac, the name `machines list` shows it by, whether a first run named it or not; any other name is refused
+// before the machine is opened, and the refusal names the word it waited for.
 export async function namedHere(
     context: Context,
     here: Here | undefined,

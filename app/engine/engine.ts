@@ -8,9 +8,8 @@ import { join } from 'node:path';
 import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
 import { beating } from './beating.ts';
-import { endGrace, readWait, turnWait, within } from './bounded.ts';
+import { endGrace, readBound, turnWait, within } from './bounded.ts';
 import type { Acts } from './ended.ts';
-import { forgotten } from './forgetting.ts';
 import { guarded, maintenance } from './guarded.ts';
 import { tableOf } from './held.ts';
 import { unheld, watched } from './holding.ts';
@@ -38,8 +37,6 @@ export type Fields = Acts & {
     readonly calls: readonly Handler[];
     readonly data?: string | undefined;
     readonly end?: Parameters<typeof letGo>[0];
-    // value: what gives back the administrator's rights a plan's child killed early may have left; none gives none.
-    readonly forget?: (() => Promise<void>) | undefined;
     // value: the ms the engine waits at its end for what it took, and an act for its journal line; none is `endGrace`.
     readonly grace?: number | undefined;
     readonly held?: (() => Hold) | undefined;
@@ -83,15 +80,11 @@ export class Process {
     }
 
     // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin its app holds: whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM and SIGINT end it the same
-    // way, its parts let go. Before anything, it gives back once what `forget` gives back, and what that refuses refuses it. A socket whose path reaches `socketBytes` refuses it before anything else, since no one could dial it.
+    // way, its parts let go. A socket whose path reaches `socketBytes` refuses it before anything else, since no one could dial it.
     // It opens the system it is handed for its folder of state, which judges every folder from the home down and loads the door from that folder alone; what refuses it ends the start as `foreign`, with the system's sentence.
     // It holds that folder by its descriptor and never moves into it: its socket is bound by a bare name in it, by the system. What refused it is returned, for its face to tell.
     async run(context: Context): Promise<FailureError | undefined> {
         const { state, system } = this.fields;
-        const kept = await forgotten(this.fields.forget);
-        if (kept !== undefined) {
-            return kept;
-        }
         if (state === '') {
             return unplaced.of('');
         }
@@ -228,7 +221,7 @@ export class Process {
                     log,
                     now,
                     operations: await reopened(this.fields, { log, now }),
-                    read: { ...grace, grace: readWait },
+                    read: { ...grace, ...readBound, idOf: this.fields.named?.idOf },
                     turn: { ...grace, grace: turnWait },
                     unwritten,
                 }),

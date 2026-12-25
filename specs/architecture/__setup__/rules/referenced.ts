@@ -1,6 +1,7 @@
 import ts from 'typescript';
 
 import { fieldOf, parsed, textOf } from '../fields.ts';
+import { guidesOf, writtenIn } from '../guides.ts';
 import type { Rule } from '../rule.ts';
 import { lineOf, nodesOf, productFiles, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
@@ -48,7 +49,10 @@ function rowsOf(text: string): readonly (readonly [string, Row])[] {
             const row = {
                 from: page,
                 hands: takes.includes('<command...>'),
-                options: new Set([...everywhere, ...(options.match(option) ?? [])]),
+                options:
+                    takes.trim() === 'Closed'
+                        ? undefined
+                        : new Set([...everywhere, ...(options.match(option) ?? [])]),
                 takes: takes.trim() !== '',
             };
             const spelled = [...quotedIn(names), ...quotedIn(call).map((one) => `spwn ${one}`)];
@@ -102,6 +106,17 @@ function known(tree: Tree): Rows {
     const rows = [...typed, ...rowsOf(tree.files.read(page) ?? '')];
     const groups = rows.map(([name]) => [name.split(' ')[0] ?? '', blank] as const);
     return new Map([...groups, ...rows]);
+}
+
+// value: every command a guide may show: those a person can type, and the calls the help leaves out, which a brick's own
+// page tells a developer of.
+function guidable(tree: Tree, rows: Rows): Rows {
+    const hidden = fieldOf(parsed(tree.files.read(developer)), 'hidden');
+    const calls = (Array.isArray(hidden) ? hidden : []).map((one: unknown) =>
+        textOf(fieldOf(one, 'call')).replace('.', ' '),
+    );
+    const row = { from: developer, hands: false, options: undefined, takes: true };
+    return new Map([...calls.map((name) => [name, row] as const), ...rows]);
 }
 
 function whole(node: ts.TemplateExpression): string {
@@ -181,8 +196,8 @@ function storeOf(tree: Tree): readonly string[] {
         .map(({ name }) => `store/plugins/${name}`);
 }
 
-// invariant: a command a sentence shows is one of the reference, with options it reads there, so a person who copies it
-// is answered. A command a function composes from its parts is not seen.
+// invariant: a command a sentence or a guide shows is one of the reference, with options it reads there, so a person
+// who copies it is answered. A command a function composes from its parts is not seen.
 export const shownExists: Rule = {
     check: (tree) => {
         const rows = known(tree);
@@ -190,14 +205,12 @@ export const shownExists: Rule = {
             .filter((file) => says.some((folder) => file.startsWith(folder)))
             .filter((file) => !file.includes('.generated.'))
             .flatMap((file) =>
-                nodesOf(sourceOf(tree, file)).flatMap((node) =>
-                    refused(
-                        `${file}: line ${String(lineOf(node))}`,
-                        wordsOf(node),
-                        rows,
-                        isAct(node),
-                    ),
-                ),
+                nodesOf(sourceOf(tree, file)).flatMap((node) => {
+                    const text = wordsOf(node);
+                    return text === ''
+                        ? []
+                        : refused(`${file}: line ${String(lineOf(node))}`, text, rows, isAct(node));
+                }),
             );
         const stored = storeOf(tree).flatMap((file) =>
             (tree.files.read(file) ?? '')
@@ -208,7 +221,15 @@ export const shownExists: Rule = {
                         : [],
                 ),
         );
-        return [...written, ...stored];
+        const guides = guidable(tree, rows);
+        const told = guidesOf(tree)
+            .filter((file) => file !== page)
+            .flatMap((file) =>
+                writtenIn(tree.files.read(file) ?? '').flatMap(({ line, shown }) =>
+                    refused(`${file}: line ${String(line)}`, `spwn ${shown}`, guides, true),
+                ),
+            );
+        return [...written, ...stored, ...told];
     },
     id: 'I-40',
     name: 'a command shown is one that exists',

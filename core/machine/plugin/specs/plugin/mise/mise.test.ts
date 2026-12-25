@@ -93,7 +93,7 @@ describe('mise', () => {
 
     // invariant: a version a file pins an item to reaches mise, which installs the very version it is asked: mise
     // resolves the pin to one exact version as the plan is read, the plan shows it, and the step asks mise for that one
-    // version alone, written into Spwn's own file of mise, never the owner's, as the user (ADR-022, RECONCILED U3).
+    // version alone, written into Spwn's own file of mise, never the owner's, as the user.
     test.each([
         [
             'a pin to mise at 22',
@@ -156,7 +156,7 @@ describe('mise', () => {
     // invariant: what Spwn installed by mise is what Spwn's own file of mise pins, matched against the versions mise
     // holds installed, never against the file mise reads the version it runs from: a tool Spwn's file pins and mise
     // holds plans nothing again, and where the owner's own file pins the same tool, his wins, so the plan installs
-    // nothing and says so, whether Spwn installed its version before or not, every time it is read (R1).
+    // nothing and says so, whether Spwn installed its version before or not, every time it is read.
     test.each([
         ["Spwn's own file alone", ['mise:node@22.24.0'], [expect.stringContaining('left node@22')]],
         [
@@ -188,7 +188,7 @@ describe('mise', () => {
 
     // invariant: where both files name a tool, the version Spwn's file pins is still the one Spwn installed, though mise
     // runs the owner's: the item stays held by mise, so a file that names Node with no pin brings no second copy by apt,
-    // and the plan says the owner's file wins (R1).
+    // and the plan says the owner's file wins.
     test('node that mise holds from both files, named with no pin, stays held by mise and brings no copy by apt', async () => {
         // Given - an Ubuntu of the world whose mise holds Node from both files
         const dev = world('linux', ['mise', 'mise:node@22.24.0', 'mise-his:node@24.22.2']);
@@ -233,7 +233,7 @@ describe('mise', () => {
     });
 
     // invariant: a pin to a manager of exact versions names a version, from a digit: an alias such a manager resolves as
-    // it chooses, `lts`, `latest` or any other name, is refused by its sentence before anything is asked of mise (R2).
+    // it chooses, `lts`, `latest` or any other name, is refused by its sentence before anything is asked of mise.
     test.each(['lts', 'latest', 'hydrogen'])(
         'a pin to mise at %s is refused as an alias',
         async (version) => {
@@ -252,7 +252,7 @@ describe('mise', () => {
     );
 
     // invariant: an item that names a script and mise is installed by its script wherever no file pins it to mise, mise
-    // on the machine or not, and by mise where a file pins it there (`via: mise`), at the version mise resolves (R5).
+    // on the machine or not, and by mise where a file pins it there (`via: mise`), at the version mise resolves.
     test.each([
         [
             'names it alone',

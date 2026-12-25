@@ -184,7 +184,7 @@ export const unreached = new Mode({
     code: 'machine.unreached',
     repair: 'start the machine again with `spwn machines start <machine>`; when it fails again, the words after its name say why',
     type: failed,
-    when: "this Mac's key could not be put in for the machine's user admin, the machine could not be reached under the host key pinned for it by that key, or a step of its program's update did not answer; a start that meets it stops the machine",
+    when: "the machine could not be reached by this Mac's key under the host key pinned for it, that key could not be put in for its user admin, or a step of its program's update did not answer; a start that meets it stops the machine",
 });
 
 export const notMade = new Mode({

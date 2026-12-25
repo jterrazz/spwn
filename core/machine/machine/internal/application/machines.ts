@@ -24,8 +24,9 @@ import type {
 import { cleanup, create, restart, stop } from '../../contract/machines.ts';
 import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
-import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
+import { clean, disk, find, lines, room, start } from '../domain/machine.ts';
 import type { Cleanup, Machine, Order } from '../domain/machine.ts';
+import { runs, whole } from '../domain/made.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Running, Sized } from './gateway/host.ts';
 import { askedOf } from './known.ts';
@@ -122,6 +123,7 @@ export class Machines {
         const fleet = await this.fleet(context, input.machine);
         const machine = acted(fleet, called(input.machine));
         changes(machine.name, input);
+        whole(machine);
         const wanted = sized(input.cpus, input.memory, input.disk);
         const name = input.name === '' ? machine.name : named(input.name);
         unheld(fleet, name, machine.id);
@@ -204,9 +206,11 @@ export class Machines {
         return note === undefined ? answer : { ...answer, note };
     }
 
-    // invariant: a stop says its owner asks the machine to be stopped before anything stops, whatever the stop does.
+    // invariant: a stop says its owner asks the machine to be stopped before anything stops, whatever the stop does; a
+    // machine not made yet is refused, never said stopped.
     async stop(context: Context, name: string): Promise<boolean> {
         const machine = await this.machine(context, name);
+        whole(machine);
         await this.#said(context, machine.id, 'stopped');
         return await ended(context, this.host, machine);
     }

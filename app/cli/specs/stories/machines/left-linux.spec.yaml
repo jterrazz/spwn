@@ -1,0 +1,11 @@
+description: a start its person leaves is said to go on, and where to see it
+
+fixture: [../__fixtures__/open/, ./__fixtures__/unleased/, ./__fixtures__/left/]
+
+runs:
+    - command: machines start dev
+      exit: 130
+      stdout: ''
+      stderr: |
+          Spwn goes on with `spwn-next machines start dev`
+            repair: `spwn-next machines` says when it runs

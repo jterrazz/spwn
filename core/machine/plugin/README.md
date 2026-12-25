@@ -40,8 +40,8 @@ A plan asks a machine each question once. The [readings](internal/application/re
 are shared by the keys of one Machinefile plan and end with it, so an apply reads again.
 APT and Homebrew [answer several names](internal/application/foreseeing.ts) in one command.
 Bun, uv, mise and the App Store answer one name each, up to four at a time.
-On a guest that takes a second per command, about sixty of those tools in one
-file pass the [30 seconds of a read](../../../app/engine/bounded.ts), and the
+On a guest that takes a second per command, about 250 of those tools in one
+file pass the [90 seconds of a guest's plan](../../../app/engine/bounded.ts), and the
 plan is refused with `engine.read-timeout`. Split the file, or plan it on a
 faster connection.
 The [budget specs](specs/plugin/budget/) limit the commands of a large plan.
@@ -130,7 +130,7 @@ Missing scripts block the plan. The prepared step passes the reviewed text
 to `/bin/sh -c` without reopening the file. The script has unknown writes
 and needs consent. The usual [file marks](#how-does-spwn-recognize-its-changes)
 cover declared placements only. They cannot protect a file from arbitrary shell
-commands. A legacy inline `run` still works and shows the plugin sum and its lines.
+commands. An inline `run` shows the plugin sum and its lines.
 
 A plan for one machine stops at the first step that fails: a later step can need
 it, and each was approved on what the ones before it leave. The failure ends with
@@ -504,12 +504,51 @@ its rights. The removal shows that recorded script line by line and runs it,
 even when the Library changed since or holds the plugin no more. The record goes
 only after it succeeds. Only a plugin that ships inside Spwn may name one.
 
+A removal asked with no name typed is refused with the
+[one command](internal/application/removing.ts) that carries it out, its digest
+and its name included.
+
 A removal is refused while another installed plugin requires what it takes back.
 Without a recorded script, what the install wrote stays, and the removal says
 so. `spwn plugins remove <name> --plan` answers a digest when a script would
 run: given back by `--seen`, that plan runs or the removal is refused.
 
-`spwn plugins list --on dev` shows records. For APT and Homebrew,
+### Why does an install refuse when the command is already there?
+
+Because Spwn has no record of it, so it is yours: a file you put in
+`~/.local/bin`, or a copy another tool installed. The refusal
+[names the file](internal/application/occupied.ts) and changes nothing. Move it
+away, then install again to have the copy Spwn installs. A plugin that only
+requires the command uses yours.
+
+A command another plugin of Spwn gives is no refusal: `@spwn/job-uv` gives `uv`,
+so `spwn plugins install @spwn/uv` names `@spwn/job-uv`, installs nothing and
+exits 0. Use the command as it is, and leave its file: moving it breaks the role.
+If the install of that plugin did not finish, the refusal asks you to install
+it again first.
+
+A package that `apt-get remove` took off keeps its settings, and counts as not
+installed. The next install of Spwn has its receipt.
+
+### What does an install say of a missing browser?
+
+A plugin can name what adds a browser under `needs`, as `@spwn/agent-browser`
+does. Its install goes through on a machine with none, and its
+[last line](internal/application/browsing.ts) gives the command that adds one.
+It never installs a browser you did not ask for.
+
+`spwn plugins list --on dev` shows records, a script by how many lines it has. A
+plugin that installs no app has no record. The list and `spwn plugins show`
+[read what it placed](internal/application/marked.ts) in the home: its files,
+its skills, its MCP servers and the macOS defaults it wrote. One that only
+offers settings or checks places nothing, so neither says it is installed.
+
+A file, a block or a skill you deleted or changed by hand
+[is said](internal/application/handmade.ts) in both, and on the plugin's
+row of its Machinefile, with what brings the plugin's own back. A removal
+leaves what you changed.
+
+For APT and Homebrew,
 `spwn plugins show` checks the current method against the machine. At
 [settlement](internal/application/settling.ts) every required package
 must be installed, including ones an earlier attempt reached. A version

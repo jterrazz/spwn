@@ -10,7 +10,7 @@ afterEach(settled);
 
 // value: what apt prints of an install that brings `tool` and a newer copy of a package of the image.
 const replaces =
-    'Inst libtool [0.9] (1.0 Ubuntu:24.04/noble [arm64])\nInst tool (1.0 Ubuntu:24.04/noble [arm64])\n';
+    'The following NEW packages will be installed:\n   tool (1.0)\nThe following packages will be upgraded:\n   libtool (0.9 => 1.0)\n';
 const named =
     'apt can also replace libtool 0.9 with 1.0: what this install brings needs it, and Spwn did not install it';
 const doubt =
@@ -18,7 +18,7 @@ const doubt =
 
 // value: what apt prints when it would have to remove packages and is told never to, in the words of a real one.
 const removes =
-    'The following additional packages will be installed:\n  libtool\nThe following packages will be REMOVED:\n  old-tool other-tool*\nThe following NEW packages will be installed:\n  tool\n0 upgraded, 2 newly installed, 2 to remove and 0 not upgraded.\n';
+    'The following additional packages will be installed:\n   libtool (1.0)\nThe following packages will be REMOVED:\n   old-tool (1.0)\n   other-tool* (1.0)\nThe following NEW packages will be installed:\n   tool (1.0)\n0 upgraded, 2 newly installed, 2 to remove and 0 not upgraded.\n';
 
 // value: the plan of a machine just made from a preview, held to it, whose apt ends its dry run so.
 async function pressed(exit: number, output: string): Promise<Pressing & { said: Covered }> {

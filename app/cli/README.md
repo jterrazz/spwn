@@ -92,8 +92,8 @@ run the executable in several terminals at once.
   A computer that is no Mac has no app to open, and is told so.
 - Spwn runs [the programs you name](infrastructure/outbound/desktop/preferred.ts)
   in your `~/.config/<leaf>/preferences.yaml` alone: `editor`, and `desktop` in
-  place of `/usr/bin/open`, by its path from the root. A folder that names one in
-  its `configuration.yaml`, as v0.1.0 read them, is told to move it there.
+  place of `/usr/bin/open`, by its path from the root. The `configuration.yaml`
+  of a folder names none.
 - `preferences edit` requires all three streams to be terminals. It runs the
   editor your preferences name as `editor`, else `/usr/bin/nano`, on that
   file, through a link if one stands there. Spwn makes the folder and never the file.
@@ -165,11 +165,17 @@ and refusals to stderr. A watch can print several results. Without a presenter,
 the terminal can fall back to [JSON](infrastructure/outbound/data/json.ts).
 Text can shorten step output or round sizes. `--json` writes the document
 directly under `data`, with `citation` currently null and `machine` null when
-unnamed. Read the answer or `error` from stdout and check the
+unnamed. When the reader of stdout closes it early, as `spwn --help | head`
+does, the command [ends quietly](infrastructure/outbound/terminal/streams.ts)
+with exit 141. When only stderr is closed, it goes on to its own exit. Read the answer or `error` from stdout and check the
 [exit status](../../docs/reference/commands.md#what-can-a-script-rely-on).
 A [header adapter](infrastructure/outbound/terminal/header.ts) can announce
 the chosen machine on stderr, in color when stderr is a terminal. Help, opening notices
 and completion scripts are plain text.
+
+A long call such as `spwn images build` or `spwn machinefile apply` says each step on stderr
+as it begins, such as `14:02 fetch macos`. The answer stays alone on stdout, and
+`--json` says no step.
 
 For [guest sessions](application/command/reach.ts), `--json` can format a
 Spwn refusal before launch. Once SSH starts, even noninteractive

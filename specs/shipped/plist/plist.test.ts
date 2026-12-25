@@ -18,7 +18,7 @@ describe('plist', () => {
     });
 
     // invariant: every bundle a script builds, the build of development included, has macOS show the Local Network
-    // invariant: prompt in its own name, said before it is signed (plan amendment 191, NEXT-NAMES read finding 5).
+    // invariant: prompt in its own name, said before it is signed.
     test('each bundle a script builds says the Local Network prompt in its own name before it is signed', () => {
         // Given - the lines of each script that builds a bundle
         const said = BUILDS.map(([script, name]) => {

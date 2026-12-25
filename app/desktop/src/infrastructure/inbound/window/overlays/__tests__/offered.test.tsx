@@ -105,7 +105,7 @@ describe('offered', () => {
             await visitor.click(button('Update', { exact: true }));
         });
 
-        // Then - nothing was sent before the name, and never the old input
+        // Then - nothing was sent before the name, and the image alone is the input
         expect(question).toContain(
             `updating it erases its ${gb(50)} disk and everything on it, for good.`,
         );

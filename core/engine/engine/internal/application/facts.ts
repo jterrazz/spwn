@@ -141,7 +141,7 @@ export class Known {
         return await this.#reading.recorded(context, machine).catch(() => '');
     }
 
-    // invariant: what a machine said is kept under its creation (plan amendment 206), under its word with none handed.
+    // invariant: what a machine said is kept under its creation, under its word with none handed.
     async #key(context: Context, machine: string): Promise<string> {
         return (await this.#reading.creation?.(context, machine)) ?? machine;
     }

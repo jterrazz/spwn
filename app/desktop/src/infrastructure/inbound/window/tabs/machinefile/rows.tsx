@@ -24,6 +24,7 @@ function CheckOf({ said }: { readonly said: Said }): ReactElement {
                 </span>
             );
         }
+        case 'note':
         case 'unread': {
             return (
                 <span className="ck">

@@ -102,19 +102,31 @@ export function unsure(home: Home): Partial<Home> {
     };
 }
 
-function unasked(resting: 'stopped' | 'unmade'): Partial<Home> {
+function unaskedOf(resting: 'stopped' | 'unmade'): Error {
     const look = { repair: 'look', when: 'it ran nothing' };
     const reason = new Mode({ ...look, code: 'machine.resting', resting, type: refused });
     const mode = new Mode({ ...look, code: 'machine.unasked', type: failed });
-    return {
-        identity: async () => await Promise.reject(mode.because('dev', reason.of('dev'))),
-    };
+    return mode.because('dev', reason.of('dev'));
+}
+
+function unasked(resting: 'stopped' | 'unmade'): Partial<Home> {
+    return { identity: async () => await Promise.reject(unaskedOf(resting)) };
 }
 
 // value: a home of a stopped machine and one of a machine not made yet, as the engine says each: nothing was asked of it.
 export const asleep = (): Partial<Home> => unasked('stopped');
 
 export const unborn = (): Partial<Home> => unasked('unmade');
+
+const refusing = async (): Promise<never> => await Promise.reject(unaskedOf('unmade'));
+
+// value: a guest not made yet, its record naming that system or none: its door refuses each command and each reading.
+export function unmadeMachine(e: Extension, system: string): Machine {
+    return Object.assign(newMachine('dev', e, system).hosted(), {
+        home: async () => await Promise.resolve({ identity: refusing }),
+        run: refusing,
+    });
+}
 
 // value: another folder at the place of npm's, as a tool that made it again leaves it.
 export function replacedIn(root: string): void {

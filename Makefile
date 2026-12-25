@@ -1,8 +1,7 @@
 .DEFAULT_GOAL := help
 
 # invariant: the repository is one pnpm workspace whose zones are its members, the program's on the one Bun of
-# `.bun-version`, written in TypeScript with the native corner's Rust and Swift. The Go oracle the port was held to is
-# deleted, and kept by the tag `legacy-go`.
+# `.bun-version`, written in TypeScript with the native corner's Rust and Swift.
 
 # invariant: every Bun target runs the Bun `.bun-version` pins and refuses any other before it runs anything; a
 # program it builds is refused, before anything else reads it, when the metafile of its build names a file of a
@@ -14,7 +13,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./primitives ./extensions ./store ./app/engine ./app/cli ./packages/test ./specs
-VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/linux.guest.test.ts' --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='specs/port/hardened/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**' --path-ignore-patterns='specs/adapters/store/**' --path-ignore-patterns='specs/shipped/plist/bundle.test.ts' --path-ignore-patterns='app/cli/specs/stand-in/ended/bounded.test.ts'
+VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/*.guest.test.ts' --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='specs/shipped/hardened/**' --path-ignore-patterns='specs/adapters/ssh2/*.guest.test.ts' --path-ignore-patterns='specs/emulated/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**' --path-ignore-patterns='specs/adapters/store/**' --path-ignore-patterns='specs/shipped/plist/bundle.test.ts' --path-ignore-patterns='app/cli/specs/stand-in/ended/bounded.test.ts'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -36,7 +35,7 @@ VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/linux.g
 # the same systems, `<system>.supervise` with its sha256, which the program carries and holds the guard's bytes to
 # before each step (`core/engine/system`'s real `kernel.ts`). It ships beside the engine, as `spwn-supervise` in the
 # engine's folder, where the child of a plan resolves it from its own program's real path: `make darwin` and
-# `make port-engine` place it there by `$(GUARD)`, read back and held to the sum the engine carries.
+# `make host-engine` place it there by `$(GUARD)`, read back and held to the sum the engine carries.
 GUARD       := bun specs/shipped/__setup__/guard.ts
 HOST_DOOR   := $(if $(filter Darwin,$(shell uname -s)),darwin-arm64,linux-arm64)
 DOOR_CRATE  := native/door
@@ -61,13 +60,13 @@ GUEST_TESTS := ./specs/adapters/ssh-keygen ./specs/adapters/security
 # `*.guest.test.ts`, which every other target leaves by their path above, and it runs `cases.test.ts` and `fuzz.test.ts`,
 # the same cases on the emulated kernels of both systems. It runs the system brick's own tests too, through the router:
 # its suites of a cell or a contract are named and left to `make real` and `make mac-real`.
-KERNEL_CASES := ./specs/port/kernel ./core/engine/system
+KERNEL_CASES := ./specs/emulated/kernel ./core/engine/system
 UNSEEN := core/engine/system/specs/system/unseen/unseen.test.ts
 # value: the router: it runs the emulated suites with bun test and names each other suite with the target that runs it.
 ROUTE        := bun packages/test/route/route.ts
 
 
-.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters guest-engine kernel-cases guest-unseen guest-sheet kernel-fuzz-long real mac-real port-engine port-hardened attest attest-linux store-installs port-ssh port-stories port-lots memory-released channeled readiness fleet-target library-target
+.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate licenses bun-parts skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters guest-engine kernel-cases guest-unseen guest-sheet kernel-fuzz-long real mac-real host-engine hardened attest attest-mac attest-linux store-installs guest-ssh cli-stories memory-released channeled readiness fleet-target library-target
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -120,16 +119,24 @@ generate: bun ## Write what is generated by a script of the TypeScript: the emul
 	pnpm --filter @spwn/cli run generate
 	pnpm --filter @spwn/engine run generate
 
+licenses: bun ## The licenses of others the app carries, and the tables of their page, written from the lockfiles: needs cargo and the packages installed
+	bun specs/shipped/licenses/__setup__/generate.ts
+	pnpm run lint:fix
+
+bun-parts: bun ## The licenses of the parts inside Bun, read from the sources of the version it pins, then `make licenses`: needs the network, git and cargo
+	bun specs/shipped/licenses/__setup__/inside.ts
+	$(MAKE) licenses
+
 lint: bun darwin ## Every gate of the TypeScript toolchain, and the programs built for macOS
 	pnpm run lint
 
 test: bun door door-test ## Every test: cargo test of the door, bun test of the members on Bun, then each member vitest runs
-	rm -f .artifacts/port/stories-build
+	rm -f .artifacts/cli-stories/whole
 	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
 	pnpm -r run test
 
 stories: ## The desktop as a visitor meets it, in both browsers: its stories, each built state measured against the reference, and none left out
-	rm -f .artifacts/port/stories-build
+	rm -f .artifacts/cli-stories/whole
 	rm -rf .artifacts/desktop/stories
 	pnpm --filter @spwn/desktop run test:stories --reporter=default --reporter=json --outputFile.json=../../.artifacts/desktop/stories/whole.json
 	pnpm --filter @spwn/desktop run test:stories:ran
@@ -146,14 +153,13 @@ skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's ga
 	pnpm run lint
 	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
 
-# invariant: a program runs no code but its own (PLAN-TS amendment 94). It reads no `bunfig.toml`, `.env`,
-# `tsconfig.json` or `package.json` of the folder it is started in, which Bun would preload a file from. No module is
-# left out of its bundle, since the program would ask its working folder and NODE_PATH for one as it runs: the patch
-# of ssh2 takes away its `require` of `cpu-features`, asked only to order ciphers the link fixes itself. And it is
-# built from a copy of the pinned Bun's runtime struck of the switches that run a file or open a debugger inside any
-# program Bun built, before a line of the program's own (`specs/shipped/__setup__/struck.ts` names them): Bun reads
-# them too early for the program to refuse, so the copy no longer names them, and the check after each build refuses
-# a program that does.
+# invariant: a program runs no code but its own. It reads no `bunfig.toml`, `.env`, `tsconfig.json` or `package.json` of
+# the folder it is started in, which Bun would preload a file from. No module is left out of its bundle, since the
+# program would ask its working folder and NODE_PATH for one as it runs: the patch of ssh2 takes away its `require` of
+# `cpu-features`, asked only to order ciphers the link fixes itself. And it is built from a copy of the pinned Bun's
+# runtime struck of the switches that run a file or open a debugger inside any program Bun built, before a line of the
+# program's own (`specs/shipped/__setup__/struck.ts` names them): Bun reads them too early for the program to refuse, so
+# the copy no longer names them, and the check after each build refuses a program that does.
 SEALED = --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json
 STRIKE := bun specs/shipped/__setup__/strike.ts
 
@@ -220,8 +226,8 @@ endef
 
 # invariant: a Mac builds the guests' programs too, by Bun's cross-compilation, with the Linux door a Linux bench linked
 # and laid in `.artifacts/door/shipped/` (no Mac links it), refused as `mac-door` refuses that folder: missing, or built
-# from another `native/door` than the clone holds; so a release built on a Mac ships the programs a machine is made with
-# (PREVIEW-FIX, the preview of 2026-12-06's finding 3).
+# from another `native/door` than the clone holds; so a release built on a Mac ships the programs a machine is made
+# with.
 define linux-door
 @if [ "$$(uname -s)" = Darwin ]; then \
 	test -f $(DOOR_SHIPPED)/linux-arm64.door && test -f $(DOOR_SHIPPED)/linux-arm64.door.sha256 && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no Linux door, which the guest's program for Linux carries: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }; \
@@ -252,21 +258,21 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 
 # invariant: an engine built on a Mac is signed by the identity SPWN_SIGNING_IDENTITY names, with the one identifier
 # `<id>.engine`, the channel's id, when it names a code-signing identity of the keychain search list: "Spwn Dev", whose key lives
-# in a keychain of the macOS build VM alone (PLAN-TS amendments 90 and 93). A keychain item holds a read to its keeper's
-# designated requirement, that identifier and that certificate, so each later build of the identity opens what an
-# earlier one kept, and another program cannot read the item directly. The signature asks for the hardened runtime
-# with the engine's entitlements, `app/engine/engine.entitlements`: its JIT alone, never memory that runs unsigned, a
-# library of another signer, so the door it embeds is signed by the same identity first (`door-signed`), nor the
-# variables of dyld, so a library a program of the same user names in DYLD_INSERT_LIBRARIES is not loaded into the engine (PLAN-TS
-# amendment 94; what is left open is the README's "Known security limits"). A program that still names a switch of Bun
-# is refused before any signature, since the identity is what an item trusts. Otherwise, and on any other host, the
-# build stays ad hoc and says so in one line, and what it keeps answers every other build `keychain.untrusted`. With no
-# SPWN_SIGNING_IDENTITY, a Mac whose HOME holds the build VM's signing keychain, where the owner deposits the Developer
-# ID, signs by its Developer ID Application identity (`specs/shipped/__setup__/keychain.ts`).
+# in a keychain of the macOS build VM alone. A keychain item holds a read to its keeper's designated requirement, that
+# identifier and that certificate, so each later build of the identity opens what an earlier one kept, and another
+# program cannot read the item directly. The signature asks for the hardened runtime with the engine's entitlements,
+# `app/engine/engine.entitlements`: its JIT alone, never memory that runs unsigned, a library of another signer, so the
+# door it embeds is signed by the same identity first (`door-signed`), nor the variables of dyld, so a library a program
+# of the same user names in DYLD_INSERT_LIBRARIES is not loaded into the engine (what is left open is the README's
+# "Known security limits"). A program that still names a switch of Bun is refused before any signature, since the
+# identity is what an item trusts. Otherwise, and on any other host, the build stays ad hoc and says so in one line, and
+# what it keeps answers every other build `keychain.untrusted`. With no SPWN_SIGNING_IDENTITY, a Mac whose HOME holds
+# the build VM's signing keychain, where the owner deposits the Developer ID, signs by its Developer ID Application
+# identity (`specs/shipped/__setup__/keychain.ts`).
 #
 # invariant: a Mac whose HOME holds that keychain never signs ad hoc: whatever SPWN_SIGNING_IDENTITY says, an identity
 # that resolves to none the keychain search list holds stops the build, so no part of a bundle is left ad hoc beside the
-# Developer ID, nor by a stale name left in the environment (plan amendments 128 (b) and 132).
+# Developer ID, nor by a stale name left in the environment.
 define identity
 identity="$$SPWN_SIGNING_IDENTITY"; held=; if [ "$$(uname -s)" = Darwin ] && [ -s "$$HOME/Library/Keychains/spwn-signing.keychain-db" ]; then held="$$HOME/Library/Keychains/spwn-signing.keychain-db"; fi; if [ "$$(uname -s)" = Darwin ] && [ -z "$$identity" ]; then identity=$$(bun specs/shipped/__setup__/keychain.ts "$$HOME") || exit 1; fi; if [ "$$(uname -s)" != Darwin ] || [ -z "$$identity" ] || ! /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$identity\"" -e ") $$identity "; then if [ -n "$$held" ]; then echo "refused: $$held is held, and the identity resolves to none the keychain search list holds, whatever SPWN_SIGNING_IDENTITY says, so nothing is signed rather than signed ad hoc" >&2; exit 1; fi; identity=; fi
 endef
@@ -280,7 +286,7 @@ endef
 # terminal and command run, is signed by the engine's identity under the hardened runtime, with its JIT alone
 # (`app/cli/spwn.entitlements`) and an identifier of its own, `<id>.cli`, so a keychain item the engine keeps,
 # which trusts the engine's identifier, never opens to it. A command line that still names a switch of Bun is refused
-# before any signature, as the engine is (QA-FINAL's N1).
+# before any signature, as the engine is.
 define cli-signed
 @bun specs/shipped/__setup__/sealed.ts $(1)
 @$(NAMED) || exit 2; $(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier "$$SPWN_ID.cli" --options runtime --entitlements app/cli/spwn.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
@@ -289,26 +295,25 @@ endef
 # invariant: the door an engine embeds is signed by the engine's own identity before the engine is built from it, and
 # its sum written again, since the engine carries that sum: under the hardened runtime, library validation loads no
 # library of another Team ID than the program's, the door included, and the engine asks no entitlement that would let
-# one in (PLAN-TS amendment 118, SMOKE-REAL's second run, S1). With no identity the door stays as its linker signed it,
-# ad hoc, as the engine then is.
+# one in. With no identity the door stays as its linker signed it, ad hoc, as the engine then is.
 define door-signed
 @$(NAMED) || exit 2; $(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier "$$SPWN_ID.door" --options runtime $(1) && $(call door-sum,$(1)); fi
 endef
 
 # invariant: the guard the engine ships beside it, `spwn-supervise`, is signed by the same identity before the engine
 # is built, and its sum written again, since the engine carries that sum and holds the guard's bytes to it: a bundle
-# signed by the Developer ID carries no ad hoc program inside it (plan amendment 128 (b), QA-REAL's N4).
+# signed by the Developer ID carries no ad hoc program inside it.
 define guard-signed
 @$(NAMED) || exit 2; $(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier "$$SPWN_ID.supervise" --options runtime $(1) && $(call door-sum,$(1)); fi
 endef
 
 # invariant: the desktop's application is signed whole by the engine's identity, under the hardened runtime and the
 # identifier its Info.plist names, once the engine inside it is signed: with no `--deep`, so each program inside keeps
-# its own signature and the bundle's seals them (plan amendments 111 and 125). With no identity it is signed whole ad
-# hoc, the same way with no `--deep`, after the last edit a build made to the bundle (its Info.plist's sentence, plan
-# amendment 191): Tauri's ad hoc signature seals the bundle as Tauri wrote it, so a bundle edited after it is one
-# `codesign --verify` refuses. Signed by an identity, the bundle, its engine, its guard and its command line are read
-# back and each must carry a TeamIdentifier, or the build stops (plan amendment 128 (b), QA-FINAL's N1).
+# its own signature and the bundle's seals them. With no identity it is signed whole ad hoc, the same way with no
+# `--deep`, after the last edit a build made to the bundle (its Info.plist's sentence): Tauri's ad hoc signature seals
+# the bundle as Tauri wrote it, so a bundle edited after it is one `codesign --verify` refuses. Signed by an identity,
+# the bundle, its engine, its guard and its command line are read back and each must carry a TeamIdentifier, or the
+# build stops.
 define app-signed
 @$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --options runtime $(1) || exit 1; for part in $(1) $(1)/Contents/Resources/bin/spwn-engine $(1)/Contents/Resources/bin/spwn-supervise $(1)/Contents/Resources/bin/spwn; do team=$$(/usr/bin/codesign -dv "$$part" 2>&1 | sed -n 's/^TeamIdentifier=//p'); if [ -z "$$team" ] || [ "$$team" = "not set" ]; then echo "refused: $$part carries no TeamIdentifier inside an application signed by $$identity" >&2; exit 1; fi; echo "TeamIdentifier=$$team $$part"; done; else /usr/bin/codesign --force -s - $(1) || exit 1; echo "ad hoc: $(1) is signed whole ad hoc, by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list"; fi
 endef
@@ -338,7 +343,7 @@ mac-host:
 	@test "$$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 || { echo "refused: make mac runs in a virtual Mac, and this Mac is no virtual machine" >&2; exit 2; }
 
 mac-test: mac-host darwin ## On a Mac: bun test of the members on Bun, through the door built there
-	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
+	$(ROUTE) test $(VITEST_ONLY) --path-ignore-patterns='$(UNSEEN)' $(BUN_TESTS)
 
 mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the door that ships, linked on a Linux bench and copied to .artifacts/door/shipped
 	@test -f $(DOOR_SHIPPED)/darwin-arm64.door && test -f $(DOOR_SHIPPED)/darwin-arm64.door.sha256 && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no door: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }
@@ -346,7 +351,7 @@ mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the
 	@test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR_CRATE))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR_CRATE) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR_CRATE))" >&2; exit 2; }
 	@! cmp -s $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib || { echo "refused: the door in $(DOOR_SHIPPED)/ is the one this Mac linked, not the one a Linux bench did" >&2; exit 2; }
 	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_SHIPPED)/darwin-arm64.door.sha256 $(DOOR_BUILT)/
-	$(ROUTE) test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
+	$(ROUTE) test --path-ignore-patterns='$(UNSEEN)' ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
 
 guest-adapters: bun ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: the device's fingerprints against the real ssh-keygen, and the vault's keychain against the real keychain
 	bun test $(GUEST_TESTS)
@@ -376,7 +381,7 @@ guest-sheet: bun ## In a marked macOS guest alone: the door answers at once that
 kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuzz over COUNT=<n> seeds (10000) from SEED=<first> (100001)
 	mkdir -p .artifacts/kernel-fuzz
 	echo "$(or $(COUNT),10000) $(or $(SEED),100001)" > .artifacts/kernel-fuzz/long
-	bun test --timeout 86400000 ./specs/port/kernel/fuzz.guest.test.ts; status=$$?; rm -rf .artifacts/kernel-fuzz; exit $$status
+	bun test --timeout 86400000 ./specs/emulated/kernel/fuzz.guest.test.ts; status=$$?; rm -rf .artifacts/kernel-fuzz; exit $$status
 
 # invariant: the owner's target fleet, the setup college's part 4, is judged on demand alone and red on purpose: validated
 # and planned through the program on the fake Ubuntu and the fake macOS, every run printed, each refusal with what it
@@ -392,18 +397,18 @@ library-target: bun door ## On demand: the Library's five launch jobs validated 
 guest-engine: bun door ## In a marked guest alone: the engine's suites of a guest's files and of what it leaves on a Mac
 	$(ROUTE) guest ./core/engine/engine/specs/engine/guest ./app/engine/specs/whole/footprint
 
-# invariant: the engine built for the system it runs on, with its guard beside it, which `port-hardened` starts.
-port-engine: bun door ## The port's engine, built for the system it runs on into .artifacts/port/engine, which port-hardened starts
-	mkdir -p .artifacts/port
-	$(STRIKE) host .artifacts/port/runtime
+# invariant: the engine built for the system it runs on, with its guard beside it, which `hardened` starts.
+host-engine: bun door ## The engine, built for the system it runs on into .artifacts/host/engine, which hardened starts
+	mkdir -p .artifacts/host
+	$(STRIKE) host .artifacts/host/runtime
 	$(call door-signed,.artifacts/door/$(HOST_DOOR).door)
 	@$(CHANNELED)
-	bun build --compile$(if $(AHEAD), $(AHEAD)) $(SEALED) $(BAKED) $(BUILT) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
-	$(GUARD) .artifacts/door/$(HOST_DOOR).supervise .artifacts/port
-	$(call signed,.artifacts/port/engine)
+	bun build --compile$(if $(AHEAD), $(AHEAD)) $(SEALED) $(BAKED) $(BUILT) --compile-executable-path=.artifacts/host/runtime --outfile=.artifacts/host/engine app/engine/engine.bin.ts
+	$(GUARD) .artifacts/door/$(HOST_DOOR).supervise .artifacts/host
+	$(call signed,.artifacts/host/engine)
 
-port-hardened: port-engine ## The built engine started in every way a stranger's file could be run by it: any host, each world of its own under /tmp
-	bun test ./specs/port/hardened
+hardened: host-engine ## The built engine started in every way a stranger's file could be run by it: any host, each world of its own under /tmp
+	bun test ./specs/shipped/hardened
 
 # invariant: the proofs that the link's ssh transport, `ssh2` on Bun, meets a real sshd as the production guest dial
 # and agent, and ssh2's own peers at the production door and dial, run in a marked guest alone, on Linux and on macOS,
@@ -415,6 +420,11 @@ port-hardened: port-engine ## The built engine started in every way a stranger's
 attest: bun ## In a marked throwaway guest alone: run the cases .artifacts/attest/ask.txt names on the real programs, and leave a row for each that agrees
 	@bun packages/test/specs/oracle/attest/__setup__/supervised.ts bun packages/test/specs/oracle/attest/__setup__/run.ts
 
+# invariant: an answer whose values are the machine's own is compared by its shape, beside the model, in a marked guest.
+attest-mac: bun ## In a marked throwaway Mac guest alone: compare by shape what no case can hold byte for byte
+	test "$$(uname -s)" = Darwin
+	bun test ./packages/test/specs/oracle/attest/mac.guest.test.ts
+
 # invariant: the container is made by the run itself, from a pinned image, with no network and nothing of its host in
 # it, so any Linux with Docker may hold it, marked or not; it is removed however the run ends.
 attest-linux: bun ## On any Linux with Docker: ask the real programs of an Ubuntu container the cases it can hold, and compare
@@ -422,33 +432,29 @@ attest-linux: bun ## On any Linux with Docker: ask the real programs of an Ubunt
 	bun packages/test/specs/oracle/attest/__setup__/image.ts
 	bun test ./packages/test/specs/oracle/attest/linux.guest.test.ts
 
-store-installs: bun door ## On any Linux with Docker: install one plugin of the store by each way from its real source, start it, remove it
+store-installs: bun door ## On an Arm Linux with Docker: install one plugin of the store by each way from its real source, start it, remove it, and open a page in the browser of a job
 	test "$$(uname -s)" = Linux
-	bun test ./specs/adapters/store/store.guest.test.ts
+	bun test ./specs/adapters/store/store.guest.test.ts ./specs/adapters/store/browser.guest.test.ts
 
-port-ssh: bun ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: ssh2 on Bun as the link's guest dial and agent against a real sshd, and its door and dial against ssh2's peers
-	mkdir -p .artifacts/port/ssh-settle
-	bash specs/port/ssh-settle/run.sh $(CURDIR)/.artifacts/port/ssh-settle/world.json bun test ./specs/port/ssh-settle
+guest-ssh: bun ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: ssh2 on Bun as the link's guest dial and agent against a real sshd, and its door and dial against ssh2's peers
+	mkdir -p .artifacts/ssh2
+	bash specs/adapters/ssh2/run.sh $(CURDIR)/.artifacts/ssh2/world.json bun test ./specs/adapters/ssh2
 
-# invariant: every story of the command line runs against the TypeScript program: a marker under .artifacts/port tells
-# the cli project to run every story file, and not only those `specs/port/stories-passing.txt` lists, for the length of
+# invariant: every story of the command line runs, the parked ones too: a marker under .artifacts/cli-stories tells
+# the cli project to run every story file, and not only those `specs/stories/passing.txt` lists, for the length of
 # the run, and is removed by a trap when the run ends, however it ends; the targets that run the listed stories remove
 # it first, so a run that was killed leaves no marker under them. The runner's failures
-# are the stories' own and never this target's; the report names each story, and `specs/port/stories-passing.txt` lists
+# are the stories' own and never this target's; the report names each story, and `specs/stories/passing.txt` lists
 # the story files that pass, which the target fails to find different from the run. The
 # list's line count is a floor of `specs/architecture/ceilings.txt`.
-port-stories: bun ## The stories of the command line run against the TypeScript program: pass or fail of each, and the list of the passing story files
-	mkdir -p .artifacts/port
-	rm -f .artifacts/port/stories.json
-	trap 'rm -f .artifacts/port/stories-build' EXIT INT TERM; echo typescript > .artifacts/port/stories-build; pnpm --filter @spwn/cli exec vitest --run --project cli --reporter=json --outputFile=$(CURDIR)/.artifacts/port/stories.json || true
-	bun specs/port/__setup__/stories-run.ts .artifacts/port/stories.json specs/port/stories-passing.txt $(CURDIR)
-
-port-lots: bun ## The lots a ledger of the port may name, written from the plan and its merges: PLAN=<PLAN-TS file> MERGED=<MERGED.md>
-	@test -f "$(PLAN)" && test -f "$(MERGED)" || { echo "refused: PLAN and MERGED name the plan and the list of its merges" >&2; exit 2; }
-	bun specs/port/__setup__/plan.ts "$(PLAN)" "$(MERGED)"
+cli-stories: bun ## Every story of the command line: pass or fail of each, and the list of the passing story files
+	mkdir -p .artifacts/cli-stories
+	rm -f .artifacts/cli-stories/report.json
+	trap 'rm -f .artifacts/cli-stories/whole' EXIT INT TERM; echo whole > .artifacts/cli-stories/whole; pnpm --filter @spwn/cli exec vitest --run --project cli --reporter=json --outputFile=$(CURDIR)/.artifacts/cli-stories/report.json || true
+	bun specs/stories/__setup__/run.ts .artifacts/cli-stories/report.json specs/stories/passing.txt $(CURDIR)
 
 mac-stories: mac-host bun door ## On a Mac: the stories of the command line, through the door built there
-	rm -f .artifacts/port/stories-build
+	rm -f .artifacts/cli-stories/whole
 	pnpm --filter @spwn/cli run test
 
 native-test: bun ## cargo test of the desktop's native part, the gate that decides what a page may ask of the engine: on Linux the tests only a Mac runs are named as ignored
@@ -465,17 +471,16 @@ RELEASED_DEV = mkdir -p .artifacts/desktop && words=$$(bun specs/shipped/__setup
 mac-menubar: mac-host ## On a Mac: the menu bar's stories and the placements of its panel
 	cd app/desktop/native/macos/menubar && swift run -c release --scratch-path $(CURDIR)/.artifacts/desktop/menubar-stories menubar-stories
 
-mac-bundle: mac-host bun ## On a Mac, QA-REAL and SWITCH-REHEARSAL's, never mac-test's: build-next.sh and build-release.sh build and sign each channel's app, then the plist case reads both bundles and fails if one is missing
+mac-bundle: mac-host bun ## On a Mac, for the checks on the built apps, never for mac-test: build-next.sh and build-release.sh build and sign each channel's app, then the plist case reads both bundles and fails if one is missing
 	sh app/desktop/specs/bench/build-next.sh
 	sh app/desktop/specs/bench/build-release.sh
 	bun test specs/shipped/plist/bundle.test.ts specs/shipped/sign/sign.test.ts
 
 # invariant: what the program weighs is a gate, on the programs built to ship, each measure held to its line of
-# `specs/shipped/weight/budgets.txt`, whose numbers only fall (design/RESOURCES.md section 6): on Linux, the engine
-# built for a marked guest's own system with both guests' programs embedded, and the command line, as `make darwin`
-# builds them for macOS; on macOS, the programs inside the app of CHANNEL `build-app.sh` builds and signs, and the app.
-# A measure above its budget, one that read nothing, and a budget no line names are red; the measures are written
-# under .artifacts/weight.
+# `specs/shipped/weight/budgets.txt`, whose numbers only fall: on Linux, the engine built for a marked guest's own
+# system with both guests' programs embedded, and the command line, as `make darwin` builds them for macOS; on macOS,
+# the programs inside the app of CHANNEL `build-app.sh` builds and signs, and the app. A measure above its budget, one
+# that read nothing, and a budget no line names are red; the measures are written under .artifacts/weight.
 WEIGHED := .artifacts/weight
 WEIGHT  := bun specs/shipped/weight/__setup__/weight.ts
 APP_BUILT = .artifacts/desktop/target/release/bundle/macos/$$SPWN_APP.app

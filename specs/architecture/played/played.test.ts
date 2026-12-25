@@ -34,6 +34,23 @@ describe('played', () => {
         expect(found).toStrictEqual([]);
     });
 
+    test('the sheet no job runs is left out by every target a job of a marked Mac makes', () => {
+        // Given - the file only a person runs, and the targets that reach its folder on a Mac
+        const unseen = 'core/engine/system/specs/system/unseen/unseen.test.ts';
+        const targets = ['mac-test', 'mac-door', 'kernel-cases'];
+
+        // When - each is read for the lines that run tests
+        const left = targets.map((target) =>
+            said('make', '-n', target)
+                .split('\n')
+                .filter((line) => /route\.ts (?:test|guest) /u.test(line))
+                .map((line) => line.includes(`--path-ignore-patterns='${unseen}'`)),
+        );
+
+        // Then - each runs tests, and leaves that file by its path
+        expect(left).toStrictEqual([[true], [true], [true]]);
+    });
+
     test('a file no command of a job reaches is red, whatever leaves it out', () => {
         // Given - a suite of a folder no target names, one an ignore pattern leaves, one of a real tier, one of Rust
         const specification = "import { cell } from '@spwn/test/cell';\ncell();\n";

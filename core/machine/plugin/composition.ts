@@ -9,6 +9,7 @@ import { listing, plugIcon } from '../../extension/page.ts';
 import { refusal, strict } from '../../extension/strict.ts';
 import { foreseeing } from '../../kernel/call/foreseen.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import { asksPerson } from '../../kernel/confirmation/known.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { allow } from './contract/allow.ts';
@@ -21,6 +22,7 @@ import type { Declared } from './internal/application/followed.ts';
 import { plansOf } from './internal/application/foretelling.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
 import { importing } from './internal/application/importing.ts';
+import { knownFirst } from './internal/application/knownfirst.ts';
 import { prepareUpdate } from './internal/application/moving.ts';
 import {
     none,
@@ -37,8 +39,11 @@ import {
     pluginsDocument,
 } from './internal/application/pins.ts';
 import { Plugins } from './internal/application/plugins.ts';
+import { recordsOf } from './internal/application/reading.ts';
 import type { Handed } from './internal/application/reading.ts';
+import { commanded } from './internal/application/removing.ts';
 import { standings } from './internal/application/standing.ts';
+import { needingOf } from './internal/application/undoing.ts';
 import { unchosen } from './internal/domain/versioned.ts';
 import { drafts } from './internal/infrastructure/drafts/drafts.ts';
 import type { Home } from './internal/infrastructure/drafts/drafts.ts';
@@ -87,7 +92,7 @@ export type Given = {
     readonly declared?: Declared | undefined;
 };
 
-// value: the page of a machine's plugins, read by their list, offering the acts it draws (QA-REAL part 3, R6).
+// value: the page of a machine's plugins, read by their list, offering the acts it draws.
 const page: NonNullable<Extension['pages']>[number] = {
     acts: [installOf.name, update.name, remove.name],
     answers: list.name,
@@ -99,36 +104,15 @@ const page: NonNullable<Extension['pages']>[number] = {
     title: 'Plugins',
 };
 
-// invariant: an install refuses a plugin no source holds before the kernel asks its word (E2E-FIX-A #13): the names
-// typed are judged first, then the call is asked as it is.
-function knownFirst(call: Call, plugins: Plugins): Call {
-    return (machine) => {
-        const handler = call(machine);
-        return {
-            invoke: async (context, raw, each) => {
-                const parsed: unknown = JSON.parse(raw);
-                const typed: unknown =
-                    typeof parsed === 'object' && parsed !== null && 'plugin' in parsed
-                        ? parsed.plugin
-                        : '';
-                const given = Array.isArray(typed) ? typed.join(' ') : String(typed);
-                await plugins.known(context, given);
-                return await handler.invoke(context, raw, each);
-            },
-            meta: () => handler.meta(),
-        };
-    };
-}
-
 // value: the names of a document of `plugins:`, each entry a name or a pin.
 function namesOf(document: readonly unknown[]): readonly string[] {
     return entriesOf(document).map((one) => one.name);
 }
 
 // value: a key of the policy over managers, which plans nothing: `plugins` and `packs` read it (`policiesOf`). Its
-// leaves are read one by one over the chain (`byLeaf`), as `prefer` and `deny` were two keys before ADR-030: a file
+// leaves are read one by one over the chain (`byLeaf`), as `prefer` and `deny` were two keys before: a file
 // that writes `managers.prefer` alone keeps the denials its base wrote, and one that writes `managers.deny` alone
-// keeps the base's order (ADR-023).
+// keeps the base's order.
 function policyKey(): Key {
     return byLeaf(
         defineKey({
@@ -141,7 +125,7 @@ function policyKey(): Key {
 
 // value: the keys of a Machinefile the brick gives: `plugins` and `packs`, one union in order, `packs` waiting on
 // `plugins`, the record of each keeping its plugins until they are taken back, which `recordedPlugins` reads back
-// (`keeps`, a seam of the core off the API); and `managers`, the chain's policy over managers both read (ADR-022, ADR-030). A document of
+// (`keeps`, a seam of the core off the API); and `managers`, the chain's policy over managers both read. A document of
 // `plugins` is accepted only once each entry reads as a name or a pin. `plugins` carries out the update of every
 // record of the file's plugins, of both keys (`moving`, the same seam), as `machinefile update` and the night ask it.
 function keysOf(handed: Handed): readonly Key[] {
@@ -202,8 +186,15 @@ function handedOf(given: Given): Handed {
 // overview judges into the rows of a machine.
 export type Standings = (context: Context, machine: Machine) => Promise<readonly Standing[]>;
 
+// value: a plugin of a machine with each plugin recorded there that needs it, which a repair that takes it back names.
+export type Needing = (
+    context: Context,
+    machine: Machine,
+    name: string,
+) => Promise<readonly string[]>;
+
 // value: the calls that change the plugins of a machine, each bound with the plan it then runs.
-function changing(plugins: Plugins): readonly Call[] {
+function changing(plugins: Plugins, handed: Handed): readonly Call[] {
     const plans = plansOf((machine) => plugins.foreseeing(machine));
     return [
         knownFirst(
@@ -225,7 +216,10 @@ function changing(plugins: Plugins): readonly Call[] {
         defineCall({
             declaration: remove,
             plan: plans.remove,
-            sees: foreseeing(plans.remove),
+            sees: async (context, machine, input) =>
+                asksPerson(context)
+                    ? await foreseeing(plans.remove)(context, machine, input)
+                    : await commanded(context, { handed, machine }, input),
             run: async (context, machine, input) => await plugins.remove(context, machine, input),
         }),
         defineCall({
@@ -240,7 +234,11 @@ function changing(plugins: Plugins): readonly Call[] {
 // handed; with no port of root, a plan with an admin step is refused before anything runs, and with no guard, so is a
 // plan with any other step; with no confinement, so is a plan with a script on a Mac; with no reader of the store's
 // files, so is a plugin that takes one; with no home or no door, so is an import, before it reads anything.
-export function composed(given: Given): { readonly part: Extension; readonly standing: Standings } {
+export function composed(given: Given): {
+    readonly needing: Needing;
+    readonly part: Extension;
+    readonly standing: Standings;
+} {
     const handed = handedOf(given);
     const plugins = new Plugins(handed);
     const drafted = { drafts: drafts(given.home), handed };
@@ -262,7 +260,7 @@ export function composed(given: Given): { readonly part: Extension; readonly sta
                 declaration: plan,
                 run: async (context, machine, input) => await plugins.plan(context, machine, input),
             }),
-            ...changing(plugins),
+            ...changing(plugins, handed),
             defineCall({
                 declaration: importOf,
                 run: async (context, machine, input) =>
@@ -278,6 +276,13 @@ export function composed(given: Given): { readonly part: Extension; readonly sta
         keys: keysOf(handed),
     };
     return {
+        needing: async (context, machine, name) =>
+            await needingOf(
+                context,
+                handed.library,
+                await recordsOf(context, handed, machine),
+                name,
+            ),
         part,
         standing: async (context, machine) => await standings(context, handed, machine),
     };

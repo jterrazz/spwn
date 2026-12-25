@@ -1,4 +1,5 @@
 import type { Plan } from '../../../../../kernel/call/call.ts';
+import type { Left } from '../../../../../kernel/call/stopped.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import type { Detail, Leftover, Ran, Standing } from '../../../contract/documents.ts';
@@ -14,7 +15,7 @@ export type Sized = { readonly cpus?: number; readonly memory?: number };
 
 export type Untied = 'spent' | 'uncoverable' | 'unread';
 
-// value: what a create from a Machinefile is handed (ADR-029, I1): each key the file declares, its chain resolved with
+// value: what a create from a Machinefile is handed: each key the file declares, its chain resolved with
 // no machine in mind, and the follow of that file by the machine just made, by its id, as `machinefile follow` does,
 // and the digest of the preview the machine was created with and the word given beside it, each empty for none;
 // and, before anything is made, why a create may not be tied to a preview: none shown of that file as it stands, one
@@ -83,10 +84,11 @@ export type Host = {
     // `machine.running`, and never stopped for it.
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
     // invariant: the processors and the memory a machine holds now, read from what runs it at each asking and kept
-    // nowhere (plan amendment 151); it changes nothing.
+    // nowhere; it changes nothing.
     readonly sized: (context: Context, name: string) => Promise<Sized>;
-    // invariant: a running machine is refused, `machine.running`, and never stopped for it.
-    readonly delete: (context: Context, name: string) => Promise<void>;
+    // invariant: a running machine is refused, `machine.running`, and never stopped for it. A machine not made yet
+    // answers the fetch of its image that goes on without it, none when nothing of it does.
+    readonly delete: (context: Context, name: string) => Promise<Left | undefined>;
     // value: a finished machine a word names whose guest no list holds any more, which `delete` then forgets; none for
     // any other word. One whose guest has another name now is `machine.renamed-outside`.
     readonly gone?: (context: Context, name: string) => Promise<Gone | undefined>;

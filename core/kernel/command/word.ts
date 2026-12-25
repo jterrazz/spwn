@@ -57,7 +57,7 @@ function judgedLater(meta: Meta, asks: boolean, matched: string, machine: boolea
 // which no face knows, is carried as typed, for the core that opens This Mac to hold it. A call whose word is asked
 // only when an input holds it asks nothing otherwise. Any other call takes the yes, and a name typed with it is
 // carried as typed. A call named by an argument it may leave out, left out, is held against the machine's name, as an
-// erasing switch is (plan amendment 150 (b)).
+// erasing switch is.
 export function worded(context: Context, meta: Meta, input: string, said: Word): Context {
     const erases = meta.erases !== '' && field(input, meta.erases) === 'true';
     const asks = asksItsWord(meta, input);

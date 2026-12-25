@@ -2,7 +2,7 @@ import type { Image } from '../../contract/documents.ts';
 import { fetching } from '../../contract/images.ts';
 
 // value: the images this engine is fetching, or building for an update, now: the engine's own word of a fetch that
-// runs (plan amendment 146).
+// runs.
 export class Fetching {
     readonly #names = new Set<string>();
 

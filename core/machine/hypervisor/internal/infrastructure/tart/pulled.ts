@@ -8,9 +8,9 @@ export type Cloned = {
     readonly subject: string;
 };
 
-// value: the lines `tart clone` prints on its output, a pipe, as it pulls an image from a registry (LA-L0's recording
-// of tart 2.42.0, `toolkit/t0/la-l0-measure.txt`, H1): the disk's compressed size once, then a whole percent alone on
-// a line about once a second; a pull from a warm cache prints neither.
+// value: the lines `tart clone` prints on its output, a pipe, as it pulls an image from a registry (recorded from tart
+// 2.42.0): the disk's compressed size once, then a whole percent alone on a line about once a second; a pull from a
+// warm cache prints neither.
 const disk = /^pulling disk \((?<amount>\d+(?:\.\d+)?) (?<unit>[KMGT]?B) compressed\)\.\.\.$/u;
 const percent = /^(?<value>\d{1,3})%$/u;
 
@@ -34,15 +34,19 @@ function sizeOf(line: string): number | undefined {
 
 // invariant: a measure is told only from a whole line `tart` printed: a whole percent from 0 to 100, of the size its
 // disk line said when it said one; a line cut between two chunks is read once whole, and any other line measures
-// nothing, so a pull that prints no percent tells no measure.
-export function pulled(progress: Progress): (said: string) => void {
+// nothing, so a pull that prints no percent tells no measure. A disk line alone says that this very run pulls.
+export function pulled(progress: Progress, begun?: () => void): (said: string) => void {
     let held = '';
     let size: number | undefined;
     return (said) => {
         const lines = (held + said).split('\n');
         held = lines.pop() ?? '';
         for (const line of lines) {
-            size = sizeOf(line) ?? size;
+            const pulling = sizeOf(line);
+            if (pulling !== undefined) {
+                begun?.();
+            }
+            size = pulling ?? size;
             const value = Number(percent.exec(line)?.groups?.value ?? Number.NaN);
             if (value <= 100) {
                 progress.measure(

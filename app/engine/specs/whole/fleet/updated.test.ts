@@ -74,7 +74,7 @@ const shownSteps = `${refresh} (as root: apt-get update -qq); plugins: ${moved} 
 
 describe('updated', () => {
     // invariant: by day, `machinefile update` moves a recorded apt package its archive names a newer version of through
-    // the key `plugins`' own update (ADR-027): the step is shown as an admin step inside the digest, and once that
+    // the key `plugins`' own update: the step is shown as an admin step inside the digest, and once that
     // digest is given back it runs through the plan's one authorization, as root in the guest by `sudo -n`, once, never
     // as the user; the record then keeps the new version, so a second update moves nothing and ends well.
     test('a recorded apt package its archive names a newer version of is shown as an admin step by machinefile update, and moved as root under its digest', async () => {

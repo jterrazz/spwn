@@ -34,8 +34,8 @@ export function read(printed: string): Disk {
 }
 
 // value: the folder each system's disk is read on, by the system its facts name. A Mac's is the volume its data is on,
-// never its root, which is the sealed volume of the system and holds no file the owner writes (plan amendment 158
-// (S1)), as activity's meter reads it.
+// never its root, which is the sealed volume of the system and holds no file the owner writes, as activity's meter
+// reads it.
 const volumes: ReadonlyMap<string, string> = new Map([
     ['linux', '/'],
     ['macos', '/System/Volumes/Data'],
@@ -84,6 +84,11 @@ export function sizeSaid(measured: Sized): string {
     return measured < 0 ? 'its size could not be measured' : `${String(measured)} MB`;
 }
 
+// invariant: `du` is asked in English, since its words alone tell a folder not there from one not read.
+export function sizing(folder: string): readonly [string, ...(readonly string[])] {
+    return ['/usr/bin/env', 'LC_ALL=C', '/usr/bin/du', '-skPx', folder];
+}
+
 const sized = /^\d+\t/mu;
 
 // invariant: megabytes are whole, and a file that takes any space counts for one.
@@ -91,17 +96,13 @@ export function megabytes(bytes: number): number {
     return Math.trunc((bytes + 1024 * 1024 - 1) / (1024 * 1024));
 }
 
-// invariant: a folder is sized from what `du -skP` printed and how it ended: the kilobytes its first line opens
-// with, counted in whole megabytes. A folder it says is not there, with no size beside, is absent, and so is a du that
-// ended 1 and printed nothing, as a machine whose commands answer their output alone, never what they say on stderr,
-// hands a path not there (plan amendment 138 (Q6)); every other answer is unread, never a size, and so is one that
-// sized the folder and lost a path under it.
-export function size(exit: number, printed: string): Sized {
-    if (exit === 1 && printed.trim() === '') {
-        return absent;
-    }
+// invariant: a folder is sized from what `du -skP` printed, what it said on its errors and how it ended: the kilobytes
+// its first line opens with, counted in whole megabytes. A folder is absent only when du says it is not there, with no
+// size beside; every other answer is unread, never a size nor an absence: a Mac's du ends 1 and prints nothing of a
+// folder it cannot read, and one that sized the folder and lost a path under it is unread too.
+export function size(exit: number, printed: string, errors: string): Sized {
     if (exit !== 0) {
-        return printed.includes('No such file or directory') && !sized.test(printed)
+        return errors.includes('No such file or directory') && !sized.test(printed)
             ? absent
             : unread;
     }

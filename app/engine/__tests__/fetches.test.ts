@@ -1,10 +1,12 @@
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phased } from '@spwn/core/kernel/call/phased';
+import { from } from '@spwn/core/kernel/failure/mode';
 
+import { aborted } from '../bounded.ts';
 import { Operations } from '../operations.ts';
-import { asker, found, reading } from './__setup__/lasting.ts';
-import { engine, gate, lasts } from './__setup__/staged.ts';
+import { asker, found, reached, reading } from './__setup__/lasting.ts';
+import { dropping, engine, gate, lasts, making, open, sorted } from './__setup__/staged.ts';
 import type { Gate } from './__setup__/staged.ts';
 
 // value: a fetch that holds at its gate, then fails as the registry did not answer.
@@ -30,8 +32,72 @@ function told(ran: string[]): Handler {
     );
 }
 
+// value: how long the program of a fetch takes to end once told.
+async function soon(): Promise<void> {
+    await Bun.sleep(10);
+}
+
+// value: a fetch that runs until it is let go or its cancel ends it, as the program it holds does, saying each time it
+// starts and how it ended.
+function stoppable(at: Gate, ran: string[], ends = soon): Handler {
+    return bind(
+        { ...lasts, example: 'images update', name: 'images.update', summary: 'Fetch.' },
+        async (context, input) => {
+            ran.push(`fetch ${input.image}`);
+            await Promise.race([at.through(), aborted(context.signal)]);
+            if (context.signal.aborted) {
+                await ends();
+                ran.push(`ended ${input.image}`);
+                throw new Error('the fetch was ended');
+            }
+            ran.push(`fetched ${input.image}`);
+            return input.image;
+        },
+    );
+}
+
+// value: the id of the operation of the make of that machine.
+function tokenOf(registry: Operations, name: string): string {
+    return registry.list().find((one) => one.target.name === name)?.id ?? '';
+}
+
+// value: makes of machines from macos, each asked once the one before it follows its fetch, held at a gate.
+async function follow(names: readonly string[], asked = false, ends = soon) {
+    const registry = new Operations({ now: () => 0 });
+    const fetch = gate();
+    const ran: string[] = [];
+    const calls = engine(
+        [stoppable(fetch, ran, ends), making({ claim: open, make: open }, []), dropping],
+        registry,
+    );
+    const invoked = async (call: string, input: object): Promise<unknown> => {
+        try {
+            return await found(calls, call).invoke(asker([], reading), JSON.stringify(input));
+        } catch (error) {
+            return from(error).mode.code;
+        }
+    };
+    const own = asked ? invoked('images.update', { image: 'macos' }) : undefined;
+    const makes: Promise<unknown>[] = [];
+    for (const name of names) {
+        makes.push(invoked('machines.create', { image: 'macos', name }));
+        await Bun.sleep(20);
+    }
+    await fetch.reached;
+    return {
+        drop: async (name: string) =>
+            await invoked('machines.delete', { token: tokenOf(registry, name) }),
+        invoked,
+        fetch,
+        makes,
+        own,
+        ran,
+        registry,
+    };
+}
+
 // invariant: a make that follows a fetch is told why that fetch failed, whether it started it or followed it in the
-// registry (long-actions-e-results.md, REFUSE 3): a failed fetch is never read as a bare missing image.
+// registry: a failed fetch is never read as a bare missing image.
 describe('fetches', () => {
     test('two makes that follow one fetch that fails are each told why it failed', async () => {
         // Given - a fetch of macos that holds at its gate, then fails
@@ -72,6 +138,122 @@ describe('fetches', () => {
         expect([dev, ran]).toStrictEqual([
             'dev',
             ['dev: images.update is no call of this engine, so macos was not fetched'],
+        ]);
+    });
+
+    // invariant: the fetch a make started ends with the last make that waits for it, before the delete answers.
+    test('the delete of the one machine that waits for an image ends the fetch its make started, then answers', async () => {
+        // Given - dev, whose make started the fetch of macos
+        const { drop, makes, ran, registry } = await follow(['dev']);
+
+        // When - dev is deleted
+        const answered = await drop('dev');
+        const then = [...ran];
+
+        // Then - the fetch had ended when the delete answered, which has nothing left to say
+        expect([answered, then, await makes[0], sorted(registry)]).toStrictEqual([
+            'none',
+            ['fetch macos', 'ended macos'],
+            'engine.cancelled',
+            ['images.update cancelled', 'machines.create cancelled'],
+        ]);
+    });
+
+    test('the fetch goes on while another machine waits for it, and ends with the last', async () => {
+        // Given - dev and lab, both waiting for the fetch dev's make started
+        const { drop, makes, ran, registry } = await follow(['dev', 'lab']);
+
+        // When - dev is deleted, then lab
+        const first = await drop('dev');
+        const between = [...ran];
+        const last = await drop('lab');
+
+        // Then - the first delete says the fetch goes on for another, and the second ended it
+        expect([first, between, last, ran, await Promise.all(makes)]).toStrictEqual([
+            'macos awaited',
+            ['fetch macos'],
+            'none',
+            ['fetch macos', 'ended macos'],
+            ['engine.cancelled', 'engine.cancelled'],
+        ]);
+        expect(sorted(registry)[0]).toBe('images.update cancelled');
+    });
+
+    test('a fetch its owner asked is never ended by a delete, which says it goes on', async () => {
+        // Given - a fetch of macos asked on its own, and dev, whose make follows it
+        const { drop, fetch, own, ran } = await follow(['dev'], true);
+
+        // When - dev is deleted, then the fetch is let go
+        const answered = await drop('dev');
+        fetch.letGo();
+
+        // Then - the fetch ran to its end
+        expect([answered, await own, ran]).toStrictEqual([
+            'macos asked',
+            'macos',
+            ['fetch macos', 'fetched macos'],
+        ]);
+    });
+
+    test('a fetch a make started goes on once its owner asked it too, though that machine is deleted', async () => {
+        // Given - dev, whose make started the fetch of macos, and the owner's own queued behind it
+        const { drop, fetch, invoked, ran, registry } = await follow(['dev']);
+        const own = invoked('images.update', { image: 'macos' });
+        await reached(registry, 'queued');
+
+        // When - dev is deleted, then the fetch is let go
+        const answered = await drop('dev');
+        const between = [...ran];
+        fetch.letGo();
+
+        // Then - the fetch dev began was never ended, and the owner's own answered
+        expect([answered, between, await own, ran.includes('ended macos')]).toStrictEqual([
+            'macos asked',
+            ['fetch macos'],
+            'macos',
+            false,
+        ]);
+    });
+
+    test('a machine deleted while the fetch it would follow is told to end says that fetch is ending', async () => {
+        // Given - dev, whose make started the fetch of macos, cancelled, and a fetch slow to end
+        const ends = Promise.withResolvers<undefined>();
+        const { drop, invoked, makes, registry } = await follow(['dev'], false, async () => {
+            await ends.promise;
+        });
+        registry.cancel(tokenOf(registry, 'dev'));
+        await reached(registry, 'cancelling');
+        const lab = invoked('machines.create', { image: 'macos', name: 'lab' });
+        await Bun.sleep(20);
+
+        // When - lab, which waits for that end, is deleted
+        const answered = await drop('lab');
+        ends.resolve(undefined);
+
+        // Then - it says the fetch is ending, and none began for lab
+        expect([answered, await makes[0], await lab]).toStrictEqual([
+            'macos ending',
+            'engine.cancelled',
+            'engine.cancelled',
+        ]);
+    });
+
+    test('a make asked while the fetch it would follow is told to end waits for that end and starts its own', async () => {
+        // Given - dev, whose make started the fetch of macos, cancelled
+        const { fetch, invoked, makes, ran, registry } = await follow(['dev']);
+        registry.cancel(tokenOf(registry, 'dev'));
+        await reached(registry, 'cancelling');
+
+        // When - lab is made from macos at once, then the fetches are let go
+        const lab = invoked('machines.create', { image: 'macos', name: 'lab' });
+        await Bun.sleep(40);
+        fetch.letGo();
+
+        // Then - lab was made by a second fetch, started once the first had ended
+        expect([await makes[0], await lab, ran]).toStrictEqual([
+            'engine.cancelled',
+            'lab',
+            ['fetch macos', 'ended macos', 'fetch macos', 'fetched macos'],
         ]);
     });
 });

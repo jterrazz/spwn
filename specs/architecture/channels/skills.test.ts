@@ -3,7 +3,7 @@ import { unbaked } from '../__setup__/channels.ts';
 
 // invariant: the channel scan reads the pages an agent reads to use a brick, `<brick>/skill/SKILL.md`, which a
 // generator writes with the program of the sources' channel: a page names no other channel, and its commands run that
-// program (SPACES-3 read, finding 4).
+// program.
 describe('skills', () => {
     test.each([
         [

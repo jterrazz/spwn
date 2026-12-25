@@ -9,6 +9,7 @@ import {
     catalogue,
     everySaid,
     fixtureSaid,
+    notices,
     sentence,
     stringOf,
 } from './__setup__/plist.ts';
@@ -60,7 +61,7 @@ describe('bundle', () => {
     );
 
     // invariant: the sentence macOS shows in the Local Network prompt names the app of the bundle: the release's Spwn
-    // invariant: says the template's sentence as written, next's Spwn Next names itself (plan amendment 191).
+    // invariant: says the template's sentence as written, next's Spwn Next names itself.
     test.each(all)(
         "%s: a built bundle carries the Local Network usage sentence of its template, in its app's name",
         (channel) => {
@@ -91,8 +92,23 @@ describe('bundle', () => {
         },
     );
 
+    // invariant: the license of each part of another person ships inside the app, under the name macOS shows in the
+    // About window, and the signature of the app covers it.
+    test.each(all)(
+        '%s: the bundle holds the licenses of others, and its signature names their file',
+        (channel) => {
+            // Given - the file of the app the channel's script built, and the files its signature seals
+            const { app, bundledNotices } = bundleOf(channel);
+            const sealed = readFileSync(`${app}/Contents/_CodeSignature/CodeResources`, 'utf8');
+
+            // Then - it is the committed one, sealed with the rest
+            expect(readFileSync(bundledNotices).equals(readFileSync(notices))).toBe(true);
+            expect(sealed).toContain('<key>Resources/Credits.rtf</key>');
+        },
+    );
+
     // invariant: the engine of a release carries the guests' programs, each packed beside its sum, so the app installed
-    // invariant: makes a machine (PREVIEW-FIX, the preview of 2026-12-06's finding 3).
+    // invariant: makes a machine.
     test.each(all)(
         "%s: the bundle's engine carries the guest's program of Linux and of macOS, each with its sum",
         (channel) => {
@@ -118,7 +134,7 @@ describe('bundle', () => {
             // Given - the program of the app the channel's script built, the page it serves held in it as written
             const held = readFileSync(bundleOf(channel).program).toString('latin1');
 
-            // Then - it holds the window every build draws, and not one sentence of the fixture (amendment 136 (a))
+            // Then - it holds the window every build draws, and not one sentence of the fixture
             expect(held).toContain(everySaid);
             expect(held).not.toContain(fixtureSaid);
         },
@@ -126,7 +142,7 @@ describe('bundle', () => {
 
     // invariant: the bundle ships the command line as its own program beside the engine: the window's terminal and
     // command run `Resources/bin/spwn`, which answers `machines ssh`, where the engine refuses every word but its own
-    // internal forms (QA-FINAL's N1).
+    // internal forms.
     test.each(all)(
         '%s: the bundle holds its engine and its command line, and the command line is the one that answers machines ssh',
         (channel) => {
@@ -172,8 +188,8 @@ describe('bundle', () => {
     );
 
     // invariant: the command line of a bundle was baked as its channel: closed, it sends the owner to its own command,
-    // never to another channel's (SPACES-3 read, finding 3), and names its app by the name the bundle was built with,
-    // the release `Spwn` and next `Spwn Next` (plan amendment 191). It is run once, in a home made for the run.
+    // never to another channel's, and names its app by the name the bundle was built with, the release `Spwn` and next
+    // `Spwn Next`. It is run once, in a home made for the run.
     test.each(all)(
         "%s: the bundle's command line, asked with its app closed, names the bundle's app and says to open the channel's own command",
         (channel) => {
@@ -198,7 +214,7 @@ describe('bundle', () => {
     );
 
     // invariant: the doctor of a bundle, which answers with its app closed, names the app by the name the bundle was
-    // built with, and its command by the channel's leaf (plan amendment 191).
+    // built with, and its command by the channel's leaf.
     test.each(all)(
         "%s: the bundle's doctor, asked with its app closed, names the bundle's app",
         (channel) => {
@@ -228,9 +244,9 @@ describe('bundle', () => {
     );
 
     // invariant: every program built from the TypeScript carries the whole table of the channels as data, and says
-    // only its own channel's row (design/SPACES.md, "The table is data, never said"): another channel's words lie twice
-    // in its engine and in its command line, once in the source and once in the bytecode Bun keeps beside it, and once
-    // in the page the app's own program holds.
+    // only its own channel's row ("The table is data, never said"): another channel's words lie twice in its engine and
+    // in its command line, once in the source and once in the bytecode Bun keeps beside it, and once in the page the
+    // app's own program holds.
     test.each(all)(
         "%s: another channel's words lie in the bundle only as the table: twice in the engine and the command line, once in the app's page",
         (channel) => {
@@ -256,8 +272,7 @@ describe('bundle', () => {
     );
 
     // invariant: every program inside the bundle carries the Team ID the bundle is signed by, the command line
-    // included; where the HOME holds the signing keychain that Team ID is the Developer ID's, never ad hoc (plan
-    // amendment 128 (b), QA-FINAL's N1).
+    // included; where the HOME holds the signing keychain that Team ID is the Developer ID's, never ad hoc.
     test.each(all)(
         '%s: the app, its engine, its guard and its command line carry one Team ID, set where the HOME holds the signing keychain',
         (channel) => {

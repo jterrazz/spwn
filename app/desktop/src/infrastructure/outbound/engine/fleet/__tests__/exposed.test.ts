@@ -20,23 +20,35 @@ describe('exposed', () => {
                 answer: {
                     free: 51_200,
                     images: 0,
+                    left: [
+                        { ours: true, size: 5120, source: 'ghcr.io/x/ubuntu@sha256:aa' },
+                        { ours: false, source: 'ghcr.io/x/macos@sha256:bb' },
+                        { machines: ['dev'], ours: true, source: 'ghcr.io/x/debian@sha256:cc' },
+                    ],
                     machine: 'domekitchen-linux',
                     rebuilt: [
                         { goes: 'the npm cache', plugin: 'npm', size: 2048 },
                         { goes: 'the bun cache', plugin: 'bun', size: 1024 },
                     ],
-                    unread: [],
+                    unread: [
+                        { folder: 'Library/Developer/Xcode/DerivedData', why: 'unreadable' },
+                        { folder: '.cache', why: 'too-slow' },
+                    ],
                     used: 71_680,
                 },
             }),
         );
 
         // Then - asked by its id with no word, 120 GB in all
-        expect(engine.of('storage.show').map(({ input, word }) => [input, word])).toStrictEqual([
-            [{ machine: 'm1' }, {}],
-        ]);
+        const asked = engine.of('storage.show').map(({ input, word }) => [input, word]);
+        expect(asked).toStrictEqual([[{ machine: 'm1' }, {}]]);
         expect(reads[0]).toStrictEqual({ kind: 'waiting' });
         expect(valueOf(last(reads))).toStrictEqual({
+            fetched: [
+                { name: 'ghcr.io/x/ubuntu', size: 5 },
+                { kept: 'unproved', name: 'ghcr.io/x/macos' },
+                { kept: ['dev'], name: 'ghcr.io/x/debian' },
+            ],
             free: 50,
             parts: [{ name: 'Caches', size: 3 }],
             rebuilt: [
@@ -45,6 +57,10 @@ describe('exposed', () => {
             ],
             rest: { name: 'Everything else', size: 67 },
             total: 120,
+            unsized: [
+                { name: 'Library/Developer/Xcode/DerivedData' },
+                { name: '.cache', slow: true },
+            ],
         });
     });
 
@@ -67,9 +83,8 @@ describe('exposed', () => {
         // Then - one call, with an empty input; every stranger unserved
         expect(engine.of('storage.show').map(({ input }) => input)).toStrictEqual([{}]);
         expect(strangers.map((one) => isUnserved(one))).toStrictEqual(strangers.map(() => true));
-        expect(
-            engine.asked.map((one) => one.call).filter((call) => !BESIDE.has(call)),
-        ).toStrictEqual(['storage.show']);
+        const calls = engine.asked.map((one) => one.call);
+        expect(calls.filter((call) => !BESIDE.has(call))).toStrictEqual(['storage.show']);
     });
 
     test('ports.list is asked with the local ports too; its program and what it is are unserved, as is the sign-in', () => {
@@ -371,15 +386,15 @@ describe('exposed', () => {
     });
 
     test('the volume of a disk is kept, and its count of images, which no image of a machine is in, is not', () => {
-        // Given - a disk of 120 GB that names its volume, one that counts images, and an older engine
+        // Given - a disk of 120 GB that names its volume, one that counts images, and one that says neither
         const disk = { free: 51_200, rebuilt: [], unread: [], used: 71_680 };
-        const [named, counted, older] = [{ volume: '/dev/disk3s5' }, { images: 59_392 }, {}].map(
+        const [named, counted, bare] = [{ volume: '/dev/disk3s5' }, { images: 59_392 }, {}].map(
             (more) => storageOf({ ...disk, ...more }),
         );
 
         // Then - the volume is said where there is one, and the disk is the same in the three
         const held = { free: 50, parts: [], rest: { name: 'Used', size: 70 }, total: 120 };
         expect(named).toStrictEqual({ ...held, volume: '/dev/disk3s5' });
-        expect([counted, older]).toStrictEqual([held, held]);
+        expect([counted, bare]).toStrictEqual([held, held]);
     });
 });

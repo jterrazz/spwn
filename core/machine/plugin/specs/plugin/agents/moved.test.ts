@@ -116,7 +116,7 @@ describe('moved', () => {
         // Then - the shared one alone is placed, and one line says where the older one is
         expect(said).toStrictEqual([placed]);
         expect(notices).toStrictEqual([
-            '@fleet/lore: ~/.gemini/skills/lore stays, since it changed or Spwn cannot tell that it did not: gemini may list the skill lore twice',
+            '@fleet/lore: ~/.gemini/skills/lore stays, since it changed or Spwn cannot tell that it did not: gemini may list the skill lore twice; remove that folder yourself if you no longer want it',
         ]);
     });
 });

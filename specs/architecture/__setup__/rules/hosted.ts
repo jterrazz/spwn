@@ -268,11 +268,11 @@ function judgedFile(
 // local names, destructuring, calls of the proof's own functions (with what they were handed), what they return and
 // what they await, to the emulator, the kernel, `machine.hosted(...)`, a file of the product that reaches the world
 // through a kernel alone, or plain data; anything else is refused, a global of the runtime, a module of the runtime,
-// `new`, and `import()` first (PLAN-TS amendments 53, 59 (b) and 63 (b)). A named function handed on as a value is
-// judged as well, since whoever calls it awaits what it waits on, and so is a member of a literal record handed on as
-// `<chain>.call(record.act)`. A proof that reaches a machine through a
-// specification alone (`*.specification.ts` importing `@spwn/test/systems`) is judged inside the acts of its chains,
-// `<chain>.call(...)`, where the machine runs: a chain itself, and the builder, may be awaited.
+// `new`, and `import()` first. A named function handed on as a value is judged as well, since whoever calls it awaits
+// what it waits on, and so is a member of a literal record handed on as `<chain>.call(record.act)`. A proof that
+// reaches a machine through a specification alone (`*.specification.ts` importing `@spwn/test/systems`) is judged
+// inside the acts of its chains, `<chain>.call(...)`, where the machine runs: a chain itself, and the builder, may be
+// awaited.
 export const hostAwaited: Rule = {
     check(tree) {
         const all = proofs(tree);

@@ -9,9 +9,8 @@ export const ANSWERED_TRIES = 120;
 
 // invariant: after the Allow of the notifications, macOS is read again every ANSWERED_EVERY until it says the owner
 // invariant: answered its prompt, granted or denied, then the `answered` of the last Allow is called once; the prompt
-// invariant: never brings the window back to the front, so no focus would tell it. Never past ANSWERED_TRIES reads
-// invariant: (plan amendment 193 (1)), and one loop at a time: an Allow pressed while one runs starts none
-// invariant: (GUIDE-FIX finding 7).
+// invariant: never brings the window back to the front, so no focus would tell it. Never past ANSWERED_TRIES reads,
+// invariant: and one loop at a time: an Allow pressed while one runs starts none.
 export function answering(
     permissions: () => Promise<Granted | undefined>,
     work: Work,

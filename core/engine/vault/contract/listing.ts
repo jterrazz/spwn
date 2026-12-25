@@ -7,8 +7,8 @@ const copy = wire.document('VaultCopy', { machine: wire.text(), copy: wire.text(
 export type Copy = { readonly copy: string; readonly machine: string };
 
 // value: one secret as every reader sees it: its name, its kind, the machines of this Mac it is granted to, sorted,
-// when it was kept, in UTC, and the file each of those machines reads it in with what became of each copy, none while
-// there is none. Never its value: no call answers one.
+// when it was kept, in UTC, the file each of those machines reads it in with what became of each copy, none while there
+// is none, and what a person does of an approval that gives a machine nothing. Never its value: no call answers one.
 export const row = wire.document('VaultRow', {
     name: wire.text(),
     kind: wire.text(),
@@ -16,6 +16,7 @@ export const row = wire.document('VaultRow', {
     added: wire.text(),
     file: wire.sometimes(wire.text()),
     copies: wire.sometimes(wire.list(copy)),
+    next: wire.sometimes(wire.text()),
 });
 
 export type Row = {
@@ -25,6 +26,7 @@ export type Row = {
     readonly granted: readonly string[];
     readonly kind: string;
     readonly name: string;
+    readonly next?: string;
 };
 
 // value: a removal that was cut short: the secret, the machines that hold a copy still or could not be read, and what

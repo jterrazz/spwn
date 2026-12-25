@@ -89,7 +89,11 @@ function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['
         if (command[0] === 'apt-cache') {
             return said(`Package: tool\nVersion: ${guest.version}\n`);
         }
-        if (guest.dry !== undefined && command[0] === 'apt-get' && command.includes('-s')) {
+        if (
+            guest.dry !== undefined &&
+            command[0] === 'apt-get' &&
+            command.includes('--print-uris')
+        ) {
             return guest.dry;
         }
         if (guest.holds !== undefined && line === `/bin/sh -c test -e "$1" sh ${guest.holds}`) {
@@ -140,6 +144,7 @@ export async function pressing(extensions: Options['extensions'] = []): Promise<
 
 type Previewed = {
     readonly digest: string;
+    readonly target: object;
     readonly plugins: readonly object[];
     readonly sources: readonly { readonly kind: string; readonly name: string }[];
     readonly steps: readonly { readonly does: string; readonly key: string }[];
@@ -174,7 +179,7 @@ function holding(read: unknown, ...keys: readonly string[]): boolean {
 }
 
 function isPreviewed(read: unknown): read is Previewed {
-    return holding(read, 'coverable', 'digest', 'plugins', 'sources', 'steps', 'unknown');
+    return holding(read, 'coverable', 'digest', 'plugins', 'sources', 'steps', 'target', 'unknown');
 }
 
 function isCovered(read: unknown): read is Covered {
@@ -196,7 +201,8 @@ export async function preview(
     of = file,
     system: readonly string[] = ubuntu,
 ): Promise<Previewed> {
-    const read = await answered(on, 'machinefile', 'preview', of, '--system', ...system);
+    const flags = system.length === 0 ? [] : ['--system', ...system];
+    const read = await answered(on, 'machinefile', 'preview', of, ...flags);
     if (!isPreviewed(read)) {
         throw new Error('the preview answered another document');
     }

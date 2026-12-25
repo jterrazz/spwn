@@ -134,16 +134,16 @@ function split(name: string, raw: string): readonly [string, string] {
 // or not reached, and a line of the followed file that cannot be read for the extension.
 const ofCore = new Set([badSwitches.code, noMachine.code, unreachable.code]);
 
-// invariant: a failure of the core any call on a machine may meet is said as itself, never as an undeclared one (plan
-// amendment 118, SMOKE-REAL's S7: a plugin installed on a stopped machine). Any other stays undeclared.
+// invariant: a failure of the core any call on a machine may meet is said as itself, never as an undeclared one (a
+// plugin installed on a stopped machine). Any other stays undeclared.
 function reached(error: unknown): unknown {
     const failure = failureOf(error);
     const cause = failure?.mode.code === undeclared.code ? failureOf(failure.unwrap()) : undefined;
     return cause !== undefined && ofCore.has(cause.mode.code) ? cause : error;
 }
 
-// invariant: This Mac also answers to its first-run name (plan amendment 157, LA-L8 F7).
-// If a guest shares that name, refuse the call before acting on either (LA-L9B read 4).
+// invariant: This Mac also answers to its first-run name. If a guest shares that name, refuse the call before acting on
+// either.
 async function reaching(
     context: Context,
     asked: {

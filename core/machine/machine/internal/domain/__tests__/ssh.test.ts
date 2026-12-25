@@ -46,6 +46,7 @@ describe('ssh', () => {
             '  ProxyCommand "/Applications/Spwn \\"Next\\".app/spwn\\$\\`x\\`" internal pipe %h\n',
         );
         expect(written).toContain('  StrictHostKeyChecking yes\n  UpdateHostKeys no\n');
+        expect(written).toContain('  ServerAliveInterval 10\n  ServerAliveCountMax 3\n');
         expect(knownHosts(machines)).toBe(`build ${key}\nlab ${key}\n`);
     });
 

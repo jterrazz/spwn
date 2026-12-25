@@ -1,5 +1,5 @@
 import type { Context } from '../confirmation/context.ts';
-import type { Described, Node, Refusals } from '../schema/schema.ts';
+import type { Described, Refusals } from '../schema/schema.ts';
 import { damaged, held, unfit } from './modes.ts';
 
 export { damaged, held, unfit };
@@ -82,10 +82,7 @@ const named = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/u;
 // value: a description that reads a document as T, which a document of the schema is; a store is declared with the
 // one its brick describes.
 export type Reading<T> = Described & {
-    readonly parse: (
-        file: string,
-        raw: string | Uint8Array,
-    ) => readonly [T | undefined, Node | null, Refusals];
+    readonly kept: (file: string, raw: Uint8Array) => readonly [T | undefined, Refusals];
 };
 
 // value: one document of a book, read, with its key.
@@ -225,7 +222,7 @@ export class Book<T> {
         key: string,
         raw: Uint8Array,
     ): readonly [T, undefined] | readonly [undefined, Refusals] {
-        const [read, , refusals] = this.#document.parse(`${this.store.name}/${key}`, raw);
+        const [read, refusals] = this.#document.kept(`${this.store.name}/${key}`, raw);
         return refusals.length > 0 || read === undefined
             ? [undefined, refusals]
             : [read, undefined];

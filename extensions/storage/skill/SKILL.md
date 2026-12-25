@@ -24,6 +24,7 @@ Usage: `spwn-next storage show [--on <machine>] [--json]`
 When it fails:
 
 - `storage.unreadable` (failed, exit 1): the disk of the machine, or the folder of its images, could not be read. Repair: check that the machine is running, then run it again.
+- `storage.machine-unmade` (refused, exit 2): the machine is not made yet, so nothing of it could be read and nothing changed. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
@@ -38,15 +39,16 @@ spwn-next storage free --on dev --yes
 Usage: `spwn-next storage free [--on <machine>] [--folder <folder>] [--plan] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
-- `--folder`: the one folder of the home to empty, `.cache`, which every program of the user shares: This Mac empties nothing until it is typed
+- `--folder`: the one folder of the home to empty, `.cache`, which every program of the user shares, or `images` for the fetched images nothing uses on This Mac, which empties nothing until one is typed
 - `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
 - `storage.unreadable` (failed, exit 1): the disk of the machine, or the folder of its images, could not be read. Repair: check that the machine is running, then run it again.
+- `storage.machine-unmade` (refused, exit 2): the machine is not made yet, so nothing of it could be read and nothing changed. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `storage.not-freed` (failed, exit 1): a cache folder was not cleared whole, so no space is said freed. Repair: check each folder it names on the machine, then run it again.
-- `storage.home-cache` (refused, exit 2): --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone. Repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names.
+- `storage.home-cache` (refused, exit 2): --folder takes .cache, or images on This Mac, where a free empties nothing until its owner types one, never on a yes alone. Repair: run it again with --folder .cache and --yes to empty .cache whole, or with --folder images and --yes to delete the fetched images nothing uses. On another machine, leave --folder out to empty every folder the question names.
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
@@ -70,10 +72,11 @@ When it fails:
 
 - `storage.no-data` (not-found, exit 2): the plugin keeps nothing in the home that an erase takes. Repair: name a plugin whose data the Storage page shows.
 - `storage.machine-off` (refused, exit 2): the machine is stopped, so nothing of its home could be read and nothing changed. Repair: start it with `spwn machines start <machine>`, then run it again.
-- `storage.machine-unmade` (refused, exit 2): the machine is not made yet, so it has no home to read and nothing changed. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it again.
+- `storage.machine-unmade` (refused, exit 2): the machine is not made yet, so nothing of it could be read and nothing changed. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
 - `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.untold` (refused, exit 2): the disk does not say when the folder was made, so Spwn cannot tell it from another put at its place, and nothing was erased. Repair: look at the folder, then erase it by hand.
+- `storage.other-spelling` (refused, exit 2): this disk ignores letter case, and the folder found there is not spelled as the one this erase takes, so it may be your own and nothing was erased. Repair: look at the folder found. If it is the one to erase, rename it to the name expected or delete it yourself, then run it again.
 - `storage.replaced` (refused, exit 2): another folder took the place of the one Spwn was about to erase, so it was left there. Repair: look at what is there now, then run it again.
 - `storage.not-erased` (failed, exit 1): the folder could not be erased whole. Repair: check what holds it, then run it again.
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
@@ -99,7 +102,7 @@ When it fails:
 
 - `storage.not-misplaced` (not-found, exit 2): Spwn found no folder it can move for this plugin. Repair: only npm supports moving data. Check that .npm exists and that .npmrc sets cache to a separate folder under the home.
 - `storage.machine-off` (refused, exit 2): the machine is stopped, so nothing of its home could be read and nothing changed. Repair: start it with `spwn machines start <machine>`, then run it again.
-- `storage.machine-unmade` (refused, exit 2): the machine is not made yet, so it has no home to read and nothing changed. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it again.
+- `storage.machine-unmade` (refused, exit 2): the machine is not made yet, so nothing of it could be read and nothing changed. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
 - `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.unsaid` (failed, exit 1): the tool's settings do not say where it keeps its folder now as a path below the home, so nothing moved. Repair: set the place in the tool's settings as a path below the home, then run it again.

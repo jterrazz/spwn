@@ -131,7 +131,7 @@ export type Resolved = {
     readonly seen: boolean;
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
-    readonly theirs?: boolean;
+    readonly theirs?: string | undefined;
 };
 
 // invariant: an item neither a record nor a manager's globals hold is resolved once by the policy, then, where the
@@ -178,23 +178,23 @@ async function stays(
     name: string,
     { provides = [] }: Manifest,
     { machine, wait }: Resolving,
-): Promise<boolean> {
+): Promise<string | undefined> {
     const [command] = provides;
     if (command === undefined) {
-        return false;
+        return undefined;
     }
     const { answered, found } = await finding(context, machine, command, wait);
     if (!answered && found.length === 0) {
         throw shellUnanswered.of(`${name} on ${machine.name()}: ${command}`);
     }
-    return found.length > 0;
+    return found[0]?.at;
 }
 
 // invariant: the managers of an item are read off the machine before it is resolved, and the plugins its plan names are
 // read for the managers they bring only when the resolution would bring one or refuse, so the verdict never depends on
 // the order the plugins are read in. An app that says how it is seen (`installed-if:`) and that no record and no manager's
 // globals hold plans no step and requires nothing where it is seen, whatever its `install:` names, so an app installed by
-// hand is never installed a second time (ADR-021); not seen, it is resolved by its `install:`, kept by the system's
+// hand is never installed a second time; not seen, it is resolved by its `install:`, kept by the system's
 // manager whose own list holds it (`handHeld`), and with none for the system it is refused, since no manager of this
 // build installs it.
 async function resolved(
@@ -235,8 +235,9 @@ async function resolved(
         { app, facts, name, ways },
         ruled,
     );
-    if (alone && (await stays(context, name, manifest, given))) {
-        return { method: undefined, seen: true, theirs: true };
+    const theirs = alone ? await stays(context, name, manifest, given) : undefined;
+    if (theirs !== undefined) {
+        return { method: undefined, seen: true, theirs };
     }
     return { forbidden, method, moves, seen: found.includes(method.manager) };
 }
@@ -253,7 +254,7 @@ export type Loaded =
           readonly moves?: string | undefined;
           readonly forbidden?: string | undefined;
           readonly runs: string;
-          readonly theirs?: boolean;
+          readonly theirs?: string | undefined;
           readonly source: string;
       };
 

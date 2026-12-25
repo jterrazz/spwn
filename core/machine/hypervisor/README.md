@@ -28,6 +28,24 @@ They do not establish the guarantees required to rebuild a machine.
 [ADR-042](../../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
 keeps that operation closed.
 
+## How long may a run of `tart` go quiet?
+
+A run that shows no sign of progress for its time is ended, and the message
+says what was left undone (`hypervisor.stalled`).
+
+| Run                       | Time with no sign                                    |
+| ------------------------- | ---------------------------------------------------- |
+| `list`                    | 20 s, then the guests' folder and locks are read     |
+| `stop`                    | 60 s                                                 |
+| `ip`                      | its own wait, and 30 s more                          |
+| `clone`                   | 5 min with no word and no growth on the disk         |
+| `set`, `rename`, `delete` | 5 min                                                |
+| `exec` with no time       | three unanswered signs of life in a row, about 3 min |
+| `run`                     | none: it is the machine                              |
+
+A run the system cannot end is let go of after 10 s. The
+[limits](internal/infrastructure/tart/limits.ts) hold these values.
+
 ## What does a bridged boot require?
 
 The default network is `nat`, behind the Mac. The [machine owner](../machine/internal/infrastructure/own/host.ts)
@@ -72,6 +90,40 @@ belongs to that creation of the guest: a delete takes it away and a
 machine made again under the name has none. A guest with a reservation that
 is still running when the engine checks its lockdown is stopped, since
 nothing proves how far its private boot went.
+
+## What if the engine dies while Tart works?
+
+A `tart` that clones an image or runs a build step is a process of its own.
+It survives an engine that is killed. So [the engine writes each one
+down](internal/infrastructure/tart/orphans.ts) as it starts, in a file of
+`runs/` under the data directory, mode `0600`, and removes the file when it
+ends. The file holds what the run is for, its pid, the pid of its engine,
+when it started and its command, without what a build runs in the guest.
+
+A run is taken for one of ours only when that pid, start and command are
+still those of one process, and its parent is no longer the engine that
+started it. Its name alone proves nothing, so a `tart` you run by hand is
+never touched. Before each signal the process is read again. `SIGTERM` goes
+to the process group it leads, then `SIGKILL` two seconds later. A
+`tart list` then lets Tart remove the layers it had half fetched. Tart keeps
+the ones another running `tart` holds.
+
+An engine killed in the instant between the start of a run and the end of
+that write leaves a run that no later engine recognizes. Stop that one by
+hand. The normal run of a machine is not written here.
+
+### Who fetched an image?
+
+Tart keeps every image fetched into the [folder of the machines](#where-does-tart-keep-guest-data)
+in one place, whoever asked for it. When a fetch by Spwn really downloads one, Spwn leaves a
+`.spwn-fetched` [mark](internal/infrastructure/tart/pulls.ts) beside its files, which holds a random value.
+Only an image with that mark, and with no tag of its repository, is Spwn's to
+delete. Its use, its tags and its mark are read again right before `tart delete`.
+
+An image that was there before, or was fetched by an older Spwn or by you,
+has no mark. It is named and left. Remove it yourself with
+`tart delete`. If you pull by digest an image Spwn had already fetched, the
+mark stays: Spwn cannot see that you want it too.
 
 ## Which address can I trust?
 

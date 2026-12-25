@@ -14,13 +14,15 @@ import { fetchCall, Fetches, knownCall } from './fetches.ts';
 import { foreseen } from './foreseen.ts';
 import { beaten, images, steps, turn, unnamed } from './held.ts';
 import type { Holds, Key, Staged } from './held.ts';
-import { labelOf, turning, waited } from './holder.ts';
+import { labelOf, turning, waited, waitingFor } from './holder.ts';
 import type { Lend } from './lent.ts';
+import { lined } from './lined.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
 import { operated, operationsCalls } from './operations.ts';
 import type { Operations } from './operations.ts';
 import { beside, reads } from './reading.ts';
+import type { ReadBound } from './reading.ts';
 import { started } from './running.ts';
 import { write } from './serve.ts';
 import type { Logged } from './serve.ts';
@@ -38,10 +40,9 @@ export type Guards = Acts &
         readonly keyed?: Holds | undefined;
         // value: the registry an act that lasts is registered in; none registers nothing.
         readonly operations?: Operations | undefined;
-        // value: the keys an act holds in place of its own while its long part runs; none holds its own to its end.
         // value: the acts that take their keys one phase at a time; none takes every act's keys whole.
         readonly staged?: Staged | undefined;
-        readonly read?: Bound | undefined;
+        readonly read?: ReadBound | undefined;
         // value: the input of an act with its machine under its id; none reads it as it was typed.
         readonly spelled?: Spelled | undefined;
         readonly turn?: Bound | undefined;
@@ -51,15 +52,15 @@ export type Guards = Acts &
 // whether an end of the engine did.
 type Running = { readonly cancel: () => void; cancelled: boolean; readonly label: string };
 
-// value: the engine's turn, one key of its lock table, `Locks` (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4):
-// an act takes the keys it names, the turn exclusive unless it is narrowed out of it, and holds them to its own end.
+// value: the engine's turn, one key of its lock table, `Locks`: an act takes the keys it names, the turn exclusive
+// unless it is narrowed out of it, and holds them to its own end.
 // invariant: a call that waited the bound of its keys is refused `engine.busy`, by the name of the call that holds what
-// it waits for and the moment it took it, and keeps its place, so no call asked after it on those keys runs before the
-// holder ended. With no bound, the keys are waited for whole.
+// it waits for and the moment it took it, and leaves its place at once: it never runs after, and holds back no call
+// asked after it. With no bound, the keys are waited for whole.
 // invariant: a table closed is taken by no call after: each is refused `engine.busy` in the words it was closed with.
 // invariant: an act that runs beside the turn, narrowed out of it, is listed while it runs; a close cancels each, and
 // each that then fails is refused `engine.interrupted` by its label and the words of the close, so its caller is
-// answered, never left with an empty connection (plan amendments 162 and 170).
+// answered, never left with an empty connection.
 export class One {
     readonly #locks = new Locks();
     readonly #running = new Set<Running>();
@@ -86,12 +87,14 @@ export class One {
     }
 
     async under<T>(keys: readonly Key[], work: Work<T>, asking?: Asking): Promise<T> {
-        const holder = { name: asking?.name ?? '', since: asking?.now() ?? 0 };
+        const name = asking?.name ?? '';
+        const holder = { label: labelOf(name, keys), name, since: asking?.now() ?? 0 };
         const taken = async (asked: readonly Key[], first: boolean): Promise<void> => {
             await this.#taken(asked, holder, {
                 bound: asking?.turn,
                 first,
                 signal: asking?.signal,
+                waits: asking?.waits,
             });
         };
         await taken(keys, false);
@@ -111,11 +114,7 @@ export class One {
         };
         try {
             const cancel = turning(keys) ? undefined : asking?.cancel;
-            return await this.#ran(
-                labelOf(holder.name, keys),
-                cancel,
-                async () => await work(lend),
-            );
+            return await this.#ran(holder.label, cancel, async () => await work(lend));
         } finally {
             this.#locks.free(held, holder);
         }
@@ -130,10 +129,14 @@ export class One {
             readonly bound: Bound | undefined;
             readonly first: boolean;
             readonly signal: AbortSignal | undefined;
+            readonly waits: Asking['waits'];
         },
     ): Promise<void> {
         const { bound, first, signal } = wait;
         const asked = this.#locks.asked(keys, holder, first);
+        if (this.#locks.waits(holder)) {
+            wait.waits?.(waitingFor(this.#locks.blocking(keys)));
+        }
         const waiting = signal === undefined ? asked : Promise.race([asked, aborted(signal)]);
         if (!(await within(waiting, bound))) {
             const blocking = this.#locks.blocking(keys);
@@ -181,7 +184,7 @@ export class One {
     }
 
     // invariant: a read takes no turn: it runs beside the call that holds the engine, at once, and is refused
-    // `engine.busy` only once the turn is closed, in the words it was closed with (plan amendment 160, L1a).
+    // `engine.busy` only once the turn is closed, in the words it was closed with.
     async beside<T>(work: () => Promise<T>): Promise<T> {
         if (this.#closed !== undefined) {
             throw busy.of(this.#closed);
@@ -190,7 +193,7 @@ export class One {
     }
 }
 
-// value: the clock's beat of a machine, skipped while an act holds it (EXT-A1's lane, plan amendment 160).
+// value: the clock's beat of a machine, skipped while an act holds it.
 export function beat(one: One, machine: string): (() => void) | undefined {
     return one.tried(beaten(machine), 'engine.beat');
 }
@@ -229,22 +232,11 @@ function acted(
     });
 }
 
-// value: these calls also change state without a confirmation.
-const journaledUnasked = new Set([
-    'images.build',
-    'images.update',
-    'machines.create',
-    'needs.fix',
-    'upkeep.set',
-    'vault.add',
-    'vault.grant',
-]);
-
 // invariant: a watch and a follow answer beside the other calls, in a context that ends with the engine; a call marked
 // `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act, a
-// call that asks its word, is timed while it runs alone and handed with what it ended on. The journal keeps the acts the oracle's keeps, the calls that ask their word, and an image built
-// and a machine made as they ended; a read never is a line. A call that fails is a line of the log, by its code
-// alone.
+// call that asks its word, is timed while it runs alone and handed with what it ended on. The journal keeps the calls
+// that ask their word, and an image built and a machine made as they ended; a read never is a line. A call that fails
+// is a line of the log, by its code alone.
 export function guarded(one: One, watching: Context, asked: Guards): readonly Handler[] {
     const { ended, keep, operations } = asked;
     const clock = asked.clock ?? asked.now;
@@ -252,6 +244,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
         operations === undefined ? asked.calls : [...asked.calls, ...operationsCalls(operations)];
     const answered: { all: readonly Handler[] } = { all: [] };
     const fetches = new Fetches({
+        bound: asked.bound,
         engine: watching,
         registry: operations,
         show: () => answered.all.find((handler) => handler.meta().name === knownCall),
@@ -259,7 +252,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
     });
     answered.all = calls.map((handler) => {
         const meta = handler.meta();
-        const writing = (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined;
+        const writing = lined(meta) && keep !== undefined;
         const acting =
             writing || (meta.confirms && ended !== undefined)
                 ? timed(handler, meta.confirms ? ended : undefined, clock)

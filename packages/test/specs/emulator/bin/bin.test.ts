@@ -58,15 +58,12 @@ describe('bin', () => {
             ran(mac.path, mac.home, ['tart', 'list', '--quiet'], { env }).stdout,
             ran(mac.path, mac.home, ['tart', 'rename', 'alpha', 'beta'], { env }).exit,
             ran(mac.path, mac.home, ['tart', 'list', '--quiet'], { env }).stdout,
+            ran(mac.path, mac.home, ['launchctl', 'list']).exit,
         ];
 
-        // Then - the second list reads the rename, and every answer is counted unattested
-        expect(answered).toStrictEqual(['alpha\n', 0, 'beta\n']);
-        expect(mac.close().unattested).toStrictEqual([
-            'tart list --quiet',
-            'tart rename <from> <to>',
-            'tart list --quiet',
-        ]);
+        // Then - the second list reads the rename, and only the answer no real run attested is counted so
+        expect(answered).toStrictEqual(['alpha\n', 0, 'beta\n', 0]);
+        expect(mac.close().unattested).toStrictEqual(['launchctl list']);
     });
 
     test('a program no double answers fails the proof that ran it, though the host has it', async () => {

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, renameSync } from 'node:fs';
 
-import { BINARY, ENGINE, GUARD, LOST, OPENED, ROOT, TART, TART_SUM } from './built.js';
+import { BINARY, ENGINE, GUARD, LEFT, LOST, OPENED, ROOT, TART, TART_SUM } from './built.js';
 import { placed } from './placed.js';
 import { standIn } from './stand-in.js';
 import { swept } from './swept.js';
@@ -16,6 +16,18 @@ const [socket, ready] = process.argv.slice(2);
 createServer((connection) => connection.once('data', () => connection.destroy())).listen(socket, () => writeFileSync(ready, 'ready'));
 `;
 
+// invariant: a person who leaves: the command runs in a group of its own, as at a terminal, and is interrupted there once
+// the file named stands; its status is the command's.
+const LEAVING = `import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+const [sign, program, ...words] = process.argv.slice(2);
+const run = spawn(program, words, { detached: true, stdio: 'inherit' });
+const waiting = setInterval(() => {
+    if (existsSync(sign)) { clearInterval(waiting); process.kill(-run.pid, 'SIGINT'); }
+}, 20);
+run.once('exit', (code) => { clearInterval(waiting); process.exitCode = code ?? 1; });
+`;
+
 // invariant: match the complete inGuest prefix once. Both shell programs are data, including a nested door.
 const wrapper = [
     '/bin/sh',
@@ -23,13 +35,13 @@ const wrapper = [
     'PATH="$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"',
 ];
 
-// invariant: the engine's own `tart` of the stories, which keeps its guests as folders under TART_HOME, as the oracle's
-// replaced one does: each guest a folder of `vms`, running while it holds the file `running`, which a stop removes, the folder itself removed by a delete. A
+// invariant: the engine's own `tart` of the stories, which keeps its guests as folders under TART_HOME: each guest a folder of `vms`, running while it holds the file `running`, which a stop removes, the folder itself removed by a delete. A
 // TART_HOME that holds `unanswered` makes every run fail, as a `tart` that does not answer. One that holds `unleased`
 // boots a guest until it is stopped, and leases it no address. Anything else it is asked
 // is refused by name, so a story never passes on a run the stand-in does not hold.
 // invariant: only a guest with replies.json answers exec. Match arguments as data, identifying a door script by
 // invariant: a full line and all its arguments. The guest runs no command, even when its answer changes its state.
+// invariant: a running guest with no answer of its own to the read of its home answers that nothing Spwn places is there.
 export const OWN_TART = `import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const home = process.env['TART_HOME'] ?? '';
@@ -43,8 +55,8 @@ const last = args[args.length - 1] ?? '';
 if (args[0] === 'list') {
     const names = existsSync(join(home, 'vms')) ? readdirSync(join(home, 'vms')).toSorted() : [];
     process.stdout.write('[' + names.map((name) => JSON.stringify({ Name: name, Source: 'local', Running: existsSync(join(at(name), 'running')), Disk: 50 })).join(',') + ']' + nl);
-} else if (args[0] === 'exec' && args[1] === 'dev' && existsSync(join(at('dev'), 'running')) && existsSync(join(home, 'replies.json'))) {
-    const replies = JSON.parse(readFileSync(join(home, 'replies.json'), 'utf8'));
+} else if (args[0] === 'exec' && args[1] === 'dev' && existsSync(join(at('dev'), 'running')) && (existsSync(join(home, 'replies.json')) || args.some((word) => word.includes('==spwn-home==')))) {
+    const replies = existsSync(join(home, 'replies.json')) ? JSON.parse(readFileSync(join(home, 'replies.json'), 'utf8')) : [];
     const marker = join(at('dev'), 'state');
     const state = existsSync(marker) ? readFileSync(marker, 'utf8') : '';
     const wrapper = ${JSON.stringify(wrapper)};
@@ -54,6 +66,10 @@ if (args[0] === 'list') {
     const reply = replies.find(({ argv, after, until }) =>
         (!after || after === state) && until !== state && argv.length === words.length &&
         argv.every((word, i) => door && i === 2 ? words[i].split(nl).includes(word) : word === words[i]));
+    if (!reply && door && words[2].includes('==spwn-home==')) {
+        process.stdout.write(words.slice(4).filter((path) => !path.includes('*')).map((path) => nl + '==spwn-home== ' + path + ' none' + nl).join(''));
+        process.exit(0);
+    }
     if (!reply) { refuse('the guest has no answer for ' + words.join(' '), 64); }
     if (reply.becomes) { writeFileSync(marker, reply.becomes); }
     if (reply.output) { process.stdout.write(reply.output); }
@@ -76,8 +92,8 @@ if (args[0] === 'list') {
 `;
 
 // invariant: the program is built once a run, before any story runs, and never by a worker: two story files never
-// build it at once. It is the TypeScript one, built from `app/cli/spwn.bin.ts` at the root of the repository, and the
-// engine a ground opens is the port's own program, built from `app/engine/engine.bin.ts` beside it, each under a name
+// build it at once. It is built from `app/cli/spwn.bin.ts` at the root of the repository, and the
+// engine a ground opens is built from `app/engine/engine.bin.ts` beside it, each under a name
 // of its own and renamed onto its place, as the stand-in and the lost engine are placed, so two runs side by side each
 // hand their stories a whole program. The stand-in hands the engine a short copy of the runner's home, never a link to
 // it: it refuses a folder of its state reached through a link, and the runner's home is too deep for the socket's path
@@ -107,14 +123,16 @@ export default function setup(): () => void {
             .digest('hex'),
     );
     renameSync(`${TART}.${process.pid}`, TART);
+    placed(LEFT, LEAVING);
     placed(LOST, LOST_ENGINE);
     placed(
         OPENED,
         standIn({
             engine: LOST,
             guard: guardAt(GUARD),
+            left: LEFT,
             node: process.execPath,
-            opening: { engine: ENGINE, home: 'copied', opens: `'${ENGINE}'` },
+            opens: ENGINE,
             program: BINARY,
             tart: { program: TART, sum: TART_SUM },
         }),

@@ -55,7 +55,7 @@ describe('typed', () => {
 
     // invariant: `plugins plan` and `plugins install` typed by hand on a machine that follows a Machinefile read that
     // file's `managers.prefer`, `managers.deny` and pins, as an apply of it would; a machine that follows no file is unruled, apt first
-    // on Ubuntu by its rank (R2).
+    // on Ubuntu by its rank.
     test.each([
         ['that follows no file, apt installs it', undefined, 'with apt'],
         ['whose file says nothing of managers, apt installs it', {}, 'with apt'],
@@ -92,8 +92,7 @@ describe('typed', () => {
     });
 
     // invariant: `plugins move --to` a manager the file the machine follows denies for the plugin, or pins it away from,
-    // is refused by name before anything is removed or run (R2); `--to brew` names Homebrew, whose formula a cask moves
-    // to (R3).
+    // is refused by name before anything is removed or run; `--to brew` names Homebrew, whose formula a cask moves to.
     test.each([
         ['denies brew', { managers: '{"deny":["brew"]}' }, 'the file denies brew'],
         [
@@ -140,7 +139,7 @@ describe('typed', () => {
     );
 
     // invariant: `plugins update` never runs the upgrade of a manager the file the machine follows denies for a record's
-    // plugin: refused by name before anything runs (R2).
+    // plugin: refused by name before anything runs.
     test('an update of a tool apt holds, on a machine whose file denies apt, is refused and runs no upgrade', async () => {
         // Given - an Ubuntu whose apt installed the tool, and a file that denies apt
         const dev = world('linux', { '@fleet/tool': tool }, ['uv', 'apt:tool'], {
@@ -170,7 +169,7 @@ describe('typed', () => {
     });
 
     // invariant: `managers.deny: [brew]` in the file names Homebrew whole, its casks as its formulae, as `--manager brew` does
-    // (`covers`): a move never installs a cask under it, and an update never upgrades a cask under it (R2, R3).
+    // (`covers`): a move never installs a cask under it, and an update never upgrades a cask under it.
     test('on a Mac whose file denies brew, a move of a formula to its cask is refused, and Homebrew runs nothing', async () => {
         // Given - a Mac whose Homebrew installed the editor as a formula, its file denying brew
         const mac = world('bare macos', { '@fleet/zed': both }, ['brew', 'formula:zed'], {
@@ -232,7 +231,7 @@ describe('typed', () => {
     });
 
     // invariant: `--manager` names a manager, and covers every key of `install:` the plugin that brings it answers to:
-    // `brew`, Homebrew's, is its formulae and its casks; `cask` is the casks alone (R3).
+    // `brew`, Homebrew's, is its formulae and its casks; `cask` is the casks alone.
     test.each([
         ['brew', ['--cask zed', '--formula jq']],
         ['cask', ['--cask zed']],

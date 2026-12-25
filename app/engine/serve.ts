@@ -16,9 +16,9 @@ import { stamped } from './stamped.ts';
 // value: what the engine writes its log to, a line at a time.
 export type Log = { readonly write: (line: string) => void };
 
-// value: the lines the engine's log says for a connection it closed unanswered, one per cause (GUIDE-FIX finding 10): a
-// value: peer of another user; one whose user the kernel could not read, with its errno, which a peer that left before
-// value: it was read is too; and any, where the engine reads no peer.
+// value: the lines the engine's log says for a connection it closed unanswered, one per cause: a peer of another user;
+// value: one whose user the kernel could not read, with its errno, which a peer that left before it was read is too;
+// value: and any, where the engine reads no peer.
 export const unanswered = "a connection of a user other than the engine's was closed unanswered";
 export function unreadable(errno: number): string {
     return `a connection whose user the kernel could not read (errno ${String(errno)}), a peer gone before it was read among them, was closed unanswered`;

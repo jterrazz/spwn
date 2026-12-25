@@ -8,6 +8,7 @@ These cases describe how the emulator should answer and record which answers a r
 | Where does a case live? | [Program cases](programs/) and [kernel cases](kernel/) |
 | What ran on a real system? | [Attested rows](attested/) |
 | What still needs evidence? | [Pending cases](pending.txt) and [unattested scenarios](unattested.txt) |
+| What is compared by shape alone? | [Shaped answers](shaped.txt) |
 
 ## Owns
 
@@ -32,8 +33,7 @@ state. An uncovered command can cause a refusal even if its caller
 would accept a nonzero exit.
 
 - Write one behavior in `programs/<program>/cases/*.spec.yaml`. The
-  [reader](../double/src/case.ts) also includes `emulated/` cases and
-  excludes matching entries in [dropped.txt](dropped.txt). Use
+  [reader](../double/src/case.ts) takes every one. Use
   `-on-linux` or `-on-darwin` before `.spec.yaml` for a kernel restriction.
 - Start with a fixture beside the case. Each case gets fresh state.
   List the arguments after the program in each run, separated by
@@ -53,9 +53,9 @@ The [comparison](../double/src/verify.ts) checks exit status and both
 streams. Use `$WORKDIR` for the home. Text must match except for
 recognized placeholders such as `{{iso8601}}` for UTC to the second,
 or numeric and device fields with optional width and padding.
-For a `keyed` scenario the emulator orders JSON members. The real
-[attestation comparison](../double/src/attest.ts) does not apply
-that ordering. A real Tart listing can differ.
+For a `keyed` scenario both the emulator and the real
+[attestation comparison](../double/src/attest.ts) read JSON members
+in any order. The order of a list still counts.
 
 ## How does a case become evidence?
 
@@ -71,9 +71,8 @@ that ordering. A real Tart listing can differ.
    [reference](../docs/reference/README.md) and check [the documentation spec](../specs/emulator/docs/).
 
 A model can cover more than a real run has exercised. For example, the
-[pending cases](pending.txt) include an HTTP health check and signed-in port
-sharing. A passing model test alone cannot establish that a real listener
-answered or that an account could publish the port.
+[pending cases](pending.txt) include signed-in port sharing. A passing model
+test alone cannot establish that an account could publish the port.
 
 ### What counts as a real run?
 
@@ -86,7 +85,7 @@ authenticate the runner. A case stays pending until every applicable system
 has a matching row. If any case for a scenario on a
 system lacks a matching row, that scenario remains unattested there.
 
-Two commands make a real run.
+Three commands make a real run.
 
 - On any Linux with Docker, `make attest-linux` builds a pinned Ubuntu 24.04
   image and starts [one container](../specs/oracle/attest/__setup__/container.ts)
@@ -102,7 +101,15 @@ Two commands make a real run.
   compares three whatever their order.
 - On the designated marked guest, `make attest` runs the cases that
   `.artifacts/attest/ask.txt` names, one path a line. It writes `rows.yaml`
-  for the cases that agree and `findings.txt` for the others.
+  for the cases that agree and `findings.txt` for the others. For a case that
+  asks, it [lays](../specs/oracle/attest/__setup__/laid.ts) a listener at the
+  loopback of the guest alone and, on a Mac, a process that holds the lock of a
+  machine. Both end with the case. Every program runs with npm's notice of a new
+  version turned off, since it depends on the day and the network.
+- On the marked Mac guest, `make attest-mac` compares
+  [what no case can hold](../specs/oracle/attest/mac.guest.test.ts): the Mac's
+  shaped answers, the page counts of `sysctl` against `vm_stat`, and a folder
+  `du` cannot read.
 
 ### When does a real run refuse to start?
 
@@ -135,14 +142,28 @@ environment and the named cache fixtures. The listener bound the address
 and port in the case. Only the processor count used CPU affinity
 (`taskset -c 0,1 nproc`). The unrestricted bench reported 16.
 
-These rows leave the shared cache and GitHub cases pending on macOS.
 The signed-out GitHub result alone cannot confirm the rejected login case.
+
+### What stays listed, and why?
+
+| Answer | Why no real run attests it |
+| --- | --- |
+| `tailscale`, on both systems | It needs the service, and an account for a share. No run signs in. |
+| `launchctl list` on macOS | A real Mac always lists jobs of its own, so the model's empty list has no real twin. |
+| `lsof` on macOS, for `*` | A real run opens nothing beyond the loopback of its guest. Both loopbacks and the silence have rows. |
+| `gh api user` on Ubuntu | A refused token needs GitHub, and the container has no network. |
+| `npm whoami` on Ubuntu | The container has no network, and Ubuntu's own npm 9.2 uses other words. |
 
 ### Which lists constrain a change?
 
 Keep [pending cases](pending.txt) and [unattested answers](unattested.txt)
 in sync with the evidence. Both have [ceilings](../../../specs/architecture/ceilings.txt),
 as do [declared programs](declared.txt) and [typed replies](typed.txt).
+[Shaped answers](shaped.txt) are no debt: their values are the machine's own,
+such as a load or a byte count, so no case can hold them. Each has
+[one comparison](../specs/__setup__/shapes.ts), which the
+real runs apply to the model and the real program. A machine still counts
+them as unattested.
 Only listed stand-ins are allowed. A stand-in cannot replace a reserved
 host program or another model. The typed list records past gaps in
 account, storage and install tests. It cannot prove a command works today.
@@ -163,11 +184,11 @@ use of these values.
 | Model | Limit |
 | --- | --- |
 | [APT](../double/src/programs/apt-get/program.ts) | An ordinary user receives a lock error. Root can install a held package with no pending upgrade. A missing or older package is refused. No archive lookup or installation progress is simulated. |
-| [Homebrew](../double/src/programs/brew/program.ts) | The Mac lists casks. Installation and root use are outside the model. The list case is pending. |
+| [Homebrew](../double/src/programs/brew/program.ts) | The Mac lists casks. Installation and root use are outside the model. |
 | [Store methods](../../../core/machine/plugin/README.md) | No Bun installer or general script runs here. Reading a path can use modeled files. |
 | [Git configuration](../double/src/programs/git/file.ts) | A missing key on read or unset can refuse the run. Do not expect the real program's silent exit status. |
 | [Git copies](../double/src/programs/git/program.ts) | With hooks disabled and only HTTPS and SSH allowed, cases cover refused `ext::` and `file://` transports, a nonempty destination and a missing copy. An attempted file fetch can leave an empty `FETCH_HEAD`. These cases prove no successful network clone. |
-| [Accounts](programs/gh/) | The GitHub and [npm](programs/npm/) account cases cover refused credentials and signed-out users. They remain pending. A successful answer can come from test state. Never supply real sign-in data. |
+| [Accounts](programs/gh/) | The GitHub and [npm](programs/npm/) account cases cover refused credentials and signed-out users. A Mac attested them; Ubuntu's rejected and npm cases remain pending. A successful answer can come from test state. Never supply real sign-in data. |
 
 ### Listeners and sharing
 
@@ -182,11 +203,11 @@ use of these values.
   verb and scheme. This is no proof that an external share was
   published or withdrawn.
 - A `listening` process specifies `ADDRESS` and `PORT`. Add `STATUS`
-  for HTTP. The guest runner does not start these listeners or
-  reproduce its own services in the model. The [Linux listing](programs/ss/)
-  is compared on Ubuntu; the [Mac listing](programs/lsof/) remains pending. Check actual padding,
-  fields and user visibility separately. Without listeners `lsof`
-  models exit 1 with empty output. A case has yet to confirm it.
+  for HTTP. The runners start these listeners, a guest's at the loopback
+  alone. They do not reproduce a guest's own services in the model. The
+  [Linux listing](programs/ss/) is compared on Ubuntu and the loopback of the
+  [Mac listing](programs/lsof/) on a Mac. Without listeners `lsof` exits 1
+  with empty output. Check user visibility separately.
 - [HTTP](../double/src/programs/curl/program.ts) uses `127.0.0.1`
   with an explicit parsed port. A 2xx response succeeds, 4xx or 5xx
   gives exit 22 and other statuses can be refused. The Ubuntu
@@ -195,7 +216,7 @@ use of these values.
   except 57000, 60177 and 60179. An absent listener is outside both
   models. The `.invalid` failures and `true` have separate evidence.
   The Ubuntu TCP listener has a real loopback row. Separate loopback HTTP servers
-  returned 200 and 503 for the Ubuntu cases. Both still need Mac runs. The Mac's `nc` is outside this model.
+  returned 200 and 503 for the cases on each system. The Mac's `nc` is outside this model.
 
 ### Mac jobs, power and guests
 
@@ -211,10 +232,10 @@ use of these values.
   another user's domain (1), a GUI domain unavailable over SSH
   (125) and a missing user-domain job (3). Only a matching GUI
   job can be removed in the model. The login-window
-  [defaults case](programs/defaults/) assumes an account and remains
-  pending. A guest without automatic login can disagree.
-- [Tart](../double/src/programs/tart/program.ts) has pending cases.
-  A `held` process locks an existing machine by `MACHINE`. It cannot
+  [defaults case](programs/defaults/) has a row from a guest that logs an
+  account in. A guest without automatic login can disagree.
+- [Tart](../double/src/programs/tart/program.ts) has rows for
+  every case, its machines held or not. A `held` process locks an existing machine by `MACHINE`. It cannot
   boot a guest. Normal or bridged starts, a successful command inside
   the guest and a leased address are outside this model. An IP query
   can report no address even with `--resolver arp`. No test here
@@ -222,22 +243,23 @@ use of these values.
 
 ### Hardware and disk readings
 
-- [Seeded cases](programs/sysctl/emulated/) can check formatting
+- [A seeded case](programs/sysctl/cases/hardware-seeded-on-darwin.spec.yaml) can check formatting
   without predicting real counters. The Mac models available memory
   as free pages and zeroes the other three counts. It has no `vm_stat`
-  model. Registry and network output represent selected devices and
-  interfaces. The `ioreg` and `netstat` cases are pending.
+  model, and a real run holds the four counts to that program's. Registry
+  and network output represent selected devices and interfaces, compared
+  by shape.
 - The Ubuntu [processor count](programs/nproc/) was checked with the process
-  limited to two CPUs. Linux [kernel readings](programs/cat/) remain pending.
+  limited to two CPUs. Linux [kernel readings](programs/cat/) are compared by shape.
   Load changes, memory output covers just three
   lines, and the disk and network records are examples. A guest
   can have different processors, partitions and interfaces. The
   [clock](programs/date/) uses UTC and a missing moment is refused.
 - [Filesystem reports](programs/df/) give one volume per request.
   The Mac data and root cases use seeded values. The Linux root case
-  is pending. Device names and space counters depend on the guest.
+  is compared by shape. Device names and space counters depend on the guest.
 - [Disk usage](../double/src/programs/du/program.ts) measures paths
-  from the modeled working directory in 4 KiB blocks. The only case
-  covers one file. The model also counts a block per folder on Linux,
-  none on macOS, and handles missing and unreadable paths differently
-  by system. No case yet verifies those answers.
+  from the modeled working directory in 4 KiB blocks. It counts a block
+  per folder on Linux and none on macOS. Cases cover a file, a folder and
+  a missing path on each system. The real runs compare a folder its user
+  cannot read: a Mac gives it no size when it is the one asked for.

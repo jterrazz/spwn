@@ -22,14 +22,14 @@ const untied: Readonly<Record<Untied, Mode>> = {
     unread: previewUnread,
 };
 
-// invariant: a machine is an instance of the Machinefile it is made from (ADR-029, I1): `--from` reads the file's
-// `image:` and `size:` once, as defaults (K7), each flag typed winning over its default, before anything is made; makes
-// the machine; then has it follow that file, so nothing is applied until the owner asks. A file that cannot be read,
-// or that the machine could not follow, is refused as `machine.bad-machinefile`, why said, and makes nothing, as does
-// one whose defaults are no image or no size; a follow refused once the machine is made leaves it made, and says so by
-// its name, and why; a build handed no reader of Machinefiles makes nothing from one. A create
-// tied to a preview is refused before it makes anything when that preview is not this engine's of the file as it stands,
-// when it covers no plan, or when its word is missing or already used.
+// invariant: a machine is an instance of the Machinefile it is made from: `--from` reads the file's
+// `image:` and `size:` once, as defaults, each flag typed winning over its default, before anything is made; makes the
+// machine; then has it follow that file, so nothing is applied until the owner asks. A file that cannot be read, or
+// that the machine could not follow, is refused as `machine.bad-machinefile`, why said, and makes nothing, as does one
+// whose defaults are no image or no size; a follow refused once the machine is made leaves it made, and says so by its
+// name, and why; a build handed no reader of Machinefiles makes nothing from one. A create tied to a preview is refused
+// before it makes anything when that preview is not this engine's of the file as it stands, when it covers no plan, or
+// when its word is missing or already used.
 export async function instance(
     machines: Machines,
     machinefiles: Machinefiles | undefined,

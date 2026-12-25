@@ -1,4 +1,4 @@
-import { linkSync, statSync, truncateSync } from 'node:fs';
+import { existsSync, linkSync, statSync, truncateSync } from 'node:fs';
 
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { bytes, code, context, text } from '../__setup__/disk.ts';
@@ -226,6 +226,45 @@ describe('real', () => {
             expect([...told, ...(await untouched(outside))]).toStrictEqual([
                 'system.two-names',
                 'system.two-names',
+                ...asLaid,
+            ]);
+        },
+    );
+
+    // invariant: a disk that ignores case opens a link by any spelling of its name, and each is refused as the link; a
+    // disk that tells case has only the one spelled as it was laid.
+    test.each(realKernels())(
+        'real-only: a link outside the home is refused by every spelling of its name the disk knows it by (%s)',
+        async (_name, open) => {
+            // Given - a link to a folder outside the home, and whether this disk knows it by another spelling
+            const [files, home, outside] = await hazardous(open);
+            await link(home, outside.at('folder'), 'out');
+            const alike = existsSync(home.at('OUT'));
+
+            // When - a file below each spelling is read, written and erased with its folder
+            const told = [];
+            for (const name of ['out', 'OUT', 'oUt']) {
+                told.push([
+                    await code(async () => await files.read(context, `${name}/config`, 1024)),
+                    await code(async () => await files.list(context, name)),
+                    await code(async () => {
+                        await files.write(context, `${name}/config`, {
+                            data: bytes('ours'),
+                            mode: 0o644,
+                            seen: none,
+                        });
+                    }),
+                    await code(async () => {
+                        await files.erase(context, name);
+                    }),
+                ]);
+            }
+
+            // Then - every spelling the disk knows is told as the link, alike, and nothing outside changed
+            const known = alike ? told : told.slice(0, 1);
+            const refused = ['system.link', 'system.link', 'system.link', 'system.link'];
+            expect([...known, ...(await untouched(outside))]).toStrictEqual([
+                ...known.map(() => refused),
                 ...asLaid,
             ]);
         },

@@ -6,9 +6,12 @@ import type { Row } from '../../contract/rows.ts';
 // the manager Spwn's record holds it by, the name it holds it by and the version read after its install, none for an
 // app Spwn did not install; whether it is seen on the machine with no record; the manager that holds or would install
 // an app with no record, and the name it is asked by; the manager the file now picks for an app kept by another; the newest version its manager names, and why an
-// update would leave it; why its install is not whole; whether it is gone from the machine while its record stands; and why it could
+// update would leave it; why its install is not whole; what a person did by hand to what its plugin placed, and whether the plugin
+// installs no app and is there by that alone; whether it is gone from the machine while its record stands; and why it could
 // not be read.
 export type Standing = {
+    readonly handmade?: Row['handmade'];
+    readonly placed?: boolean;
     readonly plugin: string;
     readonly named: boolean;
     readonly kept?: { readonly manager: string; readonly pkg: string; readonly version?: string };
@@ -110,7 +113,15 @@ function foundRow(standing: Standing, head: Pick<Row, 'item' | 'kind'>, on: stri
 // names is `present`, an app Spwn found there with no record of its own included, which names no manager. `on` is how a
 // command of Spwn names the machine: it ends such a command alone, never a sentence that says what to do.
 export function rowOf(standing: Standing, on = ''): Row {
-    const head = { item: standing.plugin, kind: item };
+    const { handmade } = standing;
+    const head = {
+        item: standing.plugin,
+        kind: item,
+        ...(handmade === undefined ? {} : { handmade }),
+    };
+    if (standing.placed === true) {
+        return { ...head, state: present };
+    }
     if (standing.unread !== undefined) {
         return { ...head, state: unknown, why: standing.unread };
     }

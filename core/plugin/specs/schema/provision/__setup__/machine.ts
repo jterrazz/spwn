@@ -23,6 +23,7 @@ export const files = new Map([
 ]);
 export const formula = 'kind: plugin\nsummary: A tool.\napp: {install: {brew: clock}}\n';
 export type Ground = {
+    readonly arch?: string;
     readonly system?: 'bare macos' | 'linux' | 'macos';
     readonly held?: readonly string[];
     readonly manager?: boolean;
@@ -35,6 +36,7 @@ type Actions = readonly (readonly string[])[];
 type Installed = {
     readonly steps: Actions;
     readonly admin: Actions;
+    readonly notices: readonly string[];
     readonly ran: Actions;
     readonly record: undefined | { readonly names: readonly string[]; readonly source: string };
 };

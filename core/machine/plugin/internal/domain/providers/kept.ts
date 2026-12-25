@@ -2,7 +2,7 @@ import type { Dumped } from '../../../contract/provider.ts';
 import { held as object, printed, text } from './read.ts';
 
 // value: the global packages Bun holds, as `bun pm ls -g` prints them: each line after the branch of its tree read as
-// `name@version`, a scoped `@scope/name` whole (plan amendment 204 (c)), and a version that is an address too.
+// `name@version`, a scoped `@scope/name` whole, and a version that is an address too.
 export function packages(output: string): readonly Dumped[] {
     return output.split('\n').flatMap((line) => {
         const entry = /^[└├]── (?<name>@?[^@\s]+)@(?<version>\S+)$/u.exec(line.trim())?.groups;

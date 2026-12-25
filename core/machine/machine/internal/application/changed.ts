@@ -1,5 +1,5 @@
 // invariant: what is told is told again only once it changed: a document the same as the last told, written as JSON,
-// is told nothing (E2E-FIX-A #22).
+// is told nothing.
 export function changedOnly<Told>(heard: (told: Told) => void): (told: Told) => boolean {
     let last: string | undefined;
     return (told) => {

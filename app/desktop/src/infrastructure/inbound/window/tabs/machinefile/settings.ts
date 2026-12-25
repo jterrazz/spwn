@@ -109,8 +109,8 @@ function settingOf(row: Check, formed: Formed): Setting {
     };
 }
 
-// invariant: a passing setting of the Machinefile alone folds into its area's "N in order"; a failing, checking or unread
-// one stays open, in the Machinefile's order.
+// invariant: only a passing setting folds into its area's "N in order", and only with nothing changed by hand; a failing,
+// checking or unread one stays open, in the Machinefile's order.
 export function areasOf(
     rows: readonly Check[],
     extras: readonly Extra[],
@@ -125,7 +125,9 @@ export function areasOf(
     );
     return titles.map((title) => {
         const inArea = rows.filter((one) => one.area === title);
-        const folded = inArea.filter((one) => one.state === 'pass');
+        const folded = inArea.filter(
+            (one) => one.state === 'pass' && one.app?.handmade === undefined,
+        );
         const open = inArea.filter((one) => !folded.includes(one));
         const programs = title === 'Programs';
         const wrong = inArea.filter((one) => isApp(one) && one.state === 'fail').length;

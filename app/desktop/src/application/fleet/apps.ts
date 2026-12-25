@@ -1,9 +1,18 @@
 import type { LibraryEntry } from './model.ts';
 
+// value: what a person did by hand to a thing the app's plugin placed: `gone` or `changed`, why it is said, and what
+// value: brings the plugin's own back, in the engine's words.
+export type Handmade = {
+    readonly fix: string;
+    readonly state: 'changed' | 'gone';
+    readonly why: string;
+};
+
 // value: an app a Machinefile names, as the engine read it on one machine: `present`; `absent`, `outdated` or
 // value: `changed`, which differ; `unknown`, which was not read. The rest is its detail, as far as the engine says it.
 export type App = {
     readonly fix?: string;
+    readonly handmade?: Handmade;
     readonly manager?: string;
     readonly package?: string;
     readonly plugin: string;

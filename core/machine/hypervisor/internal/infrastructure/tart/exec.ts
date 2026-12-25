@@ -1,3 +1,4 @@
+import { untexted } from '../../../../../engine/system/contract/printed.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import type { Ran } from '../../../contract/hypervisor.ts';
@@ -20,6 +21,7 @@ export async function execIn(
     const fed = input === undefined ? [] : ['-i'];
     const ran = await runs.run(context, {
         ...runs.command(['exec', ...fed, name, ...command]),
+        bytes: true,
         ...(input === undefined ? {} : { input }),
     });
     if (input !== undefined && ran.errors.startsWith("Error: Unknown option '-i'")) {
@@ -31,5 +33,10 @@ export async function execIn(
     if (ran.exit !== 0 && ran.errors.startsWith(`VM ${quoted(name)} is not running`)) {
         throw halted.of(name);
     }
-    return { exit: ran.exit, output: ran.output, ...(ran.errors ? { errors: ran.errors } : {}) };
+    return {
+        exit: ran.exit,
+        output: ran.output,
+        ...(ran.errors ? { errors: ran.errors } : {}),
+        ...untexted(ran),
+    };
 }

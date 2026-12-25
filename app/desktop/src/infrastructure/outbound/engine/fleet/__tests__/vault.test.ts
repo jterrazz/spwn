@@ -88,7 +88,33 @@ describe('vault', () => {
         expect(JSON.stringify([machine, device])).not.toContain('never shown');
     });
 
-    test("the vault's row declares a name, a kind, who it is granted to, what became of each copy, where a program reads it and when it was kept, and no value", () => {
+    test('an approval that hands nothing says why beside its secret on this device, and the machine is shown none', () => {
+        // Given - a secret an earlier Spwn approved for the machine
+        const { engine, fleet } = told();
+        const row = { added: '2026-12-01T08:00:00Z', granted: [], kind: 'token', name: 'key' };
+        const why = 'approved for web by an earlier Spwn: run `spwn vault grant key --to web`';
+
+        // When - the machine's passwords are read, then this device's
+        const [there, here] = ['m1', 'this-mac'] as const;
+        const [machine, device] = [heard(fleet.passwords(there)), heard(fleet.passwords(here))];
+        for (const asked of engine.of('vault.list')) {
+            asked.tell(line({ answer: { secrets: [{ ...row, next: why }] } }));
+        }
+
+        // Then - the reason is a sentence of the window, on this device alone
+        expect(valueOf(last(machine))).toStrictEqual([]);
+        expect(valueOf(last(device))).toStrictEqual([
+            {
+                kind: 'token',
+                name: 'key',
+                purpose: UNSERVED,
+                unfinished:
+                    'Approved for web by an earlier Spwn: run spwn vault grant key --to web.',
+            },
+        ]);
+    });
+
+    test("the vault's row declares a name, a kind, who it is granted to, what became of each copy, where a program reads it, when it was kept and what is left to do, and no value", () => {
         // Given - the contract of vault.list, as the engine of this tree declares it
         const vault = '../../../../../../../../core/engine/vault/contract/';
         const [listing, contract] = ['listing.ts', 'vault.ts'].map((file) =>
@@ -103,7 +129,7 @@ describe('vault', () => {
             (found) => found.groups?.name ?? '',
         );
 
-        // Then - six fields, none a value; and the call is a read
+        // Then - seven fields, none a value; and the call is a read
         expect(fields.toSorted()).toStrictEqual([
             'added',
             'copies',
@@ -111,6 +137,7 @@ describe('vault', () => {
             'granted',
             'kind',
             'name',
+            'next',
         ]);
         expect(contract).toMatch(/mark: 'reads',\s+name: 'vault\.list'/u);
     });

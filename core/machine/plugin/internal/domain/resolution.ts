@@ -58,6 +58,16 @@ function runsOn(provider: Provider | undefined, system: System): boolean {
     );
 }
 
+// value: what the owner of a Mac can do about an app that only Linux installs; nothing for any other app.
+function elsewhere(app: App, system: System): string {
+    const linux = entries(app).some(
+        (one) => providerOf(one.manager)?.runs.os.includes('linux') === true,
+    );
+    return system.os === 'macos' && linux
+        ? ', as it is for Linux alone: make a Linux machine for it'
+        : '';
+}
+
 function listed(candidates: readonly Candidate[]): string {
     return candidates.map((one) => `${one.manager}: ${one.why}`).join('; ');
 }
@@ -185,7 +195,7 @@ function versioned(resolution: Resolution, version: string | undefined): Resolut
           };
 }
 
-// invariant: the resolution of one item, pure (ADR-022, RECONCILED 3.3): the ways of its `install:` for the machine's
+// invariant: the resolution of one item, pure: the ways of its `install:` for the machine's
 // system whose manager runs on it. The manager the item is held by (its record, the globals of a manager that keeps
 // none, or the list of the system's manager that holds it installed by hand) stays its manager while it is one of those
 // ways, whatever the policy says now, so a second copy is never installed: where the policy, its `prefer`, a `deny` or
@@ -205,7 +215,7 @@ function resolved(name: string, app: App, facts: Facts, policy: Policy): Resolut
         (one) => fits(one, system) && runsOn(providerOf(one.manager), system),
     );
     if (fitting.length === 0) {
-        throw noMethod.of(`${name} on ${system.os}`);
+        throw noMethod.of(`${name} on ${system.os}${elsewhere(app, system)}`);
     }
     const kept = fitting.find((one) => one.manager === facts.held);
     if (kept === undefined) {

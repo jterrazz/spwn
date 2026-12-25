@@ -175,7 +175,7 @@ describe('contents', () => {
     });
 
     test('reads optional service names and proof independently', () => {
-        // Given - a job with a service and a legacy file
+        // Given - a job with a service and a job that says little
         const files = ordered(answers);
         // Then - safe metadata, no reference or inferred proof
         expect(files[0]).toMatchObject({

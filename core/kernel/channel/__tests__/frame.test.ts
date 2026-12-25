@@ -155,7 +155,7 @@ describe('frame', () => {
         // Given - a frame that names its call twice, the second time in capitals
         const written = `{${counted}"call":"example.read","input":{},"CALL":"devices.forget"}`;
 
-        // Then - it is refused, where the oracle read the last one
+        // Then - it is refused
         expect(reads(() => readFrame(written))).toBe(false);
     });
 });

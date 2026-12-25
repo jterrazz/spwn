@@ -28,7 +28,7 @@ function scriptRan(line: string): boolean {
 describe('install', () => {
     afterEach(settled);
 
-    // invariant: a plugin no source holds is said unknown before an install asks its word (E2E-FIX-A #13).
+    // invariant: a plugin no source holds is said unknown before an install asks its word.
     test(
         'an install of a plugin no source holds is refused unknown before it asks anything',
         unknownPlugin,
@@ -134,7 +134,7 @@ describe('install', () => {
     });
 
     // invariant: apt installs as root (its provider says so), so its removal is an admin step whatever the manifest
-    // says: a plugin that marks no `sudo: true` is removed through the port of root all the same (ADR-022).
+    // says: a plugin that marks no `sudo: true` is removed through the port of root all the same.
     test('a removal by apt runs as root even where the manifest marks no need of sudo', async () => {
         // Given - a record of plain, which says no `sudo: true`, and dev holding it
         const { dev, root } = bench();

@@ -10,8 +10,7 @@ const gone = `${imported}export const gone = new Mode({\n    code: 'machines.gon
 const builds =
     'a failure is one literal of a contract, with its code, its type, its sentence and its repair written in it, and no function builds one';
 
-// value: the oracle's fixtures of E-06 (`e06_readable_test.go`), under their names, a literal of Go one `new Mode` of
-// TypeScript.
+// value: crossings of E-06.
 export const fixturesE06: readonly Fixture[] = [
     {
         rule: 'E-06',
@@ -142,8 +141,8 @@ export const fixturesE06: readonly Fixture[] = [
 
 // value: a failure as the kernel declares one, under a type imported by another name, the specimen's copy of it, the
 // kernel's carrier copying a failure that crossed, findings whose sentence is a text, a template of written words,
-// texts joined or relayed from a declaration, and an object that says what it is handed under no type naming
-// `Finding`, which E-06 leaves be as the oracle read only the literals of `extension.Finding`.
+// texts joined or relayed from a declaration, and an object that says what it is handed under no type naming `Finding`,
+// which E-06 leaves be.
 export const readableKept: Readonly<Record<string, string>> = {
     [goneFile]: gone.replaceAll('refused', 'refusedType').replace(
         '{ refusedType }',

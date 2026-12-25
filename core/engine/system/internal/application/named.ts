@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import {
     changed,
@@ -8,31 +6,23 @@ import {
     notAFile,
     notOwner,
     openFolder,
-    tooLarge,
     twoNames,
 } from '../../contract/errors.ts';
-import type { Read, Seen } from '../../contract/files.ts';
+import type { Seen } from '../../contract/files.ts';
 import type { Described } from '../../contract/kernel.ts';
-import { chunks, readAll } from './chunks.ts';
+import { chunks } from './chunks.ts';
 import type { Reach, Spot } from './reach.ts';
 
-// value: the most bytes of a file a write reads again to hold it against what was seen.
-export const mostHeld = 64 * 1_048_576;
+// value: the most bytes of a file a write reads again, in parts, to hold it against what was seen: as many as the
+// biggest file a copy carries.
+export const mostHeld = 256 * 1_048_576;
 
 // value: how often a folder another holds is tried again, in milliseconds.
 const retried = 10;
 
-// value: what is seen of the bytes of a file there.
-export function saw(data: Uint8Array): Seen {
-    return { sum: createHash('sha256').update(data).digest('hex'), there: true };
-}
-
-// invariant: what is there is what was seen: both absent, or both there with the same bytes.
-export function same(seen: Seen, there: boolean, data: Uint8Array): boolean {
-    if (!there || !seen.there) {
-        return there === seen.there;
-    }
-    return saw(data).sum === seen.sum;
+// invariant: what is there, by the sum of its bytes or none, is what was seen.
+export function same(seen: Seen, sum: string | undefined): boolean {
+    return sum === undefined || !seen.there ? (sum !== undefined) === seen.there : sum === seen.sum;
 }
 
 // value: a file opened under its folder for reading, never through a link and never waiting on a pipe, and what it
@@ -124,9 +114,8 @@ export function ownFolder(reach: Reach, folder: Described, name: string): void {
     }
 }
 
-// value: what was found at a name a write or a removal holds: whether a file was there, what it was, and its bytes.
+// value: what was found at a name a write or a removal holds: whether a file was there, and what it was.
 export type Found = {
-    readonly data: Uint8Array;
     readonly stat: Described | undefined;
     readonly there: boolean;
 };
@@ -136,7 +125,7 @@ export type Against = { readonly name: string; readonly seen: Seen };
 
 // invariant: a write or a removal holds its folder, by a lock on the folder itself that leaves no file, from the read
 // that holds what is there against what was seen to the rename; the folder must be the owner's and closed to others,
-// and what is there a plain file of one name, the owner's.
+// and what is there a plain file of one name, the owner's, summed as it is read and never held whole.
 export async function held(
     reach: Reach,
     context: Context,
@@ -150,11 +139,10 @@ export async function held(
         await hold(reach, context, dir, name);
         try {
             const file = await openedFile(reach, dir, base, name);
-            let data: Uint8Array = new Uint8Array();
+            let sum: string | undefined;
             if (file !== undefined) {
                 try {
-                    const whole = await readAll(reach, file.fd, mostHeld + 1, name);
-                    data = whole.bytes;
+                    ({ sum } = await chunks(reach, file.fd, mostHeld + 1, { name }));
                 } finally {
                     await reach.close(file.fd);
                 }
@@ -165,10 +153,10 @@ export async function held(
                     throw notOwner.of(name);
                 }
             }
-            if (!same(seen, file !== undefined, data)) {
+            if (!same(seen, sum)) {
                 throw changed.of(name);
             }
-            await act({ base, dir, name }, { data, stat: file?.stat, there: file !== undefined });
+            await act({ base, dir, name }, { stat: file?.stat, there: file !== undefined });
         } finally {
             await reach.door.flock(dir, reach.door.constants.LOCK_UN);
         }
@@ -198,11 +186,12 @@ export async function still(reach: Reach, spot: Spot, found: Found): Promise<voi
 }
 
 // invariant: the bytes are written whole to a new file of its own beside the name, at its mode, flushed; it answers
-// the name of that file, which nothing else can hold, and a file written in part is taken away.
+// the name of that file, which nothing else can hold, and a file written in part is taken away, as when a part of
+// bytes that come in parts does not come.
 export async function land(
     reach: Reach,
     spot: Spot,
-    data: Uint8Array,
+    data: AsyncIterable<Uint8Array> | Uint8Array,
     mode: number,
 ): Promise<string> {
     const { base, dir, name } = spot;
@@ -211,7 +200,11 @@ export async function land(
     const flags = numbers.O_WRONLY + numbers.O_CREAT + numbers.O_EXCL + numbers.O_NOFOLLOW;
     const fd = reach.sure(name, await reach.door.openat(dir, temporary, flags, mode));
     try {
-        await writeAll(reach, fd, data, { at: 0, name });
+        let at = 0;
+        for await (const part of data instanceof Uint8Array ? [data] : data) {
+            await writeAll(reach, fd, part, { at, name });
+            at += part.length;
+        }
         reach.sure(name, await reach.kernel.boot.fchmod(fd, mode));
         reach.sure(name, await reach.kernel.boot.fsync(fd));
     } catch (error) {
@@ -225,52 +218,4 @@ export async function land(
         throw reach.failed(name, closed.errno);
     }
     return temporary;
-}
-
-async function inspected<T>(
-    reach: Reach,
-    name: string,
-    most: number,
-    read: (file: Opened) => Promise<T>,
-): Promise<T> {
-    const [dir, base] = await reach.folder(name);
-    try {
-        const file = await openedFile(reach, dir, base, name);
-        if (file === undefined) {
-            throw noFile.of(name);
-        }
-        try {
-            if (file.stat.nlink > 1) {
-                throw twoNames.of(name);
-            }
-            if (file.stat.size > most) {
-                throw tooLarge.of(name);
-            }
-            return await read(file);
-        } finally {
-            await reach.close(file.fd);
-        }
-    } finally {
-        await reach.close(dir);
-    }
-}
-
-export async function readFile(reach: Reach, name: string, most: number): Promise<Read> {
-    return await inspected(reach, name, most, async (file) => {
-        const data = await readAll(reach, file.fd, most + 1, name);
-        if (data.bytes.length > most) {
-            throw tooLarge.of(name);
-        }
-        return { bytes: data.bytes, owner: file.stat.uid, seen: { sum: data.sum, there: true } };
-    });
-}
-
-export async function digestFile(reach: Reach, name: string, most: number): Promise<string> {
-    return await inspected(reach, name, most, async (file) => {
-        const { sum, total } = await chunks(reach, file.fd, most + 1, { name });
-        if (total > most) {
-            throw tooLarge.of(name);
-        }
-        return sum;
-    });
 }

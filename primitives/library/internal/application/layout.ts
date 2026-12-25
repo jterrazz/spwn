@@ -67,7 +67,7 @@ function strayFolder(kind: Kind): string {
 
 // invariant: a folder of a kind is the files of the entry named like it, `<kind>/<name>.yaml` beside it; or, for a
 // plugin, the entry itself, holding its manifest `plugin.yaml` and nothing beside it but its folders `files/`,
-// `scripts/` and `bin/` (ADR-028). One name is never both, and a folder that is neither is refused.
+// `scripts/` and `bin/`. One name is never both, and a folder that is neither is refused.
 // invariant: a plugin's folder holds its manifest and, beside it, only the folders `bin/`, `files/` and `scripts/`;
 // anything else in it is a fault of its own, a hidden file left aside.
 function strays(kind: Kind, at: string, items: readonly Listed[]): readonly Fault[] {

@@ -7,17 +7,17 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone: dev: "Library" is no folder a free empties alone
-            repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names
+          --folder takes .cache, or images on This Mac, where a free empties nothing until its owner types one, never on a yes alone: dev: "Library" is no folder a free empties alone
+            repair: run it again with --folder .cache and --yes to empty .cache whole, or with --folder images and --yes to delete the fetched images nothing uses. On another machine, leave --folder out to empty every folder the question names
     - command: storage free --on dev --folder Library --plan
       exit: 2
       stdout: ''
       stderr: |
-          --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone: dev: "Library" is no folder a free empties alone
-            repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names
+          --folder takes .cache, or images on This Mac, where a free empties nothing until its owner types one, never on a yes alone: dev: "Library" is no folder a free empties alone
+            repair: run it again with --folder .cache and --yes to empty .cache whole, or with --folder images and --yes to delete the fetched images nothing uses. On another machine, leave --folder out to empty every folder the question names
     - command: storage free --on dev --folder Library --yes
       exit: 2
       stdout: ''
       stderr: |
-          --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone: dev: "Library" is no folder a free empties alone
-            repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names
+          --folder takes .cache, or images on This Mac, where a free empties nothing until its owner types one, never on a yes alone: dev: "Library" is no folder a free empties alone
+            repair: run it again with --folder .cache and --yes to empty .cache whole, or with --folder images and --yes to delete the fetched images nothing uses. On another machine, leave --folder out to empty every folder the question names

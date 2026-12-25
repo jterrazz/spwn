@@ -9,7 +9,7 @@ import { code, keep, owned } from '../__setup__/owned.ts';
 const context = background();
 
 describe('acted', () => {
-    test('a build guest is no machine to an act by name: stop, delete, edit, start, exec, restart and cleanup are refused, the engine still reaches it (LA-L9B read 1)', async () => {
+    test('a build guest is no machine to an act by name: stop, delete, edit, start, exec, restart and cleanup are refused, the engine still reaches it', async () => {
         // Given - the build guest of ubuntu-24.04, marked and made, stopped, beside a machine dev
         const shelf = inProcess();
         keep(shelf, 'dev', 'linux', 'dev');

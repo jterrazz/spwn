@@ -54,7 +54,7 @@ function fieldOf(value: Value, at: string): Field {
     };
 }
 
-// invariant: a description read back holds the oracle's `schema.Shape` as Go writes it, every key strictly: a key it
+// invariant: a description read back holds a shape as `wireShape` writes it, every key strictly: a key it
 // does not hold, a presence or a role it does not know, refuses it.
 export function shapeOf(value: undefined | Value, at: string): Shape {
     const one = value === undefined ? new Map<string, Value>() : fieldsOf(value, shapeNames, at);

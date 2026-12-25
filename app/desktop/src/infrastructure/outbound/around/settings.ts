@@ -124,7 +124,7 @@ const TRUSTED: Readonly<Record<Hypervisor['trust'], readonly [tone: Tone, text: 
 };
 
 // value: the hypervisors of Settings: the one in use, as the engine read its own copy, its version and trust "Not read"
-// value: while nothing answered, then the ones to come, listed with no button (the owner, 2026-12-03).
+// value: while nothing answered, then the ones to come, listed with no button.
 function hypervisors(shown: Hypervisor | undefined): readonly Hypervised[] {
     const [tone, text] = TRUSTED[shown?.trust ?? 'not-read'];
     return [
@@ -281,7 +281,7 @@ function readPage(permissions: Permissions, app: string): PageDocument {
 /**
  * Settings under the tab asked: Permissions as first asked, the reference's, not read, or as the shell read them, as
  * `permissions` says, or the hypervisor, as the engine read it when it answered `shown`; in the name of the `app` the
- * window is drawn in (plan amendment 191).
+ * window is drawn in.
  */
 export function settings(
     asked: Asked,

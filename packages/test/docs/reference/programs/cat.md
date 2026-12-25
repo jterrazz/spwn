@@ -6,10 +6,10 @@ Runs on ubuntu-24.04.
 
 ## Scenarios
 
-- `cat /proc/loadavg`: unattested on ubuntu-24.04
-- `cat /proc/meminfo`: unattested on ubuntu-24.04
-- `cat /proc/diskstats`: unattested on ubuntu-24.04
-- `cat /proc/net/dev`: unattested on ubuntu-24.04
+- `cat /proc/loadavg`: compared by its shape on ubuntu-24.04
+- `cat /proc/meminfo`: compared by its shape on ubuntu-24.04
+- `cat /proc/diskstats`: compared by its shape on ubuntu-24.04
+- `cat /proc/net/dev`: compared by its shape on ubuntu-24.04
 
 ## Cases
 

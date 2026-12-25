@@ -20,6 +20,8 @@ export default defineConfig({
                     'what `make attest` runs that program under, so that a run stopped from outside leaves no home',
                 'specs/oracle/attest/__setup__/held.ts':
                     'a run in a container that waits to be killed, which linux.guest.test.ts starts by its path',
+                'specs/oracle/attest/__setup__/listen.ts':
+                    'a listener `make attest` lays for a case, which it starts by its path under a name of its own',
                 'specs/oracle/attest/__setup__/run.ts':
                     'what `make attest` runs in a marked guest: the cases a request names, on the real programs',
                 'specs/oracle/engine/__setup__/own-tart.ts':
@@ -41,7 +43,7 @@ export default defineConfig({
             specification:
                 'the builder a suite declares its services in, in the shape of the toolchain: specification.integration() and specification.cli(), the chain and its result',
             systems: {
-                reason: "the package's data beside its code, kept byte for byte: the cases of its programs and the grounds they stand on (`__fixtures__/` folders), what real runs attested of them by the hash of those bytes, and its ledgers, which the Go oracle reads through a copy; data alone, no code",
+                reason: "the package's data beside its code, kept byte for byte: the cases of its programs and the grounds they stand on (`__fixtures__/` folders), what real runs attested of them by the hash of those bytes, and its ledgers; data alone, no code",
                 verbatim: true,
             },
         },

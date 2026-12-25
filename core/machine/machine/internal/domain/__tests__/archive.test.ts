@@ -37,11 +37,11 @@ function header(name: string, flag: string, link = ''): Uint8Array {
 function read(archive: Uint8Array): readonly string[] {
     const seen: string[] = [];
     entered(archive, {
-        file: (name, bytes) => {
-            seen.push(`${name} ${new TextDecoder().decode(bytes)}`);
+        file: (name, bytes, mode) => {
+            seen.push(`${mode.toString(8)} ${name} ${new TextDecoder().decode(bytes)}`);
         },
-        folder: (name) => {
-            seen.push(`${name}/`);
+        folder: (name, mode) => {
+            seen.push(`${mode.toString(8)} ${name}/`);
         },
     });
     return seen;
@@ -61,20 +61,27 @@ function joined(...parts: readonly Uint8Array[]): Uint8Array {
 }
 
 describe('archive', () => {
-    test('a folder archived is read back entry by entry, a long name whole', () => {
+    test('a folder archived is read back entry by entry, a long name whole, accents and all, each file with its bits of permission', () => {
         // Given - a folder, a file under it, and a file whose path is past a header's hundred bytes
         const long = `${'deep/'.repeat(30)}file.txt`;
+        const accented = `${'\u00E9t\u00E9/'.repeat(30)}\u{1F642} file.txt`;
         const archive = archived([
-            { bytes: new Uint8Array(), folder: true, name: 'sub' },
-            { bytes: encoder.encode('a\n'), folder: false, name: 'sub/a.txt' },
-            { bytes: encoder.encode('long\n'), folder: false, name: long },
+            { bytes: new Uint8Array(), folder: true, mode: 0o755, name: 'sub' },
+            { bytes: encoder.encode('a\n'), folder: false, mode: 0o755, name: 'sub/a.txt' },
+            { bytes: encoder.encode('long\n'), folder: false, mode: 0o600, name: long },
+            { bytes: encoder.encode('\u00E9\n'), folder: false, mode: 0o644, name: accented },
         ]);
 
         // When - it is read
         const seen = read(archive);
 
-        // Then - every entry, under its own name
-        expect(seen).toStrictEqual(['sub/', 'sub/a.txt a\n', `${long} long\n`]);
+        // Then - every entry, under its own name, with its own bits
+        expect(seen).toStrictEqual([
+            '755 sub/',
+            '755 sub/a.txt a\n',
+            `600 ${long} long\n`,
+            `644 ${accented} \u00E9\n`,
+        ]);
     });
 
     test('an archive that holds a link, a device, or a path that climbs out or is absolute is refused whole', () => {

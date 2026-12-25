@@ -120,8 +120,8 @@ function askingAll(walk: Walk, next: string, given: Guided): readonly Action[] {
 // invariant: what it waits for; a permission read granted or denied offers Next in place of its Ask, and Local Network
 // invariant: the buttons of what its last try found (`granted.ts`). The name is saved on either path, the process
 // invariant: letting `setup.init` through, and on the engine path its field starts with the name macOS says of this
-// invariant: Mac, empty where it says none, never "This Mac", which the engine refuses (amendments 140 (a), 193 (3)). Once the engine kept a name, the step goes on by Next
-// invariant: and still offers to save another (QA-FINAL's R9).
+// invariant: Mac, empty where it says none, never "This Mac", which the engine refuses. Once the engine kept a name, the step goes on by Next
+// invariant: and still offers to save another.
 function leading(walk: Walk, next: string, given: Guided): readonly Action[] {
     const [id] = walk;
     const skip = opening('Skip', next);
@@ -186,7 +186,7 @@ function ready(walk: Walk, mac: State, given: Guided): Walk {
 // invariant: the step that checks this Mac takes its state from what the shell read, and is left in that tone once
 // invariant: behind; a step of a permission not read says so, says why its Ask is closed, and is left in no tone; the
 // invariant: name, until the engine said it kept one, is left in no tone either, then in the tone of a step done, saying
-// invariant: the name kept; Ready follows both (QA-REAL's findings 7 and 8, QA-FINAL's R9).
+// invariant: the name kept; Ready follows both.
 function walked(walk: Walk, given: Guided): Walk {
     const [id, label, says, detail] = walk;
     const needed = walk[6];

@@ -119,7 +119,7 @@ async function taken(path: string): Promise<boolean> {
 // file of the folder it starts in read, and its link joined, so its ssh agent answers.
 describe('composing', () => {
     // invariant: an engine with no project keeps the values of the settings in its data folder alone: a data folder its
-    // door cannot open refuses the start, naming the folder, and never falls back to `/` (plan amendment 202).
+    // door cannot open refuses the start, naming the folder, and never falls back to `/`.
     test('an engine with no project whose data folder its door cannot open refuses its start, naming the folder', async () => {
         // Given - a door that opens no folder, and an engine started in `/` and in a project
         const shut = {
@@ -149,7 +149,7 @@ describe('composing', () => {
     });
 
     // invariant: the data folder of a fresh home is not made before a value is kept in it: the engine starts all the
-    // same, reads no value, and makes the folder, closed to others, when a value is first written (plan amendment 202).
+    // same, reads no value, and makes the folder, closed to others, when a value is first written.
     test('an engine with no project whose data folder is not made yet starts, and makes it closed to others when a value is first written', async () => {
         // Given - a fresh home, its door opened as the engine opens it, and no data folder in it
         const home = homed();

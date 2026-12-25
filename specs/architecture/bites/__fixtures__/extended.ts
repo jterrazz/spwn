@@ -22,7 +22,7 @@ const shapes: readonly (readonly [string, string])[] = [
     ['a token of Slack', `xoxb${'-1234567890-abcdef'}`],
 ];
 
-// value: the oracle's fixtures of A-03 (`a03_extension_value_test.go`), under their names.
+// value: crossings of A-03.
 export const fixturesA03: readonly Fixture[] = [
     {
         rule: 'A-03',
@@ -104,8 +104,8 @@ export const fixturesA03: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of A-04 (`a04_extension_world_test.go`), under their names: in the port, what reaches
-// a machine or the host without the handle is the runtime's modules, and I-09 refuses them by the same grant.
+// value: crossings of A-04: what reaches a machine or the host without the handle is the runtime's modules, and I-09
+// refuses them by the same grant.
 export const fixturesA04: readonly Fixture[] = [
     {
         rule: 'I-09',
@@ -145,7 +145,7 @@ export const fixturesA04: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixture of A-07 (`a07_surfaces_test.go`), under its name.
+// value: crossings of A-07.
 export const fixturesA07: readonly Fixture[] = [
     {
         rule: 'A-07',
@@ -165,7 +165,7 @@ export const fixturesA07: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of A-08 (`a08_kept_test.go`), under their names.
+// value: crossings of A-08.
 export const fixturesA08: readonly Fixture[] = [
     {
         rule: 'A-08',
@@ -187,7 +187,7 @@ export const fixturesA08: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of D-07 (`d07_spaced_test.go`), under their names.
+// value: crossings of D-07.
 export const fixturesD07: readonly Fixture[] = [
     {
         rule: 'D-07',
@@ -217,7 +217,7 @@ export const fixturesD07: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of D-08 (`d08_recorded_test.go`), under their names.
+// value: crossings of D-08.
 export const fixturesD08: readonly Fixture[] = [
     {
         rule: 'D-08',
@@ -281,7 +281,7 @@ export const fixturesD08: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of E-07 (`e07_fixtures_test.go`), under their names, the line of Go a line of TypeScript.
+// value: crossings of E-07.
 export const fixturesE07: readonly Fixture[] = [
     {
         rule: 'E-07',
@@ -304,7 +304,7 @@ export const fixturesE07: readonly Fixture[] = [
     },
     {
         rule: 'E-07',
-        breaks: 'a line of Go that holds a token',
+        breaks: 'a line of code that holds a token',
         patch: {
             'primitives/board/internal/infrastructure/files/token.ts': `\nexport const token = '${token}';\n`,
         },
@@ -325,8 +325,8 @@ export const fixturesE07: readonly Fixture[] = [
     {
         rule: 'E-07',
         breaks: 'a test of the root specs that holds a token',
-        patch: { 'specs/port/oracle.test.ts': `export const token = '${token}';\n` },
-        says: [`specs/port/oracle.test.ts:1: holds a token of GitHub: ${unsecret}`],
+        patch: { 'specs/stories/kept.test.ts': `export const token = '${token}';\n` },
+        says: [`specs/stories/kept.test.ts:1: holds a token of GitHub: ${unsecret}`],
     },
     {
         rule: 'E-07',
@@ -339,16 +339,6 @@ export const fixturesE07: readonly Fixture[] = [
         breaks: 'a script of the laws that holds a token',
         patch: { 'laws/kept.ts': `export const token = '${token}';\n` },
         says: [`laws/kept.ts:1: holds a token of GitHub: ${unsecret}`],
-    },
-    {
-        rule: 'E-07',
-        breaks: 'a script of a folder the migration map replaces that holds a token',
-        patch: {
-            '__legacy__/MIGRATION.md':
-                "| Path | Destination | Because |\n| --- | --- | --- |\n| `core/specs/old` | `deleted` | it is replaced |\n",
-            'core/specs/old/kept.ts': `export const token = '${token}';\n`,
-        },
-        says: [`core/specs/old/kept.ts:1: holds a token of GitHub: ${unsecret}`],
     },
     ...shapes.map(([kind, secret]) => ({
         rule: 'E-07',

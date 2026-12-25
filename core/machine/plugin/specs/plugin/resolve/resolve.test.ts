@@ -36,7 +36,7 @@ function chosen(app: App, facts: Facts, policy: Policy = unruled): string {
 
 describe('resolve', () => {
     // invariant: with no policy, the managers the machine holds win in rank order, the home manager first; a manager
-    // the machine lacks wins only where no held one can install the item (ADR-022: the available one first).
+    // the machine lacks wins only where no held one can install the item (the available one first).
     test.each([
         ['apt, the home manager of Ubuntu, wins there', ripgrep, on(ubuntu), 'apt'],
         ['Homebrew wins on a Mac that has it', ripgrep, on(brewed), 'brew'],
@@ -98,7 +98,7 @@ describe('resolve', () => {
     });
 
     // invariant: of the managers present, `prefer` picks: uv on the machine and preferred wins over apt, the home
-    // manager; with no policy the rank picks apt (ADR-022: "celui qu'est dispo, ou celui préféré si plusieurs dispo").
+    // manager; with no policy the rank picks apt ("celui qu'est dispo, ou celui préféré si plusieurs dispo").
     test.each([
         ['uv present and preferred wins over apt', { deny: [], prefer: ['uv'] }, 'uv'],
         ['uv present and no policy leaves apt first by rank', unruled, 'apt'],
@@ -115,8 +115,8 @@ describe('resolve', () => {
 
     // invariant: an item held by a manager stays with it while that manager is one of its ways, whatever the policy
     // says now: a `prefer`, a `deny` or a `via` that picks another manager never installs a second copy; the item is
-    // kept, and the resolution names the manager the policy picks now, or none (ADR-022, RECONCILED 6.1, decided 8),
-    // and what in the policy forbids the manager it is kept by, a `deny` of it or a `via` to another, never a `prefer`.
+    // kept, and the resolution names the manager the policy picks now, or none, and what in the policy forbids the
+    // manager it is kept by, a `deny` of it or a `via` to another, never a `prefer`.
     test.each([
         ['prefer now names uv first, absent', { deny: [], prefer: ['uv'] }, 'stays', 'allowed'],
         [
@@ -191,7 +191,7 @@ describe('resolve', () => {
     );
 
     // invariant: Bun on the machine and preferred wins over Homebrew; with no policy Homebrew wins by rank; Bun
-    // present is never brought (ADR-022: the present managers first).
+    // present is never brought (the present managers first).
     test.each([
         ['Bun present and preferred wins', { deny: [], prefer: ['bun'] }, 'bun'],
         ['Bun present and no policy leaves Homebrew first', unruled, 'brew'],

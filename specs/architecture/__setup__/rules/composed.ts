@@ -42,8 +42,7 @@ function reached(tree: Tree, entry: string): ReadonlyMap<string, string> {
 
 // invariant: a shipped program is composed with the real system: its composition root names the real one, and nothing
 // it imports at any depth is a proof's, so no world of fake systems, no fake and no seam of a test can be chosen in it
-// by an environment, a flag or a key of its configuration (PLAN-TS amendment 19). A proof composes the kit; a program
-// never does.
+// by an environment, a flag or a key of its configuration. A proof composes the kit; a program never does.
 export const composed: Rule = {
     check(tree) {
         return entries(tree).flatMap((entry) =>

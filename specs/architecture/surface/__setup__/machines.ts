@@ -9,6 +9,8 @@ export const machineGuidance = {
     'hypervisor.self-assigned':
         'Only a link-local address is available. The guest has no network lease.',
     'hypervisor.silent': 'The guest agent did not answer in time. Check for surviving work.',
+    'hypervisor.stalled':
+        'Tart hung and Spwn ended it. The message says what was left undone. Read the state before a retry.',
     'hypervisor.tart-held':
         'The file of Tart is gone, but `ps` lists a run of it. Shut the machine down from inside it. Nothing was placed.',
     'hypervisor.tart-unplaced':
@@ -106,6 +108,8 @@ export const machineGuidance = {
         'Check whether the path is allowed and the file is readable, free of links and at most 1 MiB. Image builds restrict project reads to `machines/`.',
     'machinefile.unseen':
         'The apply request, or an update with steps, lacks the plan digest. Read the steps before authorizing them.',
+    'plugins.already-there':
+        'The command stands there and Spwn cannot call it its own. Do what the refusal says of the file it names.',
     'plugins.draft-unwritten':
         'Spwn could not write the draft to the named folder. Check for partial output.',
     'plugins.dump-unread':

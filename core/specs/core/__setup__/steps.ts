@@ -9,7 +9,7 @@ export const devAndLab: readonly Laid[] = [
 ];
 
 // value: the words a guest's own shell is asked to run a command from the home of its user with, as a setting's step
-// runs (plan amendment 203 (b)), named by its absolute path (plan amendment 204).
+// runs, named by its absolute path.
 const fromHome = [
     '/bin/sh',
     '-c',
@@ -23,8 +23,8 @@ function homeless(command: readonly string[]): readonly string[] {
         : command;
 }
 
-// value: guests whose `motd` says its word of welcome, as the oracle's machines answer it, asked bare or from the home
-// through the guest's shell; any other command is one the guest does not have.
+// value: guests whose `motd` says its word of welcome, asked bare or from the home through the guest's shell; any other
+// command is one the guest does not have.
 export const welcoming: Guests = {
     answers: (_name, command) =>
         homeless(command).join(' ') === 'motd'

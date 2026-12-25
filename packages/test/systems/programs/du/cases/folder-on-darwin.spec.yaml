@@ -1,0 +1,9 @@
+description: a folder takes no block of its own on a Mac, and each file in it takes its own
+fixture: ./__fixtures__/tree/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -skPx kept
+      exit: 0
+      stdout: |
+          8	kept

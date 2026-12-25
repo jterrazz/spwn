@@ -1,3 +1,3 @@
 /** The mark of the extension surface this build is written against, the sha256 of `core/extension/api.txt`; written by `make generate`. A face and an engine of two marks are of two builds. */
 export const mark =
-    'sha256:acb488ef8a80fbe2a08edc8c4bba611e6154f5821479d995bf4c0d84b650fc5e' as string;
+    'sha256:b9c909359ad8004cf4ec5d876c2fe579ac3165783d414e9e6262c4e76fe43be1' as string;

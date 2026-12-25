@@ -11,7 +11,7 @@ export interface Occasion {
     readonly words?: undefined | Words;
 }
 
-// value: how many refusals a reading lists: the oracle lists every one.
+// value: how many refusals a reading lists.
 export const listed = 1000;
 
 // value: whether one more refusal is past the bound: it is counted here, and nobody writes its sentence.

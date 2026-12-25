@@ -20,7 +20,6 @@ export function drawn(family: string, plain: Uint8Array): Drawn {
 }
 
 // value: the Lehmer generator of Park and Miller, seeded, so a round draws the same secrets on every run and host.
-// The oracle draws from Go's PCG under a seed each run prints; this port draws from one fixed seed.
 export function drawer(seed: number): Draw {
     let state = seed;
     return (below) => {

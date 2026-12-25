@@ -6,7 +6,7 @@ Runs on macos.
 
 ## Scenarios
 
-- `defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser`: unattested on macos
+- `defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser`: attested on macos
 
 ## Cases
 
@@ -29,4 +29,4 @@ admin
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z

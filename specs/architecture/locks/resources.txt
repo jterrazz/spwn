@@ -1,17 +1,21 @@
-# The resource table of the engine's locks (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4).
-# An act is narrowed out of the turn only when every store, file and outside namespace it writes is a row here, and
-# every other writer of that row takes one of the row's keys. `guest` is the guest of the input's image, or of the id a
-# make derives from its name; `next` is the guest its new copy is made in beside it; `build` is the guest that image is
-# built in, or the id a make derives as its name; `images` is the image store whole; a trailing `!` takes it exclusive.
-# The build guest's row has no machines.* writer: machines.stop machines.delete machines.edit machines.start
-# machines.restart machines.exec machines.ssh machines.cp machines.logs machines.cleanup would reach it by its name, and
-# each refuses a build guest as machine.no-machine (`acted`; own/acted.test).
+# The resource table of the engine's locks. An act is narrowed out of the turn only when every store, file and outside
+# namespace it writes is a row here, and every other writer of that row takes one of the row's keys. `guest` is the
+# guest of the input's image, or of the id a make derives from its name; `next` is the guest its new copy is made in
+# beside it; `build` is the guest that image is built in, or the id a make derives as its name; `images` is the image
+# store whole; a trailing `!` takes it exclusive. The build guest's row has no machines.* writer: machines.stop
+# machines.delete machines.edit machines.start machines.restart machines.exec machines.ssh machines.cp machines.logs
+# machines.cleanup would reach it by its name, and each refuses a build guest as machine.no-machine (`acted`;
+# own/acted.test).
+# A copy (machines.cp) is narrowed out of the turn too: it takes the guests it names exclusive, the steps shared, and the
+# places of this Mac by their path. It lands with `place:<path>` exclusive, and with `place:` and `below:` of each folder
+# above it shared; it reads with `below:<path>` exclusive, and with `place:` of that path and of each folder above it
+# shared. The ids of its marks (store `machine.copies`) are its own, one row each.
 # resource | keys that cover it | writers
 the hypervisor's guest named by an image | guest images! | images.update images.build images.delete machines.create engine.uninstall memory.reset
 the hypervisor's guest an image is built in, and the record that says Spwn made it | build images! | images.update images.build images.delete machines.create engine.uninstall
 the guest a new copy of an image is made in, and the record of that copy | next images! | images.update images.build images.delete machines.create engine.uninstall memory.reset
 the image's record in the engine's memory | guest images! | images.update images.build images.delete engine.uninstall memory.reset
 the images the engine says are being fetched | guest images! | images.update
-the operations the registry holds and their store `engine.operations`, written by the registry alone, one change at a time | operations | operations.cancel images.update machines.create memory.reset engine.uninstall
+the operations the registry holds and their store `engine.operations`, written by the registry alone, one change at a time | operations | operations.cancel images.build images.update machines.create memory.reset engine.uninstall
 this Mac's device key and the file that wraps it, made once by its own store, whoever asks: a call here, or the engine as it opens | device-key | devices.key devices.link devices.pair engine.uninstall
 what the window told the engine of the permissions, replaced whole by each tell | heard | permissions.tell

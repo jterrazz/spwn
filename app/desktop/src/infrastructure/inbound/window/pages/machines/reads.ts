@@ -123,7 +123,7 @@ export type Acting = {
     readonly refused: Refused | undefined;
 };
 
-// invariant: every act is confirmed through the Ask port first (ADR-023) and runs only when its command line is
+// invariant: every act is confirmed through the Ask port first and runs only when its command line is
 // formed; a finished act is said in the live region, and a refusal stays in place in the engine's sentence. A press
 // begins the act as a work kept until it settles, and a work that throws is said in place as a refusal.
 export function useActing(view: View): Acting {

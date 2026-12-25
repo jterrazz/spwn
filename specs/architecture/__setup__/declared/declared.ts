@@ -49,7 +49,7 @@ export type Program = {
     readonly unplanned: Readonly<Record<string, string>>;
 };
 
-// value: one border of the declarations, as the oracle numbers it, judged over the values of the contracts.
+// value: one border of the declarations, judged over the values of the contracts.
 export type DeclaredRule = {
     readonly check: (program: Program) => readonly string[];
     readonly id: string;

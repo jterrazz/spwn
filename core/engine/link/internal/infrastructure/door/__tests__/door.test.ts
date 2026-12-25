@@ -107,10 +107,10 @@ describe('door', () => {
         },
     );
 
-    // invariant: `link@spwn` is opened only to the key ssh proved once the book recognized it again after the login
-    // (plan amendment 12, condition 3): asked while the book is still answering, the channel waits for the answer and
-    // is served once it came, as the Go door recognizes before it opens anything. Before the login, ssh2 itself
-    // refuses every channel (`lib/server.js`, `!this.authenticated`).
+    // invariant: `link@spwn` is opened only to the key ssh proved once the book recognized it again after the login:
+    // asked while the book is still answering, the channel waits for the answer and is served once it came, as the Go
+    // door recognizes before it opens anything. Before the login, ssh2 itself refuses every channel (`lib/server.js`,
+    // `!this.authenticated`).
     test('a link channel asked while the book recognizes the key again waits for it, and is served', async () => {
         // Given - a door whose book takes 60 ms to answer each ask
         const context = background();
@@ -223,9 +223,8 @@ describe('door', () => {
     });
 
     // invariant: the door refuses a handshake whose peer does not ask for the strict key exchange, which ssh2 enforces
-    // only when both ends ask (plan amendment 60): x/crypto
-    // accepted such a peer, the door does not, and nothing is signed, proved or served: the peer's KEXINIT is judged
-    // before the device key signs the exchange.
+    // only when both ends ask: x/crypto accepted such a peer, the door does not, and nothing is signed, proved or
+    // served: the peer's KEXINIT is judged before the device key signs the exchange.
     test('a peer that does not ask for the strict key exchange is refused before the device key signs', async () => {
         // Given - a door that serves, and a dialer whose key exchange does not carry the strict marker
         const context = background();

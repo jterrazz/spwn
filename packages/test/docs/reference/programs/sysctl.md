@@ -16,7 +16,7 @@ Runs on macos.
 
 a Mac says its processors, its load, and its memory, as far as its counters go
 
-Case file: `programs/sysctl/emulated/hardware-seeded-on-darwin.spec.yaml`
+Case file: `programs/sysctl/cases/hardware-seeded-on-darwin.spec.yaml`
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.

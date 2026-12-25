@@ -3,7 +3,7 @@ import { settled } from '@spwn/test/double';
 import { installing } from '../__setup__/asked.ts';
 import { plannedByKey } from '../__setup__/keyed.ts';
 import type { System } from '../__setup__/world.adapter.ts';
-import { context, record, tool, world } from './__setup__/standing.ts';
+import { context, record, token, tool, world } from './__setup__/standing.ts';
 
 describe('standing', () => {
     afterEach(settled);
@@ -186,6 +186,25 @@ describe('standing', () => {
             expect([steps, standings.length, absent]).toStrictEqual([[], 1, []]);
         },
     );
+
+    test('an app a script of one line made is kept by its number of lines, never by the words of the script', async () => {
+        // Given - a record whose script hands an invented token, on a machine whose file names nothing
+        const { read, shelf } = world({ plugins: '[]' });
+        const names = [`send-it --header "Authorization: Bearer ${token}"`];
+        shelf.lay('@fleet/tool on dev', record('script', tool, { added: names, names }));
+
+        // When - its apps are read
+        const standings = await read();
+
+        // Then - the script is said by its lines
+        expect(standings).toStrictEqual([
+            {
+                kept: { manager: 'script', pkg: 'a script of 1 line' },
+                named: false,
+                plugin: '@fleet/tool',
+            },
+        ]);
+    });
 
     test('testAnAppSpwnInstalledThatTheFileNoLongerNamesIsNotNamed: on a machine whose file names it no longer, and on one that follows no file', async () => {
         // Given - a record of the tool on a machine whose file names nothing, and on one that follows none

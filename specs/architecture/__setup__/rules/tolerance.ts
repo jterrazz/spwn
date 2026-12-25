@@ -118,8 +118,7 @@ const drawnInABrowser = 'app/desktop/specs/website';
 // value: whether a wait is a browser's wait for an element of the page it draws: a `waitFor` of a locator of the
 // page, `page.locator(…).first().waitFor()`, a chain that starts at `page`, playwright's `Page` wherever the file
 // binds that name, in the window's proofs in a browser; the
-// page is drawn by the browser's own schedule, which no proof can hand (PLAN-TS amendment 119 (c), the window judged
-// by the T5-RULES-2G read's finding 1).
+// page is drawn by the browser's own schedule, which no proof can hand.
 function awaitsAnElement(file: string, node: ts.CallExpression): boolean {
     if (!within(file, drawnInABrowser)) {
         return false;

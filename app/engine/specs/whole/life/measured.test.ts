@@ -37,9 +37,9 @@ function fetchStep(state: string, value: number): unknown {
     ];
 }
 
-// invariant: LONG-ACTIONS section 7 test 6 on the built engine: the percent its own `tart clone` prints as it pulls, on
-// a pipe, reaches the fetch's operation while the pull runs, as the measure of its step, with the size the pull said;
-// once the pull ends the step is done at its last percent.
+// invariant: the percent its own `tart clone` prints as it pulls, on a pipe, reaches the fetch's operation while the
+// pull runs, as the measure of its step, with the size the pull said; once the pull ends the step is done at its last
+// percent.
 describe('measured', () => {
     test('testAFetchShowsThePercentItsTartClonePrints: while a held pull of macos has said 4 % of 3.1 GB, the fetch lists its step at 4 %, then done at 100 %', async () => {
         // Given - a marked home whose engine's own `tart` says the first lines of its pull of macos, then holds
@@ -71,7 +71,7 @@ describe('measured', () => {
         ]);
     }, 60_000);
 
-    test('the build of an image of the Library shows the percent its base pull prints, as a fetch does (LA-L8 F6)', async () => {
+    test('the build of an image of the Library shows the percent its base pull prints, as a fetch does', async () => {
         // Given - a marked home whose engine's own `tart` says the first lines of its pull of a base, then holds
         const { engine, opening, place, release, runs } = await pullHeld();
         const building = call(place, '{"call":"images.update","input":{"image":"ubuntu-24.04"}}');

@@ -31,12 +31,12 @@ export type Late = {
 
 // value: the stores of the engine whose documents name machines inside them, each with what it takes out of a row
 // once a machine is deleted, in the order a delete forgets them: the grants of the vault first, then the clears of the
-// needs (FORGET-NAMED-DOCS).
+// needs.
 export const unnamings: readonly Unnamed[] = [vaultUnnamed, findingsUnnamed];
 
 // invariant: a machine deleted is forgotten by every store whatever the others did: each of `unnamings` in its order,
 // the vault's through the vault itself, under its own change, then every store keyed by the creation; the machines
-// there are read under each forget (FORGET-NAMED-DOCS).
+// there are read under each forget.
 export function forgettingAt(given: {
     readonly machines: (context: Context) => Promise<readonly string[]>;
     readonly shelf: () => Shelf;

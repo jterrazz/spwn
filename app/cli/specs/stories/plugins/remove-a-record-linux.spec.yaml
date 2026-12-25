@@ -8,7 +8,7 @@ runs:
       stdout: |
           machine	dev
           plugins
-          held	held	held	script
+          a script of 1 line	a script of 1 line	held	script
     - command: plugins remove held --on dev --confirm held
       exit: 0
       stdout: |

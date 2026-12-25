@@ -22,15 +22,19 @@ import { beforeDispatch, cloned, rolledBack } from './cloning.ts';
 import { Consoles } from './consoles.ts';
 import { execIn } from './exec.ts';
 import { bearer, identity, issued } from './identity.ts';
+import { Listing } from './listing.ts';
 import { Live } from './live.ts';
 import { Names } from './lock.ts';
 import { neighboursIn, probed, routedOnto, wirelessOnto } from './neighbours.ts';
+import { orphansIn } from './orphans.ts';
 import { pendingIn } from './pending.ts';
 import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
+import { pullsIn } from './pulls.ts';
+import type { Fetched } from './pulls.ts';
 import type { Own, Runs } from './run.ts';
 import { joined, quoted, refusal } from './said.ts';
-import { listed, sizeOf, stampOf, systemOf, takesOf } from './system.ts';
+import { sizeOf, stampOf, systemOf, takesOf } from './system.ts';
 
 // value: how long a stop is given, in seconds.
 const stopWait = '30';
@@ -40,6 +44,7 @@ export class Tart implements Technology {
     readonly #runs: Runs;
     readonly #data: string;
     readonly #consoles: Consoles;
+    readonly #listing: Listing;
     readonly #live: Live;
     readonly #names = new Names();
 
@@ -58,11 +63,21 @@ export class Tart implements Technology {
     readonly kept: Technology['kept'] = async (context, name) =>
         await recalledIn(context, this.#consoles.files, name);
 
+    readonly pulls: Fetched;
+    readonly works: NonNullable<Technology['works']>;
+
     constructor(runs: Runs, data: string) {
         this.#data = data;
         this.nativeGuests = runs.hosting.on === 'darwin';
         this.#runs = runs;
         this.#consoles = new Consoles(data);
+        this.#listing = new Listing(runs);
+        this.pulls = pullsIn(() => runs.files, runs);
+        this.works = orphansIn(
+            () => runs.files,
+            runs,
+            async (context) => await this.guests(context),
+        );
         this.#live = new Live(runs, this.#consoles, async (context) => await this.guests(context));
     }
 
@@ -73,6 +88,7 @@ export class Tart implements Technology {
 
     reads(files: Files): this {
         this.#consoles.files = files;
+        this.#runs.files = files;
         return this;
     }
 
@@ -89,8 +105,7 @@ export class Tart implements Technology {
     }
 
     async guests(context: Context): Promise<readonly Guest[]> {
-        const ran = await this.#runs.ask(context, '', ['list', '--format', 'json']);
-        return listed(ran.output);
+        return await this.#listing.guests(context);
     }
 
     async boot(context: Context, name: string, shares: readonly Share[]): Promise<void> {
@@ -139,16 +154,15 @@ export class Tart implements Technology {
         if (!pinned(source)) {
             throw unpinned.of(source);
         }
-        return await this.#clone(
-            context,
-            name,
-            {
-                heard: pulled(progressOf(context)),
-                source,
-                subject: '',
-            },
-            purpose,
-        );
+        let pulls = false;
+        const heard = pulled(progressOf(context), () => {
+            pulls = true;
+        });
+        const made = await this.#clone(context, name, { heard, source, subject: '' }, purpose);
+        if (pulls) {
+            await this.pulls.mark(context, source);
+        }
+        return made;
     }
 
     async #clone(context: Context, name: string, from: Cloned, purpose?: 'image'): Promise<Made> {

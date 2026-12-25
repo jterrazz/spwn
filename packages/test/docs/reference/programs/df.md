@@ -6,7 +6,7 @@ Runs on ubuntu-24.04 and macos.
 
 ## Scenarios
 
-- `df -Pk /`: unattested on ubuntu-24.04, attested on macos
+- `df -Pk /`: compared by its shape on ubuntu-24.04, attested on macos
 - `df -Pk /System/Volumes/Data`: run by no case on ubuntu-24.04, attested on macos
 
 ## Cases
@@ -15,7 +15,7 @@ Runs on ubuntu-24.04 and macos.
 
 the volume a Mac keeps its data on, in kibibytes, in the container it shares with the root
 
-Case file: `programs/df/emulated/data-seeded-on-darwin.spec.yaml`
+Case file: `programs/df/cases/data-seeded-on-darwin.spec.yaml`
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
@@ -39,7 +39,7 @@ Status:
 
 the disk the root folder is on, in kibibytes, the share used rounded up
 
-Case file: `programs/df/emulated/root-on-linux.spec.yaml`
+Case file: `programs/df/cases/root-on-linux.spec.yaml`
 
 - Runs on ubuntu-24.04, as a case of the Linux kernel alone.
 - Environment: `HOME=$WORKDIR`.
@@ -61,7 +61,7 @@ Status:
 
 the disk a Mac's root folder is on, in the columns a Mac pads
 
-Case file: `programs/df/emulated/root-seeded-on-darwin.spec.yaml`
+Case file: `programs/df/cases/root-seeded-on-darwin.spec.yaml`
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.

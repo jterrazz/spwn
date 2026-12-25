@@ -12,7 +12,7 @@ export type { Told } from './internal/application/gateway/gateway.ts';
 
 // invariant: the brick answers for the Mac the engine runs on, never for a machine: its calls take no machine, the one
 // command it runs goes through the door it is handed, and what the window tells is held by this engine's memory alone,
-// read by its list (plan amendment 195 (b)).
+// read by its list.
 export function compose(mac: Runner | undefined): readonly Handler[] {
     const heard = new Heard();
     const permissions = new Permissions({ settings: new Settings(mac), told: heard });

@@ -5,8 +5,7 @@ import { wire } from '../../../kernel/schema/schema.ts';
 // a throwaway, left out for a machine that is kept, its kind, left out for a machine of the fleet and `this-mac` for
 // the Mac the engine runs on, the system it runs, `linux` or `macos`, left out while nothing here knows it, and the
 // title a face shows it by, the name the first run gave This Mac, left out for every other machine and before one was
-// given (QA-FINAL-B's F3). A create says in note what its owner should know of
-// the machine it made, left out when there is nothing.
+// given. A create says in note what its owner should know of the machine it made, left out when there is nothing.
 export type Machine = {
     readonly disk?: number;
     readonly ephemeral?: boolean;
@@ -110,7 +109,7 @@ const page = wire.document('Page', {
 });
 
 // value: a machine shown: its id, its name and state, the processors and the memory in megabytes what runs it holds
-// now, each left out when it says none or could not be read (plan amendment 151), and its pages.
+// now, each left out when it says none or could not be read, and its pages.
 export type Leftover = {
     readonly origin: string;
     readonly disk: number;
@@ -157,8 +156,14 @@ export const detail = wire.document('Detail', {
     pages: wire.list(page),
 });
 
-// value: what a command answered on a machine: not a call, since only the core runs one, for the part it hosts.
-export type Ran = { readonly errors?: string; readonly exit: number; readonly output: string };
+// value: what a command answered on a machine: not a call, since only the core runs one, for the part it hosts;
+// its bytes come beside its output when they are not the text that says.
+export type Ran = {
+    readonly bytes?: Uint8Array;
+    readonly errors?: string;
+    readonly exit: number;
+    readonly output: string;
+};
 
 // value: what a machine's last run wrote on its console, then what ran it said of that run, each line screened: a
 // secret of a shape the program knows reads as its marker.
@@ -174,10 +179,12 @@ export const screened = wire.document('Console', {
     lines: wire.list(wire.text()),
 });
 
-// value: what a copy did: the file read, where it landed, and how many bytes it holds.
+// value: what a copy did: the file read, where it landed, how many bytes it holds, and what the person has to know of
+// it beside: a sum no machine could make, or what an earlier copy cut there left.
 export type Copied = {
     readonly bytes: number;
     readonly destination: string;
+    readonly note?: string;
     readonly source: string;
 };
 
@@ -185,6 +192,7 @@ export const copied = wire.document('Copied', {
     source: wire.text(),
     destination: wire.text(),
     bytes: wire.integer(),
+    note: wire.sometimes(wire.text()),
 });
 
 // value: the guest's own program as a keep left it in a machine: the machine, the version of this build, and whether

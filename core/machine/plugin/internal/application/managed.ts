@@ -20,7 +20,7 @@ export type Listing = {
 
 // invariant: the search for the plugin that brings a way reads every plugin of the Library and sets apart each it
 // cannot read, and each source it cannot read, which fail a plan only when no plugin read brings the way, as one of
-// them may be the one that would (MF day M1).
+// them may be the one that would.
 export async function allOf(context: Context, library: Library): Promise<Listing> {
     const held = new Map<string, Manifest>();
     const unread: Error[] = [];
@@ -115,7 +115,7 @@ export function movable(policies: Policies | undefined, plugin: string, manager:
 
 // invariant: an update never runs the upgrade of a manager the file the machine follows forbids for a record's
 // plugin, a `deny` of it or a `via` to another: the update is refused before anything runs, and the item moves only
-// once the owner removes it and applies (ADR-022).
+// once the owner removes it and applies.
 export function updatable(policies: Policies | undefined, records: readonly Install[]): void {
     for (const record of records) {
         const forbidden = forbiddenBy(policies, record.plugin, record.way);

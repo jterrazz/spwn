@@ -12,7 +12,7 @@ import { Clone as Cloned } from './internal/application/clone.ts';
 import { Git } from './internal/application/git.ts';
 import { Installs } from './internal/application/installs.ts';
 import { asked as askedOf } from './internal/application/root/asked.ts';
-import { childProcess, forget, rootPlan as served } from './internal/application/root/child.ts';
+import { childProcess, rootPlan as served } from './internal/application/root/child.ts';
 import { Guest } from './internal/application/root/guest.ts';
 import type { Bounding } from './internal/application/root/guest.ts';
 import { Held } from './internal/application/root/held.ts';
@@ -134,12 +134,6 @@ export async function serveRoot(
     signals: Promise<Signal> | undefined,
 ): Promise<void> {
     await childProcess(child, pipes, signals);
-}
-
-// value: gives back whatever rights of an administrator the user holds on this computer, which the engine does once
-// when it starts, for a child of a plan that was killed before its end.
-export async function forgetRoot(kernel: Kernel): Promise<void> {
-    await forget(new Runner(kernel));
 }
 
 // value: whether a word is the question of the rights of a plan, as sudo hands it to the program that asks the owner.

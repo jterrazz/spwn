@@ -80,7 +80,7 @@ function said(output: string, exit = 0): Ran {
 }
 
 // value: what a Debian guest answers each command the bricks run in it, none run as root: a plan's read of apt's
-// archive into the folder its plans keep included (QA-FINAL's N2).
+// archive into the folder its plans keep included.
 const known: readonly (readonly [RegExp, Ran])[] = [
     [/^uname -s$/u, said('Linux\n')],
     [/ssh_host_ed25519_key\.pub$/u, said(`${hostKey}\n`)],
@@ -89,7 +89,10 @@ const known: readonly (readonly [RegExp, Ran])[] = [
         said('/home/me/.cache/spwn-next/apt\n'),
     ],
     [/^apt-cache (?:-o \S+ -o \S+ )?show /u, said('Package: tool\nVersion: 1.0\n')],
-    [/^apt-get .*-s install /u, said('Inst tool (1.0 Ubuntu:24.04/noble [arm64])\n')],
+    [
+        /^apt-get .*--print-uris install /u,
+        said('The following NEW packages will be installed:\n   tool (1.0)\n'),
+    ],
     [/^dpkg-query .*Status/u, said('')],
     [/^dpkg-query /u, said('', 1)],
 ];

@@ -33,7 +33,7 @@ export type Listed = { readonly folder: boolean; readonly name: string };
 // value: what a path of a tree holds: a file, or a folder.
 export type Held = 'file' | 'folder';
 
-// value: a tree of files as the Library reads a source, Go's `fs.FS`: every path is written with `/` from the tree's
+// value: a tree of files as the Library reads a source: every path is written with `/` from the tree's
 // own root, `.` the root itself, and names nothing above it; a path that is not one is errInvalid, and one that holds
 // nothing is errNotExist.
 export type Filesystem = {

@@ -6,7 +6,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { own } from '../../../composition.ts';
-import { store, written } from '../../../internal/infrastructure/own/record.ts';
+import { store, unread, written } from '../../../internal/infrastructure/own/record.ts';
 import { image } from '../__setup__/gateway.ts';
 import { keep, keepOwn, made } from '../__setup__/owned.ts';
 
@@ -205,6 +205,31 @@ describe('foretold', () => {
             [],
         );
     });
+
+    test.each([
+        ['machines.start', { name: 'half' }],
+        ['machines.restart', { machine: 'half' }],
+        ['machines.stop', { machine: 'half' }],
+        ['machines.edit', { machine: 'half', name: 'Other' }],
+    ])(
+        '%s of a machine declared and not made is refused by its plan as by itself',
+        async (name, input) => {
+            // Given - a machine whose record waits for its guest
+            const shelf = inProcess();
+            keep(shelf, 'half', unread);
+            const { ask } = over(shelf, new Technology());
+
+            const before = await shelf.all(context);
+
+            // When - it is foretold, then asked
+            const answers = [await ask(name, input, true), await ask(name, input, false)];
+            const after = await shelf.all(context);
+
+            // Then - one refusal for both, and nothing written
+            expect(answers).toStrictEqual(['machine.unmade', 'machine.unmade']);
+            expect(after).toStrictEqual(before);
+        },
+    );
 
     test('a cleanup deletes the very machines its plan named', async () => {
         // Given - the plan of a cleanup

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { Read } from '../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
+import { DEADLINE, PLAN_DEADLINE } from '../deadline.ts';
 import { nextEngine } from '../engine.ts';
 import { clock, FLEET, heard, holding, last, line, valueOf } from '../fleet/__tests__/bench.ts';
 import { told } from '../fleet/__tests__/told.ts';
@@ -200,7 +201,7 @@ describe('watch', () => {
             const request = engine.of(
                 mode === 'removal' ? 'machinefile.apply' : 'machinefile.plan',
             )[0];
-            timer.pass(32_000);
+            timer.pass(mode === 'removal' ? DEADLINE : PLAN_DEADLINE);
             // Then - never ask to approve it or advance to the next machine
             expect(request?.word).toStrictEqual({});
             expect(request?.hung()).toBe(true);
@@ -218,7 +219,7 @@ describe('watch', () => {
         const gap = { unread: 'not running' };
         const sample = { busy: 20, disk };
         const series = (samples: unknown[]) => seriesOf({ disk, samples }, 'cpu')?.disk;
-        // Then - legacy, measured, gap and recovery
+        // Then - no disk, measured, gap and recovery
         expect([
             series([{ busy: 1 }]),
             series([sample]),

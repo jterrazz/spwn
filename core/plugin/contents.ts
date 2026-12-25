@@ -69,8 +69,8 @@ export type Server = {
     readonly secrets?: readonly Secret[];
 };
 
-// value: one file of a plugin's folder and where it lands in the home of the machine's user, one way of three
-// (ADR-024, the repo design v7's K4): whole at `to`; loaded from one of the owner's files by a managed block Spwn keeps
+// value: one file of a plugin's folder and where it lands in the home of the machine's user, one way of three:
+// whole at `to`; loaded from one of the owner's files by a managed block Spwn keeps
 // there, `include-in`; or merged into a JSON file of his, `merge-into`. A whole file may say its mode.
 export type File = {
     readonly from: string;

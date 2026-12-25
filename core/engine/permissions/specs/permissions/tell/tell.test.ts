@@ -3,7 +3,7 @@ import { mac, rows, run, states } from '../__setup__/mac.ts';
 import { words } from '../__setup__/runner.adapter.ts';
 
 describe('tell', () => {
-    test('what the window tells is what the list reads, Local Network still read by no one (plan amendment 195 (b))', async () => {
+    test('what the window tells is what the list reads, Local Network still read by no one', async () => {
         // Given - the engine's permissions, a window that read three permissions macOS says only to it
         const door = mac(0);
         const calls = compose(door);

@@ -1,16 +1,15 @@
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phased } from '@spwn/core/kernel/call/phased';
-import { stopping } from '@spwn/core/kernel/call/stopped';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
-import { wire } from '@spwn/core/kernel/schema/schema';
 
 import { Operations } from '../operations.ts';
 import { asker, found, lasting, reached, reading } from './__setup__/lasting.ts';
 import { settled } from './__setup__/specimens.ts';
 import {
     clashing,
+    dropping,
     engine,
     fetching,
     gate,
@@ -47,23 +46,6 @@ function tokened(ran: string[]): Handler {
     );
 }
 
-// value: a delete of a machine not made, which stops the make its record names by the token handed.
-const dropping = bind(
-    {
-        answers: wire.any(),
-        errors: [],
-        example: 'machines delete',
-        inputs: { token: { help: 'token', how: 'flag' } },
-        mark: 'acts',
-        name: 'machines.delete',
-        summary: 'Delete.',
-    },
-    async (context, input) => {
-        stopping(context)(input.token);
-        return await Promise.resolve(`deleted ${input.token}`);
-    },
-);
-
 // value: what a call answered, or the code it was refused with, and whether within 200 ms of being asked.
 async function timed(handler: Handler, input: string): Promise<readonly [unknown, boolean]> {
     const start = Bun.nanoseconds();
@@ -72,9 +54,9 @@ async function timed(handler: Handler, input: string): Promise<readonly [unknown
     return [said, Bun.nanoseconds() - start < 200_000_000];
 }
 
-// invariant: a make runs in three phases that hold no key between them (plan amendment 174, JUDGEMENT-2026-12-05
-// section 1.4): its claim and its make under their keys, its absent image's fetch holding nothing, followed as one
-// operation by every make that needs it, so a make never waits behind a fetch's keys and a read never waits for a make.
+// invariant: a make runs in three phases that hold no key between them: its claim and its make under their keys, its
+// absent image's fetch holding nothing, followed as one operation by every make that needs it, so a make never waits
+// behind a fetch's keys and a read never waits for a make.
 describe('staged', () => {
     test('testTwoMakesFromAnAbsentImageShareOneFetch: two makes from macos asked at once run one fetch, then each is made', async () => {
         // Given - a fetch of macos held at its gate, and two makes from it
@@ -304,14 +286,18 @@ describe('staged', () => {
         // When - a delete stops the fetch's token, then the make's, and the fetch is let go
         await drop.invoke(background(), JSON.stringify({ token: ids['images.update'] }));
         const fetchAfter = sorted(registry);
-        await drop.invoke(background(), JSON.stringify({ token: ids['machines.create'] }));
+        const left = await drop.invoke(
+            background(),
+            JSON.stringify({ token: ids['machines.create'] }),
+        );
         const cancelled = from(await dev).mode.code;
         fetch.letGo();
         await reached(registry, 'done');
 
-        // Then - the token was the make's id; the make alone ended cancelled, its record taken back; the fetch went on
-        expect([fetchAfter, ran, cancelled, runs, sorted(registry)]).toStrictEqual([
+        // Then - the token was the make's id; the make alone ended cancelled, its record taken back; a fetch that ends late is done
+        expect([fetchAfter, left, ran, cancelled, runs, sorted(registry)]).toStrictEqual([
             ['images.update running', 'machines.create running'],
+            'macos ending',
             [`token ${ids['machines.create'] ?? ''}`, 'claim dev', 'undone dev'],
             'engine.cancelled',
             ['fetch macos'],
@@ -319,8 +305,8 @@ describe('staged', () => {
         ]);
     });
 
-    // invariant: LA-L4 finding 1: the window places a make by its operation's target, so the target is the id the
-    // invariant: claim took, never the one the name folds to, which may be a machine the owner already has.
+    // invariant: the window places a make by its operation's target, so the target is the id the claim took, never the
+    // invariant: one the name folds to, which may be a machine the owner already has.
     test('a make whose name folds to a held id is acked under the id its claim took, never the held one', async () => {
         // Given - a make of dev_linux, whose fold dev-linux another machine holds, held at its make
         const registry = new Operations({ now: () => 0 });

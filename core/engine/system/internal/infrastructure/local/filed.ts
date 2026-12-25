@@ -36,13 +36,18 @@ function refused(given: number, most: number): Answer<never> | undefined {
         : { errno: system.errno.EINVAL };
 }
 
-// value: the bytes that follow the place the last read left, as many as there were up to the count, none at the end.
+// value: the bytes that follow the place the last read left, as many as there were up to the count, none at the end: in
+// the buffer handed, when one is, which must hold the count, EINVAL otherwise.
 async function read(
     numbered: Numbering['numbered'],
     fd: number,
     count: number,
+    into?: Uint8Array,
 ): Promise<Answer<Uint8Array>> {
-    const bytes = new Uint8Array(count);
+    const bytes = into ?? new Uint8Array(count);
+    if (bytes.length < count) {
+        return { errno: system.errno.EINVAL };
+    }
     return await new Promise((resolve) => {
         readFrom(fd, bytes, 0, count, null, (error, got) => {
             resolve(
@@ -77,7 +82,8 @@ export function described(
             await done(numbered, () => {
                 fsyncSync(fd);
             }),
-        read: async (fd, count) => refused(count, mostRead) ?? (await read(numbered, fd, count)),
+        read: async (fd, count, into) =>
+            refused(count, mostRead) ?? (await read(numbered, fd, count, into)),
         write: async (fd, bytes, at) =>
             refused(at, Number.MAX_SAFE_INTEGER) ??
             appended(fd, appending) ??

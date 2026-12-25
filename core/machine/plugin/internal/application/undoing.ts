@@ -8,16 +8,17 @@ import { undoes } from '../domain/steps.ts';
 import type { Library } from './gateway/gateway.ts';
 import { manifestOf } from './giving.ts';
 import type { Act, Notice, Planned } from './planning.ts';
+import { shownNames } from './saying.ts';
 
 // value: what an install script put on the machine, as far as the record says it, or the plugin's file for a record that
-// does not: the sign it leaves, or its address or its words when they are one line.
-function scriptedBy({ names, sign }: Install, manifest: Manifest | undefined): string {
+// does not: the sign it leaves, or its address, or how many lines it has: its words can hold a token.
+function scriptedBy(record: Install, manifest: Manifest | undefined): string {
+    const { sign } = record;
     const ways = manifest?.app === undefined ? [] : entries(manifest.app);
     const signs = ways.flatMap((one) => signOf(one) ?? []);
     const left = sign ?? (signs.length === 1 ? signs[0] : undefined);
-    const words = (names[0] ?? '').trim();
-    const line = words.includes('\n') ? '' : ` It ran \`${words}\`.`;
-    return left === undefined ? line : ` It left ${left}.`;
+    const [ran = ''] = shownNames(record);
+    return left === undefined ? ` It ran ${ran}.` : ` It left ${left}.`;
 }
 
 // invariant: a removal takes back what a script did by the script and the rights its install recorded, never by what the
@@ -57,6 +58,23 @@ async function requiredBy(
                 all.add(required);
                 asking.push(required);
             }
+        }
+    }
+    return all;
+}
+
+// value: a plugin with every plugin recorded on the machine that needs it, through each other, in the order of the records.
+export async function needingOf(
+    context: Context,
+    library: Library,
+    records: readonly Pick<Install, 'plugin'>[],
+    name: string,
+): Promise<readonly string[]> {
+    const all: string[] = [];
+    for (const { plugin } of records) {
+        const requires = await requiredBy(context, library, plugin);
+        if (plugin === name || requires.has(name)) {
+            all.push(plugin);
         }
     }
     return all;

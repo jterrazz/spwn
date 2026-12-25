@@ -184,4 +184,4 @@ jobs:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
-            - run: make port-hardened
+            - run: make hardened

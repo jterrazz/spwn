@@ -154,11 +154,11 @@ function testSaid(tree: Tree, file: string, source: ts.SourceFile): readonly str
     return [...more, ...packaged];
 }
 
-// invariant: rule 7 of TEST-PACKAGE: only a `*.specification.ts` imports `@spwn/test/specification`,
-// `@spwn/test/cell` or `@spwn/test/systems` (by name, or the package's own specifications by the path of their file);
-// each service a specification imports is a value of its `services` record; a test file that imports a specification
-// imports one, and nothing of `@spwn/test`; and a specification declares a cell() or a contract(), never both. The
-// router reads a suite's tier from its one specification's services, so each of these keeps that read true.
+// invariant: only a `*.specification.ts` imports `@spwn/test/specification`, `@spwn/test/cell` or `@spwn/test/systems`
+// (by name, or the package's own specifications by the path of their file); each service a specification imports is a
+// value of its `services` record; a test file that imports a specification imports one, and nothing of `@spwn/test`;
+// and a specification declares a cell() or a contract(), never both. The router reads a suite's tier from its one
+// specification's services, so each of these keeps that read true.
 export const declaredInSpecifications: Rule = {
     check(tree) {
         return judgedFiles(tree).flatMap((file) => {

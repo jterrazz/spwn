@@ -314,11 +314,11 @@ mod mac {
 
     // invariant: Quit Spwn, and every quit macOS asks of the app (Cmd-Q, the Dock's Quit), which the panel's
     // invariant: `Quitting` hands here, asks the engine first what runs, off the main thread: while an operation runs
-    // invariant: it quits nothing, and the window comes forward and asks Wait or Cancel and quit, naming them (plan
-    // invariant: amendment 162), as it does when the engine says nothing in time (`next::quitting`, LA-L4 read finding
-    // invariant: 4); otherwise it asks the engine `engine.quit`, and the app exits once it answered, refused or was not
+    // invariant: it quits nothing, and the window comes forward and asks Wait or Cancel and quit, naming them,
+    // invariant: as it does when the engine says nothing in time (`next::quitting`);
+    // invariant: otherwise it asks the engine `engine.quit`, and the app exits once it answered, refused or was not
     // invariant: there; the exit then ends the child (`engine_child.rs`). A quit macOS asked and that waits is answered
-    // invariant: as decided, Stay or Quit, and macOS then ends the app itself (`Quitting.swift`, PREVIEW-FIX).
+    // invariant: as decided, Stay or Quit, and macOS then ends the app itself (`Quitting.swift`).
     extern "C" fn doing(gesture: u32) {
         let Some(app) = APP.get() else { return };
         match gesture {

@@ -191,7 +191,7 @@ export function jobs(
         defaults: (file) => defaultsOf(link, file),
         job: async (file) => {
             const job = await jobOf(link, file);
-            return job && { ...job, foreseen: await foreseenOf(link, file, job.defaults.image) };
+            return job && { ...job, foreseen: await foreseenOf(link, file) };
         },
         verify: verifyOf(link, acting),
     };

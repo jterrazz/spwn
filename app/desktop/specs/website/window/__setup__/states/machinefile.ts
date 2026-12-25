@@ -40,7 +40,7 @@ const PARTS: readonly Part[] = [
     ],
 ];
 
-// invariant: the tab is drawn inside lot UI-7's machine page with every tab registered, so nothing is decided: the
+// invariant: the tab is drawn inside the machine page with every tab registered, so nothing is decided: the
 // invariant: frame's words and every part, its body's words too, are the demo's.
 const state = (id: string, machine: string, press?: readonly string[]): State => ({
     budget: 90,
@@ -55,8 +55,18 @@ const state = (id: string, machine: string, press?: readonly string[]): State =>
     widths: [1440, 390],
 });
 
+// value: a plugin whose file a person deleted or changed, its row unfolded, on a system that prefers dark, then light. Their
+// ids are short: vitest cuts a title past forty letters, and the check that every reference was measured reads it.
+function byHand(made: 'changed' | 'gone'): readonly State[] {
+    const drawn = state(`hand-${made}`, 'mac-mini', ['hushlogin']);
+    const dark = { ...drawn, route: `?handmade=${made}${drawn.route}` };
+    return [dark, { ...dark, id: `${dark.id}-light`, scheme: 'light' }];
+}
+
 // invariant: the states that press come first on their route: the checks take the last state of a route, unpressed.
 export const STATES: readonly State[] = [
+    ...byHand('gone'),
+    ...byHand('changed'),
     state('mac-mini-unfolded', 'mac-mini', ['4 in order', 'Free disk']),
     state('mac-mini-technical', 'mac-mini', ['Show the technical detail']),
     state('mac-mini', 'mac-mini'),

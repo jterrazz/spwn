@@ -1,5 +1,6 @@
 import { phased } from '../../../../../kernel/call/phased.ts';
 import { stopping } from '../../../../../kernel/call/stopped.ts';
+import type { Left } from '../../../../../kernel/call/stopped.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
@@ -53,10 +54,10 @@ function claimedBy(found: Record | undefined, token: string): found is Record {
     return found !== undefined && (found.operation ?? '') === token;
 }
 
-// invariant: a make that fails leaves nothing of its own and touches nothing of another's (plan amendment 179): the
-// guest it made, when it made one, is deleted, then its record, and only a record that holds its token, so a guest of
-// the engine's making is never left without one and a record another make wrote is left whole. The creation of a
-// record it took back is then forgotten, as a delete forgets it (FORGET-ON-DELETE read finding 4).
+// invariant: a make that fails leaves nothing of its own and touches nothing of another's: the guest it made, when it
+// made one, is deleted, then its record, and only a record that holds its token, so a guest of the engine's making is
+// never left without one and a record another make wrote is left whole. The creation of a record it took back is then
+// forgotten, as a delete forgets it.
 async function forget(context: Context, host: Making, made: Claim, why: unknown): Promise<unknown> {
     const kept = withoutCancel(context);
     try {
@@ -106,16 +107,14 @@ async function claimed(
     return id;
 }
 
-// invariant: a make is three phases that hold nothing between them (plan amendment 174, JUDGEMENT-2026-12-05 section
-// 1.4): under the claim, the record that says Spwn makes the machine is written, its system unread, before anything
-// else; then an image this Mac does not hold is fetched, holding nothing; then, under the make, the guest is made from
-// it. The record is written before the guest, so no guest of the engine's making is ever left without one; a make that
-// fails takes its record back, and its guest when one was made. The make answers the id its record was written under.
-// A disk under the image's, or under 256G for a machine running macOS, is refused; a machine running macOS made from
-// an image of a smaller disk is given 256G.
+// invariant: a make is three phases that hold nothing between them: under the claim, the record that says Spwn makes
+// the machine is written, its system unread, before anything else; then an image this Mac does not hold is fetched,
+// holding nothing; then, under the make, the guest is made from it. The record is written before the guest, so no guest
+// of the engine's making is ever left without one; a make that fails takes its record back, and its guest when one was
+// made. The make answers the id its record was written under. A disk under the image's, or under 256G for a machine
+// running macOS, is refused; a machine running macOS made from an image of a smaller disk is given 256G.
 // invariant: a make that fails or is cancelled between its claim and its make takes its record back under its claim's
-// keys again, whatever cancelled it, so no claim of another make writes between its read of the record and its delete
-// (plan amendment 179).
+// keys again, whatever cancelled it, so no claim of another make writes between its read of the record and its delete.
 export async function created(
     context: Context,
     host: Making,
@@ -156,13 +155,18 @@ export async function created(
 }
 
 // invariant: a machine not made is deleted only once the make its record names by its token, when one still runs, is
-// cancelled: that make never runs on without its record (plan amendment 179). Then its record alone is taken.
-export async function unclaimed(context: Context, book: Book<Record>, id: string): Promise<void> {
+// cancelled: that make never runs on without its record. Then its record alone is taken. It answers the fetch that make
+// followed that goes on, none when nothing does.
+export async function unclaimed(
+    context: Context,
+    book: Book<Record>,
+    id: string,
+): Promise<Left | undefined> {
     const [kept] = await book.get(context, id);
-    if (kept?.operation !== undefined) {
-        stopping(context)(kept.operation);
-    }
+    const left =
+        kept?.operation === undefined ? undefined : await stopping(context)(kept.operation);
     await book.delete(context, id);
+    return left;
 }
 
 // value: what a make is handed to make its guest: its claim, why its fetch failed, none when it did not, and its order.
@@ -204,8 +208,8 @@ async function policyOf(
 }
 
 // invariant: the make's own phase: a record that no longer holds the make's token, one a delete took since its claim
-// or one another make wrote after it, makes no guest and is left whole (plan amendment 179), and an image still absent
-// once its fetch ended is refused as no image, once, never fetched again. The record's token goes once it is made.
+// or one another make wrote after it, makes no guest and is left whole, and an image still absent once its fetch ended
+// is refused as no image, once, never fetched again. The record's token goes once it is made.
 async function guestMade(
     context: Context,
     host: Making,

@@ -100,7 +100,9 @@ function plain(
             const read: number[] = [];
             for (let next = chunk; next > 0;) {
                 const bytes = sure(await kernel.boot.read(fd, chunk), `read ${path}`);
-                read.push(...bytes);
+                for (const byte of bytes) {
+                    read.push(byte);
+                }
                 next = bytes.length;
             }
             await kernel.boot.close(fd);

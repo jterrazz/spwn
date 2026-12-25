@@ -185,7 +185,7 @@ describe('nightly', () => {
 
     // invariant: the night acts on its machine (an archive read, an update, an apply), so the job says it acts, and the
     // beat runs it as an act under its own bound of three hours, never as a reading whose guest commands are cut at 2 s
-    // (the VM night of SETUP-L6, R2: apt's archive read took about 5 s).
+    // (apt's archive read took about 5 s).
     test('the job nightly acts, under a bound of three hours', async () => {
         // Given - the brick composed
         const project = await projectOf();

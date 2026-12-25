@@ -14,8 +14,8 @@ import { addressed, hearing, passed, silent, skipping, trusted } from './silence
 // without root and without touching those lists: apt runs as the user, on lists and a cache of its own (`refreshing`),
 // refreshed once for the plan, then asked each name. So the version a plan shows is the one the carry, which
 // refreshes the machine's lists as root then pins it, installs; one that moves between the two is still refused at the
-// carry (`still`; QA-FINAL's N2, plan amendment 156). An archive that cannot be read so refuses the plan as
-// `plugins.step-failed`. The folder stays for the next plan.
+// carry (`still`). An archive that cannot be read so refuses the plan as `plugins.step-failed`. The folder stays for
+// the next plan.
 //
 // value: the lists a manager is asked from: the machine's own, as they stand, or apt's archive as it stands now, read
 // into a folder of their own (`reading`); `options` are the words that point apt at them, none for the machine's.

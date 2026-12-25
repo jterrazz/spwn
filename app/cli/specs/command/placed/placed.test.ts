@@ -1,6 +1,7 @@
 import { libraryName } from '@spwn/core';
 import { realKernel } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
+import { placedWords } from '@spwn/core/kernel/command/placed';
 import { declared } from '@spwn/engine/declared';
 import { describe, expect, test } from 'vitest';
 
@@ -8,8 +9,7 @@ import { placing } from '../../../application/command/placed.ts';
 
 describe('placed', () => {
     // invariant: a path the owner types is sent absolute, from the folder he stands in and his home, so the engine
-    // reads the file he named (E2E-FIX-A #1); a Library name, a place of a machine, an absolute path and nothing are
-    // sent as typed.
+    // reads the file he named; a Library name, a place of a machine, an absolute path and nothing are sent as typed.
     test.each([
         ['Machinefile', '/u/p/Machinefile'],
         ['./Machinefile', '/u/p/Machinefile'],
@@ -24,7 +24,12 @@ describe('placed', () => {
         ['', ''],
     ])('%s is sent as %s', relativePath);
 
-    test('only Machinefile inputs preserve bare Library names', libraryInputs);
+    test('only inputs that take a Library name preserve it', libraryInputs);
+
+    test(
+        'every input a command declares for a file or a folder of this Mac is sent absolute',
+        everyPath,
+    );
 
     test('with no home, ~ is sent as typed', missingHome);
 });
@@ -45,11 +50,61 @@ function missingHome(): void {
     expect(placed).toBe('~/x');
 }
 
-function libraryInputs(): void {
-    const kernel = realKernel(() => {
+const calls = declared(
+    realKernel(() => {
         throw new Error('the proof ends no process');
-    });
-    const program = new Program({ calls: declared(kernel), name: 'spwn' });
+    }),
+);
+
+// value: the inputs whose help says a file, a folder or a path that no folder the owner stands in places, and why.
+const elsewhere = {
+    'engine.doctor path': 'the folders a terminal searches, each absolute already',
+    'library.copy name': 'the name of a file of the Library',
+    'library.new kind': 'the kind of a new file',
+    'library.new name': 'the name of a new file',
+    'machinefile.explain key': 'a path inside a Machinefile',
+    'machinefile.follow nightly': 'an hour of the night',
+    'machines.create mount': 'folders by their path from the home',
+    'sources.add folder': 'a folder inside the repository',
+    'sources.add name': 'the name of a source',
+    'storage.free folder': 'the word typed for the one folder it empties',
+    'storage.move plugin': 'the name of a plugin',
+};
+
+// invariant: the declared commands are read, so a new input that names a file and is not declared `path` fails here.
+function everyPath(): void {
+    const place = placing('/u/p', '/home/o', libraryName);
+    const metas = calls.map((call) => call.meta());
+
+    const untold = metas.flatMap((meta) =>
+        meta.inputs
+            .filter((one) => !one.switch && /\b(?:file|folder|path)s?\b/u.test(one.help))
+            .filter((one) => meta.declared[one.name]?.path !== true)
+            .map((one) => `${meta.name} ${one.name}`),
+    );
+    const sent = metas
+        .filter((meta) => meta.name !== 'images.build')
+        .flatMap((meta) => {
+            const taken = meta.inputs.filter((one) => one.argument && !one.on);
+            const how = { named: 0, place, switches: new Set<string>() };
+            return meta.inputs
+                .filter((one) => meta.declared[one.name]?.path === true)
+                .map((one) => {
+                    const words = one.argument
+                        ? [...taken.slice(0, taken.indexOf(one)).map(() => 'x'), 'x.yaml']
+                        : [`--${one.name}=x.yaml`];
+                    return `${meta.name} ${placedWords(words, meta, how).at(-1) ?? ''}`;
+                });
+        });
+
+    expect(untold.toSorted()).toStrictEqual(Object.keys(elsewhere));
+    expect(sent).toContain('machines.create --from=/u/p/x.yaml');
+    expect(sent).toContain('machinefile.preview /u/p/x.yaml');
+    expect(sent.filter((words) => !words.includes('/u/p/x.yaml'))).toStrictEqual([]);
+}
+
+function libraryInputs(): void {
+    const program = new Program({ calls, name: 'spwn' });
     const place = placing('/u/p', '/home/o', libraryName);
     expect(
         program.placed(['images', 'build', 'kit', '@studio/base', 'machines/dev.yaml'], place),
@@ -70,6 +125,12 @@ function libraryInputs(): void {
         'plan',
         'imp',
     ]);
+    const words = ['@spwn/developer', 'dev'].flatMap((name) => [
+        ['library', 'validate', name],
+        ['machinefile', 'preview', name],
+        ['machines', 'create', 'demo', '--from', name],
+    ]);
+    expect(words.map((typed) => program.placed(typed, place))).toStrictEqual(words);
     expect(program.placed(['machinefile', 'explain', '--file=imp'], place)).toStrictEqual([
         'machinefile',
         'explain',

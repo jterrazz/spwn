@@ -61,7 +61,7 @@ afterEach(settled);
 describe('lists', () => {
     afterEach(released);
 
-    test("amendment 99, the boot: a start runs as root exactly this Mac's key put in for admin, the same list whoever asks and whichever machine, nothing of the input in it", async () => {
+    test("the boot: a start runs as root exactly this Mac's key put in for admin, the same list whoever asks and whichever machine, nothing of the input in it", async () => {
         // Given - the composed core, and a paired Mac whose link is answered under box's name
         const { on, rooted } = await composed();
         const far = await pairedMac(on, (context: Context) => named(given(context), 'box'));
@@ -79,7 +79,7 @@ describe('lists', () => {
         ]);
     });
 
-    test('amendment 99, the poweroff: a stop runs as root exactly the poweroff of its system, nothing of the input in it', async () => {
+    test('the poweroff: a stop runs as root exactly the poweroff of its system, nothing of the input in it', async () => {
         // Given - the composed core over lab, started
         const { on, rooted } = await composed();
         await on.run('machines', 'start', 'lab');
@@ -92,7 +92,7 @@ describe('lists', () => {
         expect([exit, rooted.slice(started)]).toStrictEqual([0, [`lab: ${poweroff}`]]);
     });
 
-    test("amendment 99, the seal: an image build runs as root in its guest exactly the seal of the login of admin, and nothing of the Machinefile's input", async () => {
+    test("the seal: an image build runs as root in its guest exactly the seal of the login of admin, and nothing of the Machinefile's input", async () => {
         // Given - the composed core whose Library holds `bare`, an image that bakes nothing
         const { on, rooted } = await composed();
 
@@ -103,7 +103,7 @@ describe('lists', () => {
         expect([exit, told, rooted]).toStrictEqual([0, '', [`build-bare: ${sealed}`]]);
     });
 
-    test('amendment 99, the far caller: a paired Mac reaches the boot and the poweroff lists alone, never the seal: its image build is refused system.root-refused before the seal, nothing run as root, no guest left', async () => {
+    test('the far caller: a paired Mac reaches the boot and the poweroff lists alone, never the seal: its image build is refused system.root-refused before the seal, nothing run as root, no guest left', async () => {
         // Given - the composed core whose Library holds `bare`, and a paired Mac
         const { on, rooted } = await composed();
         const far = await pairedMac(on);

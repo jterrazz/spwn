@@ -22,7 +22,8 @@ reads one. A Library entry can appear before it has ever been built.
 Each names the machines made from it. If their records cannot be read,
 `machines` is left out: that never means none. Each image here also says
 the `size` its hypervisor counts, in megabytes, and the `volume` it is on.
-What was not measured is left out, never zero.
+What was not measured is left out, never zero. `download` is the copy it
+was fetched from, with its `size`, when a delete of the image frees it too.
 
 | Command after `spwn`                       | Effect                                                                                                                                         |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -243,6 +244,16 @@ own name with its `repair`, `doctor` and `spwn needs list` name it too, and a
 build of that image is refused with `image.build-left`. The `repair` of that
 row says how it goes.
 
+### What if the engine dies during a fetch?
+
+**The fetch goes on, and the list says so.** A program of a killed engine
+that still works for a build is ended as the next engine opens. A fetch of
+an image such as `macos` is left, since you may want it: `spwn images list`
+says it as `interrupted`, and `spwn images delete <image>` with its
+confirmation ends it and takes back what it brought. A new update or build
+of that image ends it too, then starts over. How a fetch is proved to be
+Spwn's is in [the hypervisor](../hypervisor/README.md#what-if-the-engine-dies-while-tart-works).
+
 ### What needs a delete?
 
 A guest that is there keeps the name. `spwn images delete` removes it with its
@@ -250,6 +261,15 @@ record, finished or not, and the guest `build-<image>` an interrupted build
 left, which it stops first, when each is proved. A copy beside the image goes too when it is proved. The image's own
 guest is never stopped for a delete. A guest no record holds is left alone.
 See [who holds a name](internal/infrastructure/own/naming.ts).
+
+The image it was fetched from goes too, when no other image, build or machine
+[uses it](internal/infrastructure/own/pulls.ts) and Spwn is proved to
+[have fetched it](../hypervisor/README.md#who-fetched-an-image). One that stays
+is listed by `spwn storage show`, and `spwn storage free --folder images`
+deletes it once nothing uses it. A machine keeps the name of its image, not
+the copy it was made from, so it [holds every copy](internal/infrastructure/own/holders.ts)
+that name may have had. A guest no record names, as one of another Spwn,
+holds them all. A failure there never fails the delete.
 
 [Rollback](internal/infrastructure/own/build.ts) checks the build guest
 and the final image separately. Each uses its own [receipt](../hypervisor/README.md#what-protects-a-clone-during-cleanup).

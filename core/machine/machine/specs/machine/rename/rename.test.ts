@@ -131,7 +131,7 @@ describe('rename', () => {
         ]);
     });
 
-    test("the name This Mac's first run gave it is This Mac's, in any case: no machine is made or renamed under it (LA-L9 read finding 4)", async () => {
+    test("the name This Mac's first run gave it is This Mac's, in any case: no machine is made or renamed under it", async () => {
         // Given - a Mac named Studio Mini by its first run, whose host holds dev
         const program = new Program({
             calls: over(new Fake({ id: 'dev', name: 'dev', state: 'stopped' }), [], {

@@ -6,4 +6,4 @@ It starts as `{"hardware":{"data":{"size":0,"used":0},"kernel":"","load":[0,0,0]
 
 No program declares it.
 
-Cases that start from it: `programs/df/emulated/data-seeded-on-darwin.spec.yaml`, `programs/df/emulated/root-seeded-on-darwin.spec.yaml`, `programs/sysctl/emulated/hardware-seeded-on-darwin.spec.yaml`.
+Cases that start from it: `programs/df/cases/data-seeded-on-darwin.spec.yaml`, `programs/df/cases/root-seeded-on-darwin.spec.yaml`, `programs/sysctl/cases/hardware-seeded-on-darwin.spec.yaml`.

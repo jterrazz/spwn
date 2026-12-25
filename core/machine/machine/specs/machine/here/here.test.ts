@@ -1,21 +1,5 @@
 import { ofThisMac } from '../../../contract/ends.ts';
-import {
-    cleanup,
-    copy,
-    create,
-    edit,
-    exec,
-    list,
-    logs,
-    read,
-    remove,
-    restart,
-    ssh,
-    start,
-    stop,
-    watch,
-} from '../../../contract/machines.ts';
-import { unlock, wake } from '../../../contract/macs.ts';
+import { copy } from '../../../contract/machines.ts';
 
 describe('here', () => {
     test('an end of a copy is a path of this Mac unless it is plainly <machine>:<path>', () => {
@@ -68,35 +52,5 @@ describe('here', () => {
 
         // Then - only the copy between two machines is no path of this Mac
         expect(said).toStrictEqual([false, true, true, true]);
-    });
-
-    test('no call of the machines declares machine.released, a refusal of the old program', () => {
-        // Given - every call the brick declares
-        const declared = [
-            cleanup,
-            copy,
-            create,
-            edit,
-            exec,
-            list,
-            logs,
-            read,
-            remove,
-            restart,
-            ssh,
-            start,
-            stop,
-            unlock,
-            wake,
-            watch,
-        ];
-
-        // When - the modes each declares are read
-        const released = declared.flatMap((one) =>
-            one.errors.filter((mode) => mode.code === 'machine.released').map(() => one.name),
-        );
-
-        // Then - none names it: nothing of the program coexists with the old one
-        expect(released).toStrictEqual([]);
     });
 });

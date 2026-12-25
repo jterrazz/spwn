@@ -1,0 +1,90 @@
+// value: the words of a call, as its line carried them.
+type Words = Readonly<Record<string, unknown>>;
+
+// value: the machines an act's line names, none when it names none or reaches past those it names.
+export type Naming = (words: Words) => readonly string[];
+
+const fieldOf =
+    (field: string): Naming =>
+    (words) => {
+        const value = words[field];
+        return typeof value === 'string' && value !== '' ? [value] : [];
+    };
+
+const machine = fieldOf('machine');
+
+// invariant: a choice made for every machine, or for a Mac and its machines, names no single one, whatever else it says.
+const chosen: Naming = (words) => {
+    const several = ['all', 'with-machines'].some(
+        (field) => ![undefined, null, '', 'false', false].some((off) => off === words[field]),
+    );
+    return several ? [] : machine(words);
+};
+
+// invariant: an end of a copy is a machine's when it holds a colon and no slash before it, as the copy reads it.
+const ends: Naming = (words) =>
+    ['source', 'destination']
+        .flatMap((field) => fieldOf(field)(words))
+        .flatMap((end) => /^(?<machine>[^/:]+):/u.exec(end)?.groups?.machine ?? []);
+
+// value: every act that changes the machines it names and nothing another machine's act reads, by the words that name
+// them: each holds those machines, and waits for no act of another.
+export const naming: Readonly<Record<string, Naming>> = {
+    'accounts.sign-out': machine,
+    'automations.remove': machine,
+    'awake.keep': machine,
+    'awake.off': machine,
+    'extensions.off': chosen,
+    'extensions.on': chosen,
+    'extensions.unset': chosen,
+    'machinefile.apply': machine,
+    'machinefile.follow': machine,
+    'machinefile.unfollow': machine,
+    'machinefile.update': machine,
+    'machines.cleanup': machine,
+    'machines.cp': ends,
+    'machines.delete': fieldOf('name'),
+    'machines.edit': machine,
+    'machines.exec': machine,
+    'machines.keep': machine,
+    'machines.restart': machine,
+    'machines.ssh': machine,
+    'machines.start': fieldOf('name'),
+    'machines.stop': machine,
+    'plugins.allow': machine,
+    'plugins.import': machine,
+    'plugins.install': machine,
+    'plugins.move': machine,
+    'plugins.remove': machine,
+    'plugins.update': machine,
+    'ports.declare': machine,
+    'ports.https': machine,
+    'ports.share': machine,
+    'ports.undeclare': machine,
+    'ports.unshare': machine,
+    'rules.choose': machine,
+    'servers.disable': machine,
+    'servers.enable': machine,
+    'settings.refresh': machine,
+    'settings.set': chosen,
+    'settings.unset': chosen,
+    'storage.erase': machine,
+    'storage.free': machine,
+    'storage.move': machine,
+};
+
+// value: every act that names a machine and still takes the whole turn, with the reason a reader is given for it.
+export const wholeTurn: Readonly<Record<string, string>> = {
+    'accounts.sign-in':
+        'it waits for a person at a page, and an apply of the same machine would wait as long',
+    'engine.beat': "it runs the jobs of every part, and what each writes is no one machine's",
+    'machines.rebuild': 'it is not available yet: its keys are chosen with what it will do',
+    'vault.grant': 'the vault is one book for every machine, written whole',
+    'vault.revoke': 'the vault is one book for every machine, written whole',
+};
+
+// value: the ids an act's keys are named by, where `spelled` read them, and the words of its line where nothing did.
+export function namedIn(name: string, words: Words): readonly string[] {
+    const { named } = words;
+    return Array.isArray(named) ? named.map(String) : (naming[name]?.(words) ?? []);
+}

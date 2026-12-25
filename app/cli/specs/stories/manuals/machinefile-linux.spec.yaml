@@ -1,0 +1,93 @@
+description: the commands the manual of the Machinefile shows run as written
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/followed/]
+
+runs:
+    - command: machinefile follow --on dev machines/dev.yaml
+      exit: 0
+      stdout: |
+          machine	dev
+          file	$PROJECT/machines/dev.yaml
+    - command: machinefile list --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          files
+          $PROJECT/machines/dev.yaml	project	no	item hello; kind item; manager script; fix spwn-next machinefile apply --on dev; state absent	differ 1; says 1 differ; unread 0
+    - command: machinefile plan --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          file	$PROJECT/machines/dev.yaml
+          plan	{{any}}
+          plugins	run the install script of hello:
+          inline command from plugin sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece:
+          +echo hello
+          apply it: `spwn-next machinefile apply $PROJECT/machines/dev.yaml --on dev --seen {{any}} --yes`
+    - command: machinefile plan --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","file":"$PROJECT/machines/dev.yaml","steps":[{"key":"plugins","does":"run the install script of hello:\ninline command from plugin sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece:\n+echo hello","run":"/bin/sh -c set -- \"$(/bin/cat)\"\ncase $1 in *spwn-end) ;; *) echo 'spwn: the script did not come whole, so it did not run' >&2; exit 125 ;; esac\neval \"set --; ${1%?spwn-end}\" (its input given privately)"}],"digest":"{{any}}"},"citation":null,"machine":"dev"}
+    - command: machinefile explain --file machines/dev.yaml --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          file	$PROJECT/machines/dev.yaml
+          values
+          plugins	hello	$PROJECT/machines/dev.yaml
+    - command: machinefile validate machines/dev.yaml empty.yaml --on dev
+      exit: 0
+      stdout: |
+          valid	yes
+          $PROJECT/machines/dev.yaml	nothing refused
+          $PROJECT/empty.yaml	nothing refused
+    - command: machinefile preview machines/dev.yaml
+      exit: 0
+      stdout: |
+          file	$PROJECT/machines/dev.yaml
+          for	linux, assumed: neither the file nor its image names a system
+          one yes can cover it	yes
+          preview	{{any}}
+          hello	Say hello	a script	user		
+          plugins	run the install script of hello:
+          inline command from plugin sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece:
+          +echo hello
+          plugins	["hello"]	$PROJECT/machines/dev.yaml
+          file	$PROJECT/machines/dev.yaml	sha256:75b3df2c6893d91ebee68928b190b85dcec3868c93052819ccd2a3ccdf9d12b7
+          plugin	hello	sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece
+          	what the image already holds: a step it makes needless is left out of the plan
+          	the system: the file names none, nor does its image, so Linux is assumed
+          	the version and the architecture of the system: none was given
+          create it: `spwn-next machines create <name> --from $PROJECT/machines/dev.yaml --preview {{any}} --press <word>`
+    - command: machinefile diff --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          file	$PROJECT/machines/dev.yaml
+          rows
+          plugins	changed	key plugins; does run the install script of hello:
+          inline command from plugin sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece:
+          +echo hello; run /bin/sh -c set -- "$(/bin/cat)"
+          case $1 in *spwn-end) ;; *) echo 'spwn: the script did not come whole, so it did not run' >&2; exit 125 ;; esac
+          eval "set --; ${1%?spwn-end}" (its input given privately)
+    - command: machinefile unfollow --on dev --yes
+      exit: 0
+      stdout: |
+          machine	dev
+          was	$PROJECT/machines/dev.yaml
+    - command: extensions list
+      exit: 0
+      stdout: |
+          extensions
+          accounts	{{any}}
+          activity	{{any}}
+          awake	{{any}}
+          automations	{{any}}
+          ports	{{any}}
+          servers	{{any}}
+          storage	{{any}}
+    - command: sources update
+      exit: 0
+      stdout: |
+          sources
+          none

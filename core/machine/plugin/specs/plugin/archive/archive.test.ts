@@ -63,7 +63,7 @@ const names = ['tool', 'tool-data', 'git'];
 
 // invariant: a plan reads apt's archive as it stands now, as the user, its lists and cache in a folder
 // plans keep and refresh, and never the machine's own lists, which it neither reads nor refreshes
-// nor asks root for; the carry refreshes them as root, then pins the version shown (QA-FINAL's N2, amendment 156).
+// nor asks root for; the carry refreshes them as root, then pins the version shown.
 describe('archive', () => {
     afterEach(settled);
 

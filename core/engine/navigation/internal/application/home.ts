@@ -6,8 +6,8 @@ import { named } from '../domain/name.ts';
 import { isOn, isSpaced, ordered } from './shown.ts';
 import type { Shown } from './shown.ts';
 
-// value: the words of the tree of one machine, as the demo draws it (plan amendment 145 (a), D10): its way back to
-// every machine, its first entry, which opens its place, and the title of the group of its extensions.
+// value: the words of the tree of one machine, as the demo draws it: its way back to every machine, its first entry,
+// which opens its place, and the title of the group of its extensions.
 export const homeBack = 'All machines';
 const homeLabel = 'Home';
 const homeMark = 'grid';

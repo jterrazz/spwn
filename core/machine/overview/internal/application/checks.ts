@@ -13,7 +13,8 @@ import { check, item, needsALook, unknown, verdictOf } from '../../contract/rows
 import type { Judged, Row } from '../../contract/rows.ts';
 import { rowOf } from '../domain/item.ts';
 import { askedOf, firewall, givenBy, judge, refusalOf } from './check.ts';
-import type { Declared, Givers, Items, Shelf } from './gateway/checks.ts';
+import { filledFor } from './fixing.ts';
+import type { Declared, Givers, Items, Needing, Shelf } from './gateway/checks.ts';
 import { disk, manual } from './reads/manual.ts';
 import type { Answered } from './reads/reading.ts';
 import { readTool } from './reads/tool.ts';
@@ -60,6 +61,7 @@ export type Given = {
     readonly declared?: Declared | undefined;
     readonly shelf?: Shelf | undefined;
     readonly items?: Items | undefined;
+    readonly needing?: Needing | undefined;
     readonly clock: () => Date;
 };
 
@@ -147,7 +149,11 @@ export class Judging {
                 };
             }
             const answers = await answersOf(context, target, given);
-            return judge(given, want, answers, this.#given.clock());
+            const row = judge(given, want, answers, this.#given.clock());
+            // invariant: a check that names its read is the store's (`givenBy`), whose words Spwn fills.
+            return row.fix === undefined || given.read === undefined
+                ? row
+                : { ...row, fix: await filledFor(context, machine, this.#given.needing, row.fix) };
         } catch (error) {
             return {
                 ...head,

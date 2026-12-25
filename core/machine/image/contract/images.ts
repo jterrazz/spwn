@@ -19,7 +19,7 @@ import {
 } from './modes.ts';
 
 // value: the states of an image on this Mac: held at the digest this build pins, not held, held at another, being
-// fetched by this engine now (plan amendment 146), or left unfinished by an interrupted build or update.
+// fetched by this engine now, or left unfinished by an interrupted build or update.
 export const here = 'here';
 export const absent = 'absent';
 export const older = 'older';
@@ -98,6 +98,7 @@ export const build: Plans<typeof buildInput, Built> = {
             .filter((word) => word !== '')
             .some((word) => !libraryName(word)),
     inputs: buildInput,
+    lasts: 'operation',
     mark: 'plans',
     name: 'images.build',
     summary:

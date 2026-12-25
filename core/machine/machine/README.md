@@ -292,19 +292,47 @@ follow links at the path itself. Use trusted paths.
 - A [linked request](contract/machines.ts) must spell both ends as guest
   paths on the receiving Mac. Even a malformed guest end can make the
   request local-only (`link.local`). The shipped device transport is unavailable.
-- The copy uses the pinned guest connection. Allow at most 256 MiB of
-  file data and 10,000 entries per folder tree. Guest reads use 512 KiB
-  chunks. The guest archive itself also has to fit. [Archive entries](internal/domain/archive.ts)
+- The copy uses the pinned guest connection. Bytes cross as they are and are
+  never read as text. Allow at most 256 MiB, for one file as for a whole
+  folder, and 10,000 entries per folder tree. A single file crosses in parts. [Archive entries](internal/domain/archive.ts)
   must be files or folders. Links, devices and paths escaping the root
-  are refused.
+  are refused. Files and folders keep their read, write and run
+  permissions, 0755 at most. A folder always stays open to its owner.
+- A copy says it is done only once the size and the SHA-256 sum of what
+  landed match what was sent. It lands beside the destination under a hidden
+  name first. If it is cut or altered it is refused, no file takes the final
+  name, and the file already there stays. A guest with no SHA-256 program is
+  checked by size alone, and the answer says so.
 
 An existing directory takes the source under its own name. An occupied
 target requires `--overwrite`. **Overwrite replaces the destination
 whole.** Folders are never merged. [Local replacement](internal/application/packed.ts)
-uses a checked file write or a staged exchange. Guest replacement stages
-beside the destination and can need several renames. A failed restore,
-interruption or cleanup error can leave missing, partial or temporary
-data. Check both ends. See [copy cases](specs/machine/copy/).
+uses a checked file write or a staged exchange. [In a guest](internal/domain/scripts.ts),
+what came trades places with the old folder in one step, so the name
+always holds one of the two. A guest without Perl, or a disk that knows no
+such step, needs two renames. If the guest stops between them, the old folder
+sits in `.spwn-copy.*/old`.
+
+A copy that is cut removes [what it left](internal/domain/leftovers.ts) in the
+guest at once. When the guest cannot be reached, the answer says what may
+remain, and the next copy to that place removes it. An `old` is never removed.
+It goes back to its name when nothing has it, and otherwise the answer gives
+its path. A read of a name that is gone says when an `old` keeps it, and where.
+
+A copy belongs to the person who asked it. Ctrl-C, a closed terminal or a
+command ended by the system [stops it](internal/application/halted.ts) before
+it takes the final name, removes what it laid and answers
+`machine.copy-cancelled`. Once the names begin to move it goes to its end, and
+the answer says that it is done. When the guest does not say in 30 seconds, or is
+lost meanwhile, the answer is `machine.copy-unknown` with what may remain. Closing the window cancels nothing. What a
+copy removes is flushed to the disk before the engine forgets its id, so a
+hard stop does not bring it back.
+
+The engine [records an id](internal/application/marks.ts) in `machine.copies`
+before a copy lays anything, and names the leftover by it. A sweep takes only
+the copies this engine recorded for that guest and knows to have ended. Any
+other leftover, such as one of another guest that shares the folder, stays and
+the answer gives its path. See [copy cases](specs/machine/copy/).
 
 ## What does keeping a machine change?
 
@@ -398,9 +426,11 @@ before changing the record of a creation or the checks around removal.
 ## What do the tests establish?
 
 [Machine specs](specs/machine/) use doubles for guest behavior.
-The [OpenSSH story](../../../specs/port/ssh-settle/story.guest.test.ts)
-in `make port-ssh` checks the guest dial and agent against a real SSH
-server. It cannot establish how Tart or a particular guest runs the
+The [OpenSSH story](../../../specs/adapters/ssh2/story.guest.test.ts)
+in `make guest-ssh` checks the guest dial and agent against a real SSH
+server. The [copy story](../../../specs/adapters/ssh2/copy.guest.test.ts)
+beside it copies files and folders to that server and back, byte for byte.
+Neither can establish how Tart or a particular guest runs the
 [copy scripts](specs/machine/scripts/). Older disks may still share
 their source's hardware address. The [clone step](../hypervisor/README.md#what-protects-a-clone-during-cleanup)
 requests a new address for new clones only.

@@ -160,12 +160,11 @@ function needsTile(around: Around['needs']): ReturnType<typeof tile> {
 }
 
 // invariant: the home of a machine is its place as its space folded it, with what the engine alone knows laid in as
-// the approved demo draws it (plan amendment 145 (a), D8 and D9): the first thing it needs as a notice above all, a
-// tile "Needs you" after the place's own, then the table Health, one row per need, then the extensions a switch turns
-// on it, each a card with its switch, then the rest of the place. It says nothing what it was handed did not give.
-// This Mac's home (plan amendment 145 (b), D3) keeps the cards of the machines it runs under its tiles and opens its
-// Health on the engine that answers there; it draws the switches of its extensions as a machine of the fleet does
-// (plan amendment 158, X).
+// the approved demo draws it: the first thing it needs as a notice above all, a tile "Needs you" after the place's own,
+// then the table Health, one row per need, then the extensions a switch turns on it, each a card with its switch, then
+// the rest of the place. It says nothing what it was handed did not give. This Mac's home keeps the cards of the
+// machines it runs under its tiles and opens its Health on the engine that answers there; it draws the switches of its
+// extensions as a machine of the fleet does.
 export function placed(machine: string, place: Document, around: Around): Document {
     const [first, ...after] = place.blocks;
     const hosted = after.findIndex((block) => block.kind !== 'cards');

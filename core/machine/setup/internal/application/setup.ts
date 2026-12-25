@@ -29,7 +29,7 @@ export class Setup {
 
     // invariant: the plan of a first run is the run said in its order, judged as the run judges it, with the folders it
     // would make; nothing is kept or made to say it. With no name given and none kept, the plan still answers, saying
-    // the name is the one the run is given (E2E-FIX-A #17); the run itself refuses `setup.unnamed` there.
+    // the name is the one the run is given; the run itself refuses `setup.unnamed` there.
     async plan(context: Context, input: Init): Promise<Plan> {
         const [, kept] = input.name === '' ? await this.#name.get(context) : ['', true];
         const named = kept ? await this.#named(context, input) : 'given with --name';

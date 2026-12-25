@@ -170,7 +170,7 @@ function grouped<Each extends Left>(left: readonly Each[]): readonly (readonly E
 }
 
 function namesOf(group: readonly LeftCopy[]): readonly string[] {
-    return [...new Set(group.map((one) => one.name))];
+    return [...new Set(group.flatMap(({ name, way }) => shownNames({ names: [name], way })))];
 }
 
 function pluginsOf(group: readonly LeftCopy[]): string {
@@ -179,7 +179,9 @@ function pluginsOf(group: readonly LeftCopy[]): string {
 
 // value: the sentence of the copies Spwn installed before it kept receipts, which wait for a person.
 function waits(old: readonly LeftCopy[]): string {
-    const names = [...new Set(old.map((one) => `${one.name} (${one.way})`))].join(', ');
+    const names = [...new Set(old.map((one) => `${namesOf([one]).join('')} (${one.way})`))].join(
+        ', ',
+    );
     return `Spwn installed ${names} before it kept receipts, so an update leaves what it cannot tell from another copy. Apply the file by day, or install again with the digest of the plan, to confirm that these copies are still its own: it then updates them again`;
 }
 
@@ -220,6 +222,21 @@ export function alreadyThere(plugin: string, { name, version, way }: Exact): str
     const tool = name.replace(/(?<=.)@[^@/]+$/u, '');
     const give = `To give it to Spwn, run \`${byHand(way, [`${tool}@${version}`])?.repair ?? ''}\`, then apply`;
     return `${plugin}: ${tool} ${version} was already on the machine, and Spwn does not know who installed it, so Spwn uses it, and never updates or removes it. ${give}`;
+}
+
+// invariant: a script is said by its number of lines and never by its words, one line alike: it can hold a token. One
+// fetched is said by its address, as its record holds it.
+function brief(run: string): string {
+    if (/^https?:\/\/\S+$/u.test(run)) {
+        return run;
+    }
+    const lines = run.trimEnd().split('\n').length;
+    return `a script of ${String(lines)} ${lines === 1 ? 'line' : 'lines'}`;
+}
+
+// value: the names of a record as a person reads them: a script is said by its number of lines.
+export function shownNames({ names, way }: Pick<Install, 'names' | 'way'>): readonly string[] {
+    return way === 'script' ? names.map(brief) : names;
 }
 
 const stays: ReadonlySet<Why> = new Set(['seen', 'confirmed', 'unfinished', 'unknown', 'unsure']);
@@ -271,6 +288,6 @@ export function legacy(record: Install | undefined): readonly string[] {
             ? ''
             : `. Removing the plugin gives the command to remove ${it} yourself`;
     return [
-        `${record.plugin}: leave ${names.join(', ')} on removal, ${reasonOf('unknown', names.length > 1)}${gives}`,
+        `${record.plugin}: leave ${shownNames({ names, way: record.way }).join(', ')} on removal, ${reasonOf('unknown', names.length > 1)}${gives}`,
     ];
 }

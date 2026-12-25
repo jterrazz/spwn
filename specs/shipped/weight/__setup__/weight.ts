@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path';
 import { budgetsFile, budgetsOf, judged, systems } from './budgets.ts';
 import type { System } from './budgets.ts';
 import { kept, megabytes, memory } from './memory.ts';
+import { opening } from './opening.ts';
 
 const [system = '', given = '', called = '', bundled = ''] = process.argv.slice(2);
 const [engine = '', cli = '', bundle = ''] = [given, called, bundled].map((path) =>
@@ -24,8 +25,8 @@ const tree = resolve(import.meta.dir, '../../../..');
 
 // value: how the engine is weighed, as `specs/acceptance/beside-today/weight.sh` weighs it: memory 5 s after it first
 // answers, after 300 s idle, what it kept of 100 calls a second for 30 s (the least read over the 2 s after the load,
-// plan amendment 214; the most read under it, every half second, is said beside as information), and 30 s after the
-// load; the command line's time the median of 50 warm runs after 5 not counted.
+// the most read under it, every half second, is said beside as information), and 30 s after the load; the command
+// line's time the median of 50 warm runs after 5 not counted.
 const settle = 5000;
 const idle = 300_000;
 const pace = 100;
@@ -261,6 +262,8 @@ async function weighed(on: System): Promise<number> {
         measured.set('bundle-size', megabytes(sizeOf(bundle) ?? 0));
     }
     await weighEngine(on, measured);
+    const opened = on === 'linux' ? 'engine-rss-opening' : 'engine-footprint-opening';
+    measured.set(opened, await opening(on, engine));
     const verdict = judged(budgets.budgets, on, measured);
     const written = [...measured].map(
         ([name, value]) => `${name} ${on} ${value === undefined ? 'nothing' : value.toFixed(1)}`,

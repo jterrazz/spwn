@@ -246,8 +246,8 @@ export function aboutMachines(
     });
 }
 
-// value: the files of values the engine keeps in its data folder, by the creation of each machine (plan amendment
-// 202), each of `dev` written as `dev@<made>.json`; none when it kept none.
+// value: the files of values the engine keeps in its data folder, by the creation of each machine, each of `dev`
+// written as `dev@<made>.json`; none when it kept none.
 export function valuesOf(place: Place): readonly string[] {
     const folder = join(place.data, 'settings');
     return existsSync(folder)

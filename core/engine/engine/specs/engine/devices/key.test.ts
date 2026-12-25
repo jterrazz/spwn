@@ -217,6 +217,7 @@ describe('key', () => {
                     read: async () =>
                         await Promise.resolve({
                             bytes: Uint8Array.of(1, 2, 3),
+                            mode: 0o600,
                             owner: 502,
                             seen: { sum: 'held', there: true },
                         }),
@@ -281,6 +282,7 @@ describe('key', () => {
         const files = (owner: number) => async (): Promise<Pick<Files, 'read' | 'write'>> => ({
             read: async () => ({
                 bytes: Uint8Array.of(4, 5),
+                mode: 0o600,
                 owner,
                 seen: { sum: 'seen', there: true },
             }),

@@ -12,6 +12,7 @@ import type { Acting } from '../../pages/machine/acting.ts';
 import { idOf, runningOn } from '../../pages/machine/machine.ts';
 import { heldOf, NeedRow } from '../../parts/need.tsx';
 import type { Verb } from '../../parts/need.tsx';
+import { Older } from '../../parts/older.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { History } from './journal.tsx';
 import { lastSeen } from './vitals.ts';
@@ -31,6 +32,11 @@ function useOpenAddress(): Open {
     };
 }
 
+// value: whether another version of Spwn is what holds the verb of a need.
+function isHeld(fleet: Fleet, { resolution }: Need): boolean {
+    return resolution.kind === 'act' && heldOf(fleet, resolution.call) !== undefined;
+}
+
 function verbOfNeed(need: Need, { acting, fleet, go }: Doing, busy: boolean): Verb {
     const { resolution } = need;
     if (resolution.kind === 'place') {
@@ -45,8 +51,7 @@ function verbOfNeed(need: Need, { acting, fleet, go }: Doing, busy: boolean): Ve
         };
     }
     return {
-        disabled: busy,
-        held: heldOf(fleet, resolution.call),
+        disabled: busy || isHeld(fleet, need),
         label: servedOf(resolution.verb) ?? verbOf(resolution.call) ?? 'Fix…',
         press: () => {
             acting.run(resolution.call);
@@ -117,6 +122,7 @@ function Grid({
     );
 }
 
+// invariant: another version of Spwn is said once on the page, under the needs whose verbs it holds.
 export function Overview({
     acting,
     journal,
@@ -131,7 +137,7 @@ export function Overview({
     readonly journal: Served<readonly JournalEntry[]> | undefined;
     readonly needs: readonly Need[];
     readonly now: number;
-    readonly older: string | undefined;
+    readonly older: boolean;
     readonly operations: readonly Operation[];
     readonly place: Parameters<typeof idOf>[0];
     readonly widgets: readonly Widget[];
@@ -148,7 +154,7 @@ export function Overview({
             {here.length === 0 ? null : (
                 <NeedsHere acting={acting} needs={here} operations={operations} />
             )}
-            {older === undefined ? null : <p className="t2">{older}</p>}
+            {older || here.some((need) => isHeld(fleet, need)) ? <Older /> : null}
             <Grid acting={acting} id={id} seen={lastSeen(place, now)} widgets={widgets} />
             <History
                 away={awayWord(place)}

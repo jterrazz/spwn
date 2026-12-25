@@ -3,7 +3,7 @@ import { from } from '@spwn/core/kernel/failure/mode';
 
 import { Operations } from '../operations.ts';
 import type { Operation } from '../registry.ts';
-import { asker, found, lasting, reading } from './__setup__/lasting.ts';
+import { asker, fieldOf, found, lasting, reading } from './__setup__/lasting.ts';
 import { settled } from './__setup__/specimens.ts';
 import { clashing, engine, fetching, making, open, sorted, targets } from './__setup__/staged.ts';
 
@@ -12,11 +12,21 @@ function makes(registry: Operations): readonly Operation[] {
     return registry.list().filter((one) => one.call === 'machines.create');
 }
 
-// invariant: LA-L4 read finding 5: a make waiting for the turn is an operation at once, queued, cancellable and listed,
-// so the tray can cancel it and a quit counts it; its target names no machine until its claim took one, and its asker
-// is told nothing before that claim (LA-L4 finding 1).
+// value: the lines an asker was told of a make that names no machine yet: its target, its state and its step.
+function waits(lines: readonly unknown[]): readonly unknown[] {
+    return targets(lines).flatMap((name, at) => {
+        const line: unknown = lines[at];
+        const steps: unknown = line instanceof Object ? Reflect.get(line, 'steps') : undefined;
+        const step: unknown = Array.isArray(steps) ? steps[0] : undefined;
+        return name === '' ? [[name, fieldOf(line, 'state'), fieldOf(step, 'name')]] : [];
+    });
+}
+
+// invariant: a make waiting for the turn is an operation at once, queued, cancellable and listed, so the tray can
+// cancel it and a quit counts it; its target names no machine until its claim took one, and before that claim its asker
+// is told what it waits for alone, on lines that name none.
 describe('running', () => {
-    test('a make waiting for the turn is listed queued and cancellable at once, before its claim, and its asker told nothing', async () => {
+    test('a make waiting for the turn is listed queued and cancellable at once, before its claim, and its asker told at once what it waits for', async () => {
         // Given - a delete that holds the turn until let go
         const registry = new Operations({ now: () => 0 });
         const ran: string[] = [];
@@ -48,9 +58,9 @@ describe('running', () => {
         first.release();
         await deleting;
 
-        // Then - the make was listed queued with no machine named, ended cancelled unclaimed, its asker told no line
+        // Then - the make was listed queued with no machine named, ended cancelled unclaimed, its asker told what it waited for alone
         const ended = sorted(registry).filter((one) => one.startsWith('machines.create'));
-        expect([waiting, cancelled, ran, lines, ended]).toStrictEqual([
+        expect([waiting, cancelled, ran, waits(lines), ended]).toStrictEqual([
             [
                 {
                     cancellable: true,
@@ -61,7 +71,7 @@ describe('running', () => {
             ],
             'engine.cancelled-queued',
             [],
-            [],
+            [['', 'queued', 'wait for machines.delete of b']],
             ['machines.create cancelled'],
         ]);
     });
@@ -88,12 +98,12 @@ describe('running', () => {
         first.release();
         await deleting;
 
-        // Then - the one operation, by the same id, was acked and ended under dev, every line naming dev
+        // Then - the one operation, by the same id, was acked and ended under dev, every line but its wait naming dev
         expect([
             await made,
             makes(registry).map((one) => [one.id, one.label, one.target.name, one.state]),
-            targets(lines).every((one) => one === 'dev') && lines.length > 0,
-        ]).toStrictEqual(['dev', [[queued[0], 'Making dev', 'dev', 'done']], true]);
+            [waits(lines).length, [...new Set(targets(lines))]],
+        ]).toStrictEqual(['dev', [[queued[0], 'Making dev', 'dev', 'done']], [1, ['', 'dev']]]);
     });
 
     test('a make waiting for the turn whose name is then taken is told its watchers failed and leaves no operation', async () => {
@@ -123,17 +133,56 @@ describe('running', () => {
         first.release();
         await deleting;
 
-        // Then - listed while it waited, refused with no line, told failed, and gone from the registry
+        // Then - listed while it waited, once more as it named the act it waits for, refused with that line alone, told failed, and gone from the registry
         expect([
             during,
             String(await refused).endsWith('machine.taken: Dev'),
-            lines,
+            waits(lines),
+            lines.length,
             seen,
             makes(registry),
-        ]).toStrictEqual([1, true, [], ['queued ', 'failed '], []]);
+        ]).toStrictEqual([
+            1,
+            true,
+            [['', 'queued', 'wait for machines.delete of b']],
+            1,
+            ['queued ', 'queued ', 'failed '],
+            [],
+        ]);
     });
 
-    // invariant: LA-L4B read finding 2: a make the engine's end stops while it waits for the turn was the owner's make:
+    test('a make that waited its bound for its claim is refused by the name of what it waits for, and leaves no operation', async () => {
+        // Given - a delete that holds the turn past the bound of a make
+        const registry = new Operations({ now: () => 0 });
+        const ran: string[] = [];
+        const first = lasting('machines.delete', false, 'deleted');
+        const calls = engine(
+            [fetching(open, []), making({ claim: open, make: open }, ran), first.handler],
+            registry,
+        );
+        const deleting = found(calls, 'machines.delete').invoke(background(), '{"name":"b"}');
+        await first.started;
+
+        // When - dev is made, and nothing lets go
+        const refused = await settled(
+            found(calls, 'machines.create').invoke(
+                asker([], reading),
+                '{"name":"dev","image":"macos"}',
+            ),
+        );
+        first.release();
+        await deleting;
+
+        // Then - it is refused busy by the delete's name, it never ran, and nothing of it is listed
+        expect([
+            from(refused).mode.code,
+            String(refused).includes('machines.delete holds the engine'),
+            ran,
+            makes(registry),
+        ]).toStrictEqual(['engine.busy', true, [], []]);
+    });
+
+    // invariant: a make the engine's end stops while it waits for the turn was the owner's make:
     // invariant: it reads interrupted and stays listed, so the window says it stopped when Spwn restarted.
     test('a make waiting for the turn when the engine ends reads interrupted, and stays listed', async () => {
         // Given - an engine whose context ends, and a delete that holds the turn until let go

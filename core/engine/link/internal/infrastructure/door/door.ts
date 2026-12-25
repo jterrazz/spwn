@@ -16,16 +16,20 @@ import { judge } from './judge.ts';
 import type { Judged, Recognize } from './judge.ts';
 import { agreed, algorithms, broke, hostKeyOf, signer, signing, strict } from './key.ts';
 import type { Key } from './key.ts';
+import { asking, Life, usual } from './life.ts';
+import type { Pulse } from './life.ts';
 import { Started } from './started.ts';
 import { channelType, handshake } from './wire.ts';
 
 // value: the door of this Mac as ssh answers it: its device key, the book's answer to a key, and the link's own door,
 // the challenge, the hello and each frame, each asked under the key ssh proved; who is told what broke while it
 // answered a connection, none for a door that says nothing; and what runs `cut` once `after` is spent, with the stop
-// that disarms it: the system's timer when none, and a proof's own, which no real clock waits on.
+// that disarms it: the system's timer when none, and a proof's own, which no real clock waits on; and the sign of life
+// asked of a dialer once its key is proved.
 export type Door = Serving & {
     readonly after?: ((after: number, cut: () => void) => () => void) | undefined;
     readonly key: Key;
+    readonly pulse?: Pulse;
     readonly recognize: Recognize;
 };
 
@@ -107,8 +111,8 @@ function answeringOf(parts: Omit<Answering, 'connection' | 'judged' | 'recogniti
     return { ...parts, connection: undefined, judged, recognition: Promise.resolve(undefined) };
 }
 
-// invariant: the door's key signs the key exchange only for a peer whose KEXINIT asked for the strict key exchange
-// (plan amendment 60): a peer that did not is refused before the device key is asked anything, and told.
+// invariant: the door's key signs the key exchange only for a peer whose KEXINIT asked for the strict key exchange: a
+// peer that did not is refused before the device key is asked anything, and told.
 export function judgedBeforeSigning(
     answering: Pick<Answering, 'connection' | 'ended'>,
 ): () => void {
@@ -168,6 +172,7 @@ function serverOf(answering: Answering, host: ParsedKey, ready: () => void): Lis
         algorithms: algorithms(signing()),
         hostKeys: [{ key: host }],
         ident: version,
+        ...asking(answering.door.pulse ?? usual),
     });
     server.on('connection', (connection) => {
         connection.on('ready', ready);
@@ -190,6 +195,7 @@ export async function answer(door: Door, context: Context, stream: Duplex): Prom
     const failure = await new Promise<Error | undefined>((resolve) => {
         let ready = false;
         let failed: Error | undefined;
+        let life: Life | undefined;
         const ended: Ended = (error) => {
             failed ??= error;
         };
@@ -206,6 +212,7 @@ export async function answer(door: Door, context: Context, stream: Duplex): Prom
         const server = serverOf(answering, host, () => {
             ready = true;
             disarm();
+            life = new Life(stream, 'the Mac', door.pulse ?? usual);
         });
         stream.on('error', (error: Error) => {
             ended(error);
@@ -215,6 +222,7 @@ export async function answer(door: Door, context: Context, stream: Duplex): Prom
             context.signal.removeEventListener('abort', cut);
             resolve(
                 failed ??
+                    life?.why() ??
                     (ready
                         ? undefined
                         : new Error('the connection ended before both keys were proved')),

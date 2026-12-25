@@ -228,7 +228,7 @@ function useRefs(): Refs {
     };
 }
 
-// invariant: nothing runs before the owner confirms (ADR-023): Escape and Cancel answer nothing; Enter confirms what is
+// invariant: nothing runs before the owner confirms: Escape and Cancel answer nothing; Enter confirms what is
 // invariant: not dangerous; a dangerous act with a name to type keeps its verb closed, and Enter dead, until the name
 // invariant: matches; a blocked act keeps both closed; a dangerous act with no name to type has no ↵ and focuses Cancel.
 export function Confirmation({

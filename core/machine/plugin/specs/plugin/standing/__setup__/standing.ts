@@ -37,6 +37,9 @@ const kit = "kind: plugin\nsummary: 'A kit.'\napp:\n    install:\n        brew: 
 const zed = "kind: plugin\nsummary: 'An editor.'\napp:\n    install:\n        cask: zed\n";
 const pad = "kind: plugin\nsummary: 'A pad.'\napp:\n    install:\n        cask: pad\n";
 
+// value: an invented token.
+export const token = `tk-${'4f9Zq7'.repeat(6)}`;
+
 export const library = {
     beside: new Map([
         ['@fleet/kit', kit],

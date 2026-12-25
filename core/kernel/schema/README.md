@@ -22,6 +22,11 @@ refused. The separate `treeKept` reader keeps repeated keys for callers that
 need both occurrences. Keys must be scalars. See the
 [reader cases](__tests__/tree.test.ts).
 
+A row Spwn wrote itself is [read as JSON](kept.ts), with the same shape and
+refusals. One that is not JSON goes through the YAML reader.
+
+The reader follows go-yaml 3.0.5, under [its own license](../../../docs/_assets/go-yaml-license.txt).
+
 A [document](document.ts) has a `kind` and one shape for that kind.
 There is no format number or automatic upgrade. The reader checks the
 kind first. It returns no value if it finds any refusals. Each

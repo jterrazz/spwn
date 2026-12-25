@@ -52,7 +52,7 @@ const inside: Readonly<Record<string, string>> = {
 };
 
 // value: the configuration of the project the engine is opened in: a sample at every beat, and a disk nearly full under
-// 8% free, as the oracle's story set them by `SPWN_ACTIVITY_EVERY` and `SPWN_STORAGE_NEARLY_FULL`.
+// 8% free.
 const configured = ['activity:', '    every: 0', 'storage:', '    nearly-full: 8', ''].join('\n');
 
 // value: what one beat of the clock answers, on a call no presenter of its own draws: its document key by key.
@@ -201,7 +201,7 @@ describe('story', () => {
         expect(before.match(/"busy":200/gu)).toHaveLength(3);
         expect([ready, after, closed]).toStrictEqual([true, before, 0]);
 
-        // Then - each step answered as the oracle's story does, the engine ended cleanly, and no `tart` of its PATH ran
+        // Then - each step answered, the engine ended cleanly, and no `tart` of its PATH ran
         expect([opening, made, answered, ended, existsSync(ran)]).toStrictEqual([
             true,
             [true, true, true],

@@ -73,8 +73,7 @@ export const awake = new Effect({
 });
 
 // value: the words a step of a setting runs as on a machine: through the machine's own shell, moved to the home of its
-// user first, which a home it does not say or cannot enter refuses with 70 (plan amendment 203 (b)), the shell named
-// by its absolute path (plan amendment 204).
+// user first, which a home it does not say or cannot enter refuses with 70, the shell named by its absolute path.
 export function atHome(...words: readonly string[]): readonly string[] {
     return [
         '/bin/sh',

@@ -64,7 +64,7 @@ const weighed = {
 } as const;
 
 // invariant: a failure is said by its sentence, never by its code nor the codes it carries, so what the overview and
-// the page say of a reading that did not answer is words a person reads (E2E-FIX-A #8).
+// the page say of a reading that did not answer is words a person reads.
 function said(error: unknown): string {
     if (error instanceof Error && 'mode' in error && error.mode instanceof Mode) {
         return error.mode.when;

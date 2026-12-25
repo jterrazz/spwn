@@ -101,14 +101,14 @@ export function commandPage(tree: Tree, list: unknown, calls: readonly Handler[]
     text +=
         '- [Image builds](../../core/machine/image/README.md#which-command-changes-a-disk) require a file argument in the CLI. Building or updating makes the new copy beside the old image, and removes the old one only once the new one is whole.\n';
     text +=
-        '- [Plugin moves](../../core/machine/plugin/README.md#which-manager-wins) install the new copy first and can leave both copies. They ask for no typed confirmation. [A direct plugin digest](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) does not pin downloaded script bytes.\n';
+        '- [Plugin moves](../../core/machine/plugin/README.md#which-manager-wins) install the new copy first and can leave both copies. They ask for no typed confirmation. [A direct plugin digest](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) covers the bytes of a downloaded script: give it with `--seen` to run those bytes or none.\n';
     text +=
         '- Read [Approve a change](../guides/approve-a-change.md) for bare `--yes`, typed confirmation, plan digests and automatic deletion.\n\n';
     text += '## What can a script rely on?\n\n';
     text +=
         'Ordinary answers go to stdout and text refusals to stderr. For ordinary call results, `--json` writes one object per answer on stdout with `data`, `citation` (currently null) and `machine` (null when unnamed). A JSON refusal has an `error` object on stdout, alone. When a command for several machines could not do some of them, its one object holds both: `data` whole, and `error` with the code `call.some-not-done` and the machines as its `subject`. [What it counts](../../app/cli/README.md#what-does-a-command-for-several-machines-end-with) is one rule for every command. Help, opening notices and completion scripts stay text.\n\n';
     text +=
-        '[Exit codes](../../app/cli/messages.yaml) distinguish success (0, even when a read finds a problem), failure or a declined question (1), a refusal, missing item or missing confirmation (2), a required app that is closed (3) and interruption (130). Work already done can remain. Before SSH starts, `--json` can format a Spwn refusal. Once SSH starts, even noninteractive `machines exec` passes through its streams and exit status without a Spwn JSON wrapper.\n\n';
+        '[Exit codes](../../app/cli/messages.yaml) distinguish success (0, even when a read finds a problem), failure or a declined question (1), a refusal, missing item or missing confirmation (2), a required app that is closed (3), interruption (130) and an answer whose reader closed it early (141). Work already done can remain. Before SSH starts, `--json` can format a Spwn refusal. Once SSH starts, even noninteractive `machines exec` passes through its streams and exit status without a Spwn JSON wrapper.\n\n';
     text +=
         '`--version` works alone or with `--json`. It and help work with the app closed. See [the CLI](../../app/cli/README.md#what-works-with-the-app-closed) for other local commands and [which checks doctor can skip](../../app/cli/README.md#what-does-doctor-check).\n';
     const groups = Map.groupBy(shown, (meta) => {

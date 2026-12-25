@@ -23,6 +23,7 @@ face core/extension/index.ts
     Chip  core/kernel/page/files.ts
     Choice  core/kernel/page/form.ts
     Choosing  core/kernel/page/form.ts
+    Chosen  core/extension/bind.ts
     Code  core/kernel/page/files.ts
     Command  core/extension/command.ts
     Context  core/kernel/confirmation/context.ts
@@ -34,6 +35,7 @@ face core/extension/index.ts
     Extension  core/extension/extension.ts
     Fact  core/kernel/page/facts.ts
     Facts  core/kernel/page/facts.ts
+    Fetched  core/extension/machine.ts
     Field  core/kernel/page/walk.ts
     Figure  core/kernel/page/cards.ts
     Finding  core/extension/concepts.ts
@@ -375,9 +377,13 @@ export declare function defineCall<const I extends Inputs, Out>(definition: Call
 export declare function defineConfiguration<const F extends Fields>(definition: ConfigurationDefinition<F>): Section<F>;
 export declare function defineKind<Document>(definition: KindDefinition<Document>): Kind;
 export declare function entriesOf<Document>(document: Wired<Document>, context: Context, machine: Machine, kind: string): Promise<Document[]>;
-export declare function historyOf<Document>(document: Wired<Document>, context: Context, machine: Machine, history: string): Promise<Document[]>;
+export declare function historyOf<Document>(document: Wired<Document>, context: Context, machine: Machine, history: Chosen | string): Promise<Document[]>;
 export declare function noted(context: Context, sentence: string): void;
 export declare function remember(context: Context, machine: Machine, history: string, document: unknown): Promise<void>;
+export type Chosen = {
+    readonly chosen: (kept: readonly string[]) => readonly string[];
+    readonly name: string;
+};
 type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
     readonly command?: Omit<Command, 'call'>;
@@ -942,12 +948,19 @@ export type Entry = {
     readonly name: string;
     readonly document: string;
 };
+export type Fetched = {
+    readonly ours: boolean;
+    readonly source: string;
+    readonly taken?: number;
+    readonly machines?: readonly string[];
+};
 export type Home = {
     readonly holds: (context: Context, folder: string) => Promise<boolean>;
     readonly make: (context: Context, folder: string) => Promise<void>;
     readonly erase: (context: Context, folder: string, identity?: string) => Promise<void>;
     readonly identity: (context: Context, folder: string) => Promise<{
         readonly is: string;
+        readonly spelled?: string;
         readonly sure: boolean;
     }>;
     readonly move: (context: Context, from: string, to: string) => Promise<void>;
@@ -959,6 +972,10 @@ export type Home = {
         string,
         boolean
     ]>;
+    readonly fetched?: {
+        readonly free: (context: Context, sources: readonly string[]) => Promise<readonly string[]>;
+        readonly list: (context: Context) => Promise<readonly Fetched[]>;
+    };
 };
 export type Machine = {
     readonly name: () => string;
@@ -988,6 +1005,7 @@ export type Machine = {
     readonly readEach: (context: Context, folder: string, names: readonly string[]) => Promise<ReadonlyMap<string, Uint8Array>>;
 };
 export type Ran = {
+    readonly bytes?: Uint8Array;
     readonly errors?: string;
     readonly output: string;
     readonly exit: number;
@@ -1293,7 +1311,9 @@ export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 export type Unit = 'B' | 'cores' | 'count' | 'days' | 'GB' | 'h' | 'KB' | 'MB' | 'MB/s' | 'min' | 'ms' | 'percent' | 's' | 'TB';
 
 file core/kernel/call/awaited.ts
-export type Sight = (Partial<Marked> & Pick<Marked, 'seen'>) | string;
+export type Sight = (Partial<Marked> & Pick<Marked, 'seen'> & {
+    readonly repair?: string;
+}) | string;
 
 file core/kernel/call/declaration.ts
 export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {
@@ -1308,6 +1328,7 @@ export type Confirms<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded 
 export type Declaration<I extends Inputs, Out> = Acts<I, Out> | Confirms<I, Out> | Plans<I, Out> | Reads<I, Out>;
 export type Plans<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
     readonly confirm?: Destroys<I>;
+    readonly halts?: true;
     readonly judges?: true;
     readonly mark: 'plans';
 };
@@ -1411,6 +1432,7 @@ export type Meta = {
     readonly example: string;
     readonly far: boolean;
     readonly follows: boolean;
+    readonly halts?: true | undefined;
     readonly here: ((raw: string) => boolean) | undefined;
     readonly inputs: readonly Input[];
     readonly judges?: true;

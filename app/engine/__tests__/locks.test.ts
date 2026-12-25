@@ -62,10 +62,9 @@ function quick(name: string, words: readonly string[], ran: string[]): Handler {
     });
 }
 
-// invariant: the engine's lock table (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4, LONG-ACTIONS section 7
-// test 1 as L1b holds it): the fetch of a pinned image holds its guest alone, every other act keeps the turn, a make
-// and a delete of one machine never interleave, the beat is skipped while an act holds, and a waiting exclusive is
-// never overtaken.
+// invariant: the engine's lock table: the fetch of a pinned image holds its guest alone, every other act keeps the
+// turn, a make and a delete of one machine never interleave, the beat is skipped while an act holds, and a waiting
+// exclusive is never overtaken.
 describe('locks', () => {
     test('testAFetchHoldsItsImageAlone: while a fetch of macos holds, two reads and a stop of machine b answer within 200 ms, and a make of a machine whose id is macos, or from macos, is refused busy by the fetch', async () => {
         // Given - a fetch of macos held until let go, and a wait of 50 ms for keys
@@ -283,5 +282,40 @@ describe('locks', () => {
 
         // Then - the later shared taker waited behind the exclusive
         expect([before, ran]).toStrictEqual([[], ['first', 'sole', 'later']]);
+    });
+
+    test('an act refused after its wait lets the next one pass, while the one it waited for still holds', async () => {
+        // Given - an act that holds a key, one that waits 50 ms for that key and another, and a third behind it
+        const one = new One();
+        const letGo = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const taking = async (name: string, words: readonly string[], turn?: Bound) => {
+            const keys = words.map((word) => ({ name: word, shared: false }));
+            await one.under(
+                keys,
+                async () => {
+                    ran.push(name);
+                    await (name === 'first' ? letGo.promise : undefined);
+                },
+                { name, now: () => 0, turn },
+            );
+        };
+        const first = taking('first', ['held']);
+        const refused = settled(taking('second', ['held', 'free'], brief));
+        const third = taking('third', ['free']);
+        await Bun.sleep(5);
+        const before = [...ran];
+
+        // When - the second is refused at the end of its wait, the first still holding
+        const answer = await refused;
+        await Bun.sleep(20);
+        const after = [...ran];
+        letGo.resolve(undefined);
+        await Promise.all([first, third]);
+
+        // Then - the third ran as the second left, not as the first ended
+        expect(before).toStrictEqual(['first']);
+        expect(said(answer)).toContain('engine.busy: first holds the engine');
+        expect(after).toStrictEqual(['first', 'third']);
     });
 });

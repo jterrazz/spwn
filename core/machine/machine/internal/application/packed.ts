@@ -2,27 +2,38 @@ import { changed, noFile, noFolder, taken } from '../../../../engine/system/cont
 import type { Files, Seen } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
+import { cancelledCopy } from '../../contract/cancelled.ts';
 import { badPath, exists } from '../../contract/modes.ts';
 import { archived, entered } from '../domain/archive.ts';
 import type { Entry } from '../domain/archive.ts';
 import { mostCopied, mostEntries } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
-
-// value: what a copy carries: a file, its bytes, or a folder, the archive of the folders and files it holds, each by
-// a clean path below it; the name it was read by, and the bytes its files hold.
-export type Load = {
-    readonly bytes: Uint8Array;
-    readonly folder: boolean;
-    readonly name: string;
-    readonly size: number;
-};
+import { folderRights } from '../domain/rights.ts';
+import { proved } from './carried.ts';
+import type { Folder, Load } from './carried.ts';
+import { kept, unless } from './halted.ts';
 
 const unseen: Seen = { sum: '', there: false };
 
 export function is(error: unknown, mode: Mode): boolean {
     return failure(error)?.mode.code === mode.code;
+}
+
+// value: a path a copy refuses, for what it is about and why, said once: a refusal of the same kind it was refused with
+// further in is told by its words and not by its sentence again.
+export function misread(at: string, error: unknown): FailureError {
+    const inner = failure(error);
+    if (inner === undefined || inner !== error || inner.mode.code !== badPath.code) {
+        return badPath.because(at, error);
+    }
+    const [about = '', ...rest] = inner.subject.split(': ');
+    const own = at.endsWith(about) ? rest.join(': ') : inner.subject;
+    const cause = inner.unwrap();
+    const subject = own === '' ? at : `${at}: ${own}`;
+    return cause === undefined ? badPath.of(subject) : misread(subject, cause);
 }
 
 function absent(error: unknown): boolean {
@@ -38,12 +49,13 @@ export async function isFolder(context: Context, files: Files, at: string): Prom
     }
 }
 
-// value: a file or a folder of the home, read through the door, which follows no link: a folder as the archive of the
-// folders and files below it, held to the bounds of a copy.
+// value: a file or a folder of the home, read through the door, which follows no link: a file as the parts of it, read
+// as they are carried; a folder as the archive of the folders and files below it, held to the bounds of a copy.
 export async function packed(context: Context, files: Files, at: string): Promise<Load> {
     if (!(await isFolder(context, files, at))) {
-        const read = await files.read(context, at, mostCopied);
-        return { bytes: read.bytes, folder: false, name: base(at), size: read.bytes.length };
+        const read = await files.stream(context, at, mostCopied);
+        const refused = (error: unknown): Error => badPath.because(at, error);
+        return { ...read, folder: false, name: base(at), parts: () => proved(read, refused) };
     }
     const entries: Entry[] = [];
     let size = 0;
@@ -54,68 +66,86 @@ export async function packed(context: Context, files: Files, at: string): Promis
                 throw badPath.of(`${at}: past ${String(mostEntries)} files and folders`);
             }
             if (await isFolder(context, files, joined(at, inner))) {
-                entries.push({ bytes: new Uint8Array(), folder: true, name: inner });
+                const mode = folderRights(await files.folderMode(context, joined(at, inner)));
+                entries.push({ bytes: new Uint8Array(), folder: true, mode, name: inner });
                 await walk(inner);
                 continue;
             }
             const read = await files.read(context, joined(at, inner), mostCopied - size);
             size += read.bytes.length;
-            entries.push({ bytes: read.bytes, folder: false, name: inner });
+            entries.push({ bytes: read.bytes, folder: false, mode: read.mode, name: inner });
         }
     };
     await walk('');
-    return { bytes: archived(entries), folder: true, name: base(at), size };
+    return {
+        bytes: archived(entries),
+        entries: entries.length,
+        folder: true,
+        mode: folderRights(await files.folderMode(context, at)),
+        name: base(at),
+        size,
+        summed: true,
+    };
 }
 
-// value: the bytes the files of an archive hold, once every entry of it is a folder or a file under a clean path
-// below it, and it holds no more than a copy is bounded to.
-export function held(archive: Uint8Array): number {
+// invariant: an archive a machine made is judged whole before anything of it is written: every entry of it is a folder
+// or a file under a clean path below it, and it holds no more than a copy is bounded to. It is then carried written
+// again, the folder itself by its bits alone, so what lands is what was judged.
+export function judged(name: string, archive: Uint8Array, held: boolean): Folder {
+    const entries: Entry[] = [];
     let size = 0;
-    let entries = 0;
-    const counted = (): void => {
-        entries += 1;
-        if (entries > mostEntries) {
+    let own = 0o755;
+    const counted = (entry: Entry): void => {
+        size += entry.bytes.length;
+        if (size > mostCopied) {
+            throw badPath.of(`past ${String(mostCopied / 1024 / 1024)} MB`);
+        }
+        if (entries.push(entry) > mostEntries) {
             throw badPath.of(`past ${String(mostEntries)} files and folders`);
         }
     };
     entered(archive, {
-        file: (_name, bytes) => {
-            counted();
-            size += bytes.length;
-            if (size > mostCopied) {
-                throw badPath.of(`past ${String(mostCopied / 1024 / 1024)} MB`);
+        file: (at, bytes, mode) => {
+            counted({ bytes, folder: false, mode, name: at });
+        },
+        folder: (at, mode) => {
+            if (at === '.') {
+                own = mode;
+                return;
             }
-        },
-        folder: counted,
-    });
-    return size;
-}
-
-// value: an archive written again as the door unpacks one: each entry under its clean path below the folder, the
-// folder itself left out, and how many entries it holds.
-function repacked(archive: Uint8Array): [Uint8Array, number] {
-    const entries: Entry[] = [];
-    entered(archive, {
-        file: (name, bytes) => {
-            entries.push({ bytes, folder: false, name });
-        },
-        folder: (name) => {
-            entries.push({ bytes: new Uint8Array(), folder: true, name });
+            counted({ bytes: new Uint8Array(), folder: true, mode, name: at });
         },
     });
-    return [archived(entries), entries.length];
+    return {
+        bytes: archived(entries),
+        entries: entries.length,
+        folder: true,
+        mode: own,
+        name,
+        size,
+        summed: held,
+    };
 }
 
 // value: the door of the home a copy writes through, in the context it is asked in.
 export type Door = { readonly context: Context; readonly files: Files };
 
+function uncancelled(context: Context): void {
+    if (context.signal.aborted) {
+        throw cancelledCopy.of('');
+    }
+}
+
 // value: a file or a folder landed whole at a name: a file written over the one seen, or where none is when nothing
-// was seen; a folder unpacked at a name nothing holds, the folder above it made first.
+// was seen; a folder unpacked at a name nothing holds, the folder above it made first. An empty folder that is not open
+// to all is made closed to all but its owner, never more open than the one read.
 async function land(door: Door, at: string, carried: Load, seen: Seen): Promise<void> {
     const { context, files } = door;
+    uncancelled(context);
     if (!carried.folder) {
         try {
-            await files.write(context, at, { data: carried.bytes, mode: 0o600, seen });
+            const parts = unless(context.signal, carried.parts());
+            await files.pour(context, at, { mode: carried.mode, parts, seen });
         } catch (error) {
             throw is(error, changed) ? exists.of(at) : error;
         }
@@ -125,16 +155,17 @@ async function land(door: Door, at: string, carried: Load, seen: Seen): Promise<
     if (above !== '.') {
         await files.make(context, above);
     }
-    const [archive, entries] = repacked(carried.bytes);
-    if (entries === 0) {
-        await files.make(context, at);
+    if (carried.entries === 0) {
+        await (carried.mode === 0o755 ? files.make(context, at) : files.private(context, at));
         return;
     }
     try {
-        await files.unpack(context, archive, at, {
+        await files.unpack(context, carried.bytes, at, {
             entries: mostEntries,
+            folder: carried.mode,
             most: mostCopied,
             mostEach: mostCopied,
+            rights: true,
         });
     } catch (error) {
         throw is(error, taken) ? exists.of(at) : error;
@@ -149,8 +180,8 @@ async function gone(door: Door, at: string, folder: boolean): Promise<void> {
         await files.erase(context, at);
         return;
     }
-    const read = await files.read(context, at, mostCopied);
-    await files.remove(context, at, read.seen);
+    const { sum } = await files.stream(context, at, mostCopied);
+    await files.remove(context, at, { sum, there: true });
 }
 
 function random(): string {
@@ -165,8 +196,8 @@ async function there(
     at: string,
 ): Promise<{ readonly error?: unknown; readonly seen: Seen }> {
     try {
-        const read = await files.read(context, at, mostCopied);
-        return { seen: read.seen };
+        const { sum } = await files.stream(context, at, mostCopied);
+        return { seen: { sum, there: true } };
     } catch (error) {
         return { error, seen: unseen };
     }
@@ -199,8 +230,9 @@ export async function standing(door: Door, at: string, overwrite: boolean): Prom
 // lands whole at a name nothing holds, or nothing lands. With it, what is there, a file or a folder, is replaced
 // whole: a file over a file is one write over the one seen; anything else lands whole beside it first, under a name
 // of its own, then trades places with it in one step, and only then is the old one taken away, so a copy cut short
-// leaves the old one whole where it was. An archive is judged whole before the first write, so a folder that holds a
-// link writes nothing.
+// leaves the old one whole where it was. One cancelled stops before that trade, and past it goes to its end. A file
+// takes the name only once its size and its sum are the ones it was read with, and one already there keeps its bits of
+// permission.
 export async function unpacked(
     door: Door,
     at: string,
@@ -208,9 +240,6 @@ export async function unpacked(
     overwrite: boolean,
 ): Promise<void> {
     const { context, files } = door;
-    if (carried.folder) {
-        held(carried.bytes);
-    }
     const { kind, seen } = await standing(door, at, overwrite);
     const folder = kind === 'folder';
     if (kind === 'free' || (!folder && !carried.folder)) {
@@ -219,11 +248,13 @@ export async function unpacked(
     }
     const beside = joined(folderOf(at), `.${base(at)}.spwn-copy-${random()}`);
     await land(door, beside, carried, unseen);
+    const ending = { context: kept(context), files };
     try {
+        uncancelled(context);
         await files.exchange(context, beside, at);
     } catch (error) {
-        await gone(door, beside, carried.folder).catch(() => undefined);
+        await gone(ending, beside, carried.folder).catch(() => undefined);
         throw error;
     }
-    await gone(door, beside, folder);
+    await gone(ending, beside, folder);
 }

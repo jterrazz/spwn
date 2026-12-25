@@ -21,10 +21,10 @@ const answered = {
 };
 const plan = { machine: 'lab', file, digest: '0123456789abcdef', steps: [step] };
 
-async function foreseen(answer: object, image = 'ubuntu-24.04') {
+async function foreseen(answer: object) {
     const engine = holding();
     const link = { timer: clock(), transport: engine.transport };
-    const read = foreseenOf(link, file, image);
+    const read = foreseenOf(link, file);
     engine.of('machinefile.preview')[0]?.tell(line(answer));
     return { asked: engine.of('machinefile.preview')[0]?.input, seen: await read };
 }
@@ -40,18 +40,12 @@ async function covered(answer: object) {
 }
 
 describe('foreseen', () => {
-    test('a preview is asked for the system its image names, and nothing is guessed', async () => {
-        // Given - an image named with its release, then one that says nothing of its system
+    test('a preview leaves its system to the engine, which reads the file and its image', async () => {
+        // Given - a job read by the engine
         const named = await foreseen({ answer: answered });
-        const unnamed = await foreseen({ answer: answered }, 'workbench');
 
-        // Then - no architecture is made up
-        expect(named.asked).toStrictEqual({
-            machinefile: file,
-            release: '24.04',
-            system: 'ubuntu',
-        });
-        expect(unnamed.asked).toStrictEqual({ machinefile: file, system: 'linux' });
+        // Then - the window names no system, no version and no architecture of its own
+        expect(named.asked).toStrictEqual({ machinefile: file });
         expect(named.seen).toMatchObject({
             coverable: true,
             digest: 'sha256:1',
@@ -71,7 +65,7 @@ describe('foreseen', () => {
     });
 
     test.each([
-        ['an older engine', { failure: { code: 'command.unknown', when: 'no such call' } }],
+        ['an unknown call', { failure: { code: 'command.unknown', when: 'no such call' } }],
         ['another file', { answer: { ...answered, file: '@spwn/web' } }],
         ['a step without its command', { answer: { ...answered, steps: [{ does: 'x' }] } }],
         ['no word on one press', { answer: { ...answered, coverable: undefined } }],
