@@ -130,6 +130,12 @@ export function accounts(): Extension {
         calls: [listCall(asked), signInCall(asked), signOutCall(asked)],
         checks: [
             {
+                // value: what is held of each provider says when its service is asked again, so a reading in between
+                // costs nothing of the network.
+                fresh: {
+                    after: ['accounts.*', list.name, 'machines.*', 'machinefile.*', 'plugins.*'],
+                    most: 240,
+                },
                 name: 'expired',
                 read: async (context, machine) => await expired(context, machine, asked),
             },

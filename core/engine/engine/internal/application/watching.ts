@@ -1,6 +1,8 @@
 import { asksFor, isPlanning } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Meta } from '../../../../kernel/call/meta.ts';
+import { withBegins } from '../../../../kernel/confirmation/doing.ts';
+import type { Begins } from '../../../../kernel/confirmation/doing.ts';
 import { page as pageOf } from '../../../navigation/contract/navigation.ts';
 import type { Beats } from './beats.ts';
 
@@ -38,6 +40,19 @@ export type Told = {
     readonly wake: (told: boolean) => void;
 };
 
+// invariant: an act the engine does by itself, in a beat, tells what an act somebody called does.
+export function begun({ acting, wake }: Told): Begins {
+    return (acts) => {
+        const ends = acts.map((act) => acting(act));
+        return () => {
+            for (const ended of ends) {
+                ended();
+            }
+            wake(false);
+        };
+    };
+}
+
 // invariant: a page read tells the beats which machine is visible before the page is answered.
 export function watching(
     program: readonly Handler[],
@@ -56,7 +71,7 @@ export function watching(
                     }
                     const ended = told.acting(meta.name);
                     try {
-                        return await handler.invoke(context, raw, each);
+                        return await handler.invoke(withBegins(context, begun(told)), raw, each);
                     } finally {
                         ended();
                         told.wake(endTold(meta, raw));

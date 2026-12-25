@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { endedWithin, soon, told, unmade } from '../__setup__/homes.ts';
+import { soon, told, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
 import { call, tartOf } from '../__setup__/life.ts';
 import { machine } from './__setup__/machine.ts';
@@ -76,7 +76,7 @@ describe('bricks', () => {
     // invariant: every wait here ends long before the oldest answer a watch may show, so what is heard is the act's.
     test('each act of the command line reaches an open watch with the reads it changed, and no other', async () => {
         // Given - a running machine, and a watch of the seven reads
-        const { engine, place, ready } = await machine(programs);
+        const { left, place, ready } = await machine(programs);
         mine(place);
         const watch = await watched(
             place,
@@ -123,8 +123,7 @@ describe('bricks', () => {
             heard.push([args[0], ran.exit === 0 ? '' : ran.stderr, changedBy(known, texts)]);
         }
         watch.left();
-        await engine.stdin.end();
-        const ended = await endedWithin(engine);
+        const ended = await left();
 
         // Then - each act was heard by the reads it changed alone
         expect([ready, [...first].toSorted(), ended]).toStrictEqual([true, there, 0]);
@@ -141,15 +140,14 @@ describe('bricks', () => {
     // invariant: a list of `tart` costs the Mac a program and its disk, so a read asks it once whatever it says of it.
     test('the images are read with one list of tart', async () => {
         // Given - an open engine that holds an image and a machine
-        const { engine, place, ready, runs } = await machine();
+        const { left, place, ready, runs } = await machine();
         await Bun.sleep(2500);
         const before = readFileSync(runs, 'utf8').length;
 
         // When - the images are read
         const read = await call(place, '{"call":"images.list","input":{}}');
         const ran = readFileSync(runs, 'utf8').slice(before).trim().split('\n');
-        await engine.stdin.end();
-        await endedWithin(engine);
+        await left();
 
         // Then - the answer holds them, from one run
         expect([ready, read.startsWith('{"answer"'), ran]).toStrictEqual([

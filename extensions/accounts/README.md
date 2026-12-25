@@ -41,8 +41,9 @@ can report an expired sign-in separately.
 
 To spare the network, it asks a
 provider once in every [four hours of the day](internal/application/asked.ts),
-then after a sign-in or a sign-out, or while the answer is expired. Listing
-the accounts always asks. A sign-in that ends elsewhere is therefore a need
+then after a sign-in or a sign-out, or while the answer is expired. `spwn accounts list` asks again when the last answer is over two seconds
+old. A window left open asks once a day, and after each sign-in or sign-out
+made through Spwn. A sign-in that ends elsewhere is therefore a need
 within four hours, while the provider can be reached. With no network, the last
 answer stays, an expired one included, and the provider is asked again after 5,
 10, 20 and 40 minutes, then each hour.

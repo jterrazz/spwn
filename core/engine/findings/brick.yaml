@@ -9,6 +9,7 @@ needs:
     - core/kernel/record
     - core/kernel/schema
     - core/engine/device
+    - core/engine/facts
     - core/engine/permissions
 publishes:
     calls:

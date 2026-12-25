@@ -203,22 +203,22 @@ export function over(
         shelf: remembered.shelf,
         ...vaultDoors(world, keychain),
     });
-    let last: Link | undefined;
     const needs = composeFindings({
-        ...readOn(held, clock),
+        ...readOn(held, clock, late),
         peers,
-        reporters: () => reporting(last),
+        reporters: () => reporting(late.link),
         shelf: () => remembered.shelf,
     });
     const bricks = { devices, held, needs, notices: composeNotices(peers), remembered, secrets };
     Object.assign(late, { devices, needs, notices: bricks.notices });
-    const { acting, end, program } = beaten(listing(world, spaces), bricks);
+    const { acting, end, last, program } = beaten(listing(world, spaces), bricks);
+    late.last = last;
     families = judged(held.parts, program.calls);
     peers.list(...program.calls.map(peered));
     return {
         ...linked(devices, needs, {
             joined: (link) => {
-                last = link;
+                late.link = link;
             },
             pinned: held.pinned,
         }),

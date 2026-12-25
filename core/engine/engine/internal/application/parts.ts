@@ -4,6 +4,7 @@ import type { Section } from '../../../../kernel/configuration/configuration.ts'
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
+import type { Check } from '../../../findings/composition.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import { calls, hold, noMachine, scoped, section, validate } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
@@ -35,7 +36,6 @@ import {
     opensOf,
     spelledFirst,
 } from './planned.ts';
-import type { Check } from './planned.ts';
 import { readsOf } from './reads.ts';
 import { openSwitches } from './rows.ts';
 import type { Given, Pinned, Reach, Settle, Sized, Spaces } from './spaces.ts';

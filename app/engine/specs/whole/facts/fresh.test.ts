@@ -18,7 +18,7 @@ const never: Reasons = {
     'ports.*': 'it opens or closes a door to a machine',
     'rules.*': 'it chooses when a rule speaks, and what the rule then does is an act or a job',
     'servers.*': 'what a server writes once it runs is no act, as with any program of the machine',
-    'upkeep.*': 'it sets an hour, and what runs at that hour is a job, caught by the oldest age',
+    'upkeep.*': 'it sets an hour, and what runs at that hour says by itself the acts it does',
     'vault.*': 'a secret is never said by any of these reads',
 };
 const devices = 'another device is known or forgotten, and this read is of this one';

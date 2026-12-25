@@ -7,7 +7,9 @@ import { failed, notFound } from '../../../../../kernel/failure/failure.ts';
 import { Mode } from '../../../../../kernel/failure/mode.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { compose } from '../../../composition.ts';
+import type { Changed } from '../../../composition.ts';
 import type { Change } from '../../../contract/facts.ts';
+import type { Last } from '../../../contract/lasting.ts';
 import { Clock, settled } from './clock.ts';
 
 export const removed = new Mode({
@@ -37,14 +39,33 @@ function isChange(one: unknown): one is Change {
     return typeof one === 'object' && one !== null && 'facts' in one && 'gone' in one;
 }
 
+// value: a read that is no act, and counts the cups again: `cups.list` may stand on it.
+function counting(truth: () => string): Handler {
+    return bind(
+        {
+            answers: wire.document('Count', { cups: wire.text() }),
+            errors: [],
+            example: 'cups count',
+            inputs: {},
+            mark: 'reads',
+            name: 'cups.count',
+            summary: 'Count the cups.',
+        },
+        async () => await Promise.resolve({ cups: truth() }),
+    );
+}
+
 // value: a table over one read, `cups.list`, whose answer is what the proof says is true, held back while `held`, or
 // for the one name it holds.
 export class Desk {
     readonly acting: (act: string) => () => void;
+    readonly aged: (read: string) => void;
     readonly calls: readonly Handler[];
     readonly clock = new Clock();
     readonly end: () => Promise<void>;
     failure: Error | undefined;
+    readonly last: Last;
+    readonly changed: Changed[] = [];
     held: boolean | string = false;
     most = 0;
     open = 0;
@@ -87,12 +108,15 @@ export class Desk {
                 if (this.failure !== undefined) {
                     throw this.failure;
                 }
-                return { at: String(this.reads), cups: truth, of: name };
+                return { at: new Date(this.reads).toISOString(), cups: truth, of: name };
             },
         );
-        const { acting, calls, end } = compose({
+        const { acting, aged, calls, end, last } = compose({
             after: this.clock.after,
-            calls: [list],
+            calls: [list, counting(() => this.truth)],
+            changed: (changed) => {
+                this.changed.push(changed);
+            },
             ...(given.folder === undefined
                 ? {}
                 : { folders: new Map([['cups.list', given.folder]]) }),
@@ -101,6 +125,8 @@ export class Desk {
             random: (count) => new Uint8Array(count).fill(given.seed ?? 1),
         });
         this.acting = acting;
+        this.aged = aged;
+        this.last = last;
         this.calls = calls;
         this.end = end;
     }
@@ -126,6 +152,10 @@ export class Desk {
         return typeof answer === 'object' && answer !== null && 'cups' in answer
             ? String(answer.cups)
             : '';
+    }
+
+    async count(): Promise<void> {
+        await this.#call('cups.count').invoke(background(), '{}');
     }
 
     act(change: () => void): void {

@@ -1,49 +1,8 @@
-import type { Fresh, Handler } from '../../../../kernel/call/call.ts';
-import { marshal } from '../../../../kernel/call/json.ts';
 import { background, withCancel } from '../../../../kernel/confirmation/context.ts';
 import { counting } from '../../../../kernel/confirmation/counting.ts';
-import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
-
-// value: the time as the table reads it, its one timer, a wait that calls back and what drops it, and the failure of a
-// read that outlived its bound.
-export type Time = {
-    readonly after: (ms: number, done: () => void) => () => void;
-    readonly late: (about: string) => Error;
-    readonly now: () => number;
-};
-
-// value: a read the table keeps: its handler, how long its answer is worth showing, and, for one that a folder holds,
-// what watches that folder, says when it changed, and answers what stops it.
-export type Kept = {
-    readonly folder?: ((changed: () => void) => () => void) | undefined;
-    readonly fresh: Fresh;
-    readonly handler: Handler;
-};
-
-// value: what a read found: its answer, or how it failed.
-type Found = { readonly answer?: unknown; readonly failure?: FailureError };
-
-// value: a read call and its input. `turn` counts what may have changed it, and `read` is the turn its last read began
-// in, so it is stale while the two differ; `at` is when that read began, `crossed` whether an act crossed it, and `rev`
-// when its words last changed.
-export type Fact = Kept & {
-    at: number;
-    crossed: boolean;
-    disarm?: (() => void) | undefined;
-    found: Found;
-    readonly key: string;
-    readonly raw: string;
-    read: number;
-    readonly readers: Set<Reader>;
-    reading?: Promise<void> | undefined;
-    rev: number;
-    said: string;
-    turn: number;
-};
-
-// value: who looks at a fact, told when it changes.
-type Reader = (fact: Fact) => void;
+import type { Changed, Fact, Failed, Found, Good, Kept, Reader, Time } from './fact.ts';
+import { words } from './words.ts';
 
 // value: the worst wait of the timer, in milliseconds: a Mac that slept counts none of it, so no wait outlives a wake by
 // more.
@@ -56,22 +15,18 @@ const bound = 29_000;
 // something right outside Spwn and asks again is told so.
 const asked = 2000;
 
+// value: how long whoever waits for a word of the engine's own waits, in milliseconds: less than a call is given, so a
+// check that never ends is said unread in the list, and never fails the list.
+const waited = 25_000;
+
+// value: how long a word of the engine's own is said while no newer one was read: three times what it is worth, itself
+// counted as four minutes at least, in seconds by the wall clock. The needs are read every five minutes, so one read that
+// fails makes none flicker, nor does the next, and the third says it; a word from before a night's sleep is never said as of now.
+const times = 3;
+const least = 240;
+
 // value: how many facts the table holds before it lets go of those nobody looks at.
 const most = 256;
-
-// invariant: the date an answer carries is no change of it.
-function words({ answer, failure }: Found, crossed: boolean): string {
-    const dated = typeof answer === 'object' && answer !== null && 'at' in answer;
-    const said = dated ? { ...answer, at: '' } : answer;
-    return `${String(crossed)} ${failure === undefined ? marshal(said) : failure.message}`;
-}
-
-export function touches({ after }: Fresh, act: string): boolean {
-    return after.some(
-        (one) =>
-            one === '*' || one === act || (one.endsWith('.*') && act.startsWith(one.slice(0, -1))),
-    );
-}
 
 // value: the one cache of the engine: what each kept read last answered. A read happens when somebody asks or looks,
 // one at a time for each fact, and an act writes nothing here: it says what may have changed.
@@ -80,14 +35,17 @@ export class Facts {
     // value: the life of the engine, which every read runs in, and its end.
     readonly #life = withCancel(background());
     readonly #time: Time;
+    readonly #changed: (changed: Changed) => void;
     #rev = 0;
     #disarm: (() => void) | undefined;
 
-    constructor(time: Time) {
+    constructor(time: Time, changed: (changed: Changed) => void) {
         this.#time = time;
+        this.#changed = changed;
     }
 
     stale(which: (fact: Fact) => boolean): void {
+        this.#time.look.drop();
         for (const fact of this.#facts.values()) {
             fact.turn += which(fact) ? 1 : 0;
         }
@@ -122,11 +80,57 @@ export class Facts {
         return fact.found.answer;
     }
 
+    // invariant: a word young enough is handed at once, and read again behind whoever asks when it is stale. Any other is
+    // waited for, within a bound, and one that cannot be read fails: `good` is then what was last read, if anything was.
+    async last(fact: Fact): Promise<Failed | Good> {
+        const word = this.#worth(fact);
+        if (word !== undefined) {
+            if (this.#left(fact) <= 0 && !this.#life[0].signal.aborted) {
+                fact.reading ??= this.#reading(fact);
+            }
+            return word;
+        }
+        const { promise: late, resolve } = Promise.withResolvers<Failed>();
+        const drop = this.#time.after(waited, () => {
+            const { name } = fact.handler.meta();
+            resolve({ failure: this.#time.late(`${name} after ${String(waited)} ms`) });
+        });
+        try {
+            return await Promise.race([this.#anew(fact), late]);
+        } finally {
+            drop();
+        }
+    }
+
+    // invariant: a read that was under way may have begun before a sleep, so what it found is read once more. A failure
+    // that has just ended answers too, so who is told of it and asks again does not have it read for ever.
+    async #anew(fact: Fact): Promise<Failed | Good> {
+        const since = this.#time.now() - fact.ended;
+        const failing = fact.found.failure !== undefined && fact.read === fact.turn;
+        if (!failing || since < 0 || since > asked) {
+            await this.#read(fact);
+            if (fact.found.failure === undefined && this.#worth(fact) === undefined) {
+                await this.#read(fact);
+            }
+        }
+        const { failure } = fact.found;
+        return failure === undefined && fact.good !== undefined
+            ? fact.good
+            : { failure: failure ?? new Error(`${fact.handler.meta().name} has no word`) };
+    }
+
+    // value: the last answer that was one, while it may still be said.
+    #worth({ fresh, good }: Fact): Good | undefined {
+        const age = this.#time.now() - (good?.at ?? Number.NaN);
+        return age >= 0 && age <= times * Math.max(least, fresh.most) * 1000 ? good : undefined;
+    }
+
     fact(key: string, raw: string, kept: Kept): Fact {
         const found = this.#facts.get(key);
         const unread = {
             at: 0,
             crossed: false,
+            ended: 0,
             found: {},
             read: -1,
             readers: new Set<Reader>(),
@@ -218,21 +222,25 @@ export class Facts {
         }
         const crossed = fact.turn !== turn;
         const said = words(found, crossed);
-        const changed = fact.rev === 0 || said !== fact.said;
-        Object.assign(fact, { at, crossed, found, read: turn, said });
+        const first = fact.rev === 0;
+        const changed = first || said !== fact.said;
+        const good = found.failure === undefined ? { answer: found.answer, at } : fact.good;
+        const ended = this.#time.now();
+        Object.assign(fact, { at, crossed, ended, found, good, read: turn, said });
         if (changed) {
             this.#rev += 1;
             fact.rev = this.#rev;
             for (const reader of fact.readers) {
                 reader(fact);
             }
+            const { name } = fact.handler.meta();
+            this.#changed({ first, name, own: fact.own === true });
         }
     }
 
-    // invariant: a read is nobody's in particular: it outlives whoever asked it, ends within its bound and with the engine, and one that a
-    // part of it said unfinished is a failure.
+    // invariant: a read ends within its bound and with the engine, and one that a part of it said unfinished is a failure.
     async #found({ handler, raw }: Fact): Promise<Found> {
-        const [counted, waits, unfinished] = counting(this.#life[0]);
+        const [counted, waits, unfinished] = counting(this.#time.look.within(this.#life[0]));
         const [context, cancel] = withCancel(counted);
         const { promise: late, reject } = Promise.withResolvers<never>();
         const drop = this.#time.after(bound, () => {

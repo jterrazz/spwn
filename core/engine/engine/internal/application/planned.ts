@@ -5,8 +5,10 @@ import type { Removal } from '../../../../extension/key.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Step } from '../../../../extension/vocabulary.ts';
+import type { Fresh } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { Effect, said } from '../../../../plugin/plugin.ts';
+import type { Check } from '../../../findings/composition.ts';
 import { refused } from '../../../host/host.ts';
 import { escalates } from '../../../system/composition.ts';
 import { escalates as escalating, notAdmin } from '../../../system/contract/errors.ts';
@@ -18,25 +20,28 @@ import type { Job } from './life.ts';
 // value: the handle of a part on the machine of that name, scoped by what the part declared.
 export type Opened = (part: Extension) => (context: Context, machine: string) => Promise<Machine>;
 
-// value: a check a part gave, as the needs read it on a machine by its name.
-export type Check = {
-    readonly name: string;
-    readonly read: (
-        context: Context,
-        machine: string,
-    ) => Promise<readonly { readonly repair: string; readonly says: string }[]>;
-};
+// value: what an extension's check that says nothing of its worth is held to: any act may change it, and it is read
+// again in time for the notices, which read the needs every five minutes.
+const unsaid: Fresh = { after: ['*'], most: 240 };
 
 // invariant: the checks of every part, each read through the handle the part is opened with on the machine named,
 // scoped by what the part declared: a check reaches no more than its part's grants. A check of a part that is not
-// active on the machine, off or not applying there by the one gate, is not read and finds nothing.
+// active on the machine, off or not applying there by the one gate, is not read and finds nothing: turning it off or on
+// changes the word of each of its checks.
 export function checksOf(parts: readonly Extension[], open: Opened, gate: Gate): readonly Check[] {
     return parts.flatMap((part) =>
-        (part.checks ?? []).map((check): Check => ({
-            name: check.name,
+        (part.checks ?? []).map(({ fresh: { after, most } = unsaid, name, read }): Check => ({
+            kept:
+                most === 0
+                    ? undefined
+                    : {
+                          fresh: { after: [...after, 'extensions.*'], most },
+                          name: `${part.name}.${name}`,
+                      },
+            name,
             read: async (context, machine) =>
                 (await working(gate, context, part, machine))
-                    ? await check.read(context, await open(part)(context, machine))
+                    ? await read(context, await open(part)(context, machine))
                     : [],
         })),
     );

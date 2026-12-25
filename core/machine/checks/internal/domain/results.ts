@@ -33,19 +33,19 @@ export function matching(previous: Saved, expected: ReadonlyMap<string, string>)
     return { ...previous, rows, observed };
 }
 
-// invariant: a full run drops retired checks. A partial run dates only its own row and never inherits another file's results.
+// invariant: a full run drops retired checks. A partial run dates only its own rows and never inherits another file's results.
 export function merged(
     previous: Saved | undefined,
-    answer: Checked,
+    answer: Pick<Checked, 'at' | 'rows'>,
     machinefile: string,
-    only: null | string,
+    only: null | readonly string[],
 ): Saved {
     const { at, rows } = answer;
     const fresh = Object.fromEntries(rows.map((one) => [one.item, at]));
     if (only === null || previous?.machinefile !== machinefile) {
         return { at, machinefile, rows, observed: fresh };
     }
-    const others = previous.rows.filter((one) => one.item !== only);
+    const others = previous.rows.filter((one) => !only.includes(one.item));
     return {
         at,
         machinefile,

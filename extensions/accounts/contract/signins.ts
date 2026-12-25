@@ -106,6 +106,20 @@ export const list = {
     answers: signIns,
     errors: [noProvider, machineOff, machineUnmade, machineFailed],
     example: 'accounts list --on dev',
+    // value: each provider asks its service over the network, so it is asked once a day, after a sign-in or a sign-out, and when
+    // the check that watches the sign-ins finds another.
+    fresh: {
+        after: [
+            'accounts.*',
+            'accounts.expired',
+            'extensions.*',
+            'machinefile.*',
+            'machines.*',
+            'memory.reset',
+            'plugins.*',
+        ],
+        most: 86_400,
+    },
     inputs: listInput,
     mark: 'reads',
     name: 'accounts.list',

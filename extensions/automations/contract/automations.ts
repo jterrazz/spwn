@@ -72,6 +72,18 @@ export const list = {
     answers: automations,
     errors: [noJobManager, unreadable],
     example: 'automations list this-mac --all',
+    // value: a job starts, fails and is added by the programs of the machine, with no act of Spwn.
+    fresh: {
+        after: [
+            'automations.*',
+            'extensions.*',
+            'machinefile.*',
+            'machines.*',
+            'memory.reset',
+            'plugins.*',
+        ],
+        most: 60,
+    },
     inputs: { all: { help: 'unfold every group', how: 'switch' } },
     mark: 'reads',
     name: 'automations.list',

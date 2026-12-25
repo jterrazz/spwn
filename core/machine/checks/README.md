@@ -28,6 +28,10 @@ retains still-valid dates. A normal reset empties the observations.
 Compare [run specs](specs/checks/run/) and [stored results](specs/checks/kept/)
 with [ADR-040](../../../docs/decisions/040-last-checks-are-refilled.md).
 
+The [need of this brick](composition.ts) saves what it reads in the same
+record, so the list and your needs say the same thing. An open window reads
+the list again after a run, or a change to the Machinefile or the settings.
+
 ## Which time should I read?
 
 `spwn checks list` reports saved results on this device. The top-level
