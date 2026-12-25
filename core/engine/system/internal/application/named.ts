@@ -138,7 +138,10 @@ export async function held(
             let sum: string | undefined;
             if (file !== undefined) {
                 try {
-                    ({ sum } = await chunks(reach, file.fd, Number.MAX_SAFE_INTEGER, { name }));
+                    ({ sum } = await chunks(reach, file.fd, Number.MAX_SAFE_INTEGER, {
+                        name,
+                        signal: context.signal,
+                    }));
                 } finally {
                     await reach.close(file.fd);
                 }

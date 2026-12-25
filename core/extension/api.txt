@@ -951,6 +951,7 @@ export type Entry = {
 export type Fetched = {
     readonly ours: boolean;
     readonly source: string;
+    readonly stays?: string;
     readonly taken?: number;
     readonly machines?: readonly string[];
 };

@@ -8,7 +8,7 @@ packageExtensionsChecksum: sha256-cOljtaeUxRajqYuTy/xi9hkWzGt1fFYfhEuPJA+7E7s=
 
 patchedDependencies:
   ssh2@1.17.0:
-    hash: 8c1e046bdadfa2f6bf204106fd6a4175099947c03d2876521af4f21cf4107eb6
+    hash: d21f38cdc100a9b4acda5d4e22b5627381893b4f2ab461da36b406012f797420
     path: specs/adapters/ssh2/ssh2@1.17.0.patch
 
 importers:
@@ -128,7 +128,7 @@ importers:
     dependencies:
       ssh2:
         specifier: 1.17.0
-        version: 1.17.0(patch_hash=8c1e046bdadfa2f6bf204106fd6a4175099947c03d2876521af4f21cf4107eb6)
+        version: 1.17.0(patch_hash=d21f38cdc100a9b4acda5d4e22b5627381893b4f2ab461da36b406012f797420)
     devDependencies:
       '@spwn/extensions':
         specifier: workspace:*
@@ -212,7 +212,7 @@ importers:
         version: 1.4.5
       ssh2:
         specifier: 1.17.0
-        version: 1.17.0(patch_hash=8c1e046bdadfa2f6bf204106fd6a4175099947c03d2876521af4f21cf4107eb6)
+        version: 1.17.0(patch_hash=d21f38cdc100a9b4acda5d4e22b5627381893b4f2ab461da36b406012f797420)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -6284,7 +6284,7 @@ snapshots:
 
   source-map@0.7.6: {}
 
-  ssh2@1.17.0(patch_hash=8c1e046bdadfa2f6bf204106fd6a4175099947c03d2876521af4f21cf4107eb6):
+  ssh2@1.17.0(patch_hash=d21f38cdc100a9b4acda5d4e22b5627381893b4f2ab461da36b406012f797420):
     dependencies:
       asn1: 0.2.6
       bcrypt-pbkdf: 1.0.2

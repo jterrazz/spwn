@@ -56,6 +56,26 @@ async function turned(): Promise<void> {
 }
 
 describe('guest', () => {
+    test('a command its guest never started is said in words of ours, the reason of the library kept beside', async () => {
+        // Given - a connection that closes as a command is asked
+        const client = new Client();
+        const why = new Error('Unable to exec');
+        Reflect.set(client, 'exec', (_line: string, done: (error: Error) => void) => {
+            done(why);
+        });
+
+        // When - the command is asked
+        const running = new Shell(client).run(background(), ['true'], new Uint8Array(), 1024);
+
+        // Then - it says that nothing started, and why it may be
+        await expect(running).rejects.toThrow(
+            new Error(
+                'it did not start the command: its connection closed, or its sshd refused it',
+                { cause: why },
+            ),
+        );
+    });
+
     test('every value of a byte a command prints is answered as it is, never read as text', async () => {
         // Given - a session that prints every value of a byte, cut in the middle of what would be a letter
         const channel = new Channel();

@@ -20,9 +20,9 @@ import { mostCopied, mostEntries, pastBound, unbounded } from '../domain/copy.ts
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
 import { folderRights } from '../domain/rights.ts';
-import { proved } from './carried.ts';
 import type { Folder, Load } from './carried.ts';
 import { kept, unless } from './halted.ts';
+import { told } from './proving.ts';
 
 const unseen: Seen = { sum: '', there: false };
 
@@ -76,10 +76,13 @@ async function within<T>(folder: string, reading: Promise<T>): Promise<T> {
 export async function packed(context: Context, files: Files, at: string): Promise<Load> {
     if (!(await isFolder(context, files, at))) {
         const read = await files.stream(context, at, unbounded);
-        const refused = (error: unknown): Error => badPath.because(at, error);
-        const altered = (error: unknown): Error => sourceChanged.because(at, error);
-        const parts = () => proved(read, refused, altered);
-        return { ...read, folder: false, name: base(at), parts };
+        const refused = (error: unknown): Error =>
+            is(error, changed)
+                ? sourceChanged.because(at, new Error('it was written while it was read'))
+                : badPath.because(at, error);
+        const { mode, size } = read;
+        const parts = () => told(read.parts(), refused);
+        return { folder: false, mode, name: base(at), parts, size, summed: () => true };
     }
     const entries: Entry[] = [];
     let size = 0;
@@ -207,7 +210,7 @@ async function gone(door: Door, at: string, folder: boolean): Promise<void> {
         await files.erase(context, at);
         return;
     }
-    const { sum } = await files.stream(context, at, unbounded);
+    const sum = await files.digest(context, at, unbounded);
     await files.remove(context, at, { sum, there: true });
 }
 
@@ -217,41 +220,34 @@ function random(): string {
         .join('');
 }
 
-async function there(
-    context: Context,
-    files: Files,
-    at: string,
-    most: number,
-): Promise<{ readonly error?: unknown; readonly seen: Seen }> {
+// value: why a name is no file the door reads, up to so many bytes; nothing when it is one.
+async function unread(door: Door, at: string, most: number): Promise<unknown> {
     try {
-        const { sum } = await files.stream(context, at, most);
-        return { seen: { sum, there: true } };
+        await door.files.stream(door.context, at, most);
+        return undefined;
     } catch (error) {
-        return { error, seen: unseen };
+        return error;
     }
 }
 
-// value: what is at the name a copy lands at: nothing, a folder, or a file as it was seen.
-export type Standing = { readonly kind: 'file' | 'folder' | 'free'; readonly seen: Seen };
+// value: what is at the name a copy lands at: nothing, a folder, or a file.
+export type Standing = 'file' | 'folder' | 'free';
 
-// invariant: what is there is judged by reading alone, for a copy and for its plan: with no `--overwrite` anything
-// there refuses, its bytes never read, and what is neither a folder nor a file the door reads refuses either way.
+// invariant: what is there is judged by reading alone, for a copy and for its plan, its bytes never read: with no
+// `--overwrite` anything there refuses, and what is neither a folder nor a file the door reads refuses either way.
 export async function standing(door: Door, at: string, overwrite: boolean): Promise<Standing> {
-    const { context, files } = door;
-    const folder = await isFolder(context, files, at);
-    const found = await there(context, files, at, overwrite ? unbounded : 0);
-    if (!folder && found.error !== undefined && absent(found.error)) {
-        return { kind: 'free', seen: unseen };
+    const folder = await isFolder(door.context, door.files, at);
+    const refused = await unread(door, at, overwrite ? unbounded : 0);
+    if (!folder && refused !== undefined && absent(refused)) {
+        return 'free';
     }
     if (!overwrite) {
         throw exists.of(at);
     }
-    if (!folder && found.error !== undefined) {
-        throw found.error instanceof Error
-            ? found.error
-            : new Error('what is there could not be read');
+    if (!folder && refused !== undefined) {
+        throw refused instanceof Error ? refused : new Error('what is there could not be read');
     }
-    return { kind: folder ? 'folder' : 'file', seen: found.seen };
+    return folder ? 'folder' : 'file';
 }
 
 // invariant: without `--overwrite`, nothing there is touched: a file lands only where no file was seen, and a folder
@@ -259,7 +255,7 @@ export async function standing(door: Door, at: string, overwrite: boolean): Prom
 // whole: a file over a file is one write over the one seen; anything else lands whole beside it first, under a name
 // of its own, then trades places with it in one step, and only then is the old one taken away, so a copy cut short
 // leaves the old one whole where it was. One cancelled stops before that trade, and past it goes to its end. A file
-// takes the name only once its size and its sum are the ones it was read with, and one already there keeps its bits of
+// takes the name only once its parts are proved the ones it was said to hold, and one already there keeps its bits of
 // permission.
 export async function unpacked(
     door: Door,
@@ -268,10 +264,14 @@ export async function unpacked(
     overwrite: boolean,
 ): Promise<void> {
     const { context, files } = door;
-    const { kind, seen } = await standing(door, at, overwrite);
-    const folder = kind === 'folder';
-    if (kind === 'free' || (!folder && !carried.folder)) {
-        await land(door, at, carried, seen);
+    const kind = await standing(door, at, overwrite);
+    if (kind === 'free') {
+        await land(door, at, carried, unseen);
+        return;
+    }
+    if (kind === 'file' && !carried.folder) {
+        const sum = await files.digest(context, at, unbounded);
+        await land(door, at, carried, { sum, there: true });
         return;
     }
     const beside = joined(folderOf(at), `.${base(at)}.spwn-copy-${random()}`);
@@ -284,5 +284,5 @@ export async function unpacked(
         await gone(ending, beside, carried.folder).catch(() => undefined);
         throw error;
     }
-    await gone(ending, beside, folder);
+    await gone(ending, beside, kind === 'folder');
 }

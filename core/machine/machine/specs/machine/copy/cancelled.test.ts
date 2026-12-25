@@ -117,7 +117,7 @@ afterAll(cleaned);
 describe('cancelled', () => {
     test('a copy into a machine cancelled before it takes its place leaves the old file and nothing beside it', async () => {
         // Given - a file there, and a copy over it that waits once its bytes came
-        const c = await guestsOf(pausing('s=$(sum "$t/came")'));
+        const c = await guestsOf(pausing('summed "$t/came"'));
         writeFileSync(join(home(c), 'report.pdf'), 'the old one\n');
         const [context, cancel] = withCancel(background());
         const copy = copied(c, context, `${c.mac}/Documents/report.pdf`, 'build:report.pdf');

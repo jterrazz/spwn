@@ -63,8 +63,8 @@ export class Files implements Door {
         this.#reach = new Reach(kernel, door, root);
     }
 
-    readonly digest = async (_context: Context, name: string, most: number): Promise<string> =>
-        await digestFile(this.#reach, name, most);
+    readonly digest = async (context: Context, name: string, most: number): Promise<string> =>
+        await digestFile(this.#reach, context, name, most);
 
     async read(_context: Context, name: string, most: number): Promise<Read> {
         return await readFile(this.#reach, name, most);

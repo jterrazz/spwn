@@ -307,7 +307,8 @@ follow links at the path itself. Use trusted paths.
   If the disk, or your quota on it, fills on the way, what was written is
   taken away and the old file stays whole.
 - A copy says it is done only once the size and the SHA-256 sum of what
-  landed match what was sent. It lands beside the destination under a hidden
+  landed match what was sent. The sum is made while the bytes go, so nothing
+  is read before them. It lands beside the destination under a hidden
   name first. If it is cut or altered it is refused, no file takes the final
   name, and the file already there stays. A file that changes while it is
   read is refused too (`machine.source-changed`): copy it again once nothing

@@ -31,7 +31,7 @@ import { cleaned, copying } from '../__setup__/copying.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
 import { rebuilding } from '../__setup__/rebuilding.ts';
-import { altered, full, reachLines } from './__setup__/reached.ts';
+import { altered, pastFull, reachLines } from './__setup__/reached.ts';
 
 const unplugging = new Error('the host is unplugged');
 
@@ -318,7 +318,7 @@ describe('machines', () => {
                 async (_, input) => await Promise.reject(unknownCopy.of(input.destination)),
             ),
             onAltered: copies(async () => await Promise.reject(altered)),
-            onCrowded: copies(async () => await Promise.reject(full)),
+            onCrowded: copies(async () => await Promise.reject(pastFull)),
             onLeft: copies(async (_, input) => await c.copier.copy(left, input)),
             onReach: reachable(
                 async (_context, name) =>

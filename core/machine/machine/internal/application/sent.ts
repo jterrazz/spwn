@@ -1,13 +1,15 @@
+import { createHash } from 'node:crypto';
+
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { cancelledCopy, unknownCopy } from '../../contract/cancelled.ts';
 import { exists, hostFailed } from '../../contract/modes.ts';
 import { crowded, filled, landed, pastRoom, taken } from '../domain/copy.ts';
 import { writer } from '../domain/scripts.ts';
-import { forgotten, killed, noted, summed, words } from './carried.ts';
+import { forgotten, killed, noted, words } from './carried.ts';
 import type { Load, Reached } from './carried.ts';
 import type { Said } from './gateway/guest.ts';
-import { halting } from './halted.ts';
+import { halting, sliced } from './halted.ts';
 import { is } from './packed.ts';
 import { tidied } from './tidied.ts';
 
@@ -29,12 +31,23 @@ function why(machine: string, path: string, said: Said): FailureError {
     return crowdedOut ?? hostFailed.because(machine, words(said));
 }
 
-// value: what the writer is handed of what it writes: its kind, its size, its sum and its bits of permission.
+// value: what the writer is handed of what it writes: its kind, its size and its bits of permission.
 function facts(carried: Load): readonly string[] {
     const mode = carried.mode.toString(8).padStart(3, '0');
     return carried.folder
-        ? ['folder', String(carried.bytes.length), summed(carried.bytes), mode]
-        : ['file', String(carried.size), carried.sum, mode];
+        ? ['folder', String(carried.bytes.length), mode]
+        : ['file', String(carried.size), mode];
+}
+
+// invariant: what the writer reads: the bytes, then the letters of their sum, made as they go, so nothing is read twice
+// nor waited for. Bytes that fail or are cut on their way have no sum after them, and the writer takes none without it.
+async function* signed(carried: Load): AsyncGenerator<Uint8Array> {
+    const sum = createHash('sha256');
+    for await (const part of carried.folder ? sliced(carried.bytes) : carried.parts()) {
+        sum.update(part);
+        yield part;
+    }
+    yield new TextEncoder().encode(sum.digest('hex'));
 }
 
 // value: why a write that ended refused: something held the name, the copy was cancelled before it took it, or what the
@@ -71,7 +84,7 @@ export async function sent(
     let said: Said;
     try {
         said = await halting(context, reached, to, {
-            input: carried.folder ? carried.bytes : carried.parts(),
+            input: signed(carried),
             words: [
                 'sh',
                 '-c',

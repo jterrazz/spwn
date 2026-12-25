@@ -14,13 +14,12 @@ export type Read = {
     readonly seen: Seen;
 };
 
-// value: a file carried in parts, never held whole: its bits of permission, 0755 at most, how many bytes it holds, their sum, and
-// its bytes read again each time they are asked, which may have changed since, so who carries them holds them to both.
+// value: a file carried in parts, never held whole: its bits of permission, 0755 at most, how many bytes it holds, and
+// its bytes read each time they are asked, which fail at their end when the file changed since it was described.
 export type Stream = {
     readonly mode: number;
     readonly parts: () => AsyncIterable<Uint8Array>;
     readonly size: number;
-    readonly sum: string;
 };
 
 // value: what a write in parts puts at a name: its parts, the mode a new file takes, and what was seen of the file it
@@ -65,8 +64,10 @@ export type HeldFile = {
 //   when it has a second name, when it or its folder is not the owner's, when others can write its folder, and when
 //   its folder is not there: a write makes no folder. A file kept keeps its mode; a new one takes mode.
 // - `fileSize`: the length of a file under the rules of `read`, none of its bytes read.
-// - `stream`: a file under the rules of `read`, summed then read again in parts of 256 KiB at most, so a big one
-//   fills no memory.
+// - `digest`: the sum of a file under the rules of `read`, none of its bytes kept, given up once the context is done.
+// - `stream`: a file under the rules of `read`, described at once and its bytes read only as its parts are, 256 KiB at
+//   most, so a big one waits for no sum and fills no memory. One that is another file, of another size or written since
+//   it was described is `changed`, told after its last part.
 // - `pour`: a write whose bytes come in parts, under the rules of `write`: when a part does not come, its refusal is
 //   thrown and what is at the name is left as it was, with nothing beside it.
 // - `remove`: a plain file is removed when what is there is what was seen, and nothing else is ever removed.
@@ -98,8 +99,7 @@ export type HeldFile = {
 export type Opening = { readonly opening: boolean };
 
 export type Files = {
-    // invariant: the same path and size checks as read, without retaining the contents.
-    readonly digest?: (context: Context, name: string, most: number) => Promise<string>;
+    readonly digest: (context: Context, name: string, most: number) => Promise<string>;
     readonly discard: (context: Context, folder: string, how?: Opening) => Promise<void>;
     readonly erase: (context: Context, folder: string, identity?: FolderIdentity) => Promise<void>;
     readonly exchange: (context: Context, one: string, other: string) => Promise<void>;

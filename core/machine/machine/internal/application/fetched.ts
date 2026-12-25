@@ -1,73 +1,78 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { sourceChanged } from '../../contract/big.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
 import { badPath, hostFailed } from '../../contract/modes.ts';
-import { aFile, chunk, mostCopied, noFile, nothingThere, pastBound } from '../domain/copy.ts';
+import { aFile, mostCopied, noFile, nothingThere, pastBound } from '../domain/copy.ts';
 import { remover } from '../domain/leftovers.ts';
 import { rights } from '../domain/rights.ts';
-import { packer, reader } from '../domain/scripts.ts';
-import { forgotten, killed, noted, proved, ran, sumless, words } from './carried.ts';
+import { packer } from '../domain/scripts.ts';
+import { forgotten, killed, noted, ran, sumless, summed, words } from './carried.ts';
 import type { Load, Reached } from './carried.ts';
-import type { Said, Shell } from './gateway/guest.ts';
+import type { Said } from './gateway/guest.ts';
 import { judged, misread } from './packed.ts';
+import { parted, proving, told } from './proving.ts';
 import { tidied } from './tidied.ts';
 
 const decoder = new TextDecoder();
 
-// value: a file of a machine read in parts of 512 KiB, up to the size it was said to hold.
-async function* parted(
-    context: Context,
-    shell: Shell,
-    from: { readonly at: string; readonly machine: string; readonly size: number },
-    altered: (error: unknown) => Error,
-): AsyncGenerator<Uint8Array> {
-    const { at, machine, size } = from;
-    let left = size;
-    for (let part = 0; left > 0; part += 1) {
-        const said = await ran(context, shell, {
-            machine,
-            words: ['sh', '-c', reader, 'sh', at, String(part)],
-        });
-        if (said.exit === noFile) {
-            throw altered(new Error(nothingThere));
-        }
-        if (said.exit !== 0) {
-            throw words(said);
-        }
-        const bytes = said.output.subarray(0, left);
-        yield bytes;
-        left -= bytes.length;
-        if (bytes.length < chunk) {
-            return;
-        }
-    }
-}
-
-async function gathered(parts: AsyncIterable<Uint8Array>, size: number): Promise<Uint8Array> {
+// value: the bytes of an archive, held to the size and the sum its machine said.
+async function gathered(
+    parts: AsyncIterable<Uint8Array>,
+    { size, sum }: { readonly size: number; readonly sum: string },
+): Promise<Uint8Array> {
     const whole = new Uint8Array(size);
     let at = 0;
     for await (const part of parts) {
         whole.set(part, at);
         at += part.length;
     }
+    if (at !== size) {
+        throw new Error(`${String(at)} of its ${String(size)} bytes were read`);
+    }
+    if (sum !== sumless && summed(whole) !== sum) {
+        throw new Error('its bytes are no longer the ones it held');
+    }
     return whole;
 }
 
-// value: what the packer says of a machine's file: its size, its sum, its bits of permission, and the path of the
-// folder that holds the archive it made of a folder.
+// value: what the packer says of a machine's file: its size and its bits of permission, and all it said, asked again once
+// the file was read.
+function described(said: Said): {
+    readonly mode: number;
+    readonly said: string;
+    readonly size: number;
+} {
+    const line = decoder.decode(said.output);
+    const seen = /^(?<size>\d+) (?<mode>[0-7]{3}) \S+$/su.exec(line)?.groups;
+    if (seen === undefined) {
+        throw new Error('it did not say the size of what it holds');
+    }
+    const { mode = '', size = '' } = seen;
+    return { mode: rights(Number.parseInt(mode, 8)), said: line, size: Number(size) };
+}
+
+// value: what the packer says of the archive it made of a folder: its size, its sum, the bits of permission it has, and
+// the path of the folder that holds it.
 function facts(said: Said): {
     readonly at: string;
-    readonly mode: number;
     readonly size: number;
     readonly sum: string;
 } {
-    const told = /^(?<size>\d+) (?<sum>-|[0-9a-f]{64}) (?<mode>[0-7]{3})(?: (?<at>.+))?$/su.exec(
+    const made = /^(?<size>\d+) (?<sum>-|[0-9a-f]{64}) [0-7]{3} (?<at>.+)$/su.exec(
         decoder.decode(said.output),
     )?.groups;
-    if (told === undefined) {
+    if (made === undefined) {
         throw new Error('it did not say the size of what it holds');
     }
-    const { at = '', mode = '', size = '', sum = '' } = told;
-    return { at, mode: rights(Number.parseInt(mode, 8)), size: Number(size), sum };
+    const { at = '', size = '', sum = '' } = made;
+    return { at, size: Number(size), sum };
+}
+
+function parsed<T>(read: () => T, refused: (error: unknown) => Error): T {
+    try {
+        return read();
+    } catch (error) {
+        throw refused(error);
+    }
 }
 
 // value: what the packer answers of a path; one cut or killed leaves no archive behind it, or says that it may.
@@ -121,45 +126,40 @@ export async function fetched(
     const { machine, path } = from;
     const said = await asked(context, reached, from);
     const refused = (error: unknown): Error => hostFailed.because(`${machine}:${path}`, error);
-    let told: ReturnType<typeof facts>;
-    try {
-        told = facts(said);
-    } catch (error) {
-        throw refused(error);
-    }
-    const { mode, size, sum } = told;
-    const at = said.exit === aFile ? path : `${told.at}/archive`;
-    const altered =
-        said.exit === aFile
-            ? (error: unknown): Error => sourceChanged.because(`${machine}:${path}`, error)
-            : refused;
-    const parts = (): AsyncIterable<Uint8Array> =>
-        proved(
-            {
-                mode,
-                parts: () => parted(context, reached.shell, { at, machine, size }, altered),
-                size,
-                sum,
-            },
-            refused,
-            altered,
-        );
     if (said.exit === aFile) {
-        return { folder: false, mode, name, parts, size, sum };
+        const seen = parsed(() => described(said), refused);
+        let made = true;
+        const unsummed = (): void => {
+            made = false;
+        };
+        const file = { ...seen, at: path, machine };
+        return {
+            folder: false,
+            mode: seen.mode,
+            name,
+            parts: () => told(proving(context, reached.shell, file, unsummed), refused),
+            size: seen.size,
+            summed: () => made,
+        };
     }
+    const { at: laid, size, sum } = parsed(() => facts(said), refused);
     if (size > mostCopied) {
         const bound = pastBound(`${machine}:${path}`, size);
         throw await tidied(context, reached, { machine }, bound);
     }
     let read: Uint8Array;
     try {
-        read = await gathered(parts(), size);
+        const archive = { at: `${laid}/archive`, machine, size };
+        const parts = parted(context, reached.shell, archive, (why) => new Error(why));
+        read = await gathered(parts, { size, sum }).catch((error: unknown) => {
+            throw held(error) === undefined ? refused(error) : error;
+        });
         const removed = await ran(context, reached.shell, {
             machine,
-            words: ['sh', '-c', remover, 'sh', told.at],
+            words: ['sh', '-c', remover, 'sh', laid],
         });
         if (removed.exit !== 0) {
-            throw new Error(`${told.at} could not be removed`);
+            throw new Error(`${laid} could not be removed`);
         }
         await reached.mark.gone(context);
     } catch (error) {

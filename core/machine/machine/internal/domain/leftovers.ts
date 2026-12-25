@@ -14,6 +14,9 @@ export const mark = 'spwn-note: ';
 export const left = `noted() { printf '${mark}%s\\n' "$1" >&2; }
 flushed() { sync -f "$1" 2>/dev/null || sync; }
 any() { [ -e "$1" ] || [ -L "$1" ]; }
+away() {
+  removed "$1" 2>/dev/null || ! any "$1" || { sleep 1; removed "$1" 2>/dev/null || ! any "$1"; }
+}
 line() { { tr '\\0' ' ' <"/proc/$1/cmdline" || ps -ww -o command= -p "$1"; } 2>/dev/null; }
 live() {
   w=$(cat "$1/by" 2>/dev/null) || return 1
@@ -67,8 +70,8 @@ export const aside = `aside() {
 // other, of another engine or of another machine that shares the folder (`others`), is left and said by its path.
 //
 // invariant: an `old` is never taken away: it goes back to its name when nothing has it, and is said by its path when it
-// cannot. Anything else a copy that ended left goes, or is said by its path: a removal that failed is tried again, since
-// the copy asked to stop takes away the same folder as it ends. A link is never followed.
+// cannot. Anything else a copy that ended left goes, or is said by its path: a removal that failed is
+// told only of what is still there, looked at twice: the copy asked to stop takes away the same folder (`away`). A link is never followed.
 export const sweeping = `${left}${mounts}
 swept() {
   z=
@@ -87,7 +90,7 @@ swept() {
     fi
     if any "$o/old"; then
       noted "an earlier copy was cut and left what it was replacing at $o/old: move it where you want it, or remove it"
-    elif removed "$o" 2>/dev/null || { sleep 1; removed "$o" 2>/dev/null; }; then
+    elif away "$o"; then
       z=1
     else
       noted "an earlier copy left $o, which could not be removed: remove it"

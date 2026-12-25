@@ -193,7 +193,7 @@ describe('cut', () => {
                     }
                     const slow = words.map((word) =>
                         changed(word, [
-                            ['s=$(sum "$t/came")', ': >"$t/all"; sleep 1; s=$(sum "$t/came")'],
+                            ['summed "$t/came"', ': >"$t/all"; sleep 1; summed "$t/came"'],
                         ]),
                     );
                     const going = shell.run(asked, slow, input);

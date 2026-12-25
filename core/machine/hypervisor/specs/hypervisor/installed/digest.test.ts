@@ -67,7 +67,7 @@ describe('digest', () => {
                           counted.taken += 1;
                           counted.now += 1;
                           counted.most = Math.max(counted.most, counted.now);
-                          const sum = await target.digest?.(asked, name, most);
+                          const sum = await target.digest(asked, name, most);
                           if (counted.taken === 2) {
                               summed.resolve(undefined);
                               await held.promise;

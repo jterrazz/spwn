@@ -4,10 +4,10 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { CutError } from '../../../../core/engine/link/internal/infrastructure/door/ran.ts';
 import { serveAgent } from './agent.ts';
 import { check, messageOf } from './checks.ts';
 import type { Check } from './checks.ts';
+import { cutOff, cutThere } from './cut.ts';
 import { deviceKey } from './enclave.ts';
 import type { DeviceKey } from './enclave.ts';
 import { guest } from './guest.ts';
@@ -72,28 +72,6 @@ const wordsAndBound = async (shell: Shell): Promise<Check[]> => {
         ),
         check("a command's exit is read", exited.exit === 7, String(exited.exit)),
     ];
-};
-
-const cutOff = async (shell: Shell): Promise<Check> => {
-    const name = 'a command cut by its context ends at once with what it printed';
-    const began = performance.now();
-    try {
-        await shell.run({
-            cut: AbortSignal.timeout(2000),
-            input: empty,
-            most: mebi,
-            words: ['sh', '-c', 'echo before; sleep 30'],
-        });
-        return check(name, false, 'it ended by itself');
-    } catch (error) {
-        const printed = error instanceof CutError ? textOf(error.ran.output) : undefined;
-        const took = performance.now() - began;
-        return check(
-            name,
-            printed === 'before\n' && took < 5000,
-            `${JSON.stringify(printed)} after ${took.toFixed(0)} ms`,
-        );
-    }
 };
 
 const throughStdin = async (shell: Shell): Promise<Check[]> => {
@@ -246,6 +224,7 @@ export const storyNames: readonly string[] = [
     'output past the bound is refused, never cut',
     "a command's exit is read",
     'a command cut by its context ends at once with what it printed',
+    'a command cut by its context is ended in the guest too',
     'a MiB and more crosses stdin byte for byte',
     'and it comes back as it went',
     'every value of a byte comes back as it is, never as text',
@@ -254,7 +233,7 @@ export const storyNames: readonly string[] = [
 
 // invariant: `specs/adapters/sshd/main.go`'s `reached` and `owners`, on ssh2, against the same real sshd: a print not
 // the sshd's is refused before any signature; the pinned print lets the device key in; a command's words arrive
-// unchanged; output past the bound is refused; a command cut ends at once with what it printed; a MiB and
+// unchanged; output past the bound is refused; a command cut ends at once with what it printed, in the guest too; a MiB and
 // more crosses stdin and comes back byte for byte (what `machines cp` asks of the shell); and the owner's own
 // `/usr/bin/ssh` logs in through the agent of `agent.ts` to the pinned host, and is refused before any signature where
 // no record pins the host.
@@ -270,6 +249,7 @@ export const story = async (sshd: Sshd): Promise<Check[]> => {
         ),
         ...(await wordsAndBound(shell)),
         await cutOff(shell),
+        await cutThere(shell),
         ...(await throughStdin(shell)),
     );
     shell.close();

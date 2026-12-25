@@ -2,7 +2,7 @@ import { sourceChanged } from '../../../../contract/big.ts';
 import { pastRoom } from '../../../../internal/domain/copy.ts';
 
 // value: how a copy ends when its disk has no room for it, and when its file changes as it is read.
-export const full = pastRoom('build:~/report.pdf', 2 ** 31, 1.5 * 2 ** 30);
+export const pastFull = pastRoom('build:~/report.pdf', 2 ** 31, 1.5 * 2 ** 30);
 export const altered = sourceChanged.of('Documents/report.pdf');
 
 const reachedBox = '{"machine":"box","address":"192.168.64.9","config":"/state/ssh/config"}';

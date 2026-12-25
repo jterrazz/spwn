@@ -24,6 +24,7 @@ export async function refused(): Promise<never> {
 function closedBy(door: Door): Files {
     const of = (name: string) => async () => await door(name);
     return {
+        digest: of('digest'),
         discard: of('discard'),
         erase: of('erase'),
         exchange: of('exchange'),

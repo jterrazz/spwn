@@ -7,6 +7,7 @@ async function unused(): Promise<never> {
 // value: a door to files that reaches nothing but what the proof gives it.
 export function door(given: Partial<Files>): Files {
     return {
+        digest: unused,
         discard: unused,
         erase: unused,
         exchange: unused,

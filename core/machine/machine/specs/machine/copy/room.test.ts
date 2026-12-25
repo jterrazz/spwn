@@ -12,6 +12,7 @@ import { Copier } from '../../../internal/application/copy.ts';
 import { copying as foretold } from '../../../internal/application/copying.ts';
 import type { Shell } from '../../../internal/application/gateway/guest.ts';
 import { Marks, unkept } from '../../../internal/application/marks.ts';
+import { prover, reader } from '../../../internal/domain/scripts.ts';
 import { homeOf } from '../../../internal/infrastructure/own/homed.ts';
 import { bytesOf, cleaned, copying, names, spread } from '../__setup__/copying.ts';
 import type { Copying } from '../__setup__/copying.ts';
@@ -93,12 +94,16 @@ describe('room', () => {
 
         // When - it is copied here and foretold on each
         const small = await both(copierOn(c, 1536), 'build:film.mov', to);
+        const read = c.shells.flatMap(({ asked }) =>
+            asked.filter((words) => words[2] === reader || words[2] === prover),
+        );
         const kept = [bytesOf(to).length, names(join(c.mac, 'Downloads'))];
         const large = await both(copierOn(c, 3072), 'build:film.mov', to);
 
-        // Then - the first says what it needs and what there is, the old one whole; the second has room
+        // Then - the first says what it needs and what there is, no byte read nor summed there, the old one whole; the second
+        // Then - has room
         const told = `machine.no-room: ${to}: it needs 2 MiB and the disk there has 1.5 MiB free`;
-        expect(small).toStrictEqual([told, told]);
+        expect([small, read]).toStrictEqual([[told, told], []]);
         expect(kept).toStrictEqual([3, ['film.mov']]);
         expect(large).toStrictEqual(['done', 'done']);
         expect(statSync(to).size).toBe(2 * mebi);

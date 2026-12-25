@@ -3,6 +3,7 @@ import { Client } from 'ssh2';
 import type { Channel, Dialer } from 'ssh2';
 
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { Crossed } from './crossed.ts';
 import { connected } from './dial.ts';
 import { handed } from './handed.ts';
 import type { Input } from './handed.ts';
@@ -61,11 +62,13 @@ function heard(
     channel: Channel,
     {
         broken,
+        crossed,
         ended,
         most,
         told,
     }: {
         readonly broken: () => Error | undefined;
+        readonly crossed: (bytes: number) => void;
         readonly ended: (channel: Channel, why: Error) => void;
         readonly most: number;
         readonly told: PromiseWithResolvers<Ran>;
@@ -87,7 +90,9 @@ function heard(
         if (output.over()) {
             return;
         }
-        output.add(bufferOf(chunk));
+        const part = bufferOf(chunk);
+        crossed(part.length);
+        output.add(part);
         if (output.over()) {
             ended(channel, new Error(`the command printed more than ${String(most)} bytes`));
         }
@@ -113,9 +118,13 @@ function heard(
     }
 }
 
+// value: a command no session was opened for, or that its guest refused: the library says neither.
+const unstarted = 'it did not start the command: its connection closed, or its sshd refused it';
+
 // value: a guest's own sshd, reached under the host key pinned for it, which runs one command at a time.
 export class Shell {
     readonly #client: Dialer;
+    readonly #crossed = new Crossed();
     readonly #life: Life | undefined;
 
     constructor(client: Dialer, life?: Life) {
@@ -150,6 +159,9 @@ export class Shell {
             throw gone;
         }
         const told = Promise.withResolvers<Ran>();
+        const crossed = (bytes: number): void => {
+            this.#crossed.add(bytes);
+        };
         const unopened = (): void => {
             told.reject(new CutError({ errors: '', exit: -1, output: new Uint8Array() }));
         };
@@ -163,15 +175,15 @@ export class Shell {
         this.#client.exec(line, (error, channel) => {
             context.signal.removeEventListener('abort', unopened);
             if (error !== undefined) {
-                told.reject(broken() ?? error);
+                told.reject(broken() ?? new Error(unstarted, { cause: error }));
                 return;
             }
-            heard(context, channel, { broken, ended, most, told });
+            heard(context, channel, { broken, crossed, ended, most, told });
             opened.resolve(channel);
         });
         const answered = async (): Promise<Ran> => {
             const channel = await opened.promise;
-            await handed(channel, stdin, (why) => {
+            await handed(channel, stdin, crossed, (why) => {
                 ended(channel, why);
             });
             return await told.promise;

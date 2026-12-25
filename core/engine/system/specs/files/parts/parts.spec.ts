@@ -38,7 +38,7 @@ async function gathered(parts: AsyncIterable<Uint8Array>): Promise<Uint8Array> {
 // come is as if it was never written.
 describe('parts', () => {
     test.each(kernels(marked))(
-        'a file is read in parts with its size, its sum and its bits, and written in parts whole (%s)',
+        'a file is read in parts with its size and its bits, summed alone, and written in parts whole (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a file of more than one read, no part the same as another, its bits past what a copy carries
@@ -54,13 +54,14 @@ describe('parts', () => {
 
                 // When - it is read in parts, twice, and written in parts beside it
                 const read = await files.stream(context, 'box/film', most);
+                const sum = await files.digest(context, 'box/film', most);
                 const again = await gathered(read.parts());
                 const twice = await gathered(read.parts());
                 const parts = cut(again, 50_000);
                 await files.pour(context, 'box/copy', { mode: read.mode, parts, seen: unseen });
                 const copy = await disk.ground.read(disk.at('box/copy'));
                 return [
-                    [read.mode, read.size, read.sum === summed(whole)],
+                    [read.mode, read.size, sum === summed(whole)],
                     [Buffer.from(twice).equals(whole), Buffer.from(copy).equals(whole)],
                     await disk.modeOf('box/copy'),
                     await disk.names('box'),
@@ -74,6 +75,60 @@ describe('parts', () => {
                 0o755,
                 ['copy', 'film'],
             ]);
+        },
+    );
+
+    test.each(kernels(marked))(
+        'a file written while its parts are read is told as changed after its last one (%s)',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - two files, described
+                const [files, disk] = await fresh(await open(kernelName, machines));
+                await disk.lay('box/film', 'one two', 0o600);
+                await disk.lay('box/still', 'one two', 0o600);
+                const said: string[] = [];
+
+                // When - each is read, one of them longer by then
+                for (const [name, data] of [
+                    ['box/film', 'one two three'],
+                    ['box/still', undefined],
+                ] as const) {
+                    const { parts } = await files.stream(context, name, most);
+                    if (data !== undefined) {
+                        await disk.ground.write(disk.at(name), bytes(data));
+                    }
+                    said.push(
+                        await code(async () => {
+                            await gathered(parts());
+                        }),
+                    );
+                }
+                return said;
+            });
+
+            // Then - the one written is refused, never handed as whole
+            expect(result.value[0]).toBe('system.changed');
+            expect(result.value[1]).not.toBe('system.changed');
+        },
+    );
+
+    test.each(kernels(marked))(
+        'a sum asked in a context that ended is not made (%s)',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a file
+                const [files, disk] = await fresh(await open(kernelName, machines));
+                await disk.lay('box/film', 'one two', 0o600);
+
+                // When - its sum is asked by who left
+                const left = { signal: AbortSignal.abort(), values: context.values };
+                return await code(async () => {
+                    await files.digest(left, 'box/film', most);
+                });
+            });
+
+            // Then - it is told as interrupted
+            expect(result.value).toBe('system.interrupted');
         },
     );
 
@@ -117,7 +172,7 @@ describe('parts', () => {
                 // Given - a file, and a name where nothing is
                 const [files, disk] = await fresh(await open(kernelName, machines));
                 await disk.lay('box/there', 'the good one', 0o600);
-                const { sum } = await files.stream(context, 'box/there', most);
+                const sum = await files.digest(context, 'box/there', most);
                 const why: string[] = [];
 
                 // When - parts that fail midway are written at each

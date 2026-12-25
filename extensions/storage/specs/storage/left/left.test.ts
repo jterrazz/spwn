@@ -118,9 +118,7 @@ describe('left', () => {
         ]);
         expect(page).toMatch(/dev may share its disk.*unread/su);
         expect(page).not.toMatch(/of images|Free the images/u);
-        expect(plan).toContain(
-            `Leave the fetched image ${ours.source}: dev may share its disk`,
-        );
+        expect(plan).toContain(`Leave the fetched image ${ours.source}: dev may share its disk`);
         expect(freed).toStrictEqual([]);
     });
 

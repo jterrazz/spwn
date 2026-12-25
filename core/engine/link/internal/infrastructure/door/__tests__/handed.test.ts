@@ -2,10 +2,10 @@ import { join } from 'node:path';
 
 import { reading } from './__setup__/sshd.ts';
 
-// value: the mebibytes sent, near the most a copy carries, and the most memory sending them may take over what the
-// program held once it reached the guest, in mebibytes. On the bench it took 59 to 92 in thirty runs, and 114 to 138 in
-// ten where the runtime was not asked to collect.
-const size = 250;
+// value: the mebibytes sent, and the most memory sending them may take over what the program held once it reached the
+// guest, in mebibytes. On the bench it took 63 to 75 in eight runs, and 93 to 138 in four where the runtime was asked to
+// collect later, never at once.
+const size = 750;
 const ceiling = 110;
 
 // invariant: a file sent to a guest fills no memory, however fast the line and however fresh the engine that sends it.

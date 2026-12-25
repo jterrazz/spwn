@@ -25,7 +25,7 @@ async function stopping(now: { back: boolean }, left: (home: string, id: string)
                     return await shell.run(asked, words, input);
                 }
                 if (words[2] === writer) {
-                    left(home, words[11] ?? '');
+                    left(home, words[10] ?? '');
                 }
                 if (words[2] === writer || words[2] === sweeper) {
                     throw new Error('the connection closed before the command said it ended');

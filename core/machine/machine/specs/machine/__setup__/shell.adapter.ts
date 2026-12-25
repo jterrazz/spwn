@@ -1,7 +1,5 @@
-import { createHash } from 'node:crypto';
 import {
     chmodSync,
-    lstatSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
@@ -15,6 +13,8 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Said, Shell } from '../../../internal/application/gateway/guest.ts';
 import { entered } from '../../../internal/domain/archive.ts';
 import { remover, seeker, sweeper } from '../../../internal/domain/leftovers.ts';
+import { prover } from '../../../internal/domain/scripts.ts';
+import { seen, summed, there, told } from './seen.ts';
 import { joinedBytes, tarred } from './tarred.ts';
 
 // value: the bytes one read of a guest's file answers, as `dd bs=524288` reads them.
@@ -24,6 +24,7 @@ const part = 512 * 1024;
 const mark = /^[0-9a-f]{24}$/u;
 
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 function said(exit: number, output = '', errors = ''): Said {
     return { errors, exit, output: encoder.encode(output) };
@@ -42,14 +43,6 @@ function unpacked(into: string, archive: Uint8Array): void {
     });
     for (const [at, mode] of modes) {
         chmodSync(at, mode);
-    }
-}
-
-function there(at: string): ReturnType<typeof lstatSync> | undefined {
-    try {
-        return lstatSync(at);
-    } catch {
-        return undefined;
     }
 }
 
@@ -108,16 +101,6 @@ async function gathered(input: Input | undefined): Promise<Uint8Array> {
     return joinedBytes(parts);
 }
 
-function summed(bytes: Uint8Array): string {
-    return createHash('sha256').update(bytes).digest('hex');
-}
-
-// value: what the packer says of a file: its size, its sum and its bits of permission.
-function told(at: string): string {
-    const bytes = readFileSync(at);
-    const mode = (lstatSync(at).mode % 0o1000).toString(8).padStart(3, '0');
-    return `${String(bytes.length)} ${summed(bytes)} ${mode}`;
-}
 
 // value: a guest's sshd as the proofs stand it, a folder its user's home: the scripts a copy sends answered here as a
 // shell of Linux answers them, told apart by the words they are handed, each path handed as a parameter of the script
@@ -149,6 +132,9 @@ export class Sshd implements Shell {
         if (words.length < 5 || words[0] !== 'sh' || words[1] !== '-c' || words[3] !== 'sh') {
             throw new Error('this guest answers the scripts of a copy alone');
         }
+        if (words[2] === prover) {
+            return this.#proved(this.#placed(words[4] ?? ''), words[5] === 'sum');
+        }
         return this.#script(words.slice(4), await gathered(input));
     }
 
@@ -161,14 +147,15 @@ export class Sshd implements Shell {
         if (rest.length === 2 && mark.test(name)) {
             return this.#packed(at);
         }
-        if (rest.length === 8 && mark.test(rest[5] ?? '')) {
-            const [keep, kind, size, sum, mode] = rest;
-            if (String(bytes.length) !== size || summed(bytes) !== sum) {
-                return said(1, '', `only ${String(bytes.length)} of ${String(size)} bytes came`);
+        if (rest.length === 7 && mark.test(rest[4] ?? '')) {
+            const [keep, kind, size, mode] = rest;
+            const came = bytes.subarray(0, Number(size));
+            if (summed(came) !== decoder.decode(bytes.subarray(Number(size)))) {
+                return said(1, '', 'the bytes that came are not the ones sent');
             }
             return this.#written({
                 at,
-                bytes,
+                bytes: came,
                 folder: kind === 'folder',
                 keep: keep === 'keep',
                 mode: Number.parseInt(String(mode), 8),
@@ -191,7 +178,7 @@ export class Sshd implements Shell {
     #packed(at: string): Said {
         const held = there(at);
         if (held?.isFile() === true) {
-            return said(23, told(at));
+            return said(23, seen(at));
         }
         if (held?.isDirectory() !== true) {
             return said(20);
@@ -200,6 +187,13 @@ export class Sshd implements Shell {
         const file = join(folder, 'archive');
         writeFileSync(file, tarred(at));
         return said(0, `${told(file)} ${folder}`);
+    }
+
+    #proved(at: string, sum: boolean): Said {
+        if (there(at)?.isFile() !== true) {
+            return said(20);
+        }
+        return said(0, sum ? summed(readFileSync(at)) : seen(at));
     }
 
     #read(at: string, number: number): Said {

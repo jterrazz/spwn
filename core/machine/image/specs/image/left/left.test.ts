@@ -263,7 +263,13 @@ describe('left', () => {
         const left = await images.pulls.list(context);
         expect([freed, left.find((one) => one.source === pinned)]).toStrictEqual([
             [],
-            { machines: ['theirs', 'unread'], ours: true, source: pinned, stays: shared, taken: 5000 },
+            {
+                machines: ['theirs', 'unread'],
+                ours: true,
+                source: pinned,
+                stays: shared,
+                taken: 5000,
+            },
         ]);
     });
 

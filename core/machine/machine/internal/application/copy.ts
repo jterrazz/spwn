@@ -1,8 +1,8 @@
 import type { Files } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { sourceChanged } from '../../contract/big.ts';
 import type { Copied } from '../../contract/documents.ts';
 import type { CopyInput } from '../../contract/inputs.ts';
-import { sourceChanged } from '../../contract/big.ts';
 import { badPath, exists, hostFailed, unpinned, unreached } from '../../contract/modes.ts';
 import { ended, homed, keptApart, readName, unreachable } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';

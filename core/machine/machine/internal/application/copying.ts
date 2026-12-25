@@ -101,7 +101,7 @@ async function onMac(
     const above = folderOf(at);
     await fits(context, home, at, source.size);
     try {
-        const { kind } = await standing({ context, files }, at, overwrite);
+        const kind = await standing({ context, files }, at, overwrite);
         if (!source.folder && above !== '.' && !(await isFolder(context, files, above))) {
             throw new Error(`no folder ${above}`);
         }

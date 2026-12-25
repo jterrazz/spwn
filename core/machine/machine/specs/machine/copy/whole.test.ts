@@ -177,7 +177,7 @@ describe('whole', () => {
     });
 
     test('a copy to a machine whose bytes are cut or altered on their way writes nothing, and leaves the one there', async () => {
-        // Given - a machine that is handed the first bytes alone, or one byte changed, and holds an older file
+        // Given - a machine that is handed all but the last byte and the sum, or one byte changed, and holds an older file
         const said: unknown[] = [];
         for (const harm of ['cut', 'altered']) {
             const c = await copying(
@@ -187,7 +187,7 @@ describe('whole', () => {
                     }
                     const whole = await gathered(input);
                     whole[0] = harm === 'altered' ? 1 : (whole[0] ?? 0);
-                    const sent = harm === 'cut' ? whole.subarray(0, -1) : whole;
+                    const sent = harm === 'cut' ? whole.subarray(0, -65) : whole;
                     return await shell.run(asked, words, new Uint8Array(sent));
                 }),
             );

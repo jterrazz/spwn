@@ -22,18 +22,8 @@ describe('exposed', () => {
                     images: 0,
                     left: [
                         { ours: true, size: 5120, source: 'ghcr.io/x/ubuntu@sha256:aa' },
-                        {
-                            machines: ['dev'],
-                            ours: false,
-                            source: 'ghcr.io/x/macos@sha256:bb',
-                            stays: 'delete the folder ~/kept',
-                        },
-                        {
-                            machines: ['dev'],
-                            ours: true,
-                            source: 'ghcr.io/x/debian@sha256:cc',
-                            stays: 'dev may share its disk',
-                        },
+                        { ours: false, source: 'ghcr.io/x/macos@sha256:bb', stays: 'by hand' },
+                        { ours: true, source: 'ghcr.io/x/debian@sha256:cc', stays: 'dev may' },
                     ],
                     machine: 'domekitchen-linux',
                     rebuilt: [
@@ -56,8 +46,8 @@ describe('exposed', () => {
         expect(valueOf(last(reads))).toStrictEqual({
             fetched: [
                 { name: 'ghcr.io/x/ubuntu', size: 5 },
-                { kept: 'delete the folder ~/kept', name: 'ghcr.io/x/macos' },
-                { kept: 'dev may share its disk', name: 'ghcr.io/x/debian' },
+                { kept: 'by hand', name: 'ghcr.io/x/macos' },
+                { kept: 'dev may', name: 'ghcr.io/x/debian' },
             ],
             free: 50,
             parts: [{ name: 'Caches', size: 3 }],

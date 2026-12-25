@@ -1,11 +1,8 @@
 import { createHash } from 'node:crypto';
 
-import type { Stream } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
-import { sourceChanged } from '../../contract/big.ts';
 import { lost } from '../../contract/cancelled.ts';
-import { unreached } from '../../contract/modes.ts';
 import { mark as sign } from '../domain/leftovers.ts';
 import { unsummed } from '../domain/scripts.ts';
 import type { Said, Shell } from './gateway/guest.ts';
@@ -25,9 +22,19 @@ export type Folder = {
     readonly summed: boolean;
 };
 
-// value: what a copy carries: a folder, or a file in parts, read as they are written so a big one fills no memory, its
-// sum `-` when the machine it is read in could make none.
-export type Load = Folder | (Stream & { readonly folder: false; readonly name: string });
+// value: what a copy carries: a folder, or a file in parts, read as they are written so a big one fills no memory and
+// waits for no sum: its parts fail at their end when they are not the file it was said to be. `summed` says, once they
+// were read, whether they were held to a sum where they were.
+export type Load =
+    | Folder
+    | {
+          readonly folder: false;
+          readonly mode: number;
+          readonly name: string;
+          readonly parts: () => AsyncIterable<Uint8Array>;
+          readonly size: number;
+          readonly summed: () => boolean;
+      };
 
 export const sumless = '-';
 
@@ -68,7 +75,7 @@ export function words(said: Said): Error {
 // value: what is said of what was read: what its machine said, and when no sum was made of it where it was.
 export function unproved(load: Load): readonly string[] {
     const notes = load.folder ? (load.notes ?? []) : [];
-    return (load.folder ? load.summed : load.sum !== sumless) ? notes : [unsummed, ...notes];
+    return (load.folder ? load.summed : load.summed()) ? notes : [unsummed, ...notes];
 }
 
 export function summed(bytes: Uint8Array): string {
@@ -94,45 +101,5 @@ export async function ran(
         }
         const why = error instanceof Error ? error.message : String(error);
         throw lost.of(`${asked.machine}: ${why}`);
-    }
-}
-
-// invariant: the parts of a file are the bytes it was said to hold, by their size and their sum: a reading that ends on
-// any others fails at its end, before who writes them says that they are whole. The last part is handed only once they
-// are proved, so who takes them, even one the failure does not reach, never holds as many bytes as it was promised.
-// `altered` says a file that changed as it was read, which is no failure of what reads it.
-export async function* proved(
-    given: Stream,
-    refused: (error: unknown) => Error,
-    altered = refused,
-): AsyncGenerator<Uint8Array> {
-    const sum = createHash('sha256');
-    let size = 0;
-    let last: Uint8Array = new Uint8Array();
-    try {
-        for await (const part of given.parts()) {
-            size += part.length;
-            sum.update(part);
-            if (last.length > 0) {
-                yield last;
-            }
-            last = part;
-        }
-    } catch (error) {
-        const code = failure(error)?.mode.code;
-        throw code === unreached.code || code === sourceChanged.code ? error : refused(error);
-    }
-    if (size !== given.size) {
-        throw altered(
-            new Error(
-                `${String(size)} of its ${String(given.size)} bytes were read`,
-            ),
-        );
-    }
-    if (given.sum !== sumless && sum.digest('hex') !== given.sum) {
-        throw altered(new Error('its bytes are no longer the ones it held'));
-    }
-    if (last.length > 0) {
-        yield last;
     }
 }

@@ -141,19 +141,14 @@ export const sumName = `tart/${sumIn}`;
 export const programBound = 256 * 1024 * 1024;
 const sumBound = 128;
 
-// value: the sha256 of a file, by the door of files, which reads it chunk by chunk and holds none of it whole; a door
-// that takes no sum by itself says the one it took of a file it read.
+// value: the sha256 of a file, by the door of files, which reads it chunk by chunk and holds none of it whole.
 export async function summed(
     context: Context,
     files: Files,
     name: string,
     most: number,
 ): Promise<string> {
-    if (files.digest !== undefined) {
-        return await files.digest(context, name, most);
-    }
-    const { seen } = await files.read(context, name, most);
-    return seen.sum;
+    return await files.digest(context, name, most);
 }
 
 // invariant: the program is run only when the sum of its bytes, the sha256 the door of files took of them as it read
