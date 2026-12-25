@@ -259,6 +259,10 @@ hidden:
     - { call: engine.beat, because: 'the face that holds the engine asks it on its timer' }
     - { call: engine.judge, because: 'the desktop asks it first, with the mark of its build' }
     - {
+          call: facts.watch,
+          because: 'a face that stays open follows what it shows with it, and a person has the list of each thing',
+      }
+    - {
           call: journal.kept,
           because: 'a developer asks it by hand, and no page of the help needs it',
       }

@@ -1,4 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { reasonOf } from '../../../../kernel/confirmation/reason.ts';
 import {
     failed,
     interrupted,
@@ -14,8 +15,8 @@ import { Said } from './said.ts';
 // value: the most a program says when its command names no bound, a mebibyte.
 export const defaultMost = 1_048_576;
 
-// value: how long the streams of a program that ended are waited for when a child it left still holds them, in
-// milliseconds, as the Go waits them; past it, what was read is the answer, and the group is ended.
+// value: how long the streams of a program that ended are waited for when a child it left holds them, in milliseconds;
+// past it, what was read is the answer, and the group is ended.
 const waitDelay = 1000;
 
 // value: how long a program asked to stop is given to end by itself before it is killed, in milliseconds: two
@@ -58,9 +59,8 @@ function abortion(signal: AbortSignal): {
     };
 }
 
-// value: the programs of a computer, each run over the kernel it is handed, in a session of its own by default, so
-// that it has no terminal to ask through and ends with everything it started; or in this process's session, for the
-// child of a plan, which has no terminal either.
+// value: the programs of a computer, each run over the kernel it is handed, in a session of its own by default, with no
+// terminal to ask through, ended with all it started; or in this process's session, for the child of a plan.
 export class Runner implements Runs {
     readonly #kernel: Kernel;
     readonly #sessions: Sessions;
@@ -73,9 +73,8 @@ export class Runner implements Runs {
     // invariant: a command is resolved on its own PATH, started with its environment alone, its input and nothing more
     // to read, in a session of its own whose process group it leads, or in this process's; it is asked to stop when its
     // context ends and when it says more than its bound, then killed past a bound; and in a session of its own, its
-    // group is ended once its leader exits, so it answers with nothing it started left, even a child that holds its
-    // pipes. A context that ended before the start starts nothing: an engine that stops waits for no new program.
-    // One that was never started answers `UnstartedError`, whatever kept it.
+    // group is ended once its leader exits, so nothing it started is left, even a child that holds its pipes. A context
+    // that ended before the start starts nothing; one never started answers `UnstartedError`, whatever kept it.
     async run(context: Context, command: Command): Promise<Ran> {
         const environment = environmentOf(command);
         const program = await resolved(this.#kernel, command);
@@ -87,6 +86,7 @@ export class Runner implements Runs {
             environment,
             ...(command.dir === undefined || command.dir === '' ? {} : { folder: command.dir }),
             program,
+            reason: reasonOf(context),
             session: this.#sessions === 'own',
             streams: 'piped',
         });

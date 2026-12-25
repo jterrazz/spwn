@@ -4,20 +4,20 @@ import { Mode } from '@spwn/core/extension';
 import { defineSystem, macos, settled, ubuntu } from '@spwn/test/double';
 
 import { activity } from '../../../extension.ts';
+import { reading as asking } from '../../../internal/domain/asking.ts';
 import { kernels } from '../../../internal/domain/reading.ts';
 import { kernel } from '../../../internal/infrastructure/kernel/meter.ts';
 import { hardware, readEach, readings, reporting, silence } from '../__setup__/meter.ts';
 import type { Open } from '../__setup__/meter.ts';
+import { shelled } from '../__setup__/shell.ts';
 
 const probe = { name: 'probe', summary: 'a probe' } as const;
 
 const open: Open = (reading, silent) => {
-    const machine = newMachine('dev', probe).on(systemOf(reporting(reading)));
+    const system = systemOf(reporting(reading));
+    const machine = newMachine('dev', probe).on(shelled(system));
     return { machine: silent ? machine.unplug() : machine, meter: kernel };
 };
-
-const mac =
-    'uname -s, sysctl -n hw.ncpu, sysctl -n vm.loadavg, sysctl -n hw.memsize hw.pagesize vm.page_free_count vm.page_speculative_count vm.page_pageable_external_count vm.page_purgeable_count, df -Pk /System/Volumes/Data, ioreg -r -c IOBlockStorageDriver -k Statistics, netstat -ib';
 
 describe('kernel', () => {
     afterEach(settled);
@@ -38,7 +38,7 @@ describe('kernel', () => {
         const why = await silence(open);
 
         // Then - it fails with the program that did not answer
-        expect(why).toBe('`uname -s` did not answer: the machine does not answer');
+        expect(why).toBe('`/bin/sh` did not answer: the machine does not answer');
     });
 
     // invariant: a sample is held to a bound of its own, longer than the 5 s `netstat -ib` took on a Mac, never the 2 s
@@ -51,33 +51,58 @@ describe('kernel', () => {
         failedProgram,
     );
 
-    test('testEachSystemIsAskedByItsOwnPrograms: a Linux machine is never asked what only a Mac answers, and a Mac that has `nproc` on its path is still asked as a Mac', async () => {
+    test('one sample runs one program on the machine, whatever its system, and a Mac that has `nproc` on its path is still read as a Mac', async () => {
         // Given - Ubuntu, a Mac, and a Mac with `nproc` on its path
         const withNproc = defineSystem({ ...macos, programs: [...macos.programs, 'nproc'] });
-        const linux =
-            'uname -s, nproc, cat /proc/loadavg, cat /proc/meminfo, df -Pk /, cat /proc/diskstats, cat /proc/net/dev';
-        const each = [
-            { ran: linux, system: ubuntu },
-            { ran: mac, system: macos },
-            { ran: mac, system: withNproc },
-        ];
 
         // When - each is read
-        const got: { ran: string; system: string }[] = [];
-        for (const one of each) {
-            const machine = newMachine('dev', probe).on(systemOf(one.system));
+        const got: { ran: readonly string[]; system: string }[] = [];
+        for (const system of [ubuntu, macos, withNproc]) {
+            const machine = newMachine('dev', probe).on(shelled(systemOf(system)));
             const reading = await kernel.read(background(), machine);
-            got.push({ ran: machine.ran.join(', '), system: reading.system });
+            got.push({ ran: machine.ran, system: reading.system });
         }
 
-        // Then - each ran its own programs and is read as its kernel says
+        // Then - each ran its shell once and is read as its kernel says
         expect(got).toStrictEqual(
-            each.map((one) => ({
-                ran: one.ran,
-                system: String(kernels.get(hardware(one.system).kernel ?? '')),
+            [ubuntu, macos, withNproc].map((system) => ({
+                ran: [`/bin/sh -c ${asking}`],
+                system: String(kernels.get(hardware(system).kernel ?? '')),
             })),
         );
     });
+
+    test.each([
+        ['disk', { disk: undefined }, 'df', '`df -Pk /` answered exit 127'],
+        ['processors', { busy: undefined, cores: undefined }, 'nproc', '`nproc` answered exit 127'],
+    ] as const)(
+        'a machine that does not say its %s says the others',
+        async (...[, gone, program, why]) => {
+            // Given - Ubuntu without that program
+            const system = systemOf(ubuntu);
+            const without = shelled({
+                boot: (ground) => {
+                    const machine = system.boot(ground);
+                    return {
+                        run: (argv) =>
+                            argv[0] === program
+                                ? { exit: 127, stderr: '', stdout: '' }
+                                : machine.run(argv),
+                    };
+                },
+                name: system.name,
+            });
+            const answering = shelled(systemOf(ubuntu));
+            const whole = await kernel.read(background(), newMachine('dev', probe).on(answering));
+
+            // When - it is read
+            const got = await kernel.read(background(), newMachine('dev', probe).on(without));
+
+            // Then - that part is left out with why, and the others are the same
+            expect({ ...got, ...gone }).toStrictEqual({ ...whole, ...gone, missing: [why] });
+            expect(Object.keys(got)).not.toContain(Object.keys(gone)[0]);
+        },
+    );
 
     test('testTheDiskOfAMacIsTheVolumeItsDataIsOn: what the root of a Mac says is not read', async () => {
         // Given - a Mac whose root and whose data volume say different things
@@ -92,7 +117,7 @@ describe('kernel', () => {
                 },
             },
         });
-        const machine = newMachine('dev', probe).on(systemOf(system));
+        const machine = newMachine('dev', probe).on(shelled(systemOf(system)));
 
         // When - it is read
         const reading = await kernel.read(background(), machine);
@@ -114,7 +139,7 @@ describe('kernel', () => {
         // Then - it is not read, for the first program, and nothing else was asked
         expect({ ran: machine.ran.length <= 1, why }).toStrictEqual({
             ran: true,
-            why: '`uname -s` answered exit 127',
+            why: '`/bin/sh` answered exit 127',
         });
     });
 });
@@ -144,5 +169,5 @@ async function failedProgram(): Promise<void> {
         .then(() => '')
         .catch((error: unknown) => (error instanceof Error ? error.message : ''));
 
-    expect(why).toBe('`uname -s` did not answer: the machine did not answer in time');
+    expect(why).toBe('`/bin/sh` did not answer: the machine did not answer in time');
 }

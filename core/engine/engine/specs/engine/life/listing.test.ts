@@ -1,5 +1,8 @@
-import { background } from '../../../../../kernel/confirmation/context.ts';
-import { Beats } from '../../../internal/application/beats.ts';
+import { background, value, withValue } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { Beats, idleEvery } from '../../../internal/application/beats.ts';
+
+const look = Symbol('the look of the proof');
 
 async function settledTurns(): Promise<void> {
     for (let turn = 0; turn < 20; turn += 1) {
@@ -71,5 +74,67 @@ describe('listing', () => {
 
         // Then - two lists were asked, never a third beside the second
         expect(lists).toBe(2);
+    });
+
+    test('a tick shares one look with the names, each machine and each reading, and a job that acts has its own', async () => {
+        // Given - three machines, a reading and an act, and the look each question was asked with
+        const looks: string[] = [];
+        const tell = (what: string, context: Context): void => {
+            looks.push(`${what} ${String(value(context, look))}`);
+        };
+        const beats = new Beats({
+            first: async (context) => {
+                tell('first', context);
+                await Promise.resolve();
+            },
+            jobs: [
+                {
+                    applies: async (context) => {
+                        tell('gate', context);
+                        return await Promise.resolve(true);
+                    },
+                    name: 'reads',
+                    run: async (context) => {
+                        tell('reads', context);
+                        await Promise.resolve();
+                    },
+                },
+                {
+                    acts: { bound: 60 },
+                    name: 'acts',
+                    run: async (context) => {
+                        tell('acts', context);
+                        await Promise.resolve();
+                    },
+                },
+            ],
+            lane: { busy: () => false },
+            looking: (context, shared = true) =>
+                withValue(context, look, shared ? `shared ${String((taken += 1))}` : 'own'),
+            names: async (context) => {
+                tell('names', context);
+                return await Promise.resolve(['dev', 'lab', 'ops']);
+            },
+            stopped: async (context) => {
+                tell('stopped', context);
+                return await Promise.resolve(false);
+            },
+        });
+
+        // When - the machines are seen, then beaten a minute later
+        let taken = 0;
+        await beats.tick(background(), 0);
+        looks.splice(0);
+        await beats.tick(background(), idleEvery);
+
+        // Then - that minute's tick has one look of its own, and only what is done first and the act stand outside it
+        expect([...new Set(looks)].toSorted()).toStrictEqual([
+            'acts own',
+            'first undefined',
+            'gate shared 2',
+            'names shared 2',
+            'reads shared 2',
+            'stopped shared 2',
+        ]);
     });
 });

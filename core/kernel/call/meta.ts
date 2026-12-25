@@ -2,6 +2,7 @@ import type { Context } from '../confirmation/context.ts';
 import { failed, notFound, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
 import type { Wired } from '../schema/schema.ts';
+import type { Fresh } from './declaration.ts';
 import { callNameRefusal, documentOf, inputsOf, once } from './inputs.ts';
 import type { Input, Inputs } from './inputs.ts';
 import { fold, keys } from './json.ts';
@@ -24,6 +25,8 @@ export type Meta = {
     readonly example: string;
     readonly far: boolean;
     readonly follows: boolean;
+    // value: how long its last answer is worth showing (declaration.ts, `Fresh`); absent for a call nothing keeps.
+    readonly fresh?: Fresh;
     readonly halts?: true | undefined;
     // value: whether the input, as it is sent, names a path of the Mac that answers; an input that does not read as the
     // call's document is said to. Undefined for a call that never names one.
@@ -121,7 +124,7 @@ export function worded(meta: Meta, raw: string): boolean {
 
 // value: a declaration as composition reads it, whatever its mark: whether it says what it destroys, and whether it
 // judges a path of the Mac that answers.
-export type Shape = {
+export type Shape = Pick<Meta, 'fresh' | 'judges' | 'secret' | 'undone' | 'yesFor'> & {
     readonly answers: Wired<unknown>;
     readonly confirms: boolean;
     readonly erases?: string;
@@ -130,18 +133,14 @@ export type Shape = {
     readonly far?: boolean;
     readonly here: boolean;
     readonly inputs: Inputs;
-    readonly judges?: true;
     readonly knows?: string;
     readonly lasts?: 'operation' | undefined;
     readonly mark?: string;
     readonly name: string;
     readonly names?: string;
-    readonly secret?: true;
     readonly summary: string;
-    readonly undone?: Undone;
     readonly when?: string;
     readonly word?: string;
-    readonly yesFor?: readonly string[];
 };
 
 function argumentTaken(inputs: readonly Input[], name: string): boolean {
@@ -246,10 +245,11 @@ export function markRefusal(d: Shape, plans: boolean): string {
     return paths && !d.here ? 'takes a path of the Mac that answers, and says no `here`' : '';
 }
 
-type Said = Pick<Meta, 'judges' | 'lasts' | 'secret' | 'undone' | 'yesFor'>;
+type Said = Pick<Meta, 'fresh' | 'judges' | 'lasts' | 'secret' | 'undone' | 'yesFor'>;
 
-function said({ judges, lasts, secret, undone, yesFor }: Shape): Said {
+function said({ fresh, judges, lasts, secret, undone, yesFor }: Shape): Said {
     return {
+        ...(fresh === undefined ? {} : { fresh }),
         ...(judges === undefined ? {} : { judges }),
         ...(yesFor === undefined ? {} : { yesFor }),
         ...(lasts === undefined ? {} : { lasts }),

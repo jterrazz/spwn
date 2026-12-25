@@ -210,7 +210,9 @@ ELF on Linux. Both the file and its immediate folder must belong to the
 engine account and disallow writes by group and others.
 
 Each run rechecks the device and inode of both objects and compares
-the program with `tart/tart.sum`. A missing sum or mismatch is
+the program with `tart/tart.sum`. The bytes are [summed](internal/infrastructure/tart/sealing.ts)
+when the engine starts, when the size or a time of the file moves, and at
+least daily. A run in between compares the sum already taken. A missing sum or mismatch is
 `hypervisor.tart-untrusted`. The recorded sum checks for later changes.
 It cannot authenticate the original download. Keep the directory private.
 The runner uses a path. A replacement by the same account after the check
