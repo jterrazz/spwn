@@ -1,7 +1,7 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { System } from './budgets.ts';
+import type { System } from '../../__setup__/budgets.ts';
 
 export const megabytes = (bytes: number): number => bytes / 1_000_000;
 

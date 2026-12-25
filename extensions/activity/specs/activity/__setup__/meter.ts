@@ -7,7 +7,10 @@ import type { Meter } from '../../../internal/application/gateway/meter.ts';
 import type { Reading } from '../../../internal/domain/reading.ts';
 
 // value: a Linux machine at rest.
-export const atRest: Reading = {
+// value: a reading that lacks no part.
+export type Whole = Required<Omit<Reading, 'missing'>>;
+
+export const atRest: Whole = {
     busy: 0,
     cores: 4,
     disk: { total: 32 * 2 ** 30, used: 5 * 2 ** 30 },
@@ -20,7 +23,7 @@ export const atRest: Reading = {
 // value: the readings every adapter is held to: a Linux machine at rest, one with more to run than processors, and a
 // Mac at work. Each size is whole pages of a Mac, and each count written whole sectors of a disk, so every system can
 // hold it exactly.
-export const readings: readonly Reading[] = [
+export const readings: readonly Whole[] = [
     atRest,
     {
         busy: 250,
@@ -45,7 +48,7 @@ export const readings: readonly Reading[] = [
 export type Opened = { readonly machine: Machine; readonly meter: Meter };
 
 // value: an adapter of Meter, and the machine that reads as the reading given, or, silent, says nothing.
-export type Open = (reading: Reading, silent: boolean) => Opened;
+export type Open = (reading: Whole, silent: boolean) => Opened;
 
 // invariant: every adapter of Meter is held to the readings above: each is read whole.
 export async function readEach(open: Open): Promise<readonly Reading[]> {
@@ -78,7 +81,7 @@ export function hardware(
 
 // value: the system whose kernel reports the reading: four processors under the load that keeps them that busy, the
 // memory, the disk its data is on, and what it wrote and received.
-export function reporting(reading: Reading): SystemDefinition {
+export function reporting(reading: Whole): SystemDefinition {
     const base = reading.system === 'macos' ? macos : ubuntu;
     const disk = { size: reading.disk.total, used: reading.disk.used };
     const memory = {

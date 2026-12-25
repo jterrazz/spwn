@@ -17,22 +17,24 @@ import type { Pace } from './limits.ts';
 import { fetchedIn } from './listing.ts';
 import { writtenDown } from './orphans.ts';
 import { refusal } from './said.ts';
+import type { Sealed } from './sealing.ts';
 
-// value: what a run of `tart` is held to beside its runner: the system it runs on, and the wait between two looks of a
+// value: what a run of `tart` is held to beside its runner: the time of the wall, the system it runs on, and the wait between two looks of a
 // boot, which ends at once when its signal is aborted; `pace` waits the same way between two looks for a sign
 // of progress, none where no run is held to a time.
 export type Hosting = {
+    readonly now: () => number;
     readonly on: On;
     readonly pace: Pace | undefined;
     readonly wait: (ms: number, cancelled?: AbortSignal) => Promise<void>;
 };
 
 // value: the engine's own `tart` as the door read it, which each run is held to: the door and the file as it was read,
-// and the check of its sum.
+// and the check of its sum, summed again when the file changed (`sealing.ts`).
 export type Own = {
     readonly installed: Installed;
     readonly installs: Installs;
-    readonly sealed: (context: Context) => Promise<void>;
+    readonly sealed: Sealed;
 };
 
 // value: the runs of one `tart`, by its absolute path, each told the engine's own folder of guests alone.
@@ -60,13 +62,17 @@ export class Runs {
         return { args, env: environment(this.folder), program: this.binary };
     }
 
-    // invariant: a run of `tart` is made only once its file was read again, is still the one the engine read, and
+    // invariant: a run of `tart` is made only once its file was looked at again, is still the one the engine read, and
     // still has the bytes summed at install.
     async run(context: Context, command: Command, before?: () => Promise<void>): Promise<Ran> {
         if (this.#own !== undefined) {
             const { installed, installs, sealed } = this.#own;
-            await held(context, installs, { at: this.binary, on: this.hosting.on, was: installed });
-            await sealed(context);
+            const found = await held(context, installs, {
+                at: this.binary,
+                on: this.hosting.on,
+                was: installed,
+            });
+            await sealed(context, found);
         }
         if (before) {
             await before();

@@ -932,16 +932,80 @@ fn an_engine_started_during_a_wait_of_the_watch_is_left_as_it_is() {
 }
 
 #[test]
-fn the_window_slows_only_the_child_watcher_while_hidden() {
-    // Given - the same engine throughout the transition
-    let engine = Engine::default();
-    let front = engine.watch_interval();
-    engine.window_visible(false);
-    let hidden = engine.watch_interval();
-    engine.window_visible(true);
+fn a_killed_engine_is_seen_at_once_and_so_is_the_one_started_in_its_place() {
+    // Given - an engine that runs until it is killed, watched with no wait before a start
+    let (laid, _, file) = counted("seen-at-once", "exec sleep 30");
+    let engine = std::sync::Arc::new(Engine::default());
+    engine.hold(start(&bundled(Some(laid.resources.clone())).unwrap()).unwrap());
+    let (watching, resources) = (std::sync::Arc::clone(&engine), laid.resources.clone());
+    let watcher = thread::spawn(move || watch(&resources, &watching, &[Duration::ZERO; 3], LASTED));
 
-    // Then - one check per second while hidden, the ordinary pace on return
-    assert_eq!(hidden, Duration::from_secs(1));
-    assert_eq!(front, Duration::from_millis(50));
-    assert_eq!(engine.watch_interval(), front);
+    // When - it is killed, then the one started in its place is
+    let seen: Vec<usize> = (1..=2)
+        .map(|killed| {
+            starts_within(&file, killed, Duration::from_secs(2));
+            let pids = std::fs::read_to_string(&file).unwrap();
+            let pid = pids.lines().last().unwrap().parse::<i32>().unwrap();
+            unsafe { libc::kill(pid, libc::SIGKILL) };
+            starts_within(&file, killed + 1, Duration::from_millis(500))
+        })
+        .collect();
+
+    // Then - each end is answered by a start, and the end of the app ends the watch
+    engine.end();
+    watcher.join().unwrap();
+    assert_eq!(seen, [2, 3]);
+}
+
+#[test]
+fn the_app_that_ends_leaves_no_watch_even_during_a_wait() {
+    // Given - an engine that ended at once, and a watch in its wait of 30 seconds
+    let (laid, _, file) = counted("no-watch-left", "exit 0");
+    let engine = std::sync::Arc::new(Engine::default());
+    engine.hold(start(&bundled(Some(laid.resources.clone())).unwrap()).unwrap());
+    let (watching, resources) = (std::sync::Arc::clone(&engine), laid.resources.clone());
+    let watcher = thread::spawn(move || watch(&resources, &watching, &[Duration::from_secs(30)], LASTED));
+    assert!(ended_within(&engine, Duration::from_secs(2)));
+    thread::sleep(Duration::from_millis(100));
+
+    // When - the app ends
+    let asked = Instant::now();
+    engine.end();
+    watcher.join().unwrap();
+
+    // Then - the watch ended with it and started nothing
+    assert!(asked.elapsed() < Duration::from_secs(2), "{:?}", asked.elapsed());
+    assert_eq!(starts(&file), 1);
+}
+
+#[test]
+#[cfg_attr(not(target_os = "linux"), ignore = "reads the wakeups of a thread in Linux's /proc")]
+fn the_watch_of_an_engine_that_runs_never_wakes() {
+    // Given - an engine that runs, and the thread of its watch
+    let (laid, _, _) = counted("never-wakes", "exec sleep 30");
+    let engine = std::sync::Arc::new(Engine::default());
+    engine.hold(start(&bundled(Some(laid.resources.clone())).unwrap()).unwrap());
+    let (watching, resources) = (std::sync::Arc::clone(&engine), laid.resources.clone());
+    let (told, thread_of) = std::sync::mpsc::channel();
+    let watcher = thread::spawn(move || {
+        told.send(std::fs::read_link("/proc/thread-self").unwrap()).unwrap();
+        watch(&resources, &watching, &AGAIN, LASTED);
+    });
+    let status = Path::new("/proc").join(thread_of.recv().unwrap()).join("status");
+    let woken = || {
+        let text = std::fs::read_to_string(&status).unwrap();
+        let line = text.lines().find(|line| line.starts_with("voluntary_ctxt_switches")).unwrap().to_owned();
+        line.split_whitespace().last().unwrap().parse::<u32>().unwrap()
+    };
+    thread::sleep(Duration::from_millis(200));
+
+    // When - a second passes
+    let before = woken();
+    thread::sleep(Duration::from_secs(1));
+    let after = woken();
+
+    // Then - it slept through it
+    engine.end();
+    watcher.join().unwrap();
+    assert_eq!(after - before, 0);
 }

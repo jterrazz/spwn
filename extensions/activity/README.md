@@ -21,6 +21,11 @@ The [job](internal/application/work.ts) receives its time from the engine and
 samples through the machine handle. Overlapping requests for one machine
 share a single meter read and history write. The page reads that bounded
 history alone.
+
+One sample is [one program](internal/infrastructure/kernel/meter.ts) on the machine: a
+[script](internal/domain/asking.ts) asks for every figure, and marks cut its answer into parts. A part
+that fails leaves the others, and the sample says which in `unread`.
+
 It measures back from the newest sample. Check its time before treating it as
 current. The [history](contract/activity.ts) holds 1,440 samples. The default
 interval is 60 seconds. A slower or missed sample changes the time covered.
