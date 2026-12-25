@@ -7,28 +7,28 @@
 # handed is all it hands the system, the memory's file with it: 10 % of slack.
 # processor is the engine's and that of what it started, 100 % of slack; wakeups are its threads', 50 %: both follow the
 # machine that measures. No figure is the app's window, the guest's or a battery's. The home is new: a sample rewrites
-# the machine's whole history, so handed grows with a day of samples, and nothing here says by how much.
+# its page of the machine's history, 32 samples at most, so handed grows by that page and no longer with the day.
 #
-# Measured on a Linux bench (arm64), two runs after this lot, one or more before it.
+# Measured on a Linux bench (arm64), three runs after this lot; before it, as the lot before measured.
 #
-# closed-no-machine: programs 60 (before 60); bytes 0; handed 4,500 (4,500); processor 10.2 to 10.8 s (9.6 to 10.2);
-# wakeups 36,420 to 38,880 (32,880 to 36,420): the beat of a second wakes 3,600 times, the runtime the rest
+# closed-no-machine: programs 60 (before 60); bytes 0; handed 4,500 (4,500); processor 9 to 10.8 s (10.2 to 10.8);
+# wakeups 29,700 to 36,180 (36,420 to 38,880), which this lot does not touch: the beat of a second wakes 3,600 times, the runtime the rest
 closed-no-machine-programs linux 60 programs
 closed-no-machine-bytes linux 0 bytes
 closed-no-machine-handed linux 4950 bytes
 closed-no-machine-processor linux 22 s
 closed-no-machine-wakeups linux 58000 wakeups
-# closed-one-machine: programs 660 (before 1,380); bytes 5,160; handed 347,520 (355,140); processor 52.8 to 54.6 s
-# (79.2); wakeups 102,060 to 111,480 (132,660)
-closed-one-machine-programs linux 660 programs
+# closed-one-machine: programs 300 (before 660); bytes 5,160 (5,160); handed 319,080 (347,520); processor 21.6 to
+# 31.8 s (52.8 to 54.6); wakeups 33,000 to 37,860 (102,060 to 111,480)
+closed-one-machine-programs linux 300 programs
 closed-one-machine-bytes linux 5160 bytes
-closed-one-machine-handed linux 382000 bytes
-closed-one-machine-processor linux 109 s
-closed-one-machine-wakeups linux 167000 wakeups
-# page-one-machine: programs 840 (before 1,560); bytes 24,540 to 24,660; handed 378,960 to 379,080 (386,580); processor
-# 67.8 to 71.4 s (93); wakeups 134,400 to 137,220 (171,960)
-page-one-machine-programs linux 840 programs
+closed-one-machine-handed linux 351000 bytes
+closed-one-machine-processor linux 64 s
+closed-one-machine-wakeups linux 57000 wakeups
+# page-one-machine: programs 480 (before 840); bytes 24,540 (24,540 to 24,660); handed 347,640 (378,960 to 379,080);
+# processor 29.4 to 46.2 s (67.8 to 71.4); wakeups 51,420 to 66,840 (134,400 to 137,220)
+page-one-machine-programs linux 480 programs
 page-one-machine-bytes linux 25500 bytes
-page-one-machine-handed linux 417000 bytes
-page-one-machine-processor linux 143 s
-page-one-machine-wakeups linux 206000 wakeups
+page-one-machine-handed linux 382000 bytes
+page-one-machine-processor linux 92 s
+page-one-machine-wakeups linux 100000 wakeups
