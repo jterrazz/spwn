@@ -13,8 +13,9 @@
 # measured 78.4 to 80.1 MB, goal 85 MB engine-rss-idle linux: measured 41.9 to 77.4 MB, goal 80 MB engine-rss-load
 # linux: measured 163 to 187 MB, goal 115 MB engine-rss-after-load linux: measured 40.1 to 92.1 MB, goal 95 MB
 # cli-version linux: measured 50.2 to 81 ms, goal 35 ms cli-status linux: measured 101.4 to 114 ms, goal 45 ms
-# Sizes, one build each, of 2026-12-25 (Bun 1.5.0, compiled ahead and trimmed): engine-size linux: measured 131.2 MB,
-# goal 115 MB cli-size linux: measured 78.9 MB, goal 115 MB
+# Sizes, one build each, of 2026-12-25 (Bun 1.5.0, compiled ahead and trimmed): engine-size linux: measured 159.8 MB,
+# the macOS guest's program built on Linux whole, which no app ships (131.2 MB with it trimmed), goal 115 MB
+# cli-size linux: measured 78.9 MB, goal 115 MB
 # engine-rss-opening linux: the most held while the app's window opens on a home of 8 machines and a day of samples,
 # 6 runs: measured 123.2 to 129.4 MB, goal none (233.9 to 287.7 MB before its cause was repaired)
 engine-rss-start linux 93 MB
@@ -25,7 +26,7 @@ engine-rss-opening linux 149 MB
 engine-rss-one-machine-beating linux OWED no bench starts a machine: tmp-bench4 and tmp-bench6 have no KVM, the macOS VM runs no nested virtualisation, and on the mini only the app holds the Local Network grant, which a Dev app needs from the owner
 cli-version linux 94 ms
 cli-status linux 132 ms
-engine-size linux 151 MB
+engine-size linux 184 MB
 cli-size linux 91 MB
 # macOS, tmp-desktop1-build (on the Mac mini), Spwn Next signed by its Developer ID, 5 runs one after the other. The
 # sizes were measured again at e55f49cec6 (the guests and the icon's Assets.car embedded): the programs weigh what they

@@ -65,7 +65,8 @@ and your Mac.
   stop it loading `bunfig.toml`, `.env`, `tsconfig.json` and `package.json` from a folder, and stop it
   turning text into code. Every dependency is bundled, so a folder cannot supply another one.
 - **The programs hold compiled code.** Each app's engine and command line are compiled ahead on a Mac,
-  with no compiler left inside. The parts of Bun that Spwn never uses are taken out, and the build
+  with no compiler left inside. The Linux program an engine carries for a machine is compiled ahead on Linux,
+  and the Mac takes it only from the same commit, then checks it again. The parts of Bun that Spwn never uses are taken out, and the build
   fails if it takes one that [this list](../../specs/shipped/ahead/removed.txt) does not name.
 - **The Mac apps are signed and notarized for a release.** The [engine](../../app/engine/engine.entitlements)
   and [command line](../../app/cli/spwn.entitlements) ask for just-in-time compilation and keep

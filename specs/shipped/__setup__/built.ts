@@ -15,23 +15,31 @@ function summedOf(system: string): string {
     return `${baked('SPWN_DOOR', 'door')} ${baked('SPWN_GUARD', 'supervise')}`;
 }
 
+type System = 'darwin-arm64' | 'linux-arm64';
+
 // value: the lines a recipe of the Makefile runs to build a program and check it. One for the system this runs on is
 // compiled ahead by its own struck runtime, with the report of what was taken out checked too; one for another system
-// only has the unused parts of Bun taken out, by the Bun of the recipe.
+// keeps the whole of Bun, built by the Bun of the recipe.
 export function linesOf(
     tree: string,
     program: string,
     entry: string,
-    system?: 'darwin-arm64' | 'linux-arm64',
+    target?: System | { readonly host: System; readonly system: System },
 ): readonly [build: string, check: string] {
     const runtime = `${program.slice(0, program.lastIndexOf('/'))}/runtime`;
-    const own = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';
-    const ahead = system === undefined || system === own;
+    const { host, system } =
+        typeof target === 'object'
+            ? target
+            : {
+                  host: process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64',
+                  system: target,
+              };
+    const ahead = system === undefined || system === host;
     return [
         [
-            ahead ? `${runtime} build --compile --aot --trim` : 'bun build --compile --trim',
+            ahead ? `${runtime} build --compile --aot --trim` : 'bun build --compile',
             '--no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --disallow-code-generation-from-strings',
-            `--define 'SPWN_CHANNEL="next"' ${builtOf(tree)} ${summedOf(system ?? own)} --compile-executable-path=${runtime}`,
+            `--define 'SPWN_CHANNEL="next"' ${builtOf(tree)} ${summedOf(system ?? host)} --compile-executable-path=${runtime}`,
             ...(system === undefined ? [] : [`--target=bun-${system}`]),
             `--metafile=${program}.json --outfile=${program} ${entry}`,
             ...(ahead

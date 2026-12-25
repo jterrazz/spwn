@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { removed, unlisted } from '../__setup__/removed.ts';
+import { removed, unlisted, whole } from '../__setup__/removed.ts';
 import { open } from '../__setup__/struck.ts';
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
@@ -93,6 +93,22 @@ describe('ahead', () => {
         expect(unlisted(program, report, list)).toContain(
             `refused: ${program} was built without Bun.hash, which specs/shipped/ahead/removed.txt does not list`,
         );
+    });
+
+    test('a program built with parts taken out is told from one that holds the whole of Bun, with or without a report', () => {
+        // Given - the runtime a program is built from, and one built with parts out by the flag alone, which reports nothing
+        const { program } = built('cut', "console.log('cut');\n");
+        const plain = `${program}-plain`;
+        const flags = ['build', '--compile', '--trim', `--compile-executable-path=${runtime}`];
+        const run = ran([runtime, ...flags, `--outfile=${plain}`, `${program}.ts`]);
+
+        // Then - the runtime alone is whole, so the check asks each of the two others for its report
+        expect(run.exit).toBe(0);
+        expect([runtime, program, plain].map((one) => whole(readFileSync(one)))).toStrictEqual([
+            true,
+            false,
+            false,
+        ]);
     });
 
     test('a part one program alone may lack is refused to another, and a report that names none passes nothing', () => {

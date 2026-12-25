@@ -1,6 +1,6 @@
 import { version } from '@spwn/core/kernel/configuration/place';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,38 +21,84 @@ function recipe(target: string, ...variables: readonly string[]): readonly strin
     return run.stdout.toString().split('\n');
 }
 
-describe('guests', () => {
-    // invariant: each guest's program is the command line built for the system of a guest and the arm64 of Apple
-    // silicon, from a runtime struck of its switches, checked at the line after its build, then laid beside the sum of
-    // its bytes and compressed, which the engine holds it to before it ships it.
-    test('testEveryBuildOfTheMakefileChecksWhatItBuilt: make guest-programs', () => {
-        // Given - the recipe of make guest-programs
-        const lines = recipe('guest-programs');
-        const programs = lines.flatMap((line, at) => {
-            const program = built.exec(line)?.groups?.program;
-            return program === undefined ? [] : [{ next: lines.slice(at + 1, at + 3), program }];
-        });
+type System = 'darwin-arm64' | 'linux-arm64';
 
-        // Then - it strikes each guest's runtime, builds the command line from it, checks it, then packs it beside its sum
-        expect(programs).toStrictEqual(
-            (['linux-arm64', 'darwin-arm64'] as const).map((system) => ({
-                next: [
-                    linesOf(tree, `${packs}/${system}/spwn`, '', system)[1],
-                    `bun specs/shipped/__setup__/packed.ts ${packs}/${system}/spwn ${packs}/${system}`,
-                ],
-                program: `${packs}/${system}/spwn`,
-            })),
+// value: the lines of make guest-programs that build, check, pack or hand over a program, as a system reads them.
+function steps(host: System): readonly string[] {
+    return recipe('guest-programs', `HOST_DOOR=${host}`).filter((line) =>
+        /^\S+ (?:build|specs\/shipped\/__setup__\/(?:strike|check|packed|handed)\.ts) /u.test(line),
+    );
+}
+
+// value: the lines that strike, build, check and pack the program of a system on a host.
+function own(system: System, host: System): readonly string[] {
+    const program = `${packs}/${system}/spwn`;
+    return [
+        `bun specs/shipped/__setup__/strike.ts bun-${system} ${packs}/${system}/runtime`,
+        ...linesOf(tree, program, 'app/cli/spwn.bin.ts', { host, system }),
+        `bun specs/shipped/__setup__/packed.ts ${program} ${packs}/${system}`,
+    ];
+}
+
+function hand(act: string): string {
+    return `bun specs/shipped/__setup__/handed.ts ${act} .artifacts/door/shipped/guest/next next ${packs}/linux-arm64/spwn`;
+}
+
+describe('guests', () => {
+    // invariant: a guest's program that ships is built on its own system, from a runtime struck of its switches, compiled
+    // ahead and checked with the report of what was taken out, then packed: Linux leaves its own to a Mac, which builds
+    // no program for Linux, takes that one and checks it again before it packs it.
+    test('testEveryBuildOfTheMakefileChecksWhatItBuilt: make guest-programs on Linux and on a Mac', () => {
+        // Given - the recipe of make guest-programs as each system reads it
+        const [linux, mac] = [steps('linux-arm64'), steps('darwin-arm64')];
+
+        // Then - Linux builds, checks, packs and leaves its own, and a Mac takes it, checks it and packs it
+        expect(linux).toStrictEqual([
+            ...own('linux-arm64', 'linux-arm64'),
+            hand('lay'),
+            ...own('darwin-arm64', 'linux-arm64'),
+        ]);
+        expect(mac).toStrictEqual([
+            hand('take'),
+            ...own('linux-arm64', 'linux-arm64').slice(2),
+            ...own('darwin-arm64', 'darwin-arm64'),
+        ]);
+        expect(mac[1]).toEndWith('/spwn.trim');
+    });
+
+    // invariant: a program is built by a recipe of the Makefile alone, each with its check at the next line, so none ships
+    // by a path that skips it: a script or a workflow only calls make, and hands a Mac the program of both channels.
+    test('every build of a program in the Makefile is followed by its check, and no script or workflow builds one itself', () => {
+        // Given - the Makefile, the scripts of an app, those of a release, and the workflows
+        const lines = readFileSync(join(tree, 'Makefile'), 'utf8').split('\n');
+        const builds = lines.flatMap((line, at) => (/ build --compile /u.test(line) ? [at] : []));
+        const callers = ['app/desktop/specs/bench', '.github/release', '.github/workflows'].flatMap(
+            (folder) =>
+                readdirSync(join(tree, folder))
+                    .filter((name) => /\.(?:sh|yaml)$/u.test(name))
+                    .map((name) => readFileSync(join(tree, folder, name), 'utf8')),
         );
+        const handing = callers.filter((text) => text.includes('name: linux-door'));
+
+        // Then - both builds are checked, no caller compiles, and each workflow that hands the door hands both programs
+        expect(builds.map((at) => /^\t?\$\(SHIPPED\) /u.test(lines[at + 1] ?? ''))).toStrictEqual([
+            true,
+            true,
+        ]);
+        expect(callers.filter((text) => text.includes('--compile'))).toStrictEqual([]);
         expect(
-            lines.filter((line) =>
-                /^\S+ (?:build|specs\/shipped\/__setup__\/strike\.ts) /u.test(line),
+            handing.map((text) =>
+                ['next', 'release'].filter((channel) =>
+                    new RegExp(
+                        String.raw`make (?:\S+ )*guest-programs CHANNEL=${channel}\n`,
+                        'u',
+                    ).test(text),
+                ),
             ),
-        ).toStrictEqual(
-            (['linux-arm64', 'darwin-arm64'] as const).flatMap((system) => [
-                `bun specs/shipped/__setup__/strike.ts bun-${system} ${packs}/${system}/runtime`,
-                linesOf(tree, `${packs}/${system}/spwn`, 'app/cli/spwn.bin.ts', system)[0],
-            ]),
-        );
+        ).toStrictEqual([
+            ['next', 'release'],
+            ['next', 'release'],
+        ]);
     });
 
     test('the guests the engine embeds are never read from the environment', () => {

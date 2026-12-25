@@ -22,8 +22,8 @@ VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/*.guest
 #
 # invariant: the door that ships is the one a Linux bench linked, so a Mac must load that one and not only its own.
 # No Mac can link it and no VM reaches a bench: `make door` on the bench leaves it in `.artifacts/door/shipped/`
-# beside `tree`, the name git gives `native/door` at the commit it was built from, with the Linux door the guest's
-# program for Linux carries (`make guest-programs` on a Mac), and that folder is copied to the
+# beside `tree`, the name git gives `native/door` at the commit it was built from, `make guest-programs` leaves the
+# guest's program for Linux there too, and that folder is copied to the
 # same path of the clone in the macOS VM, by scp, as the bundle of the tree is. `make mac-door` refuses a folder
 # that is missing, a door that is the Mac's own, and one built from another `native/door` than the clone holds, a
 # change not committed on either side included: `tree` says `uncommitted` when the bench built from one.
@@ -93,7 +93,6 @@ door: ## Build the door, the engine's one native addon: for Linux and for macOS 
 		$(call door-sum,$(DOOR_SHIPPED)/darwin-arm64.door) || exit 1; \
 		cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/spwn-supervise $(DOOR_SHIPPED)/darwin-arm64.supervise || exit 1; \
 		$(call door-sum,$(DOOR_SHIPPED)/darwin-arm64.supervise) || exit 1; \
-		cp $(DOOR_BUILT)/linux-arm64.door $(DOOR_BUILT)/linux-arm64.door.sha256 $(DOOR_SHIPPED)/ || exit 1; \
 		{ test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR_CRATE))" && git rev-parse HEAD:$(DOOR_CRATE) || echo uncommitted; } > $(DOOR_SHIPPED)/tree || exit 1;; \
 	Darwin) \
 		echo "cargo build --release --locked --target $(DOOR_DARWIN)"; \
@@ -168,15 +167,16 @@ STRIKE := bun specs/shipped/__setup__/strike.ts
 # with no compiler left in it, and the parts of Bun it never uses taken out. Bun fails such a build rather than leave a
 # module to its source. The struck runtime compiles it itself, since the compiler writes its own built-in modules into
 # the program and another Bun's would name the switches again. It compiles for no system but its own, so a program for
-# another keeps its source, and its runtime only loses the command line of Bun: what a Linux bench builds for macOS
-# proves that it builds, and is not what ships.
+# another keeps its source and the whole of Bun, since Bun reports what it takes out of a program compiled ahead alone:
+# what a Linux bench builds for macOS proves that it builds, and never ships. Each program that ships is built on its
+# own system, the guest's for Linux too (`guest-programs`, below).
 AHEAD := --aot --trim
-APART := --trim
-compiled = $(if $(filter bun-$(HOST_DOOR),$(1)),$(AHEAD),$(APART))
+compiled = $(if $(filter bun-$(HOST_DOOR),$(1)),$(AHEAD))
 
 # invariant: a build that takes parts of Bun out writes what it took beside the program, and the check after it refuses
 # a part `specs/shipped/ahead/removed.txt` does not list, so a part Spwn could still ask for is read by a person at the
-# build and is never found missing on somebody's Mac. A build that fails says why without that list.
+# build and is never found missing on somebody's Mac. A program that lacks a part and comes with no such report is
+# refused by the same check, whoever built it. A build that fails says why without that list.
 explained = $(if $(filter --aot,$(1)), --explain=trim > $(2).trim 2>&1 || { grep -v '^aot: trim: ' $(2).trim >&2; exit 1; })
 
 # invariant: every program is built as one channel, CHANNEL=release or next (next unless named), baked in by the
@@ -215,7 +215,7 @@ summed = --define "SPWN_DOOR=\"$$(cat .artifacts/door/$(1).door.sha256)\"" --def
 define shipped
 @$(CHANNELED)
 rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json $(2)/$(word 1,$(subst :, ,$(3))).trim
-$(if $(filter --aot,$(call compiled,$(1))),$(2)/runtime,bun) build --compile $(call compiled,$(1)) $(SEALED) $(BAKED) $(BUILT) $(call summed,$(patsubst bun-%,%,$(1))) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] --loader=.zst:file --loader=.sha256:file $(strip $(4)))$(call explained,$(call compiled,$(1)),$(2)/$(word 1,$(subst :, ,$(3))))
+$(if $(filter --aot,$(call compiled,$(1))),$(2)/runtime,bun) build --compile $(if $(call compiled,$(1)),$(call compiled,$(1)) )$(SEALED) $(BAKED) $(BUILT) $(call summed,$(patsubst bun-%,%,$(1))) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] --loader=.zst:file --loader=.sha256:file $(strip $(4)))$(call explained,$(call compiled,$(1)),$(2)/$(word 1,$(subst :, ,$(3))))
 $(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json$(if $(filter --aot,$(call compiled,$(1))), $(2)/$(word 1,$(subst :, ,$(3))).trim)
 
 endef
@@ -224,9 +224,7 @@ endef
 # from a runtime struck of its switches, checked at the line after its build like every program built to ship, then laid
 # beside the sum of its bytes and compressed (`specs/shipped/__setup__/packed.ts`). The engine `make darwin` builds
 # embeds what this folder holds, each file by its own name, and holds each program to its sum before it ships it
-# (`app/engine/guests.ts`); with nothing packed, the engine ships none. A Linux bench builds both, since the door of
-# each system is linked there, and a Mac builds both from the Linux door the bench left in `.artifacts/door/shipped/`
-# (`linux-door`, below); the command line embeds no guest. What is embedded is never read from the environment, only
+# (`app/engine/guests.ts`); with nothing packed, the engine ships none. The command line embeds no guest. What is embedded is never read from the environment, only
 # from that folder or a GUESTS given on the command line.
 GUEST_FOLDER := .artifacts/guest-programs
 GUESTS := $(wildcard $(GUEST_FOLDER)/*.program.zst $(GUEST_FOLDER)/*.sha256)
@@ -239,23 +237,29 @@ $(STRIKE) bun-$(1) $(GUEST_FOLDER)/$(1)/runtime
 $(call shipped,bun-$(1),$(GUEST_FOLDER)/$(1),spwn:app/cli/spwn.bin.ts)$(PACK) $(GUEST_FOLDER)/$(1)/spwn $(GUEST_FOLDER)/$(1)
 endef
 
-# invariant: a Mac builds the guests' programs too, by Bun's cross-compilation, with the Linux door a Linux bench linked
-# and laid in `.artifacts/door/shipped/` (no Mac links it), refused as `mac-door` refuses that folder: missing, or built
-# from another `native/door` than the clone holds; so a release built on a Mac ships the programs a machine is made
-# with.
-define linux-door
-@if [ "$$(uname -s)" = Darwin ]; then \
-	test -f $(DOOR_SHIPPED)/linux-arm64.door && test -f $(DOOR_SHIPPED)/linux-arm64.door.sha256 && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no Linux door, which the guest's program for Linux carries: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }; \
-	test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR_CRATE))" || { echo "refused: $(DOOR_CRATE) in this clone differs from its commit, so the door in $(DOOR_SHIPPED)/ cannot be said to be built from it" >&2; exit 2; }; \
-	test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR_CRATE))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR_CRATE) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR_CRATE))" >&2; exit 2; }; \
-	cp $(DOOR_SHIPPED)/linux-arm64.door $(DOOR_SHIPPED)/linux-arm64.door.sha256 $(DOOR_BUILT)/; \
-fi
+# invariant: the guest's program for Linux that ships is built on Linux, where it is compiled ahead and its check has a
+# report to read, and never on a Mac. `make guest-programs` on Linux leaves it with what its check reads in
+# `.artifacts/door/shipped/guest/<channel>/`, and on a Mac takes it from there, refused when missing, changed, or built
+# from another commit, channel or tag (`specs/shipped/__setup__/handed.ts`), then checks it again before it is packed.
+HANDED := $(DOOR_SHIPPED)/guest/$(CHANNEL)
+HAND := bun specs/shipped/__setup__/handed.ts
+
+define linux-guest-built
+rm -rf $(HANDED)
+$(call guest,linux-arm64)
+$(HAND) lay $(HANDED) $(CHANNEL) $(GUEST_FOLDER)/linux-arm64/spwn
 endef
 
-guest-programs: bun door ## Build the guest's own program, the command line, for Linux and macOS on arm64, check it, and pack it beside its sum into .artifacts/guest-programs, which make darwin then embeds in the engine; on a Mac, with the Linux door a bench linked in .artifacts/door/shipped
-	$(linux-door)
+define linux-guest-taken
+$(HAND) take $(HANDED) $(CHANNEL) $(GUEST_FOLDER)/linux-arm64/spwn
+$(SHIPPED) $(GUEST_FOLDER)/linux-arm64/spwn $(GUEST_FOLDER)/linux-arm64/spwn.json $(GUEST_FOLDER)/linux-arm64/spwn.trim
+$(PACK) $(GUEST_FOLDER)/linux-arm64/spwn $(GUEST_FOLDER)/linux-arm64
+endef
+
+guest-programs: bun door ## Check and pack the guest's own program, the command line, for Linux and macOS on arm64, beside its sum into .artifacts/guest-programs, which make darwin then embeds in the engine; Linux builds both and leaves its own for a Mac in .artifacts/door/shipped, and a Mac builds its own and takes that one
+	@$(CHANNELED)
 	rm -rf $(GUEST_FOLDER)
-	$(call guest,linux-arm64)
+	$(if $(filter linux-arm64,$(HOST_DOOR)),$(linux-guest-built),$(linux-guest-taken))
 	$(call guest,darwin-arm64)
 
 build: darwin ## Build the programs as they ship, as make darwin builds them: each for macOS on arm64, the door with it
@@ -512,7 +516,6 @@ weight: weight-host bun door guest-programs ## On a marked Linux guest alone: th
 	$(GUARD) .artifacts/door/linux-arm64.supervise $(WEIGHED)/linux-arm64
 	$(WEIGHT) linux $(WEIGHED)/linux-arm64/engine $(WEIGHED)/linux-arm64/spwn
 
-mac-weight: mac-host bun ## In a macOS VM only: the app of CHANNEL built and signed by build-app.sh, the guests' programs a Linux bench packed into .artifacts/guest-programs embedded, its engine, command line and bundle weighed against specs/shipped/weight/budgets.txt
-	@test -s $(GUEST_FOLDER)/linux-arm64.program.zst && test -s $(GUEST_FOLDER)/darwin-arm64.program.zst || { echo "refused: $(GUEST_FOLDER)/ holds no guests' programs: copy that folder from the Linux bench where make guest-programs ran, at this commit" >&2; exit 2; }
+mac-weight: mac-host bun ## In a macOS VM only: the app of CHANNEL built and signed by build-app.sh, the guests' programs embedded, its engine, command line and bundle weighed against specs/shipped/weight/budgets.txt
 	sh app/desktop/specs/bench/build-app.sh $(CHANNEL)
 	$(NAMED) && $(WEIGHT) macos "$(APP_BUILT)/Contents/Resources/bin/spwn-engine" "$(APP_BUILT)/Contents/Resources/bin/spwn" "$(APP_BUILT)"

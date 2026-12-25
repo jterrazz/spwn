@@ -22,6 +22,7 @@ on:
 # invariant: every job calls Makefile gestures alone, `-k` so that one red hides no other, and reads no secret; a pull request runs them only when it changes how an app is built, the door, the brick that opens it, or this file
 # invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac`, which the two workflows share and which cancels nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one
 # invariant: a Mac GitHub never found leaves `main` without its proof, so the whole is played again each day
+# invariant: the door's job builds the guest's program for Linux too, for each channel, as a release does, and the bundles embed those
 # invariant: a door Linux fails to link reddens the bundles and `mac-door` alone: the other proofs of a Mac are played without it
 # invariant: the Bun suites take half an hour on a Mac, so a push to `main` and the day play them, never a pull request
 
@@ -39,7 +40,8 @@ jobs:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: make install
-            - run: make door
+            - run: make guest-programs CHANNEL=next
+            - run: make guest-programs CHANNEL=release
             - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
               with:
                   name: linux-door

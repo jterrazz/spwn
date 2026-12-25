@@ -63,8 +63,10 @@ our own source, and cannot answer for everything our dependencies write.
 
 1. **Prepare the VM** at the same revision as your Linux checkout. It needs Node, Corepack, Rust, the Xcode command line tools
    and the pinned Bun, first on the `PATH`. Take pnpm through Corepack: another major version can rewrite the lockfile.
-2. **Bring the door built on Linux.** Copy `.artifacts/door/shipped/` to the same path. `mac-door` wants the addon, its sum and
-   the tree it came from. It refuses changes in `native/door`, another tree, or a copy identical to the Mac's own build.
+2. **Bring what Linux built.** On Linux, run `make guest-programs CHANNEL=next`, then the same with `CHANNEL=release`. Copy
+   `.artifacts/door/shipped/` to the same path: it holds the door, and the guest's Linux program that the apps embed.
+   `mac-door` wants the addon, its sum and the tree it came from. It refuses changes in `native/door`, another tree, or a
+   copy identical to the Mac's own build. The apps refuse a program from another commit or channel.
 3. **Install**, with `pnpm install --frozen-lockfile`. With no network, bring the commit as a Git bundle, with the verified
    archives and the dependency cache.
 4. **Run `make -k mac`.** It starts only where `kern.hv_vmm_present` is `1`, which means a VM. `-k` goes on after a failure, so
@@ -94,8 +96,8 @@ measure the shipped programs against [their budgets](../../specs/shipped/weight/
 - Memory kept after load is the lowest reading of the two seconds that follow. The highest during load is only for information.
 - A missing measurement, a call with no answer or a budget passed fails the run. `OWED` marks a measure nobody can take yet, with
   a reason. A [test](../../specs/shipped/weight/weight.test.ts) refuses a budget raised above the base branch.
-- Results are in `.artifacts/weight/`. For `make mac-weight`, first copy the Linux build's `.artifacts/guest-programs/` to the
-  same place in the VM. It measures Next unless you say otherwise.
+- Results are in `.artifacts/weight/`. For `make mac-weight`, first copy the Linux build's `.artifacts/door/shipped/` to the
+  same place in the VM, as above. It measures Next unless you say otherwise.
 
 ### Does a hidden window stay quiet?
 

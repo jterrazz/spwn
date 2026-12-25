@@ -1,4 +1,4 @@
-import { lacking } from './removed.ts';
+import { lacking, whole } from './removed.ts';
 import { open } from './struck.ts';
 import { unproved } from './unproved.ts';
 
@@ -21,11 +21,11 @@ async function refusals(): Promise<readonly string[]> {
         return [`refused: ${program} is not there, so it cannot be checked`];
     }
     const bytes = new Uint8Array(await Bun.file(program).arrayBuffer());
-    return [
-        ...unproved(program, await read(metafile)),
-        ...open(program, bytes),
-        ...(report === undefined ? [] : await lacking(program, await read(report))),
-    ];
+    const said = [...unproved(program, await read(metafile)), ...open(program, bytes)];
+    if (said.length > 0 || (report === undefined && whole(bytes))) {
+        return said;
+    }
+    return await lacking(program, report === undefined ? '' : await read(report));
 }
 
 const found = await refusals();
