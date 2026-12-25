@@ -12,16 +12,15 @@ import { build } from './build.ts';
 import type { Handed } from './build.ts';
 import { foretold, standing } from './foretold.ts';
 import type { Naming } from './found.ts';
-import { remainsOf, strangersOf } from './halves.ts';
-import { buildsLeft } from './interrupted.ts';
 import type { Remains } from './interrupted.ts';
 import { benchFree, claimed, cleared, freed, judgedFirst, marked } from './naming.ts';
-import { endedFor, fetchesLeft } from './orphans.ts';
+import { endedFor } from './orphans.ts';
 import { sourceFreed } from './pulls.ts';
 import type { Using } from './pulls.ts';
 import { judge } from './reclaim.ts';
 import { dropped, heldOf, noneHeld, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
+import { everyLeft, madeFor } from './remains.ts';
 import { adopted, replaces, settle, swap } from './replacing.ts';
 import { attempt, joined, uncancelled } from './undo.ts';
 import { doubtedOf, judged } from './verdict.ts';
@@ -231,13 +230,11 @@ export class Images {
     }
 
     async left(context: Context): Promise<readonly Remains[]> {
-        const at = this.#leaving();
-        return [
-            ...(await fetchesLeft(context, at)),
-            ...(await buildsLeft(context, at)),
-            ...(await remainsOf(context, at)),
-            ...(await strangersOf(context, at)),
-        ];
+        return await everyLeft(context, this.#leaving());
+    }
+
+    async remains(context: Context, name: string): Promise<readonly string[]> {
+        return await madeFor(context, await this.#naming(context), name);
     }
 
     // invariant: the provisional record is ours to undo. A failed fetch conveys no right to delete

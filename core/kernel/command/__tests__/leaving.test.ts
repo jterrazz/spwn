@@ -3,6 +3,7 @@ import type { Handler } from '../../call/call.ts';
 import { given, named } from '../../confirmation/confirmation.ts';
 import { background, withCancel } from '../../confirmation/context.ts';
 import type { Context } from '../../confirmation/context.ts';
+import { haltingOn } from '../halting.ts';
 import { GoesOnError } from '../leaving.ts';
 import type { Dialled } from '../lines.ts';
 import { lines } from '../lines.ts';
@@ -136,6 +137,47 @@ describe('leaving', () => {
         // Then - what the engine says of it is what they are told
         const said = await refused;
         expect([said?.mode.code, said?.subject]).toStrictEqual([nobody.code, 'stopped']);
+    });
+
+    // invariant: a cancel is heard as sent once it left, and as too late once the call answered all the same.
+    test.each([
+        ['ended by it', false, [false]],
+        ['that ended before it', true, [false, true]],
+    ])('the cancel of a call %s is heard', async (_case, answers, expected) => {
+        // Given - a call that halts, asked across the socket
+        const begun = Promise.withResolvers<undefined>();
+        const { call } = carrying();
+        const asked = {
+            invoke: async (context: Context) => {
+                begun.resolve(undefined);
+                await Bun.sleep(30);
+                if (context.signal.aborted && !answers) {
+                    throw nobody.of('stopped');
+                }
+                return { heard: null, text: 'carried' };
+            },
+            meta: call.meta,
+        };
+        const told: boolean[] = [];
+        const [context, cancel] = withCancel(
+            haltingOn(background(), (_meta, ended) => {
+                told.push(ended);
+            }),
+        );
+        const far = remote(call.meta(), async () => {
+            const [here, there] = pipe();
+            void servedOn(there, [asked]);
+            return await Promise.resolve(here);
+        });
+
+        // When - the person cancels while it runs
+        const done = Promise.allSettled([far.invoke(context, '{}')]);
+        await begun.promise;
+        cancel();
+        await done;
+
+        // Then - it is heard once sent, and once more when it came too late
+        expect(told).toStrictEqual(expected);
     });
 
     test('an act that runs without the one who left is told to go on, and nothing else is', async () => {

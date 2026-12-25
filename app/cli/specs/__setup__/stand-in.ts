@@ -160,7 +160,7 @@ fi
 // every folder at 0700; and each guest the file names, a line `<name> running` or `<name> stopped`, or `<name>
 // interrupted` for one whose private boot an engine never finished, a folder of the guests that `tart` keeps, or, for a
 // line `unanswered`, a `tart` that answers no run, or, for a line `unleased`, one whose guests boot and lease no
-// address.
+// address, or, for a line `fetching`, one whose clones never end.
 function ownTart(tart: string, sum: string): string {
     return `if [ -e own-tart ] && [ ! -e "$HOME/.local/share/spwn-next/tart/tart.sum" ]; then
     data="$HOME/.local/share/spwn-next"
@@ -173,7 +173,7 @@ function ownTart(tart: string, sum: string): string {
     while read -r guest state; do
         case "$guest" in
             '') ;;
-            unanswered | unleased) : > "$data/vms/$guest" ;;
+            fetching | unanswered | unleased) : > "$data/vms/$guest" ;;
             *)
                 mkdir -m 700 "$data/vms/vms/$guest"
                 [ "$state" = running ] && : > "$data/vms/vms/$guest/running"

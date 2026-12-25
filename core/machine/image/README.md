@@ -52,14 +52,16 @@ build of an image this Mac holds makes the new copy in a second guest,
 `next-<image>`, then [swaps the two](internal/infrastructure/own/replacing.ts):
 the old guest is deleted and the copy takes its name. During `images update
 <image>`, machines can still be made from the old one. A fetch or build that
-fails or is cancelled removes its copy and changes nothing else.
+fails removes its copy and changes nothing else. **Control-C stops it** the
+same way and says `image.cancelled`, or names what may remain
+(`image.cancelled-left`). A swap already begun runs to its end, and says so.
 
 Before anything is fetched, the call says the room the copy may take and
 what this Mac has free. The size is the whole disk of the image, so the
 copy often takes less. Too little gives `image.no-room` with the old image
 as it was, and says that the copy might have fitted. Free some space, or
-choose to delete the image first. Then no image is left if the fetch fails. Space that cannot be read is said as
-unread and blocks nothing.
+choose to delete the image first. Then no image is left if the fetch fails.
+Space that cannot be read is said as unread and blocks nothing.
 
 A running image is never replaced (`image.running`). Neither is a guest
 Spwn did not make, nor what an interrupted first fetch left

@@ -1,0 +1,136 @@
+import { bindPlan } from '@spwn/core/kernel/call/call';
+import type { Meta } from '@spwn/core/kernel/call/call';
+import { halted } from '@spwn/core/kernel/command/halting';
+import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { wire } from '@spwn/core/kernel/schema/schema';
+import { describe, expect, test } from 'vitest';
+
+import { halting } from '../../../application/command/halting.ts';
+import { Run } from '../../../application/command/run.ts';
+import type { Answer } from '../../../application/gateway/engine.ts';
+import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
+import { drawn, sayings } from '../__setup__/run.ts';
+
+const build: Meta = bindPlan(
+    {
+        answers: wire.document('Nothing', {}),
+        errors: [],
+        example: 'images build',
+        halts: true,
+        inputs: {},
+        mark: 'plans',
+        name: 'images.build',
+        summary: 'Build.',
+    },
+    async () => await Promise.resolve({}),
+    async () => await Promise.resolve({ steps: [], writes: [] }),
+).meta();
+
+const typed = ['images', 'build', 'machines/dev.yaml'];
+
+type Each = (answer: Answer) => void;
+
+// value: what a person reads and the status they get: `told` is what the engine does once it is asked, handed how they
+// interrupt.
+async function interrupting(
+    told: (context: Context, each: Each, interrupt: () => void) => Promise<void>,
+    words: readonly string[] = typed,
+) {
+    const said = sayings();
+    const { data, drawn: output, errors, out } = drawn(said, pipe);
+    const [context, cancel] = withCancel(background());
+    const [gone, leave] = withCancel(background());
+    const interrupt = (): void => {
+        if (context.signal.aborted) {
+            leave();
+        }
+        cancel();
+    };
+    const run = new Run({
+        data,
+        drawn: output,
+        ending: () => said['still-ending'],
+        engine: {
+            ask: async (asked, _words, each) => {
+                await told(asked, each, interrupt);
+            },
+        },
+        named: () => ['images.build', true],
+        tooLate: said['too-late'],
+    });
+    const exit = await halting(run, { context, gone, typed: words });
+    return { err: errors.said, exit, out: out.said };
+}
+
+// value: an engine that answers what it made all the same.
+async function late(context: Context, each: Each, interrupt: () => void): Promise<void> {
+    interrupt();
+    halted(context, build);
+    each({ call: '', document: undefined, words: 'built\n' });
+    halted(context, build, true);
+    await Promise.resolve();
+}
+
+async function never(): Promise<void> {
+    await Promise.withResolvers<undefined>().promise;
+}
+
+describe('halting', () => {
+    test('a second interrupt gives the hand back at once, and says that the act is still being ended', async () => {
+        // Given - an engine that heard the cancel and does not answer yet
+        const { err, exit, out } = await interrupting(async (context, _each, interrupt) => {
+            interrupt();
+            halted(context, build);
+            interrupt();
+            await never();
+        });
+
+        // Then - the command typed is named, and where its end is told
+        expect([exit, out]).toStrictEqual([130, '']);
+        expect(err).toBe(
+            'Spwn is still ending `spwn-next images build machines/dev.yaml`\n  repair: once it has ended, `spwn-next journal` says how\n',
+        );
+    });
+
+    test('a second interrupt says nothing of an act whose cancel was never sent', async () => {
+        // Given - an engine that was never reached
+        const told = await interrupting(async (_context, _each, interrupt) => {
+            interrupt();
+            interrupt();
+            await never();
+        });
+
+        // Then - nothing is claimed of it
+        expect(told).toStrictEqual({ err: '', exit: 130, out: '' });
+    });
+
+    test('a cancel that came too late says that the act ran to its end', async () => {
+        // Given - an act that ended before its cancel reached it
+        const { err, exit, out } = await interrupting(late);
+        const program = await interrupting(late, [...typed, '--json']);
+
+        // Then - a person reads the answer, then why; a program the answer alone
+        expect([exit, out, err]).toStrictEqual([
+            130,
+            'built\n',
+            'the cancel came too late, so `spwn-next images build machines/dev.yaml` ran to its end\n',
+        ]);
+        expect([program.exit, program.err, program.out.includes('too-late')]).toStrictEqual([
+            130,
+            '',
+            false,
+        ]);
+    });
+
+    test('a command nobody interrupts ends as it would', async () => {
+        // Given - an engine that answers
+        const told = await interrupting(async (_context, each) => {
+            each({ call: '', document: undefined, words: 'built\n' });
+            await Promise.resolve();
+        });
+
+        // Then - it says no more than its answer
+        expect(told).toStrictEqual({ err: '', exit: 0, out: 'built\n' });
+    });
+});

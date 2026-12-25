@@ -118,9 +118,12 @@ async function undone(
         : joined(why, await attempt(handed.unmark(undo, guest)));
 }
 
-// value: one step of a build, which undoes the build and throws when it fails.
+// value: one step of a build, which undoes the build and throws when it fails, or when the build ended before it.
 async function stepped(building: Active, step: string, act: () => Promise<void>): Promise<void> {
-    const cause = await attempt(act());
+    const { signal } = building.context;
+    const cause = signal.aborted
+        ? new Error('the build was cancelled before this step')
+        : await attempt(act());
     if (cause !== undefined) {
         throw await undone(building, { cause, step });
     }
@@ -128,7 +131,8 @@ async function stepped(building: Active, step: string, act: () => Promise<void>)
 
 // invariant: the build guest is fetched from the base by its digest, boots behind the Mac, never onto the network, has
 // the image phase of the Machinefile run there and the login its base gave locked as its system asks, and is stopped.
-// Its operation tells two steps: `fetch <image>` while its base is pulled, measured by the percent the pull prints,
+// Its stop runs to its end once asked, as the delete after it does: neither may be asked a guest twice, so one cut half
+// way could not be undone. Its operation tells two steps: `fetch <image>` while its base is pulled, measured by the percent the pull prints,
 // as a fetch of a pinned image is, then `build <image>`, with no measure.
 async function baked(building: Active): Promise<System> {
     const { context, handed, opened, recipe } = building;
@@ -165,7 +169,7 @@ async function baked(building: Active): Promise<System> {
         await handed.seal(context, guest, system);
     });
     await stepped(building, 'stopping the build guest', async () => {
-        await opened.stop(context, guest, building.guest);
+        await opened.stop(uncancelled(context), guest, building.guest);
     });
     return system;
 }
@@ -195,7 +199,7 @@ async function complete(building: Active): Promise<void> {
         made = created.system;
     });
     await stepped(building, 'deleting the build guest', async () => {
-        await opened.delete(context, guest, building.guest);
+        await opened.delete(uncancelled(context), guest, building.guest);
         building.removed = true;
     });
     await stepped(building, 'taking back the record of the build guest', async () => {

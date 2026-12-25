@@ -17,6 +17,17 @@ messages:
           repair: '`{program} machines` says when it runs',
       }
     - {
+          id: still-ending,
+          exit: 130,
+          says: 'Spwn is still ending `{program} {command}`',
+          repair: 'once it has ended, `{program} journal` says how',
+      }
+    - {
+          id: too-late,
+          exit: 130,
+          says: 'the cancel came too late, so `{program} {command}` ran to its end',
+      }
+    - {
           id: unknown-command,
           exit: 2,
           owed: 'that no command has this name, and the one it meant when one is near',

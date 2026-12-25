@@ -188,6 +188,13 @@ Use `error.code` in [JSON](infrastructure/outbound/data/json.ts) for matching.
 chooses the escapes, for a stream that is a terminal alone: a pipe, a file and `--json` hold none.
 Interactive operations can still require all three streams to be terminals.
 
+### What does Control-C do?
+
+It exits with 130. It stops an image build, an image update or a copy, and
+[waits](application/command/halting.ts) to say what became of it. A second one returns at once
+and says that Spwn is still ending the act. Any other act goes on: the
+command says so and names it as you typed it, with secrets hidden.
+
 ## What does a command for several machines end with?
 
 0 when nothing it was asked is left to do, 1 when a machine was not done. The

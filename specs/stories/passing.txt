@@ -35,6 +35,7 @@ app/cli/specs/stories/extensions/show-no-extension.spec.yaml
 app/cli/specs/stories/extensions/switch-no-machine.spec.yaml
 app/cli/specs/stories/extensions/switch-not-open.spec.yaml
 app/cli/specs/stories/help/typed.spec.yaml
+app/cli/specs/stories/images/cancelled-linux.spec.yaml
 app/cli/specs/stories/images/closed-image-management.spec.yaml
 app/cli/specs/stories/images/delete-gone-linux.spec.yaml
 app/cli/specs/stories/images/delete-running-linux.spec.yaml

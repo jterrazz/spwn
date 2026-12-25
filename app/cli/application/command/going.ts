@@ -21,11 +21,19 @@ export function goingOn(meta: Meta, lined: boolean): string {
     return meta.name === 'machines.start' ? 'goes-on-machine' : 'goes-on';
 }
 
-// value: the command a person typed, up to its first option and no longer than its noun, its verb and what it is about.
+// value: the words a shell reads as they are, with no quote around them.
+const plain = /^[\w@%+:,./-][\w@%+=:,./~-]*$/u;
+
+// invariant: a command said again is the one that was typed, every word of it, quoted where a shell would read it
+// otherwise, so it runs as it is. A word that holds a secret is said with the secret hidden.
 function commandOf(words: readonly string[], meta: Meta): string {
-    const option = words.findIndex((word) => word.startsWith('-'));
-    const typed = words.slice(0, option === -1 ? 3 : Math.min(option, 3));
-    return typed.length === 0 ? meta.name.replace('.', ' ') : typed.map(kept).join(' ');
+    const typed = words.map((word) => {
+        const shown = kept(word);
+        return shown !== word || plain.test(word)
+            ? shown
+            : `'${word.replaceAll("'", String.raw`'\''`)}'`;
+    });
+    return typed.length === 0 ? meta.name.replace('.', ' ') : kept(typed.join(' '));
 }
 
 // value: a sentence with the command it is about in its slot.
