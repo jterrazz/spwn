@@ -69,7 +69,7 @@ function watched(gone: boolean): (transport: Transport) => Transport {
             one.heard(line(said()));
         }
     };
-    const does: Readonly<Record<Doing, () => void>> = {
+    heed({
         acted: () => {
             books = 'running';
             tell('machines.start', () => ({ answer: {} }));
@@ -79,6 +79,7 @@ function watched(gone: boolean): (transport: Transport) => Transport {
         },
         cut: () => {
             away = true;
+            delete document.documentElement.dataset.asked;
             const all = [...open];
             open.clear();
             for (const one of all) {
@@ -92,8 +93,7 @@ function watched(gone: boolean): (transport: Transport) => Transport {
             const said = { epoch: 'e1', facts: [fact], gone: [], keys: ['machines'], whole: false };
             tell('facts.watch', () => ({ each: said }), false);
         },
-    };
-    heed(does);
+    });
     return (transport) => (call, input, heard, word) => {
         if (away) {
             return absent(heard);
@@ -104,7 +104,7 @@ function watched(gone: boolean): (transport: Transport) => Transport {
         const asked = { call, heard };
         open.add(asked);
         if (call === 'facts.watch') {
-            globalThis.dispatchEvent(new Event('engine-asked'));
+            document.documentElement.dataset.asked = '';
         }
         return () => {
             open.delete(asked);

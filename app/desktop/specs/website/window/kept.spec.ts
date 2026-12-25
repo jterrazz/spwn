@@ -1,8 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { closed, textIn, textOn, visible, windowOn } from './__setup__/drawn.ts';
-import { engineDoes } from './__setup__/engined.ts';
+import { closed, following, textIn, textOn, visible, windowOn } from './__setup__/drawn.ts';
 import type { Engine } from './__setup__/measure.ts';
 
 type Page = Awaited<ReturnType<typeof windowOn>>;
@@ -10,14 +9,37 @@ type Locator = ReturnType<Page['locator']>;
 
 afterAll(closed);
 
-const opened = async (engine: Engine, kept = '', route = 'machines'): Promise<Page> =>
-    await windowOn(website, engine, { query: `real&kept=${kept}`, route, width: 1440 });
+const DATED = ['main', /as of \d\d:\d\d/iu] as const;
+
+// invariant: a page is drawn first without a list, under a title that leaves with it, and that page says no date
+// either: one that kept a list is open once its date is said, or in the library, which has none, its machines.
+async function opened(engine: Engine, kept = '', route = 'machines'): Promise<Page> {
+    const page = await windowOn(website, engine, {
+        query: `real&kept=${kept}`,
+        route,
+        width: 1440,
+    });
+    await following(page);
+    if (kept !== 'other') {
+        await textIn(page, route === 'library' ? ['.nav', 'books'] : DATED);
+    }
+    return page;
+}
+
+// value: the engine of the page lists, ends an act, ends, or comes back: it is back once the window, which tries on its
+// value: own, asked it again.
+async function engineDoes(page: Page, does: string): Promise<void> {
+    await page.evaluate((name) => {
+        globalThis.dispatchEvent(new Event(`engine-${name}`));
+    }, does);
+    if (does === 'back') {
+        await following(page);
+    }
+}
 
 const ROWS = '.tbl.fleet tbody tr';
 
 const rowOf = (page: Page, name: string) => page.locator(ROWS, { hasText: name });
-
-const DATED = ['main', /as of \d\d:\d\d/iu] as const;
 
 const topOf = async (part: Locator): Promise<number | undefined> => {
     const box = await part.boundingBox();

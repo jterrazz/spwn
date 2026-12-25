@@ -26,9 +26,11 @@ type Found = { readonly answer?: unknown; readonly failure?: FailureError };
 
 // value: a read call and its input. `turn` counts what may have changed it, and `read` is the turn its last read began
 // in, so it is stale while the two differ; `at` is when that read began, `crossed` whether an act crossed it, and `rev`
-// when its words last changed.
+// when its words last changed. `beside` counts the calls answered without the table, and `told` those its words are
+// later than.
 export type Fact = Kept & {
     at: number;
+    beside: number;
     crossed: boolean;
     disarm?: (() => void) | undefined;
     found: Found;
@@ -39,6 +41,7 @@ export type Fact = Kept & {
     reading?: Promise<void> | undefined;
     rev: number;
     said: string;
+    told: number;
     turn: number;
 };
 
@@ -122,16 +125,27 @@ export class Facts {
         return fact.found.answer;
     }
 
+    // invariant: who was answered beside the table may hold other words than it: the next read to begin is told once,
+    // though its words be the same.
+    passed(key: string): void {
+        const fact = this.#facts.get(key);
+        if (fact !== undefined) {
+            fact.beside += 1;
+        }
+    }
+
     fact(key: string, raw: string, kept: Kept): Fact {
         const found = this.#facts.get(key);
         const unread = {
             at: 0,
+            beside: 0,
             crossed: false,
             found: {},
             read: -1,
             readers: new Set<Reader>(),
             rev: 0,
             said: '',
+            told: 0,
         };
         const fact = found ?? { ...kept, ...unread, key, raw, turn: 0 };
         this.#facts.delete(key);
@@ -209,7 +223,7 @@ export class Facts {
     // invariant: a read an act crossed is made once more; crossed again, its answer is kept and said stale, so a fact
     // that never rests is shown all the same.
     async #rounds(fact: Fact, last = false): Promise<void> {
-        const { turn } = fact;
+        const { beside, turn } = fact;
         const at = this.#time.now();
         const found = await this.#found(fact);
         if (fact.turn !== turn && !last && !this.#life[0].signal.aborted) {
@@ -218,8 +232,8 @@ export class Facts {
         }
         const crossed = fact.turn !== turn;
         const said = words(found, crossed);
-        const changed = fact.rev === 0 || said !== fact.said;
-        Object.assign(fact, { at, crossed, found, read: turn, said });
+        const changed = fact.rev === 0 || said !== fact.said || beside !== fact.told;
+        Object.assign(fact, { at, crossed, found, read: turn, said, told: beside });
         if (changed) {
             this.#rev += 1;
             fact.rev = this.#rev;

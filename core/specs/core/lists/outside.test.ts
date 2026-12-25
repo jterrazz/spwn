@@ -34,7 +34,10 @@ async function devRunning(): Promise<Fleet> {
         { name: 'dev', running: true },
         { name: 'lab', running: false, whole: true },
     ];
-    const on = await fleet(laid, { world: { clock: { now: () => new Date() } } });
+    const on = await fleet(laid, {
+        guests: { answers: () => undefined, boots: true },
+        world: { clock: { now: () => new Date() } },
+    });
     sizedAll(on, laid);
     return on;
 }
@@ -120,5 +123,39 @@ describe('outside', () => {
             ['dev stopped, lab stopped', 'list'],
             ['lab stopped', 'list'],
         ]);
+    }, 30_000);
+
+    test('a machine another client starts is told running once it holds its lock, before its start ends', async () => {
+        // Given - lab stopped, with the list of the machines watched, and a start of it that waits for its address
+        const on = await devRunning();
+        const letGo = await locked(on, 'dev');
+        const watch = watching(on);
+        await watch.after(() => undefined, 'dev running, lab stopped');
+        const [context, cancel] = withCancel(background());
+        const start = on.calls.find((one) => one.meta().name === 'machines.start');
+        const act = { ended: false };
+        const starting = (async () => {
+            try {
+                await start?.invoke(context, '{"name":"lab"}');
+            } finally {
+                act.ended = true;
+            }
+        })();
+        while (!on.asked.some(([verb]) => verb === 'run')) {
+            await Bun.sleep(20);
+        }
+
+        // When - its run takes the lock of the guest
+        const unlock = await locked(on, 'lab');
+        const [seen] = await watch.after(() => undefined, 'dev running, lab running');
+        const early = !act.ended;
+        cancel();
+        await starting.catch(() => undefined);
+        await watch.leave();
+        unlock();
+        letGo();
+
+        // Then - the watch said so while the start was still under way
+        expect([seen, early]).toStrictEqual(['dev running, lab running', true]);
     }, 30_000);
 });

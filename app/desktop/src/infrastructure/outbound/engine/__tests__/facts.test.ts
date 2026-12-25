@@ -12,7 +12,9 @@ import {
     holding,
     last,
     line,
+    timeOf,
 } from '../fleet/__tests__/bench.ts';
+import { actsOf } from '../watched.ts';
 
 type Drawn = readonly [unknown, boolean, string | undefined];
 
@@ -139,6 +141,48 @@ describe('facts', () => {
         // Then - it is dated at first, and true once told again
         expect(stale).toStrictEqual(['p1', true, undefined]);
         expect(drawn(last(ports))).toStrictEqual(['p1', false, undefined]);
+    });
+
+    test('a fact nobody looks at while the engine starts again is asked anew when it is shown', async () => {
+        // Given - the needs told at revision 7 then left, and the ports that stay
+        const { engine, facts } = bench();
+        heard(facts(wanted('ports.list')));
+        const leave = facts(wanted('needs.list'))(() => undefined);
+        await changed(engine, 'needs.list', { answer: 'n1' }, { rev: 7 });
+        leave();
+
+        // When - another run of the engine tells the ports, then the needs are shown again
+        await changed(engine, 'ports.list', { answer: 'p1' }, { epoch: 'e2', rev: 1 });
+        const needs = heard(facts(wanted('needs.list')));
+        await Promise.resolve();
+
+        // Then - no revision of the run that ended is named, and what is held stays dated until it is told
+        expect(wants(engine.of('facts.watch').at(-1)?.input)).toMatchObject({
+            epoch: 'e2',
+            want: [expect.any(String), '{"call":"needs.list","input":{},"rev":0}'],
+        });
+        expect(drawn(last(needs))?.slice(0, 2)).toStrictEqual(['n1', true]);
+    });
+
+    test('a list read before an act of this window never passes for the one after it', async () => {
+        // Given - the machines told, then an act of this window answered
+        const [engine, timer, acts] = [holding(), clock(), actsOf()];
+        const facts = factsOf({ acts, timer, transport: engine.transport });
+        const machines = heard(facts(wanted('machines.list', 'every')));
+        await changed(engine, 'machines.list', { answer: 'm1' }, { at: timeOf(timer) });
+        const before = timeOf(timer) + 5;
+        timer.pass(10);
+        acts.answered('machines.start');
+
+        // When - a list read before that answer is told, then one read since
+        await changed(engine, 'machines.list', { answer: 'm2' }, { at: before });
+        const old = drawn(last(machines));
+        timer.pass(10);
+        await changed(engine, 'machines.list', { answer: 'm3' }, { at: timeOf(timer) });
+
+        // Then - only the second is true
+        expect(old?.slice(0, 2)).toStrictEqual(['m2', true]);
+        expect(drawn(last(machines))).toStrictEqual(['m3', false, undefined]);
     });
 
     test('an engine cut off leaves the page, dated, and the watch comes back alone', async () => {

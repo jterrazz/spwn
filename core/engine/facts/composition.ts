@@ -37,7 +37,11 @@ function keeping(facts: Facts, acts: readonly string[], kept: Kept): Handler {
     const { fresh, handler } = kept;
     return {
         invoke: async (context, raw, each) => {
-            if (passes(context) || acts.some((act) => touches(fresh, act))) {
+            if (passes(context)) {
+                return await handler.invoke(context, raw, each);
+            }
+            if (acts.some((act) => touches(fresh, act))) {
+                facts.passed(keyOf(kept, raw));
                 return await handler.invoke(context, raw, each);
             }
             const fact = facts.fact(keyOf(kept, raw), raw, kept);

@@ -105,6 +105,11 @@ export async function stalled(page: Page): Promise<void> {
     await page.locator('html[data-stalled]').waitFor({ state: 'attached' });
 }
 
+/** The window asked its engine for the machines and follows them: only from there is what the engine says heard. */
+export async function following(page: Page): Promise<void> {
+    await page.locator('html[data-asked]').waitFor({ state: 'attached' });
+}
+
 export async function waitingFor(page: Page, state: 'hidden' | 'visible'): Promise<void> {
     await page.locator('main .notices').waitFor({ state, timeout: 3000 });
 }

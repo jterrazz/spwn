@@ -24,10 +24,10 @@ export function againOf(acting: string | undefined): string {
 
 // invariant: a cut stays said while it is read again, until a true list is there, so colours never flash back.
 export function cutOf(read: Read<unknown> | undefined, before: boolean): boolean {
-    if (read?.kind !== 'read' || othersUnread(read)) {
+    if (read?.kind !== 'read') {
         return false;
     }
-    return read.refresh?.kind === 'unread' || (before && read.kept);
+    return (read.refresh?.kind === 'unread' && !othersUnread(read)) || (before && read.kept);
 }
 
 // value: what an old list says of itself: how old it is where it is drawn, and why it is not read again.
@@ -36,8 +36,10 @@ export function agedWords(read: Read<unknown>, now: number, isDrawn: boolean): r
         return [];
     }
     const state = read.refresh;
+    const dated = isDrawn ? [`as of ${stamp(read.at, now)}`] : [];
     if (state?.kind === 'unread' && othersUnread(read)) {
-        return [`Your other devices could not be read: ${ended(state.said)}`];
+        const said = `Your other devices could not be read: ${ended(state.said)}`;
+        return read.kept ? [...dated, said] : [said];
     }
     const slow = state?.retry === undefined ? [] : ['taking longer than usual'];
     const why =
@@ -48,7 +50,7 @@ export function agedWords(read: Read<unknown>, now: number, isDrawn: boolean): r
                       : ended(state.said),
               ]
             : slow;
-    return [...(isDrawn ? [`as of ${stamp(read.at, now)}`] : []), ...why];
+    return [...dated, ...why];
 }
 
 /** What a list that never came says above the page, and the button that asks for it again. */

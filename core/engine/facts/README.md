@@ -25,7 +25,7 @@ and `most` is the oldest answer, in seconds, someone looking may see.
 | You ask, and the answer is young       | It hands the kept answer. Young is two seconds at most, or `most` when that is less.    |
 | You ask, and it is not                 | It reads once and answers everyone who asked meanwhile.                                 |
 | An act named in `after` begins or ends | The answer is stale, even if the act failed. It is read again at once if it is watched. |
-| Such an act is still running           | Your call reads for itself, so an act sees what it just did.                            |
+| Such an act is still running           | Your call reads for itself, so an act sees what it just did. The next read is told.     |
 | An act crosses a read under way        | The read is made once more. Crossed again, its answer is shown and marked stale.        |
 | Someone watches past `most`            | It is read again. A clock that went backwards counts as too old.                        |
 | Someone watches a read that failed     | It is read again within a minute, whatever `most` says.                                 |
@@ -44,7 +44,9 @@ Name each fact with `want`, with the revision you already hold, and the
 engine started again since, or never told the revision you hold, `whole`
 is true and you drop what you held. A fact an act may have changed comes
 marked `stale`, then again as soon as it is read. After that you get at most ten messages a second, each with only the facts
-whose words changed. A new date alone changes nothing. `gone` names a
+whose words changed. A new date alone changes nothing. A call answered
+while an act runs may have said other words, so the read after it is told
+once even if its words are the same. `gone` names a
 fact whose thing was removed.
 
 If you read slowly, you get what each fact is by then, once, never the

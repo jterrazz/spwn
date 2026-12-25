@@ -46,6 +46,57 @@ describe('acts', () => {
         ended();
     });
 
+    test('has the read after a call it answered told once, though its words be the same', async () => {
+        // Given - a fact looked at, and an act that makes it false for a while, in which a call reads it
+        const desk = new Desk();
+        const watched = desk.watch();
+        await desk.clock.pass(200);
+        const ended = desk.acting('cups.wash');
+        await desk.clock.pass(200);
+        desk.truth = 'none';
+        const said = await desk.ask();
+        desk.truth = 'one';
+
+        // When - the act ends, another one follows, and nobody calls
+        ended();
+        await desk.clock.pass(200);
+        desk.act(() => undefined);
+        await desk.clock.pass(200);
+
+        // Then - the call read the false one, and the watch told the true one again, once
+        expect(said).toBe('none');
+        expect(watched.told.map((one) => cups(one))).toStrictEqual([[], ['one'], ['one']]);
+        watched.leave();
+        await watched.ended;
+    });
+
+    test('has a read under way when a call was answered beside it told again by the next', async () => {
+        // Given - an act whose first read is held back while a call is answered
+        const desk = new Desk();
+        const watched = desk.watch();
+        await desk.clock.pass(200);
+        desk.held = true;
+        const ended = desk.acting('cups.wash');
+        await settled();
+        desk.held = false;
+        desk.truth = 'none';
+        await desk.ask();
+        desk.truth = 'one';
+
+        // When - that read answers, then the act ends
+        await desk.release();
+        await desk.clock.pass(200);
+        const before = watched.told.length;
+        ended();
+        await desk.clock.pass(200);
+
+        // Then - the words read before the call are not told as if they were later than it
+        expect(before).toBe(2);
+        expect(watched.told.slice(before).map((one) => cups(one))).toStrictEqual([['one']]);
+        watched.leave();
+        await watched.ended;
+    });
+
     test('has a read it crossed made once more', async () => {
         // Given - a read under way that saw the cups as they were, and an act that changes them
         const desk = new Desk();
