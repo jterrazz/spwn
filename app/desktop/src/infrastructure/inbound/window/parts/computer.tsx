@@ -6,7 +6,7 @@ import { gb, NB } from '../../../../application/fleet/said.ts';
 import { latest } from './activity.ts';
 import { useActivity } from './readings.ts';
 
-// value: a computer as one card: asleep before it exists, waking while it is made or stopped on the way, live once
+// value: a computer as one card: asleep before it exists, waking while an act on it runs, live once
 // value: it runs.
 export function Computer({
     actions,

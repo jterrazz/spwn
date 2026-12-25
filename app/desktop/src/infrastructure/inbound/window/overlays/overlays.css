@@ -644,7 +644,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
     .ticks i {
-        animation: tick 1s infinite;
+        animation: tick 1s step-end infinite;
     }
     .ticks i:nth-child(2) {
         animation-delay: 0.25s;
@@ -657,8 +657,11 @@
     }
 }
 @keyframes tick {
-    30% {
+    from {
         opacity: 1;
+    }
+    25% {
+        opacity: 0.3;
     }
 }
 

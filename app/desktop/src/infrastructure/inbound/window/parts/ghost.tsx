@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { ReactElement } from 'react';
 
 export type Pose = 'breath' | 'fill' | 'look' | 'sleep';
@@ -26,6 +26,15 @@ function Fill({ clip }: { readonly clip: string }): ReactElement {
     );
 }
 
+// invariant: a ghost is still as it is first drawn, and moves once each time its pose turns, never by itself.
+function useTurned(pose: Pose): boolean {
+    const [drawn, draw] = useState({ pose, turned: false });
+    if (drawn.pose !== pose) {
+        draw({ pose, turned: true });
+    }
+    return drawn.turned || drawn.pose !== pose;
+}
+
 export function Ghost({
     name,
     pose,
@@ -36,12 +45,13 @@ export function Ghost({
     readonly size: 20 | 64 | 120;
 }): ReactElement {
     const clip = useId();
+    const turned = useTurned(pose);
     const named =
         name === undefined ? { 'aria-hidden': true } : { 'aria-label': name, role: 'img' };
     return (
         <svg
             {...named}
-            className={`ghost ${pose}`}
+            className={`ghost ${pose}${turned ? ' turned' : ''}`}
             fill="none"
             height={size}
             stroke="currentColor"

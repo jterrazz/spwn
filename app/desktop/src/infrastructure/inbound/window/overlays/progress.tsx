@@ -22,6 +22,7 @@ type Status = {
     readonly active?: boolean;
     readonly held?: boolean;
     readonly ready?: boolean;
+    readonly unsure?: boolean;
 };
 
 function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
@@ -38,8 +39,9 @@ function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
     if (operation || busy) {
         return { label: operation?.label ?? 'Waiting for review', active: true };
     }
+    // invariant: nothing says a computer between two powers will leave it, so its card stays still.
     if (machine.power !== 'running' && machine.power !== 'stopped') {
-        return { label: 'Waiting for the computer to start or stop', active: true };
+        return { label: 'Waiting for the computer to start or stop', active: true, unsure: true };
     }
     return settled(state, props);
 }
@@ -144,7 +146,7 @@ function Going({
     return (
         <Computer
             actions={<Actions props={props} state={state} status={status} />}
-            life={status.active === true ? 'waking' : 'asleep'}
+            life={status.active === true && status.unsure !== true ? 'waking' : 'asleep'}
             line={line ? <SetupLine at={setup.at} part={setup.part} /> : null}
             mark={<Sign entry={entry} />}
             says={<span role="status">{status.label}</span>}

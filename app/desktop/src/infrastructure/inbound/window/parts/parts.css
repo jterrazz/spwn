@@ -51,22 +51,18 @@
 .empty .ghost {
     color: var(--t4);
 }
+/* invariant: the ghost rests still: it moves once, under two seconds, when its pose turns, and fills while an act runs. */
 @media (prefers-reduced-motion: no-preference) {
-    .ghost.breath .gb {
-        animation: gbreath 4s ease-in-out infinite;
+    .ghost.turned:not(.fill) .gb {
+        animation: gbreath 1.2s ease-in-out;
         transform-origin: 48px 72px;
     }
-    .ghost.look .gb {
-        animation: glook 1.6s var(--ease) infinite alternate;
-        transform-origin: 48px 72px;
+    .ghost.look.turned .gb {
+        animation: glook 0.8s var(--ease) 2 alternate;
     }
     .ghost.fill .gf {
-        animation: gfill 1.4s ease-in-out infinite;
+        animation: gfill 1.5s steps(5) infinite;
         transform-origin: 48px 80px;
-    }
-    .ghost.sleep .gb {
-        animation: gbreath 6s ease-in-out infinite;
-        transform-origin: 48px 72px;
     }
 }
 @keyframes gbreath {

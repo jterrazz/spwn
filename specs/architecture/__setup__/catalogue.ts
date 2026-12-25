@@ -45,6 +45,7 @@ import { spaces } from './rules/spaces.ts';
 import { declaredInSpecifications } from './rules/specifications.ts';
 import { specified } from './rules/specified.ts';
 import { stateless } from './rules/state.ts';
+import { still } from './rules/still.ts';
 import { entriesDeclared, featured, lockdown, nestedOneWay } from './rules/store.ts';
 import { toleranceT04 } from './rules/tolerance.ts';
 import { treed } from './rules/treed.ts';
@@ -66,7 +67,7 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // T-05 and T-06 the proofs' home, tolerance, skips and order. A-03, A-07, A-08, D-07, D-08 and E-07 hold an extension's
 // one value, the API's surface, what an extension keeps, its space, a record's one owner and a fixture's stand-ins,
 // read from the tree; A-04 is I-09's. D-02, D-04 and D-05 hold a unit's emptiness, a display that never fetches and the
-// program's three thin faces; E-06 a failure and a finding written where they are declared; E-03 a failure a call lists
+// program's three thin faces, D-09 a window that rests; E-06 a failure and a finding written where they are declared; E-03 a failure a call lists
 // that a proof ends in; P-03 the blocks of a page, one list in the kernel and the API; E-01 and E-02 a failure's owner
 // and its one code, P-04 the tree one shape and P-06 a page's icon and place. The family R holds the borders of the
 // cell's harness and of the suites of a cell specification.
@@ -123,6 +124,7 @@ export const rules: readonly Rule[] = [
     unprivileged,
     agentless,
     systemNamed,
+    still,
     oneValue,
     surfaces,
     custody,

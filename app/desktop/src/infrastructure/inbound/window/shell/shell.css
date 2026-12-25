@@ -7,6 +7,10 @@
     animation-play-state: paused !important;
     transition: none !important;
 }
+/* invariant: the dot of an act that runs changes a few times a second, never at each refresh of the screen. */
+.dot[data-tone='busy'] {
+    animation-timing-function: steps(2);
+}
 .crumbs :focus-visible,
 .nl :focus-visible,
 .nfoot :focus-visible,
