@@ -140,9 +140,11 @@
 11.0 app/cli/specs/stories/plugins/remove-a-record-linux.spec.yaml
 10.9 app/cli/specs/stories/machinefile/confirm-digests-linux.spec.yaml
 10.8 app/cli/specs/stories/library/local-plugin-linux.spec.yaml
-377.9 app/desktop/specs/website/window/checks.spec.ts
-346.8 app/desktop/specs/website/window/floor.spec.ts
 305.6 app/desktop/specs/website/window/measure.spec.ts
+189.0 app/desktop/specs/website/window/checks-cr.spec.ts
+189.0 app/desktop/specs/website/window/checks-wk.spec.ts
+173.4 app/desktop/specs/website/window/floor-cr.spec.ts
+173.4 app/desktop/specs/website/window/floor-wk.spec.ts
 110.4 app/desktop/specs/website/window/layers.spec.ts
 62.2 app/desktop/specs/website/window/real.spec.ts
 41.7 app/desktop/specs/website/window/keys.spec.ts

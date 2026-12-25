@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 import { emulated, filesOf, ignoring } from './files.ts';
-import { amiss, costed, costsIn, heldBy, partIn, secondsOf, toldBy } from './parts.ts';
+import { amiss, awaitsGuest, costed, costsIn, heldBy, partIn, secondsOf, toldBy } from './parts.ts';
 import type { Told } from './parts.ts';
 
 const table = readFileSync(join(import.meta.dir, 'seconds.txt'), 'utf8');
@@ -41,10 +41,20 @@ export async function gathered(given: readonly string[]): Promise<number> {
         );
     }
     const all = told.flatMap((one) => one.files);
-    const wrong = amiss(files, all);
+    const ran = new Set(all.filter(({ tests }) => tests > 0).map(({ file }) => file));
+    const awaiting = files.filter(
+        (file) => !ran.has(file) && awaitsGuest(readFileSync(file, 'utf8')),
+    );
+    const wrong = amiss(
+        files.filter((file) => !awaiting.includes(file)),
+        all,
+    );
     process.stdout.write(
         `${counted(all)}, of ${String(files.length)} on the disk, from ${String(reports.length)} report(s)\n`,
     );
+    for (const file of awaiting) {
+        process.stdout.write(`awaits the real kernel of a guest, no test elsewhere: ${file}\n`);
+    }
     if (wrong.length > 0) {
         process.stderr.write(`${wrong.join('\n')}\nrefused: the parts are not the whole\n`);
         return 1;

@@ -74,24 +74,38 @@ function listed(value: unknown, key: string): readonly unknown[] {
     return Array.isArray(list) ? list : [];
 }
 
-// value: the files of a report, of `bun test` in XML or of vitest in JSON, by their path from the root.
+// value: the files of a report, of `bun test` in XML or of vitest in JSON, by their path from the root. `bun test` tells
+// one file twice when a test of it moves to another folder: by its path from the root, then by its whole path.
 export function toldBy(report: string, root: string): readonly Told[] {
+    const inside = (path: string): string =>
+        path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path;
     if (report.trimStart().startsWith('<')) {
-        return [
-            ...report.matchAll(
-                /^ {2}<testsuite name="[^"]*" file="(?<file>[^"]+)" tests="(?<tests>\d+)"[^>]* time="(?<time>[\d.]+)"/gmu,
-            ),
-        ].map(({ groups }) => ({
-            file: groups?.file ?? '',
-            seconds: Number(groups?.time),
-            tests: Number(groups?.tests),
-        }));
+        const told = new Map<string, Told>();
+        for (const { groups } of report.matchAll(
+            /^ {2}<testsuite name="[^"]*" file="(?<file>[^"]+)" tests="(?<tests>\d+)"[^>]* time="(?<time>[\d.]+)"/gmu,
+        )) {
+            const file = inside(groups?.file ?? '');
+            const before = told.get(file);
+            told.set(file, {
+                file,
+                seconds: Number(groups?.time) + (before?.seconds ?? 0),
+                tests: Number(groups?.tests) + (before?.tests ?? 0),
+            });
+        }
+        return [...told.values()];
     }
     return listed(JSON.parse(report), 'testResults').map((one) => ({
-        file: String(read(one, 'name')).replace(`${root}/`, ''),
+        file: inside(String(read(one, 'name'))),
         seconds: (Number(read(one, 'endTime')) - Number(read(one, 'startTime'))) / 1000,
         tests: listed(one, 'assertionResults').length,
     }));
+}
+
+// value: whether every test of a file awaits the real kernel of a marked throwaway guest, `realKernels()`: anywhere else
+// it declares none, and says nothing in a report.
+export function awaitsGuest(source: string): boolean {
+    const tests = [...source.matchAll(/\btest(?:\.\w+)*\((?<given>\w*)/gu)];
+    return tests.length > 0 && tests.every(({ groups }) => groups?.given === 'realKernels');
 }
 
 // invariant: the parts are the whole when every file on the disk ran a test in one part and in one alone: a file no

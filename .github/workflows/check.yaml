@@ -164,12 +164,12 @@ jobs:
                   key: ${{ steps.cargo.outputs.cache-primary-key }}
 
     stories-played:
-        name: Window ${{ matrix.part }}/3
+        name: Window ${{ matrix.part }}/5
         runs-on: ubuntu-24.04-arm
         strategy:
             fail-fast: false
             matrix:
-                part: [1, 2, 3]
+                part: [1, 2, 3, 4, 5]
         steps:
             - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
@@ -178,7 +178,7 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - working-directory: app/desktop
               run: pnpm exec playwright install --with-deps --only-shell chromium webkit
-            - run: make stories-played PART=${{ matrix.part }}/3
+            - run: make stories-played PART=${{ matrix.part }}/5
             - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
               if: always()
               with:

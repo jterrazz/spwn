@@ -1,4 +1,4 @@
-import { amiss, costed, costsIn, dealt, heldBy, partIn, toldBy } from '../parts.ts';
+import { amiss, awaitsGuest, costed, costsIn, dealt, heldBy, partIn, toldBy } from '../parts.ts';
 
 const table = '0.5 *.ts\n6 *.yaml\n9 a/dear.test.ts\n8 a/next.test.ts\n';
 const files = ['a/1.test.ts', 'a/2.test.ts', 'a/3.test.ts', 'a/dear.test.ts', 'a/next.test.ts'];
@@ -51,12 +51,15 @@ describe('parts', () => {
             ],
         });
 
-        // Then - each file is told once, an inner describe aside
+        // Then - each file is told once, an inner describe aside, one told by both its paths as well
         expect([
-            ...toldBy(`<testsuites>\n${suite('a/1.test.ts', 3)}</testsuites>`, '/root'),
+            ...toldBy(
+                `<testsuites>\n${suite('a/1.test.ts', 3)}${suite('/root/a/1.test.ts', 2)}</testsuites>`,
+                '/root',
+            ),
             ...toldBy(vitest, '/root'),
         ]).toStrictEqual([
-            { file: 'a/1.test.ts', seconds: 1.5, tests: 3 },
+            { file: 'a/1.test.ts', seconds: 3, tests: 5 },
             { file: 'a/b.yaml', seconds: 3, tests: 1 },
         ]);
     });
@@ -78,6 +81,16 @@ describe('parts', () => {
             'ran, and is no file of the list: a/other.test.ts',
         ]);
         expect(amiss(['a/1.test.ts'], told.slice(0, 1))).toStrictEqual([]);
+    });
+
+    test('a file may say nothing only when each of its tests awaits the real kernel of a guest', () => {
+        // Given - a file whose tests all await one, one with a test beside them, and one with none
+        const guest = "test.each(realKernels())('a', () => {});\n";
+
+        // Then - the first alone may
+        expect(
+            [guest, `${guest}test('b', () => {});\n`, 'const none = 1;\n'].map(awaitsGuest),
+        ).toStrictEqual([true, false, false]);
     });
 
     test('the table a run leaves names its dear files and deals the next run by them', () => {
