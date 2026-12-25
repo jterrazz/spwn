@@ -50,6 +50,12 @@ function rowsOf(have: Readonly<Record<string, string>>) {
     }));
 }
 
+// value: what the file of dev expects.
+const both = new Map([
+    ['filevault', 'on'],
+    ['sip', 'on'],
+]);
+
 // value: a normal reset of the shelf, and the stores it emptied.
 async function resetting(shelf: ReturnType<typeof inProcess>) {
     const emptied = store.keeping === refillable ? [store.name] : [];
@@ -67,13 +73,7 @@ export function ground() {
         clock: () => new Date(at),
         creation: async (_context: unknown, name: string) =>
             await Promise.resolve(`${name}@${created}`),
-        expected: async () =>
-            await Promise.resolve(
-                new Map([
-                    ['filevault', 'on'],
-                    ['sip', 'on'],
-                ]),
-            ),
+        expected: async () => await Promise.resolve(both),
         file: async () => await Promise.resolve(file),
     };
     const part = compose({ ...given, judges });
@@ -92,8 +92,9 @@ export function ground() {
     return {
         summary: async () => await kept.evidence(context, 'dev'),
         // value: the need of the checks read `have` for each, and says it to the last checks.
-        judged: async (have: Readonly<Record<string, string>>) =>
-            await kept.record(context, 'dev', rowsOf(have)),
+        judged: async (have: Readonly<Record<string, string>>) => {
+            await kept.record(context, 'dev', rowsOf(have));
+        },
         dev,
         away,
         part,

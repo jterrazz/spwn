@@ -1,5 +1,6 @@
 import { thisMac } from '../../../../../extension/machine.ts';
-import { compose as composeFacts } from '../../../../facts/composition.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Own } from '../../../../facts/contract/lasting.ts';
 import { compose } from '../../../composition.ts';
 import type { Check } from '../../../composition.ts';
 import { fleet, needsOf, stopped } from '../__setup__/mac.ts';
@@ -7,16 +8,35 @@ import { fleet, needsOf, stopped } from '../__setup__/mac.ts';
 // value: how long a read is given to end, in milliseconds.
 const turn = 5;
 
-// value: a brick judged from a table that keeps the last word of its one check, on This Mac and on dev, whose clock and
-// creation the proof moves. The check says how many times it was read, unless it fails.
+// value: a stand-in for the table of facts: it hands the last word of each key at once and, once told that word is old,
+// reads it again behind. The table's own proofs hold the rest.
+function worded(isOld: () => boolean) {
+    return <T>({ read }: Own<T>) => {
+        const words = new Map<string, Promise<T>>();
+        const again = async (key: string): Promise<void> => {
+            const word = await read(background(), key).catch(() => undefined);
+            if (word !== undefined) {
+                words.set(key, Promise.resolve(word));
+            }
+        };
+        return async (context: Parameters<Own<T>['read']>[0], key: string): Promise<T> => {
+            const word = words.get(key);
+            if (word === undefined) {
+                const first = read(context, key);
+                words.set(key, first);
+                return await first;
+            }
+            if (isOld()) {
+                void again(key);
+            }
+            return await word;
+        };
+    };
+}
+
+// value: a brick judged from the last word of its one check, on This Mac and on dev, whose creation the proof moves.
 function desk() {
-    const held = { creation: 'first', fails: false, now: 1000, reads: [] as string[] };
-    const facts = composeFacts({
-        after: () => () => undefined,
-        calls: [],
-        late: (about) => stopped.of(about),
-        now: () => held.now,
-    });
+    const held = { creation: 'first', fails: false, old: false, reads: [] as string[] };
     const check: Check = {
         kept: { fresh: { after: ['machines.*'], most: 60 }, name: 'disk' },
         name: 'disk',
@@ -33,7 +53,7 @@ function desk() {
         lasting: {
             creation: async (_context, machine) =>
                 await Promise.resolve(machine === 'dev' ? held.creation : ''),
-            last: facts.last,
+            last: worded(() => held.old),
         },
         machines: fleet(thisMac, 'dev'),
     });
@@ -42,7 +62,7 @@ function desk() {
         await Bun.sleep(turn);
         return needs.map(({ id, machine, says }) => `${machine}: ${says} ${id}`);
     };
-    return { acting: facts.acting, held, listed, reads: () => held.reads.splice(0).toSorted() };
+    return { held, listed, reads: () => held.reads.splice(0).toSorted() };
 }
 
 describe('lasting', () => {
@@ -61,18 +81,15 @@ describe('lasting', () => {
     });
 
     test('a need stays as it was while its check is stale, then while it fails', async () => {
-        // Given - the needs listed once, then an act that may have changed them, whose reads fail
-        const { acting, held, listed, reads } = desk();
+        // Given - the needs listed once, then each word old, and the reads after it failing
+        const { held, listed, reads } = desk();
         const first = await listed();
-        held.fails = true;
-        acting('machines.stop')();
+        Object.assign(held, { fails: true, old: true });
         reads();
 
-        // When - they are listed twice, each time an hour later
-        held.now += 3_600_000;
+        // When - they are listed twice
         const stale = await listed();
         const asked = reads();
-        held.now += 3_600_000;
         const failed = await listed();
 
         // Then - each says the needs of the first time under the same id, so none is told again, and asked behind it
