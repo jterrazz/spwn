@@ -16,9 +16,6 @@ const decoder = new TextDecoder();
 // value: a write that ended with what was there moved, and says where it is: never told as one that touched nothing.
 const moved = /^what was at .+ is now /mu;
 
-// value: what a program says of a write the disk had no room for.
-const full = /no space left on device/iu;
-
 // value: why a write that ended refused, by what the machine said of it: no room before the first byte, a disk that
 // filled on the way, or its own words.
 function why(machine: string, path: string, said: Said): FailureError {
@@ -26,9 +23,10 @@ function why(machine: string, path: string, said: Said): FailureError {
     if (said.exit === crowded) {
         return pastRoom(landed(machine, at.join(' ')), Number(wanted), Number(free));
     }
-    return full.test(said.errors) && !moved.test(said.errors)
-        ? filled(`${machine}:${path}`)
-        : hostFailed.because(machine, words(said));
+    const crowdedOut = moved.test(said.errors)
+        ? undefined
+        : filled(`${machine}:${path}`, said.errors);
+    return crowdedOut ?? hostFailed.because(machine, words(said));
 }
 
 // value: what the writer is handed of what it writes: its kind, its size, its sum and its bits of permission.

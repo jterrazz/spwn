@@ -8,6 +8,7 @@ import {
 } from 'node:fs';
 
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { ticked } from '../__setup__/born.ts';
 import { bytes, code, context, text } from '../__setup__/disk.ts';
 import { asLaid, fifo, hazardous, link, untouched } from '../__setup__/hazardous.ts';
 import { realKernels, settled } from '../__setup__/real.ts';
@@ -73,9 +74,10 @@ describe('real', () => {
     test.each(realKernels())(
         `${title}: a file keeps the instant it was made through a write in place, and another has its own (%s)`,
         async (_name, open) => {
-            // Given - two files made one after the other
+            // Given - two files, the second made once the disk's clock moved
             const [files, home] = await hazardous(open);
             writeFileSync(home.at('disk.img'), 'one');
+            ticked(home.at('disk.img'));
             writeFileSync(home.at('other.img'), 'one');
             const born = await files.fileBorn?.(context, 'disk.img');
 

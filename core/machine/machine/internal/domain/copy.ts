@@ -29,9 +29,18 @@ export function pastRoom(at: string, wanted: number, free: number): FailureError
     );
 }
 
-// value: what a copy says of a disk that filled while it was written, once what it had written is taken away.
-export function filled(at: string): FailureError {
-    return noRoom.of(`${at}: the disk there filled during the copy`);
+// value: what a system says of a write its disk, or the quota of who writes on it, had no room for: its number, or its
+// words.
+const full = /\bENOSPC\b|no space left on device/iu;
+const pastQuota = /\bEDQUOT\b|dis[ck] quota exceeded/iu;
+
+// value: what a copy says of a disk that filled while it was written, or of a quota there that did, once what it had
+// written is taken away; nothing when neither is what was said.
+export function filled(at: string, said: string): FailureError | undefined {
+    if (pastQuota.test(said)) {
+        return noRoom.of(`${at}: the quota on the disk there filled during the copy`);
+    }
+    return full.test(said) ? noRoom.of(`${at}: the disk there filled during the copy`) : undefined;
 }
 
 // value: what a copy refuses of a folder past the bytes it carries: its name, its size when it is known, rounded up so

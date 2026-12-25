@@ -208,8 +208,18 @@ export const documents: Readonly<Record<string, unknown>> = {
         free: 444_104,
         images: 2048,
         left: [
-            { machines: ['dev'], ours: true, source: 'ghcr.io/x/a@sha256:1' },
-            { ours: false, size: 5000, source: 'ghcr.io/x/b@sha256:2' },
+            {
+                machines: ['dev'],
+                ours: true,
+                source: 'ghcr.io/x/a@sha256:1',
+                stays: 'dev may share its disk',
+            },
+            {
+                ours: false,
+                size: 5000,
+                source: 'ghcr.io/x/b@sha256:2',
+                stays: 'Spwn did not fetch it',
+            },
         ],
         machine: 'dev',
         rebuilt: [{ goes: 'npm cache', plugin: 'npm', size: 907 }],

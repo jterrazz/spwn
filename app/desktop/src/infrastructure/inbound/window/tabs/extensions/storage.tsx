@@ -77,16 +77,6 @@ function Rebuilt({
     );
 }
 
-// value: why an image fetched stays.
-function whyKept(kept: 'unproved' | readonly string[]): string {
-    if (kept === 'unproved') {
-        return 'Kept: Spwn cannot tell who fetched it';
-    }
-    return kept.length === 0
-        ? 'Kept: a machine may share its disk'
-        : `Kept: ${kept.join(', ')} may share its disk; delete ${kept.length === 1 ? 'it' : 'them'} to free it`;
-}
-
 // value: the images fetched for machines that no image uses any more, with one act for those nothing holds.
 function Fetched({
     here,
@@ -119,7 +109,7 @@ function Fetched({
                     <div className="tx">
                         <span className="mono">{one.name}</span>
                         {one.kept === undefined ? null : (
-                            <span className="t3">{whyKept(one.kept)}</span>
+                            <span className="t3">Kept: {one.kept}</span>
                         )}
                     </div>
                     {one.size === undefined ? null : (

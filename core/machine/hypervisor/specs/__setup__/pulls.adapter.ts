@@ -19,13 +19,13 @@ export class Kept implements Pulls {
 
     // value: an image pulled by hand, or by a program Spwn knows nothing of.
     before(source: string): this {
-        this.#held.set(source, { ours: false, source, taken: 5000 });
+        this.#held.set(source, { folder: `~/kept/${source}`, ours: false, source, taken: 5000 });
         return this;
     }
 
     fetched(source: string): void {
         if (!this.#held.has(source)) {
-            this.#held.set(source, { ours: true, source, taken: 5000 });
+            this.#held.set(source, { folder: `~/kept/${source}`, ours: true, source, taken: 5000 });
         }
     }
 

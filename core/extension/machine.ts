@@ -17,10 +17,12 @@ export type Ran = {
 
 // value: an image of a machine fetched from a registry that no image and no build uses any more: its source, the
 // megabytes it takes, left out when they cannot be read, whether Spwn is proved to have fetched it, and the machines
-// that may share its disk: left out when none may, and empty when one may and nobody can say which.
+// that may share its disk: left out when none may, and empty when one may and nobody can say which. `stays` says why no
+// free takes it and what would, in one clause; left out when a free does.
 export type Fetched = {
     readonly ours: boolean;
     readonly source: string;
+    readonly stays?: string;
     readonly taken?: number;
     readonly machines?: readonly string[];
 };

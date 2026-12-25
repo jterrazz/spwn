@@ -1,5 +1,5 @@
 import type { Files } from '../../../../../engine/system/contract/files.ts';
-import { machines } from '../../../../../kernel/configuration/place.ts';
+import { leaf, machines } from '../../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { pinned } from '../../../contract/pinned.ts';
 import type { Pulled, Pulls } from '../../../contract/pulls.ts';
@@ -70,7 +70,9 @@ export function pullsIn(files: () => Files | undefined, runs: Runs): Fetched {
         const found: Pulled[] = [];
         for (const source of names.filter((name) => pinned(name))) {
             const ours = await mine(context, names, source);
-            found.push({ ours, source, ...(await diskOf(context, files(), { guests, source })) });
+            const at = `~/.local/share/${leaf}/${folder(source)}`;
+            const disk = await diskOf(context, files(), { guests, source });
+            found.push({ folder: at, ours, source, ...disk });
         }
         return found;
     };

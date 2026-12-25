@@ -42,8 +42,10 @@ from a registry that no image and no build uses any more, with their size
 and whether Spwn is proved to have fetched them. One whose disk a machine
 may share carries `machines`, the names of those machines, and no size: a
 free of it would give back less, so none is offered until they are deleted. An empty `machines`
-means that Spwn could not read which. An answer without `left` could not
-read that list.
+means that Spwn could not read which. `stays` says in one sentence why a
+free leaves an image, and what takes it away: a machine to delete, or the
+folder to delete by hand when Spwn did not fetch it. An answer without `left`
+could not read that list.
 
 ### Which folder is counted?
 

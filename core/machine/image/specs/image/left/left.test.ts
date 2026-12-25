@@ -80,6 +80,9 @@ function hanging(technology: Technology, answered: number): () => number {
     return () => lists;
 }
 
+// value: what is said of an image Spwn did not fetch.
+const byHand = `Spwn did not fetch it, or cannot prove it did; to take it away, delete the folder ~/kept/${pinned}`;
+
 describe('left', () => {
     test('an image deleted takes the image it was fetched from with it, and nothing is left', async () => {
         // Given - macos, fetched
@@ -113,8 +116,37 @@ describe('left', () => {
         // Then - it is named and left
         expect([freed, await images.pulls.list(context)]).toStrictEqual([
             [],
-            [{ ours: false, source: pinned, taken: 5000 }],
+            [{ ours: false, source: pinned, stays: byHand, taken: 5000 }],
         ]);
+    });
+
+    test('an image Spwn did not fetch is never said freed by the machine that shares it, but by hand', async () => {
+        // Given - an image pulled by hand, macos fetched from it, and a machine made of macos
+        const { asks, deletes, fetches, images, technology } = engine(
+            async () =>
+                await Promise.resolve([
+                    { id: 'dev', image: 'macos', name: 'Dev', system: 'macos' as const },
+                ]),
+        );
+        technology.pulls.before(pinned);
+        await fetches('macos');
+        await technology.create(context, 'dev', 'macos');
+
+        // When - macos is deleted, then the images left are read
+        const asked = await asks('macos');
+        const answer = await deletes('macos');
+        const [left] = await images.pulls.list(context);
+
+        // Then - each says that Spwn did not fetch it and the folder to delete, and nothing of that machine
+        expect(asked).toContain(`stays, 4.9 GB: ${byHand}`);
+        expect(answer).toStrictEqual({ download: { size: 5000, stays: byHand }, name: 'macos' });
+        expect(left).toStrictEqual({
+            machines: ['Dev'],
+            ours: false,
+            source: pinned,
+            stays: byHand,
+            taken: 5000,
+        });
     });
 
     test.each([
@@ -173,7 +205,7 @@ describe('left', () => {
         expect(asked).toContain(`the copy downloaded for it stays, 4.9 GB: ${why}`);
         expect(answer).toStrictEqual({ download: { size: 5000, stays: why }, name: 'macos' });
         expect([left, held, after, freed, technology.pulls.sources()]).toStrictEqual([
-            [{ machines: ['Dev'], ours: true, source: pinned, taken: 5000 }],
+            [{ machines: ['Dev'], ours: true, source: pinned, stays: why, taken: 5000 }],
             [],
             [{ ours: true, source: pinned, taken: 5000 }],
             [pinned],
@@ -226,10 +258,12 @@ describe('left', () => {
         const freed = await images.pulls.free(context, [pinned]);
 
         // Then - it stays, with the names of both
+        const shared =
+            'theirs, unread may share its disk; once they are deleted, `spwn-next storage free --folder images` frees it';
         const left = await images.pulls.list(context);
         expect([freed, left.find((one) => one.source === pinned)]).toStrictEqual([
             [],
-            { machines: ['theirs', 'unread'], ours: true, source: pinned, taken: 5000 },
+            { machines: ['theirs', 'unread'], ours: true, source: pinned, stays: shared, taken: 5000 },
         ]);
     });
 
@@ -246,6 +280,8 @@ describe('left', () => {
         const freed = await images.pulls.free(context, [pinned]);
 
         // Then - its guest went, and what it came from is left for the guest that shares it
+        const heldBy =
+            'spwn-dev may share its disk; once spwn-dev is deleted, `spwn-next storage free --folder images` frees it';
         const guests = await technology.guests();
         expect([
             guests.map((one) => one.name),
@@ -254,7 +290,7 @@ describe('left', () => {
         ]).toStrictEqual([
             ['spwn-dev'],
             [],
-            [{ machines: ['spwn-dev'], ours: true, source: pinned, taken: 5000 }],
+            [{ machines: ['spwn-dev'], ours: true, source: pinned, stays: heldBy, taken: 5000 }],
         ]);
     });
 
@@ -320,7 +356,7 @@ describe('left', () => {
         const rows = [await listed('macos'), await before.listed('macos')];
 
         // Then - each says which, as its row does
-        const stays = 'Spwn cannot tell who fetched it';
+        const stays = byHand;
         expect(rows).toStrictEqual([{ size: 5000 }, { size: 5000, stays }]);
         expect(said).toContain('the copy downloaded for it goes too, 4.9 GB');
         expect(kept).toContain(`the copy downloaded for it stays, 4.9 GB: ${stays}`);

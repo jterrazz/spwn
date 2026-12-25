@@ -1,5 +1,6 @@
 import { appendFileSync, constants, copyFileSync, writeFileSync } from 'node:fs';
 
+import { ticked } from '../__setup__/born.ts';
 import { context } from '../__setup__/disk.ts';
 import { hazardous } from '../__setup__/hazardous.ts';
 import { realKernels, settled } from '../__setup__/real.ts';
@@ -13,9 +14,10 @@ describe('cloned', () => {
     test.each(realKernels())(
         'a clone keeps the instant of its first file where the disk clones whole, and a copy never does (%s)',
         async (_name, open) => {
-            // Given - a file, its clone, the clone of that clone, written since, and a copy
+            // Given - a file, and once the disk's clock moved, its clone, the clone of that clone, written since, and a copy
             const [files, home] = await hazardous(open);
             writeFileSync(home.at('disk.img'), 'one');
+            ticked(home.at('disk.img'));
             for (const [from, to] of [
                 ['disk.img', 'clone.img'],
                 ['clone.img', 'again.img'],

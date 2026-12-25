@@ -47,12 +47,7 @@ function fetchedOf(answer: unknown): readonly FetchedLeft[] {
     const rows = listOf(answer, 'left');
     return (Array.isArray(rows) ? rows : []).map((one: unknown) => {
         const [source = '', size] = [textOf(one, 'source'), numberOf(one, 'size')];
-        const shared = listOf(one, 'machines');
-        const kept = Array.isArray(shared)
-            ? shared.filter((name): name is string => typeof name === 'string')
-            : boolOf(one, 'ours') === true
-              ? undefined
-              : 'unproved';
+        const kept = textOf(one, 'stays');
         return {
             name: source.split('@')[0] ?? source,
             ...(kept === undefined ? {} : { kept }),

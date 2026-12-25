@@ -1,4 +1,5 @@
 import type { Command } from '../../../../../engine/system/contract/local.ts';
+import { leaf } from '../../../../../kernel/configuration/place.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Tart } from '../../../internal/infrastructure/tart/tart.ts';
 import type { Disk } from '../../__setup__/disk.ts';
@@ -12,6 +13,7 @@ const repository = 'ghcr.io/cirruslabs/ubuntu';
 const digest = `sha256:${'a'.repeat(64)}`;
 const source = `${repository}@${digest}`;
 const folder = `vms/cache/OCIs/${repository}/${digest}`;
+const kept = `~/.local/share/${leaf}/${folder}`;
 
 const unused = async (): Promise<boolean> => await Promise.resolve(true);
 
@@ -118,7 +120,7 @@ describe('pulls', () => {
 
         // Then - it is Spwn's, of its 3 MB, and one delete of that very digest takes it
         expect([listed, freed, deleted(runner), await tart.pulls.list(context)]).toStrictEqual([
-            [{ guests: [], ours: true, source, taken: 3 }],
+            [{ folder: kept, guests: [], ours: true, source, taken: 3 }],
             true,
             [['delete', source]],
             [],
@@ -138,7 +140,7 @@ describe('pulls', () => {
         expect([freed, deleted(runner), await tart.pulls.list(context)]).toStrictEqual([
             false,
             [],
-            [{ guests: [], ours: false, source, taken: 3 }],
+            [{ folder: kept, guests: [], ours: false, source, taken: 3 }],
         ]);
     });
 
@@ -243,6 +245,6 @@ describe('pulls', () => {
 
         // Then - the clone alone, then nobody can say
         expect(known?.guests).toStrictEqual(['clone']);
-        expect(untold).toStrictEqual({ ours: true, source, taken: 3 });
+        expect(untold).toStrictEqual({ folder: kept, ours: true, source, taken: 3 });
     });
 });

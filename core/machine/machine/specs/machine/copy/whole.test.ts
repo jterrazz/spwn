@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import type { Shell } from '../../../internal/application/gateway/guest.ts';
+import { noFile } from '../../../internal/domain/copy.ts';
 import { bytesOf, cleaned, copying, names, spread } from '../__setup__/copying.ts';
 import type { Copying } from '../__setup__/copying.ts';
 import { sh } from '../__setup__/shell.adapter.ts';
@@ -222,17 +223,20 @@ describe('whole', () => {
         ]);
     });
 
-    test('a copy from a machine cut, or altered on its way, writes nothing on this Mac, and leaves the one there', async () => {
-        // Given - a machine whose second read of a file ends early, or answers another byte, and one that has no program
-        // Given - to make a sum
+    test('a file of a machine cut, altered or gone as it is read is said to have changed, and leaves the one here', async () => {
+        // Given - a machine whose second read of a file ends early, answers another byte or finds none, and one that has
+        // Given - no program to make a sum
         const said: unknown[] = [];
-        for (const harm of ['cut', 'altered', 'cut unsummed']) {
+        for (const harm of ['cut', 'altered', 'gone', 'cut unsummed']) {
             const c = await copying(
                 between(async (shell, asked, words, input) => {
                     const own = harm === 'cut unsummed' ? words.map(unsummed) : words;
                     const answer = await shell.run(asked, own, input);
                     if (words.at(-1) !== '1' || answer.output.length < 2) {
                         return answer;
+                    }
+                    if (harm === 'gone') {
+                        return { ...answer, exit: noFile, output: new Uint8Array() };
                     }
                     const output = new Uint8Array(answer.output);
                     output[0] = (output[0] ?? 0) === 1 ? 2 : 1;
@@ -255,9 +259,31 @@ describe('whole', () => {
             said.push(names(join(c.mac, 'Downloads')), textOf(`${c.mac}/Downloads/old`));
         }
 
-        // Then - it is refused as the machine's failure, and the folder holds the old file alone
-        const each = ['machine.host-failed', 'machine.host-failed', ['old'], 'old'];
-        expect(said).toStrictEqual([...each, ...each, ...each]);
+        // Then - it is refused as a file that changed, no failure of the host, and the folder holds the old file alone
+        const each = ['machine.source-changed', 'machine.source-changed', ['old'], 'old'];
+        expect(said).toStrictEqual([...each, ...each, ...each, ...each]);
+    });
+
+    test('a file of this Mac that changes once its copy began is said to have changed, and nothing lands', async () => {
+        // Given - a machine, and a file another program writes to as the machine is handed it
+        const c = await copying(
+            between(async (shell, asked, words, input) => {
+                if (input !== undefined) {
+                    writeFileSync(join(c.mac, 'Documents/film'), spread(9001).subarray(1));
+                }
+                return await shell.run(asked, words, input);
+            }),
+        );
+        writeFileSync(join(c.mac, 'Documents/film'), spread(9000));
+
+        // When - it is copied there
+        const why = await refusal(
+            async () => await copied(c, `${c.mac}/Documents/film`, 'build:~/film'),
+        );
+
+        // Then - it is told as a file that changed, and the machine holds nothing of it
+        expect(why).toMatch(/^machine\.source-changed: .*Documents\/film/u);
+        expect(names(homeOf(c, 'build'))).toStrictEqual([]);
     });
 
     test('a name that takes the place while a copy lands is never replaced nor filled', async () => {

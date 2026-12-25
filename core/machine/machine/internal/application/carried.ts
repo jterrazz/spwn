@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Stream } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
+import { sourceChanged } from '../../contract/big.ts';
 import { lost } from '../../contract/cancelled.ts';
 import { unreached } from '../../contract/modes.ts';
 import { mark as sign } from '../domain/leftovers.ts';
@@ -99,9 +100,11 @@ export async function ran(
 // invariant: the parts of a file are the bytes it was said to hold, by their size and their sum: a reading that ends on
 // any others fails at its end, before who writes them says that they are whole. The last part is handed only once they
 // are proved, so who takes them, even one the failure does not reach, never holds as many bytes as it was promised.
+// `altered` says a file that changed as it was read, which is no failure of what reads it.
 export async function* proved(
     given: Stream,
     refused: (error: unknown) => Error,
+    altered = refused,
 ): AsyncGenerator<Uint8Array> {
     const sum = createHash('sha256');
     let size = 0;
@@ -116,17 +119,18 @@ export async function* proved(
             last = part;
         }
     } catch (error) {
-        throw failure(error)?.mode.code === unreached.code ? error : refused(error);
+        const code = failure(error)?.mode.code;
+        throw code === unreached.code || code === sourceChanged.code ? error : refused(error);
     }
     if (size !== given.size) {
-        throw refused(
+        throw altered(
             new Error(
-                `${String(size)} of ${String(given.size)} bytes were read: it was cut or changed`,
+                `${String(size)} of its ${String(given.size)} bytes were read`,
             ),
         );
     }
     if (given.sum !== sumless && sum.digest('hex') !== given.sum) {
-        throw refused(new Error('it changed while it was read: copy it again'));
+        throw altered(new Error('its bytes are no longer the ones it held'));
     }
     if (last.length > 0) {
         yield last;

@@ -8,7 +8,14 @@ import { storage as drawn } from '../../../internal/application/page.ts';
 import { cleared, laid, mac } from '../__setup__/homes.ts';
 
 const ours: Fetched = { ours: true, source: 'ghcr.io/x/ubuntu@sha256:aa', taken: 5120 };
-const theirs: Fetched = { ours: false, source: 'ghcr.io/x/macos@sha256:bb', taken: 2048 };
+const byHand = 'Spwn did not fetch it; to take it away, delete the folder ~/kept';
+const theirs: Fetched = {
+    machines: ['dev'],
+    ours: false,
+    source: 'ghcr.io/x/macos@sha256:bb',
+    stays: byHand,
+    taken: 2048,
+};
 
 const half =
     'Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n';
@@ -43,7 +50,7 @@ describe('left', () => {
     afterAll(cleared);
 
     test('the images nothing uses are said with what they take and whose they are, and drawn', async () => {
-        // Given - one Spwn fetched, and one nobody can tell the owner of
+        // Given - one Spwn fetched, and one Spwn did not fetch, which dev shares
         const { machine } = await here([ours, theirs]);
 
         // When - the storage of This Mac is read, and drawn
@@ -56,12 +63,13 @@ describe('left', () => {
             {
                 left: [
                     { ours: true, size: 5120, source: ours.source },
-                    { ours: false, size: 2048, source: theirs.source },
+                    { machines: ['dev'], ours: false, source: theirs.source, stays: byHand },
                 ],
             },
         ]);
         expect(page).toContain('Free 5 GB of images');
-        expect(page).toContain('Spwn cannot tell who fetched it');
+        expect(page).toContain(byHand);
+        expect(page).not.toContain('dev may share');
     });
 
     test('a free of the images deletes those Spwn fetched, once a yes is said, and no folder', async () => {
@@ -85,15 +93,15 @@ describe('left', () => {
             [ours.source],
         ]);
         expect(plan).toContain(`Delete the fetched image ${ours.source}: 5120 MB`);
-        expect(plan).toContain(`Leave the fetched image ${theirs.source}`);
+        expect(plan).toContain(`Leave the fetched image ${theirs.source}: ${byHand}`);
         expect(machine.ran).toStrictEqual(['df -Pk /']);
     });
 
     test('one a machine may share the disk of is named with it, offered to nobody, and promises no size', async () => {
         // Given - an image Spwn fetched that dev may share, and one whose machines could not be read
         const { freed, machine } = await here([
-            { ...ours, machines: ['dev'] },
-            { ...ours, machines: [], source: 'ghcr.io/x/debian@sha256:cc' },
+            { ...ours, machines: ['dev'], stays: 'dev may share its disk' },
+            { ...ours, machines: [], source: 'ghcr.io/x/debian@sha256:cc', stays: 'unread' },
         ]);
 
         // When - the storage is read and drawn, then the free is planned and carried out
@@ -105,13 +113,13 @@ describe('left', () => {
 
         // Then - each says what holds it, with no size and no act, and nothing went
         expect(JSON.parse(answer)).toHaveProperty('left', [
-            { machines: ['dev'], ours: true, source: ours.source },
-            { machines: [], ours: true, source: 'ghcr.io/x/debian@sha256:cc' },
+            { machines: ['dev'], ours: true, source: ours.source, stays: 'dev may share its disk' },
+            { machines: [], ours: true, source: 'ghcr.io/x/debian@sha256:cc', stays: 'unread' },
         ]);
-        expect(page).toMatch(/dev may share its disk.*Spwn could not read which/su);
+        expect(page).toMatch(/dev may share its disk.*unread/su);
         expect(page).not.toMatch(/of images|Free the images/u);
         expect(plan).toContain(
-            `Leave the fetched image ${ours.source}: dev may share its disk; it can go once dev is deleted`,
+            `Leave the fetched image ${ours.source}: dev may share its disk`,
         );
         expect(freed).toStrictEqual([]);
     });

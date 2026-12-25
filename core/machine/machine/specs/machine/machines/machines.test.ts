@@ -26,13 +26,12 @@ import {
 import type { Copier } from '../../../internal/application/copy.ts';
 import { copying as foretelling } from '../../../internal/application/copying.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
-import { pastRoom } from '../../../internal/domain/copy.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
 import { rebuilding } from '../__setup__/rebuilding.ts';
-import { reachLines } from './__setup__/reached.ts';
+import { altered, full, reachLines } from './__setup__/reached.ts';
 
 const unplugging = new Error('the host is unplugged');
 
@@ -301,7 +300,6 @@ describe('machines', () => {
         const c = await copying();
         writeFileSync(`${c.mac}/Projects/site/film.mov`, '');
         truncateSync(`${c.mac}/Projects/site/film.mov`, 300 * 1024 * 1024);
-        const full = pastRoom('build:~/report.pdf', 2 ** 31, 1.5 * 2 ** 30);
         const [left, cancel] = withCancel(background());
         cancel();
         const copies = (
@@ -319,6 +317,7 @@ describe('machines', () => {
             onDoubt: copies(
                 async (_, input) => await Promise.reject(unknownCopy.of(input.destination)),
             ),
+            onAltered: copies(async () => await Promise.reject(altered)),
             onCrowded: copies(async () => await Promise.reject(full)),
             onLeft: copies(async (_, input) => await c.copier.copy(left, input)),
             onReach: reachable(

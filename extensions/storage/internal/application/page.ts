@@ -22,7 +22,7 @@ import { fetchedImages, keeps, listed } from '../../contract/acts.ts';
 import { erase, free, move } from '../../contract/storage.ts';
 import { couldNotRead, tooSlow, usage } from '../../contract/usage.ts';
 import type { LeftImage, Rebuildable, Usage } from '../../contract/usage.ts';
-import { goingOf, staysFor } from './left.ts';
+import { goingOf } from './left.ts';
 
 // value: what the page says before the folders that were not sized, by why.
 const before: Readonly<Record<string, string>> = {
@@ -151,7 +151,7 @@ function leftRow(one: LeftImage): readonly Cell[] {
     const { size, source } = one;
     return [
         text({ quiet: false, text: source }),
-        text({ quiet: true, text: staysFor(one) || 'fetched by Spwn' }),
+        text({ quiet: true, text: one.stays ?? 'fetched by Spwn' }),
         size === undefined
             ? text({ quiet: true, text: one.machines === undefined ? 'not sized' : '' })
             : amount({ amount: inGigabytes(size) }),

@@ -304,12 +304,14 @@ follow links at the path itself. Use trusted paths.
   guest, before the first byte. A copy that would fill that disk is refused
   with the room it needs and the room there is (`machine.no-room`). In a guest
   a folder needs its size twice, since it is unpacked beside its archive.
-  If the disk fills on the way, what was written is taken away and the old
-  file stays whole.
+  If the disk, or your quota on it, fills on the way, what was written is
+  taken away and the old file stays whole.
 - A copy says it is done only once the size and the SHA-256 sum of what
   landed match what was sent. It lands beside the destination under a hidden
   name first. If it is cut or altered it is refused, no file takes the final
-  name, and the file already there stays. A guest with no SHA-256 program is
+  name, and the file already there stays. A file that changes while it is
+  read is refused too (`machine.source-changed`): copy it again once nothing
+  writes to it. A guest with no SHA-256 program is
   checked by size alone, and the answer says so.
 
 An existing directory takes the source under its own name. An occupied

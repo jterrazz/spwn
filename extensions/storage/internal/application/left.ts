@@ -25,7 +25,7 @@ export async function fetchedOn(
 }
 
 export function leftSaid(left: readonly Fetched[]): readonly LeftImage[] {
-    return left.map(({ machines, ours, source, taken }) => ({
+    return left.map(({ machines, ours, source, stays, taken }) => ({
         ours,
         source,
         ...(machines === undefined
@@ -33,6 +33,7 @@ export function leftSaid(left: readonly Fetched[]): readonly LeftImage[] {
                 ? {}
                 : { size: taken }
             : { machines: [...machines] }),
+        ...(stays === undefined ? {} : { stays }),
     }));
 }
 
@@ -77,18 +78,6 @@ export function sourcesOf(left: readonly Fetched[]): readonly string[] {
     return goingOf(left).map((one) => one.source);
 }
 
-// value: why an image stays: the machines that may share its disk with what frees it, or nobody to tell whose it is.
-export function staysFor({ machines, ours }: Pick<Fetched, 'machines' | 'ours'>): string {
-    if (machines === undefined) {
-        return ours ? '' : 'Spwn cannot tell who fetched it';
-    }
-    if (machines.length === 0) {
-        return 'a machine may share its disk, and Spwn could not read which';
-    }
-    const names = machines.join(', ');
-    return `${names} may share its disk; it can go once ${machines.length === 1 ? names : 'each'} is deleted`;
-}
-
 export function markOfImages(left: readonly Fetched[]): string {
     return [fetchedImages, ...sourcesOf(left).toSorted()].join('\n');
 }
@@ -101,10 +90,10 @@ export function sizeOfImage({ taken }: Fetched): string {
 export async function foretoldImages(context: Context, machine: Machine) {
     const left = await listedOf(context, machine);
     const steps = left.map((one) => {
-        const why = staysFor(one);
-        return why === ''
-            ? `Delete the fetched image ${one.source}: ${sizeOfImage(one)}`
-            : `Leave the fetched image ${one.source}: ${why}`;
+        const { source, stays } = one;
+        return stays === undefined
+            ? `Delete the fetched image ${source}: ${sizeOfImage(one)}`
+            : `Leave the fetched image ${source}: ${stays}`;
     });
     return {
         seen: markOfImages(left),

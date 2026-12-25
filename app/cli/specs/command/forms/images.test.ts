@@ -26,13 +26,11 @@ describe('images', () => {
     });
 
     test('each fetched image left says why it is here, and what frees it', () => {
-        // Given - one free to go, one held by a machine, one by two, one by none that is known, and one of nobody
+        // Given - one free to go, one held by a machine, and one Spwn did not fetch that a machine shares
         const more = [
             { ours: true, size: 5000 },
-            { machines: ['dev'], ours: true },
-            { machines: ['dev', 'web'], ours: true },
-            { machines: [], ours: true },
-            { ours: false },
+            { machines: ['dev'], ours: true, stays: 'dev may share its disk' },
+            { machines: ['dev'], ours: false, stays: 'delete the folder ~/kept' },
         ];
         const left = more.map((one) => ({ ...one, source: 'a' }));
 
@@ -42,10 +40,8 @@ describe('images', () => {
         // Then - each with its reason
         expect(lines.filter((line) => line.startsWith('a\t'))).toStrictEqual([
             'a\t4.9 GB\tnothing uses it: `spwn-next storage free --folder images` deletes it',
-            'a\t\tdev may share its disk; it can go once dev is deleted',
-            'a\t\tdev, web may share its disk; it can go once each is deleted',
-            'a\t\ta machine may share its disk, and Spwn could not read which',
-            'a\t\tSpwn cannot tell who fetched it',
+            'a\t\tdev may share its disk',
+            'a\t\tdelete the folder ~/kept',
         ]);
     });
 });

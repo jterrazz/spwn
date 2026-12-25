@@ -1,7 +1,7 @@
 import { refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { Restated } from '../../../kernel/failure/restated.ts';
-import { noRoom, tooBig } from './big.ts';
+import { noRoom, sourceChanged, tooBig } from './big.ts';
 import { unreached } from './modes.ts';
 
 // invariant: a copy is told as cancelled only when it took no name: one that had taken its place is answered as done.
@@ -27,4 +27,4 @@ export const lost = new Restated(unreached, {
 });
 
 // value: what stops a copy on its way, or before it begins.
-export const uncopied = [unreached, cancelledCopy, unknownCopy, tooBig, noRoom];
+export const uncopied = [unreached, cancelledCopy, unknownCopy, tooBig, sourceChanged, noRoom];

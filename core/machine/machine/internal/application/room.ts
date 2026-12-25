@@ -31,9 +31,9 @@ export async function fits(
     }
 }
 
-// value: what a write of this Mac is refused with when its disk filled on the way, and nothing for any other error.
+// value: what a write of this Mac is refused with when its disk or its quota filled on the way, and nothing for any other error.
 export function crowdedOut(at: string, error: unknown): Error | undefined {
-    return error instanceof Error && /\bENOSPC\b/u.test(error.message) ? filled(at) : undefined;
+    return error instanceof Error ? filled(at, error.message) : undefined;
 }
 
 // value: a file under this size is copied before a person reads how far it is.

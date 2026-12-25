@@ -11,7 +11,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
-import { tooBig } from '../../contract/big.ts';
+import { sourceChanged, tooBig } from '../../contract/big.ts';
 import { cancelledCopy } from '../../contract/cancelled.ts';
 import { badPath, exists } from '../../contract/modes.ts';
 import { archived, entered } from '../domain/archive.ts';
@@ -77,7 +77,9 @@ export async function packed(context: Context, files: Files, at: string): Promis
     if (!(await isFolder(context, files, at))) {
         const read = await files.stream(context, at, unbounded);
         const refused = (error: unknown): Error => badPath.because(at, error);
-        return { ...read, folder: false, name: base(at), parts: () => proved(read, refused) };
+        const altered = (error: unknown): Error => sourceChanged.because(at, error);
+        const parts = () => proved(read, refused, altered);
+        return { ...read, folder: false, name: base(at), parts };
     }
     const entries: Entry[] = [];
     let size = 0;

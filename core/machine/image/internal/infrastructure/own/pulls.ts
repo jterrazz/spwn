@@ -22,8 +22,11 @@ export type Using = {
 };
 
 // value: an image of a registry that no image and no build names; `machines` is there when a machine may share its
-// disk, naming the ones that may, and empty when nobody can say which.
-export type Left = Omit<Pulled, 'guests'> & { readonly machines?: readonly string[] };
+// disk, naming the ones that may, and empty when nobody can say which; `stays` says why no free takes it.
+export type Left = Omit<Pulled, 'folder' | 'guests'> & {
+    readonly machines?: readonly string[];
+    readonly stays?: string;
+};
 
 type Kept = {
     readonly builds: readonly Unfinished[];
@@ -58,6 +61,7 @@ function holdsOf({ builds, entries, made }: Kept, one: Pulled, gone?: string) {
         .map((entry) => entry.key);
     const started = builds.filter((build) => build.base === one.source).map((build) => build.guest);
     return {
+        folder: one.folder,
         machines: holdersOf(one, made, without),
         needs: [...named, ...started].filter((name) => !without.includes(name)),
         ours: one.ours,
@@ -74,10 +78,16 @@ export async function pulledLeft(context: Context, at: Using): Promise<readonly 
     const kept = await keptOf(context, at);
     const left: Left[] = [];
     for (const pulled of kept.pulled) {
-        const { machines, needs } = holdsOf(kept, pulled);
-        const { guests: _guests, ...one } = pulled;
+        const holds = holdsOf(kept, pulled);
+        const { machines, needs } = holds;
+        const { folder: _folder, guests: _guests, ...one } = pulled;
         if (needs.length === 0) {
-            left.push(machines === undefined ? one : { ...one, machines });
+            const stays = staysFor(holds);
+            left.push({
+                ...one,
+                ...(machines === undefined ? {} : { machines }),
+                ...(stays === '' ? {} : { stays }),
+            });
         }
     }
     return left;

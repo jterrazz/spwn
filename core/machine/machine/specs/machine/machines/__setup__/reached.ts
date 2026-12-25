@@ -1,3 +1,10 @@
+import { sourceChanged } from '../../../../contract/big.ts';
+import { pastRoom } from '../../../../internal/domain/copy.ts';
+
+// value: how a copy ends when its disk has no room for it, and when its file changes as it is read.
+export const full = pastRoom('build:~/report.pdf', 2 ** 31, 1.5 * 2 ** 30);
+export const altered = sourceChanged.of('Documents/report.pdf');
+
 const reachedBox = '{"machine":"box","address":"192.168.64.9","config":"/state/ssh/config"}';
 
 // value: the outcomes of the three calls that reach into a machine: a session, a command, a copy.
@@ -26,6 +33,7 @@ export function reachLines(mac: string): readonly string[] {
         `machines.cp | machine.bad-path | onCopy | machines cp ${mac}/.ssh/config build:. | 2 |  | machine.bad-path: ${mac}/.ssh/config: a copy never reaches Library nor a hidden file or folder of your home, where keys are kept`,
         `machines.cp | machine.too-big | onCopy | machines cp ${mac}/Projects/site build:. | 2 |  | machine.too-big: Projects/site: it holds more than the limit of 256 MiB`,
         `machines.cp | machine.no-room | onCrowded | machines cp ${report} build:. | 2 |  | machine.no-room: build:~/report.pdf: it needs 2 GiB and the disk there has 1.5 GiB free`,
+        `machines.cp | machine.source-changed | onAltered | machines cp ${report} build:. | 2 |  | machine.source-changed: Documents/report.pdf`,
         `machines.cp | machine.bad-name | onCopy | machines cp ${report} Dev:. | 2 |  | machine.bad-name: Dev`,
         `machines.cp | machine.no-machine | onCopy | machines cp ${report} ghost:. | 2 |  | machine.no-machine: ghost`,
         `machines.cp | machine.not-running | onCopy | machines cp ${report} off:. | 2 |  | machine.not-running: off`,

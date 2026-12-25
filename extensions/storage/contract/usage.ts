@@ -22,11 +22,13 @@ const names = wire.list(wire.text());
 // it came from, the megabytes it takes when they are known, and whether Spwn is proved to have fetched it. One it is not
 // proved to have fetched is named, never freed, and so is one a machine may share the disk of: `machines` names those
 // machines, empty when nobody can say which, and its size is left out, since a free of it would give back less.
+// `stays` says why a free leaves it and what takes it away, in one clause; left out when a free takes it.
 export const leftImage = wire.document('', {
     source: wire.text(),
     ours: wire.bool(),
     size: wire.sometimes(wire.integer()),
     machines: wire.sometimes(names),
+    stays: wire.sometimes(wire.text()),
 });
 
 // value: what a machine keeps, in megabytes: its own disk, a Mac's the volume its data is on, the images the host
@@ -53,6 +55,7 @@ export type LeftImage = {
     readonly ours: boolean;
     readonly size?: number;
     readonly machines?: readonly string[];
+    readonly stays?: string;
 };
 
 export type Usage = {

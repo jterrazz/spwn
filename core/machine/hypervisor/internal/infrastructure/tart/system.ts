@@ -88,8 +88,8 @@ export async function takenBy(
 }
 
 // invariant: a clone keeps the instant its file was made, to the nanosecond, whatever is written, resized or started
-// since. So a guest whose disk was made at another instant than the image's shares nothing with it, and one whose disk
-// cannot be read may share it.
+// since. So a guest whose disk was made at another instant than the image's shares nothing with it. One made at the
+// very same instant without being its clone, or whose disk cannot be read, may share it, which only ever keeps the image.
 export async function sharersOf(
     context: Context,
     files: Pick<Files, 'fileBorn'> | undefined,

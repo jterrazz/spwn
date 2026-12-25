@@ -1,4 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { sourceChanged } from '../../contract/big.ts';
 import { badPath, hostFailed } from '../../contract/modes.ts';
 import { aFile, chunk, mostCopied, noFile, nothingThere, pastBound } from '../domain/copy.ts';
 import { remover } from '../domain/leftovers.ts';
@@ -16,8 +17,10 @@ const decoder = new TextDecoder();
 async function* parted(
     context: Context,
     shell: Shell,
-    { at, machine, size }: { readonly at: string; readonly machine: string; readonly size: number },
+    from: { readonly at: string; readonly machine: string; readonly size: number },
+    altered: (error: unknown) => Error,
 ): AsyncGenerator<Uint8Array> {
+    const { at, machine, size } = from;
     let left = size;
     for (let part = 0; left > 0; part += 1) {
         const said = await ran(context, shell, {
@@ -25,7 +28,7 @@ async function* parted(
             words: ['sh', '-c', reader, 'sh', at, String(part)],
         });
         if (said.exit === noFile) {
-            throw new Error(nothingThere);
+            throw altered(new Error(nothingThere));
         }
         if (said.exit !== 0) {
             throw words(said);
@@ -126,10 +129,20 @@ export async function fetched(
     }
     const { mode, size, sum } = told;
     const at = said.exit === aFile ? path : `${told.at}/archive`;
+    const altered =
+        said.exit === aFile
+            ? (error: unknown): Error => sourceChanged.because(`${machine}:${path}`, error)
+            : refused;
     const parts = (): AsyncIterable<Uint8Array> =>
         proved(
-            { mode, parts: () => parted(context, reached.shell, { at, machine, size }), size, sum },
+            {
+                mode,
+                parts: () => parted(context, reached.shell, { at, machine, size }, altered),
+                size,
+                sum,
+            },
             refused,
+            altered,
         );
     if (said.exit === aFile) {
         return { folder: false, mode, name, parts, size, sum };

@@ -1,4 +1,5 @@
 import { statSync, truncateSync, writeFileSync } from 'node:fs';
+import { constants } from 'node:os';
 import { join } from 'node:path';
 
 import type { Files } from '../../../../../engine/system/contract/files.ts';
@@ -69,9 +70,9 @@ async function both(copier: Copier, source: string, destination: string): Promis
     return said;
 }
 
-// value: the door of the files of a home whose disk is full after two parts of a file.
-async function fullOf(c: Copying): Promise<Files> {
-    const told = await filling(2).opened(join(c.mac, '../state'), join(c.mac, '..'));
+// value: the door of the files of a home whose disk is full after two parts of a file, or whose quota is.
+async function fullOf(c: Copying, errno?: number): Promise<Files> {
+    const told = await filling(2, errno).opened(join(c.mac, '../state'), join(c.mac, '..'));
     if ('refused' in told) {
         throw new Error(told.refused);
     }
@@ -152,6 +153,31 @@ describe('room', () => {
             ['film.mov', 'new.mov'],
             ['film.mov', 'new.mov'],
         ]);
+        expect([build, here].map((at) => bytesOf(join(at, 'film.mov')).length)).toStrictEqual([
+            3, 3,
+        ]);
+    });
+
+    test('a quota that fills on the way is told as no room, by its name, and never as a failure of the host', async () => {
+        // Given - an old film at each end, a new one of 2 MiB at the other, and quotas that fill on the way
+        const cut = `cat() { head -c 4096; echo "cat: write error: Disk quota exceeded" >&2; return 1; }`;
+        const c = await copying(standing(cut));
+        const build = c.homes.get('build') ?? '';
+        const here = join(c.mac, 'Downloads');
+        for (const at of [build, here]) {
+            writeFileSync(join(at, 'film.mov'), 'old');
+            writeFileSync(join(at, 'new.mov'), spread(2 * mebi));
+        }
+
+        // When - each is copied over the old one
+        const [there] = await both(c.copier, `${here}/new.mov`, 'build:film.mov');
+        const full = copierOn(c, 1024 * mebi, await fullOf(c, constants.errno.EDQUOT));
+        const [back] = await both(full, 'build:new.mov', `${here}/film.mov`);
+
+        // Then - both say that the quota filled, and each old film is whole
+        const filled = 'the quota on the disk there filled during the copy';
+        expect(there).toBe(`machine.no-room: build:film.mov: ${filled}`);
+        expect(back).toBe(`machine.no-room: ${here}/film.mov: ${filled}`);
         expect([build, here].map((at) => bytesOf(join(at, 'film.mov')).length)).toStrictEqual([
             3, 3,
         ]);

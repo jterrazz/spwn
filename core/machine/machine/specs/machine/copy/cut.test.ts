@@ -267,7 +267,7 @@ describe('cut', () => {
         // Then - it is refused, and the older one is there alone
         const down = join(c.mac, 'Downloads');
         expect([names(down), text(join(down, 'film'))]).toStrictEqual([['film'], 'mine']);
-        expect(said).toContain('machine.host-failed');
+        expect(said).toContain('machine.source-changed');
     });
 
     test('a folder is replaced whole where no two names trade places in one step', async () => {

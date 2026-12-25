@@ -20,18 +20,12 @@ function why(word: string): string {
     return whys[word] ?? word.replaceAll('-', ' ');
 }
 
-// value: why an image fetched is still here, and what frees it, in the words the Storage page says it in.
+// value: why an image fetched is still here, and what frees it, as the engine says it.
 function leftWhy(image: unknown, program: string): string {
-    const machines = held(image, 'machines');
-    if (!Array.isArray(machines)) {
-        return held(image, 'ours') === true
-            ? `nothing uses it: \`${program} storage free --folder images\` deletes it`
-            : 'Spwn cannot tell who fetched it';
-    }
-    const names = machines.join(', ');
-    return machines.length === 0
-        ? 'a machine may share its disk, and Spwn could not read which'
-        : `${names} may share its disk; it can go once ${machines.length === 1 ? names : 'each'} is deleted`;
+    const stays = held(image, 'stays');
+    return typeof stays === 'string'
+        ? stays
+        : `nothing uses it: \`${program} storage free --folder images\` deletes it`;
 }
 
 // invariant: what a machine keeps is said with its unit: its disk used and free, the images the host keeps, then each
