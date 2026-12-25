@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 import { join } from 'node:path';
 
+import { ask } from '../__setup__/ask.ts';
 import { lay } from '../__setup__/laid.ts';
 import { fleet, released } from '../__setup__/machines.ts';
-import { ask } from './__setup__/ask.ts';
 
 afterEach(settled);
 

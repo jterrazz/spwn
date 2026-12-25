@@ -3,6 +3,7 @@ name: Mac
 on:
     pull_request:
         branches: [main]
+        types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
         paths:
             - .github/workflows/mac.yaml
             - app/desktop/native/**
@@ -20,10 +21,16 @@ on:
 
 # invariant: what only a Mac runs and no marked guest is asked for, on virtual Macs of GitHub: both apps built, unsigned, and read, the desktop's native part with its menu bar, the Bun suites, the stories of the command line, and the system brick through the door linked on Linux
 # invariant: every job calls Makefile gestures alone, `-k` so that one red hides no other, and reads no secret; a pull request runs them only when it changes how an app is built, the door, the brick that opens it, or this file
-# invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac`, which the two workflows share and which cancels nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one
+# invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac`, which the two workflows share and which cancels nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one; a draft asks for none until it is marked ready
 # invariant: a Mac GitHub never found leaves `main` without its proof, so the whole is played again each day
+# invariant: the door's job builds the guest's program for Linux too, for each channel, as a release does, and the bundles embed those
 # invariant: a door Linux fails to link reddens the bundles and `mac-door` alone: the other proofs of a Mac are played without it
 # invariant: the Bun suites take half an hour on a Mac, so a push to `main` and the day play them, never a pull request
+
+# invariant: a new head of a pull request ends the run of the head before it, whatever its jobs were waiting for; the group of any other run is its own number, so a run of `main` or of the day always ends by itself
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
 
 permissions:
     contents: read
@@ -39,7 +46,8 @@ jobs:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: make install
-            - run: make door
+            - run: make guest-programs CHANNEL=next
+            - run: make guest-programs CHANNEL=release
             - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
               with:
                   name: linux-door
@@ -52,7 +60,7 @@ jobs:
         name: Apps
         needs: door
         runs-on: macos-26
-        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
         timeout-minutes: 30
         concurrency:
             group: mac
@@ -80,7 +88,7 @@ jobs:
         name: Stories and shipped door
         needs: door
         runs-on: macos-26
-        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
         timeout-minutes: 30
         concurrency:
             group: mac
@@ -125,3 +133,14 @@ jobs:
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
             - run: make mac-test
+
+    # invariant: GitHub reads a job left out as a success, so this one is red until every Mac of the pull request was played: on a draft too, whose Macs start when it is marked ready
+    macs:
+        name: Macs
+        needs: [apps, shipped]
+        if: ${{ always() && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository)) }}
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - run: test "$MACS" = "success success"
+              env:
+                  MACS: ${{ join(needs.*.result, ' ') }}

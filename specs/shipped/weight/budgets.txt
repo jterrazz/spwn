@@ -13,7 +13,9 @@
 # measured 78.4 to 80.1 MB, goal 85 MB engine-rss-idle linux: measured 41.9 to 77.4 MB, goal 80 MB engine-rss-load
 # linux: measured 163 to 187 MB, goal 115 MB engine-rss-after-load linux: measured 40.1 to 92.1 MB, goal 95 MB
 # cli-version linux: measured 50.2 to 81 ms, goal 35 ms cli-status linux: measured 101.4 to 114 ms, goal 45 ms
-# engine-size linux: measured 182.6 MB, goal 115 MB cli-size linux: measured 111.5 MB, goal 115 MB
+# Sizes, one build each, of 2026-12-25 (Bun 1.5.0, compiled ahead and trimmed): engine-size linux: measured 159.8 MB,
+# the macOS guest's program built on Linux whole, which no app ships (131.2 MB with it trimmed), goal 115 MB
+# cli-size linux: measured 78.9 MB, goal 115 MB
 # engine-rss-opening linux: the most held while the app's window opens on a home of 8 machines and a day of samples,
 # 6 runs: measured 123.2 to 129.4 MB, goal none (233.9 to 287.7 MB before its cause was repaired)
 engine-rss-start linux 93 MB
@@ -24,8 +26,8 @@ engine-rss-opening linux 149 MB
 engine-rss-one-machine-beating linux OWED no bench starts a machine: tmp-bench4 and tmp-bench6 have no KVM, the macOS VM runs no nested virtualisation, and on the mini only the app holds the Local Network grant, which a Dev app needs from the owner
 cli-version linux 94 ms
 cli-status linux 132 ms
-engine-size linux 211 MB
-cli-size linux 129 MB
+engine-size linux 184 MB
+cli-size linux 91 MB
 # macOS, tmp-desktop1-build (on the Mac mini), Spwn Next signed by its Developer ID, 5 runs one after the other. The
 # sizes were measured again at e55f49cec6 (the guests and the icon's Assets.car embedded): the programs weigh what they
 # did, the bundle 1.1 MB more; a size is a byte count, one build gives it. engine-footprint-start macos: measured 37 to
@@ -33,9 +35,11 @@ cli-size linux 129 MB
 # (95 MB resident) engine-footprint-load macos: measured 45.6 to 87.4 MB, goal none (145 MB
 # resident) engine-footprint-after-load macos: measured 38.3 to 40.5 MB, goal none (145 MB resident)
 # engine-footprint-peak macos: measured 48.2 to 91.3 MB, goal none cli-version macos: measured 48.2 to 48.9 ms, goal 45
-# ms cli-status macos: measured 86.2 to 87.4 ms, goal 60 ms engine-size macos: measured 162.2 MB, goal 95 MB cli-size
-# macos: measured 90.9 MB, goal 95 MB bundle-size macos: measured 259.8 MB, goal 275 MB at the switch, 190 MB once one
+# ms cli-status macos: measured 86.2 to 87.4 ms, goal 60 ms bundle-size macos: measured 259.8 MB, goal 275 MB at the switch, 190 MB once one
 # program is both
+# Sizes of the programs, before their signature, one build of 2026-12-25 (Bun 1.5.0, compiled ahead and trimmed):
+# engine-size macos: measured 126.7 MB, goal 95 MB cli-size macos: measured 74 MB, goal 95 MB. The bundle was not
+# measured again: its limit is the one before.
 # engine-footprint-opening macos: the peak on that same home, 6 runs in a macOS guest: measured 90.9 to 95.7 MB, goal
 # none (190.3 to 201.3 MB before its cause was repaired); its limit is the peak's own, not 15 % above
 engine-footprint-start macos 44 MB
@@ -47,6 +51,6 @@ engine-footprint-opening macos 105 MB
 engine-footprint-one-machine-beating macos OWED no bench starts a machine: tmp-bench4 and tmp-bench6 have no KVM, the macOS VM runs no nested virtualisation, and on the mini only the app holds the Local Network grant, which a Dev app needs from the owner
 cli-version macos 57 ms
 cli-status macos 101 ms
-engine-size macos 187 MB
-cli-size macos 105 MB
+engine-size macos 146 MB
+cli-size macos 86 MB
 bundle-size macos 299 MB

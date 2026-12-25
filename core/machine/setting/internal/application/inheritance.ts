@@ -21,7 +21,13 @@ export type Choices = {
     readonly keep: (context: Context, key: string, value: string | undefined) => Promise<void>;
 };
 
-type Ports = { readonly choices: Choices; readonly born: Born; readonly settings: Settings };
+export type Ports = {
+    readonly choices: Choices;
+    readonly born: Born;
+    readonly settings: Settings;
+};
+// value: what a look at a choice asks, which changes nothing.
+export type Looks = Omit<Ports, 'settings'> & { readonly settings: Pick<Settings, 'kept'> };
 type Value = string | undefined;
 type Place = { readonly machine: string; readonly name: string };
 type Intent = readonly [
@@ -80,7 +86,7 @@ function refusedBeforeCommit(error: unknown): boolean {
     );
 }
 
-export async function inspect(ports: Ports, context: Context, place: Place) {
+export async function inspect(ports: Looks, context: Context, place: Place) {
     const { name, machine } = place;
     const { born, settings, choices } = ports;
     const key = `${name}/${await born(context, machine)}`;
@@ -133,7 +139,7 @@ export async function inspect(ports: Ports, context: Context, place: Place) {
     };
 }
 
-export async function tracked(ports: Ports, context: Context, place: Place): Promise<boolean> {
+export async function tracked(ports: Looks, context: Context, place: Place): Promise<boolean> {
     const key = `${place.name}/${await ports.born(context, place.machine)}`;
     return (
         (await ports.choices.get(context, key)) !== undefined ||

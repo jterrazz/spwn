@@ -18,10 +18,10 @@ import { pinned } from '../../../contract/pinned.ts';
 import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
 import type { Neighbour } from '../../domain/fresh.ts';
 import { keptIn, recalledIn } from './boots.ts';
-import { beforeDispatch, cloned, rolledBack } from './cloning.ts';
+import { beforeDispatch, cloned, owned, rolledBack } from './cloning.ts';
 import { Consoles } from './consoles.ts';
 import { execIn } from './exec.ts';
-import { bearer, identity, issued } from './identity.ts';
+import { bearer, identity } from './identity.ts';
 import { Listing } from './listing.ts';
 import { Live } from './live.ts';
 import { Names } from './lock.ts';
@@ -33,7 +33,7 @@ import type { Cloned } from './pulled.ts';
 import { pullsIn } from './pulls.ts';
 import type { Fetched } from './pulls.ts';
 import type { Own, Runs } from './run.ts';
-import { joined, quoted, refusal } from './said.ts';
+import { quoted, refusal } from './said.ts';
 import { sizeOf, stampOf, systemOf, takesOf } from './system.ts';
 
 // value: how long a stop is given, in seconds.
@@ -168,25 +168,28 @@ export class Tart implements Technology {
     async #clone(context: Context, name: string, from: Cloned, purpose?: 'image'): Promise<Made> {
         const release = await this.#names.take(context, name);
         try {
-            await cloned(context, this, this.#runs, {
-                name,
-                from,
-                image: purpose === 'image',
-            });
-            const receipt =
-                purpose === 'image'
-                    ? await issued(context, this.#consoles.files, this.#data, name)
-                    : undefined;
-            return await this.#cloned(context, name, receipt);
+            const image = purpose === 'image';
+            const cut = await cloned(context, this, this.#runs, { name, from, image });
+            const receipt = image
+                ? await owned(context, this.#consoles.files, this.#data, { cut, name })
+                : undefined;
+            return await this.#cloned(context, name, { cut, receipt });
         } finally {
             release();
         }
     }
 
     // invariant: randomize the clone's address before boot to avoid sharing its source's lease.
-    // Setup and cleanup of an image both require the original live receipt.
-    async #cloned(context: Context, name: string, receipt?: Receipt): Promise<Made> {
+    // Setup and cleanup of an image both require the original live receipt. A clone that was cut is only rolled back.
+    async #cloned(
+        context: Context,
+        name: string,
+        { cut, receipt }: { cut: Error | undefined; receipt: Receipt | undefined },
+    ): Promise<Made> {
         try {
+            if (cut !== undefined) {
+                throw cut;
+            }
             await this.#ask(context, name, ['set', name, '--random-mac'], receipt);
             const made = await systemOf(context, this.#consoles.files, name);
             if (receipt === undefined) {
@@ -195,7 +198,7 @@ export class Tart implements Technology {
             await verified(this, context, name, { receipt, running: false });
             return { ...made, receipt };
         } catch (error) {
-            throw joined(error, await rolledBack(this, context, name, receipt));
+            throw await rolledBack(this, context, name, { receipt, why: error });
         }
     }
 

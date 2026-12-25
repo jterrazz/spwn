@@ -1,7 +1,7 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { found, unread } from '../domain/rank.ts';
 import type { Draft } from '../domain/rank.ts';
-import type { Found } from './findings.ts';
+import type { Found } from './judging.ts';
 
 // value: the name of the one check read on a stopped machine.
 const name = 'running';

@@ -228,11 +228,11 @@ describe('images', () => {
         const before = await state(i);
         const updated = await code(i.update(context, { image: 'macos' }));
 
-        // Then - it reads absent and the update may not touch the guest
+        // Then - it reads interrupted and the update may not touch the guest
         expect([before, updated, await state(i), technology.asked()]).toStrictEqual([
-            absent,
+            'interrupted',
             occupied.code,
-            absent,
+            'interrupted',
             [`fetch macos ${older}`],
         ]);
     });

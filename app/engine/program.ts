@@ -120,6 +120,15 @@ function storeFile(store: Carried | undefined, entry: Entry): Beside['file'] {
     };
 }
 
+// value: a folder opened once, when it is first asked for, and refused there when it cannot be.
+function openingBy(files: Grounds['files']) {
+    return async (path: string): Promise<Folder> => {
+        const opened = once(files, path);
+        await opened();
+        return held(opened);
+    };
+}
+
 // invariant: the program composes the journal and the Library beside the core, once each, never in it: the Library is
 // handed every folder through the one door, his project, a folder he names and each copy of a shared source under the
 // folder of the program's data, git as the door's typed program, the store it carries and the record of the sources the
@@ -129,11 +138,7 @@ export function program(grounds: Grounds): Program {
     let journal: Journal | undefined;
     let operations: Kept | undefined;
     const { store } = grounds;
-    const opening = async (path: string): Promise<Folder> => {
-        const opened = once(grounds.files, path);
-        await opened();
-        return held(opened);
-    };
+    const opening = openingBy(grounds.files);
     return {
         beside: (given) => {
             journal = composeJournal(given.shelf, grounds.clock);
@@ -172,6 +177,8 @@ export function program(grounds: Grounds): Program {
                 file: storeFile(store, library.files),
                 images: async (context, unread) => await library.names(context, 'image', unread),
                 library: pinnedOf(library.pinned, 'machinefiles/', 'images/'),
+                manifests: async (context, unread) =>
+                    await library.texts(context, 'plugin', unread),
                 pack: fileOf(library.files, 'packs/'),
                 plugin: fileOf(library.files, 'plugins/'),
                 plugins: async (context, unread) => await library.names(context, 'plugin', unread),

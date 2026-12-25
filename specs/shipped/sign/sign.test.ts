@@ -12,32 +12,37 @@ afterAll(() => {
     rmSync(scratch, { force: true, recursive: true });
 });
 
-// value: what `make sign` answers for a program, run with no identity in its environment.
-function signed(program: string): {
+interface Answered {
     readonly exitCode: number;
     readonly said: string;
     readonly told: string;
-} {
+}
+
+// value: what a run answered, its exit -1 when a signal ended it.
+const answer = (run: Bun.SyncSubprocess<'pipe', 'pipe'>): Answered => ({
+    exitCode: run.exitCode ?? -1,
+    said: run.stderr.toString(),
+    told: run.stdout.toString(),
+});
+
+// value: what `make sign` answers for a program, run with no identity in its environment.
+function signed(program: string): Answered {
     const run = Bun.spawnSync(
         ['make', '--no-print-directory', '-s', '-C', tree, 'sign', `PROGRAM=${program}`],
         { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } },
     );
-    return { exitCode: run.exitCode, said: run.stderr.toString(), told: run.stdout.toString() };
+    return answer(run);
 }
 
 // value: what `make sign` answers for a program, run in the HOME given with no identity named; `after` runs however
 // it ended.
-function signedIn(
-    home: string,
-    program: string,
-    after: () => unknown,
-): { readonly exitCode: number; readonly said: string; readonly told: string } {
+function signedIn(home: string, program: string, after: () => unknown): Answered {
     try {
         const run = Bun.spawnSync(
             ['make', '--no-print-directory', '-s', '-C', tree, 'sign', `PROGRAM=${program}`],
             { env: { HOME: home, PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } },
         );
-        return { exitCode: run.exitCode, said: run.stderr.toString(), told: run.stdout.toString() };
+        return answer(run);
     } finally {
         after();
     }

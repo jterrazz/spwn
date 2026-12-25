@@ -3,13 +3,18 @@ import { join } from 'node:path';
 
 import { strict } from '../../../extension/strict.ts';
 import { readWire } from '../../../kernel/page/page.ts';
-import { brief, read } from '../../../machine/overview/contract/overview.ts';
+import { brief, read as readWhole } from '../../../machine/overview/contract/overview.ts';
 import { library } from '../../../machine/overview/specs/overview/__setup__/library.ts';
+import { ask } from '../__setup__/ask.ts';
 import { lay } from '../__setup__/laid.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import { devAndLab } from '../__setup__/steps.ts';
-import { ask } from './__setup__/ask.ts';
+
+// value: the verdict of a machine whose checks were all read, none of which differs.
+function verdict(says: string) {
+    return { differ: 0, says, unread: 0 };
+}
 
 async function overview(on: Fleet) {
     const before = on.asked.length;
@@ -28,7 +33,10 @@ async function overview(on: Fleet) {
         row.slice(-2).map((cell) => ('text' in cell ? cell.text : undefined)),
     );
     const started = on.asked.slice(before).filter(([verb]) => verb === 'run');
-    const verdicts = [strict(short, brief.answers).verdict, strict(full, read.answers).verdict];
+    const verdicts = [
+        strict(short, brief.answers).verdict,
+        strict(full, readWhole.answers).verdict,
+    ];
     return { commands, rows, running, says, started, verdicts };
 }
 
@@ -37,7 +45,7 @@ afterEach(settled);
 describe('evidence', () => {
     afterEach(released);
 
-    test('only current saved checks earn Fine, and a guest stopped on purpose is counted nowhere', async () => {
+    test('only a check read within the day earns Fine, and a guest stopped on purpose is counted nowhere', async () => {
         // Given - dev answers its check, and lab is stopped
         let now = new Date('2026-12-01T04:00:00Z');
         const on = await fleet(devAndLab, {
@@ -57,31 +65,33 @@ describe('evidence', () => {
         lay(join(on.project, 'dev.yaml'), "checks:\n    sip: 'on'\n");
         await ask(on, 'machinefile', 'follow', '--on', 'dev', 'dev.yaml');
 
+        // invariant: the need of the checks keeps what it reads, behind whoever asked, so the page after says it.
         const empty = await overview(on);
+        await Bun.sleep(50);
+        const read = await overview(on);
         await ask(on, 'checks', 'run', '--on', 'dev');
-        const fresh = await overview(on);
+        const run = await overview(on);
         now = new Date('2026-12-02T04:00:00Z');
         const stale = await overview(on);
+        await Bun.sleep(50);
+        const again = await overview(on);
 
-        // Then - a live answer alone cannot substitute for a saved observation or renew it
-        const seen = [empty, fresh, stale];
-        const expected = ['No observations', 'In order', '1 stale'].map((says) => {
-            const verdict = { differ: 0, says, unread: 0 };
-            return [verdict, verdict];
-        });
-        expect(seen.map((one) => one.verdicts)).toStrictEqual(expected);
-        expect(seen.flatMap((one) => [...one.commands, ...one.started])).toStrictEqual([]);
+        // Then - nothing is Fine before a check was read, nor a day after; each is once the check was read again
+        expect([empty, stale].map((one) => one.verdicts[0])).toStrictEqual([
+            verdict('No observations'),
+            verdict('1 stale'),
+        ]);
+        const saved = [read, run, again];
+        const fine = verdict('In order');
+        expect(saved.map((one) => one.verdicts)).toStrictEqual(saved.map(() => [fine, fine]));
+        expect(saved.flatMap((one) => [...one.commands, ...one.started])).toStrictEqual([]);
         const stopped = ['not read while stopped', 'Stopped'];
-        expect(seen.map((one) => one.rows)).toStrictEqual([
-            [['No observations', 'Not read'], stopped],
-            [['nothing needs you', 'Fine'], stopped],
-            [['1 stale', 'Not read'], stopped],
-        ]);
-        expect(seen.map((one) => [one.running, one.says])).toStrictEqual([
-            ['1 not read', 'All machines · 1 machine not read'],
-            ['read now', 'All machines · nothing needs you'],
-            ['1 not read', 'All machines · 1 machine not read'],
-        ]);
+        expect(saved.map((one) => one.rows)).toStrictEqual(
+            saved.map(() => [['nothing needs you', 'Fine'], stopped]),
+        );
+        expect(saved.map((one) => [one.running, one.says])).toStrictEqual(
+            saved.map(() => ['read now', 'All machines · nothing needs you']),
+        );
     });
 
     test.each([

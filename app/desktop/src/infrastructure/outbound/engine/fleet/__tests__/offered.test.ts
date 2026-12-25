@@ -136,6 +136,26 @@ describe('offered', () => {
         });
     });
 
+    test('a guest in the way that is not Spwn’s is freed by the command the engine says', async () => {
+        // Given - a refusal that gives the whole command
+        const command = 'TART_HOME=~/.local/share/spwn/vms tart delete next-macos';
+        const ran = await refused(
+            { inputs: { image: 'macos' }, name: 'images.update' },
+            {
+                code: 'image.build-left',
+                repair: `renaming that guest with Tart, or deleting it for good with \`${command}\``,
+                subject: 'the guest next-macos is there, and no record says Spwn made it',
+                when: 'an earlier one is in the way',
+            },
+        );
+
+        // Then - it is said as it is
+        expect(ran).toStrictEqual({
+            kind: 'refused',
+            said: `Nothing changed: the guest next-macos is there, and no record says Spwn made it. You can free its name by renaming that guest with Tart, or deleting it for good with \`${command}\`, then try again.`,
+        });
+    });
+
     test.each(['images.delete', 'images.update'])(
         '%s refused with nothing to type keeps the way out the engine names',
         async (name) => {

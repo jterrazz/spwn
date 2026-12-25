@@ -17,7 +17,7 @@ function seated(home: string, command: readonly string[]): { exit: number; outpu
         stderr: 'pipe',
         stdout: 'pipe',
     });
-    return { exit: done.exitCode, output: done.stdout.toString() };
+    return { exit: done.exitCode ?? -1, output: done.stdout.toString() };
 }
 
 // value: a program of a home that says its folder and the PATH it was started with.

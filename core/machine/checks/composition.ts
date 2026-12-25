@@ -8,8 +8,9 @@ import type { Handler } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import { followed, follows } from '../machinefile/contract/documents.ts';
+import type { Row } from '../overview/contract/rows.ts';
 import { list, run } from './contract/checks.ts';
-import { checked, expectedVerdict, listed } from './internal/application/checks.ts';
+import { checked, expectedVerdict, listed, recorded } from './internal/application/checks.ts';
 import type { Listing, Reader } from './internal/application/checks.ts';
 import { expectations } from './internal/application/expectations.ts';
 import type { Declared } from './internal/application/expectations.ts';
@@ -49,10 +50,20 @@ function reading(given: Stored): Listing {
     };
 }
 
-export function evidence(given: Stored) {
+// value: what the page of a machine reads of its last checks, and what keeps the ones its needs were judged from.
+export function saved(given: Stored) {
     const reads = reading(given);
-    return async (context: Context, machine: string) =>
-        await expectedVerdict(reads, context, machine);
+    const results = new Results(given.shelf);
+    const amend: Reader['amend'] = async (context, key, change) => {
+        await results.amend(context, key, change);
+    };
+    return {
+        evidence: async (context: Context, machine: string) =>
+            await expectedVerdict(reads, context, machine),
+        record: async (context: Context, machine: string, rows: readonly Row[]) => {
+            await recorded({ ...reads, amend }, context, machine, rows);
+        },
+    };
 }
 
 export function listing(given: Stored): Handler {

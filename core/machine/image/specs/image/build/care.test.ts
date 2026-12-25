@@ -4,7 +4,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { reclaimable } from '../../../composition.ts';
 import { noImage } from '../../../contract/modes.ts';
 import { clock, code, devGuest, pinned, plantAt } from '../__setup__/images.ts';
-import { fetchedAt, held, names } from '../__setup__/replaced.ts';
+import { fetchedAt, held, listed, names } from '../__setup__/replaced.ts';
 
 const context = background();
 
@@ -54,7 +54,7 @@ describe('care', () => {
             const [need, ...others] = await doctor();
 
             // Then - both name it and what removes it alone
-            const out = `The guest ${next} is not one Spwn made. Rename it, or delete it yourself, with Tart.`;
+            const out = `The guest ${next} is not one Spwn made. Only you free its name, by renaming that guest with Tart, or deleting it for good with \`TART_HOME=~/.local/share/spwn-next/vms ~/.local/share/spwn-next/tart/tart.app/Contents/MacOS/tart delete ${next}\`.`;
             expect([
                 row?.state,
                 row?.repair?.startsWith(out),
@@ -131,31 +131,34 @@ describe('care', () => {
         ]).toStrictEqual(['image.build-left', false, true]);
     });
 
-    test('a project image whose clean-up failed is freed by its own delete', async () => {
-        // Given - no dev, and a build that fails after its image is made and cannot remove it
-        const { ask, built, images, technology } = await held('dev');
-        await images.delete(context, { image: 'dev' });
-        const erase = technology.delete.bind(technology);
-        technology.delete = async () => {
-            await Promise.reject(new Error('refused'));
-        };
-        const failed = await code(ask('dev'));
-        technology.delete = erase;
-        built.made.clear();
-        await technology.delete(context, devGuest);
+    test.each(['build', 'delete'])(
+        'a project image whose clean-up failed is taken away by its next %s',
+        async (first) => {
+            // Given - no dev, and a build that fails after its image is made and cannot remove it
+            const { ask, built, images, technology } = await held('dev');
+            await images.delete(context, { image: 'dev' });
+            const erase = technology.delete.bind(technology);
+            technology.delete = async () => {
+                await Promise.reject(new Error('refused'));
+            };
+            const failed = await code(ask('dev'));
+            technology.delete = erase;
+            built.made.clear();
+            await technology.delete(context, devGuest);
 
-        // When - dev is built again, deleted by its name, then built
-        const [refused, , repair] = await refusal(ask('dev'));
-        const deleted = await code(images.delete(context, { image: 'dev' }));
-        const done = await code(ask('dev'));
+            // When - dev is asked for again, one way or the other
+            const deleted =
+                first === 'delete' ? await code(images.delete(context, { image: 'dev' })) : '';
+            const there = await listed(technology);
+            const done = await code(ask('dev'));
 
-        // Then - the way out the refusal names works
-        expect([failed, refused, repair.includes('images delete'), deleted, done]).toStrictEqual([
-            'image.build-failed',
-            'image.occupied',
-            true,
-            '',
-            '',
-        ]);
-    });
+            // Then - the guest left goes, and dev is made
+            expect([failed, deleted, there.includes('dev'), done]).toStrictEqual([
+                'image.build-failed',
+                '',
+                first === 'build',
+                '',
+            ]);
+        },
+    );
 });

@@ -8,7 +8,11 @@ export interface Printed {
 
 export function started(command: readonly string[], stdin = ''): Printed {
     const run = Bun.spawnSync([...command], { cwd: root, stdin: Buffer.from(stdin) });
-    return { exit: run.exitCode, stderr: run.stderr.toString(), stdout: run.stdout.toString() };
+    return {
+        exit: run.exitCode ?? -1,
+        stderr: run.stderr.toString(),
+        stdout: run.stdout.toString(),
+    };
 }
 
 export function told(command: readonly string[], stdin = ''): string {

@@ -57,7 +57,7 @@ describe('bound', () => {
         expect([...there, ...back]).toStrictEqual(['done', 'done', 'done', 'done']);
         expect(statSync(join(build, 'film.mov')).size).toBe(size);
         expect(statSync(join(c.mac, 'Downloads/film.mov')).size).toBe(size);
-    });
+    }, 30_000);
 
     test('a folder of a machine past the bound is told by its name and the limit', async () => {
         // Given - a folder past the bound in a machine

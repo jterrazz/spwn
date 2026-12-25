@@ -50,9 +50,9 @@ function recipe(target: string): readonly string[] {
     return Bun.spawnSync(['make', '--no-print-directory', '-n', target], { cwd: tree })
         .stdout.toString()
         .split('\n')
-        .filter((line) => /^bun (?:build|specs\/shipped\/__setup__\/guard\.ts) /u.test(line))
+        .filter((line) => /^\S+ (?:build|specs\/shipped\/__setup__\/guard\.ts) /u.test(line))
         .map((line) =>
-            line.replace(/^bun build .*--outfile=(?<program>\S+) .*$/u, 'built $<program>'),
+            line.replace(/^\S+ build .*--outfile=(?<program>\S+) .*$/u, 'built $<program>'),
         );
 }
 

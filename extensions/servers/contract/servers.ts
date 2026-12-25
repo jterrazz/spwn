@@ -1,7 +1,8 @@
 import { Mode, program, refused, wire } from '@spwn/core/extension';
 
 // value: one machine as the extension sees it: whether it is a server, the check Spwn asks of it, whether it answers,
-// and what its check answered, one of `answers`, `silent`, `no-curl`, `no-nc`, `unset`, `unreached`. A check that is a URL is said by its
+// and what its check answered, one of `answers`, `silent`, `no-curl`, `no-nc`, `unset`, `unreached`,
+// or `unread`. A check that is a URL is said by its
 // scheme, its host, its port and its path, never its query nor its fragment. Then whether it runs, how it is kept
 // running, and while it is down, when it is tried next, in ISO 8601, UTC, and why it is not up, each empty when none.
 export const server = wire.document('', {
@@ -28,6 +29,8 @@ export const noNc = 'no-nc';
 export const unset = 'unset';
 // value: the machine does not answer, so its check was not asked.
 export const unreached = 'unreached';
+// value: the machine could not be read at all, among the others: whether it is a server is not known, and why says so.
+export const unread = 'unread';
 
 // value: how a server is kept running: it is started again whenever it stops by itself; it is not, since its owner
 // stopped it; since its owner did not ask it to run yet; since nobody said yes to it for that machine, which only
@@ -40,7 +43,8 @@ export const unapproved = 'unapproved';
 export const never = 'never';
 export const off = 'off';
 
-// value: the servers among the machines a call answers for: the machine it is asked of when it is one, none else.
+// value: the servers among the machines a call answers for: the one it is asked of, or every machine of this Mac when it
+// names none, the ones that could not be read said among them.
 export const servers = wire.document('', { servers: wire.list(server) });
 
 // invariant: a check refused is said by the machine it was given for, never by its own words, which may hold a secret.
@@ -70,6 +74,18 @@ export const list = {
     errors: [],
     example: 'servers list --on mini-web',
     far: true,
+    // value: a server stops or falls silent with no act, and Spwn asks its check once a minute.
+    fresh: {
+        after: [
+            'extensions.*',
+            'machinefile.*',
+            'machines.*',
+            'memory.reset',
+            'plugins.*',
+            'servers.*',
+        ],
+        most: 30,
+    },
     inputs: {},
     mark: 'reads',
     name: 'servers.list',

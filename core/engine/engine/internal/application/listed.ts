@@ -1,8 +1,11 @@
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Device } from '../../../device/composition.ts';
-import { compose as composeFacts } from '../../../facts/composition.ts';
+import { compose as composeFacts, standsOn } from '../../../facts/composition.ts';
+import type { Changed } from '../../../facts/composition.ts';
+import type { Last } from '../../../facts/contract/lasting.ts';
 import type { Findings } from '../../../findings/composition.ts';
+import { list as needsList } from '../../../findings/contract/findings.ts';
 import type { Memory } from '../../../memory/composition.ts';
 import { compose as composeNavigation } from '../../../navigation/composition.ts';
 import { compose as composePermissions } from '../../../permissions/composition.ts';
@@ -12,16 +15,16 @@ import { readTimeout } from '../../contract/status.ts';
 import type { Status } from '../../contract/status.ts';
 import { beatsOf } from './beats.ts';
 import type { Beats } from './beats.ts';
-import { kept } from './counted.ts';
 import type { Names } from './gateway/preferences.ts';
+import { holderOf } from './holder.ts';
 import { uninstallCalls } from './installed.ts';
 import { lifeCalls } from './life.ts';
 import { looked } from './looked.ts';
 import { own } from './own.ts';
 import type { Parts } from './parts.ts';
 import { standing } from './standing.ts';
-import { watching } from './watching.ts';
-import type { Acting } from './watching.ts';
+import { begun, watching } from './watching.ts';
+import type { Acting, Told } from './watching.ts';
 
 // value: the bricks the engine composed, whose calls the program lists.
 export type Bricks = {
@@ -65,7 +68,7 @@ export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
             : composeNavigation({
                   here: held.here,
                   machines: held.listed,
-                  needs: kept(needs.count, () => world.life.clock.now()),
+                  needs: needs.count,
                   pages: held.pages,
                   ...(held.place === undefined ? {} : { place: held.place }),
                   remedy: held.remedy,
@@ -77,6 +80,40 @@ export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
     ];
 }
 
+// value: how long what changed is joined, in milliseconds, before the needs are read again for all of it.
+const joined = 100;
+
+// value: says the needs again, once for all that changed since they were last said.
+function joining(say: () => void): () => void {
+    let waits = false;
+    return () => {
+        if (!waits) {
+            waits = true;
+            setTimeout(() => {
+                waits = false;
+                say();
+            }, joined);
+        }
+    };
+}
+
+// invariant: a need is said again once a word it is judged from changed: one of a check, which the first time whoever
+// asked for it already has, or the answer of a call the needs or a check name.
+function moving(parts: Parts['parts'], again: () => void): (changed: Changed) => void {
+    return ({ first, name, own: engines }) => {
+        const stands = [
+            needsList.fresh,
+            ...parts.flatMap((part) => part.checks ?? []).map((one) => one.fresh),
+        ];
+        const isMoved = engines
+            ? !first
+            : stands.some((fresh) => fresh !== undefined && standsOn(fresh, name));
+        if (isMoved) {
+            again();
+        }
+    };
+}
+
 // value: the calls of the program, each read of a page telling the engine's own beat which machine a window watches,
 // and that beat, which the process that holds the engine ticks on its clock.
 export function beaten(
@@ -85,39 +122,40 @@ export function beaten(
 ): {
     readonly acting: Acting;
     readonly end: (context: Context) => Promise<void>;
+    readonly last: Last;
     readonly program: {
         readonly beats: Beats;
         readonly calls: readonly Handler[];
         readonly logSources: readonly string[];
     };
 } {
-    const beats = beatsOf(bricks.held);
-    const {
-        acting,
-        calls,
-        end: readsEnded,
-    } = composeFacts({
+    const beats = beatsOf(bricks.held, (acts) => begun(told)(acts));
+    const again = joining(() => {
+        facts.aged(needsList.name);
+        bricks.notices.again();
+    });
+    const facts: ReturnType<typeof composeFacts> = composeFacts({
         calls: listed(world, bricks).map((call) =>
             standing(looked(call, bricks.held.looking), bricks.held),
         ),
+        changed: moving(bricks.held.parts, again),
         folders: bricks.held.folders,
         late: (about) => readTimeout.of(about),
+        looking: bricks.held.looking,
         now: () => world.life.clock.now().getTime(),
         random: world.random,
+        whose: holderOf(bricks.held.creation),
     });
-    const program = {
-        beats,
-        // invariant: every act has the needs read again once: one whose end the process tells is read again there.
-        calls: watching(calls, beats, {
-            acting,
-            wake: (told) => {
-                bricks.held.wake?.();
-                if (!told) {
-                    bricks.notices.again();
-                }
-            },
-        }),
-        logSources: bricks.held.parts.map((part) => part.name),
+    const { acting, calls, end: readsEnded, last } = facts;
+    // invariant: every act has the needs read again once: one whose end the process tells is read again there.
+    const told: Told = {
+        acting,
+        wake: (saidThere) => {
+            bricks.held.wake?.();
+            if (!saidThere) {
+                bricks.notices.again();
+            }
+        },
     };
     return {
         acting,
@@ -127,6 +165,11 @@ export function beaten(
             await bricks.held.ends(context);
             await reads;
         },
-        program,
+        last,
+        program: {
+            beats,
+            calls: watching(calls, beats, told),
+            logSources: bricks.held.parts.map((part) => part.name),
+        },
     };
 }

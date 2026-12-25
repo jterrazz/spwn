@@ -35,7 +35,7 @@ export class Files {
 
     async recipe(context: Context, file: string): Promise<Recipe> {
         if (this.#recipes === undefined) {
-            throw noRecipe.of(`${file}: no Machinefile is read here`);
+            throw noRecipe.of(`${imagePath(file)}: no Machinefile is read here`);
         }
         let declared: ReadonlyMap<string, string>;
         try {
@@ -94,7 +94,7 @@ export class Files {
                 recipes.push(recipe);
             } else if (same.machinefile !== file) {
                 throw noRecipe.of(
-                    `${file}: ${same.machinefile} names the image ${recipe.name} too`,
+                    `${imagePath(file)}: ${imagePath(same.machinefile)} names the image ${recipe.name} too`,
                 );
             }
         }

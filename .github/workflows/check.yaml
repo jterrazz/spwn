@@ -7,7 +7,13 @@ on:
         branches: [main]
 
 # invariant: every job calls one Makefile gesture; a job running anything `make` does not is a bug
-# value: each job restores and saves the Turborepo cache at .artifacts/turbo under a key of its own, one entry per run, restored by prefix (this branch's newest run, then any branch on this lockfile, then any), because two jobs saving one key race, and a job only replays the tasks it ran
+# value: the parts of one check stand side by side, dealt by measured seconds; each builds the door and installs for itself, seconds of work that a job before them all would make every part wait for
+# value: Lint and Build each restore and save the Turborepo cache at .artifacts/turbo under a key of its own, one entry per run, restored by prefix (this branch's newest run, then any branch on this lockfile, then any), because two jobs saving one key race, and a job only replays the tasks it ran
+
+# invariant: a new head of a pull request ends the run of the head before it, whatever its jobs were waiting for; the group of any other run is its own number, so a run of `main` or of the day always ends by itself
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
 
 permissions:
     contents: read
@@ -41,8 +47,58 @@ jobs:
                   path: .artifacts/turbo
                   key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
 
-    test:
-        name: Test
+    test-bun:
+        name: Bun ${{ matrix.part }}/4
+        runs-on: ubuntu-24.04-arm
+        strategy:
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3, 4]
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: pnpm install --frozen-lockfile
+            - run: make test-bun PART=${{ matrix.part }}/4
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              if: always()
+              with:
+                  if-no-files-found: error
+                  include-hidden-files: true
+                  name: test-bun-${{ matrix.part }}
+                  overwrite: true
+                  path: .artifacts/reach/tests.xml
+                  retention-days: 14
+
+    test-cli:
+        name: Command line ${{ matrix.part }}/2
+        runs-on: ubuntu-24.04-arm
+        strategy:
+            fail-fast: false
+            matrix:
+                part: [1, 2]
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: pnpm install --frozen-lockfile
+            - run: make test-cli PART=${{ matrix.part }}/2
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              if: always()
+              with:
+                  if-no-files-found: error
+                  include-hidden-files: true
+                  name: test-cli-${{ matrix.part }}
+                  overwrite: true
+                  path: .artifacts/cli-stories/ran.json
+                  retention-days: 14
+
+    test-members:
+        name: Members
         runs-on: ubuntu-24.04-arm
         steps:
             - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -53,21 +109,29 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - working-directory: app/desktop
               run: pnpm exec playwright install --with-deps --only-shell chromium
-            - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
-              id: turbo
+            - run: make door-test
+            - run: make test-members
+
+    # invariant: Test is the one answer of every part above: red when one is red, cancelled or left out, when a report is missing, or when a file ran in none of them or in two
+    test:
+        name: Test
+        needs: [test-bun, test-cli, test-members]
+        if: always()
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - run: test "$PARTS" = "success success success"
+              env:
+                  PARTS: ${{ join(needs.*.result, ' ') }}
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
-                  path: .artifacts/turbo
-                  key: turbo-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}
-                  restore-keys: |
-                      turbo-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}-
-                      turbo-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
-                      turbo-test-${{ runner.os }}-${{ runner.arch }}-
-            - run: make test
-            - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
-              if: always()
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: pnpm install --frozen-lockfile
+            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
               with:
-                  path: .artifacts/turbo
-                  key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
+                  path: .artifacts/parts
+                  pattern: test-*
+            - run: make test-ran
 
     native:
         name: Native
@@ -104,9 +168,13 @@ jobs:
                       .artifacts/desktop/target
                   key: ${{ steps.cargo.outputs.cache-primary-key }}
 
-    stories:
-        name: Stories
+    stories-played:
+        name: Window ${{ matrix.part }}/5
         runs-on: ubuntu-24.04-arm
+        strategy:
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3, 4, 5]
         steps:
             - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
@@ -115,15 +183,47 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - working-directory: app/desktop
               run: pnpm exec playwright install --with-deps --only-shell chromium webkit
-            - run: make stories
+            - run: make stories-played PART=${{ matrix.part }}/5
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              if: always()
+              with:
+                  if-no-files-found: error
+                  include-hidden-files: true
+                  name: stories-${{ matrix.part }}
+                  overwrite: true
+                  path: .artifacts/desktop/stories/*.json
+                  retention-days: 14
             - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
               if: failure()
               with:
                   if-no-files-found: ignore
                   include-hidden-files: true
-                  name: red-stories
+                  name: red-stories-${{ matrix.part }}
+                  overwrite: true
                   path: .artifacts/desktop/stories/
                   retention-days: 14
+
+    # invariant: Stories answers for its parts as Test does, and for every reference of the window
+    stories:
+        name: Stories
+        needs: [stories-played]
+        if: always()
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - run: test "$PARTS" = "success"
+              env:
+                  PARTS: ${{ join(needs.*.result, ' ') }}
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: pnpm install --frozen-lockfile
+            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+              with:
+                  merge-multiple: true
+                  path: .artifacts/desktop/stories
+                  pattern: stories-*
+            - run: make stories-ran
 
     systems:
         name: Systems

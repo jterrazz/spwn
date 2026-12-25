@@ -2,6 +2,7 @@ import { Witness, witnessed } from '../../../../engine/host/told.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { doing } from '../../../../kernel/confirmation/doing.ts';
 import type {
     Applied,
     Diff,
@@ -154,7 +155,7 @@ export class Machinefiles {
         const source = tracked(this.#files);
         const scoped = new Machinefiles(source, this.#owners.keys, undefined);
         const every = { only: null, phase: '' };
-        await this.#acting.taken(context, machine, 'the night', async () => {
+        const nightly = async (): Promise<void> => {
             await night(context, machine, at, {
                 allow: async (file) => {
                     await grant(context, machine, file, source.sources());
@@ -181,6 +182,9 @@ export class Machinefiles {
                 },
                 word: async (file) => await wordOf(context, machine, file, source.sources()),
             });
+        };
+        await this.#acting.taken(context, machine, 'the night', async () => {
+            await doing(context, ['machinefile.apply', 'machinefile.update'], nightly);
         });
     }
 

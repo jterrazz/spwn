@@ -6,6 +6,8 @@ What Spwn last read, kept while it is worth showing, and told to whoever looks w
 
 - The [table](internal/application/facts.ts): the last answer of each read
   that declares [how long it is worth showing](../../kernel/call/declaration.ts).
+- The [reads of the engine's own](contract/lasting.ts), such as the checks
+  behind your needs, kept by the same rules.
 - [`facts.watch`](contract/facts.ts), which tells a reader each fact that changes.
 
 ## Never
@@ -36,6 +38,23 @@ hand, list your machines again, and the list is right.
 
 A machine can be named by its name or its ID, so an act on one machine
 makes the facts of every machine stale.
+A machine deleted and made again under its name is another machine. The engine
+checks which one a read names before it hands or tells an answer, and forgets
+the answers of the first.
+
+The engine reads each check behind your needs once for each machine and
+hands out [its last word](internal/application/lasting.ts), even while a newer
+one is on its way. That word holds for twelve minutes at least, or three times
+as long as its check says an answer is worth. Past that, whoever asks waits for
+the new read, 25 seconds at most. If it fails, they are told why and since when
+nothing was read. The [specs](specs/facts/bounded/bounded.test.ts) show three
+days with no question, a night asleep and a check that always fails.
+
+Reads that begin within a tenth of a second share
+[one look](internal/application/look.ts) at the machines. An act drops it.
+A read that saves what it found, such as `checks.run`, says it ended, so the
+answers that name it are read again. Work the engine starts by itself says
+[the acts it does](../../kernel/confirmation/doing.ts) in the same way.
 
 ## What does a watch tell?
 
@@ -44,7 +63,8 @@ Name each fact with `want`, with the revision you already hold, and the
 engine started again since, or never told the revision you hold, `whole`
 is true and you drop what you held. A fact an act may have changed comes
 marked `stale`, then again as soon as it is read. After that you get at most ten messages a second, each with only the facts
-whose words changed. A new date alone changes nothing. A call answered
+whose words changed. A new date in `at` alone changes nothing. An hour
+there, such as the one your upkeep runs at, is a change. A call answered
 while an act runs may have said other words, so the read after it is told
 once even if its words are the same. `gone` names a
 fact whose thing was removed.

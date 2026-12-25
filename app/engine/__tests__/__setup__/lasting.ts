@@ -5,6 +5,7 @@ import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
+import { cancelledCopy } from '@spwn/core/machine/machine/contract/cancelled';
 
 import { aborted } from '../../bounded.ts';
 import { guarded, One } from '../../guarded.ts';
@@ -62,6 +63,22 @@ export function lasting(name: string, confirms: boolean, answer: unknown): Lasti
 }
 
 export const made = { made: true };
+
+// value: the same call as one that `halts`: it stops when the person who asked goes, and says it was cancelled.
+export function halting(one: Lasting): Lasting {
+    const { invoke, meta } = one.handler;
+    const handler = {
+        invoke: async (context: Context, input: string) => {
+            try {
+                return await invoke(context, input);
+            } catch {
+                throw cancelledCopy.of('dev');
+            }
+        },
+        meta: () => ({ ...meta(), halts: true }) as const,
+    };
+    return { ...one, handler };
+}
 
 async function atOnce(): Promise<void> {
     await Promise.resolve();

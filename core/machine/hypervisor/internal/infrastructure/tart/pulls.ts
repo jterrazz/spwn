@@ -10,7 +10,7 @@ import { cachedIn, listed, sharersOf, takenBy } from './system.ts';
 const marker = '.spwn-fetched';
 
 // value: the folder `tart` keeps an image of a registry in, one per digest.
-function folder(source: string): string {
+export function folder(source: string): string {
     return `${machines}/cache/OCIs/${source.replace('@', '/')}`;
 }
 
@@ -52,11 +52,7 @@ async function diskOf(
 // invariant: whose an image is lives in its own folder, as a mark written once the very run Spwn started had pulled
 // it. An image that was there before, which may be the owner's, never takes one, and one pulled again by hand has none.
 export function pullsIn(files: () => Files | undefined, runs: Runs): Fetched {
-    const told = async (context: Context): Promise<string> => {
-        const ran = await runs.ask(context, '', ['list', '--format', 'json']);
-        return ran.output;
-    };
-    const named = async (context: Context) => cachedIn(await told(context));
+    const named = async (context: Context) => cachedIn(await runs.list(context));
     // invariant: a tag beside it is someone's own way to it, which Spwn never makes, so its image is not Spwn's.
     const mine = async (context: Context, names: readonly string[], source: string) => {
         const [repository = ''] = source.split('@');
@@ -64,7 +60,7 @@ export function pullsIn(files: () => Files | undefined, runs: Runs): Fetched {
         return names.includes(source) && !tagged && (await markedIn(files(), context, source));
     };
     const list: Pulls['list'] = async (context) => {
-        const output = await told(context);
+        const output = await runs.list(context);
         const names = cachedIn(output);
         const guests = listed(output).map((one) => one.name);
         const found: Pulled[] = [];

@@ -1,5 +1,5 @@
 import { historyOf, program, remember, thisMac, wire } from '@spwn/core/extension';
-import type { Context, Machine, Upheld } from '@spwn/core/extension';
+import type { Context, Fanned, Machine, Upheld } from '@spwn/core/extension';
 
 import {
     answers,
@@ -16,6 +16,7 @@ import {
     unapproved,
     unasked,
     unreached,
+    unread,
     unset,
 } from '../../contract/servers.ts';
 import { parse, probe, shown } from '../domain/check.ts';
@@ -37,6 +38,8 @@ export type Server = {
     next: string;
     why: string;
 };
+
+type Listed = { readonly servers: readonly Server[] };
 
 export async function checked(context: Context, machine: Machine): Promise<string> {
     const held = await historyOf(kept, context, machine, checks);
@@ -122,11 +125,34 @@ async function read(context: Context, machine: Machine, keep?: true): Promise<Se
 
 // invariant: whether a machine is a server is its switch of this extension, read and turned through the handle, in
 // the order the engine reads it: the file it follows, then the memory, then off.
-export async function list(context: Context, machine: Machine): Promise<{ servers: Server[] }> {
+export async function list(context: Context, machine: Machine): Promise<Listed> {
     if (!(await machine.turnedOn(context))) {
         return { servers: [] };
     }
     return { servers: [await read(context, machine)] };
+}
+
+// invariant: every machine's servers in one list; one that could not be read is a row that says so and why, never left out.
+export function joined(answered: readonly Fanned<Listed>[]): Listed {
+    return {
+        servers: answered.flatMap((one) =>
+            'answer' in one
+                ? one.answer.servers
+                : [
+                      {
+                          check: '',
+                          health: unread,
+                          kept: '',
+                          machine: one.machine,
+                          next: '',
+                          runs: false,
+                          server: false,
+                          up: false,
+                          why: one.failure,
+                      },
+                  ],
+        ),
+    };
 }
 
 // invariant: a check that is none is refused before anything changes, said by the machine it was given for, never by

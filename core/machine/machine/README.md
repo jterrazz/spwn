@@ -214,7 +214,7 @@ for Linux or macOS, startup tries to [keep it current](internal/application/prog
 That requires a running machine with a record, a pinned host key and
 a working connection. A source build with no [embedded programs](../../../app/engine/guests.ts)
 skips the update. `make guest-programs` prepares the programs and sums
-for embedding. This update is separate from `spwn machines keep`.
+for embedding: each is built on its own system, and Linux hands its own to the Mac. This update is separate from `spwn machines keep`.
 
 1. Ask the channel's program under `~/.local/bin` for its version.
    When the first word matches, ignoring a leading `v`, check the installed

@@ -24,9 +24,11 @@ const onDarwin = mounts
     .replace('/sbin/mount', () => String.raw`printf '%s' "$LIST"`);
 
 function ended(script: string, folder: string, list: string): number {
-    return Bun.spawnSync(['/bin/sh', '-c', script, 'sh', folder], {
-        env: { LIST: list, PATH: '/usr/bin:/bin' },
-    }).exitCode;
+    return (
+        Bun.spawnSync(['/bin/sh', '-c', script, 'sh', folder], {
+            env: { LIST: list, PATH: '/usr/bin:/bin' },
+        }).exitCode ?? -1
+    );
 }
 
 // value: how the reading of a Mac ends for a folder, with the list given.

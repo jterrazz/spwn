@@ -23,6 +23,9 @@ import type { Spelled } from './spelled.ts';
 // its work, none when nothing does.
 export type Asking = {
     readonly cancel?: (() => void) | undefined;
+    // value: what ends the wait for keys the act lent and takes again, the engine's end alone for an operation, so a
+    // cancel is undone under its own keys; none is the `signal`.
+    readonly ends?: AbortSignal | undefined;
     readonly name: string;
     readonly now: () => number;
     // value: what ends the wait for the keys, an operation's own cancel; none waits to the bound.
@@ -40,9 +43,10 @@ type Under = {
     readonly under: <T>(keys: readonly Key[], work: Work<T>, asking?: Asking) => Promise<T>;
 };
 
-// value: what an act is guarded with: the keys each act takes, the clock, the bound of a quick act's wait, the acts
+// value: what an act is guarded with: what ends its wait for keys it lent, the keys each act takes, the clock, the bound of a quick act's wait, the acts
 // staged, and the one fetch per image a staged make follows.
 type Guarding = {
+    readonly ends?: AbortSignal | undefined;
     readonly fetches?: Fetches | undefined;
     readonly keyed?: Holds | undefined;
     readonly now: () => number;
@@ -166,9 +170,9 @@ async function spelt(
 // invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context
 // the table cancels when the engine ends while it runs beside the turn. An operation stays queued for its keys, with
 // no bound but for one `awaited` and for a make that has claimed nothing yet, until it takes them or its own context
-// ends; an act that halts leaves its place as well once its person goes. A staged operation holds the registry's key alone to its end,
-// and takes the keys of each phase as it comes to it, its token its operation's id; an act no operation runs takes its
-// row's keys whole. One whose own context ended under it, by its cancel or the engine's end, is refused
+// ends; an act that halts leaves its place as well once its person goes. A staged operation holds the registry's key
+// alone to its end, and takes the keys of each phase as it comes to it, its token its operation's id; an act no
+// operation runs takes its row's keys whole. One whose own context ended under it, by its cancel or the engine's end, is refused
 // `engine.cancelled-queued` while its claim had not run, and `engine.cancelled` once it had, so a make that claimed
 // its machine is never told it did nothing; never a failure its call does not declare.
 export function alone(handler: Handler, one: Under, asked: Guarding, lasts: boolean): Handler {
@@ -192,7 +196,7 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
             const token = operationOf(context);
             if (stage === undefined || fetches === undefined || token === undefined) {
                 return await spelt(one, words, {
-                    asking,
+                    asking: { ...asking, ends: asked.ends },
                     invoke: async (lend, lent) =>
                         await handler.invoke(lending(acting, lend, lent), input, each),
                     keys,

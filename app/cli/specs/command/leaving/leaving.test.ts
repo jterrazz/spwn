@@ -23,6 +23,7 @@ const cancelled = new Mode({
 async function left(
     told: (each: (answer: Answer) => void) => void,
     words: readonly string[] = ['machines', 'cp', 'a', 'dev:'],
+    placed = (typed: readonly string[]): readonly string[] => typed,
 ) {
     const said = sayings();
     const { data, drawn: output, errors, out } = drawn(said, pipe);
@@ -39,6 +40,7 @@ async function left(
         },
         goesOn: (call) => said[goingOn(call, call.confirms)],
         named: () => ['machines.cp', true],
+        placed,
     });
     const exit = await run.do(context, words);
     return { err: errors.said, exit, out: out.said };
@@ -100,19 +102,89 @@ describe('leaving', () => {
             left(goes('settings.set', false), ['settings', 'set', 'theme', 'dark']),
             left(goes('machines.delete'), ['--yes', 'machines', 'delete', 'web']),
             left(goes('machines.exec', false), ['machines', 'exec', 'web', '--', 'ls']),
+            left(goes('plugins.install'), [
+                'plugins',
+                'install',
+                'ai/claude',
+                '--set',
+                "motto=it's here",
+                'machines/my lab.yaml',
+            ]),
         ]);
 
-        // Then - each is named as it was typed, up to its first option, and exits as interrupted
+        // Then - each is named as it was typed, able to run as it is, and exits as interrupted
         const journal = '  repair: once it has ended, `spwn-next journal` says how\n';
         expect(said.map(({ err }) => err)).toStrictEqual([
-            `${goesOn('machines delete web')}${journal}`,
+            `${goesOn('machines delete web --yes')}${journal}`,
             `${goesOn('machines start web')}  repair: \`spwn-next machines\` says when it runs\n`,
-            goesOn('quit'),
-            goesOn('settings set theme'),
-            `${goesOn('machines delete')}${journal}`,
+            goesOn('quit --yes'),
+            goesOn('settings set theme dark'),
+            `${goesOn('--yes machines delete web')}${journal}`,
             '',
+            `${goesOn(String.raw`plugins install ai/claude --set 'motto=it'\''s here' 'machines/my lab.yaml'`)}${journal}`,
         ]);
         expect(said.map(({ exit, out }) => [exit, out])).toStrictEqual(said.map(() => [130, '']));
+    });
+
+    test('a file is named as it was typed, not as the engine was asked for it', async () => {
+        // Given - a file of the project, placed for the engine
+        const { err } = await left(
+            goes('images.build'),
+            ['images', 'build', 'machines/dev.yaml'],
+            (words) =>
+                words.map((word) => (word.endsWith('.yaml') ? 'project:%2Fhome%2Fdev' : word)),
+        );
+
+        // Then - the command said is the one typed
+        expect(err).toContain(goesOn('images build machines/dev.yaml'));
+    });
+
+    test('no secret typed on the line is said again', async () => {
+        // Given - words that hold a secret, alone and in an option
+        const secret = `ghp_${'a1B2'.repeat(9)}`;
+        const { err } = await left(goes('plugins.install'), [
+            'plugins',
+            'install',
+            'git',
+            `--set=token=${secret}`,
+            secret,
+        ]);
+
+        // Then - neither is in the sentence
+        expect(err).toContain('Spwn goes on with `spwn-next plugins install git');
+        expect(err).not.toContain(secret);
+    });
+
+    test.each([
+        ['a home a shell would open', ['--set', 'a=~/b'], "--set 'a=~/b'"],
+        ['a home inside a word', ['a:~/b'], "'a:~/b'"],
+        ['a letter that moves the terminal', ['a\u001B[2Jb'], String.raw`$'a\x1b[2Jb'`],
+        ['a quote beside it', ["it's\n\\"], String.raw`$'it\'s\x0a\\'`],
+        ['a letter nobody sees', ['a\u202Eb'], String.raw`$'a\xe2\x80\xaeb'`],
+    ])('%s is said so that a shell reads it as it was typed', async (_case, typed, said) => {
+        // Given - an act that goes on, with that word on its line
+        const { err } = await left(goes('plugins.install'), ['plugins', 'install', ...typed]);
+
+        // Then - it is written, never run nor obeyed
+        expect(err).toContain(goesOn(`plugins install ${said}`));
+    });
+
+    test.each([
+        ['with a quote and a blank', ['--token', "it's my x"], '--token withheld'],
+        ['after its own name', ["--token=it's my x"], '--token=withheld'],
+        ['before the host', ['https://opensesame@host/a'], 'https://withheld@host/a'],
+        [
+            'told by the word before it',
+            ['Authorization:', 'Bearer', 'opensesame12345678'],
+            'Authorization: Bearer withheld',
+        ],
+        ['kept in a file', ['--token', './a'], '--token ./a'],
+    ])('a secret %s is hidden whole', async (_case, typed, said) => {
+        // Given - an act that goes on, with that secret on its line
+        const { err } = await left(goes('plugins.install'), ['plugins', 'install', ...typed]);
+
+        // Then - no piece of it is said
+        expect(err).toContain(goesOn(`plugins install ${said}`));
     });
 
     test('a program that leaves an act that goes on is told so as its data', async () => {

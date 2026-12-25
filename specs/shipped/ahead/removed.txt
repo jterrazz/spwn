@@ -1,0 +1,59 @@
+# The parts of Bun a program may be built without, one a line, by the name the report of `--explain=trim` gives each: no
+# file of Spwn asks for one of them. The check after a build refuses a part this list does not hold; add one only after
+# reading that nothing Spwn runs calls it, on either system. A part only one program may lack is written after its name.
+bun check, and type checking in bun build and Bun.build
+bun create and bun init
+bun fmt
+bun install, bunx and the rest of the package manager
+bun lint
+bun repl
+bun upgrade
+bun:internal-for-testing and internal/test/binding
+Bun.color
+Bun.cron
+Bun.escapeHTML
+spwn: Bun.gunzipSync, Bun.inflateSync, Bun.zstdDecompress and Bun.zstdDecompressSync
+Bun.gzipSync and Bun.deflateSync
+Bun.markdown
+Bun.ModuleGraph
+Bun.openInEditor
+Bun.randomUUIDv5 and Bun.randomUUIDv7
+Bun.sliceAnsi and Bun.wrapAnsi
+Bun.spawnSync
+Bun.sql and Bun.SQL for PostgreSQL and MySQL
+Bun.unsafe
+Bun.WebView
+Bun.zstdCompress and Bun.zstdCompressSync
+code coverage in bun test and bun:jsc
+Intl.DateTimeFormat and toLocaleString, toLocaleDateString and toLocaleTimeString on Date and Temporal objects
+Intl.DisplayNames
+Intl.ListFormat, Intl.Locale, Intl.PluralRules, Intl.RelativeTimeFormat, Intl.getCanonicalLocales and Intl.supportedValuesOf
+Intl.Locale and Intl.supportedValuesOf
+Intl.NumberFormat, Intl.DurationFormat and toLocaleString on numbers and BigInts
+Intl.PluralRules and Intl.RelativeTimeFormat
+Intl.Segmenter
+node-fetch
+node:http2
+node:quic
+node:repl
+node:v8
+perf_hooks.createHistogram and perf_hooks.monitorEventLoopDelay
+the ahead-of-time compiler
+the ahead-of-time compiler's code generator
+the bun build command
+the Bun command line
+the bun test command
+the JavaScript plugins of bun lint and bun fmt
+the JIT compilers
+the module loading of bun lint and bun fmt
+the postMessage global
+the Worker of node:worker_threads
+undici
+units in Intl.NumberFormat, Intl.DurationFormat and toLocaleString
+what --aot-record-order adds
+what compiled code calls for a direct eval, which throws where the build forbids code from strings
+what compiled code calls for exports that CommonJS files pass on
+what compiled code calls for JSON.parse of a text whose shape the compiler knows
+what compiled code calls for the checks that compiled code makes of itself under the flags that ask for them
+Worker and node:worker_threads
+worker threads

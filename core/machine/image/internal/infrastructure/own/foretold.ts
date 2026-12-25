@@ -146,11 +146,9 @@ async function making(
 ): Promise<Pick<Foretold, 'asks' | 'clears' | 'makes' | 'room'>> {
     const { name, recipe } = asked;
     const replaced = await beside(context, at, asked, settled);
-    if (replaced === undefined) {
-        await freeable(context, at, name);
-    }
+    const own = replaced === undefined ? await freeable(context, at, name) : undefined;
     const bench = recipe && (await benched(context, at, recipe));
-    const clears = bench === undefined ? [] : [bench];
+    const clears = [own?.guest === undefined ? '' : name, bench ?? ''].filter(Boolean);
     return replaced === undefined
         ? { asks: false, clears, makes: 'first' }
         : { ...replaced, clears, makes: 'beside' };

@@ -1,8 +1,11 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { bad, unread, warn } from '../domain/rank.ts';
+import { bad, warn } from '../domain/rank.ts';
 import type { Draft } from '../domain/rank.ts';
-import type { Mac, Permission } from './gateway/mac.ts';
+import type { Permission } from './gateway/mac.ts';
+import type { Given } from './judging.ts';
+import { drafted } from './reading.ts';
+import type { Read } from './reading.ts';
 
 // value: the tone and the words of the need a permission raises by its state: refused, or never asked; none else.
 function raised(permission: Permission): readonly [tone: string, says: string] | undefined {
@@ -48,15 +51,12 @@ function needOf(permission: Permission): readonly Draft[] {
 
 // invariant: a permission raises a need only from what it was read to be: one the work needs that this Mac refused is
 // `bad`, one macOS never asked is `warn`, each fixed by asking it here; a list that cannot be read is a need.
-export async function permitted(context: Context, mac: Mac | undefined): Promise<readonly Draft[]> {
+export async function permitted(context: Context, mac: Given | undefined): Promise<Read> {
     if (mac === undefined) {
-        return [];
+        return { at: Number.POSITIVE_INFINITY, drafts: [] };
     }
-    let permissions: Awaited<ReturnType<Mac['permissions']>>;
-    try {
-        permissions = await mac.permissions(context);
-    } catch (error) {
-        return [unread(thisMac, 'permissions', error)];
-    }
-    return permissions.flatMap((permission) => needOf(permission));
+    return await drafted(thisMac, 'permissions', {
+        drawn: (permissions) => permissions.flatMap((permission) => needOf(permission)),
+        word: async () => await mac.permissions(context),
+    });
 }

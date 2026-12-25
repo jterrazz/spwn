@@ -1,4 +1,4 @@
-import type { Fleet } from '../../__setup__/machines.ts';
+import type { Fleet } from './machines.ts';
 
 export async function ask(on: Fleet, ...words: string[]) {
     const [exit, out, error] = await on.run(...words);

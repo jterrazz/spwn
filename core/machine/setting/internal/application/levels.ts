@@ -9,6 +9,7 @@ import { replacing } from '../domain/level.ts';
 import { declarations } from './declarations.ts';
 import { Foretelling } from './foretelling.ts';
 import { inspect, tracked } from './inheritance.ts';
+import { once } from './once.ts';
 import { release } from './release.ts';
 import { perform, shared } from './review.ts';
 import { checkPublic, scopeOf, watched } from './scope.ts';
@@ -43,6 +44,7 @@ export class Inheritance {
         const machines = await this.#over.names(context);
         const { view, list, followed, lacking } = await declarations(context, this.#over, only);
         const settings: Levels['settings'][number][] = [];
+        const ports = once(context, this.#over);
         for (const name of list) {
             const [, declared] = await this.#over.settings.visible(name, view);
             if (declared.hidden === true) {
@@ -57,7 +59,7 @@ export class Inheritance {
                 try {
                     const { row } = await this.#steps.row(
                         context,
-                        { machine, name, followed },
+                        { machine, name, followed, ports },
                         upper,
                     );
                     rows.push(row);

@@ -52,18 +52,20 @@ build of an image this Mac holds makes the new copy in a second guest,
 `next-<image>`, then [swaps the two](internal/infrastructure/own/replacing.ts):
 the old guest is deleted and the copy takes its name. During `images update
 <image>`, machines can still be made from the old one. A fetch or build that
-fails or is cancelled removes its copy and changes nothing else.
+fails removes its copy and changes nothing else. **Control-C stops it** the
+same way and says `image.cancelled`, or names each guest or record that may remain
+(`image.cancelled-left`). A closed terminal stops it with no word. A swap already begun ends.
 
 Before anything is fetched, the call says the room the copy may take and
 what this Mac has free. The size is the whole disk of the image, so the
 copy often takes less. Too little gives `image.no-room` with the old image
 as it was, and says that the copy might have fitted. Free some space, or
-choose to delete the image first. Then no image is left if the fetch fails. Space that cannot be read is said as
-unread and blocks nothing.
+choose to delete the image first. Then no image is left if the fetch fails.
+Space that cannot be read is said as unread and blocks nothing.
 
 A running image is never replaced (`image.running`). Neither is a guest
-Spwn did not make, nor what an interrupted first fetch left
-(`image.occupied`). To keep both images, save the recipe under another
+Spwn did not make (`image.occupied`). What an interrupted first fetch left
+is removed by the next request when its record proves it. To keep both images, save the recipe under another
 project filename such as `machines/new-name.yaml` and build that.
 
 ### How does Spwn know a guest is its own?
@@ -110,7 +112,9 @@ A name held by a machine, or by a guest Spwn did not make, gives
 build needs, in the plan as in the build. Nothing is removed. Use another filename for the recipe
 or delete the machine of that name. `macos` and `macos-xcode` have no other
 filename, so a guest made by hand under one of them gives `image.occupied`.
-Rename that guest, or delete it yourself, with Tart.
+Each of these refusals names the guest and gives the full `tart delete`
+command that frees its name, for you alone to run. Spwn's guests are not in
+the folder a plain `tart` reads, so the command says where they are.
 
 Give `spwn images build` at least one file. The
 [command parser](../../kernel/command/words.ts) requires the
@@ -160,7 +164,10 @@ failure while an image is made can still leave earlier builds in place.
 
 The engine records the temporary guest before cloning the base. It
 boots behind the Mac without shares and applies the image phase there.
-The base must support guest commands through Tart's guest agent. Ordinary
+The base must support guest commands through Tart's guest agent. The build
+[waits for that agent](../machine/internal/infrastructure/own/boot.ts) up to
+120 seconds before the image phase asks anything, and Control-C cuts that
+wait. One that never answers fails the build on that step. Ordinary
 machine listings hide build guests.
 
 The base's `admin` account stays on the image. [Linux builds](../machine/internal/infrastructure/own/boot.ts)
@@ -213,14 +220,21 @@ A guest under `next-<image>` that is not proved to be the copy stops the
 update with `image.build-left`, and nothing is removed. Ask again first,
 since a read can fail once. If nothing of yours is in it, run
 the command its row in `spwn images list` says. It removes that guest alone. A
-guest that is not Spwn's is yours to rename or delete with Tart. This also
-covers an engine that died in the moment between the end of a copy and the
-keeping of its identity. `spwn images list` and `doctor` name such a guest even
+guest that is not Spwn's is yours to rename or delete with Tart, and its row
+gives that command too. `spwn images list` and `doctor` name such a guest even
 when no record says anything of it. `spwn needs list` does not, since it reads the
 records alone.
 
+**The record is written before Tart clones, and proves nothing by itself.**
+Only the identity of the guest, kept in it as soon as Tart answers, does. An
+engine that died before that leaves a guest which may be Spwn's or one you
+made since. Spwn keeps it: `spwn images list` and `doctor` name it, the next
+request is refused, and `spwn images delete` removes it once you type its
+name. When no guest was made at all, the record is
+[dropped as the engine opens](internal/infrastructure/own/unmade.ts).
+
 **A copy or an image that failed and could not be removed keeps its record,**
-with its identity and no end. It is no image, and the delete its refusal names
+with its identity when one was read and no end. It is no image, and the delete its refusal names
 frees the name.
 
 A crash, a full disk or a guest removed with Tart can leave a record, a
@@ -238,12 +252,12 @@ as soon as no other act holds the images. The image held before is not
 touched, and an update asked first removes the leftover itself. See
 [how it is settled](internal/infrastructure/own/interrupted.ts).
 
-A guest with another identity, or a build cut before its identity was
-kept, proves nothing. Spwn never touches it, since another channel or a
-person may have made it. `spwn images list` says it as `interrupted` under its
-own name with its `repair`, `doctor` and `spwn needs list` name it too, and a
-build of that image is refused with `image.build-left`. The `repair` of that
-row says how it goes.
+A guest with another identity, one with no record, or one that runs though
+its identity was never kept, proves nothing. Spwn never touches it, since
+another channel or a person may have made it. `spwn images list` says it as `interrupted` under its
+own name with its `repair`, and `doctor` names it too, as
+`spwn needs list` does when a record names it. A build of that image is refused, with `image.build-left` when a record names the guest and
+`image.name-held` when none does. The `repair` of that row says how it goes.
 
 ### What if the engine dies during a fetch?
 
@@ -279,8 +293,10 @@ A failed observation can be retried once without cancellation. The check
 does not repeat a dispatched stop or deletion. A mismatch or continued
 uncertainty blocks cleanup with that receipt. Failure to remove a verified
 build guest can leave it running with its record retained. Failure to
-clean up a fetch can leave a guest behind. No record stays with it, so
-nothing takes it for an image or for Spwn's. Remove that guest with Tart.
+clean up a fetch can leave a guest behind. Its record stays, so it is no
+image and `spwn images list` names it. The next request or `spwn images
+delete` removes it when its identity was kept. When it was not, only a delete
+whose name you type does.
 
 **A completed record can outlive the guest it described.** A missing
 or different guest marks the record, and the identity stays in it, so no

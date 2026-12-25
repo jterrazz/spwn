@@ -22,6 +22,7 @@ import { extensions } from '@spwn/engine/extensions';
 import { lined } from '@spwn/engine/lined';
 
 import { goingOn } from './application/command/going.ts';
+import { halting } from './application/command/halting.ts';
 import { placing } from './application/command/placed.ts';
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
@@ -192,6 +193,10 @@ function waitingLine(line: string): void {
 // run as it was typed, or when an act goes on once its person left.
 function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
     return {
+        ending: (call: Meta) => {
+            const ending = said['still-ending'];
+            return lined(call) ? ending : ending && { ...ending, repair: '' };
+        },
         goesOn: (call: Meta) => said[goingOn(call, lined(call))],
         needsTerminal: said['needs-terminal'],
         noRecovery: said['no-recovery'],
@@ -203,6 +208,7 @@ function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
             const leads = said['refused-last']?.says ?? '';
             return last === undefined ? undefined : { ...last, leads };
         },
+        tooLate: said['too-late'],
     };
 }
 
@@ -272,9 +278,16 @@ const words = Bun.argv.slice(2);
 if (!versioned(words, { build, version }, out, data)) {
     const run = await runOf();
     const [context, cancel] = withCancel(background());
-    process.once('SIGINT', cancel);
-    process.exitCode = await run.do(context, words);
-    process.removeListener('SIGINT', cancel);
+    const [gone, leave] = withCancel(background());
+    const interrupt = (): void => {
+        if (context.signal.aborted) {
+            leave();
+        }
+        cancel();
+    };
+    process.on('SIGINT', interrupt);
+    process.exitCode = await halting(run, { context, gone, typed: words });
+    process.removeListener('SIGINT', interrupt);
     // invariant: the input a question took is held open once its line is read, or for ever when it was interrupted, and
     // never keeps the process: at a terminal, whose writes are done as they are asked, it is ended here.
     if (context.signal.aborted || run.composed.seat?.here() === true) {

@@ -146,6 +146,18 @@ export const list: Reads<typeof scope, Rules> = {
     answers: wire.document('Rules', { rules: wire.list(rule), upkeep: wire.text() }),
     errors: [noGuest],
     example: 'rules list',
+    // value: a rule runs by itself, at the hour of the upkeep, and its latest run is listed.
+    fresh: {
+        after: [
+            'extensions.*',
+            'machinefile.*',
+            'machines.*',
+            'memory.reset',
+            'rules.*',
+            'upkeep.*',
+        ],
+        most: 60,
+    },
     far: true,
     inputs: scope,
     mark: 'reads',
@@ -204,6 +216,8 @@ export const show: Reads<Record<never, never>, Upkeep> = {
     answers: upkeep,
     errors: [],
     example: 'upkeep show',
+    // value: an act alone changes the hour, so its age only bounds what nobody foresaw.
+    fresh: { after: ['upkeep.*', 'memory.reset'], most: 300 },
     far: true,
     inputs: {},
     mark: 'reads',

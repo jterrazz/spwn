@@ -2,6 +2,7 @@ import { keepRunning } from '../../../../extension/extension.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Upheld } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { doing } from '../../../../kernel/confirmation/doing.ts';
 import type { Found } from '../../../findings/composition.ts';
 import type { settling } from './settling.ts';
 import type { Upholding } from './spaces.ts';
@@ -31,7 +32,9 @@ function lookedBy(switches: Switches, name: string): Asks {
         }
         const on = await switches.turnedOn(context, machine, name);
         if (!on) {
-            await switches.chosen.approve(context, { machine, name }, false);
+            await doing(context, ['extensions.off'], async () => {
+                await switches.chosen.approve(context, { machine, name }, false);
+            });
         }
         return on;
     };

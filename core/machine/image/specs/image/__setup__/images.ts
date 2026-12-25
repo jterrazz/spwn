@@ -91,15 +91,26 @@ export class Built {
     readonly sealed: string[] = [];
     readonly running: boolean[] = [];
     fail: Error | undefined;
+    // value: the boot of a build guest, answered at once when none is said.
+    wakes: ((context: Context, guest: string) => Promise<void>) | undefined;
     unsealed: Error | undefined;
     readonly #runs: (guest: string) => boolean;
+    // value: whether a guest of that name is there: a record of none holds nothing, as the machine brick reads it.
+    readonly #stands: (guest: string) => Promise<boolean>;
 
-    constructor(runs: (guest: string) => boolean) {
+    constructor(
+        runs: (guest: string) => boolean,
+        stands: (guest: string) => Promise<boolean> = async () => await Promise.resolve(true),
+    ) {
         this.#runs = runs;
+        this.#stands = stands;
     }
 
     builds(): Builds {
         return {
+            awake: async (context, guest) => {
+                await this.wakes?.(context, guest);
+            },
             bake: async (_context, guest, file) => {
                 this.baked.push(`bake ${guest} ${file}`);
                 this.marked.push(this.made.has(guest));
@@ -111,7 +122,7 @@ export class Built {
                     this.machines.has(name) ? 'machine' : this.made.has(name) ? 'build' : undefined,
                 ),
             mark: async (_context, guest, source) => {
-                if (this.made.has(guest)) {
+                if (this.made.has(guest) && (await this.#stands(guest))) {
                     throw new Error(`${guest} is taken`);
                 }
                 this.made.set(guest, source);
@@ -199,7 +210,13 @@ export function builder(
     { library, opened = fake(technology) }: { library?: Library; opened?: Hypervisor } = {},
 ): readonly [Images, Built] {
     technology.registry(base, 'linux');
-    const b = new Built((guest) => technology.where(guest) !== '');
+    const b = new Built(
+        (guest) => technology.where(guest) !== '',
+        async (guest) => {
+            const guests = await technology.guests();
+            return guests.some((one) => one.name === guest);
+        },
+    );
     return [
         new Images({
             known,

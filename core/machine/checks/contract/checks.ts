@@ -53,6 +53,20 @@ export const list: Reads<typeof empty, Fleet> = {
     mark: 'reads',
     far: true,
     inputs: empty,
+    // value: what a run or the need of the checks found last, and what the files expect. A file is edited by hand with no
+    // act, and a result is said old after a day.
+    fresh: {
+        after: [
+            'checks.run',
+            'extensions.*',
+            'machinefile.*',
+            'machines.*',
+            'memory.reset',
+            'overview.expected',
+            'settings.*',
+        ],
+        most: 60,
+    },
     answers: fleet,
     errors: [],
     summary: 'Show the last checks of each machine and when each was read, without running any.',

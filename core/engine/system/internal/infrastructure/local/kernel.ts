@@ -7,7 +7,6 @@ import { Counts } from '../../domain/counts.ts';
 import { numbering, settled } from './answered.ts';
 import type { Numbering } from './answered.ts';
 import { clock } from './clock.ts';
-import { fixed } from './digest.ts' with { type: 'macro' };
 import { carried, loaded } from './door.ts';
 import type { Door as Native } from './door.ts';
 import { described, filed } from './filed.ts';
@@ -26,15 +25,6 @@ import { shown, signalled, standard, typed } from './standard.ts';
 // value: how the process ends with its code: the composition root of a program gives it, as it is the one place that
 // may end a process.
 export type Ending = (code: number) => never;
-
-// invariant: the program carries the digest its build fixed for the guard of the system it was built for, and no
-// other: the bundler takes the branch of its target alone. The child of a plan holds the guard's bytes to it before
-// each step it runs as root.
-export function guardDigest(): string {
-    return process.platform === 'darwin'
-        ? fixed('darwin-arm64', 'supervise')
-        : fixed('linux-arm64', 'supervise');
-}
 
 function release(handle: Releasable): void {
     if ('listener' in handle) {

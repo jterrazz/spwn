@@ -87,9 +87,12 @@ export function listed(double: Machine, name: string): boolean | undefined {
 
 // invariant: a guest is a guest's alone. What `tart` says of a machine stopped or not there is always the double's;
 // only where the double itself lists the machine running does a proof's guest answer a command run in it, in the
-// place of the double's word that it holds no agent. A guest powered off from inside is the double's hold ended.
+// place of the double's word that it holds no agent; `true` alone is always answered. A guest powered off from inside is the double's hold ended.
 function executed(stood: Stood, name: string, command: readonly string[]): Ran {
     const { double, guests } = stood;
+    if (command.join(' ') === 'true' && listed(double, name) === true) {
+        return { errors: '', exit: 0, output: '' };
+    }
     if (guests.answers === undefined) {
         return asks(double, ['exec', name, ...command]);
     }

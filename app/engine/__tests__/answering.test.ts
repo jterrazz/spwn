@@ -4,6 +4,7 @@ import type { Handler } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
+import { imageFiles, imagePath } from '@spwn/core/machine/machinefile/contract/machinefile';
 
 import { logging } from '../answering.ts';
 import { timing } from '../spent.ts';
@@ -87,6 +88,24 @@ describe('answering', () => {
             1,
             'specimen.look answered on dev in 20 ms',
         ]);
+    });
+
+    test('a call on files of a project names them as they were typed', async () => {
+        // Given - a read refused on two files, each carried with the project it is typed in
+        const seen = recorded([0, 5, 5]);
+        const read = logging(
+            asking(async () => await Promise.reject(leaked.of('the tool refused'))),
+            { ...seen, typed: imagePath },
+        );
+        const on = imageFiles('/Users/dev/my project', 'machines/dev.yaml machines/web.yaml');
+
+        // When - it is asked once
+        await settled(read.invoke(background(), JSON.stringify({ on })));
+
+        // Then - its line holds no project
+        expect(says(seen.lines[0])).toBe(
+            'specimen.look refused: specimen.leaked on machines/dev.yaml machines/web.yaml in 5 ms',
+        );
     });
 
     test('a call refused writes one line, with its code and the time it took', async () => {

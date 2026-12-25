@@ -5,7 +5,7 @@ import { guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
 import { placesOf } from '../placing.ts';
 import { kept } from './__setup__/ground.ts';
-import { names, naming, settled } from './__setup__/specimens.ts';
+import { leaked, names, naming, settled } from './__setup__/specimens.ts';
 
 const words = ['source', 'destination', 'name', 'machine', 'overwrite'];
 
@@ -166,6 +166,46 @@ describe('placing', () => {
 
         // Then - it is told so, and it ran nothing
         expect([said, ran]).toStrictEqual(['engine.cancelled-queued', ['machines.cp']]);
+    });
+
+    test('a second build of one image begins once the first, cancelled, was undone', async () => {
+        // Given - a build that undoes what it made once it is cancelled, and a second one of the same image
+        const [context, cancel] = withCancel(background());
+        const undone = Promise.withResolvers<undefined>();
+        const told: string[] = [];
+        const build = naming('images.build', ['machinefile'], async () => {
+            told.push('begun');
+            if (told.length === 1) {
+                await undone.promise;
+                told.push('undone');
+                throw leaked.of('dev');
+            }
+            return await Promise.resolve('images.build');
+        });
+        const calls = guarded(new One(), background(), {
+            calls: [build],
+            keyed: holds(names),
+            log: kept(),
+            now: () => 0,
+        });
+        const dev = { machinefile: 'machines/dev.yaml' };
+        const first = asked(calls[0], dev, context);
+        await Bun.sleep(10);
+        const second = asked(calls[0], dev);
+
+        // When - the first is cancelled, and takes a while to be undone
+        cancel();
+        await Bun.sleep(20);
+        const meanwhile = [...told];
+        undone.resolve(undefined);
+
+        // Then - the second waited for the whole of it, then ran
+        expect([meanwhile, await first, await second, told]).toStrictEqual([
+            ['begun'],
+            leaked.code,
+            'images.build',
+            ['begun', 'undone', 'begun'],
+        ]);
     });
 
     // invariant: a turn freed twice would let two copies into one machine at once.

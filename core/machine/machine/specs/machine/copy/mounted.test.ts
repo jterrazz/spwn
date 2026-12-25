@@ -46,7 +46,7 @@ async function over(
             stdout: 'pipe',
         },
     );
-    return { at, exit: done.exitCode, said: done.stderr.toString() };
+    return { at, exit: done.exitCode ?? -1, said: done.stderr.toString() };
 }
 
 function besides(site: string): string {

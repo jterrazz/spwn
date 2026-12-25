@@ -39,7 +39,7 @@ const built = async (name: string, flags: string[]): Promise<{ exit: number; sai
         join(folder, name),
     ]);
 
-// invariant: the engine ships as a program built by `bun build --compile`, so the transport is proved there too: ssh2's
+// invariant: the engine ships as a program built by `bun build --compile --aot`, so the transport is proved there too: ssh2's
 // optional native addon `cpu-features` cannot be bundled, and a module left out of the bundle is one the program asks
 // its working folder for as it runs, so the patch takes ssh2's `require` of it away. The program builds with no module
 // left out, names that module nowhere, and tells the same capabilities, the same story against the real sshd, and the
@@ -48,8 +48,12 @@ describe('compiled.guest', () => {
     afterEach(settled);
 
     test('the harness builds with no module left out, and the program asks for no cpu-features', async () => {
-        // Given - the harness built as the engine is, with no flag
-        const made = await built('settle', []);
+        // Given - the harness built ahead as the engine is, with no compiler left in it and no code made of text
+        const made = await built('settle', [
+            '--aot',
+            '--trim',
+            '--disallow-code-generation-from-strings',
+        ]);
 
         // Then - it builds, and the program holds no require of the addon
         expect(made.exit).toBe(0);

@@ -23,7 +23,7 @@ function answered(words: readonly string[]): readonly [number, string] {
     const state = join(home, 'guest.json');
     writeFileSync(state, JSON.stringify({ held: [], ran: [], refused: [], system: 'linux' }));
     const ran = Bun.spawnSync([process.execPath, guest, state, ...words]);
-    return [ran.exitCode, ran.stdout.toString()];
+    return [ran.exitCode ?? -1, ran.stdout.toString()];
 }
 
 describe('english', () => {

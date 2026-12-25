@@ -36,6 +36,14 @@ export const lost = new Mode({
     when: 'the engine stopped answering in the middle of the call',
 });
 
+// value: an engine that went once it was told of a cancel: it keeps no line of what it did not end.
+export const cancelLost = new Mode({
+    code: 'command.cancel-lost',
+    repair: 'open Spwn again, then run it with `--plan`, which writes nothing and says what is there now',
+    type: failed,
+    when: 'Spwn stopped answering after it was asked to cancel, so whether anything was done or left is not known',
+});
+
 export const broke = new Mode({
     code: 'command.call-broke',
     repair: 'run it again; the log of Spwn records each time it broke',

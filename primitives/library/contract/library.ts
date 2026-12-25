@@ -1,4 +1,4 @@
-import type { Acts, Reads } from '@spwn/core/kernel/call/call';
+import type { Acts, Fresh, Reads } from '@spwn/core/kernel/call/call';
 import type { Mode } from '@spwn/core/kernel/failure/mode';
 
 import { made, shown, tree, validated } from './documents.ts';
@@ -22,10 +22,26 @@ import {
 // no such failure.
 export const unread: readonly Mode[] = [cloneMoved, cloneForeign, unreadable, unkept];
 
+// value: how long the Library is worth showing: until an act that writes a file of it, or follows, updates or drops a
+// source. You edit those files by hand, which is no act of Spwn, so thirty seconds at most.
+const fresh: Fresh = {
+    after: [
+        'library.*',
+        'sources.*',
+        'machinefile.*',
+        'plugins.import',
+        'memory.reset',
+        'needs.fix',
+        'setup.init',
+    ],
+    most: 30,
+};
+
 export const list: Reads<typeof listInput, Tree> = {
     answers: tree,
     errors: [badKind, noSource, ...unread],
     example: 'library list --source spwn --kind pack',
+    fresh,
     inputs: listInput,
     mark: 'reads',
     name: 'library.list',
@@ -36,6 +52,7 @@ export const show: Reads<typeof showInput, Shown> = {
     answers: shown,
     errors: [badName, noFile, noSource, ...unread],
     example: 'library show @spwn/agent-ready',
+    fresh,
     inputs: showInput,
     mark: 'reads',
     name: 'library.show',

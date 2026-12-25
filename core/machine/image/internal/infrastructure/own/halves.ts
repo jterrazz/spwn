@@ -1,7 +1,8 @@
 import { exclusiveMaintenance } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
-import { fetched, nextGuestOf } from '../../domain/image.ts';
+import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
+import { buildGuestOf, fetched, nextGuestOf } from '../../domain/image.ts';
 import { making, notOurs, wayOut } from '../../domain/way.ts';
 import type { Naming } from './found.ts';
 import { folded, sight } from './found.ts';
@@ -138,6 +139,35 @@ export async function strangersOf(context: Context, at: Copying): Promise<readon
                 source: '',
                 urgent: true,
                 ...notOurs(copy, making('again', image, file)),
+            });
+        }
+    }
+    return [...found, ...(await benchesOf(context, at, all, files))];
+}
+
+// value: the guests nothing records under the name of a build guest. The image can be one Spwn never held, so each such
+// name is said, with the build to run next when its Machinefile is known.
+async function benchesOf(
+    context: Context,
+    at: Copying,
+    all: readonly Guest[],
+    files: ReadonlyMap<string, string>,
+): Promise<readonly Remains[]> {
+    const found: Remains[] = [];
+    for (const { name: guest } of all) {
+        const name = folded(guest);
+        const live = at.underway?.building.has(name) === true;
+        const bench = name.startsWith(buildGuestOf('')) && !live && !files.has(name);
+        if (bench && (await at.holds?.(context, name)) === undefined) {
+            const [image, file = ''] = [...files].find(([one]) => buildGuestOf(one) === name) ?? [
+                '',
+            ];
+            found.push({
+                name: guest,
+                says: `The guest ${guest} has a name Spwn builds an image in, and no record says Spwn made it.`,
+                source: '',
+                urgent: true,
+                ...notOurs(guest, file === '' ? undefined : making('again', image, file)),
             });
         }
     }

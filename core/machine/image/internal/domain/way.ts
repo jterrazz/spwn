@@ -1,4 +1,5 @@
-import { program } from '../../../../kernel/configuration/place.ts';
+import { leaf, program } from '../../../../kernel/configuration/place.ts';
+import { imagePath } from '../../../machinefile/contract/machinefile.ts';
 import type { Doubted, Way } from '../../contract/documents.ts';
 import { buildGuestOf, nextGuestOf } from './image.ts';
 
@@ -29,7 +30,7 @@ function command({ act, image, machinefile }: Way): string {
     }
     return machinefile === undefined
         ? `${program} images update ${image}`
-        : `${program} images build ${machinefile}`;
+        : `${program} images build ${imagePath(machinefile)}`;
 }
 
 // value: what is said last of a guest: the act that follows, or that nothing else goes.
@@ -54,10 +55,17 @@ export function wayOut(out: Out): Written {
     return { repair: sentence(out), way: out.way, ...out.doubted };
 }
 
-// invariant: a guest that is not Spwn's has no act: only its owner removes it, with its own tool.
+// value: what frees the name of a guest that is not Spwn's: the engine's own Tart, told where its guests are, since a
+// Tart that is not told looks in another folder.
+export function byHand(guest: string): string {
+    const at = `~/.local/share/${leaf}`;
+    return `renaming that guest with Tart, or deleting it for good with \`TART_HOME=${at}/vms ${at}/tart/tart.app/Contents/MacOS/tart delete ${guest}\``;
+}
+
+// invariant: a guest that is not Spwn's has no act: only its owner removes it, with Tart.
 export function notOurs(guest: string, next?: Way): Written {
     return {
-        repair: `The guest ${guest} is not one Spwn made. Rename it, or delete it yourself, with Tart. ${after(next)}`,
+        repair: `The guest ${guest} is not one Spwn made. Only you free its name, by ${byHand(guest)}. ${after(next)}`,
     };
 }
 

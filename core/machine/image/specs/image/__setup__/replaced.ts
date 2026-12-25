@@ -53,10 +53,12 @@ export function engine(technology: Technology, shelf: ReturnType<typeof inProces
 }
 
 // value: an image Spwn made at another digest, whole and stopped, beside a neighbor, on a Mac with that much space.
-export async function held(name: string, free: number | undefined = 500) {
-    const technology = new Technology({ disk: 12, identity: 'other', name: 'neighbor' })
-        .registry(older, 'macos')
-        .registry(pinned, 'macos');
+export async function held(
+    name: string,
+    free: number | undefined = 500,
+    technology: Technology = new Technology({ disk: 12, identity: 'other', name: 'neighbor' }),
+) {
+    technology.registry(older, 'macos').registry(pinned, 'macos');
     Object.assign(technology, {
         space: async () =>
             await Promise.resolve(

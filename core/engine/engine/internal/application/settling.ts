@@ -1,5 +1,9 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { doing } from '../../../../kernel/confirmation/doing.ts';
 import type { Settle } from './spaces.ts';
+
+// value: the acts on images whose end a try settles, as they would have said it.
+const ends = ['images.build', 'images.update'];
 
 // value: the milliseconds before one that failed is asked again.
 const againAfter = 60_000;
@@ -16,7 +20,7 @@ export function settling(settle: Settle | undefined) {
         }
         next = Number.POSITIVE_INFINITY;
         try {
-            done = await settle(context, tell);
+            done = await doing(context, ends, async () => await settle(context, tell));
             next = at;
         } catch (error) {
             next = at + againAfter;

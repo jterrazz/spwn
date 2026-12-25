@@ -140,4 +140,37 @@ describe('kept', () => {
         ]);
         expect(summary).toBeUndefined();
     });
+
+    test('what the need of the checks read is the last check, dated, and one it did not read stays', async () => {
+        // Given - a run of both checks, then the need that reads one of them otherwise
+        const kit = ground();
+        await kit.run();
+        kit.advance();
+        await kit.judged({ filevault: 'off' });
+
+        // Then - the list says what the need says of it, and the other as it was
+        const fleet = await kit.list();
+        const { observed, rows } = fleet.machines[0] ?? {};
+        expect(rows?.map((row) => [row.item, row.have])).toStrictEqual([
+            ['filevault', 'off'],
+            ['sip', 'on'],
+        ]);
+        expect(observed).toStrictEqual({ filevault: later, sip: first });
+    });
+
+    test('a need that reads the same again dates it anew only once its date grows old', async () => {
+        // Given - a run, and the same read half an hour later, then half a day later
+        const kit = ground();
+        await kit.run();
+        const dates: unknown[] = [];
+        for (const at of [later, '2026-12-16T13:00:00.000Z']) {
+            kit.advance(at);
+            await kit.judged({ filevault: 'on' });
+            const fleet = await kit.list();
+            dates.push(fleet.machines[0]?.observed.filevault);
+        }
+
+        // Then - only the second was written
+        expect(dates).toStrictEqual([first, '2026-12-16T13:00:00.000Z']);
+    });
 });

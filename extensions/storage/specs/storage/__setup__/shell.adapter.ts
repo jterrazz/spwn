@@ -72,7 +72,7 @@ export function shellOf(home: string, disk = half, path = '/usr/bin:/bin'): Syst
                     stdout: 'pipe',
                 });
                 return {
-                    exit: done.exitCode,
+                    exit: done.exitCode ?? -1,
                     stderr: done.stderr.toString(),
                     stdout: done.stdout.toString(),
                 };
