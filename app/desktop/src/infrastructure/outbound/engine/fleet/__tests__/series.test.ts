@@ -45,7 +45,7 @@ describe('series', () => {
             { busy: [50, 140, 150, 154], limit: 200 },
         ];
         const reads = answers.map(({ busy, limit }, index) => {
-            const all = heard(fleet.usage(index === 0 ? 'm1' : 'm2', 'cpu', '6m'));
+            const all = heard(fleet.usage('m1', 'cpu', index === 0 ? '6m' : '1h'));
             engine.of('activity.show')[index]?.tell(
                 line({
                     answer: {

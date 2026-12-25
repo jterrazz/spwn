@@ -13,6 +13,8 @@ type Read = (context: Context) => Promise<string | undefined>;
 export class Lookout {
     readonly #changed: () => void;
     readonly #followers = new Set<() => void>();
+    // value: the loop that runs, and any that still ends its last look: each leaves once it has.
+    readonly #loops = new Map<Context, Promise<void>>();
     readonly #pause: typeof paused;
     readonly #read: Read;
     #end: (() => void) | undefined;
@@ -35,7 +37,7 @@ export class Lookout {
         if (this.#end === undefined) {
             const [context, cancel] = withCancel(background());
             this.#end = cancel;
-            void this.#looking(context);
+            this.#loops.set(context, this.#looking(context));
         }
         return () => {
             this.#followers.delete(follower);
@@ -51,10 +53,7 @@ export class Lookout {
         let before = await this.#look(context);
         while (await this.#pause(context, pace)) {
             const now = await this.#look(context);
-            if (context.signal.aborted) {
-                return;
-            }
-            if (now !== before) {
+            if (!context.signal.aborted && now !== before) {
                 before = now;
                 this.#changed();
                 for (const follower of this.#followers) {
@@ -62,6 +61,7 @@ export class Lookout {
                 }
             }
         }
+        this.#loops.delete(context);
     }
 
     // invariant: a look that fails tells nothing, and never ends the loop: the lists still read at their own pace.

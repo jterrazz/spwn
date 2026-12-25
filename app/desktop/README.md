@@ -85,7 +85,8 @@ seconds. A list that fails on a running engine backs off to a minute.
 Readers share the fleet, operations and engine watches. The status check
 settles at half a minute, and asks at once when any call loses the engine.
 A hung engine leaves **Engine ready** within 34 seconds. CPU and memory charts for one
-machine and span share an Activity read and refresh once a minute. Their
+machine and span share an Activity read and refresh once a minute.
+A stopped machine is asked for none. Their
 figures stay through a normal refresh and leave when it is slow.
 The engine keeps collecting history independently of the window. A seen
 window also reads its own clock, so a wake with no event counts as a return.

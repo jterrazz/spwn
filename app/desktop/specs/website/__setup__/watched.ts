@@ -42,6 +42,14 @@ function heed(does: Readonly<Record<Doing, () => void>>): void {
 
 type Asked = { readonly call: string; readonly heard: (heard: Heard) => void };
 
+// value: no engine answers a call.
+function absent(heard: Asked['heard']): () => void {
+    queueMicrotask(() => {
+        heard(AWAY);
+    });
+    return () => undefined;
+}
+
 // value: an engine that lists its machines when the story says so, with no Books on it when it is `gone`.
 function watched(gone: boolean): (transport: Transport) => Transport {
     const open = new Set<Asked>();
@@ -88,16 +96,16 @@ function watched(gone: boolean): (transport: Transport) => Transport {
     heed(does);
     return (transport) => (call, input, heard, word) => {
         if (away) {
-            queueMicrotask(() => {
-                heard(AWAY);
-            });
-            return () => undefined;
+            return absent(heard);
         }
         if (!SERVED.has(call)) {
             return transport(call, input, heard, word);
         }
         const asked = { call, heard };
         open.add(asked);
+        if (call === 'facts.watch') {
+            globalThis.dispatchEvent(new Event('engine-asked'));
+        }
         return () => {
             open.delete(asked);
         };

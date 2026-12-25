@@ -239,7 +239,7 @@ export function observed(reading: Reading, known: Seen, around: Around): Follow<
         const waits = fleet.refresh ?? refresh;
         return {
             at: fleet.at,
-            kept: fleet.kept && fleet.refresh !== undefined,
+            kept: fleet.kept && fleet.own !== true,
             kind: 'read',
             value: keptDevices(before, around.doing.on(all)),
             ...(waits === undefined ? {} : { refresh: waits }),

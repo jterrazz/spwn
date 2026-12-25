@@ -51,13 +51,15 @@ export type Pending = (
     readonly leave?: (() => void) | undefined;
 };
 
-// value: a kept value is the last answer the source could give, dated at that answer.
+// value: a kept value is the last answer the source could give, dated at that answer. `own`: it was true until an act of
+// value: this window, and is only read again after it.
 export type Read<T> =
     | Pending
     | {
           readonly at: number;
           readonly kept: boolean;
           readonly kind: 'read';
+          readonly own?: true;
           readonly value: T;
           readonly refresh?: Pending;
       };

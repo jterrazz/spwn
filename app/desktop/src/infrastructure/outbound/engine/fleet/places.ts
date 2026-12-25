@@ -103,7 +103,7 @@ function changing(reading: Reading, known: Known): Pick<Fleet, Acted> {
 export function exposed(
     reading: Reading,
     known: Known,
-    left: Acts,
+    { acts, devices }: { readonly acts: Acts; readonly devices: Fleet['devices'] },
 ): Pick<Fleet, 'accounts' | 'awake' | 'passwords' | 'servers' | 'usage' | Acted> {
     const { link } = reading;
     const of =
@@ -127,7 +127,7 @@ export function exposed(
         ...changing(reading, known),
         accounts: (place) => {
             const signed = renewed(link, keeping(accounts(place)), SIGNS);
-            return renewed({ ...link, acts: left }, signed);
+            return renewed({ ...link, acts }, signed);
         },
         awake,
         passwords: (place) =>
@@ -140,6 +140,6 @@ export function exposed(
                 what: 'a vault',
             }),
         servers,
-        usage: usageOf(link, known),
+        usage: usageOf(link, known, devices),
     };
 }

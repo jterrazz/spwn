@@ -36,6 +36,8 @@ function steady() {
     return { ...window, answer, polls, ready, seconds };
 }
 
+const AWAKE = { machines: FLEET.machines.map((one) => ({ ...one, state: 'running' })) };
+
 describe('visible', () => {
     test('a window probe counts its own timers and never counts a cancelled tick', () => {
         // Given - two windows use the same clock, the first cancels one pending read
@@ -287,7 +289,7 @@ describe('visible', () => {
         // Given - two metrics of the same span and one other machine
         const { engine, fleet, timer, show } = windowed();
         heard(fleet.devices);
-        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: AWAKE }));
         heard(fleet.usage('m1', 'cpu', '6m'));
         heard(fleet.usage('m1', 'memory', '6m'));
         heard(fleet.usage('m2', 'cpu', '6m'));

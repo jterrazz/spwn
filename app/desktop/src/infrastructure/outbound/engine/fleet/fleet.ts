@@ -169,7 +169,7 @@ export function engineFleet(source: Link): Fleet {
     return {
         aimed: async (name) => await aimedAt(link, name),
         waiting: waits.waiting,
-        ...exposed({ link, store }, known, left.acts),
+        ...exposed({ link, store }, known, { acts: left.acts, devices }),
         ...reports(store),
         cause: causeRead(store, known),
         choices: store.follow({

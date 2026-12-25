@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { closed, textOn, visible, windowOn } from './__setup__/drawn.ts';
+import { closed, textIn, textOn, visible, windowOn } from './__setup__/drawn.ts';
+import { engineDoes } from './__setup__/engined.ts';
 import type { Engine } from './__setup__/measure.ts';
 
 type Page = Awaited<ReturnType<typeof windowOn>>;
@@ -12,16 +13,11 @@ afterAll(closed);
 const opened = async (engine: Engine, kept = '', route = 'machines'): Promise<Page> =>
     await windowOn(website, engine, { query: `real&kept=${kept}`, route, width: 1440 });
 
-// value: the engine of the page does one thing: lists, ends an act, ends, or comes back.
-async function engineDoes(page: Page, does: string): Promise<void> {
-    await page.evaluate((name) => {
-        globalThis.dispatchEvent(new Event(`engine-${name}`));
-    }, does);
-}
+const ROWS = '.tbl.fleet tbody tr';
 
-const rowOf = (page: Page, name: string) => page.locator('.tbl.fleet tbody tr', { hasText: name });
+const rowOf = (page: Page, name: string) => page.locator(ROWS, { hasText: name });
 
-const DATED = /as of \d\d:\d\d/iu;
+const DATED = ['main', /as of \d\d:\d\d/iu] as const;
 
 const topOf = async (part: Locator): Promise<number | undefined> => {
     const box = await part.boundingBox();
@@ -31,9 +27,7 @@ const topOf = async (part: Locator): Promise<number | undefined> => {
 // value: where the first row of the page and the first machine of the sidebar stand.
 const placesOf = async (page: Page): Promise<readonly (number | undefined)[]> =>
     await Promise.all(
-        ['.tbl.fleet tbody tr', '.nav .ni.child'].map(
-            async (rows) => await topOf(page.locator(rows).first()),
-        ),
+        [ROWS, '.nav .ni.child'].map(async (rows) => await topOf(page.locator(rows).first())),
     );
 
 // value: the colours the dots of the running machines and of the others are filled with, each once.
@@ -54,13 +48,13 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
     test('the machines last seen are drawn with their date before the engine lists them', async () => {
         // Given - an engine that has not answered yet
         const page = await opened(engine);
-        await rowOf(page, 'books').waitFor();
+        await textIn(page, [ROWS, 'books']);
         const before = await visible(page.locator('main'));
         const places = await placesOf(page);
 
         // When - it lists its machines
         await engineDoes(page, 'listed');
-        await page.getByText(DATED).waitFor({ state: 'hidden' });
+        await textIn(page, DATED, 'hidden');
 
         // Then - the date was said under the title, and nothing moved when it left
         expect(before).toMatch(/machines?\s+· as of \d\d:\d\d[\s\S]*dev[\s\S]*ios-build/u);
@@ -76,7 +70,7 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
 
         // When - the engine lists its machines
         await engineDoes(page, 'listed');
-        await listed.waitFor();
+        await textIn(page, ['.nav', 'books']);
 
         // Then - no machine was drawn before that
         expect(before).toBe(0);
@@ -88,18 +82,18 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
         const page = await opened(engine);
         const row = rowOf(page, 'books');
         await start(page);
-        await row.getByText('Checking…').waitFor();
+        await textIn(page, [ROWS, /books[\s\S]*Checking…/u]);
         await expect(row.getByRole('button', { name: 'Start' }).count()).resolves.toBe(0);
 
         // When - the list comes and the question is answered yes, then the start ends and the list follows it
         await engineDoes(page, 'listed');
         await page.getByRole('alertdialog').getByRole('button', { name: 'Start' }).click();
-        await row.getByText('Starting…').waitFor();
+        await textIn(page, [ROWS, /books[\s\S]*Starting…/u]);
         await engineDoes(page, 'acted');
         await engineDoes(page, 'listed');
 
         // Then - the word left, and the row can be stopped
-        await row.getByText('Starting…').waitFor({ state: 'detached' });
+        await textIn(page, [ROWS, 'Starting…'], 'hidden');
         await row.hover();
         await expect(row.getByRole('button', { name: 'Stop' }).isEnabled()).resolves.toBe(true);
         await page.context().close();
@@ -112,7 +106,7 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
         await engineDoes(page, 'listed');
 
         // Then - its row leaves, and one sentence says why
-        await rowOf(page, 'books').waitFor({ state: 'detached' });
+        await textIn(page, [ROWS, 'books'], 'hidden');
         await expect(textOn(page, /^This Mac does not list books/u)).resolves.toBeUndefined();
         await page.context().close();
     });
@@ -121,28 +115,20 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
         // Given - a list read, then the engine gone
         const page = await opened(engine);
         await engineDoes(page, 'listed');
-        await page.getByText(DATED).waitFor({ state: 'hidden' });
+        await textIn(page, DATED, 'hidden');
         const places = await placesOf(page);
         const live = await coloursOf(page);
         await engineDoes(page, 'cut');
         await textOn(page, "Spwn's engine is not answering");
-        await page.getByText(DATED).waitFor();
+        await textIn(page, DATED);
         await expect(page.getByRole('button', { name: 'Try again' }).count()).resolves.toBe(1);
         await expect(placesOf(page)).resolves.toStrictEqual(places);
         const muted = await coloursOf(page);
 
         // When - it answers again, with nobody pressing
         await engineDoes(page, 'back');
-        const date = page.getByText(DATED);
-        await expect
-            .poll(
-                async () => {
-                    await engineDoes(page, 'listed');
-                    return await date.isVisible();
-                },
-                { timeout: 15_000 },
-            )
-            .toBe(false);
+        await engineDoes(page, 'listed');
+        await textIn(page, DATED, 'hidden');
 
         // Then - nothing moved, and the colours of now left with the engine and came back with it
         await expect(placesOf(page)).resolves.toStrictEqual(places);
@@ -157,7 +143,7 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
             // Given - a page drawn on a true list
             const page = await opened(engine, '', route);
             await engineDoes(page, 'listed');
-            await page.getByText(DATED).waitFor({ state: 'hidden' });
+            await textIn(page, DATED, 'hidden');
             const title = page.locator('main h1');
             const under = page.locator('main .in > :last-child');
             const places = [await topOf(title), await topOf(under)];

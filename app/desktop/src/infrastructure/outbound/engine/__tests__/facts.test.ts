@@ -3,7 +3,16 @@ import { describe, expect, test } from 'vitest';
 import type { Read } from '../../../../application/fleet/read.ts';
 import type { Fact } from '../fact.ts';
 import { factsOf } from '../facts.ts';
-import { ABSENT, changed, clock, heard, holding, last, line } from '../fleet/__tests__/bench.ts';
+import {
+    ABSENT,
+    changed,
+    clock,
+    eyes,
+    heard,
+    holding,
+    last,
+    line,
+} from '../fleet/__tests__/bench.ts';
 
 type Drawn = readonly [unknown, boolean, string | undefined];
 
@@ -16,28 +25,6 @@ const wanted = (call: string, after: Fact['wanted']['after'] = new Set<string>()
     input: {},
     what: call,
 });
-
-function eyes() {
-    let isSeen = true;
-    const all = new Set<(seen: boolean) => void>();
-    return {
-        see: (seen: boolean) => {
-            isSeen = seen;
-            for (const one of all) {
-                one(seen);
-            }
-        },
-        visibility: {
-            current: () => isSeen,
-            listen: (one: (seen: boolean) => void) => {
-                all.add(one);
-                return () => {
-                    all.delete(one);
-                };
-            },
-        },
-    };
-}
 
 function bench() {
     const [engine, timer, { see, visibility }] = [holding(), clock(), eyes()];
@@ -67,6 +54,24 @@ describe('facts', () => {
         expect(drawn(last(ports))).toStrictEqual(['p3', false, undefined]);
         expect(told.every((one) => one?.[0] === 'n1')).toBe(true);
         expect(drawn(last(needs))).toStrictEqual(['n1', false, undefined]);
+    });
+
+    test('a read a page adds is watched with the others, and the watch before it is hung up', async () => {
+        // Given - the ports watched alone
+        const { engine, facts } = bench();
+        const ports = heard(facts(wanted('ports.list')));
+        await Promise.resolve();
+
+        // When - the page adds the needs, and later one read more
+        heard(facts(wanted('needs.list')));
+        await Promise.resolve();
+        heard(facts(wanted('machines.list')));
+        await changed(engine, 'ports.list', { answer: 'p1' });
+
+        // Then - the engine is left with one watch, which names all three
+        const live = engine.of('facts.watch').filter((one) => !one.hung());
+        expect(live.map(({ input }) => input)).toMatchObject([{ want: { length: 3 } }]);
+        expect(drawn(last(ports))).toStrictEqual(['p1', false, undefined]);
     });
 
     test('hidden, nothing is asked nor waited for; shown again, only what is missing by revision', async () => {

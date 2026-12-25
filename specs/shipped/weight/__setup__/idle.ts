@@ -59,9 +59,9 @@ async function minute(
     return visible
         ? calls.length <= 6 &&
               calls.length >= 2 &&
-              calls.includes('activity.show') &&
+              !calls.includes('activity.show') &&
               children >= 1 &&
-              children <= 7
+              children <= 5
         : calls.length === 0 && children <= 2;
 }
 

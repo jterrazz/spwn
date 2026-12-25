@@ -1,10 +1,24 @@
 import { describe, expect, test } from 'vitest';
 
+import type { Device } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
+import type { Read } from '../../../../../application/fleet/read.ts';
 import { nextEngine } from '../../engine.ts';
 import { actsOf } from '../../watched.ts';
 import { engineFleet } from '../fleet.ts';
-import { ABSENT, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
+import {
+    ABSENT,
+    changed,
+    clock,
+    eyes,
+    FLEET,
+    heard,
+    holding,
+    last,
+    line,
+    timeOf,
+    valueOf,
+} from './bench.ts';
 
 const SHOWN = {
     cpus: 8,
@@ -29,6 +43,27 @@ const PAIRED = {
     fingerprint: 'SHA256:y',
     unchecked: false,
 };
+
+const STOP = { inputs: { names: ['m1'] }, name: 'machines.stop' };
+
+// value: whether the page dates and greys the list, and what it says of why.
+const drawn = (reads: readonly Read<readonly Device[]>[]) => {
+    const read = last(reads);
+    return read?.kind === 'read' ? [read.kept, read.refresh?.kind] : [];
+};
+
+// value: a window that drew the list the engine told at revision 7 of its run e1.
+async function drawing() {
+    const [engine, timer, { see, visibility }] = [holding(), clock(), eyes()];
+    const fleet = engineFleet({ acts: actsOf(), timer, transport: engine.transport, visibility });
+    const reads = heard(fleet.devices);
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
+    await changed(engine, 'machines.list', { answer: FLEET }, { rev: 7 });
+    timer.pass(1000);
+    return { engine, fleet, reads, see, timer };
+}
+
+const lists = (engine: ReturnType<typeof holding>) => engine.of('machines.list').at(-1);
 
 describe('devices', () => {
     test('this device carries the machines the watch tells, each completed once by machines.show', () => {
@@ -156,6 +191,76 @@ describe('devices', () => {
 
         // Then - unread
         expect(last(reads)?.kind).toBe('unread');
+    });
+
+    test('a list the engine tells as stale stays dated until it is read', async () => {
+        // Given - a machine stopped in a terminal while the window was hidden
+        const { engine, reads, see, timer } = await drawing();
+        const at = timeOf(timer);
+        see(false);
+        timer.pass(1000);
+        see(true);
+
+        // When - the first message holds the list the engine read before that
+        await changed(engine, 'machines.list', { answer: FLEET }, { at, rev: 8, stale: true });
+        const stale = drawn(reads);
+        timer.pass(3000);
+        const later = drawn(reads);
+        lists(engine)?.tell(line({ answer: FLEET }));
+
+        // Then - it is dated for as long as nothing read it, and no longer
+        expect([stale, later]).toStrictEqual([
+            [true, undefined],
+            [true, undefined],
+        ]);
+        expect(drawn(reads)).toStrictEqual([false, undefined]);
+    });
+
+    test('an engine that starts again leaves the list dated until it read it', async () => {
+        // Given - an engine that ended, said so on the page
+        const { engine, reads, timer } = await drawing();
+        engine.of('facts.watch').at(-1)?.tell(ABSENT);
+        const cut = drawn(reads);
+        timer.pass(1000);
+        await Promise.resolve();
+
+        // When - the next one answers the watch, and holds nothing yet
+        const each = { epoch: 'e2', facts: [], gone: [], keys: ['machines.list'], whole: true };
+        engine.of('facts.watch').at(-1)?.tell(line({ each }));
+        const back = drawn(reads);
+        await changed(engine, 'machines.list', { answer: FLEET }, { epoch: 'e2', rev: 1 });
+
+        // Then - the date stays until its first list
+        expect([cut, back]).toStrictEqual([
+            [true, 'unread'],
+            [true, undefined],
+        ]);
+        expect(drawn(reads)).toStrictEqual([false, undefined]);
+    });
+
+    test('a true list read again after an act of this window is drawn without a date', async () => {
+        // Given - an act answered on a true list
+        const { engine, fleet, reads } = await drawing();
+        const ran = fleet.run(STOP, { kind: 'yes' });
+        engine.of('machines.stop')[0]?.tell(line({ answer: {} }));
+        await ran;
+
+        // Then - it is read again, no act may use it, and the page does not flicker
+        expect(drawn(reads)).toStrictEqual([false, undefined]);
+        expect(fleet.held?.(STOP)).toBe(true);
+    });
+
+    test('an act of this window takes no date off a list that had one', async () => {
+        // Given - a list still dated, and an act on this Mac
+        const { engine, fleet, reads, see } = await drawing();
+        see(false);
+        see(true);
+        const ran = fleet.run({ inputs: { at: '03:00' }, name: 'upkeep.set' }, { kind: 'yes' });
+        engine.of('upkeep.set')[0]?.tell(line({ answer: { at: '03:00' } }));
+        await ran;
+
+        // Then - it keeps it
+        expect(drawn(reads)[0]).toBe(true);
     });
 });
 

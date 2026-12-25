@@ -2,7 +2,7 @@ import type { Follow, Read } from '../../../application/fleet/read.ts';
 import { changeOf } from './changed.ts';
 import type { Change } from './changed.ts';
 import { request } from './deadline.ts';
-import { doubt, factOf, isLeft, isUnread, learn, named, pressed, told } from './fact.ts';
+import { doubt, factOf, isLeft, isUnread, named, pressed, tells, told } from './fact.ts';
 import type { Fact, Wanted } from './fact.ts';
 import { heardAt, unreadOf } from './fleet/asked.ts';
 import { pictured, picturing } from './picture.ts';
@@ -18,8 +18,7 @@ type Stop = () => void;
 
 const nothing = (): undefined => undefined;
 
-// value: the facts of one window, and the one watch that follows those on screen: its epoch, how it is hung up, and the
-// value: wait before it is tried again.
+// value: the facts of one window and their one watch: its epoch, how it is hung up, and the wait before its next try.
 type Sight = {
     readonly breaks: ReturnType<typeof breaking>;
     readonly facts: Map<string, Fact>;
@@ -45,7 +44,9 @@ function ask(on: Sight, fact: Fact, isActed = false): void {
     const { call, input } = fact.wanted;
     const at = heardAt(on.link);
     const again = againOf(on, fact);
+    const isOwn = isActed && (fact.settled || fact.own);
     fact.ask();
+    fact.asking = at;
     fact.ask = request(
         on.link,
         { call, input, word: {} },
@@ -54,6 +55,7 @@ function ask(on: Sight, fact: Fact, isActed = false): void {
                 broke(on, one);
                 return;
             }
+            fact.answered = one.kind === 'answer' ? at : undefined;
             told(fact, one, at, again);
             if (one.kind === 'lost') {
                 fact.ask = on.link.timer.after(fact.breaks.after(false), () => {
@@ -63,10 +65,9 @@ function ask(on: Sight, fact: Fact, isActed = false): void {
         },
         {
             report: (read) => {
-                if (read.kind === 'unread') {
-                    doubt(fact, read);
-                } else if (!isUnread(fact)) {
-                    doubt(fact, isActed && read.retry === undefined ? undefined : read);
+                const isQuiet = isOwn && read.kind === 'waiting' && read.retry === undefined;
+                if (read.kind === 'unread' || !isUnread(fact)) {
+                    doubt(fact, isQuiet ? undefined : read, isQuiet);
                 }
             },
             resumeAfter: () => fact.breaks.after(false),
@@ -85,7 +86,8 @@ function asked(on: Sight, fact: Fact): void {
 }
 
 function begin(on: Sight, fact: Fact): void {
-    // invariant: what is held is drawn before anything is asked.
+    // invariant: what is held is drawn before anything is asked, and no call of a watch that ended answers for this one.
+    fact.ask();
     if (!isUnread(fact)) {
         doubt(fact);
     }
@@ -95,23 +97,17 @@ function begin(on: Sight, fact: Fact): void {
 }
 
 function heard(on: Sight, change: Change, keys: ReadonlyMap<string, Fact>): void {
-    for (const { at, key, rev, stale, told: one } of change.facts) {
-        const fact = keys.get(key);
-        if (fact !== undefined) {
-            fact.rev = rev;
-            fact.settled &&= !stale;
-            if (one.kind === 'answer') {
-                const held = { answer: one.answer, at: Math.min(at, heardAt(on.link)) };
-                learn(fact, held, !stale && at >= fact.since);
-            } else {
-                told(fact, one, at, againOf(on, fact));
-            }
+    for (const one of change.facts) {
+        const fact = keys.get(one.key);
+        if (fact !== undefined && !tells(fact, one, heardAt(on.link), againOf(on, fact))) {
+            ask(on, fact);
         }
     }
     for (const key of change.gone) {
         const fact = keys.get(key);
         if (fact !== undefined) {
             fact.held = undefined;
+            fact.answered = undefined;
             ask(on, fact);
         }
     }
@@ -138,8 +134,9 @@ function watch(on: Sight): void {
                     return true;
                 }
                 on.breaks.clear();
+                const whole = change.whole || change.epoch !== on.epoch;
                 on.epoch = change.epoch;
-                for (const [key, fact] of named(change, order)) {
+                for (const [key, fact] of named({ ...change, whole }, order, on.facts)) {
                     keys.set(key, fact);
                 }
                 heard(on, change, keys);

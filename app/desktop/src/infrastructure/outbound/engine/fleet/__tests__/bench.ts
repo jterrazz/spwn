@@ -39,6 +39,29 @@ export function holding(): {
     };
 }
 
+// value: a window a proof hides and shows.
+export function eyes() {
+    let isSeen = true;
+    const all = new Set<(seen: boolean) => void>();
+    return {
+        see: (seen: boolean) => {
+            isSeen = seen;
+            for (const one of all) {
+                one(seen);
+            }
+        },
+        visibility: {
+            current: () => isSeen,
+            listen: (one: (seen: boolean) => void) => {
+                all.add(one);
+                return () => {
+                    all.delete(one);
+                };
+            },
+        },
+    };
+}
+
 // value: a clock whose waits run only when a proof moves it.
 export function clock(): Timer & { readonly pass: (ms: number) => void } {
     let at = 0;
@@ -103,6 +126,9 @@ export async function changed(
         }),
     );
 }
+
+// value: the instant a proof's clock is at.
+export const timeOf = ({ now }: ReturnType<typeof clock>): number => now?.().getTime() ?? 0;
 
 export function heard<T>(follow: Follow<T>): Read<T>[] {
     const all: Read<T>[] = [];

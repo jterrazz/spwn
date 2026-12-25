@@ -87,6 +87,15 @@ export async function shown(page: Page, selector: string, index = 0): Promise<vo
     await page.locator(selector).nth(index).waitFor();
 }
 
+/** A text is drawn in a part of the page, or is no more. */
+export async function textIn(
+    page: Page,
+    [selector, text]: readonly [string, RegExp | string],
+    state: 'hidden' | 'visible' = 'visible',
+): Promise<void> {
+    await page.locator(selector, { hasText: text }).first().waitFor({ state });
+}
+
 export async function textOn(page: Page, text: RegExp | string): Promise<void> {
     await page.locator('main').getByText(text).first().waitFor({ timeout: 3000 });
 }
