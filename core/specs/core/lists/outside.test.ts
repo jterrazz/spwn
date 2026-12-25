@@ -72,6 +72,7 @@ function watching(on: Fleet) {
             await Bun.sleep(100);
             return [seen, ...on.asked.slice(before).map(([verb = '']) => verb)];
         },
+        now: () => drawn.machines,
         leave: async () => {
             cancel();
             await ended?.catch(() => undefined);
@@ -123,6 +124,47 @@ describe('outside', () => {
             ['dev stopped, lab stopped', 'list'],
             ['lab stopped', 'list'],
         ]);
+    }, 30_000);
+
+    test('a watch that opens again within a minute shows at once a stop made outside while nobody looked', async () => {
+        // Given - dev running, its list watched once, then nobody looks and dev stops from inside
+        const on = await devRunning();
+        const letGo = await locked(on, 'dev');
+        const first = watching(on);
+        await first.after(() => undefined, 'dev running, lab stopped');
+        await first.leave();
+        crashed(on, 'dev');
+        letGo();
+        await Bun.sleep(500);
+        const before = on.asked.length;
+
+        // When - the list is watched again, left, then watched once more with nothing new
+        const second = watching(on);
+        const [seen] = await second.after(() => undefined, 'dev stopped, lab stopped');
+        await second.leave();
+        const third = watching(on);
+        await third.after(() => undefined, 'dev stopped, lab stopped');
+        await Bun.sleep(300);
+        await third.leave();
+
+        // Then - it was drawn in time from one list, and the watch that found nothing new started no program
+        expect(seen).toBe('dev stopped, lab stopped');
+        expect(on.asked.slice(before).map(([verb = '']) => verb)).toStrictEqual(['list']);
+    }, 30_000);
+
+    test('a stop answers once whoever looks at the machines was handed that it stopped', async () => {
+        // Given - dev running, with the list of the machines watched
+        const on = await devRunning();
+        const watch = watching(on);
+        await watch.after(() => undefined, 'dev running, lab stopped');
+
+        // When - it is stopped
+        await on.run('machines', 'stop', 'dev', '--yes');
+        const shown = watch.now();
+        await watch.leave();
+
+        // Then - the list already said so when the stop answered
+        expect(shown).toBe('dev stopped, lab stopped');
     }, 30_000);
 
     test('a machine another client starts is told running once it holds its lock, before its start ends', async () => {

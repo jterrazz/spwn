@@ -95,6 +95,10 @@ export type Fleet = Partial<Reached> & {
     readonly stop?: (context: Context, machine: string) => Promise<boolean>;
     // value: whether a machine is stopped now, so nothing is read on it while it is; none says no machine is.
     readonly stopped?: (context: Context, machine: string) => Promise<boolean>;
+    // value: the context a call finds the machine it names in; none finds it in the look it shares.
+    readonly naming?: (context: Context, machine: string) => Promise<Context>;
+    // value: whether Spwn starts or stops a machine now, so no check is judged on it; none says it never does.
+    readonly moving?: (machine: string) => boolean;
     // value: the processors and the memory in megabytes what runs a machine holds now, read at each asking; none says
     // it holds none.
     readonly sized?: (context: Context, machine: string) => Promise<Sized>;

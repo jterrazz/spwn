@@ -33,7 +33,11 @@ function worded(held: { readonly old: boolean; readonly past: boolean }): Last {
                 void again(key);
             }
             words.set(key, word);
-            return { at, said: await word };
+            try {
+                return { at, said: await word };
+            } catch (error) {
+                return { failure: error instanceof Error ? error : new Error(String(error)) };
+            }
         };
     };
 }
@@ -43,15 +47,18 @@ function desk() {
     const held = {
         creation: 'first',
         fails: false,
+        moving: false,
         old: false,
         past: false,
         reads: [] as string[],
+        slow: (): void => undefined,
     };
     const check: Check = {
         kept: { fresh: { after: ['machines.*'], most: 60 }, name: 'disk' },
         name: 'disk',
         read: async (_context, machine) => {
             held.reads.push(machine);
+            held.slow();
             if (held.fails) {
                 throw stopped.of(machine);
             }
@@ -67,6 +74,7 @@ function desk() {
             last: worded(held),
         },
         machines: fleet(thisMac, 'dev'),
+        moving: (machine) => machine === 'dev' && held.moving,
     });
     const listed = async (): Promise<readonly string[]> => {
         const { needs } = await needsOf(calls);
@@ -150,5 +158,35 @@ describe('lasting', () => {
 
         // Then - dev alone was read
         expect(reads()).toStrictEqual(['dev']);
+    });
+
+    test('a machine that starts is asked nothing and raises no doubt, and is read once it is up', async () => {
+        // Given - dev being started, its guest answering nothing yet
+        const { held, listed, reads } = desk();
+        held.moving = true;
+
+        // When - the needs are listed while it starts, then once it is up
+        const during = await listed();
+        const asked = reads();
+        held.moving = false;
+        const after = await listed();
+
+        // Then - it needed nothing meanwhile, and its check was read after
+        expect([during.length, asked]).toStrictEqual([1, ['This Mac']]);
+        expect([after.length, reads()]).toStrictEqual([2, ['dev']]);
+    });
+
+    test('what a check found of a machine that began to stop meanwhile is dropped', async () => {
+        // Given - a check of dev that ends after dev began to stop
+        const { held, listed } = desk();
+        held.slow = () => {
+            held.moving = true;
+        };
+
+        // When - the needs are listed
+        const needs = await listed();
+
+        // Then - only This Mac needs something
+        expect(needs.map((need) => need.split(':')[0])).toStrictEqual(['This Mac']);
     });
 });

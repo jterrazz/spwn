@@ -26,10 +26,11 @@ import { awake } from './internal/infrastructure/own/boot.ts';
 import { copiesOn } from './internal/infrastructure/own/copies.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
-import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
+import type { Root } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
+import type { Home, SSH } from './internal/infrastructure/own/ssh.ts';
 import { trustedOn } from './internal/infrastructure/own/trusted.ts';
 import { enginesOf, upholdingOn } from './internal/infrastructure/own/upheld.ts';
 import type { Reads } from './internal/infrastructure/own/upheld.ts';
@@ -107,11 +108,11 @@ export const unshared: readonly string[] = [...kept];
 
 // value: the owner's home as a machine shares a folder of it and a copy reaches it: its absolute path, the door of
 // its files, and the account's own home as the system's list of users names it.
-export type { Home } from './internal/infrastructure/own/host.ts';
+export type { Home } from './internal/infrastructure/own/ssh.ts';
 
 // value: a machine's sshd as it is dialed, and the files Spwn keeps for the owner's own ssh.
 export type { Shell } from './internal/application/gateway/guest.ts';
-export type { SSH } from './internal/infrastructure/own/host.ts';
+export type { SSH } from './internal/infrastructure/own/ssh.ts';
 
 // value: This Mac beside the machines of a fleet, on a Mac: found always, run through the system's door.
 export {

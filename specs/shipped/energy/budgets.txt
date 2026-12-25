@@ -1,6 +1,6 @@
 # What Spwn takes in an hour at rest, one `<state>-<measure> <system> <limit> <unit>` a line. Read and held as the
 # weights are (`specs/shipped/weight`): a budget only falls. `minute.test.ts` runs the engine of this tree for a minute in
-# each state, the three side by side, on a stand-in for `tart`, and counts that minute 60 times.
+# each state, the four side by side, on a stand-in for `tart`, and counts that minute 60 times.
 #
 # programs are exact, no slack: every one the engine starts. So are waits, those the engine's kernel ends: one a beat. The
 # core's own timers are not among them: while a page shows the machines, one look at their files each 2 s, which starts
@@ -40,3 +40,12 @@ page-one-machine-bytes linux 20100 bytes
 page-one-machine-handed linux 375000 bytes
 page-one-machine-processor linux 51 s
 page-one-machine-wakeups linux 90000 wakeups
+# page-this-computer, a clone of its owner's followed: programs 180 (before 420, git asked each half minute for a commit
+# that had not moved); waits 60 (60); bytes 19,200 (19,200); handed 345,720 (391,200); processor 18 to 24 s (22.8);
+# wakeups 81,600 to 111,660 (209,880). On a Mac the page also reads the Mac itself, its ports and its power, which no figure here counts.
+page-this-computer-programs linux 180 programs
+page-this-computer-waits linux 60 waits
+page-this-computer-bytes linux 20100 bytes
+page-this-computer-handed linux 380000 bytes
+page-this-computer-processor linux 48 s
+page-this-computer-wakeups linux 167000 wakeups

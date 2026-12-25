@@ -11,6 +11,7 @@ import { running as active, silent as quiet } from '../../../../hypervisor/contr
 import { noMachine, running } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import type { Host as Gateway, Sized } from '../../application/gateway/host.ts';
+import { Moves } from '../../application/moves.ts';
 import { imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { attended } from './attended.ts';
@@ -46,9 +47,6 @@ import type { Home, SSH } from './ssh.ts';
 import { observing, recorded, sampled } from './watch.ts';
 import { unseen, Window } from './window.ts';
 
-export type { Keys } from './lockdown.ts';
-export type { Home, SSH } from './ssh.ts';
-
 // value: the port of root in a guest, over the guest's own run, as `core/engine/system` gives it.
 export type Root = (name: string, made: boolean, run: GuestRun) => RootPort;
 
@@ -80,6 +78,7 @@ export class Host {
     readonly shelf: Shelf;
     ssh: SSH | undefined;
     readonly changes = observing(this);
+    readonly moves = new Moves();
     readonly watchSignal = this.changes.signal;
     readonly watch = this.changes.watch;
     readonly recorded = async (context: Context) => await recorded(this, context);

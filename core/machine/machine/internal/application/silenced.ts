@@ -27,9 +27,11 @@ export function silenced(host: Host, clock: () => Date = (): Date => new Date())
         <T>(act: (context: Context, id: string) => Promise<T>) =>
         async (context: Context, id: string): Promise<T> => {
             forget(id);
+            const ended = host.moves?.begin(id);
             try {
                 return await act(context, id);
             } finally {
+                ended?.();
                 forget(id);
             }
         };

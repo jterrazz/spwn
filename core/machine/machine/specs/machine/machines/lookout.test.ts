@@ -3,7 +3,7 @@ import { Lookout } from '../../../internal/infrastructure/own/lookout.ts';
 
 // value: a lookout over files the proof writes, whose waits the proof ends itself: each wait asked, each look taken,
 // and every time a watch was woken.
-function looking() {
+function looking(newer?: (seen: string, until: number) => boolean) {
     const waits: { readonly end: (passed: boolean) => void; readonly ms: number }[] = [];
     const saw = { files: 'dev stopped', looks: 0, unread: false, woken: 0 };
     const pause = async (context: Context, ms: number): Promise<boolean> =>
@@ -23,7 +23,7 @@ function looking() {
         () => {
             saw.woken += 1;
         },
-        pause,
+        { ...(newer && { newer }), pause },
     );
     const pass = async (): Promise<void> => {
         waits.at(-1)?.end(true);
@@ -89,6 +89,31 @@ describe('lookout', () => {
         expect(kept).toStrictEqual([2, 2]);
         expect(ended).toStrictEqual([2, 2, false]);
         expect([saw.looks, waits.length, heard]).toStrictEqual([3, 3, []]);
+    });
+
+    test('one that comes with an older answer is told at once, and one whose answer holds is not', async () => {
+        // Given - files that say since the second 50 that dev runs
+        const asked: (readonly [string, number])[] = [];
+        const { lookout, saw, waits } = looking((seen, until) => {
+            asked.push([seen, until]);
+            return until < 50;
+        });
+        const { heard, hears } = hearing();
+        saw.files = 'dev running';
+
+        // When - three come: one with an answer read before, one with an answer read after, one with none
+        lookout.follow(hears('before'), 10);
+        lookout.follow(hears('after'), 60);
+        lookout.follow(hears('none'));
+        await Bun.sleep(0);
+
+        // Then - the first alone was told, from one look, with no wait in between
+        expect(heard).toStrictEqual(['before']);
+        expect(asked).toStrictEqual([
+            ['dev running', 10],
+            ['dev running', 60],
+        ]);
+        expect([saw.looks, waits.length, saw.woken]).toStrictEqual([1, 1, 0]);
     });
 
     test('files that cannot be read tell nothing, and the looks go on', async () => {

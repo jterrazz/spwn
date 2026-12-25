@@ -23,7 +23,7 @@ import type { Mac } from './gateway/mac.ts';
 import { identifier } from './identity.ts';
 import type { Identify } from './identity.ts';
 import { asked, judging } from './judging.ts';
-import type { Check, Given, Judged, Lasting } from './judging.ts';
+import type { Check, Given, Judged, Lasting, Moving } from './judging.ts';
 import { permitted } from './permitted.ts';
 import { checked } from './reading.ts';
 import { resting } from './resting.ts';
@@ -78,11 +78,12 @@ export class Findings {
         readonly lasting?: Lasting | undefined;
         readonly mac?: Mac;
         readonly machines?: ((context: Context) => Promise<readonly string[]>) | undefined;
+        readonly moving?: Moving | undefined;
         readonly reporters?: (() => readonly Reporter[]) | undefined;
         readonly shelf?: (() => Shelf | undefined) | undefined;
         readonly stopped?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
     }) {
-        this.#checks = given.checks.map((check) => judging(check, given.lasting));
+        this.#checks = given.checks.map((check) => judging(check, given));
         this.#clock = given.clock;
         this.#machines = given.machines;
         this.#reporters = given.reporters;

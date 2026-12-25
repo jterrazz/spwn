@@ -57,6 +57,7 @@ export type Parts = ReturnType<typeof namedOf> & {
     // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the spaces' first.
     readonly jobs: readonly Job[];
     readonly keeping: ReturnType<typeof keepingOf>;
+    readonly moving: (machine: string) => boolean;
     // value: one machine the space gives found, and stopped, its disk kept.
     readonly reached: Pick<Machines, 'broken' | 'left' | 'locate' | 'preparing' | 'stop'>;
     // value: the id of the machine a word names, by one read of the fleet.
@@ -230,6 +231,7 @@ export function composeParts(given: Holding): Parts {
         ends: endsOf(parts),
         jobs: jobsOf(parts, opened, gate, { looking, releasing: given.releasing }),
         keeping: keepingOf(held, switches, () => settled.fleet.upholding),
+        moving: (machine) => settled.fleet.moving?.(machine) === true,
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, { known, switches }),

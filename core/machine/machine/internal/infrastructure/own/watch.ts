@@ -40,19 +40,6 @@ export async function sampled(host: Host, context: Context): Promise<readonly Ma
     }
 }
 
-// value: what the records and the files of the guests say of the machines now: each one's name, whether it is made,
-// and the identity and the lock of its guest. None when no guest can be told, by a hypervisor that keeps no such file.
-async function marksOf(host: Host, context: Context): Promise<string | undefined> {
-    const opened = await host.open(context);
-    const [records] = await host.book.list(context);
-    const marks: (readonly [string, string, string, string | undefined])[] = [];
-    for (const { document: one } of records) {
-        const stamp = await opened.stamp?.(context, one.id).catch(() => undefined);
-        marks.push([one.id, one.name, one.system, stamp]);
-    }
-    return marks.some((mark) => mark[3] !== undefined) ? JSON.stringify(marks) : undefined;
-}
-
 // invariant: all watches on one host capture the same signal until an act, or a guest seen changed outside, replaces it
 // and wakes every waiter.
 export function observing(host: Host) {
@@ -63,9 +50,10 @@ export function observing(host: Host) {
         change = new AbortController();
         previous.abort();
     };
-    const lookout = new Lookout(async (context) => await marksOf(host, context), wake);
+    const looks = new Looks(host);
+    const lookout = new Lookout(looks.marks, wake, { newer: looks.newer });
     return {
-        looks: new Looks(host),
+        looks,
         outside: lookout.follow,
         signal,
         wake,

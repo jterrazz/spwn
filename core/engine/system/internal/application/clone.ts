@@ -8,6 +8,7 @@ import { whole } from '../domain/objects.ts';
 import { trimmed } from '../domain/spaces.ts';
 import { Blobs } from './blobs.ts';
 import { Descent, errForged, nameOf, stepsOf } from './descent.ts';
+import { standsAt } from './headed.ts';
 
 // value: the three verbs the typed program of a clone runs, and no other: none of them reaches an address, writes, or
 // runs a filter the clone's own configuration names; `status` is none of them, since it runs those filters and may
@@ -48,6 +49,9 @@ const sealed = [
     'GIT_OPTIONAL_LOCKS=0',
     'GIT_NO_REPLACE_OBJECTS=1',
 ] as const;
+
+// value: the most trees kept, a clone's or another's: past it, all are let go and read again.
+const trees = 16;
 
 // value: the most bytes a run of git in a clone says, one object whole.
 const most = 16 * 1_048_576;
@@ -95,6 +99,8 @@ function ownedIfAny(stand: Standing | undefined, uid: number): void {
 // process: before each run the clone is judged, and git never climbs above it to find a repository.
 export class Clone implements Typed {
     readonly #blobs = new Map<string, Blobs>();
+    readonly #entries = new Map<string, readonly Entry[]>();
+    readonly #heads = new Map<string, { readonly commit: string; readonly stands: string }>();
     readonly #home: string;
     readonly #judge: Judge;
     readonly #path: string;
@@ -107,7 +113,15 @@ export class Clone implements Typed {
         this.#runner = runner;
     }
 
+    // invariant: the commit of a HEAD is asked of git once, and again as soon as the files that say it changed, which are
+    // read before git runs, so a commit made meanwhile is asked again; the clone is judged as before a run each time.
     async head(context: Context, clone: string): Promise<string> {
+        await this.#judged(clone);
+        const stands = await standsAt(this.#judge, `${clone}/.git`);
+        const kept = this.#heads.get(clone);
+        if (kept !== undefined && kept.stands === stands) {
+            return kept.commit;
+        }
         const ran = await this.#run(context, clone, [
             'rev-parse',
             '--verify',
@@ -117,6 +131,12 @@ export class Clone implements Typed {
         const said = trimmed(ran.output);
         if (!whole.test(said)) {
             throw failed.of(`git named no commit: ${said}`);
+        }
+        if (said !== kept?.commit) {
+            this.#entries.clear();
+        }
+        if (stands !== undefined) {
+            this.#heads.set(clone, { commit: said, stands });
         }
         return said;
     }
@@ -149,7 +169,8 @@ export class Clone implements Typed {
 
     // invariant: a commit's tree is read below a folder, from the commit down, in one run of `git cat-file --batch`
     // talked with, each object by its own name and checked against it, so no entry is answered that the commit's name
-    // does not seal and no tree beside the folder is read; a commit that names no tree is refused.
+    // does not seal and no tree beside the folder is read; a commit that names no tree is refused. The entries read
+    // are kept until a HEAD is seen to move, since a commit's name seals them, and the clone is judged before each answer.
     async entries(
         context: Context,
         clone: string,
@@ -160,8 +181,19 @@ export class Clone implements Typed {
             throw failed.of(`an object is named by its whole hash: ${at}`);
         }
         const descent = new Descent(at, stepsOf(folder));
+        const named = [clone, at, folder].join('\0');
+        const kept = this.#entries.get(named);
+        if (kept !== undefined) {
+            await this.#judged(clone);
+            return kept;
+        }
         await this.#run(context, clone, ['cat-file', '--batch'], descent.talk());
-        return descent.entries();
+        const entries = descent.entries();
+        if (this.#entries.size >= trees) {
+            this.#entries.clear();
+        }
+        this.#entries.set(named, entries);
+        return entries;
     }
 
     // invariant: an object is answered only as the bytes whose sum, by the algorithm its name's length says, with its

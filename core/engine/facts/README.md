@@ -29,6 +29,7 @@ and `most` is the oldest answer, in seconds, someone looking may see.
 | An act named in `after` begins or ends | The answer is stale, even if the act failed. It is read again at once if it is watched. |
 | Such an act is still running           | Your call reads for itself, so an act sees what it just did. The next read is told.     |
 | An act crosses a read under way        | The read is made once more. Crossed again, its answer is shown and marked stale.        |
+| An act on the machines ends            | It answers once each watch was handed the list it left, two seconds later at most.      |
 | Someone watches past `most`            | It is read again. A clock that went backwards counts as too old.                        |
 | A read fails                           | Its failure is told once, and read again after `most`, or five minutes if watched.      |
 | The engine ends                        | Each read under way is cancelled, and none begins after.                                |
@@ -49,6 +50,9 @@ as long as its check says an answer is worth. Past that, whoever asks waits for
 the new read, 25 seconds at most. If it fails, they are told why and since when
 nothing was read. The [specs](specs/facts/bounded/bounded.test.ts) show three
 days with no question, a night asleep and a check that always fails.
+
+A machine that Spwn is starting or stopping is not checked. What a check said
+before still stands, and it is read again once the machine is up.
 
 Reads that begin within a tenth of a second share
 [one look](internal/application/look.ts) at the machines. An act drops it.
@@ -77,5 +81,9 @@ each case.
 
 Only `machines.list` follows files: while somebody watches it, the engine
 [looks at them](../../machine/machine/README.md) every two seconds and
-reads the list again when one changed. A single fact has no size limit of its own. See
+reads the list again when one changed. A watch that opens looks once as
+well, so it never waits for the age of the list to show a guest you stopped
+meanwhile. The files say which guests exist, their names and whether they
+run. The space a disk takes, and a guest whose files cannot be read, are seen
+by the whole list alone, once a minute. A single fact has no size limit of its own. See
 [the decision](../../../docs/decisions/047-one-table-of-facts.md).
