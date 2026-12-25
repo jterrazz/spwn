@@ -66,7 +66,7 @@ UNSEEN := core/engine/system/specs/system/unseen/unseen.test.ts
 ROUTE        := bun packages/test/route/route.ts
 
 
-.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate licenses bun-parts skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters guest-engine kernel-cases guest-unseen guest-sheet kernel-fuzz-long real mac-real host-engine hardened attest attest-mac attest-linux store-installs guest-ssh cli-stories memory-released channeled readiness fleet-target library-target
+.PHONY: help install build bun door door-test native-test guest-programs fix lint test test-bun test-members test-cli test-ran stories stories-played stories-ran check generate licenses bun-parts skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters guest-engine kernel-cases guest-unseen guest-sheet kernel-fuzz-long real mac-real host-engine hardened attest attest-mac attest-linux store-installs guest-ssh cli-stories memory-released channeled readiness fleet-target library-target
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -130,15 +130,32 @@ bun-parts: bun ## The licenses of the parts inside Bun, read from the sources of
 lint: bun darwin ## Every gate of the TypeScript toolchain, and the programs built for macOS
 	pnpm run lint
 
-test: bun door door-test ## Every test: cargo test of the door, bun test of the members on Bun, then each member vitest runs
-	rm -f .artifacts/cli-stories/whole
-	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
+test: door-test test-bun test-members test-cli ## Every test: cargo test of the door, bun test of the members on Bun, then each member vitest runs
+
+# value: one part of a target's files, PART=2/4 the second of four, dealt by the seconds of `packages/test/route/seconds.txt`;
+# with none the target runs them all. `make test-ran` and `make stories-ran` hold the parts of a run to be the whole.
+DEALT = $(if $(PART),--part=$(PART))
+
+test-bun: bun door ## bun test of the members on Bun, whole or PART=<i>/<n>
+	$(ROUTE) test $(DEALT) $(VITEST_ONLY) $(BUN_TESTS)
+
+test-members: ## The test script of each member vitest runs: every suite of theirs but the stories
 	pnpm -r run test
 
-stories: ## The desktop as a visitor meets it, in both browsers: its stories, each built state measured against the reference, and none left out
+test-cli: bun door ## The stories of the command line that `specs/stories/passing.txt` lists, whole or PART=<i>/<n>
 	rm -f .artifacts/cli-stories/whole
+	$(if $(PART),dealt=$$($(ROUTE) deal $(DEALT) specs/stories/passing.txt) && )pnpm --filter @spwn/cli run test:stories --reporter=default --reporter=json --outputFile.json=$(CURDIR)/.artifacts/cli-stories/ran.json$(if $(PART), $$dealt)
+
+test-ran: bun ## After the parts of `make test-bun` and `make test-cli`: refuse a file none of them ran, or two did, from their reports, .artifacts/parts/<part>/
+	$(ROUTE) gathered .artifacts/parts specs/stories/passing.txt $(VITEST_ONLY) $(BUN_TESTS)
+
+stories: stories-played stories-ran ## The desktop as a visitor meets it, in both browsers: its stories, each built state measured against the reference, and none left out
+
+stories-played: ## The desktop's stories, whole or PART=<i>/<n>
 	rm -rf .artifacts/desktop/stories
-	pnpm --filter @spwn/desktop run test:stories --reporter=default --reporter=json --outputFile.json=../../.artifacts/desktop/stories/whole.json
+	$(if $(PART),dealt=$$($(ROUTE) deal $(DEALT) app/desktop/specs/website) && )pnpm --filter @spwn/desktop run test:stories --reporter=default --reporter=json --outputFile.json=../../.artifacts/desktop/stories/$(if $(PART),part-$(subst /,-of-,$(PART)),whole).json$(if $(PART), $$dealt)
+
+stories-ran: ## After `make stories-played`, whole or in parts: refuse a story, a reference or a test no report says passed
 	pnpm --filter @spwn/desktop run test:stories:ran
 
 check: lint test stories ## Everything of the TypeScript
@@ -456,6 +473,7 @@ cli-stories: bun ## Every story of the command line: pass or fail of each, and t
 mac-stories: mac-host bun door ## On a Mac: the stories of the command line, through the door built there
 	rm -f .artifacts/cli-stories/whole
 	pnpm --filter @spwn/cli run test
+	pnpm --filter @spwn/cli run test:stories
 
 native-test: bun ## cargo test of the desktop's native part, the gate that decides what a page may ask of the engine: on Linux the tests only a Mac runs are named as ignored
 	pnpm --filter @spwn/desktop run build:next
