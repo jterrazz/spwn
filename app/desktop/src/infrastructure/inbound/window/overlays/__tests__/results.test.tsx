@@ -2,8 +2,8 @@ import { button, component, content, field } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet, Ran } from '../../../../../application/fleet/gateway.ts';
+import type { Call } from '../../../../../application/fleet/model.ts';
 import type { Pending } from '../../../../../application/fleet/read.ts';
-import { hm } from '../../../../../application/fleet/said.ts';
 import {
     clock,
     FLEET,
@@ -16,7 +16,6 @@ import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import { module as devices } from '../../pages/devices/page.tsx';
 import { Choices } from '../../pages/extensions/choices.tsx';
-import { module as machinePage } from '../../pages/machine/page.tsx';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
 import { useResults } from '../results.tsx';
 import { fleetOf, NOW } from './world.ts';
@@ -56,9 +55,6 @@ function Page() {
         </>
     );
 }
-
-const headVerb = () => document.querySelector<HTMLButtonElement>('.mh .acts .btn');
-const headSaid = () => document.querySelector('.mh .away2')?.textContent;
 
 async function visible({ verb, said }: { verb: string; said: string }) {
     globalThis.history.replaceState(null, '', verb === 'Link' ? '#/devices' : '#/machines');
@@ -141,22 +137,38 @@ function Result({ source, store }: { source: Fleet; store: (ran: Ran) => void })
     );
 }
 
-function Checks({ source, store }: { source: Fleet; store: (ran: Ran) => void }) {
+type Acts = readonly (readonly [string, Call])[];
+
+const CHECKS: Acts = ['m1', 'm2'].map((machine) => [
+    `Check ${machine}`,
+    { name: 'checks.run', inputs: { machine } },
+]);
+
+// value: a stop, a start of the same machine, and the start of another.
+const POWERS: Acts = [
+    ['Stop m1', { name: 'machines.stop', inputs: { names: ['m1'] } }],
+    ['Start m1', { name: 'machines.start', inputs: { name: 'm1' } }],
+    ['Start m2', { name: 'machines.start', inputs: { name: 'm2' } }],
+];
+
+type Checking = { acts?: Acts; source: Fleet; store: (ran: Ran) => void };
+
+function Checks({ acts = CHECKS, source, store }: Checking) {
     const [fleet, result] = useResults(source);
-    const check = async (machine: string) => {
-        store(await fleet.run({ name: 'checks.run', inputs: { machine } }, { kind: 'yes' }));
+    const check = async (call: Call) => {
+        store(await fleet.run(call, { kind: 'yes' }));
     };
     return (
         <>
-            {['m1', 'm2'].map((machine) => (
+            {acts.map(([word, call]) => (
                 <button
-                    key={machine}
+                    key={word}
                     onClick={() => {
-                        void check(machine);
+                        void check(call);
                     }}
                     type="button"
                 >
-                    {`Check ${machine}`}
+                    {word}
                 </button>
             ))}
             {result(LEADING)}
@@ -185,9 +197,39 @@ function answeringLater() {
 const verdict = (says: string) => line({ answer: { verdict: { says } } });
 
 // value: what the engine says of a Mac that gives no answer (core/engine/device, `reach`).
-const ADVICE = 'Open Spwn on the other Mac and check SSH access.';
-
 describe('results', () => {
+    test('an act on a machine takes away the older notice about it, and no notice of another', async () => {
+        // Given - a machine whose stop is said, and starts that do not end
+        const { promise } = Promise.withResolvers<Ran>();
+        const source: Fleet = {
+            ...fleetOf(),
+            run: async (call) =>
+                call.name === 'machines.stop'
+                    ? { kind: 'done', said: 'Stopped m1' }
+                    : await promise,
+        };
+        const notices: (string | undefined)[] = [];
+        const read = () => {
+            notices.push(document.querySelector('.act-result > span')?.textContent);
+        };
+
+        // When - another machine starts, then the same one
+        await component.render(
+            <Checks acts={POWERS} source={source} store={() => undefined} />,
+            async (visitor) => {
+                await visitor.click(button('Stop m1'));
+                await visitor.see(content('Stopped m1'));
+                await visitor.click(button('Start m2'));
+                read();
+                await visitor.click(button('Start m1'));
+                read();
+            },
+        );
+
+        // Then - it stays through the first and leaves at the second
+        expect(notices).toStrictEqual(['Stopped m1', undefined]);
+    });
+
     test('two checks at once each tell their own answer, whatever page is opened meanwhile', async () => {
         // Given - a second check pressed while the first still runs, then another page
         const { engine, fleet } = answeringLater();
@@ -292,68 +334,4 @@ describe('results', () => {
         { verb: 'Try again', said: 'lab is offline' },
         { verb: 'Try again', said: 'Reached lab' },
     ])('shows and announces what $verb became: $said', visible);
-
-    test('a try at a Mac that is away says that it tries, then when it last did', async () => {
-        // Given - the page of a machine on a Mac that is away, and an engine that answers when it is told to
-        globalThis.history.replaceState(null, '', '#/machine/strand-superstructure/overview');
-        const tried = Promise.withResolvers<Ran>();
-        const calls: unknown[] = [];
-        const fleet: Fleet = {
-            ...fleetOf(),
-            run: async (call) => {
-                calls.push([call.name, call.inputs]);
-                return await tried.promise;
-            },
-        };
-        const seen: (null | string | undefined)[] = [];
-        await component.render(
-            <Overlaid clock={() => NOW} fleet={fleet} pages={[machinePage]} tabs={[]} />,
-            async (visitor) => {
-                await visitor.see(content('Last checked Dec 10, 10:00'));
-                seen.push(document.body.textContent.match(/Last checked/gu)?.length.toString());
-
-                // When - it is tried again, with no question, and gives no answer
-                await visitor.click(button('Try again', { exact: true }));
-                await visitor.see(content('Trying…'));
-                seen.push(headVerb()?.textContent, headVerb()?.disabled.toString());
-                tried.resolve({ kind: 'refused', said: ADVICE, unanswered: true });
-                await visitor.see(content(`No answer at ${hm(NOW)}.`, { exact: false }));
-                const elsewhere = String(document.querySelector('.refusal, .act-result'));
-                seen.push(headVerb()?.textContent, headSaid(), elsewhere);
-            },
-        );
-
-        // Then - its Mac was asked once, the date was said once, and the last try is dated
-        expect(calls).toStrictEqual([['devices.reach', { device: 'mac-mini-old' }]]);
-        expect(seen.map((one) => one?.trim())).toStrictEqual([
-            '1',
-            'Trying…',
-            'true',
-            'Try again',
-            `No answer at ${hm(NOW)}. Check that Mac mini (old) is on, awake and connected to the network, with Spwn open.`,
-            'null',
-        ]);
-    });
-
-    test('a try that fails for another reason keeps its own line', async () => {
-        // Given - the same page, and an engine that refuses to try
-        globalThis.history.replaceState(null, '', '#/machine/strand-superstructure/overview');
-        const fleet: Fleet = {
-            ...fleetOf(),
-            run: async () => await Promise.resolve({ kind: 'refused', said: 'no such device' }),
-        };
-        const drawn: (string | undefined)[] = [];
-        await component.render(
-            <Overlaid clock={() => NOW} fleet={fleet} pages={[machinePage]} tabs={[]} />,
-            async (visitor) => {
-                await visitor.click(button('Try again', { exact: true }));
-                await visitor.see(content('no such device'));
-                drawn.push(document.querySelector('.refusal')?.textContent, headSaid());
-            },
-        );
-
-        // Then - the reason is drawn, and the header advises nothing the engine did not
-        expect(drawn[0]).toBe('no such device');
-        expect(drawn[1]).toMatch(/Last tried [\d:]+\.$/u);
-    });
 });

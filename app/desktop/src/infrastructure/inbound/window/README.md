@@ -43,3 +43,8 @@ Check the loaded, empty, waiting and refused states.
 Include a disabled action and the result of a confirmation when the view changes
 a machine. Use [window stories](../../../../specs/website/window/) for layout,
 focus and keyboard behavior.
+
+A window where nothing happens is still. The ghost moves once, under two
+seconds, when its pose turns. Movements that last as long as an act are drawn a
+few images a second and are listed, each with the state that ends it, in
+[the rule of the build](../../../../../../specs/architecture/__setup__/rules/still.ts).

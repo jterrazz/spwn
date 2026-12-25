@@ -150,7 +150,7 @@ describe('rules', () => {
             ['stopped', 'Stopped', 'off', false],
             ['silent', 'Not answering', 'warn', false],
             ['away', 'Away since Dec 10', 'off', false],
-            ['busy', 'Stopping dev…', 'busy', false],
+            ['busy', 'Stopping…', 'busy', false],
             ['other', 'Suspended', 'off', false],
         ]);
         expect(machineState(machine({}), away).sub).toContain(

@@ -15,7 +15,12 @@ export function why(told: Told, what: string): string {
     }
 }
 
-/** Why a tree is not read: no engine answers, never the system's words of a socket not found (N7); or why. */
-export function unreadTree(told: Told): string {
-    return told.kind === 'absent' ? 'no engine answers' : why(told, 'a tree');
+/** Why a read has no answer: no engine answers, said the same for a call its end cut, never in socket words (N7). */
+export function unreadOf(told: Told, what: string): string {
+    return told.kind === 'absent' || (told.kind === 'lost' && told.cut === true)
+        ? 'no engine answers'
+        : why(told, what);
 }
+
+/** Why a tree is not read. */
+export const unreadTree = (told: Told): string => unreadOf(told, 'a tree');

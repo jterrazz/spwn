@@ -57,7 +57,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
     });
 
     test.each(['overview', 'machines', `${MAC}overview`])(
-        'an unread sample with an old disk clears the current disk on %s until recovery',
+        'an unread sample with an old disk dates the disk on %s until recovery',
         async (route) => {
             // Given - the last good disk remains in the engine's next document
             const page = await preview(website, engine, route, 'disk.gap');
@@ -73,12 +73,12 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
             await expect(figure()).resolves.toMatch(amount);
             await page.clock.fastForward(60_000);
             // Then - one missing minute, then a good measurement
-            await diskShown(page, meter, 'hidden');
-            if (meter) {
-                await shown(page, '.load[title="Load, memory and disk: unknown"]');
-            }
-            await expect(visible(main)).resolves.not.toMatch(amount);
+            const old = meter
+                ? (['main .bm.old[title*="last read"]', ''] as const)
+                : (['main', /Last read \d\d:\d\d/u] as const);
+            await textIn(page, old);
             await page.clock.fastForward(60_000);
+            await textIn(page, old, 'hidden');
             await diskShown(page, meter, 'visible');
             await expect(figure()).resolves.toMatch(amount);
             await page.context().close();
@@ -267,29 +267,33 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         const read = await visible(main.locator('.current-load'));
         await page.clock.fastForward(60_000);
 
-        // Then - no figure of now, the hour of the last one, and nothing to press
-        await textOn(page, 'No reading');
-        await expect(visible(main)).resolves.toMatch(/Last read \d\d:\d\d/u);
+        // Then - the last figure without a verdict, its hour, and nothing to press
+        await textOn(page, /Last read \d\d:\d\d/u);
+        const old = await visible(main.locator('.current-load'));
+        expect(old).toMatch(/\d+\s*%/u);
+        expect(old).not.toMatch(/No reading|—|Calm|Overloaded/u);
         await waitingFor(page, 'hidden');
 
         // Then - the reading after it is drawn with nobody asking
         await page.clock.fastForward(60_000);
-        await textIn(page, ['main', 'No reading'], 'hidden');
+        await textIn(page, ['main', /Last read \d\d:\d\d/u], 'hidden');
         expect(read).toMatch(/\d+\s*%/u);
         await expect(visible(main.locator('.current-load'))).resolves.toMatch(/\d+\s*%/u);
         await page.context().close();
     });
 
-    test('a reading that failed clears the Machines load and both meters', async () => {
+    test('a reading that failed dates the Machines load and both meters', async () => {
         // Given - Load, Memory and Disk were all read
         const page = await preview(website, engine, 'machines', 'activity.refresh');
         await textOn(page, /113\s*%/u);
         await page.clock.fastForward(60_000);
 
-        // Then - no value remains as if it were now, and the next reading comes back alone
-        await shown(page, 'main .load[title="Load, memory and disk: unknown"]');
-        await expect(visible(page.locator('main tbody'))).resolves.not.toMatch(/113\s*%/u);
+        // Then - each value says when it was read, never a dash, and the next reading comes back alone
+        await shown(page, 'main .cpus.old[title*="last read"]');
+        await expect(page.locator('main .bm.old[title*="last read"]').count()).resolves.toBe(2);
+        await expect(visible(page.locator('main tbody'))).resolves.not.toMatch(/—/u);
         await page.clock.fastForward(60_000);
+        await textIn(page, ['main .cpus.old', ''], 'hidden');
         await textOn(page, /113\s*%/u);
         await page.context().close();
     });

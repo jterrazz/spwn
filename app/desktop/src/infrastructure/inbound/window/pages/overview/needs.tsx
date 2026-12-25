@@ -16,12 +16,10 @@ export const GONE_MS = 900;
 
 export type Around = {
     readonly act: (call: Call) => void;
-    readonly names: Readonly<Record<string, string>>;
+    readonly named: (id: string) => string;
     readonly open: (route: Route) => void;
     readonly operations: readonly Operation[];
 };
-
-const nameOf = (around: Around, id: string): string => around.names[id] ?? id;
 
 function verbOfNeed(need: Need, around: Around, fleet: Fleet): Verb {
     const { resolution } = need;
@@ -64,7 +62,7 @@ function Subject({ around, need }: { readonly around: Around; readonly need: Nee
                 style={{ display: 'inline-flex', height: 'auto' }}
                 type="button"
             >
-                <span className="nm">{nameOf(around, machine)}</span>
+                <span className="nm">{around.named(machine)}</span>
             </button>
             {`: ${need.text}`}
         </>
@@ -131,6 +129,6 @@ export function GoneLine({
     readonly need: Need;
 }): ReactElement {
     const subject =
-        need.machine === undefined ? need.text : `${nameOf(around, need.machine)}: ${need.text}`;
+        need.machine === undefined ? need.text : `${around.named(need.machine)}: ${need.text}`;
     return <ResolvedNeed subject={subject} />;
 }

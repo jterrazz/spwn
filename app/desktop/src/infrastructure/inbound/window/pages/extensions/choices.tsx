@@ -8,6 +8,7 @@ import { stampOf } from '../../../../../application/fleet/said.ts';
 import { looksSecret, settingNamed } from '../../../../../application/fleet/titled.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
+import { useNamed } from '../../shell/named.ts';
 import { OriginGlyph } from '../../tabs/extensions/why.tsx';
 import { ReadNote } from '../journal/note.tsx';
 import { Form, useChange } from './change.tsx';
@@ -109,18 +110,19 @@ function Origin({
     readonly choice: Choice;
     readonly row: Placed;
 }): null | ReactElement {
+    const name = useNamed()(row.machine);
     const said = FROM[row.from];
     return row.unknown || said === undefined ? null : (
         <OriginGlyph
             glyph={row.from === 'machine' ? 'pen' : 'stack'}
-            of={row.machine}
+            of={name}
             said={said}
             why={{
                 kind: 'levels',
                 chain: [
                     { name: 'All machines', value: choice.all },
                     { name: 'This Mac and its machines', value: choice.shared },
-                    { name: row.machine, value: row.value },
+                    { name, value: row.value },
                 ],
                 winner: ['all', 'device-with', 'machine'].indexOf(row.from),
             }}
@@ -136,6 +138,7 @@ function Held({
     readonly title: string;
 }): ReactElement {
     const change = useChange();
+    const named = useNamed();
     return (
         <details className="choice">
             <summary className="row">
@@ -151,13 +154,13 @@ function Held({
             {choice.machines.map((row) => (
                 <div className="row" key={row.machine}>
                     <div className="tx">
-                        <b>{row.machine}</b>
+                        <b>{named(row.machine)}</b>
                         <span>{heldBy(row)}</span>
                     </div>
                     <Origin choice={choice} row={row} />
                     {row.pending ? (
                         <button
-                            aria-label={`Refresh… ${row.machine}`}
+                            aria-label={`Refresh… ${named(row.machine)}`}
                             className="btn sm"
                             onClick={() => {
                                 change({

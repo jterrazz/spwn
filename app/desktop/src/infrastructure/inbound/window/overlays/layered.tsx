@@ -201,7 +201,7 @@ export function Layered({
     }
     if (layer.kind === 'quit') {
         return around.quit === undefined ? null : (
-            <Quitting close={close} quit={around.quit} running={layer.running} />
+            <Quitting close={close} quit={around.quit} running={layer.running} view={view} />
         );
     }
     return (

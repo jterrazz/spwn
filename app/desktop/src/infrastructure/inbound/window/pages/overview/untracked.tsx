@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import type { MachineChecks } from '../../../../../application/fleet/model.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
 import { usePage } from '../../shell/context.tsx';
+import { useNamed } from '../../shell/named.ts';
 import type { Tile } from './post.ts';
 
 // invariant: one statement and one way forward: with Machinefiles right under it to start from, it offers no second
@@ -17,6 +18,7 @@ export function Unchecked({
     readonly health: readonly MachineChecks[];
 }): ReactElement {
     const { open } = usePage();
+    const named = useNamed();
     const one = health.length === 1 ? health[0] : undefined;
     const bare = one?.machinefile === '';
     return (
@@ -24,7 +26,7 @@ export function Unchecked({
             <h2>Nothing is checked yet</h2>
             <p className="t2">
                 {bare
-                    ? `${one.machine} follows no Machinefile.${started ? ' Start with one:' : ''}`
+                    ? `${named(one.machine)} follows no Machinefile.${started ? ' Start with one:' : ''}`
                     : 'No check results are available.'}
             </p>
             <div className="next-actions">

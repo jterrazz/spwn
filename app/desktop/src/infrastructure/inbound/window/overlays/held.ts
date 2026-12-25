@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import type { Act, Ask } from '../../../../application/fleet/acts.ts';
@@ -9,7 +9,7 @@ import type { Begin } from '../../../../application/gateway/work.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import { usePerform } from '../parts/review.ts';
 import type { Changing } from './change.tsx';
-import { opened, openerNow, returned } from './focus.ts';
+import { opened, openerNow, pressing, returned } from './focus.ts';
 import type { Doing } from './items.ts';
 import { MENU_WIDTH } from './menu.tsx';
 import type { Around } from './read.ts';
@@ -65,6 +65,8 @@ function ownerOf(layer: Layer | null): symbol | undefined {
 
 // invariant: the pending request alone may replace or close its sheet, even before React renders the change.
 export function useLayering(): Layering {
+    const pressed = useRef<HTMLElement | null>(null);
+    useEffect(() => pressing(pressed), []);
     const [layer, setLayer] = useState<Layer | null>(null);
     const [menued, setMenu] = useState<MenuAt | null>(null);
     const opener = useRef<HTMLElement | null>(null);
@@ -83,7 +85,7 @@ export function useLayering(): Layering {
             if (blocked()) {
                 return;
             }
-            const now = trigger ?? openerNow();
+            const now = trigger ?? openerNow(pressed.current);
             if (now !== null) {
                 opener.current = now;
             }

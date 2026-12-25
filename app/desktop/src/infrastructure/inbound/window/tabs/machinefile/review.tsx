@@ -10,6 +10,7 @@ import type { Pending } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { useAttempt } from '../../parts/review.ts';
 import { usePage } from '../../shell/context.tsx';
+import { useNamed } from '../../shell/named.ts';
 import type { Repair } from './seen.ts';
 
 function reviewedCall(
@@ -101,6 +102,7 @@ function useApproval(
     view: undefined | View,
 ) {
     const { announce, ask, clock, fleet } = usePage();
+    const named = useNamed();
     return async function approve(picked: Plan, asked: Asked) {
         const { only, remove, repair } = asked;
         const call = reviewedCall(machine, picked.digest, only, remove);
@@ -129,7 +131,7 @@ function useApproval(
                 ? {
                       danger: true,
                       typed: machine,
-                      title: `Apply changes and remove undeclared items on ${machine}?`,
+                      title: `Apply changes and remove undeclared items on ${named(machine)}?`,
                       verb: 'Apply and remove',
                   }
                 : repair === undefined

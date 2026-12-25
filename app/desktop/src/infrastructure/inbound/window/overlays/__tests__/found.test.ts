@@ -72,6 +72,22 @@ describe('found', () => {
         expect(doings).toStrictEqual(['unavailable', 'unavailable']);
     });
 
+    test('the palette names a renamed machine by its name, and finds it by its id too', () => {
+        // Given - a running guest with another name than its id
+        const devices = view.devices.map((device) => ({
+            ...device,
+            machines: (servedOf(device.machines) ?? []).map((one) =>
+                one.id === 'domekitchen-linux' ? { ...one, name: 'Kitchen' } : one,
+            ),
+        }));
+        const rows = foundIn({ ...view, devices }, [], 'stop kitchen');
+
+        // Then - what it offers is said with the name
+        expect(rows.length).toBeGreaterThan(0);
+        expect(JSON.stringify(rows.map((one) => one.label))).toContain('Kitchen');
+        expect(JSON.stringify(rows.map((one) => one.label))).not.toContain('domekitchen-linux');
+    });
+
     test('an admission and a route of the same name both block unlink', ambiguous);
 
     test('a running machine offers Restart, Stop, Rebuild, its history and Delete', () => {

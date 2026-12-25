@@ -160,7 +160,7 @@ function verbOf(machine: Machine, state: StateWord, busy: boolean): undefined | 
         busy,
         call: { inputs: { names: [machine.id] }, name: 'machines.stop' },
         icon: 'stop',
-        label: `Stop ${machine.id}`,
+        label: `Stop ${machine.name}`,
         word: 'Stop',
     };
 }

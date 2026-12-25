@@ -82,7 +82,8 @@ function overloadOf(
 function lastReadOf(samples: readonly unknown[], raw: readonly (number | undefined)[]) {
     const last = raw.findLastIndex((value) => value !== undefined);
     const read = Date.parse(textOf(samples[last], 'at') ?? '');
-    return Number.isFinite(read) ? { read } : {};
+    const known = raw[last];
+    return Number.isFinite(read) && known !== undefined ? { known, read } : {};
 }
 
 function bucketed(values: readonly (number | undefined)[], warnings: readonly boolean[]) {
@@ -113,8 +114,7 @@ function coresOf(answer: unknown, samples: readonly unknown[]) {
     const count = numberOf(answer, 'cores') ?? numberOf(samples.at(-1), 'cores');
     return count !== undefined && count > 0 && Number.isSafeInteger(count) ? { cores: count } : {};
 }
-function volumeOf(answer: unknown, samples: readonly unknown[]) {
-    const last: unknown = samples.at(-1);
+function volumeOf(answer: unknown, last: unknown) {
     if (last === undefined || textOf(last, 'unread') !== undefined) {
         return {};
     }
@@ -159,7 +159,8 @@ function sampleOf(
     const at = Number.isFinite(time) ? time : undefined;
     const value = metric === 'cpu' || sizedOf(last) ? raw.at(-1) : undefined;
     if (value === undefined) {
-        return { at, value, ...lastReadOf(samples, raw) };
+        const read = samples.findLast((one) => textOf(one, 'unread') === undefined);
+        return { at, value, ...volumeOf(answer, read), ...lastReadOf(samples, raw) };
     }
     return {
         at,
@@ -179,7 +180,7 @@ export function seriesOf(answer: unknown, metric: Metric): Series | undefined {
         return undefined;
     }
     const cores = coresOf(answer, samples);
-    const disk = volumeOf(answer, samples);
+    const disk = volumeOf(answer, samples.at(-1));
     const raw = samples.map((one: unknown) => measureOf(one, metric));
     const warnings =
         metric === 'cpu' && cores.cores !== undefined

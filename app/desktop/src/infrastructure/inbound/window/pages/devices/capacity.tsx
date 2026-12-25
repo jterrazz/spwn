@@ -1,15 +1,18 @@
 import type { ReactElement } from 'react';
 
-import type { Device } from '../../../../../application/fleet/model.ts';
+import type { Device, Series } from '../../../../../application/fleet/model.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
-import { latest } from '../../parts/activity.ts';
+import { diskIn, figureOf, lastReadOf } from '../../parts/activity.ts';
 import { useActivity } from '../../parts/readings.ts';
+import { usePage } from '../../shell/context.tsx';
 
 function Allocation({
+    dated,
     label,
     total,
     used,
 }: {
+    readonly dated: string | undefined;
     readonly label: string;
     readonly total: number;
     readonly used: number;
@@ -19,7 +22,7 @@ function Allocation({
     }
     return (
         <section>
-            <h3>{label}</h3>
+            <h3>{dated === undefined ? `${label} in use` : `${label} · ${dated}`}</h3>
             <div className="space-figures">
                 <span>
                     <b>{gb(used)}</b> of {gb(total)}
@@ -34,18 +37,30 @@ function Allocation({
 }
 export function Capacity({ device }: { readonly device: Device }): null | ReactElement {
     const { cpu, memory } = useActivity(device.id);
-    const used = latest(memory);
-    const disk = cpu?.disk;
-    if (used === undefined && !disk) {
+    const { clock } = usePage();
+    const [used, disk] = [figureOf(memory), diskIn(cpu)];
+    const dated = (series: Series | undefined, at: number | undefined) =>
+        at === undefined ? undefined : lastReadOf(series, clock());
+    if (!used && !disk) {
         return null;
     }
     return (
         <div className="device-space">
-            {memory && used !== undefined ? (
-                <Allocation label="Memory in use" total={memory.max} used={used} />
+            {memory && used ? (
+                <Allocation
+                    dated={dated(memory, used.at)}
+                    label="Memory"
+                    total={memory.max}
+                    used={used.value}
+                />
             ) : null}
             {disk ? (
-                <Allocation label="Disk in use" total={disk.total} used={disk.total - disk.free} />
+                <Allocation
+                    dated={dated(cpu, disk.at)}
+                    label="Disk"
+                    total={disk.total}
+                    used={disk.total - disk.free}
+                />
             ) : null}
         </div>
     );

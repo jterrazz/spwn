@@ -190,7 +190,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
     .computer[data-life='waking']::before {
-        animation: waking 2.4s ease-in-out infinite alternate;
+        animation: waking 2.4s steps(6) infinite alternate;
     }
 }
 @keyframes waking {

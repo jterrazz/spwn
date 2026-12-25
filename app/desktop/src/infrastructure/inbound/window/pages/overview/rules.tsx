@@ -271,7 +271,7 @@ function selector({
                     {selected ? null : <option value={guest}>{guest} · unavailable</option>}
                     {guests.map(({ machine }) => (
                         <option key={machine.id} value={machine.id}>
-                            {machine.name} ({machine.id})
+                            {machine.name}
                         </option>
                     ))}
                 </select>

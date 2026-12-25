@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { isOlder } from '../../../../../application/fleet/read.ts';
+import { isElsewhere, isOlder } from '../../../../../application/fleet/read.ts';
 import { engineFleet } from '../fleet.ts';
 import refusals from '../refusals.generated.json' with { type: 'json' };
 import { clock, heard, holding, last, line } from './bench.ts';
@@ -35,5 +35,14 @@ describe('asked', () => {
         });
         expect(failed).toMatchObject({ kind: 'unread', said: 'the rules are locked' });
         expect(waiting.kind).toBe('waiting');
+    });
+
+    test('an extension that is not for this machine is told apart from one that failed', () => {
+        // Given - the engine's own code for it, then a failure whose words say the same
+        const elsewhere = rulesAfter(failure(refusals.elsewhere, 'it is not for this machine'));
+        const failed = rulesAfter(failure('rules.locked', 'it is not for this machine'));
+
+        // Then - the code decides, never the words
+        expect([elsewhere, failed].map((read) => isElsewhere(read))).toStrictEqual([true, false]);
     });
 });

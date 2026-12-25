@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import { actNamed } from '../../../../application/fleet/underway.ts';
+import { seatName } from '../../../../application/fleet/viewed.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { named } from '../../../../application/gateway/shell.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
@@ -89,11 +91,14 @@ export function Quitting({
     close,
     quit,
     running,
+    view,
 }: {
     readonly close: () => void;
     readonly quit: Quit;
     readonly running: readonly string[];
+    readonly view: View;
 }): ReactElement {
+    const listed = running.map((label) => actNamed(label, (id) => seatName(view, id)));
     const wait = useRef<HTMLButtonElement>(null);
     useEffect(() => {
         wait.current?.focus();
@@ -109,7 +114,7 @@ export function Quitting({
             >
                 <div className="sbody">
                     <h2 id="sh-t">{named(QUITTING.title, quit.app)}</h2>
-                    <p id="sh-d">{quittingSaid(running, quit.app)}</p>
+                    <p id="sh-d">{quittingSaid(listed, quit.app)}</p>
                 </div>
                 <div className="ft">
                     <button

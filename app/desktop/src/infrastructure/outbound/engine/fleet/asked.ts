@@ -1,6 +1,6 @@
-import { OLDER_SAID } from '../../../../application/fleet/read.ts';
+import { ELSEWHERE_SAID, OLDER_SAID } from '../../../../application/fleet/read.ts';
 import type { Follow, Pending } from '../../../../application/fleet/read.ts';
-import { why } from '../unread.ts';
+import { unreadOf } from '../unread.ts';
 import { watched as whenAvailable } from '../watch.ts';
 import type { Link, Told } from '../watched.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
@@ -8,17 +8,23 @@ import refusals from './refusals.generated.json' with { type: 'json' };
 // value: the instant a read was heard, on the clock of the link.
 export const heardAt = (link: Link): number => link.timer.now?.().getTime() ?? Date.now();
 
-// invariant: what the window says of an engine that does not answer: never the system's words of a socket not found.
-export function unreadOf(told: Told, what: string): string {
-    return told.kind === 'absent' ? 'no engine answers' : why(told, what);
-}
-
 // value: a read this engine knows no call for.
 export const OLDER: Pending = {
     kind: 'unread',
     older: true,
     said: OLDER_SAID,
 };
+
+// value: what a refusal says of the read itself, by its code: a call this engine does not know, or an extension that is
+// value: not for the machine asked.
+export function settledBy(code: string): Pending | undefined {
+    if (code === refusals.unknownCall) {
+        return OLDER;
+    }
+    return code === refusals.elsewhere
+        ? { elsewhere: true, kind: 'unread', said: ELSEWHERE_SAID }
+        : undefined;
+}
 
 export function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -80,11 +86,8 @@ export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
         const answer = (told: Told) => {
             const value = told.kind === 'answer' ? read(told.answer) : undefined;
             if (value === undefined || told.kind !== 'answer') {
-                heard(
-                    told.kind === 'failure' && told.failure.code === refusals.unknownCall
-                        ? OLDER
-                        : { kind: 'unread', said: unreadOf(told, what) },
-                );
+                const settled = told.kind === 'failure' ? settledBy(told.failure.code) : undefined;
+                heard(settled ?? { kind: 'unread', said: unreadOf(told, what) });
             } else {
                 heard({
                     at: takenAt(link, told.answer),

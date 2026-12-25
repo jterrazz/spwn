@@ -29,4 +29,21 @@ describe('stale', () => {
             false,
         ]);
     });
+
+    test('a cut is the engine that does not answer, in the same words wherever the list says it', () => {
+        // Given - an old list whose engine is gone
+        const cut: Read<unknown> = {
+            at: AT,
+            kept: true,
+            kind: 'read',
+            refresh: { kind: 'unread', said: 'no engine answers' },
+            value: [],
+        };
+
+        // Then - one short line, dated
+        expect(agedWords(cut, AT, true)).toStrictEqual([
+            expect.stringMatching(/^as of /u),
+            "Spwn's engine is not answering",
+        ]);
+    });
 });

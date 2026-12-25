@@ -4,8 +4,9 @@ import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
 import { operationOf as readOperation } from '../operation.ts';
+import { why } from '../unread.ts';
 import type { Failure, Link, Told } from '../watched.ts';
-import { everyOf, isObject, listOf, numberOf, textOf, unreadOf } from './asked.ts';
+import { everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
 import type { Asking } from './asking.ts';
 import create from './create.generated.json' with { type: 'json' };
 import { operationOf } from './documents.ts';
@@ -88,11 +89,11 @@ export async function run(
     });
     for (const asking of askings) {
         try {
-            const why =
+            const objected =
                 call.reviewedDisk &&
                 (await objection(link, known, call, { answer, target: asking.target }));
-            if (why !== undefined) {
-                return refused(why);
+            if (objected !== undefined) {
+                return refused(objected);
             }
             const shown = shownAs(known, asking.target);
             const asked = requestOf(call, asking, { answer, shown });
@@ -189,7 +190,10 @@ function failureOf(asking: Asking, told: Unanswered, completed: number): Ran {
 
 function refusalOf(told: Unanswered): Ran {
     if (told.kind !== 'failure') {
-        return { kind: 'refused', said: unreadOf(told, 'an answer') };
+        return {
+            kind: 'refused',
+            said: told.kind === 'absent' ? 'no engine answers' : why(told, 'an answer'),
+        };
     }
     const { code, subject, when } = told.failure;
     const seen =

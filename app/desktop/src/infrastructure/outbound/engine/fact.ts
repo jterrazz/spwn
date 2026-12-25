@@ -1,7 +1,7 @@
 import type { Pending, Read } from '../../../application/fleet/read.ts';
 import type { Change } from './changed.ts';
-import { OLDER, unreadOf } from './fleet/asked.ts';
-import refusals from './fleet/refusals.generated.json' with { type: 'json' };
+import { settledBy } from './fleet/asked.ts';
+import { unreadOf } from './unread.ts';
 import { breaking } from './watched.ts';
 import type { Told } from './watched.ts';
 
@@ -128,9 +128,8 @@ export function told(fact: Fact, one: Told, at: number, retry: Stop): void {
         // invariant: private one is not kept.
         fact.failed = true;
         fact.held = fact.wanted.loose === true ? undefined : fact.held;
-        const older = one.failure.code === refusals.unknownCall;
         const said = unreadOf(one, fact.wanted.what);
-        doubt(fact, older ? OLDER : { kind: 'unread', retry, said });
+        doubt(fact, settledBy(one.failure.code) ?? { kind: 'unread', retry, said });
     } else {
         doubt(fact, { kind: 'unread', retry, said: unreadOf(one, fact.wanted.what) });
     }

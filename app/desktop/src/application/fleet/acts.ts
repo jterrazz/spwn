@@ -23,6 +23,7 @@ import {
     placed,
     plain,
     ruled,
+    seatName,
     size,
     switched,
     text,
@@ -39,13 +40,12 @@ export type Ask = (act: Act) => Promise<Answer | undefined>;
 // value: a level as its confirmation names it: every machine, a machine by its own name, or a device by its name.
 function levelName(view: View, level: string, call?: Call): string {
     if (call?.level !== undefined) {
-        return levelTitle(call.level);
+        return levelTitle(call.level, (id) => seatName(view, id));
     }
     if (level === 'all') {
         return 'All machines';
     }
-    const { device, machine } = placed(view, level);
-    return machine?.name ?? device?.name ?? level;
+    return seatName(view, level);
 }
 
 function restarted(view: View, id: string): Said {
@@ -173,11 +173,11 @@ function simple(target: string, [title, verb, body]: readonly [string, string, s
 
 // value: each act's words, as the demo's confirmations say them.
 const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
-    'accounts.sign-in': (call) =>
+    'accounts.sign-in': (call, view) =>
         simple(text(call, 'on'), [
-            `Sign ${text(call, 'on')} in to ${serviceName(text(call, 'account'), call.windowService)}?`,
+            `Sign ${seatName(view, text(call, 'on'))} in to ${serviceName(text(call, 'account'), call.windowService)}?`,
             'Sign in',
-            `${serviceName(text(call, 'account'), call.windowService)}'s own sign-in starts on ${text(call, 'on')}, for that machine only. Spwn shows what it prints.`,
+            `${serviceName(text(call, 'account'), call.windowService)}'s own sign-in starts on ${seatName(view, text(call, 'on'))}, for that machine only. Spwn shows what it prints.`,
         ]),
     'accounts.sign-out': signedOut,
     'automations.remove': forgottenJob,
@@ -206,9 +206,9 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'images.update': (call, view) => imageUpdated(call, view),
     'machinefile.apply': applied,
     'machines.delete': (call, view) => deleted(view, text(call, 'name'), call.shown),
-    'machines.keep': (call) =>
+    'machines.keep': (call, view) =>
         simple(text(call, 'machine'), [
-            `Keep ${text(call, 'machine')} past tonight?`,
+            `Keep ${seatName(view, text(call, 'machine'))} past tonight?`,
             'Keep it',
             'Nightly upkeep will not delete it; it becomes Kept. The rule stays on for every other bench.',
         ]),
@@ -223,9 +223,9 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'rules.disable': (call, view) => ruled(call, view, false),
     'rules.enable': (call, view) => ruled(call, view, true),
     'servers.enable': madeServer,
-    'settings.refresh': (call) =>
+    'settings.refresh': (call, view) =>
         simple(text(call, 'machine'), [
-            `Refresh ${text(call, 'name')} on ${text(call, 'machine')}?`,
+            `Refresh ${text(call, 'name')} on ${seatName(view, text(call, 'machine'))}?`,
             'Refresh',
             'Apply the pending setting now.',
         ]),

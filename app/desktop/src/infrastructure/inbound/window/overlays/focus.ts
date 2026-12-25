@@ -29,13 +29,43 @@ export function trapped(event: Pressed, root: HTMLElement | null): void {
     stepped(stops, event.shiftKey);
 }
 
-// value: the element that opened an overlay: the one focused when it opened, unless that is inside an overlay.
-export function openerNow(): HTMLElement | null {
+const outside = (one: HTMLElement): HTMLElement | null =>
+    one.closest('#ovl, #pal') === null ? one : null;
+
+// value: the control last pressed with the pointer, until a key is, held in `pressed`: the web view of a Mac focuses no
+// value: button it is clicked on and leaves the focus where it was, so the focus alone does not say what opened an
+// value: overlay.
+export function pressing(pressed: { current: HTMLElement | null }): () => void {
+    const signal = new AbortController();
+    const heard = { capture: true, signal: signal.signal };
+    document.addEventListener(
+        'pointerdown',
+        ({ target }) => {
+            const on = target instanceof Element ? target.closest<HTMLElement>(FOCUSABLE) : null;
+            pressed.current = on === null ? null : (outside(on) ?? pressed.current);
+        },
+        heard,
+    );
+    document.addEventListener(
+        'keydown',
+        () => {
+            pressed.current = null;
+        },
+        heard,
+    );
+    return () => {
+        signal.abort();
+    };
+}
+
+// value: the element that opened an overlay: the control just pressed, else the one focused, unless that is inside an
+// value: overlay.
+export function openerNow(pressed: HTMLElement | null): HTMLElement | null {
     const active = document.activeElement;
-    if (!(active instanceof HTMLElement) || active === document.body) {
-        return null;
+    if (pressed !== null) {
+        return pressed;
     }
-    return active.closest('#ovl, #pal') === null ? active : null;
+    return active instanceof HTMLElement && active !== document.body ? outside(active) : null;
 }
 
 function usable(opener: HTMLElement | null): opener is HTMLElement {
