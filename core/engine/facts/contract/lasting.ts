@@ -9,5 +9,13 @@ export type Own<T> = {
     readonly read: (context: Context, key: string) => Promise<T>;
 };
 
-// value: the last word of such a read, for each key.
-export type Last = <T>(own: Own<T>) => (context: Context, key: string) => Promise<T>;
+// value: what is said of such a read: its last word and when it was read, by the wall clock; or, once that is too old to
+// say and no newer one could be read, why, and when the last one was, if any ever was.
+export type Word<T> =
+    | { readonly at: number; readonly said: T }
+    | { readonly failure: Error; readonly since?: number | undefined };
+
+// value: what says the word of such a read, for each key.
+export type Worded<T> = (context: Context, key: string) => Promise<Word<T>>;
+
+export type Last = <T extends object>(own: Own<T>) => Worded<T>;

@@ -49,8 +49,10 @@ the full list. A dismissal here changes nothing on a peer.
 [Listing](internal/application/findings.ts) judges each need from the
 [last answer of its check](internal/application/judging.ts), so it runs no
 program in a guest once that answer is known. An old answer is read again
-behind the list. Until it is, or while that read fails, the need stays as it
-was, so it is never told twice. A machine made again starts with no answer.
+behind the list, and one failure changes nothing. Past
+[twelve minutes](../facts/README.md) the list waits for the new read. If that
+fails, the need says `not checked since`, the date and why. The list has the
+date of its oldest answer. A machine made again starts with no answer.
 A check that keeps no answer is read each time. A
 failure to list machines can fail the request. `bad` ranks ahead of `warn`,
 then readable findings ahead of unread ones and local ahead of remote for

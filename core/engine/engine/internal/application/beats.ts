@@ -1,5 +1,7 @@
 import { asReading, readingTime, withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { withBegins } from '../../../../kernel/confirmation/doing.ts';
+import type { Begins } from '../../../../kernel/confirmation/doing.ts';
 import { because } from '../../../../kernel/confirmation/reason.ts';
 import { everywhere, machines } from '../../../../kernel/page/navigation.ts';
 import { abortion } from './abortion.ts';
@@ -35,6 +37,8 @@ export const unheld: Lane = { busy: () => false };
 // value: what the clock of the engine beats: the jobs of the parts, the lane of each machine, the machines by their
 // names, and whether one is stopped.
 export type Beaten = {
+    // value: what is told of the acts a beat does by itself; none tells nobody.
+    readonly begins?: Begins | undefined;
     readonly jobs: readonly Job[];
     // value: what a tick asks before any machine, beside the beats of them all (`settling`).
     readonly first?: ReturnType<typeof settling>;
@@ -155,7 +159,9 @@ export class Beats {
     // pages read until the tick are taken before it waits for anything, so a read during the wait marks the next one.
     // A job that fails or is cut is told. The names, whether each machine is stopped, the gates and the readings of one
     // tick share one look at the machines; what is done first, and a job that acts, look for themselves.
-    async tick(asked: Context, at: number, tell: Tell = untold): Promise<void> {
+    async tick(parent: Context, at: number, tell: Tell = untold): Promise<void> {
+        const { begins } = this.#given;
+        const asked = begins === undefined ? parent : withBegins(parent, begins);
         const context = this.#given.looking(asked);
         for (const running of this.#jobs.values()) {
             if (at >= running.until) {
@@ -276,8 +282,9 @@ export class Beats {
 
 // value: the beats of the parts the engine holds: each machine the tree names whatever the others answer, then the
 // ones the space gives, each beaten on the jobs of every part, on the lane a long action holds.
-export function beatsOf(held: Parts, lane: Lane = unheld): Beats {
+export function beatsOf(held: Parts, begins?: Begins, lane: Lane = unheld): Beats {
     return new Beats({
+        begins,
         first: firstOf(settling(held.settle), held.keeping),
         jobs: held.jobs,
         lane,

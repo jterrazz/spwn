@@ -1,6 +1,6 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import type { Own } from '../../../../facts/contract/lasting.ts';
+import type { Last, Own } from '../../../../facts/contract/lasting.ts';
 import { compose } from '../../../composition.ts';
 import type { Check } from '../../../composition.ts';
 import { fleet, needsOf, stopped } from '../__setup__/mac.ts';
@@ -8,10 +8,14 @@ import { fleet, needsOf, stopped } from '../__setup__/mac.ts';
 // value: how long a read is given to end, in milliseconds.
 const turn = 5;
 
-// value: a stand-in for the table of facts: it hands the last word of each key at once and, once told that word is old,
-// reads it again behind. The table's own proofs hold the rest.
-function worded(isOld: () => boolean) {
-    return <T>({ read }: Own<T>) => {
+// value: when the word of dev was read, then the others, on the clock of this Mac.
+const morning = new Date(2026, 11, 22, 9, 12).getTime();
+const noon = new Date(2026, 11, 22, 12, 0).getTime();
+
+// value: a stand-in for the table of facts: it hands the last word of each key at once, dated, and reads it again behind
+// once told that word is old; one said too old to be said is why the check fails. The table's own proofs hold the rest.
+function worded(held: { readonly old: boolean; readonly past: boolean }): Last {
+    return <T extends object>({ read }: Own<T>) => {
         const words = new Map<string, Promise<T>>();
         const again = async (key: string): Promise<void> => {
             const word = await read(background(), key).catch(() => undefined);
@@ -19,24 +23,30 @@ function worded(isOld: () => boolean) {
                 words.set(key, Promise.resolve(word));
             }
         };
-        return async (context: Parameters<Own<T>['read']>[0], key: string): Promise<T> => {
-            const word = words.get(key);
-            if (word === undefined) {
-                const first = read(context, key);
-                words.set(key, first);
-                return await first;
+        return async (context, key) => {
+            const at = key.startsWith('dev') ? morning : noon;
+            if (held.past) {
+                return { failure: stopped.of(key), since: at };
             }
-            if (isOld()) {
+            const word = words.get(key) ?? read(context, key);
+            if (words.has(key) && held.old) {
                 void again(key);
             }
-            return await word;
+            words.set(key, word);
+            return { at, said: await word };
         };
     };
 }
 
 // value: a brick judged from the last word of its one check, on This Mac and on dev, whose creation the proof moves.
 function desk() {
-    const held = { creation: 'first', fails: false, old: false, reads: [] as string[] };
+    const held = {
+        creation: 'first',
+        fails: false,
+        old: false,
+        past: false,
+        reads: [] as string[],
+    };
     const check: Check = {
         kept: { fresh: { after: ['machines.*'], most: 60 }, name: 'disk' },
         name: 'disk',
@@ -50,10 +60,11 @@ function desk() {
     };
     const { calls } = compose({
         checks: [check],
+        clock: { now: () => new Date(2026, 11, 22, 12, 5) },
         lasting: {
             creation: async (_context, machine) =>
                 await Promise.resolve(machine === 'dev' ? held.creation : ''),
-            last: worded(() => held.old),
+            last: worded(held),
         },
         machines: fleet(thisMac, 'dev'),
     });
@@ -62,7 +73,7 @@ function desk() {
         await Bun.sleep(turn);
         return needs.map(({ id, machine, says }) => `${machine}: ${says} ${id}`);
     };
-    return { held, listed, reads: () => held.reads.splice(0).toSorted() };
+    return { calls, held, listed, reads: () => held.reads.splice(0).toSorted() };
 }
 
 describe('lasting', () => {
@@ -80,7 +91,7 @@ describe('lasting', () => {
         expect([first.length, again]).toStrictEqual([2, first]);
     });
 
-    test('a need stays as it was while its check is stale, then while it fails', async () => {
+    test('a need stays as it was while its word may be said, though its check be stale, then fail', async () => {
         // Given - the needs listed once, then each word old, and the reads after it failing
         const { held, listed, reads } = desk();
         const first = await listed();
@@ -95,6 +106,36 @@ describe('lasting', () => {
         // Then - each says the needs of the first time under the same id, so none is told again, and asked behind it
         expect([stale, failed]).toStrictEqual([first, first]);
         expect(asked).toStrictEqual(['This Mac', 'dev']);
+    });
+
+    test('the list is as old as the oldest word it stands on, never as the moment it was asked', async () => {
+        // Given - the word of dev read in the morning, the one of This Mac at noon
+        const { calls } = desk();
+
+        // When - the needs are listed five minutes past noon
+        const { at } = await needsOf(calls);
+
+        // Then - the list is of the morning
+        expect(at).toBe(new Date(morning).toISOString());
+    });
+
+    test('a check whose word is too old and cannot be read again is a need that says since when, always the same', async () => {
+        // Given - the needs listed once, then no word fit to say
+        const { calls, held, listed } = desk();
+        await listed();
+        held.past = true;
+
+        // When - they are listed twice
+        const first = await needsOf(calls);
+        const again = await needsOf(calls);
+
+        // Then - each machine says since when it was not checked, is counted, and is not told again
+        expect(first.needs.map(({ says, unread }) => [says, unread])).toStrictEqual([
+            ['not checked since December 22 at 12:00: the machine is stopped', true],
+            ['not checked since December 22 at 09:12: the machine is stopped', true],
+        ]);
+        expect(first.counts.map(({ needs }) => needs)).toStrictEqual([1, 1]);
+        expect(again.needs).toStrictEqual(first.needs);
     });
 
     test('a machine made again under the name of another is read for itself', async () => {

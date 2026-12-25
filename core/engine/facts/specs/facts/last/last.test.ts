@@ -1,47 +1,7 @@
-import { background } from '../../../../../kernel/confirmation/context.ts';
 import { drawing } from '../__setup__/chance.ts';
 import { settled } from '../__setup__/clock.ts';
-import { Desk, failing, slow } from '../__setup__/desk.ts';
-
-const context = background();
-
-// value: a read of the engine's own over what the proof says is true of each cup, held back while `held`.
-class Cupboard {
-    failure: Error | undefined;
-    held = false;
-    reads = 0;
-    readonly truth = new Map([['red', 'whole']]);
-    readonly word: (key: string) => Promise<string>;
-    readonly #waits: (() => void)[] = [];
-
-    constructor(desk: Desk, after: readonly string[] = ['cups.*'], name = 'cups.cracked') {
-        const last = desk.last({
-            fresh: { after, most: 60 },
-            name,
-            read: async (_context, key) => {
-                this.reads += 1;
-                const said = this.truth.get(key) ?? '';
-                if (this.held) {
-                    await new Promise<void>((resolve) => {
-                        this.#waits.push(resolve);
-                    });
-                }
-                if (this.failure !== undefined) {
-                    throw this.failure;
-                }
-                return said;
-            },
-        });
-        this.word = async (key) => await last(context, key);
-    }
-
-    async release(): Promise<void> {
-        for (const go of this.#waits.splice(0)) {
-            go();
-        }
-        await settled();
-    }
-}
+import { Cupboard } from '../__setup__/cupboard.ts';
+import { Desk, slow } from '../__setup__/desk.ts';
 
 describe('last', () => {
     test('hands the word it has while a new one is read, and says when that differs', async () => {
@@ -79,9 +39,9 @@ describe('last', () => {
 
         // Then - it still says its word, and a cup never read says why
         const red = await cupboard.word('red');
-        const blue = await failing(cupboard.word('blue'));
+        const blue = await cupboard.word('blue');
         expect(red).toBe('whole');
-        expect(blue).toContain('the cupboard');
+        expect(blue).toBe('desk.slow: the cupboard, never read');
     });
 
     test('reads nothing while its word is young and no act touched it', async () => {

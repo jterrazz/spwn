@@ -119,9 +119,10 @@ function expecting(
                     most: 240,
                 },
                 name: 'expected',
+                // invariant: a record that cannot be kept takes nothing of what the check found.
                 read: async (context, machine) => {
                     const rows = await expected.checks(context, machine);
-                    await record?.(context, machine.name(), rows);
+                    await record?.(context, machine.name(), rows).catch(() => undefined);
                     return needed(rows);
                 },
             },

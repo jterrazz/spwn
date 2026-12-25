@@ -1,3 +1,4 @@
+import type { Own, Worded } from '../../../facts/contract/lasting.ts';
 import type { Lasting, Reporter } from '../../../findings/composition.ts';
 import { list } from '../../../findings/contract/findings.ts';
 import type { Link } from '../../../link/composition.ts';
@@ -24,8 +25,8 @@ export function readOn(
         lasting: {
             creation: held.creation,
             // invariant: the table is composed over the calls, the needs' among them, so it is asked at the first read.
-            last: (own) => {
-                let last: typeof own.read | undefined;
+            last: <T extends object>(own: Own<T>) => {
+                let last: undefined | Worded<T>;
                 return async (context, key) => {
                     last ??= ready(late.last)(own);
                     return await last(context, key);

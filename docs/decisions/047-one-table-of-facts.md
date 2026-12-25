@@ -38,12 +38,15 @@ and nowhere else.
 
 - The engine reads some things for itself, such as the checks behind your
   needs. Those answers live in the same table, under the same rules.
-- A need is judged from the last answer of its check. While that answer is
-  old, or the read fails, the need stays as it was.
+- A need is judged from the last answer of its check, for twelve minutes by
+  the clock on the wall, or longer if its check says so. After that the list waits for a new read. If
+  that read fails, the need says it was not checked, and since when.
+- A list of needs carries the date of the oldest answer it stands on.
 - Reads that begin within a tenth of a second share one look at the
   machines. An act drops that look.
 - A read that saves what it found, such as `checks.run`, says it ended as an
-  act does.
+  act does. So does work the engine starts by itself, such as a machine it
+  keeps running, a rule at night or an update of what a machine follows.
 
 The operations are not a fact. The engine holds them in memory, and
 `operations.watch` tells each of their steps, which an answer kept between
@@ -63,8 +66,10 @@ This forbids:
 - Declaring `after` too narrowly shows an old answer until its age brings
   it back. Whoever adds an act has to look at the reads it may change.
 - A fact on show costs up to two reads for each act: one as it begins, one as it ends.
-- A need you repaired by hand can be said once more, for four minutes at
-  most, because no act told Spwn about the repair. The next list is right.
+- A need you just repaired can be said once more, because its check is read
+  again behind the list. The next list is right.
+- A check that fails keeps its last word that long too, so one
+  failure changes nothing on screen.
 - An act on one machine makes the facts of every machine stale, since it
   may name that machine by its name or by its ID.
 - The window still uses its own timers. Until it moves to `facts.watch`,

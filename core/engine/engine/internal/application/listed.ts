@@ -22,8 +22,8 @@ import { looked } from './looked.ts';
 import { own } from './own.ts';
 import type { Parts } from './parts.ts';
 import { standing } from './standing.ts';
-import { watching } from './watching.ts';
-import type { Acting } from './watching.ts';
+import { begun, watching } from './watching.ts';
+import type { Acting, Told } from './watching.ts';
 
 // value: the bricks the engine composed, whose calls the program lists.
 export type Bricks = {
@@ -121,7 +121,7 @@ export function beaten(
         readonly logSources: readonly string[];
     };
 } {
-    const beats = beatsOf(bricks.held);
+    const beats = beatsOf(bricks.held, (acts) => begun(told)(acts));
     const again = joining(() => {
         facts.aged(needsList.name);
         bricks.notices.again();
@@ -141,18 +141,19 @@ export function beaten(
         random: world.random,
     });
     const { acting, calls, end: readsEnded, last } = facts;
+    // invariant: every act has the needs read again once: one whose end the process tells is read again there.
+    const told: Told = {
+        acting,
+        wake: (saidThere) => {
+            bricks.held.wake?.();
+            if (!saidThere) {
+                bricks.notices.again();
+            }
+        },
+    };
     const program = {
         beats,
-        // invariant: every act has the needs read again once: one whose end the process tells is read again there.
-        calls: watching(calls, beats, {
-            acting,
-            wake: (told) => {
-                bricks.held.wake?.();
-                if (!told) {
-                    bricks.notices.again();
-                }
-            },
-        }),
+        calls: watching(calls, beats, told),
         logSources: bricks.held.parts.map((part) => part.name),
     };
     return {

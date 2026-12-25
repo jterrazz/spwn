@@ -1,5 +1,5 @@
 import { marshal } from '../../../../kernel/call/json.ts';
-import type { Found } from './facts.ts';
+import type { Found } from './fact.ts';
 
 // value: how a date begins, as every answer writes one.
 const dates = /^\d{4}-/u;

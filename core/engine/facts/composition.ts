@@ -7,15 +7,16 @@ import { unlessEnded } from '../../kernel/confirmation/racing.ts';
 import { admittedFor } from '../device/contract/presented.ts';
 import { watch } from './contract/facts.ts';
 import type { Last } from './contract/lasting.ts';
-import { Facts, standsOn, touches } from './internal/application/facts.ts';
-import type { Call, Changed, Kept, Time } from './internal/application/facts.ts';
+import { standsOn, touches } from './internal/application/fact.ts';
+import type { Call, Changed, Kept, Time } from './internal/application/fact.ts';
+import { Facts } from './internal/application/facts.ts';
 import { lasting } from './internal/application/lasting.ts';
 import { Look } from './internal/application/look.ts';
 import type { Looking } from './internal/application/look.ts';
 import { keyOf, telling } from './internal/application/telling.ts';
 
-export { standsOn, touches } from './internal/application/facts.ts';
-export type { Changed, Kept } from './internal/application/facts.ts';
+export { standsOn, touches } from './internal/application/fact.ts';
+export type { Changed, Kept } from './internal/application/fact.ts';
 
 function after(ms: number, done: () => void): () => void {
     const timer = setTimeout(done, ms);
@@ -169,6 +170,6 @@ export function compose(given: {
         end: async () => {
             await facts.end();
         },
-        last: lasting(facts, (context) => admittedFor(context) !== undefined),
+        last: lasting(facts, now, (context) => admittedFor(context) !== undefined),
     };
 }

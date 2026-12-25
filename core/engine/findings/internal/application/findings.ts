@@ -14,16 +14,7 @@ import type {
     NeedInput,
     Needs,
 } from '../../contract/findings.ts';
-import {
-    counted,
-    dropped,
-    found,
-    ranked,
-    reported,
-    runnable,
-    unasked,
-    unread,
-} from '../domain/rank.ts';
+import { counted, dropped, ranked, reported, runnable, unasked, unread } from '../domain/rank.ts';
 import type { Draft } from '../domain/rank.ts';
 import type { Cleared } from './cleared.ts';
 import type { Book } from './gateway/book.ts';
@@ -32,8 +23,9 @@ import type { Mac } from './gateway/mac.ts';
 import { identifier } from './identity.ts';
 import type { Identify } from './identity.ts';
 import { asked, judging } from './judging.ts';
-import type { Check, Lasting } from './judging.ts';
+import type { Check, Given, Judged, Lasting } from './judging.ts';
 import { permitted } from './permitted.ts';
+import { checked } from './reading.ts';
 import { resting } from './resting.ts';
 import type { Down } from './resting.ts';
 import { intruded, triedBy } from './tried.ts';
@@ -54,7 +46,7 @@ export class Findings {
     readonly #clock: undefined | { readonly now: () => Date };
     // invariant: every check the program was given is read on every machine that is there, in the order it was
     // given; none is known here by name.
-    readonly #checks: readonly Check[];
+    readonly #checks: readonly Judged[];
     // value: the names of the machines that are there; none when no space gave any.
     readonly #machines: ((context: Context) => Promise<readonly string[]>) | undefined;
     // value: the other Macs that report what they need, in the order the link lists them, read again at each listing:
@@ -63,7 +55,7 @@ export class Findings {
     // value: the ids the owner cleared at this Mac.
     readonly #cleared: Cleared;
     // value: this Mac, whose permissions raise a need; none for a program that reads none.
-    readonly #mac: Mac | undefined;
+    readonly #mac: Given | undefined;
     // value: the shelf of the memory, read at each use since the engine opens it once the parts are composed, which
     // keeps what each device tried; and the book that names each device. None for a program that keeps none.
     readonly #shelf: (() => Shelf | undefined) | undefined;
@@ -103,24 +95,27 @@ export class Findings {
         this.#down = given.down;
     }
 
+    // invariant: the list is as old as the oldest answer it stands on, and says that date, never the one it was asked at.
     // invariant: a need cleared at this Mac leaves the list and every count, and is listed again, marked, only when
     // every need is asked for.
     async list(context: Context, input: ListInput): Promise<Needs> {
-        const at = this.#clock?.now().toISOString();
+        const now = this.#clock?.now().getTime();
         const machines = await this.#listed(context);
-        const read: Need[] = [];
-        for (const machine of machines) {
-            read.push(...(await this.#of(context, machine)));
-        }
+        // invariant: the machines are read together, so one whose checks do not end holds back no other's.
+        const read = await Promise.all(
+            machines.map(async (machine) => await this.#of(context, machine)),
+        );
         const needs = await this.#cleared.mark(context, [
-            ...read,
+            ...read.flatMap((one) => one.needs),
             ...(await this.#reported(context)),
         ]);
         const left = await this.#cleared.left(context, needs);
         return {
             needs: ranked(input.all === '' ? left : needs),
             counts: counted(machines, left),
-            ...(at === undefined ? {} : { at }),
+            ...(now === undefined
+                ? {}
+                : { at: new Date(Math.min(now, ...read.map(({ at }) => at))).toISOString() }),
         };
     }
 
@@ -180,13 +175,14 @@ export class Findings {
 
     // value: how many needs one machine has, for the tree that shows it beside the machine: the ones not cleared.
     async count(context: Context, machine: string): Promise<number> {
-        const left = await this.#cleared.left(context, await this.#of(context, machine));
-        return left.length;
+        const needs = await this.of(context, machine);
+        return needs.length;
     }
 
     // value: the needs of one machine, ranked: the ones this Mac read of it and the owner did not clear.
     async of(context: Context, machine: string): Promise<readonly Need[]> {
-        return ranked(await this.#cleared.left(context, await this.#of(context, machine)));
+        const { needs } = await this.#of(context, machine);
+        return ranked(await this.#cleared.left(context, needs));
     }
 
     async tried(context: Context, device: Row): Promise<void> {
@@ -209,31 +205,34 @@ export class Findings {
     // invariant: a machine stopped needs nothing of its owner but to run when it is kept so (`resting`): no check is
     // read on it while it is, so a fresh machine never says that its disk or a check could not be read. This Mac is
     // never stopped.
-    async #of(context: Context, machine: string): Promise<readonly Need[]> {
+    async #of(
+        context: Context,
+        machine: string,
+    ): Promise<{ readonly at: number; readonly needs: readonly Need[] }> {
         if (machine !== thisMac && (await this.#stopped?.(context, machine)) === true) {
             const needs = await resting(context, machine, this.#down);
-            return needs.map((one) => this.#identify(one));
+            return {
+                at: Number.POSITIVE_INFINITY,
+                needs: needs.map((one) => this.#identify(one)),
+            };
         }
         // invariant: the checks of a machine are read together, so those with no word yet share one look at the machines.
         const read = await Promise.all(
-            this.#checks.map(async (check): Promise<readonly Draft[]> => {
-                try {
-                    const says = await check.read(context, machine);
-                    return says.map((one) => found(machine, check.name, one.says, one.repair));
-                } catch (error) {
-                    return [unread(machine, check.name, error)];
-                }
-            }),
+            this.#checks.map(async (check) => await checked(context, machine, check)),
         );
-        const drafts = read.flat();
+        const drafts = read.flatMap((one) => one.drafts);
         if (machine === thisMac) {
+            read.push(await permitted(context, this.#mac));
             drafts.push(
-                ...(await permitted(context, this.#mac)),
+                ...(read.at(-1)?.drafts ?? []),
                 ...(await intruded(context, this.#shelf, this.#book)),
                 ...this.#unwritten.needs(context),
             );
         }
-        return drafts.map((draft) => this.#identify(draft));
+        return {
+            at: Math.min(...read.map(({ at }) => at)),
+            needs: drafts.map((draft) => this.#identify(draft)),
+        };
     }
 
     async #paired(context: Context, drafts: Draft[]): Promise<readonly string[]> {

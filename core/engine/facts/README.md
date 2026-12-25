@@ -41,13 +41,17 @@ makes the facts of every machine stale.
 
 The engine reads each check behind your needs once for each machine and
 hands out [its last word](internal/application/lasting.ts), even while a newer
-one is on its way. The [specs](specs/facts/last/last.test.ts) show an answer
-that is stale, failed or missing.
+one is on its way. That word holds for twelve minutes at least, or three times
+as long as its check says an answer is worth. Past that, whoever asks waits for
+the new read, 25 seconds at most. If it fails, they are told why and since when
+nothing was read. The [specs](specs/facts/bounded/bounded.test.ts) show three
+days with no question, a night asleep and a check that always fails.
 
 Reads that begin within a tenth of a second share
 [one look](internal/application/look.ts) at the machines. An act drops it.
 A read that saves what it found, such as `checks.run`, says it ended, so the
-answers that name it are read again.
+answers that name it are read again. Work the engine starts by itself says
+[the acts it does](../../kernel/confirmation/doing.ts) in the same way.
 
 ## What does a watch tell?
 

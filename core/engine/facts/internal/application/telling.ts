@@ -6,7 +6,8 @@ import { notFound } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { notKept } from '../../contract/facts.ts';
 import type { Change, Told } from '../../contract/facts.ts';
-import type { Call, Fact, Facts, Time } from './facts.ts';
+import type { Call, Fact, Time } from './fact.ts';
+import type { Facts } from './facts.ts';
 
 // value: how long a watch rests between two messages, in milliseconds: ten a second at most.
 const rest = 100;

@@ -1,42 +1,46 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { unlessEnded } from '../../../../kernel/confirmation/racing.ts';
 import type { Last, Own } from '../../contract/lasting.ts';
-import type { Facts, Kept } from './facts.ts';
+import type { Kept } from './fact.ts';
+import type { Facts } from './facts.ts';
 
-// value: how many words of one read are held: the one written longest ago is let go first.
-const most = 128;
-
-// invariant: the word is the last answer that was one, handed at once: an answer stale, failed or being read never takes
-// it away. A key with no word yet waits for its first read, and fails as that did. A device that is not this Mac is
-// handed no kept word.
-export function lasting(facts: Facts, passes: (context: Context) => boolean): Last {
-    return <T>({ fresh, name, read }: Own<T>) => {
-        const words = new Map<string, T>();
+// invariant: a word is said with the date its read began, never the one it was asked at, and none is said past its age
+// (`Facts.last`): why it could not be read is, and since when. A device that is not this Mac is handed no kept word.
+export function lasting(
+    facts: Facts,
+    now: () => number,
+    passes: (context: Context) => boolean,
+): Last {
+    return <T extends object>({ fresh, name, read }: Own<T>) => {
+        // value: each answer of this read under itself: the table holds those of any read, and this gives back its type.
+        const answers = new WeakMap<object, T>();
         const handler: Kept['handler'] = {
             invoke: async (context, key) => {
-                const word = await read(context, key);
-                words.delete(key);
-                words.set(key, word);
-                for (const oldest of [...words.keys()].slice(0, -most)) {
-                    words.delete(oldest);
-                }
-                return word;
+                const said = await read(context, key);
+                answers.set(said, said);
+                return said;
             },
             meta: () => ({ name }),
         };
         const kept: Kept = { fresh, handler, own: true };
         return async (context, of) => {
             if (passes(context)) {
-                return await read(context, of);
+                const at = now();
+                return { at, said: await read(context, of) };
             }
             const fact = facts.fact(`${name} ${of}`, of, kept);
-            await unlessEnded(context.signal, facts.last(fact));
+            const word = await unlessEnded(context.signal, facts.last(fact));
             context.signal.throwIfAborted();
-            const word = words.get(of);
-            if (word !== undefined) {
-                return word;
+            if (word !== undefined && 'failure' in word) {
+                return { failure: word.failure, since: fact.good?.at };
             }
-            throw fact.found.failure ?? new Error(`${name} has no word of ${of}`);
+            const answer = word?.answer;
+            const said =
+                typeof answer === 'object' && answer !== null ? answers.get(answer) : undefined;
+            if (word === undefined || said === undefined) {
+                throw new Error(`${name} has no word of ${of}`);
+            }
+            return { at: word.at, said };
         };
     };
 }

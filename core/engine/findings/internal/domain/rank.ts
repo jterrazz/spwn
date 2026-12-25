@@ -10,6 +10,15 @@ export const warn = 'warn';
 // value: a need before its id is drawn: everything it says, which the id is drawn from.
 export type Draft = Omit<Need, 'id'>;
 
+// value: a moment as the owner's clock says it, and its day, which may be another than today.
+export function momentOf(at: Date): string {
+    const [hours, minutes] = [at.getHours(), at.getMinutes()].map((one) =>
+        String(one).padStart(2, '0'),
+    );
+    const day = at.toLocaleDateString('en', { day: 'numeric', month: 'long' });
+    return `${day} at ${hours ?? ''}:${minutes ?? ''}`;
+}
+
 function toned(need: Need): number {
     return need.tone === bad ? 0 : 1;
 }
@@ -75,8 +84,9 @@ export function found(machine: string, check: string, says: string, repair: stri
 // invariant: a check that cannot be read is itself a need of its machine: it never fails the list, and never hides
 // what the other checks found.
 // invariant: a check unread says why in the words of its failure's mode, but a machine whose agent is silent, which
-// says since when, in the words of its subject.
-export function unread(machine: string, check: string, cause: unknown): Draft {
+// says since when, in the words of its subject. One that was read before says since when it was not, always the same date
+// while it fails, so it stays one need.
+export function unread(machine: string, check: string, cause: unknown, since?: Date): Draft {
     const failure = from(cause);
     const why =
         failure.mode.code === silent.code
@@ -88,7 +98,10 @@ export function unread(machine: string, check: string, cause: unknown): Draft {
         from: thisMac,
         machine,
         repair: 'list what needs you again, and report the check if it stays unread',
-        says: `this check could not be read: ${why}`,
+        says:
+            since === undefined
+                ? `this check could not be read: ${why}`
+                : `not checked since ${momentOf(since)}: ${why}`,
         tone: warn,
         unread: true,
     };
