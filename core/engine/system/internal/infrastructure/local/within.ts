@@ -90,7 +90,12 @@ async function appended(
         },
         write: async (bytes) => {
             for (let done = 0; done < bytes.length;) {
-                const wrote = await kernel.boot.write(opened.fd, bytes.subarray(done), place);
+                const wrote = await kernel.boot.write(
+                    opened.fd,
+                    bytes.subarray(done),
+                    place,
+                    'log',
+                );
                 if ('errno' in wrote) {
                     throw failed.of(`${at.path}/${file.name}: ${kernel.named(wrote.errno)}`);
                 }

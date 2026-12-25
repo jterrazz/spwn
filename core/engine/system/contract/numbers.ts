@@ -1,0 +1,46 @@
+// value: every number the system names a flag, a kind of file or a refusal by, as the system the kernel runs numbers
+// it.
+export type Numbers = {
+    readonly AT_REMOVEDIR: number;
+    readonly AT_SYMLINK_NOFOLLOW: number;
+    readonly EACCES: number;
+    readonly EBADF: number;
+    readonly EEXIST: number;
+    readonly EILSEQ: number;
+    readonly EINVAL: number;
+    readonly EIO: number;
+    readonly EISDIR: number;
+    readonly ELOOP: number;
+    readonly EMLINK: number;
+    readonly ENAMETOOLONG: number;
+    readonly ENOENT: number;
+    readonly ENOTCONN: number;
+    readonly ENOTDIR: number;
+    readonly ENOTEMPTY: number;
+    readonly ENOTSOCK: number;
+    readonly EOPNOTSUPP: number;
+    readonly EPERM: number;
+    readonly ESRCH: number;
+    readonly EWOULDBLOCK: number;
+    readonly EXDEV: number;
+    readonly LOCK_EX: number;
+    readonly LOCK_NB: number;
+    readonly LOCK_SH: number;
+    readonly LOCK_UN: number;
+    readonly O_APPEND: number;
+    readonly O_CREAT: number;
+    readonly O_DIRECTORY: number;
+    readonly O_EXCL: number;
+    readonly O_NOFOLLOW: number;
+    readonly O_NONBLOCK: number;
+    readonly O_RDONLY: number;
+    readonly O_RDWR: number;
+    readonly O_WRONLY: number;
+    readonly RENAME_EXCLUSIVE: number;
+    readonly RENAME_SWAP: number;
+    readonly S_IFDIR: number;
+    readonly S_IFLNK: number;
+    readonly S_IFMT: number;
+    readonly S_IFREG: number;
+    readonly S_IFSOCK: number;
+};

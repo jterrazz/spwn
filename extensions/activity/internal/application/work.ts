@@ -17,8 +17,13 @@ import { activityOf, inside, kept, moment, newest, spanned, written } from './sa
 const secondsOf: Readonly<Record<string, number>> = { '1h': 3600, '24h': 86_400, '6m': 360 };
 
 function taken(at: string, reading: Awaited<ReturnType<Meter['read']>>): Sample {
-    const { busy, cores, disk, memory, received, system, written: wrote } = reading;
-    return { at, system, cores, busy, memory, disk, written: wrote, received };
+    const { missing, written: wrote, ...got } = reading;
+    return kept({
+        ...got,
+        at,
+        ...(wrote === undefined ? {} : { written: wrote }),
+        ...(missing === undefined ? {} : { unread: missing.join('; ') }),
+    });
 }
 
 // invariant: what was kept is not read again before the next sample is due; a last sample whose moment cannot be read
@@ -43,8 +48,8 @@ export class Work {
     }
 
     // value: the job the core runs at every beat of its clock. It is told the time and never reads it: it reads the
-    // machine when a sample is due, and has the core remember it; a machine that is not read leaves a gap that says
-    // why, and the job fails with that reason.
+    // machine when a sample is due, and has the core remember it, with why a part of it is not there; a machine that is
+    // not read leaves a gap that says why, and the job fails with that reason.
     async sample(context: Context, machine: Machine, at: Date): Promise<void> {
         const name = machine.name();
         const active = this.#sampling.get(name);
@@ -77,7 +82,7 @@ export class Work {
             failure = error instanceof Error ? error : new Error(String(error));
             sample = { at: sample.at, unread: unreadable.because(machine.name(), failure).said() };
         }
-        await remember(context, machine, samples, kept(sample));
+        await remember(context, machine, samples, sample);
         if (failure !== undefined) {
             throw failure;
         }

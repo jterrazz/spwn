@@ -131,7 +131,7 @@ export type Local = {
     readonly pid: number;
     readonly signalled: (handler: (signal: 'SIGINT' | 'SIGTERM') => void) => () => void;
     readonly uid: number;
-    readonly wait: (ms: number, cancelled?: AbortSignal) => Promise<void>;
+    readonly wait: (ms: number, cancelled?: AbortSignal, reason?: string) => Promise<void>;
 };
 
 // value: the system opened for a state folder in a home, or the sentence that says why not.
