@@ -198,16 +198,15 @@ describe('bin', () => {
 
     test('a bin a proof does not script opens only where the marker says a throwaway guest', async () => {
         // Given - a bin opened with no option, and markers that say a guest, say another thing, or are not there
-        const opened = await bin(ubuntu(packageData()))
-            .then((made) => {
-                made.close();
-                return 'opened';
-            })
-            .catch((error: unknown) =>
-                refusal(() => {
-                    throw error;
-                }),
-            );
+        const made = await bin(ubuntu(packageData())).catch((error: unknown) =>
+            refusal(() => {
+                throw error;
+            }),
+        );
+        if (typeof made !== 'string') {
+            made.close();
+        }
+        const opened = typeof made === 'string' ? made : 'opened';
         const folder = mkdtempSync(join(tmpdir(), 'marker-'));
         writeFileSync(
             join(folder, 'guest'),

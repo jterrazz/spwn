@@ -35,7 +35,8 @@ async function written(
 
 // value: what a reading answers, or the error it is refused with, as a text.
 async function said(reading: Promise<unknown>): Promise<string> {
-    return await reading.then((read) => JSON.stringify(read)).catch(String);
+    const [read] = await Promise.allSettled([reading]);
+    return read.status === 'fulfilled' ? JSON.stringify(read.value) : String(read.reason);
 }
 
 describe('store', () => {

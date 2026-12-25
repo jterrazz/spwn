@@ -219,16 +219,13 @@ describe('cell', () => {
             openCell([process.execPath, listenSubject, 'second']),
         ]);
         await Bun.sleep(800);
-        const guest = await Bun.connect({
+        const dialed = await Bun.connect({
             hostname: '127.0.0.1',
             port: 2222,
             socket: { data: () => undefined },
-        })
-            .then((socket) => {
-                socket.end();
-                return 'open';
-            })
-            .catch(() => 'closed');
+        }).catch(() => undefined);
+        dialed?.end();
+        const guest = dialed === undefined ? 'closed' : 'open';
         const [first, second] = await both;
 
         // Then - each heard itself, and the guest's own port is closed
