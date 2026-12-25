@@ -1,0 +1,12 @@
+description: a build its person interrupts is stopped, said to be cancelled, and leaves nothing
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/pinned/, ./__fixtures__/fetching/]
+
+runs:
+    - command: images build machines/lab.yaml
+      exit: 130
+      stdout: ''
+      stderr: |
+          {{time}} fetch lab
+          it was cancelled before its image was in place: what it had made was removed, and an image already held under that name is as it was: lab
+            repair: ask again when you want it

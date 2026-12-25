@@ -65,7 +65,7 @@ exit 81
                 env: { HOME: home, PATH: `${bin}:/usr/bin:/bin`, TMPDIR: home },
             },
         );
-        return { errors: result.stderr.toString(), exit: result.exitCode, output: '' };
+        return { errors: result.stderr.toString(), exit: result.exitCode ?? -1, output: '' };
     };
     return { body, home, run, target };
 }

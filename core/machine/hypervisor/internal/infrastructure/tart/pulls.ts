@@ -10,7 +10,7 @@ import { cachedIn, listed, sharersOf, takenBy } from './system.ts';
 const marker = '.spwn-fetched';
 
 // value: the folder `tart` keeps an image of a registry in, one per digest.
-function folder(source: string): string {
+export function folder(source: string): string {
     return `${machines}/cache/OCIs/${source.replace('@', '/')}`;
 }
 

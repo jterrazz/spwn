@@ -135,7 +135,7 @@ function checked() {
         return judge(
             check,
             good[check.name] ?? '',
-            [{ exit: ran.exitCode, output: ran.stdout.toString() }],
+            [{ exit: ran.exitCode ?? -1, output: ran.stdout.toString() }],
             new Date(0),
         );
     };

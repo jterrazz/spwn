@@ -19,7 +19,7 @@ import type { Kept, Operation, Random } from './registry.ts';
 import { runningIn } from './running.ts';
 import { write } from './serve.ts';
 import type { Log } from './serve.ts';
-import { cancelling, stoppedBy } from './stoppable.ts';
+import { cancelling, endedBy } from './stoppable.ts';
 
 export { Operations } from './registry.ts';
 export type { Kept } from './registry.ts';
@@ -52,14 +52,19 @@ type Acking = { begun?: Operation; unwatch: () => void };
 // its owner cancelled it or the engine ended, and is withdrawn when its claim refused it.
 function threw(
     registry: Operations,
-    asked: { readonly acking: Acking; readonly claims: boolean; readonly engine: Context },
+    asked: {
+        readonly acking: Acking;
+        readonly claims: boolean;
+        readonly engine: Context;
+        readonly meta: Meta;
+    },
     id: string,
     error: unknown,
 ): void {
     const by = asked.engine.signal.aborted ? 'engine' : 'work';
     const cancelled = registry.list().some((one) => one.id === id && one.state === 'cancelling');
     if (asked.acking.begun !== undefined || (asked.claims && (by === 'engine' || cancelled))) {
-        registry.ended(id, { by, error, kind: 'threw' });
+        registry.ended(id, { by, error, halts: asked.meta.halts === true, kind: 'threw' });
     } else if (asked.claims) {
         registry.withdrawn(id, error);
     }
@@ -135,9 +140,10 @@ function beginner(
 
 // invariant: an act that lasts is registered once its word is given, and its first line, queued with its id, is told
 // before it waits for any key. It runs in a context of its own, which the engine's end or its cancel ends and its
-// asker's hang-up never does: what its asker no longer reads is passed over, and its journal line is kept when it
-// ends. It ends `interrupted` when the engine's end ended it, `cancelled` when it threw once its cancel was asked. Its
-// work is handed its progress, whose steps and measures the registry tells on its lines.
+// asker's hang-up never does, but for an act that halts, whose person's going is its cancel (`endedBy`): what its asker
+// no longer reads is passed over, and its journal line is kept when it ends. It ends `interrupted` when the engine's
+// end ended it, `cancelled` when it threw once its cancel was asked. Its work is handed its progress, whose steps and
+// measures the registry tells on its lines.
 // invariant: an act that `claims` is acked only once its claim took its id, with that id as its target, never the one
 // its input folds to, which may be another machine's: one refused at its claim, its name taken, is refused before any
 // line, and leaves no operation. It is registered at once all the same, queued with no machine named, so the tray
@@ -185,14 +191,14 @@ export function operated(
                 id,
                 marks: () => !asked.claims || acking.begun !== undefined,
             });
-            const heard = stoppedBy(context, registry, id);
+            const heard = endedBy(context, registry, { engine: asked.engine, id, meta });
             try {
                 const out = await handler.invoke(running, input, passed(each));
                 begin(target, true);
                 registry.ended(id, { kind: 'returned' });
                 return out;
             } catch (error) {
-                threw(registry, { ...asked, acking }, id, error);
+                threw(registry, { ...asked, acking, meta }, id, error);
                 throw error;
             } finally {
                 acking.unwatch();

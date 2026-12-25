@@ -86,13 +86,13 @@ export const document = new Document<ImageRecord>({
 
 // value: a record as the memory keeps it: its kind, then its fields, each optional one left out when empty.
 export function written(kept: ImageRecord): Uint8Array {
-    const { machinefile = '', recipe = '', system } = kept;
+    const { guest = '', machinefile = '', recipe = '', system } = kept;
     return new TextEncoder().encode(
         marshal({
             kind: document.kind,
             name: kept.name,
             source: kept.source,
-            ...(kept.guest !== undefined && kept.guest !== '' ? { guest: kept.guest } : {}),
+            ...(guest === '' ? {} : { guest }),
             ...(kept.foreign === true ? { foreign: true } : {}),
             fetched: kept.fetched,
             ...(machinefile === '' ? {} : { machinefile }),
@@ -127,6 +127,7 @@ export function stamped(at: Date): string {
 
 // invariant: the name may have been claimed since inventory was read. Only a new record can be ours to undo. A copy made
 // beside an image is kept under its own guest's name and names the image it replaces, so it is never read as an image.
+// It proves no guest: one found there later with no identity kept may be anyone's.
 export async function reserve(
     context: Context,
     book: Book<ImageRecord>,
@@ -139,7 +140,8 @@ export async function reserve(
 }
 
 // invariant: the record of a make that failed goes with its guest. One whose guest could not be removed is kept with no
-// end, so it is no image, and with the identity of that guest, so its own delete takes it.
+// end, so it is no image, and with the identity of that guest, so its own delete takes it; an empty identity leaves it
+// as it was reserved, which proves nothing, so a person is asked before that guest goes.
 export async function dropped(
     context: Context,
     book: Book<ImageRecord>,

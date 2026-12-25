@@ -244,11 +244,11 @@ describe('bundle', () => {
     );
 
     // invariant: every program built from the TypeScript carries the whole table of the channels as data, and says
-    // only its own channel's row ("The table is data, never said"): another channel's words lie twice in its engine and
-    // in its command line, once in the source and once in the bytecode Bun keeps beside it, and once in the page the
-    // app's own program holds.
+    // only its own channel's row ("The table is data, never said"): another channel's words lie once in its engine and once
+    // in its command line, which hold compiled code and none of the source, and once in the page the app's own program
+    // holds.
     test.each(all)(
-        "%s: another channel's words lie in the bundle only as the table: twice in the engine and the command line, once in the app's page",
+        "%s: another channel's words lie in the bundle only as the table: once in the engine, in the command line and in the app's page",
         (channel) => {
             // Given - the engine, the command line and the app's program of the channel's bundle, read as they are
             const { commandLine, engine, program } = bundleOf(channel);
@@ -266,7 +266,7 @@ describe('bundle', () => {
                 .map((word) => [word, held.map((text) => text.split(word).length - 1)] as const);
 
             // Then - each lies in each program as often as the table does, and nowhere else
-            expect(counted).toStrictEqual(counted.map(([word]) => [word, [2, 2, 1]] as const));
+            expect(counted).toStrictEqual(counted.map(([word]) => [word, [1, 1, 1]] as const));
             expect(counted.length).toBeGreaterThan(0);
         },
     );

@@ -10,7 +10,7 @@ type Left = { readonly all: readonly Orphan[]; readonly works: undefined | Works
 // value: the programs an earlier engine left running for the images.
 // invariant: every fetch and every build is written down before its first program runs, so with none unfinished the
 // hypervisor is not opened to be asked.
-async function orphansOf(
+export async function orphansOf(
     context: Context,
     at: Pick<Copying, 'book' | 'open' | 'unfinished'>,
 ): Promise<Left> {

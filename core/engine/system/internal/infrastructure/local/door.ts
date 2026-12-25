@@ -2,12 +2,12 @@ import { fstatSync, lstatSync, readFileSync } from 'node:fs';
 
 import type { FieldDoor } from '../../../contract/field.ts';
 import type { Account, Answer, Numbers, Refused } from '../../../contract/kernel.ts';
-import { fixed } from './digest.ts' with { type: 'macro' };
 import { enclaveOf } from './enclave.ts';
 import type { EnclaveActs } from './enclave.ts';
 import { fieldOf } from './field.ts';
 import { keychainOf } from './keychain.ts';
 import type { KeychainActs } from './keychain.ts';
+import { doorDigest } from './sums.ts';
 
 export type { Answer, Numbers };
 
@@ -187,10 +187,9 @@ export type NativeLoad =
     | { readonly unloaded: true };
 
 // invariant: the program carries the door of the system it was built for and no other, with the digest its build
-// fixed: the door is named as a file to embed, its digest is text the macro of `digest.ts` reads when the program is
-// bundled, and the bundler takes the branch of its target alone. The door's bytes are
-// read from where the program holds them, and never handed to Bun to load: Bun would write them into the system's
-// temporary folder and load what it finds there (`placed.ts`).
+// fixed (`sums.ts`): the bundler takes the branch of its target alone. The bytes are read from where the program
+// holds them and never handed to Bun to load, which would write them into the system's temporary folder and load what
+// it finds there (`placed.ts`).
 const embedded: unknown =
     process.platform === 'darwin'
         ? await import('../../../../../../.artifacts/door/darwin-arm64.door', {
@@ -199,7 +198,6 @@ const embedded: unknown =
         : await import('../../../../../../.artifacts/door/linux-arm64.door', {
               with: { type: 'file' },
           });
-const digest = process.platform === 'darwin' ? fixed('darwin-arm64') : fixed('linux-arm64');
 
 function named(imported: unknown): string {
     const told: unknown =
@@ -211,7 +209,7 @@ function named(imported: unknown): string {
 
 // value: the bytes of the door this program carries, and the digest its build fixed.
 export function carried(): { readonly bytes: Uint8Array; readonly digest: string } {
-    return { bytes: readFileSync(named(embedded)), digest };
+    return { bytes: readFileSync(named(embedded)), digest: doorDigest() };
 }
 
 // invariant: a number below zero is the system's refusal, and what no verb is known to answer is a failure too.

@@ -5,7 +5,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { noKey, unpinned, unreached, unready } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
-import { boot, firstWait, LateError, longest } from './late.ts';
+import { awaited, boot, carried, firstWait, LateError, longest } from './late.ts';
 import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
 import { verified, written } from './record.ts';
@@ -104,10 +104,41 @@ async function printedKey(context: Context, host: Booting, at: At): Promise<void
     }
 }
 
-// value: whether a dial failed because the guest refused the connection, nothing listening at its port yet.
-function refusedConnection(error: unknown): boolean {
+// value: how long a starting guest is given to answer one ask, in milliseconds, and what an ask it left unanswered is.
+const oneAsk = 10_000;
+const asleep = new Error('its agent answers no command yet');
+
+// invariant: a guest nothing has asked yet is handed to its first question only once its agent answered, and has its
+// whole boot to do it: an ask left unanswered is stopped and made again until that boot is spent, and is then
+// `LateError`. A cancel, or the word that the guest ended or is gone, ends it at once.
+export async function awake(
+    context: Context,
+    host: Pick<Booting, 'boot'>,
+    { name, opened }: At,
+): Promise<void> {
+    const deadline = Date.now() + (host.boot === 0 ? boot : host.boot);
+    await awaited(context, { deadline, early: (why) => carries(why, asleep) }, async (asked) => {
+        const { exit } = await carried(
+            async () => ({
+                errors: '',
+                ...(await opened.exec(asked, name, ['true'], { within: oneAsk })),
+            }),
+            asleep,
+        );
+        if (exit !== 0) {
+            throw asleep;
+        }
+    });
+}
+
+// value: the codes of a dial nothing answered yet: no sshd listening, or no network of the guest up. Bun 1.5 names each
+// apart, where the one before it called them all a refused connection.
+const early = /^(?:ECONNREFUSED|EHOSTDOWN|EHOSTUNREACH|ENETUNREACH)$/u;
+
+// value: whether a dial failed because the guest is not there to answer it yet.
+function tooEarly(error: unknown): boolean {
     for (let at: unknown = error; typeof at === 'object' && at !== null;) {
-        if (Reflect.get(at, 'code') === 'ECONNREFUSED') {
+        if (early.test(String(Reflect.get(at, 'code')))) {
             return true;
         }
         at = Reflect.get(at, 'cause');
@@ -116,7 +147,7 @@ function refusedConnection(error: unknown): boolean {
 }
 
 // invariant: a machine just started is dialed until its sshd listens, never once: a sshd started by its socket, as
-// Ubuntu's, listens a moment after the guest's agent answered, so a dial the guest refuses the connection of is made
+// Ubuntu's, listens a moment after the guest's agent answered, so a dial it refuses or cannot be reached by is made
 // again, each wait twice the one before, until its boot is spent. Any other failure of the dial, a host key that is not
 // the one pinned or a key it does not let in, ends it at once.
 export async function listened<T>(
@@ -130,7 +161,7 @@ export async function listened<T>(
             return await dial();
         } catch (error) {
             const left = deadline - Date.now();
-            if (!refusedConnection(error) || left <= 0) {
+            if (!tooEarly(error) || left <= 0) {
                 throw error;
             }
             if (!(await paused(context, Math.min(wait, left)))) {

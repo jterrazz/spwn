@@ -21,8 +21,8 @@ eval "$words"
 # the memory of this build must head the ledger of releases, so no release ships a moved memory with no step to bring
 # the last release's forward (`make memory-released`).
 #
-# invariant: the engine of a release carries the guests' programs, built here by `make guest-programs`, so the app makes
-# a machine: a build that packed none for Linux and macOS stops before anything is bundled.
+# invariant: the engine of a release carries the guests' programs, laid here by `make guest-programs`, which builds
+# the one for macOS and takes the one for Linux from the Linux bench that built it, so the app makes a machine: a build that packed none for Linux and macOS stops before anything is bundled.
 (cd "$root" && make -s memory-released)
 (cd "$root" && make -s guest-programs CHANNEL="$SPWN_CHANNEL")
 for system in linux-arm64 darwin-arm64; do

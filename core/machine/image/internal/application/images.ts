@@ -12,6 +12,7 @@ import { compared } from './digest.ts';
 import { Fetching } from './fetching.ts';
 import { Files } from './files.ts';
 import type { Library, Recipes, Store } from './gateway/store.ts';
+import { going, reading } from './halted.ts';
 import { joined, left, marked } from './left.ts';
 import { Plans } from './plans.ts';
 import { renewed } from './renewed.ts';
@@ -126,7 +127,7 @@ export class Images {
         const unread: Error[] = [];
         const listed = await this.#listed(context, unread);
         const known = listed.some(({ name }) => name === input.image);
-        if (!known && !besideName(input.image)) {
+        if (!known && !(await this.#leaves(context, input.image))) {
             if (unread[0] !== undefined) {
                 await saying(input.image, Promise.reject(unread[0]));
             }
@@ -137,6 +138,12 @@ export class Images {
         return one !== undefined && !known
             ? one
             : marked(await this.#shown(context, find(listed, input.image)), cut);
+    }
+
+    // value: whether what a cut make left can have a name no image has: one a make is made in, or one a record has.
+    async #leaves(context: Context, name: string): Promise<boolean> {
+        const [, recorded] = await saying(name, this.store.recorded(context, name));
+        return recorded || besideName(name);
     }
 
     // invariant: bare updates consider only held images. A named update reads just its target.
@@ -156,6 +163,7 @@ export class Images {
             }
             await bare.tried(image.name, async () => {
                 const { disk, name, source } = image;
+                going(context, name);
                 if (input.image === '' && !(await saying(name, this.#kept(context, name)))) {
                     return;
                 }
@@ -193,21 +201,18 @@ export class Images {
     // its plan judges it before the first is made, so one that would be refused refuses them all with nothing changed.
     async build(context: Context, input: Asked<'machinefile'>): Promise<Built> {
         const done: string[] = [];
-        const { current, recipes } = await this.#files.ordered(
-            context,
-            input.machinefile,
-            async (asked, name) => {
-                const [, there] = await this.store.held(asked, name);
-                return there;
-            },
-        );
+        const asked = input.machinefile.trim();
+        const ordered = this.#files.ordered(context, input.machinefile, async (one, name) => {
+            const [, there] = await this.store.held(one, name);
+            return there;
+        });
+        const { current, recipes } = await reading(context, asked, ordered);
         const names = recipes.map((one) => one.name);
-        const every = { done: 'built', made: done, names } as const;
-        const named = input.machinefile.trim() !== '';
+        const named = asked !== '';
         if (named && recipes.length > 1) {
-            await this.#plans.judged(context, recipes);
+            await reading(context, asked, this.#plans.judged(context, recipes));
         }
-        const bare = new Bare(context, named ? undefined : every);
+        const bare = new Bare(context, { done: 'built', made: done, named, names });
         for (const recipe of recipes) {
             await bare.tried(recipe.name, async () => {
                 await saying(recipe.name, this.#built(context, recipe, true));
@@ -221,7 +226,7 @@ export class Images {
     // invariant: an image of the Library is updated by a build of its file, sealed as every build is; it is current, and
     // built again by nobody, while it is held as that file, read now, builds it.
     async #shelf(context: Context, { image: name }: Asked<'image'>): Promise<Updated> {
-        const recipe = await this.#files.shelved(context, name);
+        const recipe = await reading(context, name, this.#files.shelved(context, name));
         const made = await saying(name, this.#built(context, recipe, false));
         return made ? { current: [], fetched: [name] } : { current: [name], fetched: [] };
     }

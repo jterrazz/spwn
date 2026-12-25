@@ -9,7 +9,7 @@ const context = background();
 
 describe('slow', () => {
     test('a good machine whose boot is slow is asked again until it answers, then locked down', async () => {
-        // Given - a machine locked once, whose next boot answers nothing, then no key, then refuses its first dial
+        // Given - a machine locked once, whose next boot answers nothing, then no key, then no dial until its network and its sshd are up
         const l = lockable();
         await l.host.create(context, order);
         await l.host.start(context, 'mac-1');
@@ -24,13 +24,15 @@ describe('slow', () => {
             return first ?? (await inside?.(name, command, signal)) ?? { exit: 1, output: '' };
         };
         const taken = l.host.keys;
+        const unheard = ['EHOSTUNREACH', 'ENETUNREACH', 'EHOSTDOWN', 'ECONNREFUSED'];
         let dials = 0;
         l.host.keys = {
             install: async (asked, system) => (await taken?.install(asked, system)) ?? [],
             prove: async (asked, address, hostKey) => {
                 dials += 1;
-                if (dials === 1) {
-                    throw Object.assign(new Error('refused'), { code: 'ECONNREFUSED' });
+                const why = unheard.shift();
+                if (why !== undefined) {
+                    throw Object.assign(new Error('unheard'), { cause: { code: why } });
                 }
                 await taken?.prove(asked, address, hostKey);
             },
@@ -48,7 +50,7 @@ describe('slow', () => {
             dials,
             l.ran.slice(before),
             bridged(l.technology),
-        ]).toStrictEqual(['', 0, 2, lockedDown, ['en0', true]]);
+        ]).toStrictEqual(['', 0, 5, lockedDown, ['en0', true]]);
     });
 
     test('a machine that never answers within its boot is said not ready, never unlocked, and is not to be deleted', async () => {

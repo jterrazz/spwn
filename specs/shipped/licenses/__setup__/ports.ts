@@ -83,13 +83,24 @@ const moved: Readonly<Record<string, string>> = {
     'postcss-values-parser': 'https://cdn.jsdelivr.net/npm/postcss-values-parser@2.0.3',
 };
 
+// value: the licenses Bun's page writes out in words, by the names of the lists.
+const listed: Readonly<Record<string, string>> = {
+    'BSD-3-Clause / IJG / zlib': 'BSD-3-Clause, IJG and Zlib',
+    'dual-licensed under the BSD License or GPLv2 license': 'BSD-3-Clause OR GPL-2.0',
+    'dual-licensed under the Perl License or the MIT License': 'Artistic-1.0-Perl OR MIT',
+    'several licenses': 'BSD-2-Clause and others',
+    zlib: 'Zlib',
+};
+
 // value: a license by the name the lists of licenses give it.
-const spelled = (license: string) =>
-    license
+function spelled(license: string): string {
+    const name = license
         .trim()
         .replace(/ licensed$/u, '')
         .replace('Apache 2.0', 'Apache-2.0')
         .replace(/BSD (?=\d)/u, 'BSD-');
+    return listed[name] ?? name;
+}
 
 // invariant: Apache-2.0 asks that the notice a project keeps beside it goes with its work.
 async function noticed(root: string, license: string): Promise<readonly string[]> {
@@ -101,6 +112,12 @@ async function noticed(root: string, license: string): Promise<readonly string[]
     );
     return found.flatMap((text) => text ?? []);
 }
+
+// value: the files of terms a project keeps beside its license, which go with its work too.
+const beside: Readonly<Record<string, string>> = {
+    'libjpeg-turbo': 'README.ijg',
+    libwebp: 'PATENTS',
+};
 
 // value: the projects Bun says it holds parts of, those it pins no version of: each with the terms its owner gives.
 export async function ports(folder: string, held: readonly string[]): Promise<readonly Part[]> {
@@ -136,7 +153,11 @@ export async function ports(folder: string, held: readonly string[]): Promise<re
         parts.map(async ({ address, license, name }) => {
             const root = moved[name] ?? (await rootOf(address));
             const text = await first(root);
-            const more = await noticed(root, license);
+            const also = beside[name];
+            const more = [
+                ...(await noticed(root, license)),
+                ...(also === undefined ? [] : [(await fetched(`${root}/${also}`)) ?? '']),
+            ];
             return { license, name, texts: [given(text, license, name), ...more] };
         }),
     );

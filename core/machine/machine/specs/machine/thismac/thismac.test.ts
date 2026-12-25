@@ -30,7 +30,7 @@ function asTheAgent(home: string, command: readonly string[]): { exit: number; o
         stderr: 'pipe',
         stdout: 'pipe',
     });
-    return { exit: done.exitCode, output: done.stdout.toString() };
+    return { exit: done.exitCode ?? -1, output: done.stdout.toString() };
 }
 
 // value: a fleet that knows `dev` alone and writes down what it was asked, and a door that writes down every command
@@ -110,7 +110,7 @@ function realMac(home: string): ReturnType<typeof thisMacBeside> {
                         );
                         return await Promise.resolve({
                             errors: '',
-                            exit: done.exitCode,
+                            exit: done.exitCode ?? -1,
                             output: done.stdout.toString(),
                         });
                     },

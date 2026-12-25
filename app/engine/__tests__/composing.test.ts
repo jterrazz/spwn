@@ -51,7 +51,7 @@ function ranFrom(
         stdin: new Uint8Array(),
         timeout: 10_000,
     });
-    return { code: run.exitCode, err: run.stderr.toString(), out: run.stdout.toString() };
+    return { code: run.exitCode ?? -1, err: run.stderr.toString(), out: run.stdout.toString() };
 }
 
 // value: what a program is started under so it cannot start the sudo of the computer that runs the proof.

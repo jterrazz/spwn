@@ -85,13 +85,15 @@ export async function runsOf(at: string, as = owner): Promise<readonly Step[]> {
 }
 
 export function run(at: string, step: readonly string[] | Step): number {
-    return Bun.spawnSync(wordsOf(step), {
-        ...stdinOf(step),
-        cwd: '/',
-        env: { HOME: at, PATH: path },
-        stderr: 'pipe',
-        stdout: 'pipe',
-    }).exitCode;
+    return (
+        Bun.spawnSync(wordsOf(step), {
+            ...stdinOf(step),
+            cwd: '/',
+            env: { HOME: at, PATH: path },
+            stderr: 'pipe',
+            stdout: 'pipe',
+        }).exitCode ?? -1
+    );
 }
 
 // value: the plan carried: every step that is no notice run in order, its exits; and what the plan only said.
