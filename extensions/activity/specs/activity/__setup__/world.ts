@@ -6,6 +6,7 @@ import { composeMachine, macos, states, ubuntu } from '@spwn/test/double';
 import type { Machine as Emulated } from '@spwn/test/double';
 
 import { at } from './clock.ts';
+import { shelled } from './shell.ts';
 
 // value: a machine of the test package's attested doubles, which a proof hands the work of the extension to.
 export type { Emulated };
@@ -41,7 +42,7 @@ export function shown(e: Extension): Page {
 // extension runs is what that machine answers, on its time; it boots with no ground, since the extension declares no
 // home, and refuses one.
 export function over(machine: Emulated, name: string): System {
-    return {
+    return shelled({
         boot: (ground) => {
             if (ground !== undefined) {
                 throw new Error(`${name}: the machine of a proof boots with its own home alone`);
@@ -49,7 +50,7 @@ export function over(machine: Emulated, name: string): System {
             return { run: (argv) => machine.run({ argv }) };
         },
         name,
-    };
+    });
 }
 
 // value: the Ubuntu of a proof, its kernel now reporting that load on its two processors, and that much written and

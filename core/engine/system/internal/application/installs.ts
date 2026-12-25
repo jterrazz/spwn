@@ -64,6 +64,7 @@ export class Installs implements Reads {
                 owner: this.#owned(file.uid),
                 path: resolved.value,
                 permissions: file.mode % 0o1000,
+                ...(file.wrote === undefined ? {} : { state: { ...file.wrote, size: file.size } }),
             };
         } finally {
             await this.#kernel.boot.close(opened.value);

@@ -74,7 +74,9 @@ does not arrange [delivery](../vault/README.md) at machine start.
   [device target](../device/README.md) read treats errors as no target.
 - Each [history](internal/infrastructure/books/histories.ts) uses a unique
   `<part>.<history>` store. A collision blocks composition. It keeps only the
-  declared number of recent documents per machine creation. The outer record
+  declared number of recent documents per machine creation. One that keeps more
+  than 64 is written in pages of 32, so a new document rewrites its page alone
+  and is on the disk before the call answers. The outer record
   checks a list of JSON texts. The part must interpret each text. A normal
   reset clears them, except a history that keeps one document. Its optional
   `owes` says what a [fresh start](../memory/README.md#before-a-fresh-start) must not forget.

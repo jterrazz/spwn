@@ -3,7 +3,6 @@ import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
-import { keyed } from '../../../../kernel/record/record.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import { calls, hold, noMachine, scoped, section, validate } from '../../../host/host.ts';
@@ -41,6 +40,7 @@ import { readsOf } from './reads.ts';
 import { openSwitches } from './rows.ts';
 import type { Given, Pinned, Reach, Settle, Sized, Spaces } from './spaces.ts';
 import { shownCalls } from './state.ts';
+import { pagesCarried } from './stores.ts';
 import { Switches } from './switches.ts';
 import type { Declared } from './switches.ts';
 import { turningOf } from './turns.ts';
@@ -149,7 +149,9 @@ function settle(
             carries: [
                 ...given.reach.carries,
                 ...held.parts.flatMap((part) =>
-                    (part.histories ?? []).map((history) => keyed(`${part.name}.${history.name}`)),
+                    (part.histories ?? []).map((history) =>
+                        pagesCarried(`${part.name}.${history.name}`),
+                    ),
                 ),
             ],
             pages: toldOf(held.parts),

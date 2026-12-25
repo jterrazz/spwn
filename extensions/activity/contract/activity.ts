@@ -16,8 +16,8 @@ export const size = wire.document('Size', { used: wire.integer(), total: wire.in
 
 // value: one measure of a machine at work: when it was taken; the system that answered; the share of its processors
 // its load keeps busy, in percent, over a hundred for a machine with more to run than processors; its memory used; the
-// disk its data is on; the bytes its disks wrote and its network received since it started. A machine that could not
-// be read leaves a gap, which says why and holds no number.
+// disk its data is on; the bytes its disks wrote and its network received since it started. A part that was not
+// read is left out, and `unread` says why; a machine that could not be read at all leaves a gap, which says why alone.
 export type Sample = {
     readonly at: string;
     readonly system?: string;

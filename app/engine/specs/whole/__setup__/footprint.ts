@@ -49,9 +49,37 @@ export function seeded(home: string): void {
     }
 }
 
+// value: the script a sample of Activity runs in the shell of a Mac: each of its programs prints and changes nothing.
+const sampled = [
+    'exec 2>/dev/null',
+    'export LC_ALL=C',
+    String.raw`mark() { printf '\n== %s %s\n' "$1" "$2"; }`,
+    'system=$(uname -s); ended=$?',
+    'echo "$system"; mark kernel "$ended"',
+    'case $system in',
+    'Linux)',
+    'nproc; mark processors $?',
+    'cat /proc/loadavg; mark load $?',
+    'cat /proc/meminfo; mark memory $?',
+    'df -Pk /; mark disk $?',
+    'cat /proc/diskstats; mark written $?',
+    'cat /proc/net/dev; mark received $?',
+    ';;',
+    'Darwin)',
+    'sysctl -n hw.ncpu; mark processors $?',
+    'sysctl -n vm.loadavg; mark load $?',
+    'sysctl -n hw.memsize hw.pagesize vm.page_free_count vm.page_speculative_count vm.page_pageable_external_count vm.page_purgeable_count; mark memory $?',
+    'df -Pk /System/Volumes/Data; mark disk $?',
+    'ioreg -r -c IOBlockStorageDriver -k Statistics; mark written $?',
+    'netstat -ib; mark received $?',
+    ';;',
+    'esac',
+    'exit 0',
+].join('\n');
+
 // value: every read the pages of This Mac ask of it while it is only looked at, by its words, each a read that changes
 // nothing: the signed-in accounts, the disk, the power, the clock, the home, the jobs, the kernel, the architecture,
-// the version of macOS, the listeners, the processors, the load, the memory and the disks' counters; the facts of This
+// the version of macOS, the listeners, and the one script of a sample; the facts of This
 // Mac are three of them. The engine reaches its own machines through Spwn's ssh files alone.
 export const readsOnAMac: readonly (readonly string[])[] = [
     ['gh', 'api', 'user', '--jq', '.login'],
@@ -66,20 +94,7 @@ export const readsOnAMac: readonly (readonly string[])[] = [
     ['uname', '-m'],
     ['sw_vers', '-productVersion'],
     ['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fnc'],
-    ['sysctl', '-n', 'hw.ncpu'],
-    ['sysctl', '-n', 'vm.loadavg'],
-    [
-        'sysctl',
-        '-n',
-        'hw.memsize',
-        'hw.pagesize',
-        'vm.page_free_count',
-        'vm.page_speculative_count',
-        'vm.page_pageable_external_count',
-        'vm.page_purgeable_count',
-    ],
-    ['ioreg', '-r', '-c', 'IOBlockStorageDriver', '-k', 'Statistics'],
-    ['netstat', '-ib'],
+    ['/bin/sh', '-c', sampled],
 ];
 
 // value: the reads whose last word is a folder, any of them: the size of a folder Storage measures.
@@ -87,9 +102,12 @@ export const readsOfAFolder: readonly (readonly string[])[] = [
     ['/usr/bin/env', 'LC_ALL=C', '/usr/bin/du', '-skPx'],
 ];
 
-// value: a run as a recorder writes it down: the name of its program, then each word in brackets.
+// value: a run as a recorder writes it down, on one line: the name of its program, then each word in brackets.
 export function recorded(argv: readonly string[]): string {
-    return [argv[0] ?? '', ...argv.slice(1).map((word) => `[${word}]`)].join(' ');
+    return [
+        argv[0] ?? '',
+        ...argv.slice(1).map((word) => `[${word.replaceAll('\n', String.raw`\n`)}]`),
+    ].join(' ');
 }
 
 // value: whether a recorded line is the read its words begin with, given exactly one folder more.
