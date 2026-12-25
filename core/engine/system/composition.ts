@@ -37,7 +37,7 @@ import { typing } from './internal/application/typing.ts';
 import { booted } from './internal/infrastructure/local/booted.ts';
 import { looked } from './internal/infrastructure/local/housed.ts';
 import { aside, opened, standing } from './internal/infrastructure/local/local.ts';
-import { markOf as marked, textOf } from './internal/infrastructure/local/marked.ts';
+import { markOf as marked, settledOf, textOf } from './internal/infrastructure/local/marked.ts';
 import { guardDigest } from './internal/infrastructure/local/sums.ts';
 
 export { counts, realKernel } from './internal/infrastructure/local/kernel.ts';
@@ -198,14 +198,17 @@ export function clone(runner: Runs, path: string, home: string, judge: Judge): C
 
 // value: the judge of a clone over a kernel: what stands at a path read with no link followed, the real path of a
 // path, and the user the kernel runs as; no clone lies under one of the folders refused.
-export function judgeOf(kernel: Pick<Kernel, 'boot' | 'self'>, refused: readonly string[]): Judge {
+export function judgeOf(
+    kernel: Pick<Kernel, 'boot' | 'clock' | 'self'>,
+    refused: readonly string[],
+): Judge {
     return {
-        mark: marked(kernel.boot),
         real: async (path): Promise<string | undefined> => {
             const told = await kernel.boot.realpath(path);
             return 'value' in told ? told.value : undefined;
         },
         refused,
+        settled: settledOf(kernel.boot, kernel.clock),
         stand: async (path): Promise<Standing | undefined> => {
             const told = await kernel.boot.lstat(path);
             return 'value' in told

@@ -8,7 +8,7 @@ import { whole } from '../domain/objects.ts';
 import { trimmed } from '../domain/spaces.ts';
 import { Blobs } from './blobs.ts';
 import { Descent, errForged, nameOf, stepsOf } from './descent.ts';
-import { standsAt } from './headed.ts';
+import { Heads } from './headed.ts';
 
 // value: the three verbs the typed program of a clone runs, and no other: none of them reaches an address, writes, or
 // runs a filter the clone's own configuration names; `status` is none of them, since it runs those filters and may
@@ -100,45 +100,40 @@ function ownedIfAny(stand: Standing | undefined, uid: number): void {
 export class Clone implements Typed {
     readonly #blobs = new Map<string, Blobs>();
     readonly #entries = new Map<string, readonly Entry[]>();
-    readonly #heads = new Map<string, { readonly commit: string; readonly stands: string }>();
+    readonly #heads: Heads;
     readonly #home: string;
     readonly #judge: Judge;
     readonly #path: string;
     readonly #runner: Runner;
 
     constructor(runner: Runner, path: string, home: string, judge: Judge) {
+        this.#heads = new Heads(judge);
         this.#home = home;
         this.#judge = judge;
         this.#path = path;
         this.#runner = runner;
     }
 
-    // invariant: the commit of a HEAD is asked of git once, and again as soon as the files that say it changed, which are
-    // read before git runs, so a commit made meanwhile is asked again; the clone is judged as before a run each time.
+    // invariant: the clone is judged as before a run each time, a commit kept for a look included (`headed.ts`).
     async head(context: Context, clone: string): Promise<string> {
         await this.#judged(clone);
-        const stands = await standsAt(this.#judge, `${clone}/.git`);
-        const kept = this.#heads.get(clone);
-        if (kept !== undefined && kept.stands === stands) {
-            return kept.commit;
-        }
-        const ran = await this.#run(context, clone, [
-            'rev-parse',
-            '--verify',
-            '--end-of-options',
-            'HEAD^{commit}',
-        ]);
-        const said = trimmed(ran.output);
-        if (!whole.test(said)) {
-            throw failed.of(`git named no commit: ${said}`);
-        }
-        if (said !== kept?.commit) {
+        const { commit, moved } = await this.#heads.of(context, clone, async () => {
+            const ran = await this.#run(context, clone, [
+                'rev-parse',
+                '--verify',
+                '--end-of-options',
+                'HEAD^{commit}',
+            ]);
+            const said = trimmed(ran.output);
+            if (!whole.test(said)) {
+                throw failed.of(`git named no commit: ${said}`);
+            }
+            return said;
+        });
+        if (moved) {
             this.#entries.clear();
         }
-        if (stands !== undefined) {
-            this.#heads.set(clone, { commit: said, stands });
-        }
-        return said;
+        return commit;
     }
 
     // invariant: the origin is read from the clone's own configuration file alone, never a file it includes nor one of

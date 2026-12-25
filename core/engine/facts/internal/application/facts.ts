@@ -1,4 +1,4 @@
-import { background, withCancel } from '../../../../kernel/confirmation/context.ts';
+import { asLook, background, withCancel } from '../../../../kernel/confirmation/context.ts';
 import { counting } from '../../../../kernel/confirmation/counting.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import type { Changed, Fact, Failed, Found, Good, Kept, Reader, Time } from './fact.ts';
@@ -27,8 +27,8 @@ const most = 256;
 // one at a time for each fact, and an act writes nothing here: it says what may have changed.
 export class Facts {
     readonly #facts = new Map<string, Fact>();
-    // value: the life of the engine, which every read runs in, and its end.
-    readonly #life = withCancel(background());
+    // value: the life of the engine, which every read runs in as a look, and its end.
+    readonly #life = withCancel(asLook(background()));
     readonly #time: Time;
     readonly #changed: (changed: Changed) => void;
     #rev = 0;

@@ -51,14 +51,14 @@ function desk() {
         old: false,
         past: false,
         reads: [] as string[],
-        slow: (): void => undefined,
+        slow: (_machine: string): void => undefined,
     };
     const check: Check = {
         kept: { fresh: { after: ['machines.*'], most: 60 }, name: 'disk' },
         name: 'disk',
         read: async (_context, machine) => {
             held.reads.push(machine);
-            held.slow();
+            held.slow(machine);
             if (held.fails) {
                 throw stopped.of(machine);
             }
@@ -179,8 +179,8 @@ describe('lasting', () => {
     test('what a check found of a machine that began to stop meanwhile is dropped', async () => {
         // Given - a check of dev that ends after dev began to stop
         const { held, listed } = desk();
-        held.slow = () => {
-            held.moving = true;
+        held.slow = (machine) => {
+            held.moving ||= machine === 'dev';
         };
 
         // When - the needs are listed
@@ -188,5 +188,22 @@ describe('lasting', () => {
 
         // Then - only This Mac needs something
         expect(needs.map((need) => need.split(':')[0])).toStrictEqual(['This Mac']);
+    });
+
+    test('what a check found of a machine that stopped meanwhile is no last word of it', async () => {
+        // Given - a check of dev that ended while dev was stopping, and dev settled since
+        const { held, listed, reads } = desk();
+        held.slow = (machine) => {
+            held.moving ||= machine === 'dev';
+        };
+        await listed();
+        Object.assign(held, { moving: false, slow: () => undefined });
+        reads();
+
+        // When - the needs are listed
+        const needs = await listed();
+
+        // Then - dev was read again
+        expect([needs.length, reads()]).toStrictEqual([2, ['dev']]);
     });
 });

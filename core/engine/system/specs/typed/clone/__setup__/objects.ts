@@ -84,20 +84,6 @@ export function judging(
     };
 }
 
-// value: that judge with the words of the files `texts` holds by their path in the clone's `.git` and the marks of the
-// others, both as they stand when they are read.
-export function reading(
-    git: string,
-    texts: Readonly<Record<string, string | undefined>>,
-    marks: Readonly<Record<string, string | undefined>> = {},
-): Judge {
-    return {
-        ...judging(),
-        mark: async (path) => await Promise.resolve(marks[path.slice(git.length + 1)]),
-        text: async (path) => await Promise.resolve(texts[path.slice(git.length + 1)]),
-    };
-}
-
 const decoder = new TextDecoder();
 
 // value: the kind git's store says of an object: the kind whose sum of the bytes is the name it is held at, or another
