@@ -65,13 +65,18 @@ describe('strike', () => {
         // When - it runs
         const run = Bun.spawnSync([process.execPath, strike, 'host', copy], { env: {} });
 
-        // Then - it refuses nothing, and the copy is this Bun's size and names no switch
+        // Then - it refuses nothing, the strike moves no byte, the copy names no switch, and it runs
         expect({ exitCode: run.exitCode, said: run.stderr.toString() }).toStrictEqual({
             exitCode: 0,
             said: '',
         });
-        expect(statSync(copy).size).toBe(statSync(process.execPath).size);
+        expect(struck(readFileSync(process.execPath)).runtime).toHaveLength(
+            statSync(process.execPath).size,
+        );
         expect(open(copy, readFileSync(copy))).toStrictEqual([]);
+        expect(Bun.spawnSync([copy, '--version'], { env: {} }).stdout.toString()).toBe(
+            `${Bun.version}\n`,
+        );
     });
 
     test('a switch named in the source of a built-in module is renamed, so the module still parses', () => {
@@ -98,14 +103,13 @@ describe('strike', () => {
             "import { execFileSync, fork } from 'node:child_process';\nconsole.log(typeof fork, execFileSync('/bin/echo', ['ran']).toString().trim());\n",
         );
 
-        // When - it is built with its bytecode, as a shipped program is
+        // When - the struck runtime builds it ahead, as a shipped program is
         const built = Bun.spawnSync(
             [
-                process.execPath,
+                copy,
                 'build',
                 '--compile',
-                '--bytecode',
-                '--format=esm',
+                '--aot',
                 `--compile-executable-path=${copy}`,
                 `--outfile=${join(scratch, 'program')}`,
                 entry,

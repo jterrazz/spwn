@@ -233,14 +233,14 @@ describe('channels', () => {
     test('every program the Makefile builds is baked as one channel, and a word of no channel is refused first', () => {
         // Given - the Makefile, its lines that build a program, and the check of the word
         const text = filesOnDisk(root).read('Makefile') ?? '';
-        const builds = text.split('\n').filter((line) => line.includes('bun build --compile'));
+        const builds = text.split('\n').filter((line) => line.includes(' build --compile'));
         const lines = text.split('\n');
 
         // Then - each build bakes the word, next unless named, and each is preceded by the refusal of another word
         expect({
             baked: builds.map((line) => line.includes('$(BAKED)')),
             checked: lines.flatMap((line, at) =>
-                line.includes('bun build --compile')
+                line.includes(' build --compile')
                     ? [
                           (lines[at - 1] ?? '').includes('$(CHANNELED)') ||
                               (lines[at - 2] ?? '').includes('$(CHANNELED)'),

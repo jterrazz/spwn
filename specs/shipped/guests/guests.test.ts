@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { builtOf } from '../__setup__/built.ts';
+import { linesOf } from '../__setup__/built.ts';
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const packer = fileURLToPath(new URL('../__setup__/packed.ts', import.meta.url));
-const built = /^bun build --compile .*--outfile=(?<program>\S+) /u;
+const built = /^\S+ build --compile .*--outfile=(?<program>\S+) /u;
 const packs = '.artifacts/guest-programs';
 
 // value: the recipe of a target, printed and not run, line by line, with the variables given.
@@ -35,9 +35,9 @@ describe('guests', () => {
 
         // Then - it strikes each guest's runtime, builds the command line from it, checks it, then packs it beside its sum
         expect(programs).toStrictEqual(
-            ['linux-arm64', 'darwin-arm64'].map((system) => ({
+            (['linux-arm64', 'darwin-arm64'] as const).map((system) => ({
                 next: [
-                    `bun specs/shipped/__setup__/check.ts ${packs}/${system}/spwn ${packs}/${system}/spwn.json`,
+                    linesOf(tree, `${packs}/${system}/spwn`, '', system)[1],
                     `bun specs/shipped/__setup__/packed.ts ${packs}/${system}/spwn ${packs}/${system}`,
                 ],
                 program: `${packs}/${system}/spwn`,
@@ -45,12 +45,12 @@ describe('guests', () => {
         );
         expect(
             lines.filter((line) =>
-                /^bun (?:build|specs\/shipped\/__setup__\/strike\.ts) /u.test(line),
+                /^\S+ (?:build|specs\/shipped\/__setup__\/strike\.ts) /u.test(line),
             ),
         ).toStrictEqual(
-            ['linux-arm64', 'darwin-arm64'].flatMap((system) => [
+            (['linux-arm64', 'darwin-arm64'] as const).flatMap((system) => [
                 `bun specs/shipped/__setup__/strike.ts bun-${system} ${packs}/${system}/runtime`,
-                `bun build --compile --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --define 'SPWN_CHANNEL="next"' ${builtOf(tree)} --compile-executable-path=${packs}/${system}/runtime --target=bun-${system} --metafile=${packs}/${system}/spwn.json --outfile=${packs}/${system}/spwn app/cli/spwn.bin.ts`,
+                linesOf(tree, `${packs}/${system}/spwn`, 'app/cli/spwn.bin.ts', system)[0],
             ]),
         );
     });
@@ -119,16 +119,23 @@ describe('guests', () => {
             'darwin',
             `GUESTS=${packs}/linux-arm64.program.zst ${packs}/linux-arm64.sha256`,
         );
-        const builds = lines.filter((line) => line.startsWith('bun build '));
+        const builds = lines.filter((line) => built.test(line));
 
         // Then - the engine's build names them as files it embeds by their own names, and the command line's does not
         expect(builds.map((line) => built.exec(line)?.groups?.program)).toStrictEqual([
             '.artifacts/bun/darwin-arm64/engine',
             '.artifacts/bun/darwin-arm64/spwn',
         ]);
-        expect(builds[0]).toEndWith(
-            ` app/engine/engine.bin.ts --asset-naming=[name].[ext] ${packs}/linux-arm64.program.zst ${packs}/linux-arm64.sha256`,
+        expect(builds[0]).toContain(
+            ` app/engine/engine.bin.ts --asset-naming=[name].[ext] --loader=.zst:file --loader=.sha256:file ${packs}/linux-arm64.program.zst ${packs}/linux-arm64.sha256`,
         );
-        expect(builds[1]).toEndWith(' app/cli/spwn.bin.ts');
+        expect(builds[1]).toBe(
+            linesOf(
+                tree,
+                '.artifacts/bun/darwin-arm64/spwn',
+                'app/cli/spwn.bin.ts',
+                'darwin-arm64',
+            )[0],
+        );
     });
 });

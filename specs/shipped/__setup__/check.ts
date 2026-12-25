@@ -1,9 +1,9 @@
-import { carried } from './ahead.ts';
+import { lacking } from './removed.ts';
 import { open } from './struck.ts';
 import { unproved } from './unproved.ts';
 
-// value: a program and the metafile of its build and, for one built to start from bytecode, its bare runtime.
-const [program, metafile, runtime] = process.argv.slice(2);
+// value: a program and the metafile of its build and, for one built with parts of Bun taken out, the report of them.
+const [program, metafile, report] = process.argv.slice(2);
 
 async function read(path: string): Promise<string> {
     try {
@@ -11,16 +11,6 @@ async function read(path: string): Promise<string> {
     } catch {
         return '';
     }
-}
-
-async function started(path: string, bytes: Uint8Array): Promise<readonly string[]> {
-    if (runtime === undefined) {
-        return [];
-    }
-    if (!(await Bun.file(runtime).exists())) {
-        return [`refused: ${runtime} is not there, so whether ${path} holds bytecode is unknown`];
-    }
-    return carried(path, bytes, new Uint8Array(await Bun.file(runtime).arrayBuffer()));
 }
 
 async function refusals(): Promise<readonly string[]> {
@@ -34,17 +24,12 @@ async function refusals(): Promise<readonly string[]> {
     return [
         ...unproved(program, await read(metafile)),
         ...open(program, bytes),
-        ...(await started(program, bytes)),
+        ...(report === undefined ? [] : await lacking(program, await read(report))),
     ];
 }
 
 const found = await refusals();
 for (const refusal of found) {
     process.stderr.write(`${refusal}\n`);
-}
-if (found.length === 0 && runtime !== undefined) {
-    process.stdout.write(
-        `${program} holds bytecode; that its runtime takes it is not checked here\n`,
-    );
 }
 process.exitCode = found.length === 0 ? 0 : 1;

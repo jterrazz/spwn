@@ -29,8 +29,8 @@ import { Codesign } from './internal/application/signatures.ts';
 import { typing } from './internal/application/typing.ts';
 import { booted } from './internal/infrastructure/local/booted.ts';
 import { looked } from './internal/infrastructure/local/housed.ts';
-import { guardDigest } from './internal/infrastructure/local/kernel.ts';
 import { aside, opened, standing } from './internal/infrastructure/local/local.ts';
+import { guardDigest } from './internal/infrastructure/local/sums.ts';
 
 export { realKernel } from './internal/infrastructure/local/kernel.ts';
 export type { Ending } from './internal/infrastructure/local/kernel.ts';

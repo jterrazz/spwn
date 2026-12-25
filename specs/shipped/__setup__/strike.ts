@@ -46,6 +46,24 @@ function runtimeOf(wanted: string): string {
     return kept();
 }
 
+// invariant: the struck runtime compiles the programs of its own system, and a Mac runs no program whose bytes moved
+// since it was signed, so there it is signed again, ad hoc: it never ships, and what it builds is signed on its own.
+function signed(runtime: string): readonly string[] {
+    if (process.platform !== 'darwin') {
+        return [];
+    }
+    const { exitCode, stderr } = Bun.spawnSync([
+        '/usr/bin/codesign',
+        '--force',
+        '--sign',
+        '-',
+        runtime,
+    ]);
+    return exitCode === 0
+        ? []
+        : [`refused: ${runtime} could not be signed again, so it cannot run: ${stderr.toString()}`];
+}
+
 function refusals(): readonly string[] {
     if (target === undefined || copy === undefined) {
         return [
@@ -69,11 +87,12 @@ function refusals(): readonly string[] {
         return [`refused: the SHA-256 of the Bun runtime for ${target} differs from its pin`];
     }
     const made = struck(bytes);
-    if (made.refused.length === 0) {
-        writeFileSync(copy, made.runtime);
-        chmodSync(copy, 0o755);
+    if (made.refused.length > 0) {
+        return made.refused;
     }
-    return made.refused;
+    writeFileSync(copy, made.runtime);
+    chmodSync(copy, 0o755);
+    return signed(copy);
 }
 
 const found = refusals();
