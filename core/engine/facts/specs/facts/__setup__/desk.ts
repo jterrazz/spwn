@@ -37,13 +37,14 @@ function isChange(one: unknown): one is Change {
     return typeof one === 'object' && one !== null && 'facts' in one && 'gone' in one;
 }
 
-// value: a table over one read, `cups.list`, whose answer is what the proof says is true, held back while `held`.
+// value: a table over one read, `cups.list`, whose answer is what the proof says is true, held back while `held`, or
+// for the one name it holds.
 export class Desk {
     readonly acting: (act: string) => () => void;
     readonly calls: readonly Handler[];
     readonly clock = new Clock();
     failure: Error | undefined;
-    held = false;
+    held: boolean | string = false;
     most = 0;
     reads = 0;
     truth = 'one';
@@ -73,7 +74,7 @@ export class Desk {
                 this.#open += 1;
                 this.most = Math.max(this.most, this.#open);
                 const { truth } = this;
-                if (this.held) {
+                if (this.held === true || this.held === name) {
                     await new Promise<void>((resolve) => {
                         this.#waits.push(resolve);
                     });
@@ -130,13 +131,23 @@ export class Desk {
 
     watch(
         want: Readonly<Record<string, unknown>> = {},
-        given: { readonly drained?: () => Promise<void>; readonly epoch?: string } = {},
+        given: {
+            readonly drained?: () => Promise<void>;
+            readonly epoch?: string;
+            readonly names?: readonly string[];
+        } = {},
     ): Watched {
         const [context, leave] = withCancel(drainingOn(background(), given.drained));
         const told: Change[] = [];
         const input = {
             epoch: given.epoch ?? '',
-            want: [JSON.stringify({ call: 'cups.list', ...want })],
+            want: (given.names ?? [undefined]).map((name) =>
+                JSON.stringify({
+                    call: 'cups.list',
+                    ...(name === undefined ? {} : { input: { name } }),
+                    ...want,
+                }),
+            ),
         };
         const ended = this.#call('facts.watch').invoke(context, JSON.stringify(input), (one) => {
             if (isChange(one)) {

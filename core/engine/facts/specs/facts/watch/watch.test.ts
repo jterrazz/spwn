@@ -62,6 +62,30 @@ describe('watch', () => {
         await watched.ended;
     });
 
+    test('tells a fact as soon as its own read ends, whatever another one takes', async () => {
+        // Given - two facts looked at, an act that changes both, and the read of the first one held back
+        const desk = new Desk();
+        const watched = desk.watch({}, { names: ['slow', 'quick'] });
+        await desk.clock.pass(200);
+        desk.held = 'slow';
+        desk.act(() => {
+            desk.truth = 'two';
+        });
+        await settled();
+        const told = watched.told.at(-1)?.facts.map(({ key }) => key);
+
+        // Then - the second one is told with no wait, alone, and the first one once it is read
+        expect(told).toStrictEqual(['cups.list {"name":"quick"}']);
+        desk.held = false;
+        await desk.release();
+        await desk.clock.pass(100);
+        expect(watched.told.at(-1)?.facts.map(({ key }) => key)).toStrictEqual([
+            'cups.list {"name":"slow"}',
+        ]);
+        watched.leave();
+        await watched.ended;
+    });
+
     test('tells a reader that comes back what it lacks alone', async () => {
         // Given - a reader that held a revision and left
         const desk = new Desk();
