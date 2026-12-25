@@ -22,7 +22,7 @@ import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
 import type { Looking } from './looked.ts';
-import { identifiedBy, namedOf } from './named.ts';
+import { fansOf, identifiedBy, namedOf } from './named.ts';
 import { openers, reachedOf } from './opened.ts';
 import type { Opening, Settled } from './opened.ts';
 import { briefsOf, toldOf } from './pages.ts';
@@ -211,6 +211,7 @@ export function composeParts(given: Holding): Parts {
     const parts = judged([...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held]);
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, { configuration, parts });
+    const fans = fansOf(() => settled.fleet);
     return {
         calls: [
             ...(settled.fleet.calls ?? []),
@@ -227,7 +228,7 @@ export function composeParts(given: Holding): Parts {
                 switches,
             }),
             ...(given.spaces?.calls?.(keys) ?? []),
-            ...parts.flatMap((part) => calls(part, open(part), settled.here)),
+            ...parts.flatMap((part) => calls(part, open(part), settled.here, fans)),
         ],
         checks: [
             ...checksOf(parts, opened, gateOf(known, switches)),

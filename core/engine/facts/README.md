@@ -38,6 +38,9 @@ hand, list your machines again, and the list is right.
 
 A machine can be named by its name or its ID, so an act on one machine
 makes the facts of every machine stale.
+A machine deleted and made again under its name is another machine. The engine
+checks which one a read names before it hands or tells an answer, and forgets
+the answers of the first.
 
 The engine reads each check behind your needs once for each machine and
 hands out [its last word](internal/application/lasting.ts), even while a newer

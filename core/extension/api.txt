@@ -31,10 +31,12 @@ face core/extension/index.ts
     Declaration  core/kernel/call/declaration.ts
     Document  core/kernel/page/document.ts
     Duration  core/kernel/page/cells.ts
+    Each  core/extension/command.ts
     Entry  core/extension/machine.ts
     Extension  core/extension/extension.ts
     Fact  core/kernel/page/facts.ts
     Facts  core/kernel/page/facts.ts
+    Fanned  core/extension/command.ts
     Fetched  core/extension/machine.ts
     Field  core/kernel/page/walk.ts
     Figure  core/kernel/page/cards.ts
@@ -386,7 +388,8 @@ export type Chosen = {
 };
 type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
-    readonly command?: Omit<Command, 'call'>;
+    readonly command?: Omit<Command, 'call' | 'fans'>;
+    readonly joins?: (read: readonly Fanned<Out>[]) => Out;
     readonly sees?: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Sight>;
 };
 type CallDefinition<I extends Inputs, Out> = (Answers<I, Out> & {
@@ -669,6 +672,7 @@ export declare const wordsGrammar: Grammar;
 export type Call = {
     (machine: Machine): Handler;
     readonly command?: Command;
+    readonly fanned?: (each: Each) => Handler;
 };
 export type Command = {
     readonly call: string;
@@ -685,6 +689,14 @@ export type Command = {
     readonly inputs?: readonly Input[];
     readonly refuses: readonly string[];
     readonly question?: Question;
+};
+export type Each = <Out>(context: Context, read: (context: Context, machine: Machine) => Promise<Out>) => Promise<readonly Fanned<Out>[]>;
+export type Fanned<Out> = {
+    readonly machine: string;
+    readonly answer: Out;
+} | {
+    readonly machine: string;
+    readonly failure: string;
 };
 export type Grammar = 'address' | 'command' | 'free' | 'name' | 'words';
 export type Input = {

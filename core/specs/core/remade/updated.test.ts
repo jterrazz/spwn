@@ -4,7 +4,7 @@ import { isPlan } from '../../../kernel/call/foreseen.ts';
 import { planning } from '../../../kernel/call/planning.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import { released } from '../__setup__/machines.ts';
-import { dev, typed } from './__setup__/remade.ts';
+import { dev, typed } from '../__setup__/remade.ts';
 
 const context = background();
 const tool = { machine: 'dev', plugin: 'tool' };

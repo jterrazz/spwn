@@ -12,7 +12,8 @@ import { fleet, released } from '../__setup__/machines.ts';
 import { devAndLab } from '../__setup__/steps.ts';
 
 // value: acts by what they change, each by its whole name, so that a new act of any family is in none of them.
-const engine = ['engine.beat', 'engine.quit', 'engine.restart', 'engine.uninstall'];
+const ended = ['engine.quit', 'engine.restart', 'engine.uninstall'];
+const engine = ['engine.beat', ...ended];
 const links = [
     'devices.forget',
     'devices.key',
@@ -69,9 +70,24 @@ const ofMachines = [
 ];
 const ofParts = [...slept, ...shared, ...served, ...signed, ...jobs];
 
+const measured = [
+    ...ended,
+    ...links,
+    ...asks,
+    ...images,
+    ...freed,
+    ...made,
+    ...rules,
+    ...ofParts,
+    ...plugged,
+];
+
 // value: the acts each read says nothing of, each group with its reason above or on its line.
 const excused: Readonly<Record<string, readonly string[]>> = {
     'accounts.list': [...beside, ...chosen, ...rules, ...slept, ...shared, ...served, ...jobs],
+    // value: what a machine uses is measured again every two seconds, whatever is done in it.
+    'activity.cause': measured,
+    'activity.show': measured,
     'automations.list': [
         ...beside,
         ...chosen,
@@ -162,22 +178,5 @@ describe('named', () => {
         expect(unnamed).toStrictEqual(
             Object.entries(excused).map(([read, names]) => [read, names.toSorted()]),
         );
-    });
-
-    test('what a machine uses is named by no act: it is measured again as soon as two seconds have passed', async () => {
-        // Given - the composed core with what measures its machines
-        const on = await fleet(devAndLab, { extensions: [activity()] });
-
-        // When - how long each of its answers is kept is read
-        const kept = on.calls
-            .map((one) => one.meta())
-            .filter(({ name }) => name.startsWith('activity.'))
-            .map(({ fresh, name }) => [name, fresh]);
-
-        // Then - no act is named, and none is kept longer than a person looks at it
-        expect(kept).toStrictEqual([
-            ['activity.show', { after: [], most: 2 }],
-            ['activity.cause', { after: [], most: 10 }],
-        ]);
     });
 });

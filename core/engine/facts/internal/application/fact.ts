@@ -18,6 +18,10 @@ type Reading = {
     readonly meta: () => { readonly name: string };
 };
 
+// value: whose answer a read gives for an input as it is written: what tells the machine it names from another made
+// since under that name, '' for a read of no machine, and none when it cannot be told now.
+export type Whose = (context: Context, raw: string) => Promise<string | undefined>;
+
 // value: a read the table keeps: its handler, how long its answer is worth showing, and, for one that a folder holds,
 // what watches that folder, says when it changed, and answers what stops it.
 export type Kept = {
@@ -26,6 +30,7 @@ export type Kept = {
     readonly handler: Reading;
     // value: a read of the engine's own, which no watch names.
     readonly own?: true;
+    readonly whose?: undefined | Whose;
 };
 
 // value: a kept read that is a call of the program, which a watch may name.
@@ -42,7 +47,7 @@ export type Failed = { readonly failure: Error };
 
 // value: a read call and its input. `turn` counts what may have changed it, and `read` is the turn its last read began
 // in, so it is stale while the two differ; `at` is when that read began, `ended` when it ended, `crossed` whether an act
-// crossed it, `good` the last answer that was one, and `rev` when its words last changed.
+// crossed it, `good` the last answer that was one, `holder` whose answer it is, and `rev` when its words last changed.
 export type Fact = Kept & {
     at: number;
     crossed: boolean;
@@ -50,6 +55,7 @@ export type Fact = Kept & {
     ended: number;
     found: Found;
     good?: Good | undefined;
+    holder?: string | undefined;
     readonly key: string;
     readonly raw: string;
     read: number;

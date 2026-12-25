@@ -31,6 +31,7 @@ type Given = {
     readonly fresh?: Fresh;
     readonly secret?: true;
     readonly seed?: number;
+    readonly whose?: () => Promise<string | undefined>;
 };
 
 const inputs = { name: { fallback: '', help: 'which one', how: 'flag' } } as const;
@@ -74,6 +75,7 @@ export class Desk {
     readonly #waits: (() => void)[] = [];
 
     constructor(given: Given = {}) {
+        const { whose } = given;
         const list = bind(
             {
                 answers: wire.document('Cups', {
@@ -123,6 +125,7 @@ export class Desk {
             late: (about) => slow.of(about),
             now: this.clock.now,
             random: (count) => new Uint8Array(count).fill(given.seed ?? 1),
+            ...(whose === undefined ? {} : { whose: () => whose }),
         });
         this.acting = acting;
         this.aged = aged;

@@ -8,7 +8,7 @@ import { managerOutput } from '../kernel/confirmation/context.ts';
 import type { Context } from '../kernel/confirmation/context.ts';
 import type { Wired } from '../kernel/schema/schema.ts';
 import { closed, closedCommand, commandFields } from './closed.ts';
-import type { Call, Command } from './command.ts';
+import type { Call, Command, Each, Fanned } from './command.ts';
 import type { Kind } from './concepts.ts';
 import type { Machine } from './machine.ts';
 import { named, readerOf, refusal, strict } from './strict.ts';
@@ -16,7 +16,10 @@ import type { Handler, Section } from './vocabulary.ts';
 
 type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
-    readonly command?: Omit<Command, 'call'>;
+    readonly command?: Omit<Command, 'call' | 'fans'>;
+    // value: one answer out of what every machine answered, those that could not be read said in it: a read that gives
+    // it is made of every machine when none is named.
+    readonly joins?: (read: readonly Fanned<Out>[]) => Out;
     // value: what the call sees of the machine as it asks for the word it waits for, said after what it is about to
     // do, or the mark of the very thing it would destroy, which `run` holds against that thing by `unchanged`; it
     // changes nothing, and nothing is said for an empty sentence.
@@ -34,11 +37,32 @@ type CallDefinition<I extends Inputs, Out> =
     | (Answers<I, Out> & { readonly declaration: Unplanned<I, Out>; readonly plan?: never })
     | Foretold<I, Out>;
 
+// value: a read made of every machine, one handler over them all.
+function fannedOf<const I extends Inputs, Out>(
+    { declaration, run }: Answers<I, Out> & { readonly declaration: Unplanned<I, Out> },
+    joins: (read: readonly Fanned<Out>[]) => Out,
+): (each: Each) => Handler {
+    return (each) =>
+        bindCall(declaration, async (context, input) =>
+            joins(await each(context, async (on, machine) => await run(on, machine, input))),
+        );
+}
+
 // invariant: a handler reads a document and the machine it is called for, and answers a document. A call bound with a
 // plan its declaration does not mark, or marked with a plan it does not give, is refused when it is bound.
 export function defineCall<const I extends Inputs, Out>(definition: CallDefinition<I, Out>): Call {
-    closed('defineCall', 'a call', definition, ['command', 'declaration', 'plan', 'run', 'sees']);
-    const { command, declaration, run, sees } = definition;
+    closed('defineCall', 'a call', definition, [
+        'command',
+        'declaration',
+        'joins',
+        'plan',
+        'run',
+        'sees',
+    ]);
+    const { command, declaration, joins, run, sees } = definition;
+    if (joins !== undefined && declaration.mark !== 'reads') {
+        throw new TypeError(`defineCall: ${declaration.name} joins and is no read`);
+    }
     if (command !== undefined) {
         closedCommand(
             'defineCall',
@@ -61,7 +85,16 @@ export function defineCall<const I extends Inputs, Out>(definition: CallDefiniti
               );
     return command === undefined
         ? bound
-        : Object.assign(bound, { command: { ...command, call: declaration.name } });
+        : Object.assign(bound, {
+              command: {
+                  ...command,
+                  call: declaration.name,
+                  ...(joins === undefined ? {} : { fans: true }),
+              },
+              ...(joins === undefined || definition.plan !== undefined
+                  ? {}
+                  : { fanned: fannedOf(definition, joins) }),
+          });
 }
 
 // value: a section as it is defined: its keys, and what it is for in one sentence.
