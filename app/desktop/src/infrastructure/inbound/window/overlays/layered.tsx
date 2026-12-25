@@ -194,13 +194,7 @@ function Signed({ around, at }: { readonly around: Around; readonly at: SignInAt
 
 // invariant: a confirmation answered settles its promise before it closes, so its asker hears the owner's answer and
 // invariant: never the cancel that closing would say.
-function Raised({
-    around,
-    layer,
-}: {
-    readonly around: Around;
-    readonly layer: Layer;
-}): ReactNode {
+function Raised({ around, layer }: { readonly around: Around; readonly layer: Layer }): ReactNode {
     const { close, copy, perform, shown, view } = around;
     if (layer.kind === 'confirm') {
         const meet = (consequence: Consequence): void => {
@@ -249,10 +243,7 @@ function Raised({
     );
 }
 
-export function Layered(raised: {
-    readonly around: Around;
-    readonly layer: Layer;
-}): ReactElement {
+export function Layered(raised: { readonly around: Around; readonly layer: Layer }): ReactElement {
     return (
         <Beginning.Provider value={raised.around.begin}>
             <Raised {...raised} />
