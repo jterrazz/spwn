@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { writer } from '../../../internal/domain/scripts.ts';
 import { cleaned, fresh, names, text } from '../__setup__/copying.ts';
+import { programsBeside } from '../__setup__/shell.adapter.ts';
 
 const swapped = 'mv -- "$t/new" "$p" || back';
 
@@ -38,7 +39,7 @@ async function over(
     const done = Bun.spawnSync(
         ['sh', '-c', script, 'sh', at, 'site', 'replace', 'file', '3', '-', '644'],
         {
-            env: { HOME: at, PATH: '/usr/bin:/bin' },
+            env: { HOME: at, PATH: programsBeside(at) },
             stderr: 'pipe',
             stdin: new TextEncoder().encode('new'),
             stdout: 'pipe',

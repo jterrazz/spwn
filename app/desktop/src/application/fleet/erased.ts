@@ -117,16 +117,18 @@ export function unlinked(view: View, name: string, id = name): Said {
     );
 }
 
-// value: the copy downloaded for an image that goes with it, with its size, as the command says it; nothing when it
-// value: stays, or when nobody can tell.
+// value: the copy downloaded for an image, with its size: it goes too, or why it stays, as the command says it; nothing
+// value: when there is none, or when nobody can tell.
 function downloadOf(image: string, view: View): string {
     const download = view.images?.find((one) => one.name === image)?.download;
     if (download === undefined) {
         return '';
     }
-    const { size } = download;
+    const { size, stays } = download;
     const said = size === undefined ? 'whose size is not known' : gb(size);
-    return `The copy downloaded for it goes too, ${said}. `;
+    return stays === undefined
+        ? `The copy downloaded for it goes too, ${said}. `
+        : `The copy downloaded for it stays, ${said}: ${stays}. `;
 }
 
 // value: what a delete under that name takes, as the engine's contract says it (core/machine/image/contract/images.ts,

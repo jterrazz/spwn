@@ -5,6 +5,7 @@ import { drawn } from './document.ts';
 import { chosen, stood } from './extensions.ts';
 import { covered, previewed } from './foreseen.ts';
 import { foretold, isForetold } from './foretold.ts';
+import { deleted } from './images.ts';
 import { shown } from './journal.ts';
 import { applied, plan, validated } from './machinefile.ts';
 import { fleet, machine } from './machines.ts';
@@ -52,6 +53,7 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
     'extensions.on': chosen('on'),
     'extensions.state': stood,
     'extensions.unset': chosen('unset'),
+    'images.delete': deleted,
     'journal.show': shown,
     'machinefile.apply': applied,
     'machinefile.covered': covered,
@@ -78,13 +80,14 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
 // machinery of a step, which a person reads by what the step does and its last line; a size in megabytes is said in
 // gigabytes to a tenth, as the Storage page says it; what turning an extension off would do is said of one asked alone;
 // what decides each machine of a wide choice is said in its sentence; why a folder was not sized in words, never its
-// code; whose the guest of a machine is, in words; the mark of a machine as it was shown, which a window sends back and
+// code; whose a fetched image is, and the guest of a machine, in words; the mark of a machine as it was shown, which a window sends back and
 // no person types. `--json` carries each whole.
 const summarised: Readonly<Record<string, readonly string[]>> = {
     'extensions.off': ['from'],
     'extensions.on': ['from'],
     'extensions.state': ['choices', 'off'],
     'extensions.unset': ['from'],
+    'images.delete': ['size'],
     'machinefile.apply': ['output'],
     'machinefile.covered': ['run'],
     'machinefile.plan': ['run'],
@@ -92,7 +95,7 @@ const summarised: Readonly<Record<string, readonly string[]>> = {
     'machinefile.update': ['output'],
     'machines.show': ['doubt', 'proof', 'seen'],
     'storage.free': ['free'],
-    'storage.show': ['free', 'images', 'size', 'used', 'why'],
+    'storage.show': ['free', 'images', 'ours', 'size', 'used', 'why'],
 };
 
 // value: the calls a presenter of this table draws, in no order.

@@ -87,6 +87,30 @@ export async function takenBy(
     return bytes === undefined ? undefined : Math.round(bytes / megabyte);
 }
 
+// invariant: a clone keeps the instant its file was made, to the nanosecond, whatever is written, resized or started
+// since. So a guest whose disk was made at another instant than the image's shares nothing with it, and one whose disk
+// cannot be read may share it.
+export async function sharersOf(
+    context: Context,
+    files: Pick<Files, 'fileBorn'> | undefined,
+    { folder, guests }: { readonly folder: string; readonly guests: readonly string[] },
+): Promise<readonly string[] | undefined> {
+    const bornIn = async (at: string) =>
+        await files?.fileBorn?.(context, `${at}/disk.img`).catch(() => undefined);
+    const image = await bornIn(folder);
+    if (image === undefined) {
+        return guests.length === 0 ? [] : undefined;
+    }
+    const sharers: string[] = [];
+    for (const name of guests) {
+        const born = await bornIn(`${machines}/${kept}/${name}`);
+        if (born === undefined || born === image) {
+            sharers.push(name);
+        }
+    }
+    return sharers;
+}
+
 async function written(
     context: Context,
     files: Files,

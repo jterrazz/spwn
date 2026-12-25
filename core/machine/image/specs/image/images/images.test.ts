@@ -88,6 +88,7 @@ describe('images', () => {
                 `fetch next-macos ${pinned}`,
                 'delete macos',
                 'rename next-macos macos',
+                `free ${older}`,
             ],
         ]);
     });
@@ -153,7 +154,7 @@ describe('images', () => {
 
         // Then - no guest and no record stand, and a delete of an image this Mac does not hold is no-image
         expect([deleted, left, found, again]).toStrictEqual([
-            { name: 'macos' },
+            { download: { size: 5000 }, name: 'macos' },
             [],
             false,
             noImage.code,

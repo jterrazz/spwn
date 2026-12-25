@@ -41,7 +41,9 @@ async function saidOf(
         const answered = await calls
             .find((one) => one.meta().name === name)
             ?.invoke(context, input);
-        const found = said.exec(JSON.stringify(answered))?.groups;
+        // invariant: the download of an image has a size of its own, which is not the one read here.
+        const whole = JSON.stringify(answered).replace(/"download":\{[^}]*\},?/u, '');
+        const found = said.exec(whole)?.groups;
         return found === undefined ? undefined : [found.size, found.volume];
     };
     return [await asked('images.list', '{}'), await asked('images.show', '{"image":"macos"}')];

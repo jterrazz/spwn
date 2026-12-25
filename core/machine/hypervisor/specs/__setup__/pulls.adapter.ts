@@ -1,14 +1,20 @@
 import type { Pulled, Pulls } from '../../contract/pulls.ts';
+import type { Held } from './held.ts';
 
 // value: the images a fake technology keeps from a registry: the ones it fetched are Spwn's, one that was there before
 // is nobody's it can tell. Each one freed is said as `free <source>`.
 export class Kept implements Pulls {
     readonly #held = new Map<string, Pulled>();
     readonly #asked: string[];
+    readonly #guests: ReadonlyMap<string, Held>;
+    // value: the guests whose disk cannot be read, and whether no disk of an image can be.
+    readonly unread = new Set<string>();
+    blind = false;
     broken: Error | undefined;
 
-    constructor(asked: string[]) {
+    constructor(asked: string[], guests: ReadonlyMap<string, Held>) {
         this.#asked = asked;
+        this.#guests = guests;
     }
 
     // value: an image pulled by hand, or by a program Spwn knows nothing of.
@@ -23,6 +29,12 @@ export class Kept implements Pulls {
         }
     }
 
+    #sharing(source: string): readonly string[] {
+        return [...this.#guests]
+            .filter(([name, guest]) => guest.from === source || this.unread.has(name))
+            .map(([name]) => name);
+    }
+
     sources(): readonly string[] {
         return [...this.#held.keys()].toSorted();
     }
@@ -31,7 +43,11 @@ export class Kept implements Pulls {
         if (this.broken !== undefined) {
             throw this.broken;
         }
-        return await Promise.resolve([...this.#held.values()]);
+        return await Promise.resolve(
+            [...this.#held.values()].map((one) =>
+                this.blind ? one : { ...one, guests: this.#sharing(one.source) },
+            ),
+        );
     };
 
     readonly free: Pulls['free'] = async (_context, source, unused) => {

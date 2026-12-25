@@ -21,11 +21,21 @@ class Cache {
     readonly #disk: Disk;
     #tags: readonly string[];
     #fails = false;
+    #guests: readonly string[] = [];
     #gone = false;
 
     constructor(on: Disk, tags: readonly string[] = []) {
         this.#disk = on;
         this.#tags = tags;
+    }
+
+    // value: the guests listed beside it, each with a disk of its own, or none.
+    beside(guests: readonly string[], disks = guests): this {
+        this.#guests = guests;
+        for (const guest of disks) {
+            this.#disk.lay(`vms/vms/${guest}/disk.img`, new Uint8Array(1024), 0o600);
+        }
+        return this;
     }
 
     failing(): this {
@@ -59,7 +69,10 @@ class Cache {
         if (args.join(' ') === listing.join(' ')) {
             const row = { Disk: 50, Running: false, Source: 'OCI' };
             const names = this.#there ? [source, ...this.#tags] : [];
-            const output = JSON.stringify(names.map((name) => ({ ...row, Name: name })));
+            const output = JSON.stringify([
+                ...names.map((name) => ({ ...row, Name: name })),
+                ...this.#guests.map((name) => ({ ...row, Name: name, Source: 'local' })),
+            ]);
             return { errors: '', exit: 0, output };
         }
         if (args[0] === 'delete') {
@@ -76,14 +89,17 @@ class Cache {
     };
 }
 
-async function cached(
-    tags: readonly string[] = [],
-): Promise<{ readonly cache: Cache; readonly runner: Runner; readonly tart: Tart }> {
+async function cached(tags: readonly string[] = []): Promise<{
+    readonly cache: Cache;
+    readonly on: Disk;
+    readonly runner: Runner;
+    readonly tart: Tart;
+}> {
     const on = await disk();
     const cache = new Cache(on.lay(configured('dev'), '{"os":"linux"}', 0o600), tags);
     const [tart, runner] = told(cache.answers);
     tart.reads(on.files);
-    return { cache, runner, tart };
+    return { cache, on, runner, tart };
 }
 
 function deleted(runner: Runner): readonly (readonly string[])[] {
@@ -102,7 +118,7 @@ describe('pulls', () => {
 
         // Then - it is Spwn's, of its 3 MB, and one delete of that very digest takes it
         expect([listed, freed, deleted(runner), await tart.pulls.list(context)]).toStrictEqual([
-            [{ ours: true, source, taken: 3 }],
+            [{ guests: [], ours: true, source, taken: 3 }],
             true,
             [['delete', source]],
             [],
@@ -122,7 +138,7 @@ describe('pulls', () => {
         expect([freed, deleted(runner), await tart.pulls.list(context)]).toStrictEqual([
             false,
             [],
-            [{ ours: false, source, taken: 3 }],
+            [{ guests: [], ours: false, source, taken: 3 }],
         ]);
     });
 
@@ -189,5 +205,44 @@ describe('pulls', () => {
             [],
             [],
         ]);
+    });
+
+    test('a guest whose disk was made apart shares no image, and one that cannot be read may', async () => {
+        // Given - an image Spwn pulled, a guest with a disk of its own, and one with none that can be read
+        const { cache, tart } = await cached();
+        await tart.fetch(context, 'dev', source);
+        cache.beside(['apart', 'unread'], ['apart']);
+
+        // When - the images kept are listed
+        const [listed] = await tart.pulls.list(context);
+
+        // Then - the second one alone is said to hold it
+        expect(listed?.guests).toStrictEqual(['unread']);
+    });
+
+    test('a guest whose disk was made at the instant of the image shares it, older or not', async () => {
+        // Given - an image, a guest cloned from it, one made before it and one made after
+        const { cache, on, tart } = await cached();
+        await tart.fetch(context, 'dev', source);
+        cache.beside(['after', 'before', 'clone']);
+        const born = new Map([
+            [`${folder}/disk.img`, 20n],
+            ['vms/vms/after/disk.img', 21n],
+            ['vms/vms/before/disk.img', 19n],
+            ['vms/vms/clone/disk.img', 20n],
+        ]);
+        Object.assign(on.files, {
+            fileBorn: async (_context: unknown, name: string) =>
+                await Promise.resolve(born.get(name)),
+        });
+
+        // When - the images are listed, then again once the image's own disk tells nothing
+        const [known] = await tart.pulls.list(context);
+        born.delete(`${folder}/disk.img`);
+        const [untold] = await tart.pulls.list(context);
+
+        // Then - the clone alone, then nobody can say
+        expect(known?.guests).toStrictEqual(['clone']);
+        expect(untold).toStrictEqual({ ours: true, source, taken: 3 });
     });
 });

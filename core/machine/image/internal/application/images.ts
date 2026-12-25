@@ -275,9 +275,12 @@ export class Images {
     // there is no image, and a guest that may not be Spwn's is refused.
     async delete(context: Context, input: Asked<'image'>): Promise<Deleted> {
         const { image } = input;
-        if (!anImage(image) || !(await saying(image, this.store.delete(context, image)))) {
+        const removed = anImage(image)
+            ? await saying(image, this.store.delete(context, image))
+            : undefined;
+        if (removed === undefined) {
             throw noImage.of(image);
         }
-        return { name: image };
+        return { ...removed, name: image };
     }
 }

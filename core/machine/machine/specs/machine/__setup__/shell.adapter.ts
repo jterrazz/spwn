@@ -239,6 +239,20 @@ export class Sshd implements Shell {
     }
 }
 
+// value: a guest's `df`, as a disk with 1 TiB free, so no proof reads the disk of the computer that runs it.
+const df = `#!/bin/sh
+echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'
+echo '/dev/vda1 2147483648 1073741824 1073741824 50% /'
+`;
+
+// value: the PATH of a guest's shell whose working folder is given, its own `df` before the system's programs.
+export function programsBeside(working: string): string {
+    const bin = join(working, '..', 'guest-bin');
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, 'df'), df, { mode: 0o755 });
+    return `${bin}:/usr/bin:/bin`;
+}
+
 // value: a guest's shell as the system's own `sh` answers it, a folder its user's home and another its working folder,
 // so the scripts a copy sends run as they are written, each path a parameter; every command it was handed is kept.
 export function sh(
@@ -248,6 +262,7 @@ export function sh(
     const asked: (readonly string[])[] = [];
     const scratch = join(working, '..', 'guest-scratch');
     mkdirSync(scratch, { recursive: true });
+    const path = programsBeside(working);
     return {
         asked,
         close: async () => {
@@ -257,7 +272,7 @@ export function sh(
             asked.push([...words]);
             const ran = Bun.spawn([...words], {
                 cwd: working,
-                env: { HOME: home, PATH: '/usr/bin:/bin', TMPDIR: scratch },
+                env: { HOME: home, PATH: path, TMPDIR: scratch },
                 stderr: 'pipe',
                 stdin: await gathered(input),
                 stdout: 'pipe',

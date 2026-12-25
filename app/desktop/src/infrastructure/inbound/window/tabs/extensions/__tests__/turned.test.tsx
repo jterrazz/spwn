@@ -103,7 +103,7 @@ describe('turned', () => {
         // Then - each is named, the last two are said kept, and the question is of the images
         expect(text).toContain('Fetched images left');
         expect(text).toMatch(
-            /Kept: Spwn cannot tell who fetched it.*Kept: dev may share its disk/su,
+            /Kept: Spwn cannot tell who fetched it.*Kept: dev may share its disk; delete it to free it/su,
         );
         expect(asked.map(({ call }) => [call.name, call.inputs])).toStrictEqual([
             ['storage.free', { device: PLACE, folder: 'images' }],

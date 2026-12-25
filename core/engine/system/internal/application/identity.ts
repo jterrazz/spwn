@@ -88,6 +88,17 @@ export async function fileIdentity(reach: Reach, name: string): Promise<Identity
     }
 }
 
+// value: zero is the kernel's word for a disk that keeps no birth.
+export async function fileBorn(reach: Reach, name: string): Promise<bigint | undefined> {
+    const pair = await opened(reach, name);
+    try {
+        const { born } = pair.file.stat;
+        return born > 0n ? born : undefined;
+    } finally {
+        await close(reach, pair);
+    }
+}
+
 // invariant: a file with holes takes less than its length; none is said where the system counts no block.
 export async function fileTakes(reach: Reach, name: string): Promise<number | undefined> {
     const pair = await opened(reach, name);

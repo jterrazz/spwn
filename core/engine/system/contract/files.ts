@@ -107,6 +107,9 @@ export type Files = {
     readonly holdFile?: (context: Context, root: string, name: string) => Promise<HeldFile>;
     readonly fileStamp?: (context: Context, name: string) => Promise<string>;
     readonly fileSize?: (context: Context, name: string) => Promise<number>;
+    // value: when a file was made, to the nanosecond, none where its disk does not say. A clone of the disk system keeps
+    // the instant of the file it was cloned from; a copy, a start and a write do not change it.
+    readonly fileBorn?: (context: Context, name: string) => Promise<bigint | undefined>;
     readonly fileTakes?: (context: Context, name: string) => Promise<number | undefined>;
     readonly fileIdentity?: (context: Context, name: string) => Promise<Identity>;
     readonly folderMode: (context: Context, folder: string) => Promise<number>;
