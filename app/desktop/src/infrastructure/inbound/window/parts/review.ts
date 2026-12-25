@@ -40,6 +40,30 @@ export function useAttempt(report?: (read?: Pending) => void) {
 const retried = (ran: Ran, call: Call): boolean =>
     ran.kind === 'refused' && (ran.old === true || ran.offer?.call.name === call.name);
 
+// invariant: a refusal said already, in the sheet of its act, is not said again.
+function saidOf(
+    ran: Ran,
+    {
+        announce,
+        refuse,
+        retry,
+    }: {
+        readonly announce: PageContext['announce'];
+        readonly refuse: Refuse | undefined;
+        readonly retry: (() => void) | undefined;
+    },
+): void {
+    const told = ran.kind === 'refused' && ran.told === true;
+    if (refuse && ran.kind === 'refused' && !told) {
+        refuse(ran.said, retry);
+        return;
+    }
+    refuse?.();
+    if (!told) {
+        announce(ran.said);
+    }
+}
+
 type Performing = Pick<PageContext, 'announce' | 'ask' | 'fleet'> & {
     readonly attempt: Attempt;
     readonly confirmed: (() => void) | undefined;
@@ -107,12 +131,11 @@ export function usePerform(
                     if (ran === undefined) {
                         return;
                     }
-                    if (refuse && ran.kind === 'refused') {
-                        refuse(ran.said, retried(ran, call) ? again : undefined);
-                    } else {
-                        refuse?.();
-                        announce(ran.said);
-                    }
+                    saidOf(ran, {
+                        announce,
+                        refuse,
+                        retry: retried(ran, call) ? again : undefined,
+                    });
                 } catch (error) {
                     if (!attempt.signal.aborted) {
                         (refuse ?? announce)(

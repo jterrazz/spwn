@@ -103,6 +103,43 @@ describe('stepped', () => {
         ]);
     });
 
+    // invariant: a code shown to a person is told to the watchers alone, and gone once its step or its operation ends.
+    test('what a step shows is told while it runs, is never written, and is gone at its end and at a cancel', async () => {
+        // Given - two sign-ins that show a code, on a registry that keeps what it writes
+        const kept = store();
+        const registry = new Operations({ kept, now: () => 1 });
+        const signing = {
+            call: 'accounts.sign-in',
+            cancel: () => undefined,
+            target: { kind: 'machine', name: 'dev' },
+        } as const;
+        const shown = { address: 'https://example.com/device', code: '1A2B-3C4D' };
+        const [used, left] = [registry.begun(signing), registry.begun(signing)];
+        const told = watching(registry);
+        for (const { id } of [used, left]) {
+            registry.stepped(id, 'wait');
+            registry.shown(id, shown);
+        }
+        await registry.written();
+        const rows = JSON.stringify([...kept.rows.values()]);
+
+        // When - the first goes on to its next step, and the second is cancelled
+        registry.stepped(used.id, 'read');
+        registry.cancel(left.id);
+        registry.shown(left.id, shown);
+        await registry.written();
+
+        // Then - the watchers saw each code once, and nothing holds it after
+        expect(told.filter((steps) => JSON.stringify(steps).includes(shown.code))).toStrictEqual([
+            [{ name: 'wait', shown, state: 'running' }],
+            [{ name: 'wait', shown, state: 'running' }],
+        ]);
+        expect(rows).not.toContain(shown.code);
+        expect(
+            JSON.stringify([...kept.rows.values(), registry.find(used.id), registry.find(left.id)]),
+        ).not.toContain(shown.code);
+    });
+
     test('a step that begins ends the one before, and the step running when its operation fails reads failed', () => {
         // Given - a make registered, two steps begun in turn
         const registry = new Operations({ now: () => 1 });

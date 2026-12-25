@@ -101,6 +101,10 @@ export type Ran =
           readonly old?: true;
           // value: the Mac that was tried gave no answer: it is still away, and nothing else went wrong.
           readonly unanswered?: true;
+          // value: the code of a sign-in was not used while it lasted: only a new one goes on.
+          readonly expired?: true;
+          // value: the sheet it ran in, or its notice, said it: whoever asked for it says nothing more.
+          readonly told?: true;
           readonly kind: 'refused';
           readonly said: string;
       };

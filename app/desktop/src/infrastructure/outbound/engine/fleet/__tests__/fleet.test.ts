@@ -259,7 +259,7 @@ describe('engineFleet', () => {
             line({
                 answer: call.name.startsWith('settings.')
                     ? { machines: [{ machine: DEV, status: 'set' }] }
-                    : {},
+                    : { label: 'GitHub' },
             }),
         );
 

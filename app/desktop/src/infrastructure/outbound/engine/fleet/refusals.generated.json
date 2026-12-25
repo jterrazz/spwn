@@ -2,6 +2,7 @@
     "badMachinefile": "machine.bad-machinefile",
     "buildLeft": "image.build-left",
     "changed": "confirmation.changed",
+    "codeExpired": "accounts.code-expired",
     "deviceChanged": "device.changed",
     "doubtful": "machine.unproved",
     "doubts": {

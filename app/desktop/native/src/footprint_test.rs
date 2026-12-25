@@ -60,7 +60,7 @@ fn the_process_starts_its_bundled_engine_and_what_the_owner_asks_of_a_machine() 
 
     // Then - the engine, by the path of the bundle, which the entry places from the folder of the bundle's resources
     // and starts once; and, only when the owner asks it of a machine from the window, macOS's own `open` at its
-    // absolute path on an opener of a session or of a sign-in, and the bundle's command line for one command;
+    // absolute path on an opener of a session or of a sign-in or on a page of `PAGES`, and the bundle's command line for one command;
     // no installer, no helper, nothing found on the PATH
     assert_eq!(
         starting,
@@ -75,7 +75,8 @@ fn the_process_starts_its_bundled_engine_and_what_the_owner_asks_of_a_machine() 
     assert_eq!(said_times("Command::new", reach), 2);
     assert!(reach.contains("pub const OPEN: &str = \"/usr/bin/open\";"));
     assert!(body(reach, "fn opened(", "").contains("Command::new(OPEN)"));
-    assert!(body(reach, "pub fn reach_terminal(", "").contains("opened(&words)"));
+    assert!(body(reach, "pub fn reach_terminal(", "").contains("opened(&words, \"Terminal\")"));
+    assert!(body(reach, "pub fn reach_page(", "").contains("opened(&page_words(&address)?, \"The page\")"));
     let signing = body(reach, "pub fn reach_sign_in(", "");
     let refusing = signing.find("asked(&socket_path(), &machine, &service, SIGNED_WITHIN)?;");
     assert!(refusing.is_some() && refusing < signing.find("opened(&open_words(&signer("));
@@ -282,7 +283,7 @@ fn local_network_is_asked_by_one_datagram_the_window_hands_nothing_of_and_its_pa
 
 // value: the commands the window may invoke of this process, each named in its entry; one added there turns this red
 // until it is named here.
-const COMMANDS: [&str; 18] = [
+const COMMANDS: [&str; 19] = [
     "chosen::chosen_read",
     "chosen::chosen_set",
     "login::login_show",
@@ -291,6 +292,7 @@ const COMMANDS: [&str; 18] = [
     "next::next_quit",
     "notices::notices_allow",
     "machines::reach_exec",
+    "machines::reach_page",
     "machines::reach_sign_in",
     "machines::reach_terminal",
     "reach::window_local_network_ask",
@@ -319,7 +321,7 @@ fn the_window_invokes_exactly_the_commands_the_entry_names() {
         .filter(|line| !line.is_empty())
         .collect();
 
-    // Then - they are these eighteen, the ask of Local Network among them, which carries no word of the owner since it
+    // Then - they are these nineteen, the ask of Local Network among them, which carries no word of the owner since it
     // changes nothing but the prompt macOS shows
     assert_eq!(named, COMMANDS);
 }

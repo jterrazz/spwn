@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use super::{
-    asked, command_line, exec_words, here_words, named, open_words, opener, run, signable, signer, signs, ssh_words,
-    COMMAND_LINE, OPENER, OPENERS, PROGRAM, RUNS, SIGNER, THIS_MAC,
+    asked, command_line, exec_words, here_words, named, open_words, opener, page_words, run, signable, signer, signs, ssh_words,
+    COMMAND_LINE, OPENER, OPENERS, PAGES, PROGRAM, RUNS, SIGNER, THIS_MAC,
 };
 use crate::engine_child::UNDER_RESOURCES;
 use crate::next::REACHED;
@@ -283,4 +283,45 @@ fn a_sign_in_is_asked_of_the_engine_before_terminal_opens() {
         read,
         serde_json::json!({ "call": "accounts.list", "input": { "machine": "dev", "service": "claude" } })
     );
+}
+
+// invariant: the pages the window opens are the ones the entries of the store name, and no other.
+#[test]
+fn the_pages_opened_are_the_ones_the_store_names_for_a_sign_in() {
+    let entries = [
+        include_str!("../../../../extensions/accounts/store/sign-in/gh.yaml"),
+        include_str!("../../../../extensions/accounts/store/sign-in/npm.yaml"),
+    ];
+    let named: Vec<&str> = entries
+        .iter()
+        .flat_map(|entry| entry.lines())
+        .filter(|line| line.trim_start().starts_with("pages:"))
+        .flat_map(|line| line.split('\'').filter(|word| word.starts_with("https://")))
+        .collect();
+    assert_eq!(named, PAGES);
+}
+
+// invariant: another site, a page that only begins alike, a file or an option is never opened.
+#[test]
+fn a_page_of_a_sign_in_is_opened_and_no_other_address() {
+    for page in [PAGES[0], "https://www.npmjs.com/auth/cli/0f-1a", "https://www.npmjs.com/login?next=/login/cli/0f"] {
+        assert_eq!(page_words(page), Ok(words(&[page])));
+    }
+    let refused = Err(format!("{} does not open this page", env!("SPWN_APP")));
+    let long = format!("{}?{}", PAGES[0], "a".repeat(2048));
+    for other in [
+        "",
+        "-a",
+        "file:///etc/passwd",
+        "http://github.com/login/device",
+        "https://github.com/login",
+        "https://github.com/login/device.example.com",
+        "https://github.com/login/device@example.com",
+        "https://github.com/login/device/../../elsewhere",
+        "https://github.com/login/device -a Terminal",
+        "https://github.com/login/device\n",
+        &long,
+    ] {
+        assert_eq!(page_words(other), refused, "{other:?}");
+    }
 }

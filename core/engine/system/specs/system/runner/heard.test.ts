@@ -60,6 +60,64 @@ function saying(output: readonly Uint8Array[], errors: readonly Uint8Array[]): K
     };
 }
 
+// value: the kernel above, its program speaking once then going on until it is ended, or ending by itself once it spoke
+// when `lasts` is no; its clock stands at 1000, and a timer is passed at once when `passes` says so, else when let go.
+// The last timer of a run is the runner's own, of a second for the streams to end.
+function timing(lasts: boolean, passes: (at: number) => boolean) {
+    const ended = Promise.withResolvers<undefined>();
+    const timers: number[] = [];
+    if (!lasts) {
+        ended.resolve(undefined);
+    }
+    const base = saying([], []);
+    const left = [encoder.encode('code\n')];
+    const exited = async () => {
+        await ended.promise;
+        return { code: 0 };
+    };
+    const kernel: Kernel = {
+        ...base,
+        clock: {
+            ...base.clock,
+            now: () => 1000,
+            timer: async (at, cancelled) => {
+                timers.push(at);
+                if (!passes(at) && cancelled?.aborted === false) {
+                    const { promise, resolve } = Promise.withResolvers<undefined>();
+                    cancelled.addEventListener('abort', () => {
+                        resolve(undefined);
+                    });
+                    await promise;
+                }
+            },
+        },
+        spawn: async () =>
+            await Promise.resolve({
+                value: {
+                    close: nothing,
+                    end: nothing,
+                    errors: streamOf([]),
+                    exited: exited(),
+                    output: async () => {
+                        if (left.length === 0) {
+                            await ended.promise;
+                        }
+                        return left.shift();
+                    },
+                    pid: 4242,
+                    write: async () => await Promise.resolve({ value: 0 }),
+                },
+            }),
+    };
+    return {
+        end: () => {
+            ended.resolve(undefined);
+        },
+        kernel,
+        timers,
+    };
+}
+
 // value: a letter of two bytes, cut between two chunks.
 const letter = encoder.encode('é');
 
@@ -114,6 +172,84 @@ describe('heard', () => {
 
         // Then - it answers its output whole
         expect(ran.output).toBe('1%\n2%\n');
+    });
+
+    // invariant: a command may ask to be told both, for a program that says on its errors what a person must read.
+    test('a command that listens to both hears its program’s output and its errors, each as it is read', async () => {
+        // Given - a program that speaks on both
+        const told: string[] = [];
+
+        // When - it is run with a command that overhears it
+        await new Runner(saying([encoder.encode('out\n')], [encoder.encode('error\n')])).run(
+            background(),
+            {
+                overheard: {
+                    hear: (said) => {
+                        told.push(said);
+                        return;
+                    },
+                    spent: () => undefined,
+                    within: 60_000,
+                },
+                program,
+            },
+        );
+
+        // Then - both were told
+        expect(told.toSorted()).toStrictEqual(['error\n', 'out\n']);
+    });
+
+    // invariant: how long a program may go on is its hearer's word, counted by the clock of the kernel that runs it.
+    test('the hearer is told its program went on too long, counted from the piece it last bounded', async () => {
+        // Given - a program that speaks then waits for ever, on a clock where nine hundred pass
+        const { end, kernel, timers } = timing(true, (at) => at === 1900);
+        const told: string[] = [];
+
+        // When - it is heard for sixty thousand, then nine hundred from what it said
+        await new Runner(kernel).run(background(), {
+            overheard: {
+                hear: (said) => {
+                    told.push(said);
+                    return 900;
+                },
+                spent: () => {
+                    told.push('spent');
+                    end();
+                },
+                within: 60_000,
+            },
+            program,
+        });
+
+        // Then - the first bound was let go for the second, which alone was told as passed
+        expect([told, timers]).toStrictEqual([
+            ['code\n', 'spent'],
+            [61_000, 1900, 2000],
+        ]);
+    });
+
+    test('a program that ends in time leaves no wait behind it, and its hearer is told nothing more', async () => {
+        // Given - a program that speaks and ends, on a clock where no time passes
+        const { kernel, timers } = timing(false, () => false);
+        const told: string[] = [];
+
+        // When - it is heard for sixty thousand
+        await new Runner(kernel).run(background(), {
+            overheard: {
+                hear: (said) => {
+                    told.push(said);
+                    return;
+                },
+                spent: () => {
+                    told.push('spent');
+                },
+                within: 60_000,
+            },
+            program,
+        });
+
+        // Then - the run answered though neither that wait nor the runner's own passed
+        expect([told, timers]).toStrictEqual([['code\n'], [61_000, 2000]]);
     });
 
     test('the number of a run is told once it is started, before anything it says', async () => {

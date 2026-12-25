@@ -9,6 +9,8 @@ import {
 } from '../../contract/errors.ts';
 import type { Child, Exit, Kernel } from '../../contract/kernel.ts';
 import type { Command, Ending, Ran, Runner as Runs, Talk } from '../../contract/local.ts';
+import { abortion } from './abortion.ts';
+import { Overheard } from './overheard.ts';
 import { environmentOf, resolved } from './resolved.ts';
 import { Said } from './said.ts';
 
@@ -37,27 +39,6 @@ function stoppedBy(sessions: Sessions, exit: Exit, program: string): Error {
 // value: where a program runs: in a session of its own, whose group it leads, or in this process's session and group.
 // The child of a plan runs its sudo in its own session, since sudo keys the ticket it gives to the session it runs in.
 export type Sessions = 'own' | 'shared';
-
-// value: the end of a signal, as a promise that settles once it is aborted, and the letting go of its listener.
-function abortion(signal: AbortSignal): {
-    readonly aborted: Promise<undefined>;
-    readonly release: () => void;
-} {
-    const { promise, resolve } = Promise.withResolvers<undefined>();
-    const told = (): void => {
-        resolve(undefined);
-    };
-    if (signal.aborted) {
-        told();
-    }
-    signal.addEventListener('abort', told, { once: true });
-    return {
-        aborted: promise,
-        release: () => {
-            signal.removeEventListener('abort', told);
-        },
-    };
-}
 
 // value: the programs of a computer, each run over the kernel it is handed, in a session of its own by default, with no
 // terminal to ask through, ended with all it started; or in this process's session, for the child of a plan.
@@ -162,15 +143,16 @@ export class Runner implements Runs {
             await stopping;
         };
         const said = new Said(most, command.bytes === true);
+        const overheard = new Overheard(this.#kernel.clock, command.overheard);
         const fed =
             command.talk === undefined ? this.#fed(child, command) : talked(child, command.talk);
         const reading = Promise.all([
             said.drain(child.output, 'output', {
                 end: stop,
-                ...(command.heard === undefined ? {} : { heard: command.heard }),
+                heard: [command.heard, overheard.hear],
                 ...(fed.told === undefined ? {} : { told: fed.told }),
             }),
-            said.drain(child.errors, 'errors', { end: stop }),
+            said.drain(child.errors, 'errors', { end: stop, heard: [overheard.hear] }),
         ]);
         const stopped = abortion(context.signal);
         try {
@@ -193,6 +175,7 @@ export class Runner implements Runs {
             return { exit, said };
         } finally {
             stopped.release();
+            await overheard.done();
         }
     }
 

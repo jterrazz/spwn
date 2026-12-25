@@ -33,7 +33,7 @@ When it fails:
 
 ## accounts sign-in
 
-Start a sign-in on a machine: answer the code its provider asks to be pasted, or open its questions at this terminal.
+Sign a machine in to a service: show the page to open and the code to give it, then wait until it is done, or open its questions at this terminal.
 
 ```sh
 spwn-next accounts sign-in gh --on dev
@@ -50,6 +50,8 @@ When it fails:
 - `accounts.no-provider` (not-found, exit 2): no entry of the store offers a sign-in under that name. Repair: run `spwn accounts list --on <machine>` to see the available services.
 - `accounts.already-signed-in` (refused, exit 2): the machine is signed in to this provider already. Repair: nothing to do, or sign out first with `spwn accounts sign-out`.
 - `accounts.needs-terminal` (refused, exit 2): this service asks its questions at a terminal, and no person was at one to answer. Repair: run `spwn accounts sign-in <service> --on <machine>` in a terminal of your own.
+- `accounts.code-expired` (failed, exit 1): nobody finished the sign-in at the page of the service while its code lasted. Repair: ask for a new code: run `spwn accounts sign-in <service> --on <machine>` again.
+- `accounts.page-refused` (failed, exit 1): the provider's program named a page its entry does not allow, so it was ended and the page is not shown. Repair: check the program of the service on the machine, and which service it is set to use.
 - `accounts.machine-off` (refused, exit 2): the machine is stopped, so nobody can be read or signed in on it. Repair: start it with `spwn machines start <machine>`, then run it again.
 - `accounts.machine-unmade` (refused, exit 2): the machine is not made yet, so nobody can be read or signed in on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `accounts.machine-failed` (failed, exit 1): the provider's program did not answer on the machine as its entry says it does. Repair: check that the machine is running and holds the program, then run it again.

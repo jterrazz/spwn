@@ -1,5 +1,5 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
-import type { Machine } from '@spwn/core/engine/extensiontest';
+import type { Lasting, Machine } from '@spwn/core/engine/extensiontest';
 import { settled, ubuntu } from '@spwn/core/engine/extensiontest/systems';
 import { changed, failed, Mode, refused, writesUnknown } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
@@ -12,7 +12,7 @@ const noProvider = 'accounts.no-provider: eas';
 const unplugged = 'accounts.machine-failed: off: the machine does not answer';
 const hosts = 'github.com:\n    oauth_token: a-token-github-takes\n    user: ada\n';
 
-type On = 'dev' | 'guest' | 'half' | 'off' | 'seen' | 'stopped';
+type On = 'dev' | 'guest' | 'half' | 'off' | 'seen' | 'stopped' | 'strays' | 'waits';
 
 const resting = (was: 'stopped' | 'unmade'): Mode =>
     new Mode({
@@ -104,8 +104,26 @@ const outcomes: readonly (readonly [
         'dev',
         ['accounts', 'sign-in', '--on', 'dev', 'npm'],
         0,
-        '{"machine":"dev","provider":"npm","code":"1A2B-3C4D"}\n',
+        '{"machine":"dev","provider":"npm","label":"npm","who":"ada"}\n',
         '',
+    ],
+    [
+        'accounts.sign-in',
+        'accounts.code-expired',
+        'waits',
+        ['accounts', 'sign-in', '--on', 'waits', 'gh'],
+        1,
+        '',
+        'accounts.code-expired: gh',
+    ],
+    [
+        'accounts.sign-in',
+        'accounts.page-refused',
+        'strays',
+        ['accounts', 'sign-in', '--on', 'strays', 'npm'],
+        1,
+        '',
+        'accounts.page-refused: npm',
     ],
     [
         'accounts.sign-in',
@@ -173,11 +191,11 @@ const outcomes: readonly (readonly [
     [
         'accounts.sign-out',
         'accounts.not-signed-in',
-        'dev',
-        ['accounts', 'sign-out', '--on', 'dev', 'npm', '--yes'],
+        'waits',
+        ['accounts', 'sign-out', '--on', 'waits', 'gh', '--yes'],
         2,
         '',
-        'accounts.not-signed-in: npm',
+        'accounts.not-signed-in: gh',
     ],
     [
         'accounts.sign-out',
@@ -217,18 +235,41 @@ const outcomes: readonly (readonly [
     ],
 ];
 
+// value: a program that says what it is handed, then waits a quarter of an hour, until its machine ends it.
+function waiting(said: string): Lasting {
+    return async (say, signal, pass) => {
+        const ended = Promise.withResolvers<never>();
+        signal.addEventListener('abort', () => {
+            ended.reject(new Error('ended'));
+        });
+        say(said);
+        pass(900_000);
+        return await ended.promise;
+    };
+}
+
 // value: `seen`, an Ubuntu of the kit signed in to one provider of two; `dev`, held in memory, since no model says yet
-// what a sign-in or a sign-out prints; `guest`, a machine Spwn runs; `off`, which does not answer; and `stopped` and
+// what a sign-in or a sign-out prints; `guest`, a machine Spwn runs; `off`, which does not answer;
+// `waits`, whose code nobody uses; `strays`, whose program sends a person elsewhere; and `stopped` and
 // `half`, not made yet, which the engine refuses to ask.
 function machines(): Readonly<Record<On, Machine>> {
     const e = accounts();
     const signed = { 'a-token-github-takes': 'ada@example.com' };
+    const dev = newMachine('dev', e);
     return {
-        dev: newMachine('dev', e)
+        dev: dev
             .answer('ada@example.com\n', 0, 'gh', 'api', 'user', '--jq', '.login')
             .answer('', 0, 'gh', 'auth', 'logout')
             .answer('npm error code ENEEDAUTH\n', 1, 'npm', 'whoami', '--logs-max=0')
-            .answer('1A2B-3C4D\n', 0, 'npm', 'login'),
+            .lasts(
+                async (say) => {
+                    say('Login at:\nhttps://www.npmjs.com/login?next=/login/cli/7f3a9c00\n');
+                    dev.answer('ada\n', 0, 'npm', 'whoami', '--logs-max=0');
+                    return await Promise.resolve({ exit: 0, output: '' });
+                },
+                'npm',
+                'login',
+            ),
         guest: newMachine('guest', e).hosted(),
         half: newMachine('half', e).unplug(unasked.because('half', resting('unmade').of('half'))),
         off: newMachine('off', e).unplug(),
@@ -236,6 +277,12 @@ function machines(): Readonly<Record<On, Machine>> {
         stopped: newMachine('stopped', e).unplug(
             unasked.because('stopped', resting('stopped').of('stopped')),
         ),
+        strays: newMachine('strays', e)
+            .answer('npm error code ENEEDAUTH\n', 1, 'npm', 'whoami', '--logs-max=0')
+            .lasts(waiting('Login at:\nhttps://evil.example/login\n'), 'npm', 'login'),
+        waits: newMachine('waits', e)
+            .answer('', 4, 'gh', 'api', 'user', '--jq', '.login')
+            .lasts(waiting('one-time code: 1A2B-3C4D\n'), 'gh', 'auth', 'login', '--web'),
     };
 }
 

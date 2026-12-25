@@ -1,7 +1,7 @@
 import { unavailable } from '../../../application/fleet/commands.ts';
 import type { Ran } from '../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../application/fleet/model.ts';
-import { hm } from '../../../application/fleet/said.ts';
+import { hm, serviceName } from '../../../application/fleet/said.ts';
 import { applied, ruled, spawned, turned } from './changes.ts';
 import type { Running } from './operate.ts';
 import { check, operate, said, text } from './operate.ts';
@@ -68,13 +68,27 @@ function served(run: Running): Ran {
     return said(`${text(run.call, 'machine')} is a server`);
 }
 
+function cancelled(run: Running): Ran {
+    const operation = run.state.operations.find(({ id }) => id === text(run.call, 'id'));
+    if (operation === undefined || operation.ended !== undefined) {
+        return { kind: 'refused', said: 'Nothing is running under that name.' };
+    }
+    operation.cancelled = true;
+    operation.ended = run.now();
+    run.changed();
+    return said(`Cancelled ${operation.label}`);
+}
+
 // value: each act of the demo, replayed in memory.
 const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'accounts.sign-in': async (run) =>
         await operate(run, {
+            cancellable: true,
             done: signedIn(run),
             label: 'Signing in…',
             past: 'Signed in',
+            says: `${text(run.call, 'on')} is signed in to ${serviceName(text(run.call, 'account'), run.call.windowService)}`,
+            shown: { address: 'https://github.com/login/device', code: 'WDJB-MJHT' },
             steps: [
                 ['Waiting for the browser', 1800],
                 ['Saving the sign-in in the vault', 700],
@@ -118,6 +132,7 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'machines.restart': restarted,
     'machines.start': started,
     'machines.stop': stopped,
+    'operations.cancel': cancelled,
     'rules.disable': (run) => ruled(run, false),
     'rules.enable': (run) => ruled(run, true),
     'servers.enable': served,

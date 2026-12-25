@@ -7,6 +7,7 @@ runs:
       exit: 1
       stdout: ''
       stderr: |
+          {{any}} ask GitHub for a sign-in
           the provider's program did not answer on the machine as its entry says it does: dev: `gh auth login --web` answered exit 64
             repair: check that the machine is running and holds the program, then run it again
     - command: accounts sign-out gh --on dev

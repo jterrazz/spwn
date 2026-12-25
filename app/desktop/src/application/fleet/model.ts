@@ -269,6 +269,8 @@ export type Operation = {
     readonly id: string;
     readonly label: string;
     readonly said?: string;
+    // value: the page a sign-in waits at and its code, told to the one who asked for it and never in the list.
+    readonly shown?: { readonly address: string; readonly code?: string };
     readonly spawn: boolean;
     readonly started: number;
     readonly step: number;

@@ -1,7 +1,8 @@
-import { entriesOf, noted, pasted, program, writesUnknown } from '@spwn/core/extension';
+import { entriesOf, noted, pasted, program, progressOf, writesUnknown } from '@spwn/core/extension';
 import type { Context, Finding, Machine, Step } from '@spwn/core/extension';
 
 import { kind, provider } from '../../contract/provider.ts';
+import type { Provider } from '../../contract/provider.ts';
 import {
     alreadySignedIn,
     machineFailed,
@@ -15,17 +16,15 @@ import {
     signedIn,
     unread,
     unreadWhy,
-    unsaid,
 } from '../domain/signin.ts';
 import type { Mark, State } from '../domain/signin.ts';
 import { Asked } from './asked.ts';
+import { signedAt } from './asking.ts';
 import { unanswered } from './unanswered.ts';
 
-async function providersOf(context: Context, machine: Machine) {
+async function providersOf(context: Context, machine: Machine): Promise<readonly Provider[]> {
     return await entriesOf(provider, context, machine, kind);
 }
-
-type Provider = Awaited<ReturnType<typeof providersOf>>[number];
 
 export type Reading = {
     readonly gone: boolean;
@@ -66,18 +65,11 @@ async function readOne(context: Context, machine: Machine, one: Provider): Promi
         throw unanswered(machine, error);
     }
     const inside = one['signed-in'];
-    const [state, who] = unsaid(
-        ran.exit,
-        ran.output,
-        inside === undefined ? undefined : markOf(inside),
-    )
-        ? [unread, '']
-        : readState(
-              ran.exit,
-              ran.exit === 0 ? ran.output : `${ran.output}\n${ran.errors ?? ''}`,
-              markOf(one['signed-out']),
-              one.expired === undefined ? undefined : markOf(one.expired),
-          );
+    const [state, who] = readState(ran.exit, ran, {
+        gone: one.expired && markOf(one.expired),
+        inside: { ...markOf(inside), account: inside.account === true },
+        out: markOf(one['signed-out']),
+    });
     const why = state === unread ? unreadWhy(one.who, ran.exit) : '';
     return { gone: ran.exit === noProgram, provider: one, state, who, why };
 }
@@ -172,8 +164,8 @@ export async function list(
 type Started = {
     machine: string;
     provider: string;
-    code: string;
-    label?: string;
+    label: string;
+    who?: string;
     session?: readonly string[];
 };
 
@@ -181,6 +173,8 @@ type Started = {
 // declares, which the command line opens on the machine, and with none it is refused before the machine is asked
 // anything. Nothing the service will ask or print passes through this call, so none of it can be kept, and the journal
 // says the sign-in was asked for, never that it opened, which only the terminal knows, nor that it succeeded.
+// invariant: any other waits for its program to end, then asks the provider who is signed in: that answer alone says so,
+// never the program's exit.
 export async function signIn(
     context: Context,
     machine: Machine,
@@ -203,13 +197,21 @@ export async function signIn(
         return {
             machine: machine.name(),
             provider: wanted.name,
-            code: '',
             label: wanted.label,
             session: wanted['sign-in'],
         };
     }
-    const printed = await run(context, machine, wanted['sign-in']);
-    return { machine: machine.name(), provider: wanted.name, code: printed };
+    const { label, name } = wanted;
+    progressOf(context).step(`ask ${label} for a sign-in`);
+    await signedAt(context, machine, wanted);
+    progressOf(context).step('read who is signed in');
+    const { state, who } = await readOne(context, machine, wanted);
+    if (state !== signedIn) {
+        throw machineFailed.of(
+            `${machine.name()}: the sign-in ended, and \`${wanted.who.join(' ')}\` does not say who is signed in`,
+        );
+    }
+    return { machine: machine.name(), provider: name, label, ...(who === '' ? {} : { who }) };
 }
 
 // value: the key `signins` of a Machinefile: the providers a machine should be signed in to. The plan is one step per

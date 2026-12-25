@@ -13,6 +13,7 @@ import { opened, openerNow, returned } from './focus.ts';
 import type { Doing } from './items.ts';
 import { MENU_WIDTH } from './menu.tsx';
 import type { Around } from './read.ts';
+import type { SignInAt } from './signin.ts';
 import type { Spawn } from './spawning.ts';
 import { fitOf, reachable, spawnable } from './spawning.ts';
 import type { Upkeeping } from './upkeep.tsx';
@@ -40,6 +41,7 @@ export type Layer =
           readonly kind: 'confirm';
           readonly settle: (answer: Answer | undefined) => void;
       }
+    | { readonly at: SignInAt; readonly kind: 'signin' }
     | { readonly changing: Changing; readonly kind: 'machinefile' }
     | { readonly kind: 'pair' }
     | { readonly kind: 'quit'; readonly running: readonly string[] }

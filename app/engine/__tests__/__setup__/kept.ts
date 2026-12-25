@@ -1,4 +1,5 @@
-import type { Kept, Operation } from '../../registry.ts';
+import type { Kept } from '../../deferred.ts';
+import type { Operation } from '../../registry.ts';
 
 // value: a store of operations held in memory, as the memory's store `engine.operations` holds them, by id.
 export function store(): Kept & { readonly rows: Map<string, Operation> } {

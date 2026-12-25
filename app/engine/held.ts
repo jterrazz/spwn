@@ -180,6 +180,13 @@ export function staged(named: Named): Staged {
     return (name) => stages[name];
 }
 
+// invariant: a sign-in is narrowed out of the turn, This Mac's too: it writes nothing of the engine's, and a person may
+// take minutes at the page, so it holds its machine, named by its id, and nothing another machine's act waits for.
+function signedIn(named: Named, input: Given): readonly Key[] {
+    const [machine = ''] = namedIn('accounts.sign-in', input);
+    return machine === '' ? [alone, registered] : [exclusive(guest(machine)), registered];
+}
+
 // value: the rows of the lock table that take more than the turn: each call that writes a resource a narrowed act
 // writes, with the key it takes for it (specs/architecture/locks/resources.txt).
 function rowsOf(named: Named): Readonly<Record<string, Hold>> {
@@ -189,6 +196,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
     ]);
     return {
         ...Object.fromEntries(filing),
+        'accounts.sign-in': (input) => signedIn(named, input),
         'devices.key': () => [shared(deviceKey)],
         'devices.link': () => [alone, shared(deviceKey)],
         'devices.pair': () => [alone, shared(deviceKey)],
@@ -215,7 +223,6 @@ export const turned: readonly string[] = [
     'rules.enable',
     'rules.disable',
     'upkeep.set',
-    'accounts.sign-in',
     'devices.forget',
     'engine.beat',
     'engine.open',

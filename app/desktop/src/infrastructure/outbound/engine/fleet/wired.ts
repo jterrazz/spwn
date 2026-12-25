@@ -130,7 +130,7 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                       call: 'operations.cancel',
                       input: { id: text(call, 'id') },
                       said: text(call, 'id'),
-                      whole: 'Creation cancelled',
+                      whole: 'Cancelled',
                       target: '',
                       word: 'yes',
                   },

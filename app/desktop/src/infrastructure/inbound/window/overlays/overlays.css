@@ -861,3 +861,30 @@
     color: var(--t2);
     overflow-wrap: anywhere;
 }
+.signin-code,
+.signin-page {
+    display: flex;
+    align-items: center;
+    gap: var(--sp3);
+}
+.signin-code code {
+    flex: 1;
+    font: 600 32px/40px var(--mono);
+    letter-spacing: 0.04em;
+    color: var(--t1);
+    white-space: nowrap;
+    user-select: all;
+}
+.signin-page span {
+    flex: 1;
+    min-width: 0;
+    color: var(--t2);
+    overflow-wrap: anywhere;
+}
+.signin-page .btn {
+    text-decoration: none;
+}
+.sheet .signin-quiet {
+    color: var(--t3);
+    font: var(--f-label);
+}

@@ -18,6 +18,7 @@ import type { Known } from './placed.ts';
 import { reaskedOf } from './reasked.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { requestOf, serviceOf } from './requested.ts';
+import { signInOf } from './signed.ts';
 import { wiredOf } from './wired.ts';
 
 function keptMachine(asking: Asking, code: string): boolean {
@@ -26,12 +27,16 @@ function keptMachine(asking: Asking, code: string): boolean {
 
 function claimed(raw: unknown, call: string): ReturnType<typeof operationOf> | undefined {
     const operation = readOperation(raw);
-    return operation?.call === call &&
-        operation.target.kind === 'machine' &&
-        operation.id !== '' &&
-        operation.target.name !== ''
-        ? operationOf(operation)
-        : undefined;
+    if (
+        operation?.call !== call ||
+        operation.target.kind !== 'machine' ||
+        operation.id === '' ||
+        operation.target.name === ''
+    ) {
+        return undefined;
+    }
+    const shown = operation.steps.find((step) => step.shown !== undefined)?.shown;
+    return { ...operationOf(operation), ...(shown === undefined ? {} : { shown }) };
 }
 
 type Unanswered = Exclude<Told, { kind: 'answer' }>;
@@ -158,6 +163,15 @@ function refusedOf(call: Call, asking: Asking, told: Unanswered, completed: numb
         : (way ?? failureOf(asking, told, completed));
 }
 
+// value: the acts whose refusal is said whole, as the command says it: what happened, how it ended, and the next step.
+const TOLD_WHOLE = new Set([
+    'accounts.sign-in',
+    'checks.run',
+    'machinefile.apply',
+    'machines.create',
+    'machines.start',
+]);
+
 function failureOf(asking: Asking, told: Unanswered, completed: number): Ran {
     if (told.kind === 'failure' && keptMachine(asking, told.failure.code)) {
         return {
@@ -170,14 +184,13 @@ function failureOf(asking: Asking, told: Unanswered, completed: number): Ran {
     if (
         told.kind === 'failure' &&
         told.failure.code !== refusals.needed &&
-        ['machines.create', 'machines.start', 'machinefile.apply', 'checks.run'].includes(
-            asking.call,
-        )
+        TOLD_WHOLE.has(asking.call)
     ) {
         return {
             kind: 'refused',
             said: reason(told.failure),
             ...(told.failure.code === create.unread ? { stale: true as const } : {}),
+            ...(told.failure.code === refusals.codeExpired ? { expired: true as const } : {}),
             ...(completed > 0 ? { completed } : {}),
         };
     }
@@ -240,14 +253,6 @@ function settingResult(asking: Asking, answer: unknown): Ran {
     };
 }
 
-// invariant: a sign-in that ran proves no session (extensions/accounts/README.md): what the service printed is shown,
-// invariant: for it can hold the code the owner is asked for.
-function signInOf(service: string, said: string, answer: unknown): string {
-    const printed = textOf(answer, 'code')?.replaceAll(/\s+/gu, ' ').trim() ?? '';
-    const ran = `The sign-in to ${service} ran on ${said}`;
-    return printed === '' ? `${ran}. Check Accounts for the result.` : `${ran}: ${printed}`;
-}
-
 // invariant: a share the private network did not take back yet is never said to be over.
 function owedOf(asking: Asking, answer: unknown): Ran | undefined {
     const owed = everyOf(listOf(answer, 'owed') ?? [], (one) => numberOf(one, 'port'));
@@ -274,7 +279,7 @@ function answerOf(call: Call, asking: Asking, answer: unknown): Ran | undefined 
         };
     }
     if (asking.call === 'accounts.sign-in') {
-        return { kind: 'done', said: signInOf(serviceOf(call), asking.said, answer) };
+        return signInOf(serviceOf(call), asking.said, answer);
     }
     return asking.call.startsWith('settings.')
         ? settingResult(asking, answer)

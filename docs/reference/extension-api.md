@@ -85,6 +85,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `Grammar`             | [core/extension/command.ts](../../core/extension/command.ts)                                   |
 | `Grant`               | [core/extension/extension.ts](../../core/extension/extension.ts)                               |
 | `Handler`             | [core/kernel/call/meta.ts](../../core/kernel/call/meta.ts)                                     |
+| `Hearing`             | [core/kernel/call/hearing.ts](../../core/kernel/call/hearing.ts)                               |
 | `Held`                | [core/kernel/page/files.ts](../../core/kernel/page/files.ts)                                   |
 | `History`             | [core/extension/concepts.ts](../../core/extension/concepts.ts)                                 |
 | `Holds`               | [core/kernel/page/files.ts](../../core/kernel/page/files.ts)                                   |
@@ -119,6 +120,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `Prepared`            | [core/extension/key.ts](../../core/extension/key.ts)                                           |
 | `Pressed`             | [core/kernel/page/cells.ts](../../core/kernel/page/cells.ts)                                   |
 | `Preview`             | [core/kernel/page/cards.ts](../../core/kernel/page/cards.ts)                                   |
+| `Progress`            | [core/kernel/call/progress.ts](../../core/kernel/call/progress.ts)                             |
 | `Quantity`            | [core/kernel/page/quantity.ts](../../core/kernel/page/quantity.ts)                             |
 | `Question`            | [core/extension/command.ts](../../core/extension/command.ts)                                   |
 | `Ran`                 | [core/extension/machine.ts](../../core/extension/machine.ts)                                   |
@@ -136,6 +138,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `Setting`             | [core/kernel/page/form.ts](../../core/kernel/page/form.ts)                                     |
 | `Share`               | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
 | `Shares`              | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
+| `Shown`               | [core/kernel/call/progress.ts](../../core/kernel/call/progress.ts)                             |
 | `Sight`               | [core/kernel/call/awaited.ts](../../core/kernel/call/awaited.ts)                               |
 | `Sketch`              | [core/kernel/page/cards.ts](../../core/kernel/page/cards.ts)                                   |
 | `Sought`              | [core/kernel/page/tree.ts](../../core/kernel/page/tree.ts)                                     |
@@ -219,6 +222,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `gigabytes`           | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `glyphs`              | [core/kernel/page/cards.ts](../../core/kernel/page/cards.ts)                                   |
 | `gridIcon`            | [core/extension/page.ts](../../core/extension/page.ts)                                         |
+| `hearingOn`           | [core/kernel/call/hearing.ts](../../core/kernel/call/hearing.ts)                               |
 | `held`                | [core/kernel/page/files.ts](../../core/kernel/page/files.ts)                                   |
 | `historyOf`           | [core/extension/bind.ts](../../core/extension/bind.ts)                                         |
 | `homeFiles`           | [core/extension/extension.ts](../../core/extension/extension.ts)                               |
@@ -271,6 +275,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `plugIcon`            | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `pressed`             | [core/kernel/page/cells.ts](../../core/kernel/page/cells.ts)                                   |
 | `program`             | [core/kernel/configuration/place.ts](../../core/kernel/configuration/place.ts)                 |
+| `progressOf`          | [core/kernel/call/progress.ts](../../core/kernel/call/progress.ts)                             |
 | `prose`               | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `pulseIcon`           | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `quantity`            | [core/kernel/page/quantity.ts](../../core/kernel/page/quantity.ts)                             |
@@ -321,6 +326,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `waits`               | [core/kernel/page/tree.ts](../../core/kernel/page/tree.ts)                                     |
 | `warn`                | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `wire`                | [core/kernel/schema/described.ts](../../core/kernel/schema/described.ts)                       |
+| `withCancel`          | [core/kernel/confirmation/context.ts](../../core/kernel/confirmation/context.ts)               |
 | `word`                | [core/kernel/page/files.ts](../../core/kernel/page/files.ts)                                   |
 | `words`               | [core/kernel/page/files.ts](../../core/kernel/page/files.ts)                                   |
 | `wordsGrammar`        | [core/extension/command.ts](../../core/extension/command.ts)                                   |

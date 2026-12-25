@@ -126,7 +126,8 @@ export type Picture = {
  * starts the engine again, called only on the owner's yes, and there only where a process holds an engine. A machine
  * is reached through the bundle's own command line: `terminal` opens Terminal on it, `machines ssh`, and `exec` runs
  * one command there by its words, `machines exec`; `signIn` opens Terminal on the sign-in of a service there, by the
- * machine and the key of the service alone, and never says that anyone signed in; none of them is there where no process can reach a machine.
+ * machine and the key of the service alone, and never says that anyone signed in; `page` opens the page a sign-in
+ * waits at in the browser, and no other; none of them is there where no process can reach a machine.
  * `login` registers the app to open at login, or unregisters it, only when the owner presses
  * its switch; it is there only where a process holds a login item. `quitting` hears each Quit Spwn that waits because
  * operations run, with their labels, and `quit` is the owner's yes to quit anyway, which cancels them; both are there
@@ -152,6 +153,7 @@ export type Shell = {
     readonly login?: (on: boolean) => Promise<Switched>;
     readonly mac?: Mac;
     readonly network?: Network;
+    readonly page?: (address: string) => Promise<Opened>;
     readonly permissions?: () => Promise<Granted | undefined>;
     readonly refused?: () => Promise<Refusal | undefined>;
     readonly signIn?: (machine: string, service: string) => Promise<Opened>;

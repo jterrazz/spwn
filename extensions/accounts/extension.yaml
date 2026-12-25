@@ -41,6 +41,8 @@ commands:
           - accounts.no-provider
           - accounts.already-signed-in
           - accounts.needs-terminal
+          - accounts.code-expired
+          - accounts.page-refused
           - accounts.machine-off
           - accounts.machine-unmade
           - accounts.machine-failed

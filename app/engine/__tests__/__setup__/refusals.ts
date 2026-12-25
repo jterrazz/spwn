@@ -9,6 +9,7 @@ import { buildLeft, noRoom, unproved } from '@spwn/core/machine/image/contract/m
 import { unproved as doubtful, strange } from '@spwn/core/machine/machine/contract/guests';
 import { badMachinefile, interrupted } from '@spwn/core/machine/machine/contract/modes';
 import { unseen } from '@spwn/core/machine/machinefile/contract/modes';
+import { codeExpired } from '@spwn/extensions/accounts/contract/signins';
 import { notLeft } from '@spwn/extensions/storage/contract/storage';
 import { fileURLToPath } from 'node:url';
 
@@ -28,6 +29,7 @@ export function emitRefusals(): string {
         badMachinefile: badMachinefile.code,
         buildLeft: buildLeft.code,
         changed: changed.code,
+        codeExpired: codeExpired.code,
         deviceChanged: deviceChanged.code,
         doubtful: doubtful.code,
         doubts,

@@ -72,6 +72,9 @@ export function runningIn(
         part: (name) => {
             registry.parted(id, name);
         },
+        show: (shown) => {
+            registry.shown(id, shown);
+        },
         step: (name) => {
             registry.stepped(id, name);
         },

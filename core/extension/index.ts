@@ -16,3 +16,10 @@ export { pasted } from '../kernel/step/pasted.ts';
 // value: the name a command a sentence composes must start with, so it works when copied: `${program} machines list`.
 export { program } from '../kernel/configuration/place.ts';
 export { strict } from './strict.ts';
+// value: how an act that waits for a person says where it is: the steps it begins and what the one that runs shows them,
+// what its programs say as they come, and a context it can end by itself.
+export { hearingOn } from '../kernel/call/hearing.ts';
+export type { Hearing } from '../kernel/call/hearing.ts';
+export { progressOf } from '../kernel/call/progress.ts';
+export type { Progress, Shown } from '../kernel/call/progress.ts';
+export { withCancel } from '../kernel/confirmation/context.ts';

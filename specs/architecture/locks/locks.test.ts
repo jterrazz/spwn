@@ -148,21 +148,27 @@ describe('locks', () => {
                             .map((name) => `${row.name}: ${name}`),
                     ),
             }).toStrictEqual({
-                narrow: ['devices.key', 'images.update', 'operations.cancel', 'permissions.tell'],
+                narrow: [
+                    'accounts.sign-in',
+                    'devices.key',
+                    'images.update',
+                    'operations.cancel',
+                    'permissions.tell',
+                ],
                 uncovered: [],
                 unlisted: [],
             });
         },
     );
 
-    test('an act that names a machine holds it alone, or says why it takes the whole turn', () => {
+    test('an act that names a machine holds it alone and shares the steps, or says why it is held otherwise', () => {
         // Given - every act of the program that takes a machine
         const acts = namesMachine();
 
         // When - each is read from the table, and from the reasons kept for the others
         const whole = acts.filter((name) => !byMachine(name));
 
-        // Then - each that takes the whole turn has its reason, and no reason is kept for another
+        // Then - each held otherwise has its reason, and no reason is kept for another
         expect(whole.toSorted()).toStrictEqual(Object.keys(wholeTurn).toSorted());
         expect(acts).toContain('machines.ssh');
     });

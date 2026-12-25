@@ -177,7 +177,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
         simple(text(call, 'on'), [
             `Sign ${text(call, 'on')} in to ${serviceName(text(call, 'account'), call.windowService)}?`,
             'Sign in',
-            `${serviceName(text(call, 'account'), call.windowService)}'s own sign-in starts on ${text(call, 'on')}, for that machine only. Spwn shows what it prints.`,
+            `${serviceName(text(call, 'account'), call.windowService)}'s own sign-in starts on ${text(call, 'on')}, for that machine only. Spwn shows the code to use.`,
         ]),
     'accounts.sign-out': signedOut,
     'automations.remove': forgottenJob,

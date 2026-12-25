@@ -1,5 +1,5 @@
-import type { Answer, Ran } from '../../../application/fleet/gateway.ts';
-import type { Call } from '../../../application/fleet/model.ts';
+import type { Answer, Progress, Ran } from '../../../application/fleet/gateway.ts';
+import type { Call, Operation } from '../../../application/fleet/model.ts';
 import { dur } from '../../../application/fleet/said.ts';
 import type { Timer } from '../engine/watched.ts';
 import { checksOf } from './checks.ts';
@@ -14,6 +14,7 @@ export type Running = {
     readonly call: Call;
     readonly changed: () => void;
     readonly now: () => number;
+    readonly progress?: Progress | undefined;
     readonly state: Mutable;
     readonly timer: Timer;
 };
@@ -55,25 +56,35 @@ export const list = (call: Call, key: string): readonly string[] => {
 };
 
 // value: an operation to run: what it is made on, its label while it runs, the past verb of its live line, its steps,
-// value: what it changes once done, and whether it spawns its target.
+// value: what it changes once done, whether it may be cancelled, and whether it spawns its target.
 export type Planned = {
+    readonly cancellable?: boolean;
     readonly done?: () => void;
     readonly label: string;
     readonly past: string;
+    readonly says?: string;
+    // value: the page its first step waits at, told to the one who asked.
+    readonly shown?: Operation['shown'];
     readonly spawn?: boolean;
     readonly steps: readonly Step[];
     readonly target: string;
 };
 
+// value: the live line of an operation that ended, after so many milliseconds.
+function endOf({ state }: Running, { past, target }: Planned, lasted: number): string {
+    const on = state.machines[target] === undefined ? target : nameOf(state, target);
+    return `${past} ${on} in ${dur(lasted)}`;
+}
+
 // invariant: an operation runs its steps one after the other on the fixture's clock, each for its usual duration,
 // then runs what it changes and says its live line ("Stopped domekitchen-linux in 2.4 s"); a cancelled one stops
 // where it is and changes nothing more.
 export async function operate(run: Running, planned: Planned): Promise<Ran> {
-    const { changed, now, state, timer } = run;
-    const { done, label, past, spawn = false, steps, target } = planned;
+    const { changed, now, progress, state, timer } = run;
+    const { cancellable = false, done, label, says, shown, spawn = false, steps, target } = planned;
     state.sequence += 1;
     const operation: Live = {
-        cancellable: false,
+        cancellable,
         cancelled: false,
         id: String(state.sequence),
         label,
@@ -84,8 +95,14 @@ export async function operate(run: Running, planned: Planned): Promise<Ran> {
         steps: steps.map(([name, usual]) => ({ name, usual })),
         target,
     };
+    const told = (): void => {
+        changed();
+        if (shown !== undefined) {
+            progress?.({ ...operation, ...(operation.step === 0 ? { shown } : {}) }, 0);
+        }
+    };
     state.operations.push(operation);
-    changed();
+    told();
     return await new Promise((resolve) => {
         const next = (): void => {
             if (operation.cancelled) {
@@ -95,7 +112,7 @@ export async function operate(run: Running, planned: Planned): Promise<Ran> {
             if (operation.step >= steps.length) {
                 operation.ended = now();
                 done?.();
-                operation.said = `${past} ${state.machines[target] === undefined ? target : nameOf(state, target)} in ${dur(operation.ended - operation.started)}`;
+                operation.said = says ?? endOf(run, planned, operation.ended - operation.started);
                 changed();
                 resolve({ kind: 'done', said: operation.said });
                 return;
@@ -103,8 +120,8 @@ export async function operate(run: Running, planned: Planned): Promise<Ran> {
             timer.after(steps[operation.step]?.[1] ?? 0, () => {
                 operation.step += 1;
                 operation.stepStarted = now();
-                if (operation.step < steps.length) {
-                    changed();
+                if (operation.step < steps.length && !operation.cancelled) {
+                    told();
                 }
                 next();
             });

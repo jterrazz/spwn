@@ -1,4 +1,5 @@
 import { untexted } from '../../../../../engine/system/contract/printed.ts';
+import { hearerOf } from '../../../../../kernel/call/hearing.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import type { Ran } from '../../../contract/hypervisor.ts';
@@ -19,9 +20,11 @@ export async function execIn(
     { command, input }: { readonly command: readonly string[]; readonly input?: undefined | Value },
 ): Promise<Ran> {
     const fed = input === undefined ? [] : ['-i'];
+    const overheard = hearerOf(context);
     const ran = await runs.run(context, {
         ...runs.command(['exec', ...fed, name, ...command]),
         bytes: true,
+        ...(overheard === undefined ? {} : { overheard }),
         ...(input === undefined ? {} : { input }),
     });
     if (input !== undefined && ran.errors.startsWith("Error: Unknown option '-i'")) {

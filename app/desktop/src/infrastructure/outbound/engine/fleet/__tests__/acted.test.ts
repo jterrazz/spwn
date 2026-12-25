@@ -130,29 +130,81 @@ describe('acted', () => {
     );
 
     test.each([
+        [{ label: 'npm', who: 'ada' }, 'done', `${DEV} is signed in to npm as ada`],
+        [{ label: 'npm' }, 'done', `${DEV} is signed in to npm`],
+        [{}, 'refused', `Who is signed in to npm on ${DEV} could not be read.`],
+        [{ code: '' }, 'refused', `Who is signed in to npm on ${DEV} could not be read.`],
         [
-            '! One-time code: SYNTH-CODE\nOpen the page',
-            ': ! One-time code: SYNTH-CODE Open the page',
+            { label: 'npm', session: ['npm', 'login'] },
+            'refused',
+            `Sign in to npm from a terminal on ${DEV}.`,
         ],
-        ['', '. Check Accounts for the result.'],
     ])(
-        'a sign-in that ran is never said signed in, and shows what %j printed',
-        async (code, tail) => {
-            // Given - the sign-in of npm, answered with what it printed
+        'a sign-in answered %j is said signed in only when the engine read it there',
+        async (answer, kind, said) => {
+            // Given - the sign-in of npm, answered
             const { engine, fleet } = told();
-            const inputs = { account: 'npm', on: 'm1' };
-            const run = fleet.run({ name: 'accounts.sign-in', inputs }, { kind: 'yes' });
+            const run = fleet.run(SIGN_IN, { kind: 'yes' });
             engine
                 .of('accounts.sign-in')[0]
-                ?.tell(line({ answer: { code, machine: 'm1', provider: 'npm' } }));
+                ?.tell(line({ answer: { machine: 'm1', provider: 'npm', ...answer } }));
 
-            // Then - the owner reads it, and can go on
-            await expect(run).resolves.toStrictEqual({
-                kind: 'done',
-                said: `The sign-in to npm ran on domekitchen-linux${tail}`,
-            });
+            // Then - the owner reads what is proved, and no more
+            await expect(run).resolves.toStrictEqual({ kind, said });
         },
     );
+
+    test('a sign-in that failed is said whole as the command says it, and one whose code expired is marked', async () => {
+        // Given - two sign-ins of npm, one refused by its program, one whose code nobody used
+        const { engine, fleet } = told();
+        const when = 'npm could not sign in on dev: it ended with exit 1';
+        const failed = fleet.run(SIGN_IN, { kind: 'yes' });
+        const late = fleet.run(SIGN_IN, { kind: 'yes' });
+        const asked = engine.of('accounts.sign-in');
+        asked[0]?.tell(
+            line({ failure: { code: 'accounts.failed', repair: 'sign in again', when } }),
+        );
+        asked[1]?.tell(line({ failure: { code: 'accounts.code-expired', when: 'expired' } }));
+
+        // Then - the exit and the next step are kept, and the expiry is told apart
+        const [one, other] = [await failed, await late];
+        expect(one.said).toContain('exit 1');
+        expect(one.said.toLowerCase()).toContain('sign in again');
+        expect(one).not.toHaveProperty('expired');
+        expect(other).toMatchObject({ expired: true, kind: 'refused' });
+    });
+
+    test('the page a sign-in shows reaches the one who asked, and no operation of the window', async () => {
+        // Given - a sign-in whose engine tells a step that shows a page
+        const { engine, fleet } = signed();
+        const read = heard(fleet.operations);
+        const heardOf: unknown[] = [];
+        const shown = { address: 'https://www.npmjs.com/login', code: 'WDJB-MJHT' };
+        const operation = {
+            by: 'owner',
+            call: 'accounts.sign-in',
+            cancellable: true,
+            id: '0d',
+            label: 'Signing in on dev',
+            started: 5,
+            state: 'running',
+            steps: [{ name: 'wait', shown, state: 'running' }],
+            target: { kind: 'machine', name: DEV },
+        };
+        const run = fleet.run(SIGN_IN, { kind: 'yes' }, undefined, (one) => {
+            heardOf.push(one.shown);
+        });
+
+        // When - the step is told on the answer of the call and on the feed of the fleet
+        engine.of('accounts.sign-in')[0]?.tell(line({ operation }));
+        engine.of('operations.list')[0]?.tell(line({ answer: { operations: [operation] } }));
+        engine.of('accounts.sign-in')[0]?.tell(line({ answer: { label: 'npm' } }));
+        await run;
+
+        // Then - the asker alone holds it
+        expect(heardOf).toContainEqual(shown);
+        expect(JSON.stringify(read)).not.toContain('WDJB-MJHT');
+    });
 
     test('the accounts of a machine are told by the engine once a sign-in ran, and asked for by no act', async () => {
         // Given - npm signed out, on a window whose acts are wired

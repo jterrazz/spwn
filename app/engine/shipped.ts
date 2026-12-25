@@ -12,6 +12,8 @@ import { effects } from '@spwn/store';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 
 import { configured, joined, settingsOf } from './composing.ts';
+import { deferred } from './deferred.ts';
+import type { Kept } from './deferred.ts';
 import { enclaveOf } from './enclaving.ts';
 import type { Keep } from './ended.ts';
 import { extensions, releasing } from './extensions.ts';
@@ -23,8 +25,6 @@ import { socketBytes } from './modes.ts';
 import { composedOr } from './opening.ts';
 import { gitSearched, program as programOf } from './program.ts';
 import type { Yours } from './program.ts';
-import { deferred } from './registry.ts';
-import type { Kept } from './registry.ts';
 import { timing } from './spent.ts';
 import { stamped } from './stamped.ts';
 import { store } from './stored.ts';

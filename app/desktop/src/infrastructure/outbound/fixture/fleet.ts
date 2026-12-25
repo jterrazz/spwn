@@ -232,6 +232,7 @@ function demoFleet(options: Options): Fleet {
     const at = instantsAt(now());
     const state: Mutable = fresh(variant === 'calm');
     const { changed, follow } = busOf(now);
+    const world = { at, changed, now, state, timer: options.timer };
     const cached = new Map<string, Series>();
     const known = <T>(read: () => T): Follow<T> => (variant === 'unserved' ? older : follow(read));
     const exposed =
@@ -261,10 +262,10 @@ function demoFleet(options: Options): Fleet {
         passwords: exposed((place) => passwordsOf(state, place)),
         permissions: follow(() => PERMISSIONS),
         rules: known(() => rulesOf(state, variant, at)),
-        run: async (call, answer) =>
+        run: async (call, answer, _attempt, progress) =>
             options.refusing === true
                 ? { kind: 'refused', said: 'The demo refuses every act.' }
-                : await ran({ answer, at, call, changed, now, state, timer: options.timer }),
+                : await ran({ ...world, answer, call, progress }),
         servers: exposed((place) => serversOf(state, place, now())),
         source: 'fixture',
         standing: (id, place) =>
