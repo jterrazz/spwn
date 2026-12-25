@@ -82,7 +82,7 @@ async function prepared(
     const rates =
         '"rates":[{"at":"2026-11-29T12:01:00Z","written":12,"received":2.1},{"at":"2026-11-29T12:10:00Z","written":2,"received":0.5}]';
     const hour = `{"machine":"dev","span":"1h","system":"linux","cores":2,"now":20,"peak":80,"mean":50,${ubuntuNow},"written":2,"received":0.5,"samples":[${linux(0, 50)},${linux(60, 80)},${linux(600, 20)}],${rates},${calm}\n`;
-    const nothing = `{"machine":"gone","span":"6m","samples":[{"at":"2026-11-29T12:00:00Z","unread":"\`uname -s\` did not answer: the machine does not answer"}],"rates":[],${unknown}\n`;
+    const nothing = `{"machine":"gone","span":"6m","samples":[{"at":"2026-11-29T12:00:00Z","unread":"\`/bin/sh\` did not answer: the machine does not answer"}],"rates":[],${unknown}\n`;
     const idle = newMachine('idle', e);
     const show = ['activity', 'show', '--on'];
     return {
@@ -163,7 +163,7 @@ describe('outcomes', () => {
         // When - the machine that answers nothing is sampled again, and each outcome is asked through its command
         const value = await mac.hosted(ubuntu.hosted(asked(e, ubuntu, mac)));
 
-        // Then - four beats ran seven programs three times, a machine that answers nothing was not read, every stream is exact
+        // Then - four beats ran one program three times, a machine that answers nothing was not read, every stream is exact
         const wanted = value.outcomes.map((one) => ({
             answered: one.answered,
             exit: one.exit,
@@ -172,8 +172,8 @@ describe('outcomes', () => {
         }));
         expect(value.got).toStrictEqual(wanted);
         expect([value.ran, value.unread]).toStrictEqual([
-            21,
-            '`uname -s` did not answer: the machine does not answer',
+            3,
+            '`/bin/sh` did not answer: the machine does not answer',
         ]);
     });
 

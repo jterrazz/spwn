@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { onBase } from '../../__setup__/branch.ts';
-import { budgetsFile, budgetsOf, judged, risen, unbudgeted } from './__setup__/budgets.ts';
+import { budgetsFile, budgetsOf, judged, risen, unbudgeted } from '../__setup__/budgets.ts';
 import { kept } from './__setup__/memory.ts';
 
 const root = resolve(import.meta.dir, '../../..');

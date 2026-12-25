@@ -61,7 +61,7 @@ async function marked(
     const length = Math.max(mark.length, Math.min(was.value.size, leftBytes));
     const whole = new Uint8Array(length).fill(0x0a);
     whole.set(mark);
-    const wrote = await kernel.boot.write(lock.fd, whole, 0);
+    const wrote = await kernel.boot.write(lock.fd, whole, 0, 'lock');
     if ('errno' in wrote) {
         return `${lock.named}: ${kernel.named(wrote.errno)}`;
     }

@@ -32,7 +32,6 @@ import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
 import { trustedOn } from './internal/infrastructure/own/trusted.ts';
 import { enginesOf, upholdingOn } from './internal/infrastructure/own/upheld.ts';
 import type { Reads } from './internal/infrastructure/own/upheld.ts';
-import { looking } from './internal/infrastructure/own/watch.ts';
 
 async function none(): Promise<readonly never[]> {
     return await Promise.resolve([]);
@@ -186,16 +185,21 @@ export type OwnFleet = Fleet &
 export { stores } from './internal/infrastructure/own/copies.ts';
 export { creationOf, inventory, store, takenOn } from './internal/infrastructure/own/record.ts';
 
-// invariant: a command run on a machine looks at the machines again, in every fleet of the engine's own, so a machine
-// stopped or deleted since a read began is said so and never run on.
-function commanding(...given: Parameters<typeof over>): Fleet {
+// invariant: a command run on a machine is held to what the machine is then, in every fleet of the engine's own, so a
+// machine stopped or deleted since a read began is said so and never run on.
+function commanding(host: OwnHost, ...given: [readonly Page[], Given]): Fleet {
     const again = (fleet: Fleet): Fleet => ({
         ...fleet,
         reaching: (project) => again(fleet.reaching(project)),
         run: async (context, name, command, input) =>
-            await fleet.run(looking(context, false), name, command, input),
+            await fleet.run(
+                await host.changes.looks.commanding(context, name),
+                name,
+                command,
+                input,
+            ),
     });
-    return again(over(...given));
+    return again(over(host, ...given));
 }
 
 // value: the host of the engine's own machines, with the parts of it that are given.

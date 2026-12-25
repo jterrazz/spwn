@@ -1,8 +1,11 @@
 import { asReading, readingTime, withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { because } from '../../../../kernel/confirmation/reason.ts';
 import { everywhere, machines } from '../../../../kernel/page/navigation.ts';
+import { abortion } from './abortion.ts';
 import { firstOf } from './keeping.ts';
 import type { Job } from './life.ts';
+import type { Looking } from './looked.ts';
 import type { Parts } from './parts.ts';
 import { settling } from './settling.ts';
 
@@ -36,6 +39,8 @@ export type Beaten = {
     // value: what a tick asks before any machine, beside the beats of them all (`settling`).
     readonly first?: ReturnType<typeof settling>;
     readonly lane: Lane;
+    // value: one look at the machines shared by a tick, the context as it is where the space shares none.
+    readonly looking?: Looking | undefined;
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
 };
@@ -68,26 +73,8 @@ function watchedBy(page: string, scope: string): string | undefined {
     return scope === '' || scope === everywhere ? undefined : scope;
 }
 
-// value: a wait that ends once the signal is aborted, and the letting go of its listener.
-function abortion(signal: AbortSignal): readonly [Promise<void>, () => void] {
-    const { promise, resolve } = Promise.withResolvers<undefined>();
-    const ended = (): void => {
-        resolve(undefined);
-    };
-    if (signal.aborted) {
-        ended();
-    }
-    signal.addEventListener('abort', ended, { once: true });
-    return [
-        promise,
-        () => {
-            signal.removeEventListener('abort', ended);
-        },
-    ];
-}
-
 export class Beats {
-    readonly #given: Beaten;
+    readonly #given: Beaten & { readonly looking: Looking };
     readonly #first: ReturnType<typeof settling>;
     readonly #last = new Map<string, number>();
     readonly #ran = new Map<string, number>();
@@ -100,7 +87,7 @@ export class Beats {
     #asking: Asking | undefined;
 
     constructor(given: Beaten) {
-        this.#given = given;
+        this.#given = { ...given, looking: given.looking ?? ((context) => context) };
         this.#first = given.first ?? settling(undefined);
     }
 
@@ -127,7 +114,7 @@ export class Beats {
         const unknown = seen.some((one) => !this.#names.includes(one));
         const due = this.#namesAt === undefined || unknown || at - this.#namesAt >= idleEvery;
         if (this.#asking === undefined && due) {
-            this.#asking = this.#ask(context, at);
+            this.#asking = this.#ask(because(context, 'machines.list'), at);
         }
         if (this.#asking !== undefined && this.#namesAt === undefined) {
             await this.#asking.answer;
@@ -166,8 +153,10 @@ export class Beats {
     // side by side; a machine whose beat still runs is not beaten again (the tick is dropped, never queued), nor one a
     // long action holds, nor a stopped one. The tick ends once every beat it started ended; no call waits for it. The
     // pages read until the tick are taken before it waits for anything, so a read during the wait marks the next one.
-    // A job that fails or is cut is told.
-    async tick(context: Context, at: number, tell: Tell = untold): Promise<void> {
+    // A job that fails or is cut is told. The names, whether each machine is stopped, the gates and the readings of one
+    // tick share one look at the machines; what is done first, and a job that acts, look for themselves.
+    async tick(asked: Context, at: number, tell: Tell = untold): Promise<void> {
+        const context = this.#given.looking(asked);
         for (const running of this.#jobs.values()) {
             if (at >= running.until) {
                 running.cut();
@@ -178,7 +167,7 @@ export class Beats {
         for (const machine of seen) {
             this.#until.set(machine, at + watchedFor);
         }
-        const started = [this.#first(context, at, tell)];
+        const started = [this.#first(asked, at, tell)];
         const names = await this.#named(context, at, seen);
         for (const machine of names) {
             const last = this.#last.get(machine);
@@ -191,7 +180,7 @@ export class Beats {
                 continue;
             }
             this.#last.set(machine, at);
-            started.push(this.#beaten(context, machine, { at, tell }));
+            started.push(this.#beaten(because(context, 'beat'), machine, { at, tell }));
         }
         await Promise.all(started);
     }
@@ -211,7 +200,7 @@ export class Beats {
                 ...jobs.filter((one) => one.acts === undefined),
                 ...jobs.filter((one) => one.acts !== undefined),
             ]) {
-                await this.#due(context, machine, job, when);
+                await this.#due(because(context, job.name), machine, job, when);
             }
         } catch (error) {
             when.tell(`${machine} could not be beaten: ${causeOf(error)}`);
@@ -265,7 +254,9 @@ export class Beats {
         const said = `${job.name} on ${machine}`;
         try {
             const given =
-                job.acts === undefined ? asReading(own, Math.min(when.bound, readingTime)) : own;
+                job.acts === undefined
+                    ? asReading(own, Math.min(when.bound, readingTime))
+                    : this.#given.looking(own, false);
             await Promise.race([job.run(given, machine, new Date(when.at)), aborted]);
             if (past) {
                 when.tell(`${said} was cut at its bound of ${String(when.bound / 1000)} s`);
@@ -290,6 +281,7 @@ export function beatsOf(held: Parts, lane: Lane = unheld): Beats {
         first: firstOf(settling(held.settle), held.keeping),
         jobs: held.jobs,
         lane,
+        looking: held.looking,
         names: async (context) => [...new Set([...held.here, ...(await held.machines(context))])],
         stopped: held.stopped,
     });

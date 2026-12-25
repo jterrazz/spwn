@@ -87,35 +87,26 @@ function lined(given: Tile, points: Series | undefined): Tile {
     return points === undefined ? given : tile({ ...given, series: points });
 }
 
-function pairs(read: Activity): readonly { readonly busy: number; readonly used: number }[] {
-    return read.samples.flatMap((each) =>
-        each.busy === undefined || each.memory === undefined
-            ? []
-            : [{ busy: each.busy, used: gigabytesOf(each.memory.used) }],
-    );
+function busies(read: Activity): readonly number[] {
+    return read.samples.flatMap((each) => (each.busy === undefined ? [] : [each.busy]));
 }
 
 function processorTile(read: Activity): Tile {
-    if (read.now === undefined || read.memory === undefined) {
+    if (read.now === undefined) {
         return blank('CPU');
     }
     const reads = measures({ amount: percent(read.now) });
-    return lined(
-        tile({ reads, title: 'CPU' }),
-        drawn(
-            100,
-            1,
-            pairs(read).map((one) => one.busy),
-        ),
-    );
+    return lined(tile({ reads, title: 'CPU' }), drawn(100, 1, busies(read)));
 }
 
 function memoryTile(read: Activity): Tile {
-    if (read.now === undefined || read.memory === undefined) {
+    if (read.memory === undefined) {
         return blank('Memory');
     }
     const reads = measures({ amount: of(read.memory) });
-    const points = pairs(read).map((one) => one.used);
+    const points = read.samples.flatMap((each) =>
+        each.memory === undefined ? [] : [gigabytesOf(each.memory.used)],
+    );
     return lined(
         tile({ reads, title: 'Memory' }),
         drawn(gigabytesOf(read.memory.total), 2, points),
@@ -192,13 +183,15 @@ export function unread(machine: string, why: string): readonly Cell[] {
 export function rowOf(read: Activity): readonly Cell[] {
     const shown = read.machine === thisMac ? here : kinds.get(read.system ?? '');
     const row = unfigured(read.machine, shown?.says ?? 'not read', shown);
-    if (read.now !== undefined && read.memory !== undefined) {
-        const busy = pairs(read).map((one) => one.busy);
+    if (read.now !== undefined) {
+        const busy = busies(read);
         const now = percent(read.now);
         row[2] =
             busy.length > 1
                 ? spark({ amount: now, series: series({ ceiling: 100, measure: 1, points: busy }) })
                 : amount({ amount: now });
+    }
+    if (read.memory !== undefined) {
         row[3] = meter({ amount: of(read.memory), measure: 2 });
     }
     if (read.samples.at(-1)?.busy !== undefined) {

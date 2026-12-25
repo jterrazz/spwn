@@ -13,7 +13,7 @@ function memoryHistories(): Histories {
 
 // value: what a history of a machine holds, its documents a space apart, each followed by one.
 async function said(histories: Histories, machine: string): Promise<string> {
-    const kept = await histories.read(background(), { history: 'part.notes', machine });
+    const kept = await histories.read(background(), { history: 'part.notes', machine }, 5);
     return kept.map((one) => `${one} `).join('');
 }
 
@@ -79,7 +79,7 @@ describe('histories', () => {
             'lab',
             new TextEncoder().encode('{"kind":"history","documents":[1]}'),
         );
-        const read = await refusedOf(async () => await histories.read(context, lab));
+        const read = await refusedOf(async () => await histories.read(context, lab, 3));
         const written = await refusedOf(async () => {
             await histories.append(context, lab, '{"n":2}', 3);
         });

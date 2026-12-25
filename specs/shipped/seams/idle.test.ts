@@ -66,7 +66,7 @@ describe('idle', () => {
         expect(host.split('func observe(')[1]?.split('\n    }')[0]).toContain('report()');
     });
 
-    test('a sleeping window stops its own motion, releases native watches and slows child checks', () => {
+    test('a sleeping window stops its own motion, releases native watches, and the watch of the child never ticks', () => {
         // Given - a webview whose delivery can be suspended during a screen lock
         const shell = source('src/infrastructure/inbound/window/shell/shell.css');
         const bridge = source('native/src/menubar.rs');
@@ -75,7 +75,8 @@ describe('idle', () => {
         // Then - even before a webview callback arrives, native work must respect the pause
         expect(shell).toMatch(/window-paused[^{}]*\{[^}]*animation-play-state: paused/u);
         expect(bridge).toContain('calls.visibility(');
-        expect(child).toContain('engine.watch_interval()');
+        expect(child).toContain('libc::waitid(');
+        expect(child).not.toContain('watch_interval');
         expect(source('native/src/window.rs')).toContain('calls.current(');
     });
 
