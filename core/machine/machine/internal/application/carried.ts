@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Stream } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
+import { lost } from '../../contract/cancelled.ts';
 import { unreached } from '../../contract/modes.ts';
 import { mark as sign } from '../domain/leftovers.ts';
 import { unsummed } from '../domain/scripts.ts';
@@ -73,8 +74,8 @@ export function summed(bytes: Uint8Array): string {
     return createHash('sha256').update(bytes).digest('hex');
 }
 
-// value: a command run in a machine through its shell: one that could not run is the machine unreached, and an input
-// that failed on its way is the failure it says.
+// value: a command run in a machine through its shell: one that could not run is the machine lost, for the reason
+// seen, said before anything else, and an input that failed on its way is the failure it says.
 export async function ran(
     context: Context,
     shell: Shell,
@@ -87,7 +88,11 @@ export async function ran(
     try {
         return await shell.run(context, asked.words, asked.input);
     } catch (error) {
-        throw failure(error) === undefined ? unreached.because(asked.machine, error) : error;
+        if (failure(error) !== undefined) {
+            throw error;
+        }
+        const why = error instanceof Error ? error.message : String(error);
+        throw lost.of(`${asked.machine}: ${why}`);
     }
 }
 

@@ -4,6 +4,8 @@ import type { Channel, Dialer } from 'ssh2';
 
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { connected } from './dial.ts';
+import { handed } from './handed.ts';
+import type { Input } from './handed.ts';
 import { algorithms, Enclave, signer } from './key.ts';
 import type { Key } from './key.ts';
 import { asking, Life, usual } from './life.ts';
@@ -50,46 +52,6 @@ export function quoted(words: readonly string[]): string {
             return `'${word.replaceAll("'", String.raw`'\''`)}'`;
         })
         .join(' ');
-}
-
-// value: what a command is handed on its input: bytes, or bytes that come in parts.
-export type Input = AsyncIterable<Uint8Array> | Uint8Array;
-
-function viewed(bytes: Uint8Array): Buffer {
-    return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-}
-
-// invariant: parts are written one at a time, the next one read only once the channel took the last, so an input of any
-// size fills no memory; a channel that closed is handed nothing more, and an input that fails before its end is told to
-// `failed`, its end never said to the command.
-async function handed(channel: Channel, input: Input, failed: (why: Error) => void): Promise<void> {
-    if (input instanceof Uint8Array) {
-        channel.end(viewed(input));
-        return;
-    }
-    const closed = Promise.withResolvers<true>();
-    let over = false;
-    channel.once('close', () => {
-        over = true;
-        closed.resolve(true);
-    });
-    try {
-        for await (const part of input) {
-            if (over) {
-                return;
-            }
-            if (!channel.write(viewed(part))) {
-                const drained = Promise.withResolvers<true>();
-                channel.once('drain', () => {
-                    drained.resolve(true);
-                });
-                await Promise.race([drained.promise, closed.promise]);
-            }
-        }
-        channel.end();
-    } catch (error) {
-        failed(error instanceof Error ? error : new Error(String(error)));
-    }
 }
 
 // value: what a command prints and how it ends, told once: its answer, or why it has none. It listens in the turn the

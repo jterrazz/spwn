@@ -1,7 +1,8 @@
 import { noFile, tooLarge, twoNames } from '../../contract/errors.ts';
 import type { Read, Stream } from '../../contract/files.ts';
+import { PastError } from '../../contract/past.ts';
 import { rights } from '../domain/rights.ts';
-import { chunk, chunks, readAll } from './chunks.ts';
+import { chunks, readAll } from './chunks.ts';
 import { openedFile } from './named.ts';
 import type { Opened } from './named.ts';
 import type { Reach } from './reach.ts';
@@ -25,7 +26,7 @@ async function inspected<T>(
                 throw twoNames.of(name);
             }
             if (file.stat.size > most) {
-                throw tooLarge.of(name);
+                throw tooLarge.because(name, new PastError(file.stat.size, most));
             }
             return await read(file);
         } finally {
@@ -61,7 +62,11 @@ export async function digestFile(reach: Reach, name: string, most: number): Prom
     });
 }
 
-// value: the first bytes of a file, up to most, read in parts of a mebibyte, its descriptor let go once the reading
+// value: how many bytes a part of a file holds: a quarter of what a sum reads at a time, since each part is a buffer of
+// its own, let go only once the runtime collects it.
+const partOf = 256 * 1024;
+
+// value: the first bytes of a file, up to most, read in parts, its descriptor let go once the reading
 // ends or is left.
 async function* poured(reach: Reach, name: string, most: number): AsyncGenerator<Uint8Array> {
     const [dir, base] = await reach.folder(name);
@@ -74,7 +79,7 @@ async function* poured(reach: Reach, name: string, most: number): AsyncGenerator
             for (let left = most; left > 0;) {
                 const part = reach.sure(
                     name,
-                    await reach.kernel.boot.read(file.fd, Math.min(left, chunk)),
+                    await reach.kernel.boot.read(file.fd, Math.min(left, partOf)),
                 );
                 if (part.length === 0) {
                     return;

@@ -64,7 +64,7 @@ export type HeldFile = {
 // - `write`: the file is replaced whole, or left as it was. It is refused when what is there is not what was seen,
 //   when it has a second name, when it or its folder is not the owner's, when others can write its folder, and when
 //   its folder is not there: a write makes no folder. A file kept keeps its mode; a new one takes mode.
-// - `stream`: a file under the rules of `read`, summed then read again in parts of a mebibyte at most, so a big one
+// - `stream`: a file under the rules of `read`, summed then read again in parts of 256 KiB at most, so a big one
 //   fills no memory.
 // - `pour`: a write whose bytes come in parts, under the rules of `write`: when a part does not come, its refusal is
 //   thrown and what is at the name is left as it was, with nothing beside it.

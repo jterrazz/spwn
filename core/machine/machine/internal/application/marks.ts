@@ -12,20 +12,25 @@ const forgetting = 10_000;
 
 // value: the name of what one side of a copy lays in a machine, the ids its scripts are handed: its own, the copies
 // of this machine that ended and may have left something, the ones of the other machines or no longer written down; and
-// what forgets it.
+// what forgets it, or another of them; and which of the ended to look for, by where each was to land, if it is known.
 export type Marked = {
     readonly ended: readonly string[];
-    readonly gone: (context: Context) => Promise<void>;
+    readonly gone: (context: Context, id?: string) => Promise<void>;
     readonly id: string;
+    readonly looked: ReadonlyMap<string, string | undefined>;
     readonly others: readonly string[];
 };
 
 // value: copies kept nowhere but here, for the machines of an engine that has no memory of its own.
 export function unkept(): Copies {
     const rows = new Map<string, string>();
+    const places = new Map<string, string>();
     return {
-        add: async (_context, machine, id) => {
+        add: async (_context, machine, id, at) => {
             rows.set(id, machine);
+            if (at !== undefined) {
+                places.set(id, at);
+            }
             await Promise.resolve();
         },
         drop: async (_context, _machine, id) => {
@@ -35,6 +40,7 @@ export function unkept(): Copies {
         of: async (_context, machine) => {
             const all = [...rows];
             return await Promise.resolve({
+                at: places,
                 here: all.filter(([, at]) => at === machine).map(([id]) => id),
                 others: all.filter(([, at]) => at !== machine).map(([id]) => id),
             });
@@ -51,12 +57,14 @@ export class Marks {
     readonly #copies: Copies;
     readonly #left: Set<string>;
     readonly #run: string;
+    readonly #sought: Set<string>;
     readonly #working: Set<string>;
 
     constructor(copies: Copies) {
         this.#copies = copies;
         this.#left = new Set();
         this.#run = randomBytes(6).toString('hex');
+        this.#sought = new Set();
         this.#working = new Set();
     }
 
@@ -70,30 +78,45 @@ export class Marks {
         context: Context,
         machine: string,
         act: (marked: Marked) => Promise<T>,
+        to?: string,
     ): Promise<T> {
         const id = `${this.#run}${randomBytes(6).toString('hex')}`;
         this.#working.add(id);
         try {
-            const { here, others } = await this.#copies.of(context, machine);
+            const { at, here, others } = await this.#copies.of(context, machine);
             const ended = here.filter((one) => !this.#working.has(one));
             for (const old of ended.slice(0, -most)) {
                 await this.#copies.drop(context, machine, old);
             }
             const strays = [...this.#left].filter((one) => !here.includes(one));
             const unknown = [...new Set([...others, ...strays])];
-            await this.#copies.add(context, machine, id);
+            await this.#copies.add(context, machine, id, to);
             this.#keep(id);
             return await act({
                 ended: ended.slice(-most),
-                gone: async (asked) => {
-                    await this.#gone(asked, machine, id);
+                gone: async (asked, one = id) => {
+                    await this.#gone(asked, machine, one);
                 },
                 id,
+                looked: this.#looked(ended.slice(-most), at),
                 others: unknown.filter((one) => !this.#working.has(one)).slice(-most),
             });
         } finally {
             this.#working.delete(id);
         }
+    }
+
+    // invariant: a copy written down with no place is looked for all over the home, which may be long, so once in a run of
+    // the engine.
+    #looked(
+        ended: readonly string[],
+        at: ReadonlyMap<string, string>,
+    ): ReadonlyMap<string, string | undefined> {
+        const looked = ended.filter((id) => at.has(id) || !this.#sought.has(id));
+        for (const id of looked) {
+            this.#sought.add(id);
+        }
+        return new Map(looked.map((id) => [id, at.get(id)]));
     }
 
     #keep(id: string): void {

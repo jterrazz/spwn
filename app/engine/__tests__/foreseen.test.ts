@@ -82,9 +82,13 @@ function ground(gates: Readonly<Record<string, Gate>>, identified?: Identified) 
     return { ask, one, ran };
 }
 
-// value: what an act that waited its bound for an apply is refused with.
-const busyOfApply =
-    'engine.busy: machinefile.apply holds the engine since 1970-01-01T00:00:00Z, and this call waited 50 ms for it';
+// value: what an act that waited its bound for a machine an act holds is refused with.
+function busyOf(machine: string, name = 'machinefile.apply'): string {
+    return `engine.busy: ${name} holds ${machine} since 1970-01-01T00:00:00Z, and this call waited 50 ms for it`;
+}
+
+// value: what an act that needs the whole engine is refused with while an apply runs, whichever machine it is of.
+const busyWhole = busyOf('the engine');
 
 // invariant: a second machine waits for none of the commands an apply runs inside the first, and everything else an
 // act of a Machinefile does it does alone, as every act that takes the turn.
@@ -125,7 +129,7 @@ describe('foreseen', () => {
         // Then - b was followed at once, a refused, and the apply ended
         expect([followed, same, await applying, ran.at(-1)]).toStrictEqual([
             'b',
-            busyOfApply,
+            busyOf('a'),
             'a',
             'record a',
         ]);
@@ -146,7 +150,11 @@ describe('foreseen', () => {
             gates['Dev Box'].letGo();
 
             // Then - the other answered, the same was refused and did nothing
-            expect([other, same, await applying]).toStrictEqual(['other', busyOfApply, 'Dev Box']);
+            expect([other, same, await applying]).toStrictEqual([
+                'other',
+                busyOf('dev-1'),
+                'Dev Box',
+            ]);
             expect(ran).not.toContain('read dev-1');
         },
     );
@@ -169,7 +177,7 @@ describe('foreseen', () => {
         expect([during, await Promise.all(both), again]).toStrictEqual([
             ['read a', 'step a', 'read b', 'step b'],
             ['a', 'b'],
-            busyOfApply.replace('machinefile.apply', 'plugins.install'),
+            busyOf('a', 'plugins.install'),
         ]);
     });
 
@@ -195,16 +203,16 @@ describe('foreseen', () => {
             await applying;
 
             // Then - it was refused by the apply, and did nothing
-            expect([refused, ran]).toStrictEqual([busyOfApply, ['read a', 'step a', 'record a']]);
+            expect([refused, ran]).toStrictEqual([busyWhole, ['read a', 'step a', 'record a']]);
         },
     );
 
     test.each([
-        ['needs.clear', 'b'],
-        ['machines.stop', 'a'],
+        ['needs.clear', 'b', 'the engine'],
+        ['machines.stop', 'a', 'a'],
     ])(
         '%s of « %s » refused after its wait holds back no act that follows, and never runs, even once the apply ended',
-        async (name, machine) => {
+        async (name, machine, held) => {
             // Given - an act refused after its whole wait for an apply of a, held in its step
             const gates = { a: gate() };
             const { ask, ran } = ground(gates);
@@ -220,7 +228,7 @@ describe('foreseen', () => {
 
             // Then - the act of b answered at once, and the refused one had no effect
             expect([refused, next, ran]).toStrictEqual([
-                busyOfApply,
+                busyOf(held),
                 'b',
                 ['read a', 'step a', 'read b', 'step b', 'record b', 'record a'],
             ]);
@@ -309,7 +317,7 @@ describe('foreseen', () => {
             gates[first]?.letGo();
 
             // Then - the machine was refused, the other answered
-            expect([same, other, await applying]).toStrictEqual([busyOfApply, 'other', first]);
+            expect([same, other, await applying]).toStrictEqual([busyOf('dev-1'), 'other', first]);
         },
     );
 
@@ -334,7 +342,7 @@ describe('foreseen', () => {
         // Then - the follow was refused by the apply, and did nothing
         expect([typeof letGo, followed, ran]).toStrictEqual([
             'function',
-            busyOfApply,
+            busyOf('held'),
             ['read held', 'step held', 'record held'],
         ]);
     });
@@ -355,6 +363,6 @@ describe('foreseen', () => {
         await applying;
 
         // Then - it waited for the whole apply
-        expect(refused).toBe(busyOfApply);
+        expect(refused).toBe(busyWhole);
     });
 });

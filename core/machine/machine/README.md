@@ -294,7 +294,8 @@ follow links at the path itself. Use trusted paths.
   request local-only (`link.local`). The shipped device transport is unavailable.
 - The copy uses the pinned guest connection. Bytes cross as they are and are
   never read as text. Allow at most 256 MiB, for one file as for a whole
-  folder, and 10,000 entries per folder tree. A single file crosses in parts. [Archive entries](internal/domain/archive.ts)
+  folder, and 10,000 entries per folder tree. A bigger one is refused with
+  its size. Send it with `scp`, or put it in a shared folder. A single file crosses in parts. [Archive entries](internal/domain/archive.ts)
   must be files or folders. Links, devices and paths escaping the root
   are refused. Files and folders keep their read, write and run
   permissions, 0755 at most. A folder always stays open to its owner.
@@ -332,7 +333,8 @@ The engine [records an id](internal/application/marks.ts) in `machine.copies`
 before a copy lays anything, and names the leftover by it. A sweep takes only
 the copies this engine recorded for that guest and knows to have ended. Any
 other leftover, such as one of another guest that shares the folder, stays and
-the answer gives its path. See [copy cases](specs/machine/copy/).
+the answer gives its path. The record of a copy goes once the guest says that
+nothing of it is left, which the next copy there asks. See [copy cases](specs/machine/copy/).
 
 ## What does keeping a machine change?
 

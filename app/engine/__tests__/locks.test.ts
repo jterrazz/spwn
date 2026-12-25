@@ -1,5 +1,6 @@
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
+import { from } from '@spwn/core/kernel/failure/mode';
 
 import type { Bound } from '../bounded.ts';
 import { beat, guarded, One } from '../guarded.ts';
@@ -35,9 +36,12 @@ const brief: Bound = {
     },
 };
 
-// value: the refusal of a call that waited 50 ms for a key a fetch holds.
-const fetchHolds =
-    'engine.busy: images.update holds the engine since 1970-01-02T00:00:00Z, and this call waited 50 ms for it';
+// value: the refusal of a call that waited 50 ms for a guest an act holds.
+function holds50(name: string, held: string): string {
+    return `engine.busy: ${name} holds ${held} since 1970-01-02T00:00:00Z, and this call waited 50 ms for it`;
+}
+
+const fetchHolds = holds50('images.update', 'macos');
 
 // value: a call that answers what it is given once the promise is let go, saying in `ran` when it starts and ends.
 function holding(
@@ -90,11 +94,11 @@ describe('locks', () => {
         const reads = await Promise.all([timed(status), timed(list)]);
         const stopped = await timed(stop);
         const named = await asked(create, '{"name":"macOS","image":"base"}');
-        const from = await asked(create, '{"name":"dev","image":"macos"}');
+        const based = await asked(create, '{"name":"dev","image":"macos"}');
         letGo.resolve(undefined);
 
         // Then - the reads and the stop answered at once, both makes were refused by the fetch, and the fetch ended
-        expect([reads, stopped, named, from, await fetching, ran]).toStrictEqual([
+        expect([reads, stopped, named, based, await fetching, ran]).toStrictEqual([
             [
                 ['read', true],
                 ['listed', true],
@@ -129,15 +133,15 @@ describe('locks', () => {
         const stopped = await timed(stop);
         const other = await asked(create, '{"name":"web","image":"base"}');
         const guest = await asked(create, '{"name":"build-ubuntu-24-04","image":"base"}');
-        const from = await asked(create, '{"name":"dev","image":"ubuntu-24.04"}');
+        const based = await asked(create, '{"name":"dev","image":"ubuntu-24.04"}');
         letGo.resolve(undefined);
 
         // Then - the stop and the other make ran beside the build, both makes on its guests were refused by it
-        expect([stopped, other, guest, from, await updating, ran]).toStrictEqual([
+        expect([stopped, other, guest, based, await updating, ran]).toStrictEqual([
             ['machines.stop', true],
             'machines.create',
-            fetchHolds,
-            fetchHolds,
+            holds50('images.update', 'build-ubuntu-24-04'),
+            holds50('images.update', 'ubuntu-24.04'),
             'images.update',
             ['images.update starts', 'machines.stop', 'machines.create', 'images.update ends'],
         ]);
@@ -317,5 +321,33 @@ describe('locks', () => {
         expect(before).toStrictEqual(['first']);
         expect(said(answer)).toContain('engine.busy: first holds the engine');
         expect(after).toStrictEqual(['first', 'third']);
+    });
+
+    test('an act on a machine being copied is told which machine, what holds it and how to stop it, never that the engine takes no call', async () => {
+        // Given - a copy into dev held until let go, and a wait of 50 ms for keys
+        const letGo = Promise.withResolvers<undefined>();
+        const [copy, stop] = guarded(new One(), background(), {
+            calls: [
+                holding('machines.cp', ['source', 'destination'], letGo.promise, []),
+                quick('machines.stop', ['machine'], []),
+            ],
+            keyed,
+            log: kept(),
+            now: () => 86_400_000,
+            turn: brief,
+        });
+        const copying = asked(copy, '{"source":"/x/film","destination":"dev:film"}');
+        await Bun.sleep(20);
+
+        // When - dev is asked to stop
+        const stopped = await settled(stop?.invoke(background(), '{"machine":"dev"}'));
+        const refused = from(stopped);
+        letGo.resolve(undefined);
+        await copying;
+
+        // Then - it is refused in words of dev alone
+        expect(refused.message).toBe(holds50('machines.cp', 'dev'));
+        expect(refused.mode.when).toBe('another act holds the machine or the image named');
+        expect(refused.repair).toContain('or stop it: Ctrl-C');
     });
 });

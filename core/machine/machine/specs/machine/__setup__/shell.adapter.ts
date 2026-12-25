@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Said, Shell } from '../../../internal/application/gateway/guest.ts';
 import { entered } from '../../../internal/domain/archive.ts';
-import { remover, sweeper } from '../../../internal/domain/leftovers.ts';
+import { remover, seeker, sweeper } from '../../../internal/domain/leftovers.ts';
 import { joinedBytes, tarred } from './tarred.ts';
 
 // value: the bytes one read of a guest's file answers, as `dd bs=524288` reads them.
@@ -143,7 +143,7 @@ export class Sshd implements Shell {
             rmSync(words[4] ?? '', { force: true, recursive: true });
             return await Promise.resolve(said(0));
         }
-        if (words[2] === sweeper) {
+        if (words[2] === sweeper || words[2] === seeker) {
             return said(0);
         }
         if (words.length < 5 || words[0] !== 'sh' || words[1] !== '-c' || words[3] !== 'sh') {

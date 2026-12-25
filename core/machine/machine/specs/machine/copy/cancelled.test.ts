@@ -26,6 +26,9 @@ const flushing: Changes = [
     ['sync -f "$1" 2>/dev/null || sync;', '{ echo flushed; ls -a "$1"; } >>"$HOME/disk";'],
 ];
 
+// value: the places a copy with nothing before it looks at.
+const looked: ReadonlyMap<string, string | undefined> = new Map();
+
 async function guestsOf(changes: Changes, ended = (_: readonly string[]) => {}): Promise<Copying> {
     return await copying((root) => {
         const shell = sh(root, root);
@@ -234,7 +237,7 @@ describe('cancelled', () => {
                 return { errors: '', exit, output: new Uint8Array() };
             },
         };
-        const mark = { ended: [], gone: shell.close, id: '0'.repeat(24), others: [] };
+        const mark = { ended: [], gone: shell.close, id: '0'.repeat(24), looked, others: [] };
 
         // When - the person cancels at its first part
         const to = { machine: 'build', path: 'report.pdf' };
@@ -264,7 +267,7 @@ describe('cancelled', () => {
                 return { errors: '', exit, output: new Uint8Array() };
             },
         };
-        const mark = { ended: [], gone: shell.close, id: '0'.repeat(24), others: [] };
+        const mark = { ended: [], gone: shell.close, id: '0'.repeat(24), looked, others: [] };
 
         // When - they are sent
         const to = { machine: 'build', path: 'report.pdf' };

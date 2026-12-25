@@ -1,4 +1,5 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
+import { createServer } from 'node:net';
 import type { Socket } from 'node:net';
 import { Server } from 'ssh2';
 import type { Ran } from 'ssh2';
@@ -41,8 +42,12 @@ export async function line(): Promise<Line> {
     return { cut, far, mend, near };
 }
 
-// value: a guest's sshd on that end of a line, its host key's print, and what it does with each command it is asked.
-function sshd(far: Socket, ran: (channel: Ran, command: string) => void): string {
+// value: a guest's sshd, its host key's print, what it does with each command it is asked, and what stands it on an end
+// of a line.
+function sshd(ran: (channel: Ran, command: string) => void): {
+    readonly fingerprint: string;
+    readonly on: (far: Socket) => void;
+} {
     const { privateKey, publicKey } = generateKeyPairSync('ed25519');
     const { x = '' } = publicKey.export({ format: 'jwk' });
     const point = Buffer.from(x, 'base64url');
@@ -72,8 +77,47 @@ function sshd(far: Socket, ran: (channel: Ran, command: string) => void): string
             });
         });
     });
-    listener.injectSocket(far);
-    return fingerprintOf(blob);
+    return {
+        fingerprint: fingerprintOf(blob),
+        on: (far) => {
+            listener.injectSocket(far);
+        },
+    };
+}
+
+// value: a guest on this host's loopback, dialed from another program, each of whose commands reads its input to its
+// end and answers how many bytes came.
+export async function reading(): Promise<{
+    close: () => void;
+    fingerprint: string;
+    port: number;
+}> {
+    const { fingerprint, on } = sshd((channel) => {
+        let came = 0;
+        channel.on('data', (chunk: Buffer) => {
+            came += chunk.length;
+        });
+        channel.on('end', () => {
+            channel.write(String(came));
+            channel.exit(0);
+            channel.close();
+        });
+    });
+    const server = createServer((far) => {
+        far.on('error', () => undefined);
+        on(far);
+    });
+    await new Promise<void>((resolve) => {
+        server.listen(0, '127.0.0.1', resolve);
+    });
+    const address = server.address();
+    return {
+        close: () => {
+            server.close();
+        },
+        fingerprint,
+        port: typeof address === 'object' && address !== null ? address.port : 0,
+    };
 }
 
 // value: a quick sign of life: 0.4 s without one is a far end gone.
@@ -100,7 +144,7 @@ export async function faltered(on: Line): Promise<void> {
 export async function stood(): Promise<{ begun: Promise<true>; fingerprint: string; on: Line }> {
     const on = await line();
     const begun = Promise.withResolvers<true>();
-    const fingerprint = sshd(on.far, (channel, command) => {
+    const { fingerprint, on: stand } = sshd((channel, command) => {
         if (command.includes('cat')) {
             channel.once('data', () => {
                 begun.resolve(true);
@@ -119,6 +163,7 @@ export async function stood(): Promise<{ begun: Promise<true>; fingerprint: stri
             );
         }
     });
+    stand(on.far);
     return { begun: begun.promise, fingerprint, on };
 }
 

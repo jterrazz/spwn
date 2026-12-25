@@ -111,6 +111,26 @@ export const remover = `${left}rm -rf -- "$1" && flushed "\${1%/*}/"`;
 export const archives = `a=\${TMPDIR:-/tmp}; a=\${a%/}/spwn-copy
 `;
 
+// value: which of the copies handed still have something in the machine, read alone: each by its id, then `-` for the
+// archive of a folder read, `@` and the path it was to land at, or `?` when nobody wrote its place down, which is then
+// looked for in the home and the temporary folder. The paths found are printed, or the ids, then `end` once all is read.
+export const seeker = `any() { [ -e "$1" ] || [ -L "$1" ]; }
+at() {
+${placed}}
+${archives}all=
+while [ "$#" -gt 1 ]; do
+  id=$1; way=$2; shift 2
+  case $way in
+    -) ! any "$a.$id" || echo "$id" ;;
+    @*)
+      at "\${way#@}"; f=$(dirname -- "$p")
+      if any "\${f%/}/.spwn-copy.$id" || any "\${p%/}/.spwn-copy.$id"; then echo "$id"; fi ;;
+    *) all=1 ;;
+  esac
+done
+[ -z "$all" ] || find "$HOME/" "\${a%/*}/" -name '*spwn-copy.*' -prune -print 2>/dev/null
+echo end`;
+
 // value: what a copy cut left, taken away as soon as it was cut, by its id alone: the archive made of a folder read,
 // or, when it is handed the path a copy was to land at, what stands beside it.
 export const sweeper = `id=$1; ended=$1; others=

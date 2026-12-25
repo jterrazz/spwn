@@ -141,7 +141,7 @@ export class One {
         if (!(await within(waiting, bound))) {
             const blocking = this.#locks.blocking(keys);
             this.#locks.left(keys, holder);
-            throw busy.of(waited(blocking, bound?.grace ?? 0));
+            throw waited(blocking, bound?.grace ?? 0);
         }
         if (signal?.aborted === true) {
             this.#locks.left(keys, holder);

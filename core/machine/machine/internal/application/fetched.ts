@@ -1,6 +1,6 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { badPath, hostFailed } from '../../contract/modes.ts';
-import { aFile, chunk, mostCopied, noFile, nothingThere } from '../domain/copy.ts';
+import { aFile, chunk, mostCopied, noFile, nothingThere, pastBound } from '../domain/copy.ts';
 import { remover } from '../domain/leftovers.ts';
 import { rights } from '../domain/rights.ts';
 import { packer, reader } from '../domain/scripts.ts';
@@ -132,7 +132,7 @@ export async function fetched(
             refused,
         );
     const past = size > mostCopied;
-    const bound = badPath.of(`${machine}:${path}: past ${String(mostCopied / 1024 / 1024)} MB`);
+    const bound = pastBound(`${machine}:${path}`, size);
     if (said.exit === aFile && past) {
         throw bound;
     }

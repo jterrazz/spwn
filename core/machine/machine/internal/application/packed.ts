@@ -1,14 +1,22 @@
-import { changed, noFile, noFolder, taken } from '../../../../engine/system/contract/errors.ts';
+import {
+    changed,
+    noFile,
+    noFolder,
+    taken,
+    tooLarge,
+} from '../../../../engine/system/contract/errors.ts';
 import type { Files, Seen } from '../../../../engine/system/contract/files.ts';
+import { PastError } from '../../../../engine/system/contract/past.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
+import { tooBig } from '../../contract/big.ts';
 import { cancelledCopy } from '../../contract/cancelled.ts';
 import { badPath, exists } from '../../contract/modes.ts';
 import { archived, entered } from '../domain/archive.ts';
 import type { Entry } from '../domain/archive.ts';
-import { mostCopied, mostEntries } from '../domain/copy.ts';
+import { mostCopied, mostEntries, pastBound } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
 import { folderRights } from '../domain/rights.ts';
@@ -23,17 +31,22 @@ export function is(error: unknown, mode: Mode): boolean {
 }
 
 // value: a path a copy refuses, for what it is about and why, said once: a refusal of the same kind it was refused with
-// further in is told by its words and not by its sentence again.
+// further in is told by its words and not by its sentence again, and one past the bound of a copy by its size.
 export function misread(at: string, error: unknown): FailureError {
     const inner = failure(error);
-    if (inner === undefined || inner !== error || inner.mode.code !== badPath.code) {
+    const past = inner?.unwrap();
+    if (past instanceof PastError) {
+        return pastBound(at, past.size);
+    }
+    const mode = [badPath, tooBig].find(({ code }) => code === inner?.mode.code);
+    if (inner === undefined || inner !== error || mode === undefined) {
         return badPath.because(at, error);
     }
     const [about = '', ...rest] = inner.subject.split(': ');
     const own = at.endsWith(about) ? rest.join(': ') : inner.subject;
     const cause = inner.unwrap();
     const subject = own === '' ? at : `${at}: ${own}`;
-    return cause === undefined ? badPath.of(subject) : misread(subject, cause);
+    return cause === undefined ? mode.of(subject) : misread(subject, cause);
 }
 
 function absent(error: unknown): boolean {
@@ -46,6 +59,15 @@ export async function isFolder(context: Context, files: Files, at: string): Prom
         return true;
     } catch {
         return false;
+    }
+}
+
+// value: a file read of a folder, the folder said past the bound of a copy when that file takes it there.
+async function within<T>(folder: string, reading: Promise<T>): Promise<T> {
+    try {
+        return await reading;
+    } catch (error) {
+        throw is(error, tooLarge) ? pastBound(folder) : error;
     }
 }
 
@@ -71,7 +93,10 @@ export async function packed(context: Context, files: Files, at: string): Promis
                 await walk(inner);
                 continue;
             }
-            const read = await files.read(context, joined(at, inner), mostCopied - size);
+            const read = await within(
+                at,
+                files.read(context, joined(at, inner), mostCopied - size),
+            );
             size += read.bytes.length;
             entries.push({ bytes: read.bytes, folder: false, mode: read.mode, name: inner });
         }
@@ -98,7 +123,7 @@ export function judged(name: string, archive: Uint8Array, held: boolean): Folder
     const counted = (entry: Entry): void => {
         size += entry.bytes.length;
         if (size > mostCopied) {
-            throw badPath.of(`past ${String(mostCopied / 1024 / 1024)} MB`);
+            throw pastBound(name);
         }
         if (entries.push(entry) > mostEntries) {
             throw badPath.of(`past ${String(mostEntries)} files and folders`);

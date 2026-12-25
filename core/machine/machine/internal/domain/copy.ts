@@ -1,3 +1,5 @@
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
+import { tooBig } from '../../contract/big.ts';
 import { badPath } from '../../contract/modes.ts';
 import { unshared } from './machine.ts';
 import { identified } from './name.ts';
@@ -8,6 +10,19 @@ import { clean, isAbsolute } from './paths.ts';
 export const mostCopied = 256 * 1024 * 1024;
 export const mostEntries = 10_000;
 export const chunk = 512 * 1024;
+
+const mebi = 1024 * 1024;
+
+// value: what a copy refuses past the bytes it carries: its name, its size when it is known, rounded up so that it never
+// reads as the limit itself, and the limit.
+export function pastBound(at: string, size?: number): FailureError {
+    const limit = `${String(mostCopied / mebi)} MiB`;
+    const held =
+        size === undefined
+            ? `it holds more than the limit of ${limit}`
+            : `${String(Math.ceil((size / mebi) * 10) / 10)} MiB, past the limit of ${limit}`;
+    return tooBig.of(`${at}: ${held}`);
+}
 
 // value: the statuses the scripts end with when the path is not there to read, when one is there to keep, and when
 // the path read is a file, which is read as it is.

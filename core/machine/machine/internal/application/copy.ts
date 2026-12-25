@@ -17,6 +17,7 @@ import type { Machines } from './machines.ts';
 import type { Marks } from './marks.ts';
 import { is, isFolder, misread, packed, unpacked } from './packed.ts';
 import { sent } from './sent.ts';
+import { settled } from './tidied.ts';
 
 // value: the owner's home as a copy reaches it: its absolute path, and the door of its files, which follows no link.
 export type Home = { readonly files: Files; readonly path: string };
@@ -100,7 +101,13 @@ export class Copier {
             return await this.marks.marking(
                 context,
                 from.machine,
-                async (mark) => await over(await fetched(context, { mark, shell }, from, name)),
+                async (mark) =>
+                    await settled(
+                        context,
+                        { mark, shell },
+                        fetched(context, { mark, shell }, from, name).then(over),
+                    ),
+                '',
             );
         } finally {
             await shell.close();
@@ -188,7 +195,13 @@ export class Copier {
             return await this.marks.marking(
                 context,
                 to.machine,
-                async (mark) => await sent(context, { mark, shell }, to, { carried, overwrite }),
+                async (mark) =>
+                    await settled(
+                        context,
+                        { mark, shell },
+                        sent(context, { mark, shell }, to, { carried, overwrite }),
+                    ),
+                to.path,
             );
         } finally {
             await shell.close();

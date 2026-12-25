@@ -1,3 +1,5 @@
+import { truncateSync, writeFileSync } from 'node:fs';
+
 import { bindPlan } from '../../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../../kernel/call/call.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
@@ -296,6 +298,8 @@ describe('machines', () => {
     test('testEveryDeclaredOutcomeOfMachines', async () => {
         // Given - one host held in memory that the outcomes change in order, and hosts that refuse each in its way
         const c = await copying();
+        writeFileSync(`${c.mac}/Downloads/film.mov`, '');
+        truncateSync(`${c.mac}/Downloads/film.mov`, 300 * 1024 * 1024);
         const [left, cancel] = withCancel(background());
         cancel();
         const copies = (

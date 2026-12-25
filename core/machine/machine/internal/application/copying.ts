@@ -2,7 +2,15 @@ import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { CopyInput } from '../../contract/inputs.ts';
 import { badPath, exists, hostFailed } from '../../contract/modes.ts';
-import { landed, mostCopied, mostEntries, noFile, nothingThere, readName } from '../domain/copy.ts';
+import {
+    landed,
+    mostCopied,
+    mostEntries,
+    noFile,
+    nothingThere,
+    pastBound,
+    readName,
+} from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
 import { looker, placer } from '../domain/scripts.ts';
@@ -10,7 +18,7 @@ import { noted, ran, words } from './carried.ts';
 import type { Copier, End } from './copy.ts';
 import type { Said } from './gateway/guest.ts';
 import { toldOf } from './halted.ts';
-import { is, isFolder, standing } from './packed.ts';
+import { is, isFolder, misread, standing } from './packed.ts';
 
 type Source = { readonly folder: boolean; readonly name: string; readonly size: number };
 
@@ -57,7 +65,7 @@ async function sourceOf(copier: Copier, context: Context, from: End): Promise<So
         throw badPath.of(`${machine}:${path}: it holds a link or a device, which no copy carries`);
     }
     if (size > mostCopied) {
-        throw badPath.of(`${machine}:${path}: past ${String(mostCopied / 1024 / 1024)} MB`);
+        throw pastBound(`${machine}:${path}`, size);
     }
     if (entries > mostEntries) {
         throw badPath.of(`${machine}:${path}: past ${String(mostEntries)} files and folders`);
@@ -82,7 +90,7 @@ async function onMac(
         }
         return { at: whole, kind };
     } catch (error) {
-        throw is(error, exists) ? exists.of(whole) : badPath.because(whole, error);
+        throw is(error, exists) ? exists.of(whole) : misread(whole, error);
     }
 }
 
