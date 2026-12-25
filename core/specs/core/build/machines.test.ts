@@ -20,13 +20,13 @@ describe('machines', () => {
     test('the composed engine names the machines made from an image by their records, and says nothing of them once one record is damaged', async () => {
         // Given - the composed core over two machines made from macos and one from another image, twice: once with the record of a machine damaged by hand
         const guest = { running: false, whole: true };
-        const three = [
+        const three = (): Parameters<typeof fleet>[0] => [
             { ...guest, image: 'macos', name: 'photos' },
             { ...guest, image: 'macos', name: 'builder' },
             { ...guest, name: 'web' },
         ];
-        const whole = await fleet(three);
-        const damaged = await fleet(three);
+        const whole = await fleet(three());
+        const damaged = await fleet(three());
         await damaged.shelf.put(
             background(),
             'machine.machines',
