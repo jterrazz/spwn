@@ -25,6 +25,12 @@ onLinux('minute', () => {
             states.map(async (state) => [state, await minute(state)] as const),
         );
 
+        // Then - the machine left the engine a processor: a minute too loaded to judge, twice, never passes
+        const loaded = minutes.filter(([, one]) => one.loaded).map(([state]) => state);
+        expect(loaded.map((state) => `${state}: too loaded to judge, run it again`)).toStrictEqual(
+            [],
+        );
+
         // Then - none is above its budget, and the programs counted are those the stand-in saw
         const measured = new Map(minutes.flatMap(([state, one]) => [...hourly(state, one)]));
         const verdict = judged(budgets, 'linux', measured, measures);
@@ -34,5 +40,5 @@ onLinux('minute', () => {
             ([state, one]) => (hourly(state, one).get(`${state}-programs`) ?? 0) / 60,
         );
         expect(counted).toStrictEqual(minutes.map(([, one]) => one.launched));
-    }, 240_000);
+    }, 300_000);
 });

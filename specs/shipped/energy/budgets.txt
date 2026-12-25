@@ -3,7 +3,8 @@
 # each state, the three side by side, on a stand-in for `tart`, and counts that minute 60 times.
 #
 # programs are exact, no slack: every one the engine starts. bytes, those it writes to files, are exact but for the
-# digits of a time written in them (24,540 to 24,660). handed is all it hands the system, the memory's file with it: 10 % of slack.
+# digits of the milliseconds its log says a call took: 14 a minute of slack on the page.
+# handed is all it hands the system, the memory's file with it: 10 % of slack.
 # processor is the engine's and that of what it started, 100 % of slack; wakeups are its threads', 50 %: both follow the
 # machine that measures. No figure is the app's window, the guest's or a battery's. The home is new: a sample rewrites
 # the machine's whole history, so handed grows with a day of samples, and nothing here says by how much.
@@ -27,7 +28,7 @@ closed-one-machine-wakeups linux 167000 wakeups
 # page-one-machine: programs 840 (before 1,560); bytes 24,540 to 24,660; handed 378,960 to 379,080 (386,580); processor
 # 67.8 to 71.4 s (93); wakeups 134,400 to 137,220 (171,960)
 page-one-machine-programs linux 840 programs
-page-one-machine-bytes linux 24720 bytes
+page-one-machine-bytes linux 25500 bytes
 page-one-machine-handed linux 417000 bytes
 page-one-machine-processor linux 143 s
 page-one-machine-wakeups linux 206000 wakeups

@@ -23,10 +23,12 @@ export type State = (typeof states)[number];
 // value: what one minute of a state took: what the engine's kernel counted, by reason; the programs the stand-in for
 // `tart` saw started; the bytes the engine handed the system, those of its memory and of its sockets with them; the
 // seconds of processor of the engine and of what it ran; the times one of its threads slept and woke.
+// `loaded` says the machine was too loaded for the minute to be judged.
 export type Minute = {
     readonly counted: Tally;
     readonly handed: number;
     readonly launched: number;
+    readonly loaded: boolean;
     readonly processor: number;
     readonly woken: number;
 };
@@ -88,12 +90,15 @@ async function tallied(pid: number, file: string): Promise<Tally> {
 
 type Said = {
     readonly bytes: number;
+    readonly ran: number;
     readonly ticks: number;
+    readonly waited: number;
     readonly woken: ReadonlyMap<string, number>;
 };
 
 // value: what Linux says of the process and of each of its threads: the times one slept and woke, the hundredths of a
-// second of processor it and the programs it waited for took, and the bytes it handed the system to write.
+// second of processor it and the programs it waited for took, the bytes it handed the system to write, and how long its
+// first thread ran and waited for a processor.
 function said(pid: number): Said {
     const folder = `/proc/${String(pid)}`;
     const text = (file: string): string => readFileSync(join(folder, file), 'utf8');
@@ -103,9 +108,12 @@ function said(pid: number): Said {
     const spent = text('stat')
         .replace(/^.*\) /su, '')
         .split(' ');
+    const [ran = 0, waited = 0] = text('schedstat').split(' ').map(Number);
     return {
         bytes: figure('io', /^wchar: (?<many>\d+)$/mu),
+        ran,
         ticks: spent.slice(11, 15).reduce((sum, one) => sum + Number(one), 0),
+        waited,
         woken: new Map(
             threads.map((thread) => [
                 thread,
@@ -133,6 +141,40 @@ function less(after: Tally, before: Tally): Tally {
     return { bytes: each('bytes'), programs: each('programs'), wakeups: each('wakeups') };
 }
 
+type Watched = { readonly counts: string; readonly pid: number; readonly runs: string };
+
+// invariant: the minute opens once no program was started for 8 s, so the work of a beat that a loaded machine
+// drags out is never counted in the minute after it.
+async function settled(runs: string): Promise<void> {
+    const most = Date.now() + 40_000;
+    let seen = launched(runs).length;
+    let since = Date.now();
+    while (Date.now() - since < 8000 && Date.now() < most) {
+        await Bun.sleep(100);
+        const now = launched(runs).length;
+        since = now === seen ? since : Date.now();
+        seen = now;
+    }
+}
+
+// invariant: an engine that waited for a processor longer than it had one was on a machine too loaded to judge.
+async function watched({ counts, pid, runs }: Watched): Promise<Minute> {
+    await settled(runs);
+    const starts = launched(runs).length;
+    const before = [await tallied(pid, counts), said(pid)] as const;
+    await Bun.sleep(60_000);
+    const after = [said(pid), await tallied(pid, counts)] as const;
+    return {
+        counted: less(after[1], before[0]),
+        handed: after[0].bytes - before[1].bytes,
+        launched: launched(runs).length - starts,
+        loaded: after[0].waited - before[1].waited > after[0].ran - before[1].ran,
+        processor: (after[0].ticks - before[1].ticks) / 100,
+        woken: wokenSince(before[1], after[0]),
+    };
+}
+
+// value: a minute of a state, and the one after it when the machine was too loaded during the first.
 export async function minute(state: State): Promise<Minute> {
     const place = placed();
     const work = homed();
@@ -154,25 +196,16 @@ export async function minute(state: State): Promise<Minute> {
     const window = state === 'page-one-machine' ? windowOf(place, []) : undefined;
     if (state !== 'closed-no-machine') {
         await started(place);
-        const first = Date.now() + 90_000;
-        while (!sampled(runs) && Date.now() < first) {
+        const most = Date.now() + 90_000;
+        while (!sampled(runs) && Date.now() < most) {
             await Bun.sleep(100);
         }
     }
-    await Bun.sleep(8000);
-    const starts = launched(runs).length;
-    const before = [await tallied(engine.pid, counts), said(engine.pid)] as const;
-    await Bun.sleep(60_000);
-    const after = [said(engine.pid), await tallied(engine.pid, counts)] as const;
-    const programs = launched(runs).length - starts;
+    const watching = { counts, pid: engine.pid, runs };
+    const first = await watched(watching);
+    const judged = first.loaded ? await watched(watching) : first;
     window?.close();
     await engine.stdin.end();
     await engine.exited;
-    return {
-        counted: less(after[1], before[0]),
-        handed: after[0].bytes - before[1].bytes,
-        launched: programs,
-        processor: (after[0].ticks - before[1].ticks) / 100,
-        woken: wokenSince(before[1], after[0]),
-    };
+    return judged;
 }
