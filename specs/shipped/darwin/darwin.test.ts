@@ -1,10 +1,10 @@
 import { fileURLToPath } from 'node:url';
 
-import { builtOf } from '../__setup__/built.ts';
+import { linesOf } from '../__setup__/built.ts';
 import { named } from '../__setup__/words.ts';
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
-const built = /^bun build --compile .*--outfile=(?<program>\S+) /u;
+const built = /^\S+ build --compile .*--outfile=(?<program>\S+) /u;
 
 describe('darwin', () => {
     test.each(['release', 'next'])(
@@ -63,10 +63,7 @@ describe('darwin', () => {
             '.artifacts/bun/darwin-arm64/spwn',
         ]);
         expect(programs.map(({ next }) => next)).toStrictEqual(
-            programs.map(
-                ({ program }) =>
-                    `bun specs/shipped/__setup__/check.ts ${program} ${program}.json .artifacts/bun/darwin-arm64/runtime`,
-            ),
+            programs.map(({ program }) => linesOf(tree, program, '', 'darwin-arm64')[1]),
         );
     });
 
@@ -116,24 +113,23 @@ describe('darwin', () => {
 
     test('builds every program from a runtime struck of its switches, reading nothing of a working folder and leaving no module out', () => {
         // Given - the recipes that build a program, printed and not run
-        const sealed = `--no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --define 'SPWN_CHANNEL="next"' ${builtOf(tree)}`;
         const lines = ['darwin', 'host-engine'].flatMap((target) =>
             Bun.spawnSync(['make', '--no-print-directory', '-n', target, 'GUESTS='], { cwd: tree })
                 .stdout.toString()
                 .split('\n')
                 .filter((line) =>
-                    /^bun (?:build|specs\/shipped\/__setup__\/strike\.ts) /u.test(line),
+                    /^\S+ (?:build|specs\/shipped\/__setup__\/(?:strike|check)\.ts) /u.test(line),
                 ),
         );
 
-        // Then - each folder's runtime is struck first, and each program is built from it with the four flags and its channel alone
+        // Then - each folder's runtime is struck first, and each program is built from it with the five flags and its channel alone, then checked
         const folder = '.artifacts/bun/darwin-arm64';
         expect(lines).toStrictEqual([
             `bun specs/shipped/__setup__/strike.ts bun-darwin-arm64 ${folder}/runtime`,
-            `bun build --compile --bytecode --format=esm --bytecode-depth=1 ${sealed} --compile-executable-path=${folder}/runtime --target=bun-darwin-arm64 --metafile=${folder}/engine.json --outfile=${folder}/engine app/engine/engine.bin.ts`,
-            `bun build --compile --bytecode --format=esm --bytecode-depth=1 ${sealed} --compile-executable-path=${folder}/runtime --target=bun-darwin-arm64 --metafile=${folder}/spwn.json --outfile=${folder}/spwn app/cli/spwn.bin.ts`,
+            ...linesOf(tree, `${folder}/engine`, 'app/engine/engine.bin.ts', 'darwin-arm64'),
+            ...linesOf(tree, `${folder}/spwn`, 'app/cli/spwn.bin.ts', 'darwin-arm64'),
             'bun specs/shipped/__setup__/strike.ts host .artifacts/host/runtime',
-            `bun build --compile --bytecode --format=esm --bytecode-depth=1 ${sealed} --compile-executable-path=.artifacts/host/runtime --outfile=.artifacts/host/engine app/engine/engine.bin.ts`,
+            ...linesOf(tree, '.artifacts/host/engine', 'app/engine/engine.bin.ts'),
         ]);
     });
 });

@@ -41,9 +41,9 @@ export const week = 7 * 24 * 60 * 60 * 1000;
 // value: the states of an operation that has not ended.
 export const unended = new Set<Operation['state']>(['cancelling', 'queued', 'running']);
 
-// value: the calls whose operation can be cancelled while it runs: a fetch, whose child is killed and its guest
-// removed, and a make, which takes its record back.
-const cancellable = new Set(['images.update', 'machines.create']);
+// value: the calls whose operation can be cancelled while it runs: a build and a fetch, whose child is killed and its
+// guest removed, and a make, which takes its record back.
+const cancellable = new Set(['images.build', 'images.update', 'machines.create']);
 
 // value: bytes written in hexadecimal, two digits each.
 function hexOf(bytes: Uint8Array): string {

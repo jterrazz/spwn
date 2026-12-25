@@ -304,27 +304,25 @@ describe('retry', () => {
             const result = await trial(phase, at, true, true);
             const { fault, message, name, next, retried, snapshot } = result;
 
-            // Then - manual recovery is explicit, and only a guest whose identity was kept is cleared by the next request
+            // Then - the guest is named and kept by its record, and the next request clears it
             const baseLeft = phase === 'bake' || phase === devGuest;
             const guest = baseLeft ? devGuest : name;
             expect([
                 fault.failed,
                 message.includes(guest),
-                message.includes('manual'),
                 snapshot.build,
                 snapshot.image,
                 snapshot.recorded,
-                next !== '',
+                next,
                 retried,
             ]).toStrictEqual([
                 2,
                 true,
-                true,
                 baseLeft ? guest : '',
                 baseLeft ? '' : guest,
-                phase === 'unmark',
-                phase !== 'bake',
-                phase === devGuest ? '' : name,
+                !baseLeft,
+                '',
+                name,
             ]);
         },
     );

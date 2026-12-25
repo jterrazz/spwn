@@ -17,7 +17,7 @@ function ranAtHome(
         stderr: 'pipe',
         stdout: 'pipe',
     });
-    return { exit: done.exitCode, output: done.stdout.toString() };
+    return { exit: done.exitCode ?? -1, output: done.stdout.toString() };
 }
 
 // value: a git step run on a Mac without the developer tools, whose system and tools are stand-ins and whose Homebrew
@@ -33,7 +33,11 @@ function ranGit(home: string): { errors: string; exit: number; output: string } 
         stderr: 'pipe',
         stdout: 'pipe',
     });
-    return { errors: done.stderr.toString(), exit: done.exitCode, output: done.stdout.toString() };
+    return {
+        errors: done.stderr.toString(),
+        exit: done.exitCode ?? -1,
+        output: done.stdout.toString(),
+    };
 }
 
 function program(path: string, body: string): void {

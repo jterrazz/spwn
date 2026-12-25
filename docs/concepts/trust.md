@@ -62,8 +62,12 @@ and your Mac.
 - **The runtime listens to its own code only.** Spwn runs on Bun, which reads switches from its
   environment. The [build](../../specs/shipped/__setup__/struck.ts) disables `BUN_BE_BUN`,
   `BUN_OPTIONS` and `BUN_INSPECT`, and fails if one is missing. The [compile flags](../../Makefile) also
-  stop it loading `bunfig.toml`, `.env`, `tsconfig.json` and `package.json` from a folder. Every
-  dependency is bundled, so a folder cannot supply another one.
+  stop it loading `bunfig.toml`, `.env`, `tsconfig.json` and `package.json` from a folder, and stop it
+  turning text into code. Every dependency is bundled, so a folder cannot supply another one.
+- **The programs hold compiled code.** Each app's engine and command line are compiled ahead on a Mac,
+  with no compiler left inside. The Linux program an engine carries for a machine is compiled ahead on Linux,
+  and the Mac takes it only from the same commit, then checks it again. The parts of Bun that Spwn never uses are taken out, and the build
+  fails if it takes one that [this list](../../specs/shipped/ahead/removed.txt) does not name.
 - **The Mac apps are signed and notarized for a release.** The [engine](../../app/engine/engine.entitlements)
   and [command line](../../app/cli/spwn.entitlements) ask for just-in-time compilation and keep
   library validation on. [Release](../guides/release.md#signing-and-notarization) says how.

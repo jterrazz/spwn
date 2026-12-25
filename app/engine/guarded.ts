@@ -93,7 +93,7 @@ export class One {
             await this.#taken(asked, holder, {
                 bound: asking?.turn,
                 first,
-                signal: asking?.signal,
+                signal: first ? (asking?.ends ?? asking?.signal) : asking?.signal,
                 waits: asking?.waits,
             });
         };
@@ -224,7 +224,7 @@ function acted(
         return alone(handler, one, asked, false);
     }
     const keys = asked.keyed ?? unnamed;
-    return operated(alone(started(handler), one, asked, true), {
+    return operated(alone(started(handler), one, { ...asked, ends: watching.signal }, true), {
         claims: asked.staged?.(meta.name) !== undefined,
         engine: watching,
         keys: (input) => keys(meta.name, input),

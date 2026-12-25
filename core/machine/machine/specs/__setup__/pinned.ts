@@ -33,7 +33,7 @@ function ran(words: readonly string[], home: string): readonly [exit: number, sa
         stdin: 'ignore',
         stdout: 'pipe',
     });
-    return [done.exitCode, `${done.stdout.toString()}${done.stderr.toString()}`];
+    return [done.exitCode ?? -1, `${done.stdout.toString()}${done.stderr.toString()}`];
 }
 
 // value: a key made by the real `ssh-keygen` in the chain's folder, its public line's type and key alone.

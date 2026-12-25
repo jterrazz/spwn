@@ -78,6 +78,7 @@ jobs:
               if: startsWith(github.ref, 'refs/tags/v')
               run: pnpm --filter @spwn/store recorded "$GITHUB_SHA"
             - run: bash .github/release/verify.test.sh
+            - run: make guest-programs CHANNEL=next
             - run: make memory-released guest-programs CHANNEL=release
             - run: |
                   mkdir "$RUNNER_TEMP/assets"

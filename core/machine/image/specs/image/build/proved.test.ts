@@ -372,7 +372,7 @@ describe('proved', () => {
         // When - the guest a person named next-dev is deleted as an image
         const refused = await code(images.delete(context, { image: 'next-dev' }));
 
-        // Then - it is no image, and it stands
-        expect([refused, await listed(technology)]).toStrictEqual(['image.no-image', ['next-dev']]);
+        // Then - it is said not to be Spwn's, and it stands
+        expect([refused, await listed(technology)]).toStrictEqual(['image.occupied', ['next-dev']]);
     });
 });

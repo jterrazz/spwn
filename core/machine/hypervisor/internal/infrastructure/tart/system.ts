@@ -115,6 +115,20 @@ export async function sharersOf(
     return sharers;
 }
 
+// value: whether a guest is a clone of what that folder keeps, by the instant their disks were made; none when either
+// cannot be read.
+export async function cloneOf(
+    context: Context,
+    files: Pick<Files, 'fileBorn'> | undefined,
+    { folder, name }: { readonly folder: string; readonly name: string },
+): Promise<boolean | undefined> {
+    const bornIn = async (at: string) =>
+        await files?.fileBorn?.(context, `${at}/disk.img`).catch(() => undefined);
+    const from = await bornIn(folder);
+    const born = await bornIn(`${machines}/${kept}/${name}`);
+    return from === undefined || born === undefined ? undefined : from === born;
+}
+
 async function written(
     context: Context,
     files: Files,

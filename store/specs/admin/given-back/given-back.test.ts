@@ -86,11 +86,13 @@ function mac(state: Readonly<Record<string, string>>): string {
 
 // value: a step's words run as the root port runs them, its exit code.
 function run(words: readonly string[]): number {
-    return Bun.spawnSync([...words], {
-        env: { PATH: '/usr/bin:/bin' },
-        stderr: 'pipe',
-        stdout: 'pipe',
-    }).exitCode;
+    return (
+        Bun.spawnSync([...words], {
+            env: { PATH: '/usr/bin:/bin' },
+            stderr: 'pipe',
+            stdout: 'pipe',
+        }).exitCode ?? -1
+    );
 }
 
 function read(at: string, path: string): string {

@@ -26,7 +26,11 @@ function real(argv: readonly string[], cwd = tmpdir()) {
         cwd,
         env: { LC_ALL: 'C', PATH: '/usr/bin:/bin:/usr/sbin:/sbin' },
     });
-    return { exit: run.exitCode, stderr: run.stderr.toString(), stdout: run.stdout.toString() };
+    return {
+        exit: run.exitCode ?? -1,
+        stderr: run.stderr.toString(),
+        stdout: run.stdout.toString(),
+    };
 }
 
 // value: the counts of the kernel's memory by the two programs that say them, `sysctl` and `vm_stat`.

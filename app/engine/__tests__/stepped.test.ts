@@ -4,6 +4,7 @@ import { bind } from '@spwn/core/kernel/call/call';
 import { progressOf } from '@spwn/core/kernel/call/progress';
 import { unexpected } from '@spwn/core/kernel/failure/mode';
 import { describe as described, wire } from '@spwn/core/kernel/schema/schema';
+import { cancelledCopy } from '@spwn/core/machine/machine/contract/cancelled';
 
 import { Operations } from '../registry.ts';
 import { runningIn } from '../running.ts';
@@ -272,5 +273,24 @@ describe('stepped', () => {
 
         // Then - it is cancelled only when nothing of it may go on
         expect(ended.state).toBe(state);
+    });
+
+    // invariant: an act that `halts` says itself that it was cancelled: any other error of its undo is its failure.
+    test.each([
+        [cancelledCopy.of('dev'), 'cancelled'],
+        [stopped.of('mini'), 'cancelled'],
+        [new Error('the disk is full'), 'failed'],
+        [unanswered.of('mini'), 'failed'],
+    ])('a cancelled act that halts and ended with %s is %s', (error, state) => {
+        // Given - an operation whose cancel was asked
+        const registry = new Operations({ now: () => 1 });
+        const { id } = registry.begun({ ...fetchOf, cancel: () => undefined });
+        registry.cancel(id);
+
+        // When - its work ends with that error
+        const end = { by: 'work', error, halts: true, kind: 'threw' } as const;
+
+        // Then - it is cancelled only when it says so
+        expect(endedAs(registry.find(id), end, 2).state).toBe(state);
     });
 });

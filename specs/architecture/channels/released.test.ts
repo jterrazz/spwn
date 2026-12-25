@@ -82,7 +82,7 @@ describe('released', () => {
                 { cwd: root, env: { HOME: folder, PATH: '/usr/bin:/bin', ...env } },
             );
             const stderr = ran.stderr.toString();
-            return [ran.exitCode, stderr.includes('refused: ') ? 'refused' : stderr];
+            return [ran.exitCode ?? -1, stderr.includes('refused: ') ? 'refused' : stderr];
         };
 
         // When - each channel is checked against each list, and a channel is exported instead of named

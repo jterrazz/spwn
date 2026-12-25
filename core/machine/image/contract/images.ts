@@ -1,6 +1,7 @@
 import type { Confirms, Plans, Reads } from '../../../kernel/call/call.ts';
 import { changed } from '../../../kernel/confirmation/known.ts';
 import { libraryName } from '../../machinefile/contract/machinefile.ts';
+import { cancelled, cancelledLeft } from './cancelled.ts';
 import { built, deleted, image, images, updated } from './documents.ts';
 import type { Built, Deleted, Image, Images, Updated } from './documents.ts';
 import { buildInput, imageInput, noInput, updateInput } from './inputs.ts';
@@ -78,10 +79,13 @@ export const update: Plans<typeof updateInput, Updated> = {
         unproved,
         noRoom,
         nameHeld,
+        cancelled,
+        cancelledLeft,
         hostFailed,
     ],
     example: 'images update macos',
     far: true,
+    halts: true,
     inputs: updateInput,
     lasts: 'operation',
     mark: 'plans',
@@ -104,10 +108,13 @@ export const build: Plans<typeof buildInput, Built> = {
         unproved,
         noRoom,
         nameHeld,
+        cancelled,
+        cancelledLeft,
         hostFailed,
     ],
     example: 'images build @spwn/ubuntu-24.04',
     far: true,
+    halts: true,
     here: (input) =>
         input.machinefile
             .split(/\s+/u)

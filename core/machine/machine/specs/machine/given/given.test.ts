@@ -47,7 +47,7 @@ function laid(agent: 'cuts' | 'drops' | 'hands'): Guest {
             stdout: 'pipe',
         });
         const [errors, output] = [done.stderr.toString(), done.stdout.toString()];
-        return await Promise.resolve({ errors, exit: done.exitCode, output });
+        return await Promise.resolve({ errors, exit: done.exitCode ?? -1, output });
     };
     const reached = thisMacBeside(
         {

@@ -147,12 +147,14 @@ export function mac(): string {
 }
 
 export function run(at: string, words: readonly string[]): number {
-    return Bun.spawnSync([...words], {
-        cwd: at,
-        env: { HOME: at, PATH: `${at}/.bin:/usr/bin:/bin` },
-        stderr: 'pipe',
-        stdout: 'pipe',
-    }).exitCode;
+    return (
+        Bun.spawnSync([...words], {
+            cwd: at,
+            env: { HOME: at, PATH: `${at}/.bin:/usr/bin:/bin` },
+            stderr: 'pipe',
+            stdout: 'pipe',
+        }).exitCode ?? -1
+    );
 }
 
 export function dockOf(at: string): string {

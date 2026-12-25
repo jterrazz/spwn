@@ -20,7 +20,7 @@ function madeWith(version: string): { readonly exitCode: number; readonly said: 
         cwd: tree,
         env: { PATH: `${folder}:/usr/bin:/bin` },
     });
-    return { exitCode: run.exitCode, said: run.stderr.toString() };
+    return { exitCode: run.exitCode ?? -1, said: run.stderr.toString() };
 }
 
 describe('pinned', () => {

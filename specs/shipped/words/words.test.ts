@@ -18,7 +18,7 @@ function evaluated(word: string): { readonly exit: number; readonly held: readon
         { env: { PATH: '/usr/bin:/bin' } },
     );
     return {
-        exit: run.exitCode,
+        exit: run.exitCode ?? -1,
         held: run.stdout
             .toString()
             .split('\n')

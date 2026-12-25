@@ -2,26 +2,26 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { anImage, review, verified } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor, Receipt } from '../../../../hypervisor/contract/hypervisor.ts';
+import { leftIn } from '../../../../hypervisor/contract/left.ts';
 import { workingOn } from '../../../../hypervisor/contract/work.ts';
 import type { Doubted } from '../../../contract/documents.ts';
-import { buildFailed } from '../../../contract/modes.ts';
 import type { Asked, Foretold, Removed } from '../../application/gateway/store.ts';
 import { nextGuestOf } from '../../domain/image.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
-import { build } from './build.ts';
+import { besideName } from '../../domain/way.ts';
+import { build, whole } from './build.ts';
 import type { Handed } from './build.ts';
 import { foretold, standing } from './foretold.ts';
 import type { Naming } from './found.ts';
-import { remainsOf, strangersOf } from './halves.ts';
-import { buildsLeft } from './interrupted.ts';
 import type { Remains } from './interrupted.ts';
-import { benchFree, claimed, cleared, freed, judgedFirst, marked } from './naming.ts';
-import { endedFor, fetchesLeft } from './orphans.ts';
+import { benchFree, claimed, cleared, freed, judgedFirst, marked, standsAt } from './naming.ts';
+import { endedFor } from './orphans.ts';
 import { sourceFreed } from './pulls.ts';
 import type { Using } from './pulls.ts';
 import { judge } from './reclaim.ts';
 import { dropped, heldOf, noneHeld, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
+import { everyLeft, madeFor } from './remains.ts';
 import { adopted, replaces, settle, swap } from './replacing.ts';
 import { attempt, joined, uncancelled } from './undo.ts';
 import { doubtedOf, judged } from './verdict.ts';
@@ -33,21 +33,6 @@ import { doubtedOf, judged } from './verdict.ts';
 // gave the guest's user, locked as its system asks before the image is made from it. With none of them, nothing is
 // built.
 export type Builds = Partial<Handed>;
-
-function complete(builds: Builds): Handed | undefined {
-    const { bake, mark, seal, unmark } = builds;
-    return bake === undefined || mark === undefined || seal === undefined || unmark === undefined
-        ? undefined
-        : { ...builds, bake, mark, seal, unmark };
-}
-
-function whole(builds: Builds, { name }: Recipe): Handed {
-    const handed = complete(builds);
-    if (handed === undefined) {
-        throw buildFailed.of(`${name}: this engine is handed no way to build an image`);
-    }
-    return handed;
-}
 
 // value: the images the engine fetched on this Mac, held as guests of the hypervisor open answers, each known by its
 // record in the engine's memory.
@@ -145,12 +130,20 @@ export class Images {
 
     // invariant: a copy made beside an image is named as one underway until its swap ended, so nothing says it left.
     async copying<T>(name: string, act: () => Promise<T>): Promise<T> {
+        return await this.#working([nextGuestOf(name)], act);
+    }
+
+    async #working<T>(guests: readonly string[], act: () => Promise<T>): Promise<T> {
         const building = this.#builds.underway?.building;
-        building?.add(nextGuestOf(name));
+        for (const guest of guests) {
+            building?.add(guest);
+        }
         try {
             return await act();
         } finally {
-            building?.delete(nextGuestOf(name));
+            for (const guest of guests) {
+                building?.delete(guest);
+            }
         }
     }
 
@@ -204,8 +197,7 @@ export class Images {
         await endedFor(context, this.#leaving(), recipe.name);
         await freed(context, naming, at);
         await benchFree(context, naming, recipe.name);
-        handed.underway?.building.add(guest);
-        try {
+        await this.#working(beside ? [guest] : [guest, at], async () => {
             await marked(handed.mark(context, guest, recipe.base), recipe.name);
             await build({
                 at,
@@ -216,9 +208,7 @@ export class Images {
                 opened: naming.opened,
                 recipe,
             });
-        } finally {
-            handed.underway?.building.delete(guest);
-        }
+        });
     }
 
     async #freed(context: Context, gone: ImageRecord | undefined) {
@@ -231,21 +221,24 @@ export class Images {
     }
 
     async left(context: Context): Promise<readonly Remains[]> {
-        const at = this.#leaving();
-        return [
-            ...(await fetchesLeft(context, at)),
-            ...(await buildsLeft(context, at)),
-            ...(await remainsOf(context, at)),
-            ...(await strangersOf(context, at)),
-        ];
+        return await everyLeft(context, this.#leaving());
     }
 
-    // invariant: the provisional record is ours to undo. A failed fetch conveys no right to delete
-    // a guest by name. Only the hypervisor can clean up a clone before it returns.
+    async remains(context: Context, name: string): Promise<readonly string[]> {
+        return await madeFor(context, await this.#naming(context), name);
+    }
+
+    // invariant: the provisional record is ours to undo. A failed fetch conveys no right to delete a guest by name: the
+    // hypervisor alone cleans up a clone before it returns, and the record stays with a guest it says it left.
     // What an earlier engine left running for the image is ended first, so two never fetch it at once.
-    async fetch(asked: Context, image: Known, beside = false): Promise<void> {
-        const { name, source } = image;
-        const at = beside ? nextGuestOf(name) : name;
+    async fetch(context: Context, image: Known, beside = false): Promise<void> {
+        const at = beside ? nextGuestOf(image.name) : image.name;
+        await this.#working(beside ? [] : [at], async () => {
+            await this.#fetched(context, image, at);
+        });
+    }
+
+    async #fetched(asked: Context, { name, source }: Known, at: string): Promise<void> {
         const context = workingOn(asked, { act: 'fetch', guest: at });
         const naming = await this.#naming(context);
         await endedFor(context, this.#leaving(), name);
@@ -271,28 +264,36 @@ export class Images {
             const undo = uncancelled(context);
             const left = receipt && (await attempt(opened.delete(undo, at, receipt)));
             const why = left === undefined ? error : review(at, error);
-            const stands = left === undefined ? undefined : receipt?.identity;
+            const stands = left === undefined ? leftIn(error)?.identity : receipt?.identity;
             throw joined(why, left, await attempt(dropped(undo, this.#book, at, stands)));
         } finally {
             await receipt?.release();
         }
     }
 
-    async judged(context: Context, name: string): Promise<string | undefined> {
+    // invariant: a name nothing of Spwn's claims is no image, and is answered so where the hypervisor cannot be opened.
+    async #standing(context: Context, name: string): Promise<Naming | undefined> {
         const claims = { book: this.#book, holds: this.#builds.holds };
-        return (await claimed(context, claims, name))
-            ? await judgedFirst(context, await this.#naming(context), name)
-            : undefined;
+        if (!besideName(name) && !(await claimed(context, claims, name))) {
+            return undefined;
+        }
+        const at = await this.#naming(context);
+        return (await standsAt(context, at, name)) ? at : undefined;
+    }
+
+    async judged(context: Context, name: string): Promise<string | undefined> {
+        const at = await this.#standing(context, name);
+        return at === undefined ? undefined : await judgedFirst(context, at, name);
     }
 
     async delete(context: Context, name: string): Promise<Removed | undefined> {
-        const claims = { book: this.#book, holds: this.#builds.holds };
-        if (!(await claimed(context, claims, name))) {
+        const at = await this.#standing(context, name);
+        if (at === undefined) {
             return undefined;
         }
         const ended = await endedFor(context, this.#leaving(), name);
         const kept = await this.#record(context, name).catch(() => undefined);
-        const gone = (await cleared(context, await this.#naming(context), name)) || ended;
+        const gone = (await cleared(context, at, name)) || ended;
         const download = await this.#freed(context, kept);
         return gone ? { ...(download && { download }) } : undefined;
     }

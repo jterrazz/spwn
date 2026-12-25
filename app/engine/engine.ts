@@ -195,7 +195,7 @@ export class Process {
         if ('refused' in bound) {
             return bound.refused;
         }
-        const { calls, clock, ended, keep, peer, unwritten } = this.fields;
+        const { calls, clock, ended, keep, peer, typed, unwritten } = this.fields;
         const log = this.fields.log ?? { write: () => undefined };
         const { now, uid: user } = local;
         const grace = { grace: this.fields.grace ?? endGrace, wait: local.wait };
@@ -223,6 +223,7 @@ export class Process {
                     operations: await reopened(this.fields, { log, now }),
                     read: { ...grace, ...readBound, idOf: this.fields.named?.idOf },
                     turn: { ...grace, grace: turnWait },
+                    typed,
                     unwritten,
                 }),
                 log,

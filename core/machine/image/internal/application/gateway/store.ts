@@ -77,6 +77,9 @@ export type Store = {
             readonly way?: Way;
         })[]
     >;
+    // value: the guests a fetch or a build of that image made that are still there, each by its name; none once it is
+    // whole or all of them went.
+    readonly remains: (context: Context, name: string) => Promise<readonly string[]>;
     // invariant: while it runs, the copy made beside an image is one underway, never one left.
     readonly copying: <T>(name: string, act: () => Promise<T>) => Promise<T>;
     // value: the images built here that the memory keeps a record of, by name, whether their guest is there or not.

@@ -50,7 +50,9 @@ export function homeOf(laid: Readonly<Record<string, string>> = {}): RealHome {
             return read.stdout.toString().replace(/\n$/u, '');
         },
         run: (steps) =>
-            steps.map((step) => spawned(step.run(), step.input()?.reveal() ?? 'ignore').exitCode),
+            steps.map(
+                (step) => spawned(step.run(), step.input()?.reveal() ?? 'ignore').exitCode ?? -1,
+            ),
     };
 }
 

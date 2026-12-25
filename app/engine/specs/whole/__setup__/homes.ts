@@ -4,6 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { answered } from './answered.ts';
+import type { Told } from './answered.ts';
 import { apart, as, homeless, shortRoot, variables } from './apart.ts';
 import { outlived } from './outlived.ts';
 import { openIn } from './status.ts';
@@ -115,7 +117,7 @@ function toldBy(
     home: string,
     adds: Readonly<Record<string, string>>,
     how: { readonly cwd?: string; readonly within?: number } = {},
-): { exit: number; stderr: string; stdout: string } {
+): Told {
     const env = apart(home, adds);
     const refused = homeless(env);
     if (refused !== '') {
@@ -127,14 +129,11 @@ function toldBy(
         stdin: 'ignore',
         timeout: how.within ?? 20_000,
     });
-    return { exit: run.exitCode, stderr: run.stderr.toString(), stdout: run.stdout.toString() };
+    return answered(run);
 }
 
 // value: what a run of the engine's entry said, its stdin closed at once.
-export function refusedIn(
-    home: string,
-    adds: Readonly<Record<string, string>> = {},
-): { exit: number; stderr: string; stdout: string } {
+export function refusedIn(home: string, adds: Readonly<Record<string, string>> = {}): Told {
     return toldBy([process.execPath, entry], home, adds);
 }
 
@@ -154,7 +153,7 @@ export function told(
     args: readonly string[],
     adds: Readonly<Record<string, string>> = {},
     how: { readonly channel?: Channel; readonly cwd?: string; readonly within?: number } = {},
-): { exit: number; stderr: string; stdout: string } {
+): Told {
     return toldBy([...as(how.channel ?? 'next', cli), ...args], home, adds, how);
 }
 
@@ -216,10 +215,7 @@ function runEntry(words: readonly string[]): string | undefined {
 // invariant: what a tool of the build answered, run from the root of the tree, `bun` being the Bun that runs the
 // proof; a tool is never the program: words that run an entry of the engine or of the command line are refused
 // before anything runs, so a run of the program goes through the runners and the home they hand it.
-export function inTree(
-    words: readonly string[],
-    env?: Readonly<Record<string, string>>,
-): { exit: number; stderr: string; stdout: string } {
+export function inTree(words: readonly string[], env?: Readonly<Record<string, string>>): Told {
     const named = runEntry(words);
     if (named !== undefined) {
         throw new Error(
@@ -232,7 +228,7 @@ export function inTree(
         ...(env === undefined ? {} : { env: { ...env } }),
         timeout: 120_000,
     });
-    return { exit: run.exitCode, stderr: run.stderr.toString(), stdout: run.stdout.toString() };
+    return answered(run);
 }
 
 // value: whether a socket at that path takes a connection, which is closed at once.

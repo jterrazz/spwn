@@ -84,7 +84,7 @@ async function twoEngines(): Promise<void> {
             return await Promise.resolve({
                 output: child.stdout.toString(),
                 errors: '',
-                exit: child.exitCode,
+                exit: child.exitCode ?? -1,
             });
         },
     };

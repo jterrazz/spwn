@@ -11,7 +11,7 @@ const service = (label: string): number =>
     Bun.spawnSync(['/bin/launchctl', 'print', `${launchdDomain()}/${label}`], {
         stderr: 'ignore',
         stdout: 'ignore',
-    }).exitCode;
+    }).exitCode ?? -1;
 
 // value: a launchd job that only waits, under the label given, loadable in a login session and in the background one
 // an ssh session is, whose user domain refuses any other job with an I/O error.

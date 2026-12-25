@@ -94,7 +94,7 @@ function asking(home: string, variables: readonly string[]): Ask {
             stdin: Buffer.from(stdin),
         });
         return {
-            exit: run.exitCode,
+            exit: run.exitCode ?? -1,
             stderr: run.stderr.toString().replaceAll(home, '$WORKDIR'),
             stdout: run.stdout.toString().replaceAll(home, '$WORKDIR'),
         };

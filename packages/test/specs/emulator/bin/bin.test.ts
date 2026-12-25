@@ -19,7 +19,11 @@ function ran(
         env: { HOME: join(path, '..', 'home'), ...options.env, PATH: path },
         stdin: options.stdin === undefined ? 'ignore' : Buffer.from(options.stdin),
     });
-    return { exit: done.exitCode, stderr: done.stderr.toString(), stdout: done.stdout.toString() };
+    return {
+        exit: done.exitCode ?? -1,
+        stderr: done.stderr.toString(),
+        stdout: done.stdout.toString(),
+    };
 }
 
 const chime = join(import.meta.dir, '__fixtures__/chime.ts');
