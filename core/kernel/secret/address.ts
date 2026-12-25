@@ -46,6 +46,13 @@ export function userPart(address: string): string {
     return ` (what stands before the @ is a user part, not the host${named})`;
 }
 
+const webUser = /(?<=https?:\/\/)[^\s/?#]+(?=@)/giu;
+
+// value: a text whose web addresses show no user part, which alone may be a token no shape tells.
+export function shownUserless(text: string): string {
+    return text.replaceAll(webUser, () => marker);
+}
+
 const inWords = /[a-z][a-z\d+.-]*:\/\/\S+/giu;
 
 // value: a sentence whose addresses are each shown as `shownAddress` shows them, the marks that end a sentence kept.

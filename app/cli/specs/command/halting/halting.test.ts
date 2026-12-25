@@ -1,6 +1,7 @@
 import { bindPlan } from '@spwn/core/kernel/call/call';
 import type { Meta } from '@spwn/core/kernel/call/call';
 import { halted } from '@spwn/core/kernel/command/halting';
+import { cancelLost } from '@spwn/core/kernel/command/modes';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
@@ -77,8 +78,8 @@ async function never(): Promise<void> {
 }
 
 describe('halting', () => {
-    test('a second interrupt gives the hand back at once, and says that the act is still being ended', async () => {
-        // Given - an engine that heard the cancel and does not answer yet
+    test('a second interrupt gives the hand back at once, and claims no more than that the end was asked', async () => {
+        // Given - an engine that does not answer the cancel, one too old to hear it among them
         const { err, exit, out } = await interrupting(async (context, _each, interrupt) => {
             interrupt();
             halted(context, build);
@@ -89,7 +90,7 @@ describe('halting', () => {
         // Then - the command typed is named, and where its end is told
         expect([exit, out]).toStrictEqual([130, '']);
         expect(err).toBe(
-            'Spwn is still ending `spwn-next images build machines/dev.yaml`\n  repair: once it has ended, `spwn-next journal` says how\n',
+            'Spwn was asked to end `spwn-next images build machines/dev.yaml`, and has not said yet that it did\n  repair: once it has ended, `spwn-next journal` says how\n',
         );
     });
 
@@ -103,6 +104,20 @@ describe('halting', () => {
 
         // Then - nothing is claimed of it
         expect(told).toStrictEqual({ err: '', exit: 130, out: '' });
+    });
+
+    test('an engine that goes once it was asked to cancel leaves a word, and where to look', async () => {
+        // Given - an engine that is killed as it ends the act
+        const { err, exit, out } = await interrupting(async (context, _each, interrupt) => {
+            interrupt();
+            halted(context, build);
+            await Promise.reject(cancelLost.of('images.build'));
+        });
+
+        // Then - what is not known is said, and the read that tells it
+        expect([exit, out]).toStrictEqual([130, '']);
+        expect(err).toContain('whether anything was done or left is not known');
+        expect(err).toContain('run it with `--plan`');
     });
 
     test('a cancel that came too late says that the act ran to its end', async () => {

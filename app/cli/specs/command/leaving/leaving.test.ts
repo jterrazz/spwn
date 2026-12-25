@@ -155,6 +155,38 @@ describe('leaving', () => {
         expect(err).not.toContain(secret);
     });
 
+    test.each([
+        ['a home a shell would open', ['--set', 'a=~/b'], "--set 'a=~/b'"],
+        ['a home inside a word', ['a:~/b'], "'a:~/b'"],
+        ['a letter that moves the terminal', ['a\u001B[2Jb'], String.raw`$'a\x1b[2Jb'`],
+        ['a quote beside it', ["it's\n\\"], String.raw`$'it\'s\x0a\\'`],
+        ['a letter nobody sees', ['a\u202Eb'], String.raw`$'a\xe2\x80\xaeb'`],
+    ])('%s is said so that a shell reads it as it was typed', async (_case, typed, said) => {
+        // Given - an act that goes on, with that word on its line
+        const { err } = await left(goes('plugins.install'), ['plugins', 'install', ...typed]);
+
+        // Then - it is written, never run nor obeyed
+        expect(err).toContain(goesOn(`plugins install ${said}`));
+    });
+
+    test.each([
+        ['with a quote and a blank', ['--token', "it's my x"], '--token withheld'],
+        ['after its own name', ["--token=it's my x"], '--token=withheld'],
+        ['before the host', ['https://opensesame@host/a'], 'https://withheld@host/a'],
+        [
+            'told by the word before it',
+            ['Authorization:', 'Bearer', 'opensesame12345678'],
+            'Authorization: Bearer withheld',
+        ],
+        ['kept in a file', ['--token', './a'], '--token ./a'],
+    ])('a secret %s is hidden whole', async (_case, typed, said) => {
+        // Given - an act that goes on, with that secret on its line
+        const { err } = await left(goes('plugins.install'), ['plugins', 'install', ...typed]);
+
+        // Then - no piece of it is said
+        expect(err).toContain(goesOn(`plugins install ${said}`));
+    });
+
     test('a program that leaves an act that goes on is told so as its data', async () => {
         // Given - the same act, asked as data
         const { err, exit, out } = await left(goes('machines.delete'), [

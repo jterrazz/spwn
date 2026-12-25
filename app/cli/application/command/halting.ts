@@ -23,7 +23,8 @@ async function second(gone: Context): Promise<undefined> {
 
 // invariant: a person who interrupts an act that halts waits for what became of it, and is told so when it ended before
 // their cancel reached it; a program reads that in the answer itself. Interrupted once more, by `gone`, the command
-// ends at once: it says that the act is still being ended, and nothing when no cancel was sent.
+// ends at once: it says that the end was asked and not told yet, since an older engine may not hear it, and nothing when
+// no cancel was sent.
 export async function halting(
     run: Run,
     asked: { readonly context: Context; readonly gone: Context; readonly typed: readonly string[] },

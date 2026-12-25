@@ -1,6 +1,4 @@
-import { background, withCancel, withStop } from '../../../../../kernel/confirmation/context.ts';
-import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { held as failure } from '../../../../../kernel/failure/failure.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
@@ -8,50 +6,9 @@ import { cancelled, cancelledLeft } from '../../../contract/cancelled.ts';
 import { hostFailed } from '../../../contract/modes.ts';
 import { base, builder, code, devGuest, from, images, older, plant } from '../__setup__/images.ts';
 import { engine, fetchedAt, held, listed, names } from '../__setup__/replaced.ts';
+import { before, cancellable, said } from './__setup__/cancelling.ts';
 
 const context = background();
-
-// value: a call as an engine runs it, and the cancel a person asks of it: their stop first, then the end of the call.
-function cancellable(): readonly [Context, () => void] {
-    const [stoppable, stop] = withStop(context);
-    const [asked, end] = withCancel(stoppable);
-    return [
-        asked,
-        () => {
-            stop();
-            end();
-        },
-    ];
-}
-
-// value: that act of the technology, before which a person cancels; `broken` for one the cancel cuts.
-function before(
-    technology: Technology,
-    act: 'delete' | 'fetch' | 'rename',
-    cancel: () => void,
-    broken = false,
-): void {
-    const real: unknown = technology[act].bind(technology);
-    Object.assign(technology, {
-        [act]: async (...args: unknown[]): Promise<unknown> => {
-            cancel();
-            if (broken || typeof real !== 'function') {
-                throw new Error(`the ${act} was cut`);
-            }
-            const done: unknown = await Reflect.apply(real, technology, args);
-            return done;
-        },
-    });
-}
-
-async function said(done: Promise<unknown>): Promise<readonly [string, string]> {
-    try {
-        await done;
-    } catch (error) {
-        return [failure(error)?.mode.code ?? '', String(error)];
-    }
-    return ['', ''];
-}
 
 describe('cancelled', () => {
     test.each(names)(

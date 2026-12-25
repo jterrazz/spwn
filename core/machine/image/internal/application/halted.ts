@@ -2,6 +2,7 @@ import { stopOf, withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { cancelled, cancelledLeft } from '../../contract/cancelled.ts';
+import { buildGuestOf, nextGuestOf } from '../domain/image.ts';
 import type { Store } from './gateway/store.ts';
 
 // value: whether a person cancelled this call, which is never what the end of the engine says.
@@ -42,8 +43,8 @@ export function lasting(context: Context): Context {
     return own;
 }
 
-// invariant: a cancelled call says that nothing of it is left only once the guests of this Mac were read again, and
-// names each one that is still there.
+// invariant: a cancelled call says that nothing of it is left only once the guests and the records were read again, and
+// names each one that is still there, or that may be when they cannot be read.
 export async function haltedAt(
     context: Context,
     store: Store,
@@ -55,6 +56,10 @@ export async function haltedAt(
             ? cancelled.of(name)
             : cancelledLeft.of(`${name}: ${left.join(', ')}`);
     } catch (error) {
-        return cancelledLeft.because(`${name}: the guests of this Mac could not be read`, error);
+        const beside = `${nextGuestOf(name)} or ${buildGuestOf(name)}`;
+        return cancelledLeft.because(
+            `${name}: whether a new ${name}, ${beside} is still there could not be read`,
+            error,
+        );
     }
 }

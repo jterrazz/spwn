@@ -19,7 +19,7 @@ messages:
     - {
           id: still-ending,
           exit: 130,
-          says: 'Spwn is still ending `{program} {command}`',
+          says: 'Spwn was asked to end `{program} {command}`, and has not said yet that it did',
           repair: 'once it has ended, `{program} journal` says how',
       }
     - {

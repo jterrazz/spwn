@@ -14,7 +14,7 @@ import { halted } from './halting.ts';
 import { cancelLine, goesOn, GoesOnError, leaving } from './leaving.ts';
 import { encoder, lines } from './lines.ts';
 import type { Connection, Dialled, Lines } from './lines.ts';
-import { broke, lost } from './modes.ts';
+import { broke, cancelLost, lost } from './modes.ts';
 import { operating, operatingOn } from './operation.ts';
 import { worded, wordOf } from './word.ts';
 
@@ -250,7 +250,8 @@ function cancelled(connection: Dialled, sent: () => void): () => void {
 // that context, and to nobody otherwise.
 // invariant: a call that halts is told that its context ended and is listened to until it says how it ended, so the
 // person who cancelled is told what stayed, and whoever hears it in that context (`haltingOn`) that the cancel was
-// sent, then that the call answered all the same. An act that goes on without its asker is told as one, by `GoesOnError`,
+// sent, then that the call answered all the same. An engine that goes before it said so is told as one whose end is
+// not known. An act that goes on without its asker is told as one, by `GoesOnError`,
 // and a call whose context had ended before it was asked is never asked.
 export function remote(meta: Meta, dial: () => Promise<Dialled>): Handler {
     return {
@@ -261,18 +262,23 @@ export function remote(meta: Meta, dial: () => Promise<Dialled>): Handler {
             };
             const unasked = context.signal.aborted;
             let cancelling = false;
-            const sent = (): void => {
-                cancelling = true;
+            const cancel = cancelled(connection, () => {
                 halted(context, meta);
+            });
+            const leave = (): void => {
+                cancelling = meta.halts === true;
+                (cancelling ? cancel : close)();
             };
-            const leave = meta.halts === true ? cancelled(connection, sent) : close;
             context.signal.addEventListener('abort', leave, { once: true });
             try {
                 if (unasked) {
                     return;
                 }
                 const answer = await remotely(meta, connection, context, { each, input });
-                if (cancelling && answer !== undefined) {
+                if (cancelling) {
+                    if (answer === undefined) {
+                        throw cancelLost.of(meta.name);
+                    }
                     halted(context, meta, true);
                 }
                 return answer;

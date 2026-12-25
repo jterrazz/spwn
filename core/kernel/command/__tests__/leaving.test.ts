@@ -3,10 +3,12 @@ import type { Handler } from '../../call/call.ts';
 import { given, named } from '../../confirmation/confirmation.ts';
 import { background, withCancel } from '../../confirmation/context.ts';
 import type { Context } from '../../confirmation/context.ts';
+import { held } from '../../failure/failure.ts';
 import { haltingOn } from '../halting.ts';
 import { GoesOnError } from '../leaving.ts';
 import type { Dialled } from '../lines.ts';
 import { lines } from '../lines.ts';
+import { cancelLost } from '../modes.ts';
 import { remote } from '../wire.ts';
 import { pipe, servedOn } from './__setup__/connection.ts';
 import { erase, greeting, nobody, status } from './__setup__/specimens.ts';
@@ -180,8 +182,16 @@ describe('leaving', () => {
         expect(told).toStrictEqual(expected);
     });
 
+    test('an engine that goes once it was asked to cancel leaves its end unknown', async () => {
+        // Given - a call that halts, whose person cancels before the engine goes
+        const [asked, refused] = await heard(carrying().call, background());
+
+        // Then - nothing is said to have ended or to be gone
+        expect([asked, held(refused)?.mode.code]).toStrictEqual([true, cancelLost.code]);
+    });
+
     test('an act that runs without the one who left is told to go on, and nothing else is', async () => {
-        // Given - an act, one given its word, one given its name, one with neither, a plan, a read, and one that halts
+        // Given - an act, one given its word, one given its name, one with neither, a plan and a read
         const here = background();
         const yes = given(here);
         const goes = await Promise.all([
@@ -193,7 +203,6 @@ describe('leaving', () => {
             heard(erase, here),
             heard(erase, planning(yes)),
             heard(status, here),
-            heard(carrying().call, yes),
         ]);
 
         // When - the person had left before it was asked
@@ -206,7 +215,6 @@ describe('leaving', () => {
             [true, 'specimen.erase'],
         ]);
         expect(stays).toStrictEqual([
-            [true, undefined],
             [true, undefined],
             [true, undefined],
             [true, undefined],

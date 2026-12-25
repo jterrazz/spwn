@@ -1,7 +1,7 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { buildGuestOf, nextGuestOf } from '../../domain/image.ts';
 import { standing } from './foretold.ts';
-import { folded } from './found.ts';
+import { folded, foundAt } from './found.ts';
 import type { Naming } from './found.ts';
 import { remainsOf, strangersOf } from './halves.ts';
 import type { Copying } from './halves.ts';
@@ -19,8 +19,23 @@ export async function everyLeft(context: Context, at: Copying): Promise<readonly
     ];
 }
 
-// value: the guests a make of that image could have made that are there: the one it is built in, its copy, and its own
-// name while no whole image stands under it. A machine is never one.
+// value: whether a record a make of that image wrote is still there. One nothing can read counts, and one of an image
+// that was whole does not: only its guest is gone.
+async function recordedAt(
+    context: Context,
+    at: Naming,
+    name: string,
+    image: string,
+): Promise<boolean> {
+    if (name === buildGuestOf(image)) {
+        return (await at.holds?.(context, name)) === 'build';
+    }
+    const { record, recorded } = await foundAt(context, at, name);
+    return recorded && (name !== image || record === undefined || record.fetched === '');
+}
+
+// value: what a make of that image could have made that is there, a guest by its name and a record left alone as one:
+// the guest it is built in, its copy, and its own name while no whole image stands under it. A machine is never one.
 export async function madeFor(
     context: Context,
     at: Naming,
@@ -34,6 +49,8 @@ export async function madeFor(
         const found = guests.some((guest) => folded(guest.name) === one);
         if (found && (await at.holds?.(context, one)) !== 'machine') {
             there.push(one);
+        } else if (!found && (await recordedAt(context, at, one, name))) {
+            there.push(`the record of ${one}`);
         }
     }
     return there;

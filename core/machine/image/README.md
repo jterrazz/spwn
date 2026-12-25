@@ -53,8 +53,8 @@ build of an image this Mac holds makes the new copy in a second guest,
 the old guest is deleted and the copy takes its name. During `images update
 <image>`, machines can still be made from the old one. A fetch or build that
 fails removes its copy and changes nothing else. **Control-C stops it** the
-same way and says `image.cancelled`, or names what may remain
-(`image.cancelled-left`). A swap already begun runs to its end, and says so.
+same way and says `image.cancelled`, or names each guest or record that may remain
+(`image.cancelled-left`). A closed terminal stops it with no word. A swap already begun ends.
 
 Before anything is fetched, the call says the room the copy may take and
 what this Mac has free. The size is the whole disk of the image, so the
