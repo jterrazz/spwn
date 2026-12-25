@@ -10,6 +10,11 @@ on:
 # value: the parts of one check stand side by side, dealt by measured seconds; each builds the door and installs for itself, seconds of work that a job before them all would make every part wait for
 # value: Lint and Build each restore and save the Turborepo cache at .artifacts/turbo under a key of its own, one entry per run, restored by prefix (this branch's newest run, then any branch on this lockfile, then any), because two jobs saving one key race, and a job only replays the tasks it ran
 
+# invariant: a new head of a pull request ends the run of the head before it, whatever its jobs were waiting for; the group of any other run is its own number, so a run of `main` or of the day always ends by itself
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
+
 permissions:
     contents: read
 
