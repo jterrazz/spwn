@@ -8,6 +8,7 @@ import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { checkNamed } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
+import { Dated } from '../../parts/dated.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { Refusal } from '../../parts/refused.tsx';
@@ -193,7 +194,7 @@ function Head({ count }: { readonly count: number }): ReactElement {
                     Spawn a computer
                 </Button>
             }
-            sub={countOf(count)}
+            sub={<Dated>{countOf(count)}</Dated>}
             title="Machines"
         />
     );

@@ -389,7 +389,7 @@ fn of_the_acts_the_program_declares_only_those_the_window_forms_leave() {
 fn the_calls_the_window_never_asks_never_leave() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")), seen: None };
     for call in [
-        "machines.list",
+        "machines.watch",
         "operations.follow",
         "pages.list",
         "pages.read",

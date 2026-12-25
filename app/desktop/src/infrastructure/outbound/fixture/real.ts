@@ -1,7 +1,9 @@
 import type { Fleet } from '../../../application/fleet/gateway.ts';
+import type { Picture } from '../../../application/gateway/shell.ts';
 import { sealed } from '../engine/deadline.ts';
 import { engineFleet } from '../engine/fleet/fleet.ts';
 import refusals from '../engine/fleet/refusals.generated.json' with { type: 'json' };
+import { actsOf } from '../engine/watched.ts';
 import type { Timer, Transport } from '../engine/watched.ts';
 import { catalogue, IMAGES } from './catalogued.ts';
 import { CAUSED } from './caused.ts';
@@ -199,11 +201,14 @@ export function realFleet(
     {
         uncounted = false,
         macs = {},
+        picture,
         wrap,
     }: {
         // value: whether the Mac says no count of its processors, nor what it is made of.
         readonly uncounted?: boolean;
         readonly macs?: Macs;
+        // value: the list kept at the last opening, which has the preview's own engine answer the acts too.
+        readonly picture?: Picture;
         readonly wrap?: (transport: Transport) => Transport;
     } = {},
 ): Fleet {
@@ -224,7 +229,15 @@ export function realFleet(
         }
         return () => undefined;
     };
-    const fleet = engineFleet({ timer, transport: sealed(wrap?.(transport) ?? transport) });
+    const fleet = engineFleet({
+        acts: actsOf(),
+        ...(picture === undefined ? {} : { picture }),
+        timer,
+        transport: sealed(wrap?.(transport) ?? transport),
+    });
+    if (picture !== undefined) {
+        return fleet;
+    }
     return {
         ...fleet,
         run: async () => ({ kind: 'refused', said: 'This preview is read-only.' }),

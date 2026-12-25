@@ -60,6 +60,8 @@ The engine tells each one when it changes, and only its row is drawn
 again. A read that is not a fact yet is asked as before, through the
 [same store](src/infrastructure/outbound/engine/store.ts).
 
+A machine stopped outside Spwn shows within thirty seconds.
+
 The window hangs up when hidden, covered, minimized, closed or locked. On
 return the page is as you left it, dated, and only what changed is sent.
 

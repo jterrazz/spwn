@@ -40,7 +40,8 @@ const box = (): HTMLInputElement | null =>
     document.querySelector<HTMLInputElement>('input[type=checkbox]');
 
 // value: the stand-in clock reads the list at this instant.
-const OLD = `Machines last read at ${hm(Date.parse('2026-12-13T10:00:00Z'))}. The list could not be refreshed: the host is unplugged.`;
+const DATED = `As of ${hm(Date.parse('2026-12-13T10:00:00Z'))}`;
+const OLD = `${DATED} · the host is unplugged`;
 
 describe('page', () => {
     test('on another version of Spwn, holds the verb of a need and says why once, under the needs', async () => {
@@ -290,7 +291,7 @@ describe('page', () => {
                 watches.push(engine.of('machines.list').length);
                 answer();
                 await visitor.gone(button('Try again'));
-                await visitor.gone(content('Refreshing machines…'));
+                await visitor.gone(content(DATED));
                 inert.push(box()?.closest('[inert]') !== null);
             },
         );
@@ -298,7 +299,7 @@ describe('page', () => {
         // Then - the page never closed, and the one press asked the list once more
         expect(inert).toStrictEqual([false, false]);
         expect(watches).toStrictEqual([2]);
-        expect(result.content.text).not.toContain('Machines last read');
+        expect(result.content.text).not.toContain('As of');
         expect(result.errors.text).toBe('');
     });
 
@@ -319,7 +320,7 @@ describe('page', () => {
                 await visitor.see(heading('Mac mini'));
                 show(false);
                 show(true);
-                await visitor.see(content('Refreshing machines…'));
+                await visitor.see(content(DATED));
                 closed.push(document.querySelector('main [inert]') !== null);
             },
         );
@@ -357,11 +358,11 @@ describe('page', () => {
                 choice?.click();
                 show(false);
                 show(true);
-                await visitor.see(content('Refreshing machines…'));
+                await visitor.see(content(DATED));
 
                 capture(choice);
                 answer();
-                await visitor.gone(content('Refreshing machines…'));
+                await visitor.gone(content(DATED));
                 capture(choice);
                 await visitor.click(button('Include removals…'));
             },

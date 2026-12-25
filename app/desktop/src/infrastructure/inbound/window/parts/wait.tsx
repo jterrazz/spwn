@@ -5,6 +5,8 @@ import type { Pending, Read } from '../../../../application/fleet/read.ts';
 import { stamp } from '../../../../application/fleet/said.ts';
 import { usePage } from '../shell/context.tsx';
 import { againOf, Stale } from '../shell/stale.tsx';
+import { AgedLine, DatingGiven } from './dated.tsx';
+import type { Aged } from './dated.tsx';
 import { Owning } from './unread.tsx';
 
 function useWaiting(except?: readonly string[]): Pending | undefined {
@@ -106,30 +108,6 @@ function wordsOf(read: Pending): string {
 // value: the reads the devices are drawn from, whose one notice is the list's while it is stale.
 const DEVICES = ['machines.list', 'machines.show', 'devices.list'];
 
-// invariant: a stale list has its own notice, and every other read shares one: a chart and a meter waiting on the same
-// invariant: request never offer two retries. A list that offers its retry presses the other's too, so an engine gone
-// invariant: silent is one button, and an act still running is said beside it.
-function Refreshing({
-    except,
-    read,
-}: {
-    readonly except: readonly string[];
-    readonly read: Read<unknown>;
-}): ReactElement {
-    const { clock } = usePage();
-    const now = clock();
-    const other = useWaiting(except);
-    const state = read.kind === 'read' ? read.refresh : read;
-    const notices = noticesOf(other, now);
-    const list = {
-        key: 'list',
-        said: <Stale again={againOf(other?.acting)} also={other?.retry} now={now} read={read} />,
-    };
-    const act = notices.filter((one) => one.key === 'act');
-    const rest = notices.filter((one) => one.key === 'read' && state?.retry === undefined);
-    return <Line said={[...act, list, ...rest]} />;
-}
-
 // value: the calls the parts of a page say themselves, and what gives them one.
 function useOwned() {
     const [owned, setOwned] = useState<readonly string[]>([]);
@@ -140,6 +118,47 @@ function useOwned() {
         };
     }, []);
     return [owned, own] as const;
+}
+
+// value: whether the page in view says the age of the list itself.
+function useClaimed() {
+    const [claims, setClaims] = useState(0);
+    const claim = useCallback(() => {
+        setClaims((count) => count + 1);
+        return () => {
+            setClaims((count) => count - 1);
+        };
+    }, []);
+    return [claims > 0, claim] as const;
+}
+
+// invariant: every read a page waits on shares one notice, and a list that offers its retry presses the other's too, so
+// invariant: an engine gone silent is one button. An act still running is said beside it.
+function useNotices(refreshing: Read<unknown> | undefined, owned: readonly string[]) {
+    const { clock } = usePage();
+    const isListed = refreshing !== undefined;
+    const except = useMemo(() => (isListed ? [...DEVICES, ...owned] : owned), [isListed, owned]);
+    const other = useWaiting(except);
+    const aged = useMemo((): Aged | undefined => {
+        if (refreshing === undefined) {
+            return undefined;
+        }
+        const state = refreshing.kind === 'read' ? refreshing.refresh : refreshing;
+        const listed = state?.retry;
+        const retry =
+            listed === undefined
+                ? undefined
+                : () => {
+                      listed();
+                      other?.retry?.();
+                  };
+        return { again: againOf(other?.acting), read: refreshing, retry };
+    }, [refreshing, other]);
+    const list = aged?.read.kind === 'unread' ? [{ key: 'list', said: <Stale {...aged} /> }] : [];
+    const notices = noticesOf(other, clock());
+    const act = notices.filter((one) => one.key === 'act');
+    const rest = notices.filter((one) => one.key === 'read' && aged?.retry === undefined);
+    return { aged, said: [...act, ...list, ...rest] };
 }
 
 // invariant: the line of what waits stands in the column of its page. The page stays open to a press: an act on a machine
@@ -155,19 +174,20 @@ export function PageReads({
 }): ReactElement {
     const waiting = refreshing?.kind === 'read' && refreshing.refresh?.kind !== 'unread';
     const [owned, own] = useOwned();
-    const except = useMemo(() => [...DEVICES, ...owned], [owned]);
+    const [claimed, claim] = useClaimed();
+    const { aged, said } = useNotices(refreshing, owned);
+    const dating = useMemo(() => ({ aged, claim }), [aged, claim]);
     return (
         <Owning value={own}>
-            <div aria-busy={waiting} className="pg" ref={page}>
-                <div className="in">
-                    {refreshing === undefined ? (
-                        <Waiting except={owned} />
-                    ) : (
-                        <Refreshing except={except} read={refreshing} />
-                    )}
-                    {children}
+            <DatingGiven value={dating}>
+                <div aria-busy={waiting} className="pg" ref={page}>
+                    <div className="in">
+                        {claimed ? null : <AgedLine aged={aged} isDrawn={false} />}
+                        <Line said={said} />
+                        {children}
+                    </div>
                 </div>
-            </div>
+            </DatingGiven>
         </Owning>
     );
 }

@@ -596,6 +596,58 @@
     height: 32px;
     width: 40%;
 }
+/* invariant: the age of a list takes no room of its own: it stands in a line that is there, or in a space kept empty. */
+.dated {
+    display: flex;
+    min-width: 0;
+    height: 20px;
+    line-height: 20px;
+    color: var(--t2);
+    white-space: pre;
+}
+.dated > .first,
+.dated > .lnk {
+    flex: none;
+}
+.dated > .said[role] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.in {
+    position: relative;
+}
+.in > .dated {
+    position: absolute;
+    top: 6px;
+    left: var(--gutter);
+    right: var(--gutter);
+}
+.ph p:empty {
+    display: none;
+}
+.ph p:has(> .dated.alone) {
+    position: absolute;
+}
+/* invariant: once the engine is said not to answer, no state and no measure is drawn in the colours of now. */
+.root[data-cut] .dot {
+    background: var(--t2);
+    box-shadow: none;
+    animation: none;
+}
+.root[data-cut] .dot[data-tone='off'] {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--t2);
+}
+.root[data-cut] .in :is(.st, .load, .pm, .hfrac, .reading, .wg) {
+    --bad: var(--t2);
+    --bar: var(--t2);
+    --busy: var(--t2);
+    --ok: var(--t2);
+    --t1: var(--t2);
+    --warn: var(--t2);
+    color: var(--t2);
+}
 .notices {
     display: grid;
     gap: var(--sp2);

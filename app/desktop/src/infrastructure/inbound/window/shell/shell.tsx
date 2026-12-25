@@ -23,6 +23,7 @@ import { useRail } from './rail.tsx';
 import { Sidebar } from './sidebar.tsx';
 import { focusHeading, Skip } from './skip.tsx';
 import type { Soon } from './space.tsx';
+import { cutOf } from './stale.tsx';
 import { Top } from './top.tsx';
 import { deviceOf } from './view.ts';
 import type { ShellView } from './view.ts';
@@ -181,8 +182,10 @@ function Window({
     shown,
 }: WindowProps): ReactElement {
     const rail = useRail(drawer.small);
+    const cut = useRef(false);
+    cut.current = cutOf(shown.view.refreshing, cut.current);
     return (
-        <div className="root">
+        <div className="root" data-cut={cut.current || undefined}>
             <div className="stage">
                 <div className="win" ref={rail.frame} style={rail.style}>
                     <aside

@@ -106,7 +106,7 @@ describe('context', () => {
                 states.push(page?.closest('[inert]') !== null, fleet.built('machines.start'));
                 await visitor.click(button('Try again'));
                 watches()[2]?.tell(line({ answer: listed }));
-                await visitor.gone(content('Refreshing machines…'));
+                await visitor.gone(content('as of'));
                 states.push(
                     page === document.querySelector('main h1'),
                     page?.closest('[inert]') === null,
@@ -259,7 +259,7 @@ describe('context', () => {
                 engine.of('machines.list')[0]?.tell(line({ answer: listed }));
                 engine.of('devices.list')[0]?.tell(line({ failure }));
                 await visitor.see(
-                    content('Your other devices could not be read: the list is locked.'),
+                    content('Your other devices could not be read: the list is locked'),
                 );
                 await visitor.click(button('Try again'));
                 engine
