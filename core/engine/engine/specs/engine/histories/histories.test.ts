@@ -20,7 +20,7 @@ function heldHistories(): Histories {
 
 // value: what a history of a machine holds, its documents a space apart, each followed by one.
 async function said(histories: Histories, machine: string): Promise<string> {
-    const kept = await histories.read(background(), { history: 'part.notes', machine });
+    const kept = await histories.read(background(), { history: 'part.notes', machine }, 5);
     return kept.map((one) => `${one} `).join('');
 }
 
