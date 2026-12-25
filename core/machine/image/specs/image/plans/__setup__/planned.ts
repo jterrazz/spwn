@@ -47,5 +47,5 @@ export function empty(files = new Map([[devFile, from(base)]])) {
 
 // value: what a call answers in words, its refusal whole.
 export async function words(said: Promise<unknown>): Promise<string> {
-    return await said.then(() => '', String);
+    return await said.then(() => '').catch(String);
 }

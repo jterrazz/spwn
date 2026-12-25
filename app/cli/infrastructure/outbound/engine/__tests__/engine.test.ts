@@ -266,10 +266,8 @@ describe('engine', () => {
         // When - a call is asked
         const refused = await socket
             .ask(background(), ['memory', 'reset', '--confirm', 'reset'], () => undefined)
-            .then(
-                () => undefined,
-                (error: unknown) => error,
-            );
+            .then(() => undefined)
+            .catch((error: unknown) => error);
 
         // Then - nothing was dialled, and Spwn is closed
         expect([dials, refused === notOpen]).toStrictEqual([0, true]);
@@ -303,10 +301,8 @@ describe('engine', () => {
         // When - a call is asked
         const refused = await socket
             .ask(background(), ['memory', 'reset', '--confirm', 'reset'], () => undefined)
-            .then(
-                () => undefined,
-                (error: unknown) => error,
-            );
+            .then(() => undefined)
+            .catch((error: unknown) => error);
 
         // Then - the open engine was dialled once, looked at twice, and the call never dialled but refused
         expect([dials, looks, refused === undefined]).toStrictEqual([1, 4, false]);

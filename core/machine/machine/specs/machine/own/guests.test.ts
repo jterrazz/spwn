@@ -71,7 +71,7 @@ function word(name: string, seen: string): Context {
 
 // value: a refusal as a face reads it: its code, what it is about, its repair and the mark it asks by.
 async function refusal(asked: Promise<unknown>) {
-    const error = await asked.then(() => undefined, held);
+    const error = await asked.then(() => undefined).catch(held);
     const { mode, repair = '', seen = '', subject = '' } = error ?? {};
     return { code: mode?.code ?? '', repair, seen, subject };
 }

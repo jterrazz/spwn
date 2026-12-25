@@ -23,10 +23,9 @@ export async function mute(
         await inventoryOf(context, machine, way);
         return true;
     };
-    const error = await heldUnlessAbsent(context, machine, way, answers).then(
-        () => undefined,
-        errorOf,
-    );
+    const error = await heldUnlessAbsent(context, machine, way, answers)
+        .then(() => undefined)
+        .catch(errorOf);
     const why = failure(error)?.subject ?? error?.message;
     return why === undefined
         ? undefined

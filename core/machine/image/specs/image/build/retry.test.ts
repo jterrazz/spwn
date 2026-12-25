@@ -335,7 +335,10 @@ describe('retry', () => {
         const { folder, runner, store } = await setup(fault);
 
         // When - the same guest starts between the failed read and its retry
-        const message = await store.fetch(background(), image).then(() => '', String);
+        const message = await store
+            .fetch(background(), image)
+            .then(() => '')
+            .catch(String);
 
         // Then - it survives with its bytes, without a dispatched delete
         const { bytes } = folder.holds(drive(image.name));
@@ -383,10 +386,7 @@ describe('retry', () => {
                 name === 'macos'
                     ? store.fetch(background(), image)
                     : store.build(background(), recipe);
-            const failed = await asked.then(
-                () => false,
-                () => true,
-            );
+            const failed = await asked.then(() => false).catch(() => true);
 
             // Then - no mutation was attempted
             const { bytes } = folder.holds(drive(name));

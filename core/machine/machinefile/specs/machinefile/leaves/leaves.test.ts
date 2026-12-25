@@ -257,10 +257,9 @@ describe('leaves', () => {
         ]) {
             await remember(background(), machine, follows, { file });
             seen.push(
-                await reading(background(), 'dev', 'policy', true).then(
-                    ([, merged]) => merged,
-                    (error: unknown) => fails(error),
-                ),
+                await reading(background(), 'dev', 'policy', true)
+                    .then(([, merged]) => merged)
+                    .catch((error: unknown) => fails(error)),
             );
         }
 

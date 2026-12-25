@@ -53,7 +53,10 @@ describe('disks', () => {
                 mounted.ino = await laid(home);
 
                 // When - the cache folder is erased
-                const said = await files.erase(context, '.npm').then(() => 'done', String);
+                const said = await files
+                    .erase(context, '.npm')
+                    .then(() => 'done')
+                    .catch(String);
                 return [
                     said.includes('.npm/disk'),
                     said.includes('what is left'),
@@ -95,7 +98,10 @@ describe('disks', () => {
                 later.ino = await laid(home);
 
                 // When - the cache folder is erased
-                const said = await files.erase(context, '.npm').then(() => 'done', String);
+                const said = await files
+                    .erase(context, '.npm')
+                    .then(() => 'done')
+                    .catch(String);
                 const [left = 'nothing'] = await home.names('.');
                 return [
                     said.includes(`what is left of it is ${left}; remove it by hand`),

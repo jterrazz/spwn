@@ -93,10 +93,9 @@ export async function stopped(context: Context, host: Stopping, at: At): Promise
     const line = goingDown(system);
     let down: Answer | undefined;
     if (line !== undefined && !poweroff.dropped && poweroff.exit !== 0) {
-        down = await channel(at)(context, line).then(
-            (ran): Answer => ({ dropped: false, exit: ran.exit }),
-            (): Answer => dropped,
-        );
+        down = await channel(at)(context, line)
+            .then((ran): Answer => ({ dropped: false, exit: ran.exit }))
+            .catch((): Answer => dropped);
     }
     if (ends(poweroff, down) === ownShutdown) {
         progress.step(`wait for shutdown ${at.name}`);

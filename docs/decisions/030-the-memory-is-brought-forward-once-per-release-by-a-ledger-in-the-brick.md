@@ -3,6 +3,8 @@
 **Status:** Proposed
 **Date:** 2026-12-06
 
+Supersedes [ADR-029](029-what-one-release-keeps-of-another.md).
+
 ## Context
 
 The memory is one table of JSON documents, `(store, key, document)`, and holds nothing else. Its stamp is a hash of the kept stores' descriptions, carried in `user_version`. A release whose documents change must bring your memory with it, and no build may write into a memory it does not know.

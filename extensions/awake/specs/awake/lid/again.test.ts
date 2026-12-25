@@ -181,7 +181,8 @@ describe('again', () => {
         refuses = true;
         const refused = await a
             .keep(background(), mac, term('1h', { lid: true }))
-            .then(answering, refusedWith);
+            .then(answering)
+            .catch(refusedWith);
         const last = mac.ran.slice(-3);
         const shown = await a.show(background(), mac, {});
         const record = await mac.history(background(), lid);

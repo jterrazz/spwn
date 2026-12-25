@@ -243,10 +243,9 @@ export async function switched(context: Context, at: At, moving: Moving): Promis
         ready: async () => {
             await Promise.resolve();
         },
-    }).then(
-        (done) => ({ carried: done, error: done.failed }),
-        (error_: unknown) => ({ carried: undefined, error: error_ }),
-    );
+    })
+        .then((done) => ({ carried: done, error: done.failed }))
+        .catch((error_: unknown) => ({ carried: undefined, error: error_ }));
     const already =
         error === undefined
             ? []

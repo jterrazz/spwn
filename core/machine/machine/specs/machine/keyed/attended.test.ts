@@ -44,10 +44,9 @@ async function running() {
 }
 
 async function said(run: Promise<unknown>): Promise<string> {
-    return await run.then(
-        () => 'ended',
-        (error: unknown) => (error instanceof Error ? error.message : String(error)),
-    );
+    return await run
+        .then(() => 'ended')
+        .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 }
 
 describe('attended', () => {

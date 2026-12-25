@@ -49,10 +49,10 @@ export class Permissions {
     // four, a permission it said nothing of and a tell that failed are each not read, with the reason. Each row says the button that asks for it. Nothing is asked of
     // macOS to list them.
     async list(context: Context): Promise<Listed> {
-        const told = await this.#told.told(context).then(
-            (words) => words,
-            () => undefined,
-        );
+        const told = await this.#told
+            .told(context)
+            .then((words) => words)
+            .catch(() => undefined);
         return {
             permissions: program.map((permission) => {
                 const state = told === undefined ? notRead : said(told.get(permission.name) ?? '');

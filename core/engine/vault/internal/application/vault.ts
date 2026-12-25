@@ -220,10 +220,10 @@ export class Vault {
             if (await this.#given.guests.stopped(context, input.to)) {
                 return grantOf(input, false);
             }
-            return await this.#handing.hand(context, input.secret, creation).then(
-                () => grantOf(input, true),
-                (error: unknown) => grantOf(input, true, reasonOf(error)),
-            );
+            return await this.#handing
+                .hand(context, input.secret, creation)
+                .then(() => grantOf(input, true))
+                .catch((error: unknown) => grantOf(input, true, reasonOf(error)));
         });
     }
 

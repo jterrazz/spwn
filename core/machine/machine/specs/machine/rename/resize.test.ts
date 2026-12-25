@@ -17,7 +17,8 @@ describe('resize', () => {
         // When - the edit would also change the guest's name
         const failure = await machines
             .edit(background(), { cpus: '', disk: '60G', machine: 'dev', memory: '', name: 'Lab' })
-            .then(() => undefined, held);
+            .then(() => undefined)
+            .catch(held);
 
         // Then - it keeps the public refusal and neither change lands
         expect([

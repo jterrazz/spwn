@@ -120,7 +120,9 @@ describe('composition', () => {
         // When - the claims are read, then read again with a record misplaced
         const held = await claims(context);
         plantAt(shelf, 'else', { fetched: '', name: 'macos', source: pinned });
-        const damaged = await claims(context).then(() => '', String);
+        const damaged = await claims(context)
+            .then(() => '')
+            .catch(String);
 
         // Then - both names are claimed, and the misplaced one refuses the reading
         expect([[...held], damaged]).toStrictEqual([

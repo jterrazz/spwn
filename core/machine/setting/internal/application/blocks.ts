@@ -101,7 +101,9 @@ export type Reviewed = Last & { readonly changes?: readonly Change[] | undefined
 function judged(effect: Effect, c: Change, judge: () => readonly [string, Outcome]): void {
     const subject = `${effect.name}: ${c.block.file}`;
     try {
-        [c.is, c.outcome] = judge();
+        const [is, outcome] = judge();
+        c.is = is;
+        c.outcome = outcome;
     } catch (error) {
         throw damaged.because(subject, error);
     }

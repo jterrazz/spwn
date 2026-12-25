@@ -9,6 +9,10 @@ import { background } from '../../../../kernel/confirmation/context.ts';
 import { newMachine } from '../__setup__/machine.adapter.ts';
 import { systemOf, systems } from './__setup__/systems.ts';
 
+// value: what an error says, or the thing thrown as a text.
+const messageOf = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error);
+
 // value: how the proof ends: what its end says of the refusals it left unread, `settled` when it says nothing.
 function ended(): string {
     try {
@@ -99,10 +103,11 @@ describe('machine', () => {
         const machine = newMachine('dev', example()).on(systemOf(ubuntu));
 
         // When - it is asked a program no case has said
-        const refused = await machine.run(background(), 'motd').then(
-            (ran) => `answered ${JSON.stringify(ran)}`,
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-        );
+        const [asked] = await Promise.allSettled([machine.run(background(), 'motd')]);
+        const refused =
+            asked.status === 'fulfilled'
+                ? `answered ${JSON.stringify(asked.value)}`
+                : messageOf(asked.reason);
 
         // Then - the run is refused in its sentence, and the proof's end names it though the proof caught it
         const unproven = 'nobody has proven what `motd` answers on ubuntu-24.04: add a case';

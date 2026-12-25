@@ -105,13 +105,19 @@ describe('images', () => {
         }
 
         // When - every image held is updated, then again once the registry answers for neither
-        const some = await i.update(context, { image: '' }).then(() => '', String);
+        const some = await i
+            .update(context, { image: '' })
+            .then(() => '')
+            .catch(String);
         technology.fetch = async (_context, name) => {
             throw new Error(`${name} is out of reach`);
         };
         const guest = await technology.identity(context, 'macos');
         plant(shelf, { fetched: '2026-10-01T09:00:00Z', guest, name: 'macos', source: older });
-        const none = await i.update(context, { image: '' }).then(() => '', String);
+        const none = await i
+            .update(context, { image: '' })
+            .then(() => '')
+            .catch(String);
 
         // Then - the first names the one made and the one not; the second names both, each with its own cause
         expect(some).toContain('image.host-failed: macos updated, macos-xcode not updated');
@@ -133,7 +139,10 @@ describe('images', () => {
         files.set('machines/web.yaml', from(base.replace(/.{8}$/u, '00000000')));
 
         // When - every image is built
-        const said = await i.build(context, { machinefile: '' }).then(() => '', String);
+        const said = await i
+            .build(context, { machinefile: '' })
+            .then(() => '')
+            .catch(String);
 
         // Then - dev is said built and web not built
         expect(said).toContain('dev built, web not built');

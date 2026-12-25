@@ -113,10 +113,7 @@ async function leftBy(row: Row | undefined, document: unknown = child) {
 }
 
 async function failed(done: Promise<unknown>): Promise<boolean> {
-    return await done.then(
-        () => false,
-        () => true,
-    );
+    return await done.then(() => false).catch(() => true);
 }
 
 // invariant: a clone or a program of a fetch or a build is written down while it lasts, by its pid, its start and its

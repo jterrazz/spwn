@@ -84,10 +84,7 @@ describe('interrupted', () => {
         await entered.promise;
         const slow = [...steps];
         release.resolve(undefined);
-        const failed = await first.then(
-            () => false,
-            () => true,
-        );
+        const failed = await first.then(() => false).catch(() => true);
 
         // Then - no bridge or second dispatch
         expect([slow, steps, failed, technology.asked(), technology.where('dev')]).toStrictEqual([

@@ -113,7 +113,7 @@ describe('replacement', () => {
                         : builder(technology, shelf, files)[0].build(context, {
                               machinefile: devFile,
                           });
-                const message = await call.then(() => 'accepted', String);
+                const message = await call.then(() => 'accepted').catch(String);
 
                 return [
                     message.includes(occupied.code),
@@ -144,7 +144,7 @@ describe('replacement', () => {
                 : builder(technology, shelf, new Map([[devFile, from(base)]]))[0].build(context, {
                       machinefile: devFile,
                   });
-        const message = await call.then(() => '', String);
+        const message = await call.then(() => '').catch(String);
 
         // Then - the build guest is never started
         expect([
@@ -176,7 +176,7 @@ describe('replacement', () => {
                       lockdown: true,
                       system: 'macos',
                   });
-        const message = await call.then(() => '', String);
+        const message = await call.then(() => '').catch(String);
 
         // Then - both other disks and every byte of the original record remain available
         await verified(opened, context, 'original', { receipt, running: false });

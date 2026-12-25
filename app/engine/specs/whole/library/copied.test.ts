@@ -47,7 +47,8 @@ async function world(refusing = '') {
         copy: async (name: string, to: string) =>
             await copy
                 .invoke(context, JSON.stringify({ name, 'new-name': to }))
-                .then(() => 'copied', String),
+                .then(() => 'copied')
+                .catch(String),
         project: grounds.project,
     };
 }

@@ -251,10 +251,10 @@ async function damaged() {
         await proof.inspect();
         proof.advance();
         await proof.given.shelf.put(context, store.name, 'other', document);
-        const blocked = await proof.inspect().then(
-            () => false,
-            () => true,
-        );
+        const blocked = await proof
+            .inspect()
+            .then(() => false)
+            .catch(() => true);
         results.push([blocked, await proof.remove(), await proof.state()]);
     }
     const kept = [true, false, [[id], made, undefined, []]];
@@ -340,7 +340,10 @@ async function known() {
     const after = await proof.another();
     proof.restart();
     const later = await proof.another();
-    const refused = await proof.manual().then(() => undefined, held);
+    const refused = await proof
+        .manual()
+        .then(() => undefined)
+        .catch(held);
     expect([before, after, later]).toStrictEqual([false, true, true]);
     expect([refused?.mode.code, await proof.state()]).toStrictEqual([
         'machine.not-ours',

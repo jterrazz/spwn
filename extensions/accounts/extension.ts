@@ -33,9 +33,9 @@ import npm from './store/sign-in/npm.yaml' with { type: 'text' };
 
 // value: the entries the extension ships under `store/sign-in/`, each file by its name there.
 const shipped: ReadonlyMap<string, Uint8Array> = new Map([
-    ['claude.yaml', new TextEncoder().encode(String(claude))],
-    ['gh.yaml', new TextEncoder().encode(String(gh))],
-    ['npm.yaml', new TextEncoder().encode(String(npm))],
+    ['claude.yaml', new TextEncoder().encode(claude)],
+    ['gh.yaml', new TextEncoder().encode(gh)],
+    ['npm.yaml', new TextEncoder().encode(npm)],
 ]);
 
 const service: Input = {

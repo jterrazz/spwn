@@ -20,7 +20,9 @@ const named = (manager: string): string =>
 
 // value: what the refusal of a preview says of the manager.
 async function refusal(on: Awaited<ReturnType<typeof pressing>>['on']): Promise<string> {
-    const said = await preview(on).then(() => '', String);
+    const said = await preview(on)
+        .then(() => '')
+        .catch(String);
     return said.split('plugins.no-manager: ').at(-1) ?? '';
 }
 

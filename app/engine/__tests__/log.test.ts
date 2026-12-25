@@ -182,10 +182,8 @@ describe('log', () => {
             .read(background(), false, (lines) => {
                 seen.push(...lines);
             })
-            .then(
-                () => 'read',
-                (error: unknown) => (error instanceof Error ? error.message : String(error)),
-            );
+            .then(() => 'read')
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 
         // Then - refused as no log of its own, and no line read
         expect([read.endsWith(`${g.logs}/${logFile}: not a log of its own`), seen]).toStrictEqual([

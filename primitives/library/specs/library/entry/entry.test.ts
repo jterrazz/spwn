@@ -234,7 +234,10 @@ describe('entry', () => {
 
             // When - the entry is read whole, the link's entry too, and every read of the Library is asked of both
             const entry = await library.files(context, 'x');
-            const linked = await library.files(context, 'y').then(() => 'read', String);
+            const linked = await library
+                .files(context, 'y')
+                .then(() => 'read')
+                .catch(String);
             const exits = [];
             for (const args of [
                 ['library', 'list'],

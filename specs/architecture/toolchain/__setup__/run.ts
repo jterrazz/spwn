@@ -1,6 +1,5 @@
 import { existsSync, realpathSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, relative, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 
 import { fieldOf, manifestOf, textOf } from '../../__setup__/fields.ts';
 import { foldersOf, unitsOf, unlisted, unread, untyped } from './unread.ts';
@@ -12,11 +11,7 @@ const root = resolve(import.meta.dir, '../../../..');
 // invariant: those copies: another one could read what the toolchain's does not.
 const toolchain = realpathSync(join(root, 'node_modules/@jterrazz/typescript'));
 const cruiser = join(toolchain, '../../dependency-cruiser/bin/dependency-cruiser.mjs');
-const native = createRequire(join(toolchain, 'package.json')).resolve(
-    '@typescript/native/package.json',
-);
-const built = `@typescript/typescript-${process.platform}-${process.arch}/package.json`;
-const compiler = join(dirname(createRequire(native).resolve(built)), 'lib/tsc');
+const compiler = join(toolchain, '../../tsrs/bin/tsrs');
 
 type Ran = { readonly code: number; readonly text: string };
 

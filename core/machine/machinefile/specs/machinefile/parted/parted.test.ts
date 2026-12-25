@@ -53,10 +53,10 @@ async function ground(file: string) {
             step: () => undefined,
         });
         const worded = (seen: null | string) => JSON.stringify({ ...asking, ...asked, seen });
-        const refused = await applies?.invoke(named(background(), 'dev'), worded(null)).then(
-            () => '',
-            (error: unknown) => (error instanceof Error ? error.message : ''),
-        );
+        const refused = await applies
+            ?.invoke(named(background(), 'dev'), worded(null))
+            .then(() => '')
+            .catch((error: unknown) => (error instanceof Error ? error.message : ''));
         await applies?.invoke(on, worded(shownDigest(refused ?? '')));
         return { recorded: recordedPart(context), told };
     };

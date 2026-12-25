@@ -64,10 +64,9 @@ describe('validating', () => {
                         ? Promise.resolve(new Map([[key, '["hello"]']]))
                         : Promise.reject(read)),
             },
-        ).then(
-            () => undefined,
-            (error: unknown) => held(error),
-        );
+        )
+            .then(() => undefined)
+            .catch((error: unknown) => held(error));
 
         // Then - the code is the same, and the repair is the one of what is wrong
         expect([refusal?.mode.code, refusal?.repair]).toStrictEqual([invalid.code, repair]);

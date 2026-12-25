@@ -167,10 +167,10 @@ describe('guest', () => {
 
             // Then - the refusal names the step, sudo's own words and the rule to look at; another failure is an answer
             const told = held(
-                await authorized.run(context, command('env', 'apt-get', 'install', 'git')).then(
-                    () => undefined,
-                    (error: unknown) => error,
-                ),
+                await authorized
+                    .run(context, command('env', 'apt-get', 'install', 'git'))
+                    .then(() => undefined)
+                    .catch((error: unknown) => error),
             );
             expect(told?.message).toBe(
                 refused

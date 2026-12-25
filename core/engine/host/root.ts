@@ -8,6 +8,8 @@ import { escalates } from '../system/composition.ts';
 import type { Command } from '../system/contract/local.ts';
 import type { Admin, Authorized, RootPort } from '../system/contract/root.ts';
 
+const nothing = (): void => undefined;
+
 // value: a program an admin step runs, by its bare name: never a path, never an option.
 const bare = /^[a-z][a-z0-9._-]*$/u;
 
@@ -205,8 +207,4 @@ function joined(undone: Error | undefined, given: Error | undefined): void {
     if (one !== undefined) {
         throw one;
     }
-}
-
-function nothing(): void {
-    return undefined;
 }

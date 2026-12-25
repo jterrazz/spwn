@@ -197,10 +197,9 @@ describe('alone', () => {
         const prepare = part.keys?.[0]?.prepare;
         const planned = await prepare?.(context, dev, '{"motd":"hi","timezone":"utc"}', []);
         const [did, failed] = (await planned?.carry?.(context, root)) ?? [];
-        const wrong = await prepare?.(context, dev, '{"timezone":"nowhere"}', []).then(
-            () => '',
-            fails,
-        );
+        const wrong = await prepare?.(context, dev, '{"timezone":"nowhere"}', [])
+            .then(() => '')
+            .catch(fails);
 
         // Then - the block names the home, and nothing of the wrong file is planned
         expect(did?.map((one) => one.does)).toStrictEqual(['set timezone to utc']);

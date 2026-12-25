@@ -73,7 +73,8 @@ describe('unread', () => {
             // When - it is asked to stay awake
             const refused = await kept()
                 .keep(background(), mac, term(asked))
-                .then(answering, refusedWith);
+                .then(answering)
+                .catch(refusedWith);
 
             // Then - refused, the Mac and what it could not read named, and nothing holds it
             expect(refused).toBe(`awake.unreadable: mac: ${want}`);

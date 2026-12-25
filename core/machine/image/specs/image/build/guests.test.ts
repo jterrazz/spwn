@@ -27,13 +27,13 @@ const doubtful: ReadonlySet<Case> = new Set(['unkept', 'unread']);
 
 // value: how a call ended: nothing, or its code.
 async function ended(asked: Promise<unknown>): Promise<string> {
-    const error = await asked.then(() => undefined, failure);
+    const error = await asked.then(() => undefined).catch(failure);
     return error?.mode.code ?? '';
 }
 
 // value: the mark a refusal asks by.
 async function shownBy(asked: Promise<unknown>): Promise<string> {
-    const error = await asked.then(() => undefined, failure);
+    const error = await asked.then(() => undefined).catch(failure);
     return error?.seen ?? '';
 }
 

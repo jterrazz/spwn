@@ -3,6 +3,8 @@
 **Status:** Proposed
 **Date:** 2026-11-30
 
+Supersedes [ADR-006](006-a-move-of-your-files-is-planned-whole.md).
+
 ## Context
 
 Storage erases what a plugin keeps and moves a folder a tool left at the root of a home. Done by running programs, an erase would be an `rm -rf` built from a typed name, with nothing between it and a link out of the home, and a move could leave part of a folder behind or write over the only copy you have.

@@ -122,10 +122,10 @@ describe('carried', () => {
         const bytes = readFileSync(join(dir, 'memory.db'));
 
         // When - this build opens it
-        const refused = await memory.open(place).then(
-            () => 'opened',
-            (error: unknown) => failure(error)?.mode.code,
-        );
+        const refused = await memory
+            .open(place)
+            .then(() => 'opened')
+            .catch((error: unknown) => failure(error)?.mode.code);
 
         // Then - it is said to be of another shape, and every row is there
         expect(refused).toBe(otherShape.code);

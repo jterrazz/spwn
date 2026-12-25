@@ -218,10 +218,9 @@ describe('contained', () => {
         for (const declared of ['{}', '{"holder":"off"}', '{"holder":"maybe"}']) {
             Object.assign(on, follows(declared));
             said.push(
-                await (brief?.on?.(background(), 'dev') ?? Promise.resolve('unasked')).then(
-                    String,
-                    (error: unknown) => String(error).slice(0, 34),
-                ),
+                await (brief?.on?.(background(), 'dev') ?? Promise.resolve('unasked'))
+                    .then(String)
+                    .catch((error: unknown) => String(error).slice(0, 34)),
             );
         }
 

@@ -94,7 +94,8 @@ describe('first', () => {
             // When - the request would leave an image login in place or install no key
             const reason = await create
                 ?.invoke(background(), '{"name":"dev","image":"base"}')
-                .then(() => '', String);
+                .then(() => '')
+                .catch(String);
 
             // Then - failure precedes clone and claim
             expect([

@@ -254,10 +254,9 @@ export function opensOf(
 export function endsOf(parts: readonly Extension[]): (context: Context) => Promise<void> {
     return async (context) => {
         for (const { ends } of parts) {
-            await ends?.(context).then(
-                () => undefined,
-                () => undefined,
-            );
+            await ends?.(context)
+                .then(() => undefined)
+                .catch(() => undefined);
         }
     };
 }

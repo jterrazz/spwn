@@ -110,10 +110,8 @@ export class Process {
             return foreign.of(`${state}: ${folder}`);
         }
         try {
-            return await this.with({ peer: this.fields.peer ?? opened.local.peer }).taken(context, {
-                folder,
-                local: opened.local,
-            });
+            const peer = this.fields.peer ?? opened.local.peer;
+            return await this.with({ peer }).#taken(context, { folder, local: opened.local });
         } finally {
             await folder.close();
         }
@@ -124,7 +122,7 @@ export class Process {
     // pid that one wrote in the lock, so no two engines ever judge, bind or let go of the socket at once. What a dead
     // engine marked is blanked once the lock is taken, so a refusal names the live holder's pid, or none before it
     // bound; a pid is named only while the system says a process of that number lives.
-    private async taken(
+    async #taken(
         context: Context,
         place: { readonly folder: Held; readonly local: Local },
     ): Promise<FailureError | undefined> {
@@ -162,13 +160,13 @@ export class Process {
             return log;
         }
         try {
-            return await this.with({ log }).housed(context, place);
+            return await this.with({ log }).#housed(context, place);
         } finally {
             await log.closed();
         }
     }
 
-    private async housed(context: Context, place: Place): Promise<FailureError | undefined> {
+    async #housed(context: Context, place: Place): Promise<FailureError | undefined> {
         const { folder, local } = place;
         const housed = await housing(local.housed, this.fields.data, this.fields.home);
         if (housed !== undefined) {

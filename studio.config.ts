@@ -1,3 +1,4 @@
+import { docs } from '@jterrazz/documentation/config';
 import { test } from '@jterrazz/test/config';
 import { defineConfig } from '@jterrazz/typescript/config';
 
@@ -6,7 +7,8 @@ const SUBJECT =
     'regex:!(_?(base|common|helpers|lib|misc|stuff|tools|utils|constants|helper|interfaces|type|types|util))';
 
 export default defineConfig({
-    presets: [test()],
+    docs: { public: true },
+    presets: [docs(), test()],
     typescript: {
         knip: {
             ignore: {

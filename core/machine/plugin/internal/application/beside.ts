@@ -12,10 +12,9 @@ async function agrees(context: Context, machine: Machine, way: string): Promise<
     if (providerOf(way)?.globals?.refuses === undefined) {
         return true;
     }
-    return await listedAsGlobal(context, machine, way).then(
-        () => true,
-        () => false,
-    );
+    return await listedAsGlobal(context, machine, way)
+        .then(() => true)
+        .catch(() => false);
 }
 
 // invariant: Bun may list nothing while its folders stand, so a copy it cannot show is not said to be missing while its

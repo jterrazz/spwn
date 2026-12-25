@@ -38,7 +38,7 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/install.sh
+            - run: make install
             - run: make door
             - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
               with:
@@ -68,7 +68,7 @@ jobs:
                   xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
                   sudo xcode-select -s "$xcode"
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/install.sh
+            - run: make install
             - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
               if: needs.door.result == 'success'
               with:
@@ -96,7 +96,6 @@ jobs:
                   xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
                   sudo xcode-select -s "$xcode"
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
             - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
               if: needs.door.result == 'success'
@@ -124,6 +123,5 @@ jobs:
                   xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
                   sudo xcode-select -s "$xcode"
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
             - run: make mac-test
