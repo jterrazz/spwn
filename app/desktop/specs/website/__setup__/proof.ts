@@ -19,13 +19,14 @@ import type {
     PageModule,
     TabModule,
 } from '../../../src/infrastructure/inbound/window/shell/modules.ts';
-import type { Timer, Transport } from '../../../src/infrastructure/outbound/engine/watched.ts';
+import type { Timer } from '../../../src/infrastructure/outbound/engine/watched.ts';
 import { fixtureFleet } from '../../../src/infrastructure/outbound/fixture/fleet.ts';
 import { realFleet } from '../../../src/infrastructure/outbound/fixture/real.ts';
 import { crowded } from './crowd.ts';
 import { foundation } from './foundation.ts';
 import { guided } from './guided.ts';
 import { handmade } from './handmade.ts';
+import { stalledBy } from './stalled.ts';
 import { stored } from './stored.ts';
 import { keptBy } from './watched.ts';
 
@@ -191,52 +192,6 @@ const TABS = import.meta.glob<TabModule>(
     },
 );
 
-// invariant: stall at the transport, below the shell and page's shared subscription.
-// invariant: recovery requires the reader to hang up the silent call.
-function held(transport: Transport): Transport {
-    const stall = ASKED.get('stall');
-    let samples = 0;
-    let ready = false;
-    const activity = stall === 'activity.refresh' || stall === 'activity.show';
-    const target = activity
-        ? 'activity.show'
-        : stall === 'status.refresh'
-          ? 'engine.status'
-          : stall;
-    let skip = stall === 'activity.refresh' || stall === 'status.refresh';
-    return (call, input, tell, word) => {
-        if (stall === 'disk.gap' && call === 'activity.show' && input.span === '1h') {
-            samples += 1;
-            const disk = { total: 100 * 1024 ** 3, used: 60 * 1024 ** 3 };
-            const at = new Date().toISOString();
-            const sample = {
-                at,
-                busy: 20,
-                memory: { used: 4 * 1024 ** 3, total: 16 * 1024 ** 3 },
-                disk,
-            };
-            const latest = samples === 2 ? { at, unread: 'not running' } : sample;
-            tell({
-                kind: 'line',
-                line: JSON.stringify({ answer: { disk, samples: [sample, latest] } }),
-            });
-            return () => undefined;
-        }
-        const span = location.hash === '#/machines' ? '1h' : '6m';
-        if (ready || call !== target || (activity && input.span !== span)) {
-            return transport(call, input, tell, word);
-        }
-        if (skip) {
-            skip = false;
-            return transport(call, input, tell, word);
-        }
-        document.documentElement.dataset.stalled = call;
-        return () => {
-            ready = true;
-        };
-    };
-}
-
 async function shell(page: Document): Promise<void> {
     const root = page.createElement('div');
     // value: the mount draws no box, so the frame fills the page as the demo's `.root` fills its body.
@@ -262,7 +217,7 @@ async function shell(page: Document): Promise<void> {
                   linked: ASKED.get('linked') ?? undefined,
               },
               uncounted: ASKED.has('uncounted'),
-              wrap: ASKED.has('store') ? stored : held,
+              wrap: ASKED.has('store') ? stored : stalledBy(ASKED.get('stall'), timer),
               ...keptBy(ASKED.get('kept')),
           })
         : fixtureFleet({
