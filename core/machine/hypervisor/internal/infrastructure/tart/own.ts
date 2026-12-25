@@ -3,9 +3,10 @@ import type { Installs, Runner } from '../../../../../engine/system/contract/loc
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { tartUntrusted } from '../../../contract/modes.ts';
 import { home } from './home.ts';
-import { find, place, sealed } from './installed.ts';
+import { find, place } from './installed.ts';
 import { Runs } from './run.ts';
 import type { Hosting } from './run.ts';
+import { sealing } from './sealing.ts';
 import { Tart } from './tart.ts';
 
 export type { Hosting } from './run.ts';
@@ -30,49 +31,17 @@ export function createTart(runner: Runner, data: string, binary: string, hosting
     return new Tart(new Runs(runner, folder, binary, hosting), data);
 }
 
-// invariant: one sum of the program is taken at a time, and a run waits for one begun after it asked, so no run is held to
-// bytes read before it: the runs asked while a sum is taken share the next. A window asks as many runs as there are
-// machines at once, and a sum for each read the program as many times over, together.
-// A sum is of every run that waits for it, so the one that asked for it first and leaves never ends it for the others.
-export function inTurn(take: (context: Context) => Promise<void>): typeof take {
-    let taken: Promise<void> | undefined;
-    let next: Promise<void> | undefined;
-    const begun = async (context: Context): Promise<void> => {
-        const mine = take({ signal: new AbortController().signal, values: context.values });
-        taken = mine;
-        try {
-            await mine;
-        } finally {
-            taken = taken === mine ? undefined : taken;
-        }
-    };
-    const after = async (context: Context, before: Promise<void>): Promise<void> => {
-        await before.catch(() => undefined);
-        next = undefined;
-        await begun(context);
-    };
-    return async (context) => {
-        next ??= taken === undefined ? undefined : after(context, taken);
-        await (next ?? begun(context));
-    };
-}
-
 // value: the guests kept in the folder of machines of the engine's folder of data, run by the engine's own `tart`, read
-// through installs at its place in that folder and held to the sum recorded beside it, and read again before each
-// run; their configuration and consoles read through files, the door of that same folder.
+// through installs at its place in that folder and held to the sum recorded beside it, looked at again before each
+// run and summed again when it changed (`sealing`); their configuration and consoles read through files, the door of that same folder.
 export async function own(context: Context, given: Given): Promise<Tart> {
     const { data, files, hosting, installs, runner } = given;
     home(data);
     const at = place(data);
     const installed = await find(context, installs, hosting.on, at);
-    await sealed(context, files);
+    const sealed = sealing(files, hosting.now);
+    await sealed(context, installed);
     return createTart(runner, data, at, hosting)
         .reads(files)
-        .holding({
-            installed,
-            installs,
-            sealed: inTurn(async (asked) => {
-                await sealed(asked, files);
-            }),
-        });
+        .holding({ installed, installs, sealed });
 }
