@@ -113,11 +113,12 @@ export async function gone(
 
 // invariant: before each run the file at its place is read again, and it is run only when it is still the one `find`
 // answered: the same file in the same folder, by device and inode, and still a program only its owner can change.
+// What is answered is the file as it is now.
 export async function held(
     context: Context,
     installs: Installs,
     read: { readonly at: string; readonly on: On; readonly was: Installed },
-): Promise<void> {
+): Promise<Installed> {
     const { at, on, was } = read;
     const now = await find(context, installs, on, at);
     if (
@@ -128,6 +129,7 @@ export async function held(
     ) {
         throw tartUntrusted.of(`${at}: ${at} is not the file it was when the engine read it`);
     }
+    return now;
 }
 
 // value: where the program and the sum recorded for it at install are, below the engine's folder of data, the root of
@@ -151,24 +153,38 @@ export async function summed(
     return await files.digest(context, name, most);
 }
 
-// invariant: the program is run only when the sum of its bytes, the sha256 the door of files took of them as it read
-// them, is the one recorded when it was placed: a sum never recorded, one that is not a sum, or another sum, is
-// `tartUntrusted`, so a program put there by anything but the install is never run. The bytes are summed once, by the
-// door, chunk by chunk, never again whole here: a run of `tart` holds the engine's one thread no longer than a chunk.
-export async function sealed(context: Context, files: Files): Promise<void> {
-    let recorded;
+// value: the sum recorded for the program when it was placed.
+async function recorded(context: Context, files: Files): Promise<string> {
     try {
-        recorded = await files.read(context, sumName, sumBound);
+        const { bytes } = await files.read(context, sumName, sumBound);
+        return new TextDecoder().decode(bytes).trim();
     } catch (error) {
         throw tartUntrusted.because(`${sumName}: no sum was recorded at install`, error);
     }
+}
+
+// invariant: a sum taken of the program is held to the one recorded when it was placed, read again each time.
+export async function agreed(context: Context, files: Files, sum: string): Promise<void> {
+    if ((await recorded(context, files)) !== sum) {
+        throw tartUntrusted.of(`${programName}: its bytes are not the ones summed at install`);
+    }
+}
+
+// invariant: the program is run only when the sum of its bytes, the sha256 the door of files took of them as it read
+// them, is the one recorded when it was placed: a sum never recorded, one that is not a sum, or another sum, is
+// `tartUntrusted`, so a program put there by anything but the install is never run. The bytes are summed once, by the
+// door, chunk by chunk, never again whole here: a run of `tart` holds the engine's one thread no longer than a chunk. What is
+// answered is the sum.
+export async function sealed(context: Context, files: Files): Promise<string> {
+    const wanted = await recorded(context, files);
     let sum;
     try {
         sum = await summed(context, files, programName, programBound);
     } catch (error) {
         throw tartUntrusted.because(programName, error);
     }
-    if (new TextDecoder().decode(recorded.bytes).trim() !== sum) {
+    if (wanted !== sum) {
         throw tartUntrusted.of(`${programName}: its bytes are not the ones summed at install`);
     }
+    return sum;
 }

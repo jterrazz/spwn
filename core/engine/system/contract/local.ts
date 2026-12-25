@@ -131,7 +131,7 @@ export type Local = {
     readonly pid: number;
     readonly signalled: (handler: (signal: 'SIGINT' | 'SIGTERM') => void) => () => void;
     readonly uid: number;
-    readonly wait: (ms: number, cancelled?: AbortSignal) => Promise<void>;
+    readonly wait: (ms: number, cancelled?: AbortSignal, reason?: string) => Promise<void>;
 };
 
 // value: the system opened for a state folder in a home, or the sentence that says why not.
@@ -198,9 +198,14 @@ export type Owner = 'other' | 'root' | 'self';
 // value: a mode of a file, its nine bits of permission.
 export type Permissions = number;
 
+// value: how long a file is, and, in nanoseconds, when its bytes were last written and when anything of it last changed:
+// the last is the system's alone to set, so no write, no new name and no mode set leaves it as it was.
+export type State = { readonly bytes: bigint; readonly file: bigint; readonly size: number };
+
 // value: a program installed on this computer as the door reads it, never running it: the file its links lead to, who
 // owns that file, its nine bits of permission, its first bytes, at most four, and which file and which folder it is, so
-// a later read says whether either was replaced, and who owns that folder and its nine bits of permission.
+// a later read says whether either was replaced, and who owns that folder and its nine bits of permission; and `state`,
+// how long the file is and when it last changed, left out where the system does not say.
 export type Installed = {
     readonly file: Identity;
     readonly folder: Identity;
@@ -210,6 +215,7 @@ export type Installed = {
     readonly owner: Owner;
     readonly path: string;
     readonly permissions: Permissions;
+    readonly state?: State;
 };
 
 // value: the one door a program installed on this computer is read through before anything runs it. The path is from

@@ -18,59 +18,8 @@ import {
     holding,
     ownTart,
 } from '../../../../app/engine/specs/whole/__setup__/life.ts';
-import { socketOf, timer } from './socket.ts';
-
-const ignore = (): void => undefined;
-
-function windowOf(place: Place, calls: string[]) {
-    const transport = socketOf(place, calls);
-    const listeners = new Set<(shown: boolean) => void>();
-    let visible = true;
-    const visibility = {
-        current: () => visible,
-        listen: (listener: (value: boolean) => void) => {
-            listeners.add(listener);
-            return () => {
-                listeners.delete(listener);
-            };
-        },
-    };
-    const fleet = engineFleet({ timer, transport: sealed(transport), visibility });
-    const stops = [transport('engine.notices', {}, ignore), fleet.engine(ignore)];
-    const documents = [0, 0, 0];
-    const charts = { opened: false };
-    for (let i = 0; i < 3; i += 1) {
-        stops.push(
-            fleet.devices((read) => {
-                if (read.kind === 'read' && !read.kept) {
-                    documents[i] = (documents[i] ?? 0) + 1;
-                    if (!charts.opened) {
-                        charts.opened = true;
-                        stops.push(
-                            fleet.usage('dev', 'cpu', '1h')(ignore),
-                            fleet.usage('dev', 'memory', '1h')(ignore),
-                        );
-                    }
-                }
-            }),
-            fleet.operations(ignore),
-        );
-    }
-    return {
-        close: () => {
-            for (const stop of stops) {
-                stop();
-            }
-        },
-        listed: () => [...documents],
-        show: (value: boolean) => {
-            visible = value;
-            for (const listener of listeners) {
-                listener(value);
-            }
-        },
-    };
-}
+import { socketOf, timer } from '../../__setup__/socket.ts';
+import { windowOf } from '../../__setup__/window.ts';
 
 function counters(pid: number, runs: string) {
     const folder = `/proc/${String(pid)}`;

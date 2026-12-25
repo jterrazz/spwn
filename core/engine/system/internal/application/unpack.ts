@@ -63,7 +63,12 @@ async function filed(
         return file;
     }
     for (let at = 0; at < entry.bytes.length;) {
-        const wrote = await reach.kernel.boot.write(file.value, entry.bytes.subarray(at), at);
+        const wrote = await reach.kernel.boot.write(
+            file.value,
+            entry.bytes.subarray(at),
+            at,
+            'unpack',
+        );
         if ('errno' in wrote) {
             await reach.close(file.value);
             return failedWith(wrote.errno);

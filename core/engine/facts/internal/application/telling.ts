@@ -89,7 +89,10 @@ export async function telling(
 ): Promise<void> {
     const { epoch, facts, time } = table;
     const wants = input.want.map((text) => wanted(table, text));
-    const whole = input.epoch !== epoch;
+    // invariant: a revision the table never reached, or that is no number, says that what the reader holds is not of
+    // this run, whatever the epoch it names.
+    const whole =
+        input.epoch !== epoch || !wants.every(([{ rev }, held]) => held >= 0 && held <= rev);
     const lacks = new Set(
         wants.filter(([{ rev }, held]) => rev > (whole ? 0 : held)).map(([fact]) => fact),
     );

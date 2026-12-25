@@ -28,6 +28,8 @@ and `most` is the oldest answer, in seconds, someone looking may see.
 | Such an act is still running           | Your call reads for itself, so an act sees what it just did.                            |
 | An act crosses a read under way        | The read is made once more. Crossed again, its answer is shown and marked stale.        |
 | Someone watches past `most`            | It is read again. A clock that went backwards counts as too old.                        |
+| Someone watches a read that failed     | It is read again within a minute, whatever `most` says.                                 |
+| The engine ends                        | Each read under way is cancelled, and none begins after.                                |
 
 The two seconds are there for what you do outside Spwn. Stop a guest by
 hand, list your machines again, and the list is right.
@@ -39,8 +41,9 @@ makes the facts of every machine stale.
 
 Name each fact with `want`, with the revision you already hold, and the
 `epoch` it came from. The first message has what you lack at once. If the
-engine started again since, `whole` is true and you drop what you held.
-After that you get at most ten messages a second, each with only the facts
+engine started again since, or never told the revision you hold, `whole`
+is true and you drop what you held. A fact an act may have changed comes
+marked `stale`, then again as soon as it is read. After that you get at most ten messages a second, each with only the facts
 whose words changed. A new date alone changes nothing. `gone` names a
 fact whose thing was removed.
 

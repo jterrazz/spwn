@@ -166,6 +166,7 @@ async function groundsOf(
             path: home,
         },
         hosting: {
+            now: () => real.clock.now(),
             on: 'darwin',
             pace: undefined,
             wait: async () => {
