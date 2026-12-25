@@ -29,7 +29,7 @@ async function pagesIn(
 
 // invariant: a long history writes again the last page alone, and starts one when it is full; a page goes once the
 // pages after it hold all the history keeps. Each document is on the disk before its append answers, so a crash loses
-// none of them. A row written whole by an earlier build is its first page, full, and goes the same way.
+// none of them, and a page that could not go is no failure of the append: the next full page takes it. A row written whole by an earlier build is its first page, full, and goes the same way.
 export class Pages {
     readonly #book: Book<Kept>;
     readonly #last = new Map<string, number>();
@@ -53,7 +53,8 @@ export class Pages {
         );
         this.#last.set(machine, page);
         if (full) {
-            await this.#dropped(context, machine, page - 1 - Math.ceil((keeps - 1) / paged));
+            const upTo = page - 1 - Math.ceil((keeps - 1) / paged);
+            await this.#dropped(context, machine, upTo).catch(() => undefined);
         }
     }
 

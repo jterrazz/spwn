@@ -47,7 +47,7 @@ function inTurn(take: Sealed): Sealed {
 }
 
 // invariant: the bytes of the program are summed at the start of the engine, each time its length or either of its times
-// moved, and at least once a day. In between a run is held to the sum of the bytes of that state: no write, no other
+// moved, and at least once a day by its clock. In between a run is held to the sum of the bytes of that state: no write, no other
 // file, no new name and no mode set leaves the time of its last change as it was, which no account can set. Its state
 // is the one found before its bytes were read, so a change made while they are read is summed again at the next run. A
 // program that changed a moment ago, one dated later than now, or one whose times the system does not say, is

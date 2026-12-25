@@ -109,7 +109,8 @@ export async function fileTakes(reach: Reach, name: string): Promise<number | un
     }
 }
 
-// invariant: a stamp can trigger another read. It never authorizes an operation on the file.
+// invariant: a stamp can trigger another read. It never authorizes an operation on the file. An unchanged one says who
+// locks the file is who did, which is what a list of the machines that run reads.
 export async function fileStamp(reach: Reach, name: string): Promise<string> {
     const pair = await opened(reach, name);
     try {

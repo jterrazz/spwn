@@ -91,13 +91,13 @@ describe('commanded', () => {
         const { count, run, shelf } = fleeted();
         await run('dev');
         keep(shelf, 'dev', 'linux', 'work');
-        const renamed = [await run('work'), count.lists];
+        const renamed = [await run('dev'), count.lists, await run('work'), count.lists];
         const blind = fleeted(false);
         await blind.run('dev');
         await blind.run('dev');
 
-        // Then - the new name is found by a second list, and a guest with no stamp is listed each time
-        expect([renamed, blind.count.lists]).toStrictEqual([['', 2], 2]);
+        // Then - dev runs by a second list, which its new name shares, and a guest with no stamp is listed each time
+        expect([renamed, blind.count.lists]).toStrictEqual([['', 2, '', 2], 2]);
     });
 
     test('a list ended with the call that asked it is asked again by the others that share it', async () => {
