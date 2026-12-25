@@ -14,7 +14,7 @@ import { isPlanning } from './planning.ts';
 
 export { asksFor } from './awaited.ts';
 export type { Sight } from './awaited.ts';
-export type { Acts, Confirms, Declaration, Plans, Reads } from './declaration.ts';
+export type { Acts, Confirms, Declaration, Fresh, Plans, Reads } from './declaration.ts';
 export type { How, Input, InputOf, Inputs } from './inputs.ts';
 export { told } from './inputs.ts';
 export type { Handler, Marked, Meta, Plan } from './meta.ts';

@@ -1,0 +1,24 @@
+brick: facts
+purpose: 'What Spwn last read, kept while it is worth showing, and told to whoever looks when it changes.'
+status: living
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/kernel/schema
+    - core/engine/device
+publishes:
+    calls:
+        - facts.watch
+    watches:
+        - facts.watch
+    uncommanded:
+        facts.watch: 'a window that stays open and shows what changes, with what it already holds'
+    inputs:
+        facts.watch:
+            - { name: epoch, as: option, takes: text, grammar: free }
+            - { name: want, as: option, takes: text, grammar: free, many: true }
+    refuses:
+        facts.watch: [facts.not-kept]

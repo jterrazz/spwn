@@ -32,7 +32,7 @@ async function unread() {
 }
 
 // value: whether a connection settles within a time, in milliseconds.
-async function settles(over: Promise<void>, within: number): Promise<boolean> {
+async function settles(over: Promise<unknown>, within: number): Promise<boolean> {
     const settled = async (): Promise<boolean> => {
         await over;
         return true;
@@ -80,5 +80,24 @@ describe('listened', () => {
 
         // Then - the end of its sending let go of nothing, and the end of the connection of all of it
         expect([read, held, over, waiting]).toStrictEqual([undefined, true, true, 0]);
+    });
+
+    test('a call that waits for its reader goes on once it took everything, or once it is cut', async () => {
+        // Given - a client that reads nothing, and one held the same way
+        const first = await unread();
+        const second = await unread();
+        const drained = [first, second].map(async ({ connection }) => await connection.drained?.());
+        const early = await settles(Promise.race(drained), 100);
+
+        // When - one reads, and the other is cut
+        first.client.resume();
+        second.connection.cut();
+        const late = await settles(Promise.all(drained), 3000);
+        first.connection.cut();
+        first.left();
+        second.left();
+
+        // Then - neither went on before, and both did after
+        expect([early, late]).toStrictEqual([false, true]);
     });
 });

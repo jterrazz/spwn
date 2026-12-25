@@ -1,11 +1,13 @@
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Device } from '../../../device/composition.ts';
+import { compose as composeFacts } from '../../../facts/composition.ts';
 import type { Findings } from '../../../findings/composition.ts';
 import type { Memory } from '../../../memory/composition.ts';
 import { compose as composeNavigation } from '../../../navigation/composition.ts';
 import { compose as composePermissions } from '../../../permissions/composition.ts';
 import type { Runner } from '../../../system/contract/local.ts';
 import type { Vault } from '../../../vault/composition.ts';
+import { readTimeout } from '../../contract/status.ts';
 import type { Status } from '../../contract/status.ts';
 import { beatsOf } from './beats.ts';
 import type { Beats } from './beats.ts';
@@ -18,6 +20,7 @@ import { own } from './own.ts';
 import type { Parts } from './parts.ts';
 import { standing } from './standing.ts';
 import { watching } from './watching.ts';
+import type { Acting } from './watching.ts';
 
 // value: the bricks the engine composed, whose calls the program lists.
 export type Bricks = {
@@ -35,6 +38,7 @@ export type Listing = Parameters<typeof uninstallCalls>[0] & {
     readonly life: Parameters<typeof lifeCalls>[0];
     readonly names: Names | undefined;
     readonly programs?: Runner;
+    readonly random?: (count: number) => Uint8Array;
     readonly spaced: boolean;
     readonly started: Omit<Status, 'open'>;
 };
@@ -78,23 +82,35 @@ export function beaten(
     world: Listing,
     bricks: Bricks,
 ): {
-    readonly beats: Beats;
-    readonly calls: readonly Handler[];
-    readonly logSources: readonly string[];
+    readonly acting: Acting;
+    readonly program: {
+        readonly beats: Beats;
+        readonly calls: readonly Handler[];
+        readonly logSources: readonly string[];
+    };
 } {
     const beats = beatsOf(bricks.held);
-    const calls = listed(world, bricks).map((call) =>
-        standing(looked(call, bricks.held.looking), bricks.held),
-    );
-    return {
+    const { acting, calls } = composeFacts({
+        calls: listed(world, bricks).map((call) =>
+            standing(looked(call, bricks.held.looking), bricks.held),
+        ),
+        late: (about) => readTimeout.of(about),
+        now: () => world.life.clock.now().getTime(),
+        random: world.random,
+    });
+    const program = {
         beats,
         // invariant: every act has the needs read again once: one whose end the process tells is read again there.
-        calls: watching(calls, beats, (told) => {
-            bricks.held.wake?.();
-            if (!told) {
-                bricks.notices.again();
-            }
+        calls: watching(calls, beats, {
+            acting,
+            wake: (told) => {
+                bricks.held.wake?.();
+                if (!told) {
+                    bricks.notices.again();
+                }
+            },
         }),
         logSources: bricks.held.parts.map((part) => part.name),
     };
+    return { acting, program };
 }

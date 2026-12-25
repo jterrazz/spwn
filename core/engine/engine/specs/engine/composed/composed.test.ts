@@ -73,6 +73,7 @@ describe('composed', () => {
             'extensions.show',
             'extensions.state',
             'extensions.unset',
+            'facts.watch',
             'memory.dump',
             'memory.reset',
             'needs.clear',

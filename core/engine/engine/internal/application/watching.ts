@@ -28,25 +28,38 @@ function endTold(meta: Meta, raw: string): boolean {
     }
 }
 
+// value: says that an act begins, and answers what says that it ended.
+export type Acting = (act: string) => () => void;
+
+// value: what every act tells: that it begins, that it ended; then that the needs are to be
+// read again, whether or not the process tells its end itself.
+export type Told = {
+    readonly acting: Acting;
+    readonly wake: (told: boolean) => void;
+};
+
 // invariant: a page read tells the beats which machine is visible before the page is answered.
 export function watching(
     program: readonly Handler[],
     beats: Beats,
-    wake?: (told: boolean) => void,
+    told?: Told,
 ): readonly Handler[] {
     return program.map((handler): Handler => {
         const meta = handler.meta();
 
         // invariant: even a failed act may have changed the fleet. A plan or a read never wakes it.
-        if (wake !== undefined && (meta.acts || meta.confirms || meta.plans)) {
+        if (told !== undefined && (meta.acts || meta.confirms || meta.plans)) {
             return {
                 invoke: async (context, raw, each) => {
+                    if (isPlanning(context)) {
+                        return await handler.invoke(context, raw, each);
+                    }
+                    const ended = told.acting(meta.name);
                     try {
                         return await handler.invoke(context, raw, each);
                     } finally {
-                        if (!isPlanning(context)) {
-                            wake(endTold(meta, raw));
-                        }
+                        ended();
+                        told.wake(endTold(meta, raw));
                     }
                 },
                 meta: () => meta,

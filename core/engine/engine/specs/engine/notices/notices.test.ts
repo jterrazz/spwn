@@ -85,11 +85,27 @@ const probed = {
     summary: 'Answer nothing.',
 } as const;
 
+// value: an act of the proofs that changes nothing itself: it begins and ends, as any act does.
+const turning = {
+    answers: wire.document('', {}),
+    errors: [],
+    example: 'noticer turn',
+    inputs: {},
+    mark: 'acts',
+    name: 'noticer.turn',
+    summary: 'Change nothing.',
+} as const;
+
 function noticer(s: Sayer): Extension {
     return {
         calls: [
             defineCall({
                 declaration: probed,
+                run: async () => await Promise.resolve({}),
+                command: { on: 'machine', refuses: [] },
+            }),
+            defineCall({
+                declaration: turning,
                 run: async () => await Promise.resolve({}),
                 command: { on: 'machine', refuses: [] },
             }),
@@ -167,11 +183,24 @@ function watch(core: Core): Arrivals<Notice> {
     return told;
 }
 
+// value: what a call answers another client of the engine, as text.
+async function asked(core: Core, name: string, input: string): Promise<string> {
+    const handler = core.calls.find((one) => one.meta().name === name);
+    return JSON.stringify(await handler?.invoke(background(), input, () => undefined));
+}
+
+// value: an act of the engine, begun and ended.
+async function turned(core: Core): Promise<void> {
+    await asked(core, 'noticer.turn', '{}');
+}
+
 // value: the engine with the noticer, and a watch of its notices whose first reading of the needs is done.
 async function watched(s: Sayer): Promise<readonly [Core, Arrivals<Notice>]> {
     const core = await noticed(s);
     const told = watch(core);
     await s.read.next();
+    await asked(core, 'needs.list', '{}');
+    await Bun.sleep(0);
     return [core, told];
 }
 
@@ -224,7 +253,7 @@ describe('notices', () => {
         s.says = ['the disk is full'];
         const [core, told] = await watched(s);
         const read = async (): Promise<void> => {
-            core.ended('machines.start', second, undefined);
+            await turned(core);
             await s.read.next();
         };
 
@@ -234,7 +263,7 @@ describe('notices', () => {
         await read();
         const first = await told.next();
         s.down = true;
-        core.ended('machines.start', second, undefined);
+        await turned(core);
         await s.failed.next();
         s.down = false;
         s.says = ['the disk is full', 'the clock drifts', 'the fan stops'];
@@ -265,15 +294,11 @@ describe('notices', () => {
         const s = sayer(8);
         s.says = ['the disk is full'];
         const [core, told] = await watched(s);
-        const other = async (name: string, input: string): Promise<string> => {
-            const handler = core.calls.find((one) => one.meta().name === name);
-            return JSON.stringify(await handler?.invoke(background(), input, () => undefined));
-        };
-        const listed = await other('needs.list', '{}');
+        const listed = await asked(core, 'needs.list', '{}');
         const id = /"id":"(?<id>[^"]+)"/u.exec(listed)?.groups?.id ?? '';
 
         // When - that client clears it
-        await other('needs.clear', JSON.stringify({ id }));
+        await asked(core, 'needs.clear', JSON.stringify({ id }));
         const gone = await told.next();
 
         // Then - the watch hears that a need left, and never which
@@ -281,17 +306,17 @@ describe('notices', () => {
     });
 
     test('testTwoWatchesShareOneReadingOfTheNeeds', async () => {
-        // Given - two watches, each opened with its own first reading
+        // Given - two watches, opened over one reading of the needs
         const s = sayer(8);
         const core = await noticed(s);
         const first = watch(core);
         const other = watch(core);
         await s.read.next();
-        await s.read.next();
+        await Bun.sleep(50);
 
         // When - the clock drifts and an act ends
         s.says = ['the clock drifts'];
-        core.ended('machines.start', second, undefined);
+        await turned(core);
         const firstTold = await first.next();
         const otherTold = await other.next();
         const bodies = [firstTold.body, otherTold.body];
@@ -299,12 +324,12 @@ describe('notices', () => {
         for (const stop of watches.splice(0)) {
             await stop();
         }
-        core.ended('machines.start', second, undefined);
+        await turned(core);
         await Bun.sleep(200);
 
         // Then - each is told, the needs were read once for both, and once no watch is open an act that ends reads nothing
         expect(bodies).toStrictEqual(['This Mac: the clock drifts', 'This Mac: the clock drifts']);
-        expect([whileWatched, s.reads]).toStrictEqual([3, 3]);
+        expect([whileWatched, s.reads]).toStrictEqual([2, 2]);
     });
 
     test('testANoticeOfANeedIsScreenedAndCut', async () => {
@@ -315,13 +340,13 @@ describe('notices', () => {
 
         // When - a need says a token, then one says a long line of characters of two bytes, then one whose 240th byte splits one
         s.says = [token];
-        core.ended('machines.start', second, undefined);
+        await turned(core);
         const screened = await told.next();
         s.says = [token, 'é'.repeat(400)];
-        core.ended('machines.start', second, undefined);
+        await turned(core);
         const cut = await told.next();
         s.says = [token, 'é'.repeat(400), `a${'é'.repeat(400)}`];
-        core.ended('machines.start', second, undefined);
+        await turned(core);
         const whole = await told.next();
 
         // Then - the token is never told, and each long line is cut to 240 bytes or fewer, on a whole character, and its mark
@@ -337,7 +362,7 @@ describe('notices', () => {
 
         // When - a need says words that hold an escape sequence, a return, a line, a bell, a delete and a C1 control
         s.says = ['the disk\u001B[2J is\r full\n\u0007now\u007F\u009B'];
-        core.ended('machines.start', second, undefined);
+        await turned(core);
         const notice = await told.next();
 
         // Then - each control character is told as a space, the words kept

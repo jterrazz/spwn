@@ -1,6 +1,7 @@
 // value: one end of a connection the wire runs on: what it reads, a chunk at a time and nothing once the other end is
-// gone, and what it writes.
+// gone, what it writes, and, where the connection knows it, when nothing it wrote waits for its reader.
 export type Connection = {
+    readonly drained?: () => Promise<void>;
     readonly read: () => Promise<Uint8Array | undefined>;
     readonly write: (bytes: Uint8Array) => void;
 };
