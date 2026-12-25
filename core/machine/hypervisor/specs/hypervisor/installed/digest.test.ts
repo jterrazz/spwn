@@ -1,4 +1,4 @@
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { tartUntrusted } from '../../../contract/modes.ts';
 import { own } from '../../../internal/infrastructure/tart/own.ts';
@@ -99,6 +99,52 @@ describe('digest', () => {
         expect({ answers, most: counted.most, taken: counted.taken }).toStrictEqual({
             answers: ['', ...Array.from({ length: 7 }, () => tartUntrusted.code)],
             most: 1,
+            taken: 3,
+        });
+    });
+
+    test('a run that leaves never ends the sum the other runs wait for', async () => {
+        // Given - the engine's own `tart`, its sums ended by the context they are asked with, one of them held open
+        const folder = sealed(await disk());
+        const held = Promise.withResolvers<undefined>();
+        const summed = Promise.withResolvers<undefined>();
+        let taken = 0;
+        const read = folder.files.read.bind(folder.files);
+        const files = new Proxy(folder.files, {
+            get: (target, key): unknown =>
+                key === 'digest'
+                    ? async (asked: Context, name: string, most: number) => {
+                          taken += 1;
+                          if (taken === 2) {
+                              summed.resolve(undefined);
+                              await held.promise;
+                          }
+                          asked.signal.throwIfAborted();
+                          return await target.digest(asked, name, most);
+                      }
+                    : key === 'read'
+                      ? read
+                      : Reflect.get(target, key, target),
+        });
+        const runner = new Runner({ [binary]: { says: '[]' } });
+        const installs = new HeldInstalls({ [binary]: ownTart() });
+        const technology = await own(context, { data, files, hosting, installs, runner });
+
+        // When - two runs wait for the next sum, and the one that asked for it first leaves
+        const first = code(technology.guests(context));
+        await summed.promise;
+        const [leaving, leave] = withCancel(context);
+        const left = code(technology.guests(leaving));
+        const stays = code(technology.guests(context));
+        await Bun.sleep(5);
+        leave();
+        held.resolve(undefined);
+        await left;
+
+        // Then - the one that stays is answered, by the same sum
+        expect({ first: await first, stays: await stays, taken }).toStrictEqual({
+            first: '',
+            stays: '',
             taken: 3,
         });
     });
