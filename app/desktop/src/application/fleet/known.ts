@@ -1,5 +1,5 @@
 import { actOf } from './acts.ts';
-import type { Act, Ask } from './acts.ts';
+import type { Act, Ask, Opens } from './acts.ts';
 import type { Answer, Fleet, Known, Ran } from './gateway.ts';
 import type { Call } from './model.ts';
 import { unreadAgain } from './read.ts';
@@ -15,12 +15,16 @@ type Source = Pick<Fleet, 'built' | 'known' | 'plan' | 'preview' | 'ready' | 'ru
 // value: `tell` draws what ended an act before it left, which no result of the engine says.
 type Asking = {
     readonly ask: Ask;
+    readonly opens?: Opens;
     readonly source: Source;
     readonly tell: (said: string) => void;
     readonly view: () => View;
 };
 
 type Held = Pick<Fleet, 'run'> & { readonly ask: Ask };
+type Shows = Pick<Fleet, 'run'> & {
+    readonly ask: (act: Act, left?: AbortSignal) => Promise<Answer | undefined>;
+};
 
 const refused = (said: string): Ran => ({ kind: 'refused', said });
 // value: the acts asked about one thing as it is now.
@@ -72,7 +76,7 @@ function heldAs(now: Known, doubted: boolean, name: string): Shown {
 // invariant: question is asked again for what is there now, its name typed again; nothing is ever sent again on an answer
 // invariant: given to another question. An act that showed its plan is held by that plan, and one a page asks without it is
 // invariant: asked with it: the yes leaves with that mark.
-function showing({ ask, source, tell, view }: Asking, otherwise: Fleet['run']): Held {
+function showing({ ask, source, tell, view }: Asking, otherwise: Fleet['run']): Shows {
     const { known } = source;
     const reads = new WeakMap<Call, { doubted: boolean; now: Promise<Known | undefined> }>();
     const planned = replanning({ ask, source, view });
@@ -96,12 +100,15 @@ function showing({ ask, source, tell, view }: Asking, otherwise: Fleet['run']): 
             : ran;
     }
     return {
-        ask: async (act) => {
+        ask: async (act, left) => {
             if (known !== undefined && ABOUT_ONE.has(act.call.name)) {
                 const doubted = doubtedIn(act.call, view());
                 reads.set(act.call, { doubted, now: known(act.call) });
             }
             const told = await foreseen(act, source, view());
+            if (left?.aborted === true) {
+                return;
+            }
             plans.set(act.call, told.call);
             return await ask(told);
         },
@@ -128,18 +135,32 @@ function showing({ ask, source, tell, view }: Asking, otherwise: Fleet['run']): 
 }
 
 // invariant: every page's act passes here: one that names a machine without a plan of its own is held by that machine. A
-// invariant: yes or a name typed is asked only of what the machines say now.
+// invariant: yes or a name typed is asked only of what the machines say now. The question opens before that is read, and
+// invariant: one left meanwhile asks nothing.
 export function knowing(asking: Asking): Held {
     const stands = standing(asking);
     const { ask, run } = showing(asking, stands.run);
     return {
         ask: async (act) => {
-            const refusal = act.asks === false ? undefined : await asking.source.ready?.(act.call);
-            if (refusal === undefined) {
-                return await (isStanding(act.call) ? stands.ask(act) : ask(act));
+            if (act.asks === false) {
+                return await ask(act);
             }
-            asking.tell(refusal.said);
-            return;
+            const opened = asking.opens?.(act);
+            try {
+                const refusal = await asking.source.ready?.(act.call);
+                if (opened?.signal.aborted === true) {
+                    return;
+                }
+                if (refusal === undefined) {
+                    return await (isStanding(act.call)
+                        ? stands.ask(act)
+                        : ask(act, opened?.signal));
+                }
+                asking.tell(refusal.said);
+                return;
+            } finally {
+                opened?.close();
+            }
         },
         run,
     };

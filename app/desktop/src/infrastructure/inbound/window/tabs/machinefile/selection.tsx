@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 
 import type { Plan } from '../../../../../application/fleet/model.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { Worded } from '../../parts/worded.tsx';
 import { useReview } from './review.tsx';
 
 function description(plan: Plan, kept: readonly string[]): string | undefined {
@@ -60,7 +61,11 @@ export function Selection({
                     Keep {key === 'plugins' ? 'programs' : key}
                 </label>
             ))}
-            {advice === '' ? null : <p role="alert">{advice}</p>}
+            {advice === '' ? null : (
+                <p role="alert">
+                    <Worded said={advice} />
+                </p>
+            )}
             <div className="row">
                 {keys.length === 0 ? null : (
                     <button

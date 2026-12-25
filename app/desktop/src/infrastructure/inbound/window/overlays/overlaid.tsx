@@ -263,6 +263,7 @@ export function Overlaid(props: Drawn): ReactElement {
                                 find={palette}
                                 fleet={fleet}
                                 making={makingIn(journey)}
+                                opens={acting.opens}
                                 voice={voice}
                             />
                         </TriesGiven.Provider>

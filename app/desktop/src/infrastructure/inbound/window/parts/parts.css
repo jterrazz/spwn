@@ -332,6 +332,16 @@
     gap: var(--sp2);
     min-width: 0;
 }
+.refusal .said,
+.refusal .line,
+.act-result .line {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.line code {
+    color: var(--t1);
+    user-select: all;
+}
 .refusal .told .dot {
     flex: none;
     width: 6px;

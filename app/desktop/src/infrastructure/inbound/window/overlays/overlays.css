@@ -665,12 +665,25 @@
     }
 }
 
-.act-result {
+.act-results {
     position: fixed;
-    right: var(--sp4);
-    bottom: var(--sp4);
+    right: 0;
+    bottom: 0;
     z-index: 89;
     display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--sp2);
+    max-height: 100vh;
+    padding: var(--sp4);
+    overflow: auto;
+    pointer-events: none;
+}
+
+.act-result {
+    display: flex;
+    flex: none;
+    pointer-events: auto;
     flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--sp3);
@@ -684,7 +697,7 @@
         0 8px 24px rgb(0 0 0/35%);
 }
 
-.act-result span {
+.act-result > span {
     flex: 1 1 240px;
     max-height: 30vh;
     overflow: auto;

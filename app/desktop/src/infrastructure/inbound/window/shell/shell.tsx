@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement, RefObject } from 'react';
 
-import type { Ask } from '../../../../application/fleet/acts.ts';
+import type { Ask, Opens } from '../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Shell as App } from '../../../../application/gateway/shell.ts';
 import { working } from '../../../../application/gateway/work.ts';
@@ -9,6 +9,7 @@ import type { Work } from '../../../../application/gateway/work.ts';
 import { HOME, path, tabOf } from '../../../../application/routes/route.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import { PageReads } from '../parts/wait.tsx';
+import { spoken } from '../parts/worded.tsx';
 import { useAddress, useToldAt } from './address.ts';
 import type { Addressed } from './address.ts';
 import { announcing } from './ask.tsx';
@@ -44,6 +45,7 @@ type Shown = {
     readonly find: () => void;
     readonly fleet: Fleet;
     readonly moved?: (at: string) => void;
+    readonly opens?: Opens;
     readonly pages: readonly PageModule[];
     readonly shell?: App;
     readonly tabs: readonly TabModule[];
@@ -60,7 +62,7 @@ function usePageContext(
     open: (route: Route) => void,
     announce: Announce,
 ): PageContext {
-    const { ask, clock, fleet, shell, tabs, work } = shown;
+    const { ask, clock, fleet, opens, shell, tabs, work } = shown;
     const { filter, route } = address;
     const asked = useMemo(() => ask ?? announcing(announce), [ask, announce]);
     const held = useMemo(
@@ -80,11 +82,12 @@ function usePageContext(
             filter,
             fleet,
             open,
+            ...(opens === undefined ? {} : { opens }),
             route,
             ...(shell === undefined ? {} : { shell }),
             tabs,
         }),
-        [announce, asked, held, clock, filter, fleet, open, route, shell, tabs],
+        [announce, asked, held, clock, filter, fleet, open, opens, route, shell, tabs],
     );
 }
 
@@ -275,7 +278,7 @@ export function Shell(shown: Shown): ReactElement {
                 shown={shown}
             />
             <div aria-live="polite" className="vh-only" id="live" role="status">
-                {said}
+                {spoken(said)}
             </div>
         </PageGiven.Provider>
     );

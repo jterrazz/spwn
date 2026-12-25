@@ -172,6 +172,35 @@ describe('offered', () => {
         },
     );
 
+    test('a plan that changed is read again', async () => {
+        // Given - an apply whose plan changed since it was read
+        const { engine, fleet } = told();
+        const run = fleet.run(
+            { inputs: { machines: ['m1'], seen: ['6f5f'] }, name: 'machinefile.apply' },
+            yes,
+        );
+        engine.of('machinefile.apply')[0]?.tell(
+            line({
+                failure: {
+                    code: 'machinefile.plan-changed',
+                    repair: 'read it with `spwn machinefile plan`',
+                    subject: '6f5f',
+                    when: 'the plan changed since it was read',
+                },
+            }),
+        );
+
+        // Then - no digest, and one press reads it again
+        await expect(run).resolves.toStrictEqual({
+            kind: 'refused',
+            offer: {
+                call: { inputs: { machines: ['m1'] }, name: 'machinefile.apply' },
+                verb: 'Plan again',
+            },
+            said: 'The plan for domekitchen-linux changed since you read it. Nothing ran.',
+        });
+    });
+
     test('any other refusal offers nothing', async () => {
         // Given - an image a machine is being made from
         const ran = await refused(
@@ -180,7 +209,7 @@ describe('offered', () => {
         );
 
         // Then - the engine's reason alone
-        expect(ran).toStrictEqual({ kind: 'refused', said: 'a machine is made from it now' });
+        expect(ran).toStrictEqual({ kind: 'refused', said: 'A machine is made from it now.' });
     });
 
     test('an image deleted by its typed name leaves the list, and can be fetched again', async () => {

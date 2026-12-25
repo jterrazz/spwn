@@ -31,6 +31,17 @@ describe('repair', () => {
         });
     });
 
+    test('a quoted word is a name and no command, nor are empty marks', () => {
+        // Given - a repair that names a setting, and one that quotes nothing
+        const text = 'Write `editor` in your preferences file``.';
+
+        // Then - plain words, with nothing to run
+        expect(repairOf(text)).toStrictEqual({
+            first: [{ said: 'Write editor in your preferences file.' }],
+            rest: [],
+        });
+    });
+
     test('a text whose backticks do not pair is said as it is', () => {
         // Given - one backtick alone
         const text = 'Run `this. Then that.';

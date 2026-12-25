@@ -7,6 +7,7 @@ import {
     capital,
     checkNamed,
     NB,
+    needLine,
     needsNamed,
     stamp,
     stampOf,
@@ -182,5 +183,30 @@ describe('said', () => {
         expect(
             ['clock-synced', 'clock-drift', 'disk-used'].map((name) => checkNamed(name, library)),
         ).toStrictEqual(['Clock check (clock-synced)', 'Clock check (clock-drift)', 'Disk check']);
+    });
+
+    test('a need names its machine once, the name first unless its sentence has it', () => {
+        // Given - needs as the engine words them, on a machine called dev
+        const said = [
+            'Claude is signed out on dev',
+            'The browser of dev does not open',
+            'dev has no disk left',
+            'Start dev again',
+            'Claude is signed out',
+            'dev-two is not reached',
+        ];
+
+        // Then - each names it once
+        expect(said.map((one) => needLine(['dev', 'dev'], one))).toStrictEqual([
+            'dev: Claude is signed out',
+            'dev: The browser does not open',
+            'dev has no disk left',
+            'Start dev again',
+            'dev: Claude is signed out',
+            'dev: dev-two is not reached',
+        ]);
+        expect(needLine(['Studio', 'studio-1'], 'Claude is signed out on studio-1')).toBe(
+            'Studio: Claude is signed out',
+        );
     });
 });

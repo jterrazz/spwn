@@ -42,16 +42,19 @@ const yes: Ask = async () => {
 };
 
 // value: a fleet whose acts end at once: every step's wait is a turn of the event loop.
-const quick = fixtureFleet({
-    timer: {
-        after: (_, then) => {
-            const waiting = globalThis.setTimeout(then, 0);
-            return () => {
-                globalThis.clearTimeout(waiting);
-            };
+const quickly = (): Fleet =>
+    fixtureFleet({
+        timer: {
+            after: (_, then) => {
+                const waiting = globalThis.setTimeout(then, 0);
+                return () => {
+                    globalThis.clearTimeout(waiting);
+                };
+            },
         },
-    },
-});
+    });
+
+const quick = quickly();
 
 describe('page', () => {
     test('says how many machines, draws one card per device, the heads over the first card alone', async () => {
@@ -284,6 +287,48 @@ describe('page', () => {
 
         // Then - refused, read again, asked again, and the refusal is gone
         expect(ran).toStrictEqual(['machines.stop', 'read again', 'machines.stop']);
+        expect(result.html.text).not.toContain('role="alert"');
+    });
+
+    test('a refusal keeps the machines that were selected, and the next question takes its line away', async () => {
+        // Given - a fleet that refuses a stop, and a second question the owner leaves
+        at('#/machines');
+        const fleet: Fleet = {
+            ...quickly(),
+            run: async () =>
+                await Promise.resolve({ kind: 'refused', said: 'One of them is in use.' }),
+        };
+        const kept: boolean[] = [];
+        let asked = 0;
+        const once: Ask = async (act) => {
+            asked += 1;
+            return asked === 1 ? await yes(act) : await cancelled(act);
+        };
+        const result = await component.render(
+            <Overlaying seen={[]}>
+                <Composed
+                    ask={once}
+                    clock={() => NOW}
+                    find={() => undefined}
+                    fleet={fleet}
+                    pages={[module]}
+                    tabs={[]}
+                />
+            </Overlaying>,
+            async (visitor) => {
+                await visitor.click(field('Select Mac mini and its machines'));
+                await visitor.click(button('Stop 2…'));
+                await visitor.see(content('One of them is in use.', { exact: false }));
+                kept.push(document.body.textContent.includes('4 selected'));
+                await visitor.click(button('Stop 2…'));
+                await visitor.gone(within(main(), content('One of them is in use.')));
+            },
+        );
+
+        // Then - the same four are selected throughout, and no red line is left
+        expect(kept).toStrictEqual([true]);
+        expect(asked).toBe(2);
+        expect(result.content.text).toContain('4 selected');
         expect(result.html.text).not.toContain('role="alert"');
     });
 });

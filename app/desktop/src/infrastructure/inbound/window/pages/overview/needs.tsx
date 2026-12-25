@@ -5,6 +5,7 @@ import { verbOf } from '../../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, Need, Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { needAround, needLine } from '../../../../../application/fleet/said.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { heldOf, NeedRow, ResolvedNeed } from '../../parts/need.tsx';
@@ -52,8 +53,11 @@ function Subject({ around, need }: { readonly around: Around; readonly need: Nee
     if (machine === undefined) {
         return need.text;
     }
+    const name = around.named(machine);
+    const { after, before } = needAround([name, machine], need.text);
     return (
         <>
+            {before}
             <button
                 className="nbtn plain"
                 onClick={() => {
@@ -62,9 +66,9 @@ function Subject({ around, need }: { readonly around: Around; readonly need: Nee
                 style={{ display: 'inline-flex', height: 'auto' }}
                 type="button"
             >
-                <span className="nm">{around.named(machine)}</span>
+                <span className="nm">{name}</span>
             </button>
-            {`: ${need.text}`}
+            {after}
         </>
     );
 }
@@ -129,6 +133,8 @@ export function GoneLine({
     readonly need: Need;
 }): ReactElement {
     const subject =
-        need.machine === undefined ? need.text : `${around.named(need.machine)}: ${need.text}`;
+        need.machine === undefined
+            ? need.text
+            : needLine([around.named(need.machine), need.machine], need.text);
     return <ResolvedNeed subject={subject} />;
 }

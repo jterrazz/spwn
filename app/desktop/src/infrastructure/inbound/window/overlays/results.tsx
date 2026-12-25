@@ -1,36 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Answer, Fleet, Offer, Ran } from '../../../../application/fleet/gateway.ts';
+import type { Answer, Fleet, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Image } from '../../../../application/fleet/model.ts';
-import { list } from '../../../../application/fleet/viewed.ts';
 import { working } from '../../../../application/gateway/work.ts';
+import { Worded } from '../parts/worded.tsx';
 import { Offered } from './offered.tsx';
 import { useRoom } from './room.ts';
+import { useTold } from './told.ts';
+import type { Failing, Report, Told } from './told.ts';
 
-// value: what leads on from a result: an act of the window, or a line to run in a terminal.
-type Next = { readonly offer?: Offer | undefined; readonly on?: readonly string[] };
-type Report = (said: string, next?: Next) => void;
-// value: `count` tells one result from the next, though both say the same.
-// value: `on`, the machines or the devices the act was on.
-type Told = Next & {
-    readonly count: number;
-    readonly on?: readonly string[];
-    readonly said: string;
-};
 type Leading = {
     readonly images: readonly Image[] | undefined;
     readonly perform: (call: Call) => void;
 };
-// value: the inputs of a call that name what it is on.
-const PLACES = ['for', 'machine', 'machines', 'name', 'names'];
-
-// value: a setting and an automation are named too, by an input that names no machine.
-const placesOf = (call: Call): readonly string[] =>
-    PLACES.filter((key) => key !== 'name' || call.name.startsWith('machines.')).flatMap((key) =>
-        list(call, key),
-    );
-
 type Asked = { readonly answer: Answer; readonly call: Call };
 
 // invariant: each check has its own request, so none ends another and leaving a page ends none. One asked again
@@ -52,7 +35,7 @@ function checksOf(source: Fleet, begin: (work: () => Promise<void>) => void) {
                     });
                     if (!mine.signal.aborted) {
                         over.add(mine);
-                        show(ran.said, { on: placesOf(call) });
+                        show(ran.said, { call, failed: ran.kind === 'refused' });
                         resolve(ran);
                     }
                 } catch (error) {
@@ -79,29 +62,34 @@ function Notice({
     show,
     source,
     told: { count, offer, said },
+    withdraw,
 }: Leading & {
     readonly show: Report;
     readonly source: Fleet;
     readonly told: Told;
-}): null | ReactElement {
-    const room = useRoom();
-    return said === '' ? null : (
-        <aside aria-label="Action result" className="act-result" ref={room}>
-            <span>{said}</span>
+    readonly withdraw: (count: number) => void;
+}): ReactElement {
+    return (
+        <aside aria-label="Action result" className="act-result">
+            <span>
+                <Worded said={said} />
+            </span>
             {offer === undefined ? null : (
                 <Offered
                     images={images}
-                    key={count}
                     offer={offer}
                     perform={perform}
-                    show={show}
+                    show={(next) => {
+                        withdraw(count);
+                        show(next, { failed: true });
+                    }}
                     source={source}
                 />
             )}
             <button
                 className="btn sm"
                 onClick={() => {
-                    show('');
+                    withdraw(count);
                 }}
                 type="button"
             >
@@ -111,36 +99,38 @@ function Notice({
     );
 }
 
-// value: the last result told, and what tells one or takes it away.
-function useTold() {
-    const [told, setTold] = useState<Told>({ count: 0, said: '' });
-    const show = useCallback<Report>((said, next) => {
-        setTold(({ count }) => ({ ...next, count: count + 1, said }));
-    }, []);
-    // invariant: what an act became is no longer so once another begins on the same machine.
-    const begun = useCallback((on: readonly string[]) => {
-        setTold((now) =>
-            now.on?.some((one) => on.includes(one)) === true ? { count: now.count, said: '' } : now,
-        );
-    }, []);
-    const withdraw = useCallback((message: string) => {
-        setTold((now) => (now.said === message ? { count: now.count, said: '' } : now));
-    }, []);
-    return { begun, show, told, withdraw };
+// invariant: what is still to be read stands in one column, the newest first, and none covers another.
+function Notices({
+    all,
+    ...given
+}: Leading & {
+    readonly all: readonly Told[];
+    readonly show: Report;
+    readonly source: Fleet;
+    readonly withdraw: (count: number) => void;
+}): null | ReactElement {
+    const room = useRoom();
+    return all.length === 0 ? null : (
+        <section aria-label="Results" className="act-results" ref={room}>
+            {all.map((told) => (
+                <Notice {...given} key={told.count} told={told} />
+            ))}
+        </section>
+    );
 }
 
 // invariant: a renewed read or navigation cannot remove the latest answer. A digest challenge
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
 export function useResults(
     source: Fleet,
-): readonly [Fleet, (leading: Leading) => ReactElement, Report, (message: string) => void] {
-    const { begun, show, told, withdraw } = useTold();
+): readonly [Fleet, (leading: Leading) => ReactElement, Failing, (message: string) => void] {
+    const { all, begun, report, show, withdraw } = useTold();
     const { begin } = useMemo(
         () =>
             working((error) => {
-                show(error instanceof Error ? error.message : String(error));
+                report(error instanceof Error ? error.message : String(error));
             }),
-        [show],
+        [report],
     );
     const checks = useMemo(() => checksOf(source, begin), [begin, source]);
     useEffect(() => {
@@ -153,7 +143,7 @@ export function useResults(
         () => ({
             ...source,
             run: async (call, answer, given, progress) => {
-                begun(placesOf(call));
+                begun(call);
                 if (progress) {
                     return await source.run(call, answer, given, progress);
                 }
@@ -168,8 +158,9 @@ export function useResults(
                         call.name !== 'machines.create')
                 ) {
                     show(ran.said, {
+                        call,
+                        failed: ran.kind === 'refused',
                         offer: ran.offer,
-                        on: placesOf(call),
                     });
                 }
                 return ran;
@@ -179,8 +170,10 @@ export function useResults(
     );
     return [
         fleet,
-        (leading) => <Notice {...leading} show={show} source={source} told={told} />,
-        show,
+        (leading) => (
+            <Notices {...leading} all={all} show={show} source={source} withdraw={withdraw} />
+        ),
+        report,
         withdraw,
     ];
 }

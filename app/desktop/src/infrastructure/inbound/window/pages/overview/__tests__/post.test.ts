@@ -1,10 +1,19 @@
 import { describe, expect, test } from 'vitest';
 
-import type { Device, Machine } from '../../../../../../application/fleet/model.ts';
+import type { Device, Machine, MachineChecks } from '../../../../../../application/fleet/model.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { NB } from '../../../../../../application/fleet/said.ts';
 import { fleetOf, once } from '../../machine/__tests__/fixture.tsx';
-import { checksTile, lastChecked, roomOf, rulesTile, verdictAge } from '../post.ts';
+import {
+    checkedAt,
+    checksTile,
+    lastCheck,
+    lastChecked,
+    roomOf,
+    rulesTile,
+    verdictAge,
+} from '../post.ts';
+import { clock } from './titled.ts';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z');
 
@@ -86,5 +95,35 @@ describe('post', () => {
         expect(rooms).toStrictEqual([undefined, undefined, undefined]);
         const known = roomOf(mac([DEV], { kept: 12 }), []);
         expect([known.free, known.given]).toStrictEqual([`44${NB}GB memory free`, undefined]);
+    });
+
+    test('a page over several computers is as old as the oldest result it shows, each dated by its own check', () => {
+        // Given - one computer checked an hour ago, one now, one whose checks alone carry their instant, one never read
+        const old = NOW - 3_600_000;
+        const [read] = clock.checks;
+        if (read === undefined) {
+            throw new Error('The check to copy is missing.');
+        }
+        const row = (machine: string, ages: readonly number[], at?: number): MachineChecks => ({
+            ...(at === undefined ? {} : { at }),
+            checks: ages.map((age) => ({
+                ...read,
+                at: age,
+                state: age === old - 1 ? 'unread' : 'pass',
+            })),
+            device: 'this-mac',
+            machine,
+            machinefile: '',
+        });
+        const health = [
+            row('old', [], old),
+            row('new', [], NOW),
+            row('own', [0, NOW - 60_000, NOW]),
+            row('never', [old - 1]),
+        ];
+
+        // Then - each says its own, and the page the oldest of them
+        expect(health.map(checkedAt)).toStrictEqual([old, NOW, NOW - 60_000, undefined]);
+        expect(lastChecked(lastCheck(health), NOW)).toBe(`Last check 1${NB}h ago`);
     });
 });

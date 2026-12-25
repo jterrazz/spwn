@@ -127,7 +127,11 @@ async function levels() {
     const first = engine.of('settings.unset')[0];
     const subject = `Also possibly affected: dev. Confirm with --seen ${digest} --yes.`;
     first?.tell(line({ failure: { code: 'confirmation.needed', when: 'Confirm', subject } }));
-    await expect(run).resolves.toStrictEqual({ kind: 'refused', said: subject, seen: digest });
+    await expect(run).resolves.toStrictEqual({
+        kind: 'refused',
+        said: 'Also possibly affected: dev.',
+        seen: digest,
+    });
     const retried = fleet.run(
         { name: 'settings.unset', inputs: { ...inputs, seen: digest } },
         { kind: 'yes' },

@@ -1,4 +1,5 @@
-import type { KeyboardEvent as Pressed } from 'react';
+import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 
 const FOCUSABLE = 'button:not([disabled]),input:not([disabled]),select,summary,[tabindex="0"]';
 
@@ -15,7 +16,10 @@ export function stepped(stops: readonly HTMLElement[], back: boolean): void {
 }
 
 // invariant: Tab and Shift+Tab cycle inside an open sheet, menu or palette and never leave it.
-export function trapped(event: Pressed, root: HTMLElement | null): void {
+export function trapped(
+    event: Pick<KeyboardEvent, 'preventDefault' | 'shiftKey'>,
+    root: HTMLElement | null,
+): void {
     if (root === null) {
         return;
     }
@@ -68,11 +72,52 @@ export function openerNow(pressed: HTMLElement | null): HTMLElement | null {
     return active instanceof HTMLElement && active !== document.body ? outside(active) : null;
 }
 
+// value: the opener as it is drawn now: a list drawn new since keeps its id.
+const drawnNow = (opener: HTMLElement | null): HTMLElement | null =>
+    opener === null || opener.isConnected || opener.id === ''
+        ? opener
+        : document.querySelector<HTMLElement>(`#${CSS.escape(opener.id)}`);
+
 function usable(opener: HTMLElement | null): opener is HTMLElement {
     if (opener?.isConnected !== true || opener.offsetParent === null) {
         return false;
     }
     return !(opener instanceof HTMLButtonElement && opener.disabled);
+}
+
+// value: whether a raised layer is the one on top, which alone hears the keys and holds the focus.
+export const topmost = (layer: HTMLElement | null): layer is HTMLElement =>
+    layer !== null && [...document.querySelectorAll('.over')].at(-1) === layer;
+
+// invariant: the focus never falls out of the layer on top: when what held it closed or went, its dialog takes it.
+export function heldIn(layer: HTMLElement | null): void {
+    if (topmost(layer) && !layer.contains(document.activeElement)) {
+        layer.querySelector<HTMLElement>('[aria-modal="true"]')?.focus({ preventScroll: true });
+    }
+}
+
+// invariant: the layer on top hears the keys even when the focus fell out of it, as when what held it closed.
+export function useFallen(
+    root: RefObject<HTMLElement | null>,
+    heard: (event: KeyboardEvent) => void,
+    first: (root: HTMLElement | null) => boolean = topmost,
+): void {
+    const latest = useRef(heard);
+    useEffect(() => {
+        latest.current = heard;
+    });
+    useEffect(() => {
+        const fallen = (event: KeyboardEvent): void => {
+            const inside = event.target instanceof Node && root.current?.contains(event.target);
+            if (inside !== true && !event.defaultPrevented && first(root.current)) {
+                latest.current(event);
+            }
+        };
+        document.addEventListener('keydown', fallen);
+        return () => {
+            document.removeEventListener('keydown', fallen);
+        };
+    }, [first, root]);
 }
 
 // invariant: a layer still open, or opened by the answer to the last one, keeps the focus: the page behind never takes it.
@@ -93,8 +138,9 @@ export function returned(opener: HTMLElement | null): void {
         if (kept()) {
             return;
         }
-        if (usable(opener)) {
-            opener.focus({ preventScroll: true });
+        const now = drawnNow(opener);
+        if (usable(now)) {
+            now.focus({ preventScroll: true });
             return;
         }
         const heading = document.querySelector<HTMLElement>('.in h1');

@@ -6,6 +6,8 @@ import type { Variant } from '../../../../../outbound/fixture/world.ts';
 import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import { fixture, NOW } from '../../journal/__tests__/hosted.tsx';
+import { LoadCell, PhoneCell } from '../cells.tsx';
+import { gauge } from '../load.ts';
 import { module } from '../page.tsx';
 
 function machines(variant: Variant): ReactElement {
@@ -29,7 +31,50 @@ const textsOf = (selector: string): readonly string[] =>
 const phoneMarks = (row: number): string =>
     `.grps .blk:first-child tr:nth-child(${String(row)}) .pmt`;
 
+// value: a machine whose memory is of now, and whose disk was last read a minute ago.
+const load = { cpu: undefined, disk: gauge(5, 10, 1, NOW - 60_000), memory: gauge(4, 8, 1) };
+
+function Page(): ReactElement {
+    return (
+        <>
+            <h1>Gauges</h1>
+            <LoadCell alone={false} load={load} />
+            <PhoneCell load={load} shown />
+        </>
+    );
+}
+
 describe('cells', () => {
+    test('a figure that is no longer of now is marked old beside its date, on a phone too', async () => {
+        // Given - one figure of now and one read before, in both shapes of the table
+        globalThis.history.replaceState(null, '', '#/machines');
+        const marks: (readonly [string, boolean])[] = [];
+        await component.render(
+            <Overlaying seen={[]}>
+                <Composed
+                    clock={() => NOW}
+                    find={() => undefined}
+                    fleet={fixture('drawn')}
+                    pages={[{ Page, routes: ['machines'] }]}
+                    tabs={[]}
+                />
+            </Overlaying>,
+            async (visitor) => {
+                await visitor.see(heading('Gauges'));
+                for (const one of document.querySelectorAll('.bm, .pmt:not(.off)')) {
+                    marks.push([one.getAttribute('title') ?? '', one.classList.contains('old')]);
+                }
+            },
+        );
+
+        // Then - the mark and the date go together
+        expect(marks).toHaveLength(4);
+        expect(marks.map(([title]) => title.includes('last read'))).toStrictEqual(
+            marks.map(([, old]) => old),
+        );
+        expect(marks.filter(([, old]) => old)).toHaveLength(2);
+    });
+
     test('a Mac that is away says once since when, and once that nothing is measured on it', async () => {
         // Given - the Machines page, with a machine on a Mac that is away
         const said: string[] = [];

@@ -30,13 +30,32 @@ function reviewedCall(
     };
 }
 
+// invariant: the question opens with the press, and leaves with the reading it was opened for.
+function useOpening(machine: string, view: undefined | View) {
+    const { clock, fleet, opens } = usePage();
+    return (signal: AbortSignal): ReturnType<NonNullable<typeof opens>> | undefined => {
+        const opened = opens?.(
+            actOf(
+                { name: 'machinefile.apply', inputs: { machines: [machine] } },
+                view ?? { devices: [], library: [], now: clock(), operations: [] },
+                fleet.built,
+            ),
+        );
+        signal.addEventListener('abort', () => {
+            opened?.close();
+        });
+        return opened;
+    };
+}
+
 export function useReview(
     machine: string,
     explain: (text: string) => void,
     reset: (keys: readonly string[]) => void,
     view?: View,
 ) {
-    const { begin, fleet, announce } = usePage();
+    const { announce, begin, fleet } = usePage();
+    const opening = useOpening(machine, view);
     const approve = useApproval(machine, reset, view);
     const [waiting, show] = useState<Pending>();
     const { start, cancel } = useAttempt(show);
@@ -50,23 +69,27 @@ export function useReview(
         const attempt = start(() => {
             review(only, remove, repair);
         });
+        const opened = opening(attempt.signal);
         begin(async () => {
             explain('');
             const picked = await preview(machine, only, remove, attempt).catch((error: unknown) => {
+                opened?.close();
                 if (attempt.signal.aborted) {
                     return;
                 }
                 explain(error instanceof Error ? error.message : 'Could not preview the changes.');
             });
-            if (attempt.signal.aborted || picked === undefined) {
+            if (opened?.signal.aborted === true || attempt.signal.aborted || !picked) {
                 return;
             }
             if (picked.steps.length === 0) {
+                opened?.close();
                 announce('Nothing to apply');
                 return;
             }
             // invariant: a button that names one app never runs a plan that has come to hold another.
             if (repair !== undefined && picked.alone?.plugin !== repair.plugin) {
+                opened?.close();
                 explain(`${repair.name} can no longer be repaired alone. Review all the changes.`);
                 return;
             }

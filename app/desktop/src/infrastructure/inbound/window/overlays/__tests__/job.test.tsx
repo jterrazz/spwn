@@ -231,7 +231,7 @@ describe('job', () => {
         const { header } = await spawn('unverified');
 
         // Then - no green verdict
-        expect(header).toContain('1 not read');
+        expect(header).toContain('1 check not read');
         expect(header).toContain('Continue');
         expect(header).not.toContain('Ready');
     });

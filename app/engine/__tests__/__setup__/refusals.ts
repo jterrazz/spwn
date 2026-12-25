@@ -9,7 +9,7 @@ import type { Doubt } from '@spwn/core/machine/image/contract/documents';
 import { buildLeft, noRoom, unproved } from '@spwn/core/machine/image/contract/modes';
 import { unproved as doubtful, strange } from '@spwn/core/machine/machine/contract/guests';
 import { badMachinefile, interrupted } from '@spwn/core/machine/machine/contract/modes';
-import { unseen } from '@spwn/core/machine/machinefile/contract/modes';
+import { planChanged, unseen } from '@spwn/core/machine/machinefile/contract/modes';
 import { notLeft } from '@spwn/extensions/storage/contract/storage';
 import { fileURLToPath } from 'node:url';
 
@@ -42,6 +42,7 @@ export function emitRefusals(): string {
         noRoom: noRoom.code,
         noSuchPackage: noSuchPackage.code,
         notLeft: notLeft.code,
+        planChanged: planChanged.code,
         readTimeout: readTimeout.code,
         stepFailed: stepFailed.code,
         strange: strange.code,

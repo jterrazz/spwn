@@ -60,6 +60,7 @@ export function useAct(view: View): {
                     refuse(said, again);
                 },
             );
+            refuse();
             begin(async () => {
                 const said = actOf(call, view, fleet.built);
                 const answer = await ask(said);

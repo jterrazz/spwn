@@ -1,14 +1,20 @@
 import { useEffect, useRef } from 'react';
-import type { KeyboardEvent as Pressed, ReactElement, RefObject } from 'react';
+import type { ReactElement, RefObject } from 'react';
 
 import { Icon } from '../parts/icons.tsx';
-import { stepped } from './focus.ts';
+import { stepped, useFallen } from './focus.ts';
 import type { MenuItem } from './items.ts';
 
 // value: the width of a ⋯ menu, which it opens right-aligned under its trigger.
 export const MENU_WIDTH = 240;
 
-function keyed(event: Pressed, menu: RefObject<HTMLDivElement | null>, close: () => void): void {
+const raised = (): boolean => document.querySelector('.over') === null;
+
+function keyed(
+    event: Pick<KeyboardEvent, 'key' | 'preventDefault' | 'shiftKey'>,
+    menu: RefObject<HTMLDivElement | null>,
+    close: () => void,
+): void {
     if (event.key === 'Escape') {
         event.preventDefault();
         close();
@@ -33,7 +39,34 @@ function label(item: MenuItem) {
     );
 }
 
-// invariant: the ⋯ menu takes the focus on its first open item; arrows and Tab cycle its open items; Escape or a press
+function Item({
+    choose,
+    item,
+}: {
+    readonly choose: (item: MenuItem) => void;
+    readonly item: MenuItem;
+}): ReactElement {
+    return (
+        <div style={{ display: 'contents' }}>
+            {item.parted === true ? <div className="sepr" /> : null}
+            <button
+                className={item.danger === true ? 'dng' : undefined}
+                disabled={item.disabled === true || item.doing.kind === 'unavailable'}
+                onClick={() => {
+                    choose(item);
+                }}
+                role="menuitem"
+                title={item.doing.kind === 'unavailable' ? item.doing.reason : undefined}
+                type="button"
+            >
+                <Icon name={item.icon} />
+                {label(item)}
+            </button>
+        </div>
+    );
+}
+
+// invariant: the ⋯ menu takes the focus on its first open item, or itself with none; arrows and Tab cycle its open items; Escape or a press
 // invariant: outside closes it.
 export function Menu({
     choose,
@@ -52,8 +85,16 @@ export function Menu({
 }): ReactElement {
     const menu = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        menu.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+        const open = menu.current?.querySelector<HTMLElement>('button:not(:disabled)');
+        (open ?? menu.current)?.focus();
     }, []);
+    useFallen(
+        menu,
+        (event) => {
+            keyed(event, menu, close);
+        },
+        raised,
+    );
     return (
         <>
             <div className="menubg" onClick={close} />
@@ -66,26 +107,10 @@ export function Menu({
                 ref={menu}
                 role="menu"
                 style={{ left: x, top: y }}
+                tabIndex={-1}
             >
                 {items.map((item) => (
-                    <div key={item.label} style={{ display: 'contents' }}>
-                        {item.parted === true ? <div className="sepr" /> : null}
-                        <button
-                            className={item.danger === true ? 'dng' : undefined}
-                            disabled={item.disabled === true || item.doing.kind === 'unavailable'}
-                            onClick={() => {
-                                choose(item);
-                            }}
-                            role="menuitem"
-                            title={
-                                item.doing.kind === 'unavailable' ? item.doing.reason : undefined
-                            }
-                            type="button"
-                        >
-                            <Icon name={item.icon} />
-                            {label(item)}
-                        </button>
-                    </div>
+                    <Item choose={choose} item={item} key={item.label} />
                 ))}
             </div>
         </>

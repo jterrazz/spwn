@@ -51,6 +51,25 @@ function ambiguous() {
 }
 
 describe('found', () => {
+    test('a stop chosen in the palette is sent with the id of its machine, and said with its name', () => {
+        // Given - a running machine whose name is not its id
+        const first = view.devices.find((one) => one.local);
+        const machine = (servedOf(first?.machines) ?? []).find(
+            (one) => one.id === 'domekitchen-linux',
+        );
+        if (first === undefined || machine === undefined) {
+            throw new Error('The demo has no running machine.');
+        }
+        const named = { ...first, machines: [{ ...machine, id: 'vm-1', name: 'renamed' }] };
+
+        // Then - its name in the row, its id in the call
+        expect(
+            foundIn({ ...view, devices: [named], operations: [] }, [], 'stop renamed').map(
+                ({ doing, label }) => [label, doing.kind === 'act' ? doing.call : undefined],
+            ),
+        ).toContainEqual(['Stop renamed…', { inputs: { names: ['vm-1'] }, name: 'machines.stop' }]);
+    });
+
     test.each([
         ['its host cannot read', { power: 'unread' }],
         ['another made', { proof: 'other' as const }],

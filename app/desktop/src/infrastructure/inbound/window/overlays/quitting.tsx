@@ -103,29 +103,26 @@ export function Quitting({
     useEffect(() => {
         wait.current?.focus();
     }, []);
+    const waits = (): void => {
+        close();
+        quit.wait();
+    };
     return (
-        <Over close={close}>
+        <Over close={close} submit={waits}>
             <div
                 aria-describedby="sh-d"
                 aria-labelledby="sh-t"
                 aria-modal="true"
                 className="sheet enter"
                 role="alertdialog"
+                tabIndex={-1}
             >
                 <div className="sbody">
                     <h2 id="sh-t">{named(QUITTING.title, quit.app)}</h2>
                     <p id="sh-d">{quittingSaid(listed, quit.app)}</p>
                 </div>
                 <div className="ft">
-                    <button
-                        className="btn"
-                        onClick={() => {
-                            close();
-                            quit.wait();
-                        }}
-                        ref={wait}
-                        type="button"
-                    >
+                    <button className="btn" onClick={waits} ref={wait} type="button">
                         {QUITTING.wait}
                     </button>
                     <button

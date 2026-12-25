@@ -115,7 +115,7 @@ export function checkedSetup(result: Ran, id: string, before: Before = {}): Setu
         };
     }
     const label =
-        result.checks?.machine === id && !result.said.endsWith('In order')
+        result.checks?.machine === id && !result.said.endsWith('Every check passes')
             ? result.said
             : 'The checks could not be verified.';
     return { label, check: true };

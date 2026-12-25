@@ -37,6 +37,10 @@ export type Act = Said & { readonly call: Call; readonly command: Command };
 // value: cancelled. The shell provides one that announces; the overlays provide the sheet.
 export type Ask = (act: Act) => Promise<Answer | undefined>;
 
+// value: a question opened while what it asks is still read: `signal` ends when the owner leaves it, and `close` takes it
+// value: away when there is nothing to ask.
+export type Opens = (act: Act) => { readonly close: () => void; readonly signal: AbortSignal };
+
 // value: a level as its confirmation names it: every machine, a machine by its own name, or a device by its name.
 function levelName(view: View, level: string, call?: Call): string {
     if (call?.level !== undefined) {

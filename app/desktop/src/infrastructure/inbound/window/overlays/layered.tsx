@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { commandOf } from '../../../../application/fleet/commands.ts';
@@ -28,7 +28,7 @@ export type Around = {
     readonly alive: () => boolean;
     readonly record: (creation: Creation) => void;
     readonly announce: (said: string) => void;
-    readonly report: (said: string) => void;
+    readonly report: (said: string, failed?: boolean) => void;
     readonly begin: Begin;
     readonly close: () => void;
     readonly copy: Copy;
@@ -128,8 +128,23 @@ function Upkept({
         inputs: upkeep.at === undefined ? {} : { at: upkeep.at },
         name: 'upkeep.set',
     };
+    const [busy, setBusy] = useState(false);
+    const open = useRef(true);
+    useEffect(() => {
+        open.current = true;
+        return () => {
+            open.current = false;
+        };
+    }, []);
+    // invariant: what a sheet left meanwhile became is said beside the page, and opens nothing.
     const run = async (): Promise<void> => {
+        setBusy(true);
         const ran = await fleet.run(call, { kind: 'yes' });
+        if (!open.current) {
+            around.report(ran.said, ran.kind === 'refused');
+            return;
+        }
+        setBusy(false);
         if (ran.kind === 'refused') {
             shown({ kind: 'upkeep', upkeep: { ...upkeep, refused: ran.said } });
             return;
@@ -139,6 +154,7 @@ function Upkept({
     };
     return (
         <Upkeep
+            busy={busy}
             close={close}
             command={commandOf(call, fleet.built)}
             copy={copy}
@@ -184,8 +200,9 @@ export function Layered({
                     close();
                 }}
                 copy={copy}
-                key={layer.act.title}
+                key={layer.turn ?? layer.act.title}
                 meet={meet}
+                reading={layer.reading === true}
                 view={view}
             />
         );

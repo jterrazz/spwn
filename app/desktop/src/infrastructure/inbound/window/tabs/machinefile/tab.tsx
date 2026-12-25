@@ -20,6 +20,7 @@ import type { View } from '../../../../../application/fleet/viewed.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import type { Refused } from '../../parts/refused.tsx';
+import { Worded } from '../../parts/worded.tsx';
 import type { Announce } from '../../shell/context.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { TabModule } from '../../shell/modules.ts';
@@ -260,7 +261,11 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
                 {sheet}
             </style>
             {seen.reread === undefined ? <Reading file={file} /> : null}
-            {expired || advice === '' ? null : <p role="alert">{advice}</p>}
+            {expired || advice === '' ? null : (
+                <p role="alert">
+                    <Worded said={advice} />
+                </p>
+            )}
             {resting !== undefined && machinefile === undefined ? (
                 <Resting name={resting} />
             ) : (

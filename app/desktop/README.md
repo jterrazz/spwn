@@ -98,8 +98,10 @@ can send and the native check together. The native host accepts only listed
 calls and input forms, as [two lists](native/src/next.rs) name them.
 A generated action alone grants no permission.
 Before it asks, the window reads the plan of the nine actions in `PLANNED`.
-A plan carries no approval and changes nothing. If the engine refuses the plan,
-the page says why and asks no question.
+A plan carries no approval and changes nothing. The question opens with your press
+and says it is reading. If the engine refuses the plan, it closes and the page says why.
+A refusal stays in the window until you dismiss it, you take the way out it offers or the
+same act succeeds.
 Keep is available for a known local guest.
 Rebuild stays disabled. [ADR-042](../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
 explains the required guarantees.

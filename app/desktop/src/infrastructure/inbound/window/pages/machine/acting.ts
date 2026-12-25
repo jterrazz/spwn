@@ -40,6 +40,7 @@ export function useActing(
                     refuse(why, again);
                 },
             );
+            refuse();
             begin(async () => {
                 const act = said(call);
                 const answer = await ask(act);

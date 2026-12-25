@@ -1,11 +1,26 @@
+import { useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
-import type { Follow, Served } from '../../../../../application/fleet/read.ts';
+import type { Follow, Read, Served } from '../../../../../application/fleet/read.ts';
 import { isElsewhere, isUnserved } from '../../../../../application/fleet/read.ts';
+import { asOf } from '../../../../../application/fleet/said.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Unread } from '../../parts/unread.tsx';
-import { useRead } from '../../shell/context.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import { Unserved } from './here.tsx';
+
+// value: how far apart the clock of the engine and of the window may be for an answer still to be this tab's own.
+const SAME = 1000;
+
+// value: how old what is drawn is, once that is worth saying: at once for an answer of before the tab, when it is `dated`.
+function useAge(read: Read<unknown>, dated: boolean): string | undefined {
+    const now = useNow();
+    const { clock } = usePage();
+    const [opened] = useState(clock);
+    return dated && read.kind === 'read' && read.at < opened - SAME
+        ? asOf(read.at, now, 'block')
+        : agedOf(read, now);
+}
 
 // invariant: what an extension exposes is drawn from its own read, in the read's state: bones while it has not
 // invariant: answered, the engine's sentence when it could not be read, its empty state when no call serves it, and
@@ -15,17 +30,19 @@ import { Unserved } from './here.tsx';
 export function Exposed<T>({
     asked = 0,
     children,
+    dated = false,
     follow,
     unserved,
 }: {
     readonly asked?: number;
+    // value: whether an answer read before the tab opened says so at once, not only once it is old.
+    readonly dated?: boolean;
     readonly children: (value: T, again: boolean) => ReactNode;
     readonly follow: Follow<Served<T>>;
     readonly unserved: string;
 }): ReactElement {
     const read = useRead(follow, asked);
-    const now = useNow();
-    const aged = agedOf(read, now);
+    const aged = useAge(read, dated);
     if (read.kind === 'waiting') {
         return <div aria-busy="true" className="bones" />;
     }

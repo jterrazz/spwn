@@ -10,6 +10,7 @@ import { alike } from '../../../../../application/fleet/same.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { machinesOf } from '../../overlays/read.ts';
+import { Choice } from '../../parts/choice.tsx';
 import { Cut } from '../../parts/dated.tsx';
 import { Refusal } from '../../parts/refused.tsx';
 import { useSteady } from '../../parts/steady.ts';
@@ -184,6 +185,12 @@ function Global({
     );
 }
 
+const CHOICES = [
+    ['inherit', 'Inherit'],
+    ['on', 'On'],
+    ['off', 'Off'],
+] as const;
+
 type GuestProps = {
     readonly id: string;
     readonly rulesFor: NonNullable<Fleet['rulesFor']>;
@@ -212,24 +219,17 @@ function Guest({ id, rulesFor, act }: GuestProps): ReactElement {
                         ) : (
                             <>
                                 <span className="rl">{rule.on ? 'On' : 'Off'}</span>
-                                <select
-                                    aria-label={rule.sentence}
-                                    onChange={(event) => {
+                                <Choice
+                                    choose={(picked) => {
                                         act({
                                             name: 'rules.choose',
-                                            inputs: {
-                                                machine: id,
-                                                rule: ruleId,
-                                                choice: event.target.value,
-                                            },
+                                            inputs: { choice: picked, machine: id, rule: ruleId },
                                         });
                                     }}
+                                    label={rule.sentence}
+                                    options={CHOICES}
                                     value={choice}
-                                >
-                                    <option value="inherit">Inherit</option>
-                                    <option value="on">On</option>
-                                    <option value="off">Off</option>
-                                </select>
+                                />
                             </>
                         )}
                         {rule.caveat === undefined ? null : (

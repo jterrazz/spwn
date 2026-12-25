@@ -9,6 +9,7 @@ import { text } from '../../../../application/fleet/viewed.ts';
 import { once } from '../deadline.ts';
 import { unreadOf } from '../unread.ts';
 import type { Failure, Link, Told } from '../watched.ts';
+import { worded } from '../worded.ts';
 import { hostOf } from './aimed.ts';
 import { answered, everyOf, heardAt, listOf, textOf, whenAvailable } from './asked.ts';
 import { placedOf } from './placed.ts';
@@ -25,10 +26,7 @@ const stepsOf = (answer: unknown): readonly string[] | undefined =>
 
 // value: why an act cannot be done, before it is asked: its cause, then what to do.
 const whyOf = ({ repair, when }: Failure): string =>
-    [when, repair]
-        .filter((one) => one !== undefined)
-        .map((one) => `${sentence(one.replaceAll('`', ''))}.`)
-        .join(' ');
+    worded({ code: '', when, ...(repair === undefined ? {} : { repair }) });
 
 function readOf(told: Told): readonly string[] {
     const steps = told.kind === 'answer' ? stepsOf(told.answer) : undefined;

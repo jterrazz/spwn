@@ -110,4 +110,21 @@ describe('rows', () => {
         expect(rowsOf({ files: [] }, AT)).toStrictEqual({});
         expect(rowsOf(nameless, AT)).toStrictEqual({});
     });
+
+    test('what was not read says why in words, without the name of its cause', () => {
+        // Given - a silent machine, and a setting its system did not tell
+        const whys = [
+            'it could not be read: ssh.machine-unreachable: the machine did not answer over SSH',
+            'it could not be read: FileVault could not be read on the host: exit 1',
+        ];
+        const { checks } = readOf(
+            whys.map((why, at) => check(`setting-${String(at)}`, 'not read', { why })),
+        );
+
+        // Then - one short reason each
+        expect(checks.map(({ why }) => why)).toStrictEqual([
+            'the machine did not answer',
+            'FileVault could not be read on the host: exit 1',
+        ]);
+    });
 });

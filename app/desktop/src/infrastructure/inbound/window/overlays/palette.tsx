@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent as Pressed, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import type { Found } from './found.ts';
 import { Over } from './over.tsx';
+import type { Key } from './over.tsx';
 
 function rowKey({ group, label, doing }: Found): string {
     const id =
@@ -64,7 +65,7 @@ type Moving = {
     readonly setAt: (at: number) => void;
 };
 
-function moved(event: Pressed, { on, rows, run, setAt }: Moving): void {
+function moved(event: Key, { on, rows, run, setAt }: Moving): void {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         const count = Math.max(1, rows.length);
@@ -127,7 +128,13 @@ export function Palette({
             }}
             top
         >
-            <div aria-label="Find or do" aria-modal="true" className="palb enter" role="dialog">
+            <div
+                aria-label="Find or do"
+                aria-modal="true"
+                className="palb enter"
+                role="dialog"
+                tabIndex={-1}
+            >
                 <input
                     aria-activedescendant={rows.length > 0 ? `pi${String(on)}` : undefined}
                     aria-controls="pl"

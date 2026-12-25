@@ -149,6 +149,8 @@ const POWERS: Acts = [
     ['Stop m1', { name: 'machines.stop', inputs: { names: ['m1'] } }],
     ['Start m1', { name: 'machines.start', inputs: { name: 'm1' } }],
     ['Start m2', { name: 'machines.start', inputs: { name: 'm2' } }],
+    ['Stop both', { name: 'machines.stop', inputs: { names: ['m1', 'm2'] } }],
+    ['Set m1', { name: 'config.set', inputs: { name: 'm1', value: 'on' } }],
 ];
 
 type Checking = { acts?: Acts; source: Fleet; store: (ran: Ran) => void };
@@ -194,6 +196,9 @@ function answeringLater() {
     return { engine, fleet, notice: () => notice, timer };
 }
 
+const noticed = (): readonly string[] =>
+    [...document.querySelectorAll('.act-result > span')].map((one) => one.textContent);
+
 const verdict = (says: string) => line({ answer: { verdict: { says } } });
 
 // value: what the engine says of a Mac that gives no answer (core/engine/device, `reach`).
@@ -208,26 +213,60 @@ describe('results', () => {
                     ? { kind: 'done', said: 'Stopped m1' }
                     : await promise,
         };
-        const notices: (string | undefined)[] = [];
-        const read = () => {
-            notices.push(document.querySelector('.act-result > span')?.textContent);
-        };
+        const notices: (readonly string[])[] = [];
 
-        // When - another machine starts, then the same one
+        // When - a setting that bears its name is set, another machine starts, then the same one
         await component.render(
             <Checks acts={POWERS} source={source} store={() => undefined} />,
             async (visitor) => {
                 await visitor.click(button('Stop m1'));
                 await visitor.see(content('Stopped m1'));
-                await visitor.click(button('Start m2'));
-                read();
-                await visitor.click(button('Start m1'));
-                read();
+                for (const act of ['Set m1', 'Start m2', 'Start m1']) {
+                    await visitor.click(button(act));
+                    notices.push(noticed());
+                }
             },
         );
 
-        // Then - it stays through the first and leaves at the second
-        expect(notices).toStrictEqual(['Stopped m1', undefined]);
+        // Then - it stays through the first two and leaves at the third
+        expect(notices).toStrictEqual([['Stopped m1'], ['Stopped m1'], []]);
+    });
+
+    test('a refusal nobody has read stays through other acts, and leaves once the same act succeeds', async () => {
+        // Given - a stop of two machines refused at first, and starts that succeed
+        let stops = 0;
+        const source: Fleet = {
+            ...fleetOf(),
+            run: async (call) => {
+                await Promise.resolve();
+                stops += call.name === 'machines.stop' ? 1 : 0;
+                return call.name === 'machines.stop' && stops === 1
+                    ? { kind: 'refused', said: 'm1 is in use.' }
+                    : { kind: 'done', said: `Done ${call.name}` };
+            },
+        };
+        const notices: (readonly string[])[] = [];
+
+        // When - one of the two starts, then both are stopped again
+        await component.render(
+            <Checks acts={POWERS} source={source} store={() => undefined} />,
+            async (visitor) => {
+                await visitor.click(button('Stop both'));
+                await visitor.see(content('m1 is in use.'));
+                await visitor.click(button('Start m2'));
+                await visitor.see(content('Done machines.start'));
+                notices.push(noticed());
+                await visitor.click(button('Stop both'));
+                await visitor.see(content('Done machines.stop'));
+                notices.push(noticed());
+            },
+        );
+
+        // Then - both are there to read, then the last success alone
+        expect(notices).toStrictEqual([
+            ['Done machines.start', 'm1 is in use.'],
+            ['Done machines.stop'],
+        ]);
     });
 
     test('two checks at once each tell their own answer, whatever page is opened meanwhile', async () => {

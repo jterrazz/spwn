@@ -154,7 +154,13 @@ export function MachinefileChange({
         </>
     );
     return (
-        <Sheet close={close} focus=".plist button" foot={foot} wide>
+        <Sheet
+            close={close}
+            focus=".plist button"
+            foot={foot}
+            submit={picked === undefined || 'waits' in command ? undefined : change}
+            wide
+        >
             <h2 id="sh-t">Change the Machinefile of {seatName(view, changing.machine)}</h2>
             <p>It follows {following} today.</p>
             <Choices changing={changing} pick={pick} view={view} />

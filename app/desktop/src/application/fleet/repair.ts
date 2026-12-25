@@ -34,12 +34,21 @@ function tell(sentences: Step[][], part: string, after: boolean): void {
     }
 }
 
+// value: a line a person can run: a program, then what it is given, with nothing left to fill in. A lone word is a name.
+const LINE = /^[a-z][\w./-]* [^<>\p{Cc}\p{Cf}]+$/u;
+
+export const isLine = (words: string): boolean => LINE.test(words);
+
 // invariant: a command stands between backticks, as the engine writes it, and no sentence ends inside one.
 export function repairOf(text: string): Repair {
-    const parts = text.split('`');
-    if (parts.length % 2 === 0) {
+    if (text.split('`').length % 2 === 0) {
         return { first: [{ said: text }], rest: [] };
     }
+    const parts = text
+        .replaceAll(/`(?<words>[^`]*)`/gu, (whole, words: string) =>
+            isLine(words) ? whole : words,
+        )
+        .split('`');
     const sentences: Step[][] = [[]];
     for (const [at, part] of parts.entries()) {
         if (at % 2 === 1) {
