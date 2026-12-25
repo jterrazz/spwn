@@ -1,0 +1,33 @@
+# What Spwn takes in an hour at rest, one `<state>-<measure> <system> <limit> <unit>` a line. Read and held as the
+# weights are (`specs/shipped/weight`): a budget only falls. `energy.test.ts` runs the engine of this tree for a minute in
+# each state, the three side by side, on a stand-in for `tart`, and counts that minute 60 times.
+#
+# programs are exact, no slack: every one the engine starts. bytes, those it writes to files, are exact but for the
+# digits of a time written in them (24,540 to 24,660). handed is all it hands the system, the memory's file with it: 10 % of slack.
+# processor is the engine's and that of what it started, 100 % of slack; wakeups are its threads', 50 %: both follow the
+# machine that measures. No figure is the app's window, the guest's or a battery's. The home is new: a sample rewrites
+# the machine's whole history, so handed grows with a day of samples, and nothing here says by how much.
+#
+# Measured on development-linux-mini, two runs after this lot, one or more before it.
+#
+# closed-no-machine: programs 60 (before 60); bytes 0; handed 4,500 (4,500); processor 10.2 to 10.8 s (9.6 to 10.2);
+# wakeups 36,420 to 38,880 (32,880 to 36,420): the beat of a second wakes 3,600 times, the runtime the rest
+closed-no-machine-programs linux 60 programs
+closed-no-machine-bytes linux 0 bytes
+closed-no-machine-handed linux 4950 bytes
+closed-no-machine-processor linux 22 s
+closed-no-machine-wakeups linux 58000 wakeups
+# closed-one-machine: programs 660 (before 1,380); bytes 5,160; handed 347,520 (355,140); processor 52.8 to 54.6 s
+# (79.2); wakeups 102,060 to 111,480 (132,660)
+closed-one-machine-programs linux 660 programs
+closed-one-machine-bytes linux 5160 bytes
+closed-one-machine-handed linux 382000 bytes
+closed-one-machine-processor linux 109 s
+closed-one-machine-wakeups linux 167000 wakeups
+# page-one-machine: programs 840 (before 1,560); bytes 24,540 to 24,660; handed 378,960 to 379,080 (386,580); processor
+# 67.8 to 71.4 s (93); wakeups 134,400 to 137,220 (171,960)
+page-one-machine-programs linux 840 programs
+page-one-machine-bytes linux 24720 bytes
+page-one-machine-handed linux 417000 bytes
+page-one-machine-processor linux 143 s
+page-one-machine-wakeups linux 206000 wakeups

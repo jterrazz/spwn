@@ -101,8 +101,8 @@ async function composed(kernel: Kernel, told: Loaded): Promise<Opened> {
             pid: kernel.self.pid,
             signalled: (handler) => kernel.self.signalled(['SIGTERM', 'SIGINT'], handler),
             uid: kernel.self.uid,
-            wait: async (ms, cancelled) => {
-                await kernel.clock.timer(kernel.clock.now() + ms, cancelled);
+            wait: async (ms, cancelled, reason) => {
+                await kernel.clock.timer(kernel.clock.now() + ms, cancelled, reason);
             },
         },
     };

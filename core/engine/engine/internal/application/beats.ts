@@ -1,5 +1,6 @@
 import { asReading, readingTime, withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { because } from '../../../../kernel/confirmation/reason.ts';
 import { everywhere, machines } from '../../../../kernel/page/navigation.ts';
 import { firstOf } from './keeping.ts';
 import type { Job } from './life.ts';
@@ -127,7 +128,7 @@ export class Beats {
         const unknown = seen.some((one) => !this.#names.includes(one));
         const due = this.#namesAt === undefined || unknown || at - this.#namesAt >= idleEvery;
         if (this.#asking === undefined && due) {
-            this.#asking = this.#ask(context, at);
+            this.#asking = this.#ask(because(context, 'machines.list'), at);
         }
         if (this.#asking !== undefined && this.#namesAt === undefined) {
             await this.#asking.answer;
@@ -191,7 +192,7 @@ export class Beats {
                 continue;
             }
             this.#last.set(machine, at);
-            started.push(this.#beaten(context, machine, { at, tell }));
+            started.push(this.#beaten(because(context, 'beat'), machine, { at, tell }));
         }
         await Promise.all(started);
     }
@@ -211,7 +212,7 @@ export class Beats {
                 ...jobs.filter((one) => one.acts === undefined),
                 ...jobs.filter((one) => one.acts !== undefined),
             ]) {
-                await this.#due(context, machine, job, when);
+                await this.#due(because(context, job.name), machine, job, when);
             }
         } catch (error) {
             when.tell(`${machine} could not be beaten: ${causeOf(error)}`);

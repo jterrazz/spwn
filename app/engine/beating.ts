@@ -10,7 +10,7 @@ export const tickEvery = 1000;
 // value: the clock the process holds: its moment in milliseconds, and a wait that ends at once once its signal is.
 export type Ticking = {
     readonly now: () => number;
-    readonly wait: (ms: number, cancelled?: AbortSignal) => Promise<void>;
+    readonly wait: (ms: number, cancelled?: AbortSignal, reason?: string) => Promise<void>;
 };
 
 // value: the log of a run that keeps none.
@@ -42,7 +42,7 @@ export async function beating(
         write(log, clock.now(), { about: 'beat', says });
     };
     for (;;) {
-        await clock.wait(tickEvery, context.signal);
+        await clock.wait(tickEvery, context.signal, 'beat');
         if (context.signal.aborted) {
             break;
         }

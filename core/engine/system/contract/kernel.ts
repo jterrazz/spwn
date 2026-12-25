@@ -1,61 +1,16 @@
 import type { Connection } from './connection.ts';
 import type { EnclaveDoor } from './enclave.ts';
 import type { FieldDoor } from './field.ts';
+import type { Numbers } from './numbers.ts';
 import type { Told } from './told.ts';
 
 export type { Connection };
+export type { Numbers } from './numbers.ts';
 
 // value: what a verb of the kernel answers: its value, or the system's number for why not.
 export type Refused = { readonly errno: number };
 export type Answered<Value> = { readonly value: Value };
 export type Answer<Value> = Answered<Value> | Refused;
-
-// value: every number the system names a flag, a kind of file or a refusal by, as the system the kernel runs numbers
-// it.
-export type Numbers = {
-    readonly AT_REMOVEDIR: number;
-    readonly AT_SYMLINK_NOFOLLOW: number;
-    readonly EACCES: number;
-    readonly EBADF: number;
-    readonly EEXIST: number;
-    readonly EILSEQ: number;
-    readonly EINVAL: number;
-    readonly EIO: number;
-    readonly EISDIR: number;
-    readonly ELOOP: number;
-    readonly EMLINK: number;
-    readonly ENAMETOOLONG: number;
-    readonly ENOENT: number;
-    readonly ENOTCONN: number;
-    readonly ENOTDIR: number;
-    readonly ENOTEMPTY: number;
-    readonly ENOTSOCK: number;
-    readonly EOPNOTSUPP: number;
-    readonly EPERM: number;
-    readonly ESRCH: number;
-    readonly EWOULDBLOCK: number;
-    readonly EXDEV: number;
-    readonly LOCK_EX: number;
-    readonly LOCK_NB: number;
-    readonly LOCK_SH: number;
-    readonly LOCK_UN: number;
-    readonly O_APPEND: number;
-    readonly O_CREAT: number;
-    readonly O_DIRECTORY: number;
-    readonly O_EXCL: number;
-    readonly O_NOFOLLOW: number;
-    readonly O_NONBLOCK: number;
-    readonly O_RDONLY: number;
-    readonly O_RDWR: number;
-    readonly O_WRONLY: number;
-    readonly RENAME_EXCLUSIVE: number;
-    readonly RENAME_SWAP: number;
-    readonly S_IFDIR: number;
-    readonly S_IFLNK: number;
-    readonly S_IFMT: number;
-    readonly S_IFREG: number;
-    readonly S_IFSOCK: number;
-};
 
 // value: the kind of a file, as its mode says it.
 export type Kind = 'file' | 'folder' | 'link' | 'other' | 'socket';
@@ -176,7 +131,12 @@ export type Boot = {
     readonly realpath: (path: string) => Promise<Answer<string>>;
     readonly rm: (path: string) => Promise<Answer<undefined>>;
     readonly stat: (path: string) => Promise<Answer<Described>>;
-    readonly write: (fd: number, bytes: Uint8Array, at: number) => Promise<Answer<number>>;
+    readonly write: (
+        fd: number,
+        bytes: Uint8Array,
+        at: number,
+        reason?: string,
+    ) => Promise<Answer<number>>;
 };
 
 // value: a program to start: named from the root, its arguments, its environment whole (no name empty or holding
@@ -187,6 +147,7 @@ export type Spawn = {
     readonly environment: Readonly<Record<string, string>>;
     readonly folder?: string;
     readonly program: string;
+    readonly reason?: string;
     readonly session: boolean;
     readonly streams: 'attended' | 'piped';
 };
@@ -225,11 +186,12 @@ export type Listener = {
 export type Dialled = { readonly end: () => void };
 
 // value: the clock of the system: the time of the wall and the time since an arbitrary start, both in milliseconds,
-// and a timer that resolves once a time of the wall is reached, or at once when the signal it is handed is aborted.
+// and a timer that resolves once a time of the wall is reached, or at once when the signal it is handed is aborted. The
+// reason a timer, a write or a program is asked for is counted (`counted.ts`) and changes nothing of what is done.
 export type KernelClock = {
     readonly monotonic: () => number;
     readonly now: () => number;
-    readonly timer: (at: number, cancelled?: AbortSignal) => Promise<void>;
+    readonly timer: (at: number, cancelled?: AbortSignal, reason?: string) => Promise<void>;
 };
 
 // value: the stream the process is held by, its stdin: its end, read to it, and the letting go of that read, which

@@ -10,18 +10,22 @@ import { join } from 'node:path';
 
 import { beating, tickEvery } from '../beating.ts';
 
-// value: what a Linux guest answers each command Activity's meter asks: four processors with eight things to run, half
+// value: what a Linux guest answers the one script Activity's meter runs in it, each part closed by its mark: four processors with eight things to run, half
 // of its memory free, its disk nearly full, and constant counts written and received.
-const inside: Readonly<Record<string, string>> = {
-    'cat /proc/diskstats': '   8       0 vda 1 0 1 1 1 0 2048 1 0 1 1 0 0 0 0 0 0\n',
-    'cat /proc/loadavg': '8.00 4.00 2.00 3/200 4242\n',
-    'cat /proc/meminfo': 'MemTotal: 8192 kB\nMemAvailable: 4096 kB\n',
-    'cat /proc/net/dev': 'Inter-|\n face |\n  eth0: 4096 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n',
-    'df -Pk /':
+const inside = [
+    ['kernel', 'Linux\n'],
+    ['processors', '4\n'],
+    ['load', '8.00 4.00 2.00 3/200 4242\n'],
+    ['memory', 'MemTotal: 8192 kB\nMemAvailable: 4096 kB\n'],
+    [
+        'disk',
         'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/vda 10485760 9728000 757760 93% /\n',
-    nproc: '4\n',
-    'uname -s': 'Linux\n',
-};
+    ],
+    ['written', '   8       0 vda 1 0 1 1 1 0 2048 1 0 1 1 0 0 0 0 0 0\n'],
+    ['received', 'Inter-|\n face |\n  eth0: 4096 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n'],
+]
+    .map(([part, said]) => `${String(said)}\n== ${String(part)} 0\n`)
+    .join('');
 
 // value: the space of the proof: one running Linux guest, `dev`, that answers the meter and nothing else.
 const spaces: Spaces = {
@@ -33,12 +37,10 @@ const spaces: Spaces = {
             return await Promise.resolve(name);
         },
         names: async () => await Promise.resolve(['dev']),
-        run: async (_context, _machine, command) => {
-            const output = inside[command.join(' ')];
-            return await Promise.resolve(
-                output === undefined ? { exit: 127, output: '' } : { exit: 0, output },
-            );
-        },
+        run: async (_context, _machine, command) =>
+            await Promise.resolve(
+                command[0] === '/bin/sh' ? { exit: 0, output: inside } : { exit: 127, output: '' },
+            ),
         stopped: async () => await Promise.resolve(false),
         system: async () => await Promise.resolve('linux'),
     }),

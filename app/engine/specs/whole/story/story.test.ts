@@ -36,6 +36,8 @@ const inside: Readonly<Record<string, string>> = {
     git: 'exit 0\n',
     launchctl: "echo 'sh: launchctl: not found' >&2\nexit 127\n",
     nproc: 'echo 4\n',
+    // value: the shell of the guest finds the programs of the proof alone, and runs the script of a sample alone.
+    sh: `case "$2" in *'== %s'*) PATH="\${0%/*}" exec /bin/sh "$@" ;; esac\necho 'sh: command not found' >&2\nexit 127\n`,
     npm: [
         'signed="$(dirname "$0")/signed"',
         'case "$1" in',
