@@ -24,8 +24,12 @@ describe('erased', () => {
     test.each([
         [{ size: 4.9 }, `goes too, ${gb(4.9)}. `],
         [{}, 'goes too, whose size is not known. '],
-    ])('the delete of an image says the download that goes with it, %o', (download, said) => {
-        // Given - an image whose download goes with it, asked about plainly and with a doubt
+        [
+            { size: 4.9, stays: 'dev may share its disk' },
+            `stays, ${gb(4.9)}: dev may share its disk. `,
+        ],
+    ])('the delete of an image says what it does to its download, %o', (download, said) => {
+        // Given - an image with a download, asked about plainly and with a doubt
         const row = { name: 'macos', size: UNSERVED, system: '', usedBy: UNSERVED };
         const view = { ...engine, images: [{ ...row, download, state: 'here' as const }] };
         const asked = call('images.delete', { image: 'macos' });

@@ -3,7 +3,10 @@ import { Client } from 'ssh2';
 import type { Channel, Dialer } from 'ssh2';
 
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { Crossed } from './crossed.ts';
 import { connected } from './dial.ts';
+import { handed } from './handed.ts';
+import type { Input } from './handed.ts';
 import { algorithms, Enclave, signer } from './key.ts';
 import type { Key } from './key.ts';
 import { asking, Life, usual } from './life.ts';
@@ -52,46 +55,6 @@ export function quoted(words: readonly string[]): string {
         .join(' ');
 }
 
-// value: what a command is handed on its input: bytes, or bytes that come in parts.
-export type Input = AsyncIterable<Uint8Array> | Uint8Array;
-
-function viewed(bytes: Uint8Array): Buffer {
-    return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-}
-
-// invariant: parts are written one at a time, the next one read only once the channel took the last, so an input of any
-// size fills no memory; a channel that closed is handed nothing more, and an input that fails before its end is told to
-// `failed`, its end never said to the command.
-async function handed(channel: Channel, input: Input, failed: (why: Error) => void): Promise<void> {
-    if (input instanceof Uint8Array) {
-        channel.end(viewed(input));
-        return;
-    }
-    const closed = Promise.withResolvers<true>();
-    let over = false;
-    channel.once('close', () => {
-        over = true;
-        closed.resolve(true);
-    });
-    try {
-        for await (const part of input) {
-            if (over) {
-                return;
-            }
-            if (!channel.write(viewed(part))) {
-                const drained = Promise.withResolvers<true>();
-                channel.once('drain', () => {
-                    drained.resolve(true);
-                });
-                await Promise.race([drained.promise, closed.promise]);
-            }
-        }
-        channel.end();
-    } catch (error) {
-        failed(error instanceof Error ? error : new Error(String(error)));
-    }
-}
-
 // value: what a command prints and how it ends, told once: its answer, or why it has none. It listens in the turn the
 // channel opened in, so nothing said at once is missed.
 function heard(
@@ -99,11 +62,13 @@ function heard(
     channel: Channel,
     {
         broken,
+        crossed,
         ended,
         most,
         told,
     }: {
         readonly broken: () => Error | undefined;
+        readonly crossed: (bytes: number) => void;
         readonly ended: (channel: Channel, why: Error) => void;
         readonly most: number;
         readonly told: PromiseWithResolvers<Ran>;
@@ -125,7 +90,9 @@ function heard(
         if (output.over()) {
             return;
         }
-        output.add(bufferOf(chunk));
+        const part = bufferOf(chunk);
+        crossed(part.length);
+        output.add(part);
         if (output.over()) {
             ended(channel, new Error(`the command printed more than ${String(most)} bytes`));
         }
@@ -151,9 +118,13 @@ function heard(
     }
 }
 
+// value: a command no session was opened for, or that its guest refused: the library says neither.
+const unstarted = 'it did not start the command: its connection closed, or its sshd refused it';
+
 // value: a guest's own sshd, reached under the host key pinned for it, which runs one command at a time.
 export class Shell {
     readonly #client: Dialer;
+    readonly #crossed = new Crossed();
     readonly #life: Life | undefined;
 
     constructor(client: Dialer, life?: Life) {
@@ -188,6 +159,9 @@ export class Shell {
             throw gone;
         }
         const told = Promise.withResolvers<Ran>();
+        const crossed = (bytes: number): void => {
+            this.#crossed.add(bytes);
+        };
         const unopened = (): void => {
             told.reject(new CutError({ errors: '', exit: -1, output: new Uint8Array() }));
         };
@@ -201,15 +175,15 @@ export class Shell {
         this.#client.exec(line, (error, channel) => {
             context.signal.removeEventListener('abort', unopened);
             if (error !== undefined) {
-                told.reject(broken() ?? error);
+                told.reject(broken() ?? new Error(unstarted, { cause: error }));
                 return;
             }
-            heard(context, channel, { broken, ended, most, told });
+            heard(context, channel, { broken, crossed, ended, most, told });
             opened.resolve(channel);
         });
         const answered = async (): Promise<Ran> => {
             const channel = await opened.promise;
-            await handed(channel, stdin, (why) => {
+            await handed(channel, stdin, crossed, (why) => {
                 ended(channel, why);
             });
             return await told.promise;

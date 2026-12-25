@@ -330,7 +330,7 @@ describe('installed', () => {
                               : read;
                       }
                     : key === 'digest'
-                      ? undefined
+                      ? target.digest.bind(target)
                       : Reflect.get(target, key, target),
         });
         const runner = new Runner({ [binary]: { says: '[]' } });

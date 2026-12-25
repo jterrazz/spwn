@@ -33,11 +33,12 @@ export function createTart(runner: Runner, data: string, binary: string, hosting
 // invariant: one sum of the program is taken at a time, and a run waits for one begun after it asked, so no run is held to
 // bytes read before it: the runs asked while a sum is taken share the next. A window asks as many runs as there are
 // machines at once, and a sum for each read the program as many times over, together.
+// A sum is of every run that waits for it, so the one that asked for it first and leaves never ends it for the others.
 export function inTurn(take: (context: Context) => Promise<void>): typeof take {
     let taken: Promise<void> | undefined;
     let next: Promise<void> | undefined;
     const begun = async (context: Context): Promise<void> => {
-        const mine = take(context);
+        const mine = take({ signal: new AbortController().signal, values: context.values });
         taken = mine;
         try {
             await mine;

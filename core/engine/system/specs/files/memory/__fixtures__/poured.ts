@@ -25,7 +25,8 @@ if ('refused' in told) {
 }
 const files = await told.local.files(root);
 const most = 256 * 1_048_576;
-const { mode, parts, sum } = await files.stream(background(), 'big', most);
+const { mode, parts } = await files.stream(background(), 'big', most);
+const sum = await files.digest(background(), 'big', most);
 await files.pour(background(), 'copy', { mode, parts: parts(), seen: { sum: '', there: false } });
 await files.pour(background(), 'copy', { mode, parts: parts(), seen: { sum, there: true } });
 process.stdout.write(JSON.stringify({ peak: peak() }));

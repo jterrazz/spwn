@@ -1,0 +1,10 @@
+description: a URL of the loopback whose process takes the request and never answers is given up after five seconds, exit 28
+env:
+    - HOME=$WORKDIR
+serve:
+    - listening: { ADDRESS: "127.0.0.1", PORT: "50081" }
+runs:
+    - command: -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50081/health
+      exit: 28
+      stderr: |
+          curl: (28) Operation timed out after 5{{integer:3}} milliseconds with 0 bytes received

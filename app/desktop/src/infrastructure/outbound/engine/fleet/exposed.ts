@@ -47,12 +47,7 @@ function fetchedOf(answer: unknown): readonly FetchedLeft[] {
     const rows = listOf(answer, 'left');
     return (Array.isArray(rows) ? rows : []).map((one: unknown) => {
         const [source = '', size] = [textOf(one, 'source'), numberOf(one, 'size')];
-        const shared = listOf(one, 'machines');
-        const kept = Array.isArray(shared)
-            ? shared.filter((name): name is string => typeof name === 'string')
-            : boolOf(one, 'ours') === true
-              ? undefined
-              : 'unproved';
+        const kept = textOf(one, 'stays');
         return {
             name: source.split('@')[0] ?? source,
             ...(kept === undefined ? {} : { kept }),
@@ -61,10 +56,26 @@ function fetchedOf(answer: unknown): readonly FetchedLeft[] {
     });
 }
 
+function fetchesOf(answer: unknown): Pick<Storage, 'fetches'> {
+    const read = isObject(answer) ? answer.fetched : undefined;
+    const [size, frees] = [numberOf(read, 'size'), numberOf(read, 'frees')];
+    const unsized = numberOf(read, 'unsized');
+    if (size === undefined || (size === 0 && unsized === undefined)) {
+        return {};
+    }
+    return {
+        fetches: {
+            size: gbOf(size),
+            ...(frees === undefined ? {} : { frees: gbOf(frees) }),
+            ...(unsized === undefined ? {} : { unsized }),
+        },
+    };
+}
+
 // value: what a disk holds as storage.show answers it (extensions/storage/contract/storage.ts, `usage`), megabytes
 // value: said in GB: what its tools rebuild as its caches, everything else it holds, and what is free. Its
-// value: `images` counts one folder that no image of a machine is in, so it is not read: `images.list` says their sizes,
-// value: and the volume tells whether `used` holds them.
+// value: `images` adds a folder of the host to those fetched, so it is not read: `images.list` says the size of each,
+// value: `fetched` what those fetched take, and the volume tells whether `used` holds them.
 export function storageOf(answer: unknown): Storage | undefined {
     const [used, free] = [numberOf(answer, 'used'), numberOf(answer, 'free')];
     const rebuilt = everyOf(listOf(answer, 'rebuilt'), (one) => numberOf(one, 'size'));
@@ -81,6 +92,7 @@ export function storageOf(answer: unknown): Storage | undefined {
     const fetched = fetchedOf(answer);
     return {
         ...(fetched.length === 0 ? {} : { fetched }),
+        ...fetchesOf(answer),
         ...(goes.length === 0 ? {} : { rebuilt: goes }),
         ...(unsized.length === 0 ? {} : { unsized }),
         free: gbOf(free),

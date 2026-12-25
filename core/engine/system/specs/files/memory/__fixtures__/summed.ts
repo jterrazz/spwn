@@ -25,7 +25,7 @@ if ('refused' in told) {
 }
 const files = await told.local.files(root);
 const before = peak();
-const sum = await files.digest?.(background(), 'from/big', 1024 * 1024 * 1024);
+const sum = await files.digest(background(), 'from/big', 1024 * 1024 * 1024);
 const summed = peak() - before;
 await files.remove(background(), 'from/big', { sum: sum ?? '', there: true });
 process.stdout.write(JSON.stringify({ removed: peak() - before, sum, summed }));

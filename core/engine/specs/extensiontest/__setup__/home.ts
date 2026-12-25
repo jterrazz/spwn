@@ -137,6 +137,7 @@ function failing(files: Files, why: Error): Files {
             await files.exchange(context, one, other);
         },
         identity: async (context, folder) => await files.identity(context, folder),
+        digest: async (context, name, most) => await files.digest(context, name, most),
         folderMode: async (context, folder) => await files.folderMode(context, folder),
         list: async (context, folder) => await files.list(context, folder),
         make: async () => {

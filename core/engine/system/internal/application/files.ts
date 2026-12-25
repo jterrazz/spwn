@@ -15,6 +15,7 @@ import type { FolderIdentity, Identity } from '../../contract/local.ts';
 import { besides, clean } from '../domain/name.ts';
 import { discarded } from './discard.ts';
 import {
+    fileBorn,
     fileIdentity,
     fileStamp,
     fileTakes,
@@ -26,7 +27,7 @@ import { moved } from './move.ts';
 import { held, ownFolder, still } from './named.ts';
 import { Reach } from './reach.ts';
 import type { Spot } from './reach.ts';
-import { digestFile, readFile, streamFile } from './reading.ts';
+import { digestFile, readFile, sizeOf, streamFile } from './reading.ts';
 import { tightened } from './tighten.ts';
 import { unlinked } from './unlink.ts';
 import { unpacked } from './unpack.ts';
@@ -62,8 +63,8 @@ export class Files implements Door {
         this.#reach = new Reach(kernel, door, root);
     }
 
-    readonly digest = async (_context: Context, name: string, most: number): Promise<string> =>
-        await digestFile(this.#reach, name, most);
+    readonly digest = async (context: Context, name: string, most: number): Promise<string> =>
+        await digestFile(this.#reach, context, name, most);
 
     async read(_context: Context, name: string, most: number): Promise<Read> {
         return await readFile(this.#reach, name, most);
@@ -107,6 +108,14 @@ export class Files implements Door {
 
     async fileStamp(_context: Context, name: string): Promise<string> {
         return await fileStamp(this.#reach, name);
+    }
+
+    async fileSize(_context: Context, name: string): Promise<number> {
+        return await sizeOf(this.#reach, name);
+    }
+
+    async fileBorn(_context: Context, name: string): Promise<bigint | undefined> {
+        return await fileBorn(this.#reach, name);
     }
 
     async fileTakes(_context: Context, name: string): Promise<number | undefined> {

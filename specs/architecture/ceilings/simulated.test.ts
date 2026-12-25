@@ -6,7 +6,12 @@ const root = join(import.meta.dir, '../../..');
 // value: the share the script counts, of the test files named or of every one.
 function counting(...files: readonly string[]): number {
     const script = 'specs/architecture/ceilings/__setup__/simulated.ts';
-    const { stdout } = Bun.spawnSync([process.execPath, script, ...files], { cwd: root });
+    const { exitCode, stderr, stdout } = Bun.spawnSync([process.execPath, script, ...files], {
+        cwd: root,
+    });
+    if (exitCode !== 0) {
+        throw new Error(`the test files were not counted: ${stderr.toString()}`);
+    }
     return Number(/^all: (?<share>\d+) in 100/mu.exec(stdout.toString())?.groups?.share);
 }
 

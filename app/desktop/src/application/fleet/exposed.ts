@@ -8,10 +8,10 @@ export type StoragePart = { readonly name: string; readonly size: number };
 // value: a folder its tool fills again, or `.cache`, which every program shares and which may hold more than a cache.
 export type Rebuildable = StoragePart & { readonly shared?: true };
 
-// value: an image fetched for a machine that no image uses any more, where it came from; `kept`, why Spwn never frees
-// value: it: nobody can tell who fetched it, or the machines that may share its disk, none named when they are unread.
+// value: an image fetched for a machine that no image uses any more, where it came from; `kept`, why a free
+// value: leaves it and what takes it away, as the engine says it.
 export type FetchedLeft = {
-    readonly kept?: 'unproved' | readonly string[];
+    readonly kept?: string;
     readonly name: string;
     readonly size?: number;
 };
@@ -24,6 +24,13 @@ export type Storage = {
     readonly rebuilt?: readonly Rebuildable[];
     readonly unsized?: readonly Unsized[];
     readonly fetched?: readonly FetchedLeft[];
+    // value: what every image fetched for the machines takes, used or not, how many could not be sized, and what a free
+    // value: of them gives back now.
+    readonly fetches?: {
+        readonly frees?: number;
+        readonly size: number;
+        readonly unsized?: number;
+    };
     readonly free: number;
     readonly parts: readonly StoragePart[];
     readonly rest?: StoragePart;
@@ -162,8 +169,9 @@ export type ImageState = 'absent' | 'fetching' | 'here' | 'interrupted' | 'older
 
 export type Image = {
     readonly doubt?: string;
-    // value: the copy downloaded for it that its delete frees too, with the GB it takes when they were read.
-    readonly download?: { readonly size?: number };
+    // value: the copy downloaded for it, with the GB it takes when they were read: its delete frees it too, unless
+    // value: `stays` says why it does not.
+    readonly download?: { readonly size?: number; readonly stays?: string };
     readonly name: string;
     readonly repair?: string;
     // value: the GB it takes on the disk, never 0 for one that was not measured.

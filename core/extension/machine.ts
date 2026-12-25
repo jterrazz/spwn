@@ -17,10 +17,12 @@ export type Ran = {
 
 // value: an image of a machine fetched from a registry that no image and no build uses any more: its source, the
 // megabytes it takes, left out when they cannot be read, whether Spwn is proved to have fetched it, and the machines
-// that may share its disk: left out when none may, and empty when one may and nobody can say which.
+// that may share its disk: left out when none may, and empty when one may and nobody can say which. `stays` says why no
+// free takes it and what would, in one clause; left out when a free does.
 export type Fetched = {
     readonly ours: boolean;
     readonly source: string;
+    readonly stays?: string;
     readonly taken?: number;
     readonly machines?: readonly string[];
 };
@@ -68,8 +70,9 @@ export type Home = {
     // them; none elsewhere.
     // invariant: `free` takes, of the sources named, the ones Spwn is proved to have fetched, each read again right
     // before it goes, and answers the ones that went; one whose owner cannot be told, or whose disk a machine may
-    // share, is listed, never freed.
+    // share, is listed, never freed. `all` names every image fetched, used or not, with the megabytes its disk takes.
     readonly fetched?: {
+        readonly all: (context: Context) => Promise<readonly Pick<Fetched, 'source' | 'taken'>[]>;
         readonly free: (context: Context, sources: readonly string[]) => Promise<readonly string[]>;
         readonly list: (context: Context) => Promise<readonly Fetched[]>;
     };

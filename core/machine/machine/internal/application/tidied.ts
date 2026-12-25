@@ -1,7 +1,7 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { cancelledCopy, unknownCopy } from '../../contract/cancelled.ts';
-import { sweeper } from '../domain/leftovers.ts';
+import { seeker, sweeper } from '../domain/leftovers.ts';
 import { forgotten, noted } from './carried.ts';
 import type { Reached } from './carried.ts';
 import type { Said } from './gateway/guest.ts';
@@ -34,6 +34,39 @@ export async function swept(
         return { notes: [unswept(machine, mark.id, path)] };
     }
     return { notes: [unswept(machine, mark.id, path)] };
+}
+
+function placeOf(path: string | undefined): string {
+    if (path === undefined) {
+        return '?';
+    }
+    return path === '' ? '-' : `@${path}`;
+}
+
+// invariant: a copy that ended without a word is forgotten once its machine, asked by a copy that went, says that nothing
+// of it is there; one whose machine does not say stays written down.
+export async function settled<T>(
+    context: Context,
+    { mark, shell }: Reached,
+    copied: Promise<T>,
+): Promise<T> {
+    const done = await copied;
+    if (mark.looked.size === 0) {
+        return done;
+    }
+    const bounded = { signal: AbortSignal.timeout(most), values: context.values };
+    const asked = [...mark.looked].flatMap(([id, path]) => [id, placeOf(path)]);
+    try {
+        const said = await shell.run(bounded, ['sh', '-c', seeker, 'sh', ...asked]);
+        const told = new TextDecoder().decode(said.output);
+        const gone = told.endsWith('end\n') ? [...mark.looked.keys()] : [];
+        for (const id of gone.filter((one) => !told.includes(one))) {
+            await mark.gone(context, id);
+        }
+    } catch {
+        return done;
+    }
+    return done;
 }
 
 // invariant: what a copy cut left in a machine is taken away at once, by the shell it was cut in and out of the context

@@ -293,15 +293,26 @@ follow links at the path itself. Use trusted paths.
   paths on the receiving Mac. Even a malformed guest end can make the
   request local-only (`link.local`). The shipped device transport is unavailable.
 - The copy uses the pinned guest connection. Bytes cross as they are and are
-  never read as text. Allow at most 256 MiB, for one file as for a whole
-  folder, and 10,000 entries per folder tree. A single file crosses in parts. [Archive entries](internal/domain/archive.ts)
+  never read as text. A single file crosses in parts, whatever its
+  size. A folder is held to 256 MiB and 10,000 entries: a bigger one is
+  refused with that limit, so pack it into one file or put it in a shared
+  folder. [Archive entries](internal/domain/archive.ts)
   must be files or folders. Links, devices and paths escaping the root
   are refused. Files and folders keep their read, write and run
   permissions, 0755 at most. A folder always stays open to its owner.
+- The room is read on the disk where the copy lands, on this Mac as in the
+  guest, before the first byte. A copy that would fill that disk is refused
+  with the room it needs and the room there is (`machine.no-room`). In a guest
+  a folder needs its size twice, since it is unpacked beside its archive.
+  If the disk, or your quota on it, fills on the way, what was written is
+  taken away and the old file stays whole.
 - A copy says it is done only once the size and the SHA-256 sum of what
-  landed match what was sent. It lands beside the destination under a hidden
+  landed match what was sent. The sum is made while the bytes go, so nothing
+  is read before them. It lands beside the destination under a hidden
   name first. If it is cut or altered it is refused, no file takes the final
-  name, and the file already there stays. A guest with no SHA-256 program is
+  name, and the file already there stays. A file that changes while it is
+  read is refused too (`machine.source-changed`): copy it again once nothing
+  writes to it. A guest with no SHA-256 program is
   checked by size alone, and the answer says so.
 
 An existing directory takes the source under its own name. An occupied
@@ -332,7 +343,8 @@ The engine [records an id](internal/application/marks.ts) in `machine.copies`
 before a copy lays anything, and names the leftover by it. A sweep takes only
 the copies this engine recorded for that guest and knows to have ended. Any
 other leftover, such as one of another guest that shares the folder, stays and
-the answer gives its path. See [copy cases](specs/machine/copy/).
+the answer gives its path. The record of a copy goes once the guest says that
+nothing of it is left, which the next copy there asks. See [copy cases](specs/machine/copy/).
 
 ## What does keeping a machine change?
 

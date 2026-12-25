@@ -61,7 +61,7 @@ async function lost(dying: Dying, moments: Moments): Promise<Copying> {
                     return await shell.run(context, words, input);
                 }
                 if (words[2] === writer && moments.written !== undefined) {
-                    moments.written(home, words[11] ?? '');
+                    moments.written(home, words[10] ?? '');
                     return await dying.silence();
                 }
                 if (words[2] === reader && moments.read !== undefined) {

@@ -1,5 +1,6 @@
 import type { Files } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { sourceChanged } from '../../contract/big.ts';
 import type { Copied } from '../../contract/documents.ts';
 import type { CopyInput } from '../../contract/inputs.ts';
 import { badPath, exists, hostFailed, unpinned, unreached } from '../../contract/modes.ts';
@@ -16,10 +17,14 @@ import { toldOf } from './halted.ts';
 import type { Machines } from './machines.ts';
 import type { Marks } from './marks.ts';
 import { is, isFolder, misread, packed, unpacked } from './packed.ts';
+import { crowdedOut, fits, telling } from './room.ts';
+import type { Room } from './room.ts';
 import { sent } from './sent.ts';
+import { settled } from './tidied.ts';
 
-// value: the owner's home as a copy reaches it: its absolute path, and the door of its files, which follows no link.
-export type Home = { readonly files: Files; readonly path: string };
+// value: the owner's home as a copy reaches it: its absolute path, the door of its files, which follows no link,
+// and the room of its disks.
+export type Home = { readonly files: Files; readonly path: string; readonly room?: Room };
 
 // value: one end of a copy: a machine and a path in it, or a path of this Mac below the home, the machine then empty.
 export type End = { readonly machine: string; readonly path: string };
@@ -30,7 +35,8 @@ const landedFirst = 'it had already taken its place when it was cancelled, so it
 // value: what a copy needs: the machines, to find the ones it names; the way into them, under the host key pinned for
 // each; what names what a copy lays in one; the owner's home; and the folder a path of this Mac that is not absolute is read from.
 //
-// invariant: a copy carries its source whole, a file or a folder, held to its bounds, its bytes never read as text, and
+// invariant: a copy carries its source whole, a file whatever its size or a folder held to its bounds, and only where
+// the disk has room for it, asked before the first byte; its bytes never read as text, and
 // says that it is done only once what landed has the size and the sum of what was read; one cut or altered on its way
 // is refused, with nothing at its destination's name but what was there. A file keeps its bits of permission, 0755 at
 // most. It never touches what is there unless it is asked (`--overwrite`), when what is there, a file or a folder, is
@@ -85,7 +91,12 @@ export class Copier {
         const [from, to] = await this.ends(context, input);
         const over = async (read: Load): Promise<Copied> => {
             const overwrite = input.overwrite === 'true';
-            const { destination, notes } = await this.write(context, to, read, overwrite);
+            const { destination, notes } = await this.write(
+                context,
+                to,
+                telling(context, read),
+                overwrite,
+            );
             const late = context.signal.aborted ? [landedFirst] : [];
             const said = [...new Set([...late, ...unproved(read), ...notes])].join('; ');
             const note = said === '' ? {} : { note: said };
@@ -100,7 +111,13 @@ export class Copier {
             return await this.marks.marking(
                 context,
                 from.machine,
-                async (mark) => await over(await fetched(context, { mark, shell }, from, name)),
+                async (mark) =>
+                    await settled(
+                        context,
+                        { mark, shell },
+                        fetched(context, { mark, shell }, from, name).then(over),
+                    ),
+                '',
             );
         } finally {
             await shell.close();
@@ -171,15 +188,17 @@ export class Copier {
             const at = (await isFolder(context, home.files, to.path))
                 ? joined(to.path, carried.name)
                 : to.path;
+            await fits(context, home, at, carried.size);
             try {
                 await unpacked({ context, files: home.files }, at, carried, overwrite);
             } catch (error) {
-                if (is(error, hostFailed) || is(error, unreached)) {
+                if ([hostFailed, sourceChanged, unreached].some((mode) => is(error, mode))) {
                     throw error;
                 }
                 throw is(error, exists)
                     ? exists.of(joined(home.path, at))
-                    : misread(joined(home.path, at), error);
+                    : (crowdedOut(joined(home.path, at), error) ??
+                          misread(joined(home.path, at), error));
             }
             return { destination: joined(home.path, at), notes: [] };
         }
@@ -188,7 +207,13 @@ export class Copier {
             return await this.marks.marking(
                 context,
                 to.machine,
-                async (mark) => await sent(context, { mark, shell }, to, { carried, overwrite }),
+                async (mark) =>
+                    await settled(
+                        context,
+                        { mark, shell },
+                        sent(context, { mark, shell }, to, { carried, overwrite }),
+                    ),
+                to.path,
             );
         } finally {
             await shell.close();

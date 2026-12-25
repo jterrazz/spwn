@@ -1,18 +1,64 @@
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
+import { noRoom, tooBig } from '../../contract/big.ts';
 import { badPath } from '../../contract/modes.ts';
 import { unshared } from './machine.ts';
 import { identified } from './name.ts';
 import { clean, isAbsolute } from './paths.ts';
 
-// value: the most bytes the files a copy carries may hold, the most files and folders a folder copied may hold, and
-// the bytes one read of a machine's file answers at most.
+// value: the most bytes the files of a folder copied may hold, how many files and folders it may hold, the bytes one read
+// of a machine's file answers at most, and the bound of a file copied alone, which has none.
 export const mostCopied = 256 * 1024 * 1024;
+export const unbounded = Number.MAX_SAFE_INTEGER;
 export const mostEntries = 10_000;
 export const chunk = 512 * 1024;
 
-// value: the statuses the scripts end with when the path is not there to read, when one is there to keep, and when
-// the path read is a file, which is read as it is.
+const mebi = 1024 * 1024;
+
+// value: a size as a person reads it, to a tenth.
+function amount(bytes: number, round: (tenths: number) => number): string {
+    const [unit, name] = bytes < mebi * 1024 ? [mebi, 'MiB'] : [mebi * 1024, 'GiB'];
+    return `${String(round((bytes / unit) * 10) / 10)} ${name}`;
+}
+
+// value: what a copy refuses that would fill the disk it lands on: where it lands, the room it needs, rounded up, and
+// the room that disk has, rounded down.
+export function pastRoom(at: string, wanted: number, free: number): FailureError {
+    const has = amount(free, Math.floor);
+    return noRoom.of(
+        `${at}: it needs ${amount(wanted, Math.ceil)} and the disk there has ${has} free`,
+    );
+}
+
+// value: what a system says of a write its disk, or the quota of who writes on it, had no room for: its number, or its
+// words.
+const full = /\bENOSPC\b|no space left on device/iu;
+const pastQuota = /\bEDQUOT\b|dis[ck] quota exceeded/iu;
+
+// value: what a copy says of a disk that filled while it was written, or of a quota there that did, once what it had
+// written is taken away; nothing when neither is what was said.
+export function filled(at: string, said: string): FailureError | undefined {
+    if (pastQuota.test(said)) {
+        return noRoom.of(`${at}: the quota on the disk there filled during the copy`);
+    }
+    return full.test(said) ? noRoom.of(`${at}: the disk there filled during the copy`) : undefined;
+}
+
+// value: what a copy refuses of a folder past the bytes it carries: its name, its size when it is known, rounded up so
+// that it never reads as the limit itself, and the limit.
+export function pastBound(at: string, size?: number): FailureError {
+    const limit = `${String(mostCopied / mebi)} MiB`;
+    const held =
+        size === undefined
+            ? `it holds more than the limit of ${limit}`
+            : `${amount(size, Math.ceil)}, past the limit of ${limit}`;
+    return tooBig.of(`${at}: ${held}`);
+}
+
+// value: the statuses the scripts end with when the path is not there to read, when one is there to keep, when the disk
+// has no room for what comes, and when the path read is a file, which is read as it is.
 export const noFile = 20;
 export const taken = 21;
+export const crowded = 22;
 export const aFile = 23;
 
 // value: why a path of a machine is refused when the script found nothing at it.

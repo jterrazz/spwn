@@ -12,8 +12,9 @@ export type Way = {
     readonly machinefile?: string;
 };
 
-// value: the copy an image was fetched from, with the megabytes it takes, left out when they could not be read.
-export type Download = { readonly size?: number };
+// value: the copy an image was fetched from, with the megabytes it takes, left out when they could not be read. It goes
+// with the image, unless `stays` says why it does not, who holds it and what frees it.
+export type Download = { readonly size?: number; readonly stays?: string };
 
 const way = wire.document('ImageWay', {
     act: wire.words('finish', 'again', 'delete'),
@@ -26,7 +27,7 @@ const way = wire.document('ImageWay', {
 // to run when an interrupted build or update left it unfinished, as a sentence and as the act it says. A guest that is
 // not Spwn's has a sentence and no act.
 export type Image = {
-    // value: what its delete frees besides, left out when that stays or nobody can tell.
+    // value: what its delete does to that copy, left out when there is none here or nobody can tell.
     readonly download?: Download;
     readonly fetched?: string;
     // value: the names of the machines of this Mac made from it, empty when none is; left out when their records could not
@@ -50,7 +51,10 @@ export type Image = {
 
 const names = wire.list(wire.text());
 
-const download = wire.document('ImageDownload', { size: wire.sometimes(wire.integer()) });
+const download = wire.document('ImageDownload', {
+    size: wire.sometimes(wire.integer()),
+    stays: wire.sometimes(wire.text()),
+});
 
 export const image = wire.document('Image', {
     name: wire.text(),
@@ -89,6 +93,10 @@ export const built = wire.document('Built', {
     current: wire.list(wire.text()),
 });
 
-export type Deleted = { readonly name: string };
+// value: the image deleted, and the copy downloaded for it: gone, or still here with why.
+export type Deleted = { readonly download?: Download; readonly name: string };
 
-export const deleted = wire.document('ImageDeleted', { name: wire.text() });
+export const deleted = wire.document('ImageDeleted', {
+    name: wire.text(),
+    download: wire.sometimes(download),
+});

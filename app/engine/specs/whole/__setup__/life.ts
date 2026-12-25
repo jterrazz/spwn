@@ -199,14 +199,15 @@ export function keyless(run: string): string {
 
 // value: This Mac as `machines.list` answers it first on a Mac, its kind said, its id the word every caller keys it by,
 // and on no other system.
-const thisMacListed =
+export const thisMacHere =
     process.platform === 'darwin'
-        ? ['{"id":"This Mac","kind":"this-mac","name":"This Mac","state":"running"}']
+        ? [{ id: 'This Mac', kind: 'this-mac', name: 'This Mac', state: 'running' }]
         : [];
 
 // value: the answer of `machines.list` that holds the machines given, This Mac first on a Mac.
 export function listedHere(...machines: readonly string[]): string {
-    return `{"answer":{"machines":[${[...thisMacListed, ...machines].join(',')}]}}`;
+    const first = thisMacHere.map((row) => JSON.stringify(row));
+    return `{"answer":{"machines":[${[...first, ...machines].join(',')}]}}`;
 }
 
 // value: the line `machines list` prints first for This Mac on a Mac, and nothing on any other system.

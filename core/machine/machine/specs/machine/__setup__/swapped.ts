@@ -6,6 +6,7 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 export function swapped(files: Files, folder: string, from: { at: number }): Files {
     let reads = 0;
     return {
+        digest: files.digest.bind(files),
         discard: files.discard.bind(files),
         erase: files.erase.bind(files),
         exchange: files.exchange.bind(files),

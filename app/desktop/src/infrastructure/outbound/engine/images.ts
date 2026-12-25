@@ -41,10 +41,18 @@ function sizeIn(value: unknown): Pick<Image, 'size' | 'volume'> {
     };
 }
 
-// value: the copy downloaded for an image that its delete frees too, as the engine says it.
+// value: the copy downloaded for an image, which its delete frees too unless it says why it stays.
 function downloadIn(value: Readonly<Record<string, unknown>>): Pick<Image, 'download'> {
-    const size = numberOf(value.download, 'size') ?? 0;
-    return isObject(value.download) ? { download: size > 0 ? { size: gbOf(size) } : {} } : {};
+    if (!isObject(value.download)) {
+        return {};
+    }
+    const [size = 0, stays] = [numberOf(value.download, 'size'), textOf(value.download, 'stays')];
+    return {
+        download: {
+            ...(size > 0 ? { size: gbOf(size) } : {}),
+            ...(stays === undefined ? {} : { stays }),
+        },
+    };
 }
 
 // invariant: whatever stands in `unproved` is a doubt: a word this window does not know never hides one.

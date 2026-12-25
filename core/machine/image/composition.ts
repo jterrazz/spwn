@@ -22,8 +22,9 @@ import type { Remains } from './internal/infrastructure/own/interrupted.ts';
 import { buildsLeft, settled } from './internal/infrastructure/own/interrupted.ts';
 import { buildsEnded, fetchesLeft } from './internal/infrastructure/own/orphans.ts';
 import {
-    goingOf,
-    goingWith,
+    downloadSaid,
+    downloadsOf,
+    pulledAll,
     pulledFreed,
     pulledLeft,
     sourceFreed,
@@ -131,10 +132,10 @@ export function own(given: {
     const sized = sizedBy(takenBy(given.open));
     const leaving = { ...given.builds, ...using };
     const downloaded = downloadedBy(
-        async (context, names) => await goingOf(context, leaving, names),
+        async (context, names) => await downloadsOf(context, leaving, names),
     );
     return over(images, given.recipes?.read, given.recipes?.images, {
-        going: async (context, name) => await goingWith(context, leaving, name),
+        going: async (context, name) => await downloadSaid(context, leaving, name),
         machines: async (context, listed) =>
             await downloaded(context, await sized(context, await machines(context, listed))),
     });
@@ -263,8 +264,9 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         const halves = await finished(context, leaving, tell);
         return (await settled(context, leaving, tell)) && halves;
     };
-    // value: the images fetched that nothing here uses any more, and what frees the ones Spwn fetched.
+    // value: every image fetched, those that nothing here uses any more, and what frees the ones Spwn fetched.
     const pulls = {
+        all: async (context: Context) => await pulledAll(context, leaving),
         free: async (context: Context, sources: readonly string[]) =>
             await pulledFreed(context, leaving, sources),
         list: async (context: Context) => await pulledLeft(context, leaving),
@@ -291,7 +293,7 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         free: async (context: Context, image: Parameters<typeof reclaim>[3]) => {
             const [record] = await book.get(context, image.name);
             await reclaim(context, book, await given.open(context), image);
-            await (record === undefined ? undefined : sourceFreed(context, leaving, record));
+            await (record && sourceFreed(context, leaving, record));
         },
     };
 }

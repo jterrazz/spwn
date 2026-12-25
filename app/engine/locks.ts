@@ -4,6 +4,9 @@ import type { Key } from './held.ts';
 // value: the call that holds a key of the table, its label where it has one, and the moment it took it.
 export type Holder = { readonly label?: string; readonly name: string; readonly since: number };
 
+// value: a call that holds a key another waits for, and the name of that key.
+export type Blocking = { readonly holder: Holder; readonly key: string };
+
 // value: what holds one key of the table: the call that holds it exclusive, or the calls that share it.
 type Hands = { readonly shared: Holder[]; sole: Holder | undefined };
 
@@ -96,13 +99,13 @@ export class Locks {
         return this.#waiting.some((one) => one.holder === holder);
     }
 
-    // value: the call that holds a key named in a way the asker crosses, for a refusal to name.
-    blocking(keys: readonly Key[]): Holder | undefined {
+    // value: the call that holds a key named in a way the asker crosses, and that key, for a refusal to name.
+    blocking(keys: readonly Key[]): Blocking | undefined {
         for (const key of keys) {
             const hands = this.#keys.get(key.name);
             const holder = hands?.sole ?? (key.shared ? undefined : hands?.shared[0]);
             if (holder !== undefined) {
-                return holder;
+                return { holder, key: key.name };
             }
         }
         return undefined;

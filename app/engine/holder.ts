@@ -1,6 +1,10 @@
-import { turn } from './held.ts';
+import { busy } from '@spwn/core/engine/engine/contract';
+import { held } from '@spwn/core/engine/engine/contract/held';
+import type { FailureError } from '@spwn/core/kernel/failure/failure';
+
+import { guest, turn } from './held.ts';
 import type { Key } from './held.ts';
-import type { Holder } from './locks.ts';
+import type { Blocking } from './locks.ts';
 import { stamped } from './stamped.ts';
 
 // value: the label of an act, its name then the guests its keys name, never its raw input (the registry).
@@ -17,15 +21,21 @@ export function turning(keys: readonly Key[]): boolean {
 }
 
 // value: the step of an operation that waits for its keys, by the act that holds them.
-export function waitingFor(holder: Holder | undefined): string {
+export function waitingFor(blocking: Blocking | undefined): string {
+    const holder = blocking?.holder;
     return `wait for ${holder?.label ?? holder?.name ?? 'another act'}`;
 }
 
-// value: what a call that waited its bound is told: what holds what it waits for, since when, and how long it waited.
-export function waited(holder: Holder | undefined, grace: number): string {
-    const held =
-        holder === undefined
-            ? 'another call holds the engine'
-            : `${holder.name} holds the engine since ${stamped(holder.since)}`;
-    return `${held}, and this call waited ${String(grace)} ms for it`;
+// value: the refusal of a call that waited its bound: what holds what it waits for, since when, and how long it waited.
+// One that waits for a guest alone is told of that guest, never that the engine takes no call.
+export function waited(blocking: Blocking | undefined, grace: number): FailureError {
+    const long = `and this call waited ${String(grace)} ms for it`;
+    if (blocking === undefined) {
+        return busy.of(`another call holds the engine, ${long}`);
+    }
+    const { holder, key } = blocking;
+    const since = stamped(holder.since);
+    return key.startsWith(guest(''))
+        ? held.of(`${holder.name} holds ${key.slice(guest('').length)} since ${since}, ${long}`)
+        : busy.of(`${holder.name} holds the engine since ${since}, ${long}`);
 }

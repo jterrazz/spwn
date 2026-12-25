@@ -110,7 +110,7 @@ describe('recovery', () => {
                 refused?.repair.includes(`spwn-next images delete ${name} --confirm ${name}`),
                 deleted,
                 again,
-            ]).toStrictEqual([occupied.code, true, { name }, '']);
+            ]).toStrictEqual([occupied.code, true, { download: { size: 5000 }, name }, '']);
         },
     );
 
@@ -136,7 +136,8 @@ describe('recovery', () => {
         const again = await code(ask(name));
 
         // Then - nothing is left under the name and the name serves again
-        expect([deleted, left, again]).toStrictEqual([{ name }, [[], []], '']);
+        const said = guest ? { download: { size: 5000 }, name } : { name };
+        expect([deleted, left, again]).toStrictEqual([said, [[], []], '']);
     });
 
     test.each(['MACOS', 'macos'])(

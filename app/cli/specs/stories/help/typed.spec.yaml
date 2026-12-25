@@ -112,7 +112,7 @@ runs:
             servers list: List the machines marked as servers: whether each answers, whether its health check does, and whether it is kept running.
             servers enable: Mark a machine as a server: Spwn starts it when Spwn opens and when it stops by itself, until you stop it, and asks its check every minute.
             servers disable: Make a server an ordinary machine again: it keeps running, and nothing is deleted.
-            storage show: Read what a machine's disk holds and has free, what its tools can rebuild, and what the images folder of this host holds.
+            storage show: Read what a machine's disk holds and has free, what its tools can rebuild, and what the images of this host take.
             storage free: Free what a machine can rebuild, and answer what is free after.
             storage erase: Erase what one plugin keeps in the home of the machine, back to nothing, once its name is typed again.
             storage move: Move the folder a plugin left in the home of the machine to where its tool says it keeps it now, once its name is typed again.

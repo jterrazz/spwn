@@ -2,7 +2,16 @@ import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { CopyInput } from '../../contract/inputs.ts';
 import { badPath, exists, hostFailed } from '../../contract/modes.ts';
-import { landed, mostCopied, mostEntries, noFile, nothingThere, readName } from '../domain/copy.ts';
+import {
+    landed,
+    mostCopied,
+    mostEntries,
+    noFile,
+    nothingThere,
+    pastBound,
+    pastRoom,
+    readName,
+} from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
 import { looker, placer } from '../domain/scripts.ts';
@@ -10,7 +19,8 @@ import { noted, ran, words } from './carried.ts';
 import type { Copier, End } from './copy.ts';
 import type { Said } from './gateway/guest.ts';
 import { toldOf } from './halted.ts';
-import { is, isFolder, standing } from './packed.ts';
+import { is, isFolder, misread, standing } from './packed.ts';
+import { fits } from './room.ts';
 
 type Source = { readonly folder: boolean; readonly name: string; readonly size: number };
 
@@ -34,12 +44,25 @@ async function asked(
     }
 }
 
+// value: what a path of this Mac holds, a file by its size alone, none of its bytes read.
+async function here(copier: Copier, context: Context, path: string): Promise<Source> {
+    const { files } = await copier.opened(context, path);
+    if (files.fileSize === undefined || (await isFolder(context, files, path))) {
+        return await copier.read(context, path);
+    }
+    try {
+        return { folder: false, name: base(path), size: await files.fileSize(context, path) };
+    } catch (error) {
+        throw misread(path, error);
+    }
+}
+
 // invariant: a source is judged as the copy judges it: one not there, one past the bounds of a copy, and a folder that
 // holds a link or a device are refused. A machine is asked for its size alone, and no archive of it is made there.
 async function sourceOf(copier: Copier, context: Context, from: End): Promise<Source> {
     const { machine, path } = from;
     if (machine === '') {
-        return await copier.read(context, path);
+        return await here(copier, context, path);
     }
     const name = readName(machine, path, base(path.replace(/\/$/u, '')));
     const said = await asked(copier, context, machine, [looker, path, String(mostEntries)]);
@@ -56,8 +79,8 @@ async function sourceOf(copier: Copier, context: Context, from: End): Promise<So
     if (others > 0) {
         throw badPath.of(`${machine}:${path}: it holds a link or a device, which no copy carries`);
     }
-    if (size > mostCopied) {
-        throw badPath.of(`${machine}:${path}: past ${String(mostCopied / 1024 / 1024)} MB`);
+    if (kind === 'folder' && size > mostCopied) {
+        throw pastBound(`${machine}:${path}`, size);
     }
     if (entries > mostEntries) {
         throw badPath.of(`${machine}:${path}: past ${String(mostEntries)} files and folders`);
@@ -71,18 +94,20 @@ async function onMac(
     path: string,
     { overwrite, source }: { readonly overwrite: boolean; readonly source: Source },
 ): Promise<Place> {
-    const { files, path: root } = await copier.opened(context, path);
+    const home = await copier.opened(context, path);
+    const { files, path: root } = home;
     const at = (await isFolder(context, files, path)) ? joined(path, source.name) : path;
     const whole = joined(root, at);
     const above = folderOf(at);
+    await fits(context, home, at, source.size);
     try {
-        const { kind } = await standing({ context, files }, at, overwrite);
+        const kind = await standing({ context, files }, at, overwrite);
         if (!source.folder && above !== '.' && !(await isFolder(context, files, above))) {
             throw new Error(`no folder ${above}`);
         }
         return { at: whole, kind };
     } catch (error) {
-        throw is(error, exists) ? exists.of(whole) : badPath.because(whole, error);
+        throw is(error, exists) ? exists.of(whole) : misread(whole, error);
     }
 }
 
@@ -100,12 +125,15 @@ async function onMachine(
     if (said.exit !== 0) {
         throw hostFailed.because(machine, words(said));
     }
-    const answered = decoder.decode(said.output);
-    const cut = answered.indexOf(' ');
-    const at = landed(machine, answered.slice(cut + 1));
-    const there = answered.slice(0, cut);
+    const [there = '', room = '', ...names] = decoder.decode(said.output).split(' ');
+    const at = landed(machine, names.join(' '));
     if (there !== 'free' && !overwrite) {
         throw exists.of(at);
+    }
+    // value: a folder is unpacked beside its archive there, so it needs its room twice.
+    const wanted = source.folder ? source.size * 2 : source.size;
+    if (room !== '-' && wanted >= Number(room)) {
+        throw pastRoom(at, wanted, Number(room));
     }
     return { at, kind: there };
 }

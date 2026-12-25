@@ -13,7 +13,7 @@ const checkers = ['@jterrazz/documentation', '@jterrazz/test', '@jterrazz/typesc
 
 describe('released', () => {
     test('the packages the tree is checked with come from the registry, at the sums the lockfile holds', () => {
-        // Given - what the workspace asks for, what the lockfile resolved, and what each workflow installs with
+        // Given - what the workspace asks for, what the lockfile resolved, and what each workflow and the Makefile install with
         const files = filesOnDisk(root);
         const manifest = files.read('package.json') ?? '';
         const lock = files.read('pnpm-lock.yaml') ?? '';
@@ -21,19 +21,22 @@ describe('released', () => {
             (name) => files.read(`.github/workflows/${name}`) ?? '',
         );
 
-        // Then - each is asked by a range and locked to a sum, and no workflow installs past the lockfile
+        // Then - each is asked by a range and locked to a sum, and nothing installs past the lockfile
         const asked = checkers.map((name) => new RegExp(`"${name}": "\\^\\d`, 'u').test(manifest));
         const summed = checkers.map((name) =>
             new RegExp(`^ {2}'${name}@[\\d.]+':\\n +resolution: \\{integrity: sha512-`, 'mu').test(
                 lock,
             ),
         );
-        const installs = workflows.flatMap((text) => text.match(/pnpm install.*/gu) ?? []);
+        const installs = [files.read('Makefile') ?? '', ...workflows].flatMap(
+            (text) => text.match(/pnpm install.*/gu) ?? [],
+        );
         expect([asked, summed]).toStrictEqual([
             [true, true, true],
             [true, true, true],
         ]);
         expect(new Set(installs)).toStrictEqual(new Set(['pnpm install --frozen-lockfile']));
+        expect(files.read('Makefile')).toMatch(/^install:.*\n\tpnpm install --frozen-lockfile$/mu);
     });
 
     test('the crates kept for the native proofs are of the webview they were compiled against', () => {

@@ -1,20 +1,28 @@
-import { changed, noFile, noFolder, taken } from '../../../../engine/system/contract/errors.ts';
+import {
+    changed,
+    noFile,
+    noFolder,
+    taken,
+    tooLarge,
+} from '../../../../engine/system/contract/errors.ts';
 import type { Files, Seen } from '../../../../engine/system/contract/files.ts';
+import { PastError } from '../../../../engine/system/contract/past.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
+import { sourceChanged, tooBig } from '../../contract/big.ts';
 import { cancelledCopy } from '../../contract/cancelled.ts';
 import { badPath, exists } from '../../contract/modes.ts';
 import { archived, entered } from '../domain/archive.ts';
 import type { Entry } from '../domain/archive.ts';
-import { mostCopied, mostEntries } from '../domain/copy.ts';
+import { mostCopied, mostEntries, pastBound, unbounded } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
 import { folderRights } from '../domain/rights.ts';
-import { proved } from './carried.ts';
 import type { Folder, Load } from './carried.ts';
 import { kept, unless } from './halted.ts';
+import { told } from './proving.ts';
 
 const unseen: Seen = { sum: '', there: false };
 
@@ -23,17 +31,22 @@ export function is(error: unknown, mode: Mode): boolean {
 }
 
 // value: a path a copy refuses, for what it is about and why, said once: a refusal of the same kind it was refused with
-// further in is told by its words and not by its sentence again.
+// further in is told by its words and not by its sentence again, and one past the bound of a copy by its size.
 export function misread(at: string, error: unknown): FailureError {
     const inner = failure(error);
-    if (inner === undefined || inner !== error || inner.mode.code !== badPath.code) {
+    const past = inner?.unwrap();
+    if (past instanceof PastError) {
+        return pastBound(at, past.size);
+    }
+    const mode = [badPath, tooBig].find(({ code }) => code === inner?.mode.code);
+    if (inner === undefined || inner !== error || mode === undefined) {
         return badPath.because(at, error);
     }
     const [about = '', ...rest] = inner.subject.split(': ');
     const own = at.endsWith(about) ? rest.join(': ') : inner.subject;
     const cause = inner.unwrap();
     const subject = own === '' ? at : `${at}: ${own}`;
-    return cause === undefined ? badPath.of(subject) : misread(subject, cause);
+    return cause === undefined ? mode.of(subject) : misread(subject, cause);
 }
 
 function absent(error: unknown): boolean {
@@ -49,13 +62,27 @@ export async function isFolder(context: Context, files: Files, at: string): Prom
     }
 }
 
+// value: a file read of a folder, the folder said past the bound of a copy when that file takes it there.
+async function within<T>(folder: string, reading: Promise<T>): Promise<T> {
+    try {
+        return await reading;
+    } catch (error) {
+        throw is(error, tooLarge) ? pastBound(folder) : error;
+    }
+}
+
 // value: a file or a folder of the home, read through the door, which follows no link: a file as the parts of it, read
-// as they are carried; a folder as the archive of the folders and files below it, held to the bounds of a copy.
+// as they are carried, whatever its size; a folder as the archive of the folders and files below it, held to the bounds of a copy.
 export async function packed(context: Context, files: Files, at: string): Promise<Load> {
     if (!(await isFolder(context, files, at))) {
-        const read = await files.stream(context, at, mostCopied);
-        const refused = (error: unknown): Error => badPath.because(at, error);
-        return { ...read, folder: false, name: base(at), parts: () => proved(read, refused) };
+        const read = await files.stream(context, at, unbounded);
+        const refused = (error: unknown): Error =>
+            is(error, changed)
+                ? sourceChanged.because(at, new Error('it was written while it was read'))
+                : badPath.because(at, error);
+        const { mode, size } = read;
+        const parts = () => told(read.parts(), refused);
+        return { folder: false, mode, name: base(at), parts, size, summed: () => true };
     }
     const entries: Entry[] = [];
     let size = 0;
@@ -71,7 +98,10 @@ export async function packed(context: Context, files: Files, at: string): Promis
                 await walk(inner);
                 continue;
             }
-            const read = await files.read(context, joined(at, inner), mostCopied - size);
+            const read = await within(
+                at,
+                files.read(context, joined(at, inner), mostCopied - size),
+            );
             size += read.bytes.length;
             entries.push({ bytes: read.bytes, folder: false, mode: read.mode, name: inner });
         }
@@ -98,7 +128,7 @@ export function judged(name: string, archive: Uint8Array, held: boolean): Folder
     const counted = (entry: Entry): void => {
         size += entry.bytes.length;
         if (size > mostCopied) {
-            throw badPath.of(`past ${String(mostCopied / 1024 / 1024)} MB`);
+            throw pastBound(name);
         }
         if (entries.push(entry) > mostEntries) {
             throw badPath.of(`past ${String(mostEntries)} files and folders`);
@@ -180,7 +210,7 @@ async function gone(door: Door, at: string, folder: boolean): Promise<void> {
         await files.erase(context, at);
         return;
     }
-    const { sum } = await files.stream(context, at, mostCopied);
+    const sum = await files.digest(context, at, unbounded);
     await files.remove(context, at, { sum, there: true });
 }
 
@@ -190,40 +220,34 @@ function random(): string {
         .join('');
 }
 
-async function there(
-    context: Context,
-    files: Files,
-    at: string,
-): Promise<{ readonly error?: unknown; readonly seen: Seen }> {
+// value: why a name is no file the door reads, up to so many bytes; nothing when it is one.
+async function unread(door: Door, at: string, most: number): Promise<unknown> {
     try {
-        const { sum } = await files.stream(context, at, mostCopied);
-        return { seen: { sum, there: true } };
+        await door.files.stream(door.context, at, most);
+        return undefined;
     } catch (error) {
-        return { error, seen: unseen };
+        return error;
     }
 }
 
-// value: what is at the name a copy lands at: nothing, a folder, or a file as it was seen.
-export type Standing = { readonly kind: 'file' | 'folder' | 'free'; readonly seen: Seen };
+// value: what is at the name a copy lands at: nothing, a folder, or a file.
+export type Standing = 'file' | 'folder' | 'free';
 
-// invariant: what is there is judged by reading alone, for a copy and for its plan: with no `--overwrite` anything
-// there refuses, and what is neither a folder nor a file the door reads refuses either way.
+// invariant: what is there is judged by reading alone, for a copy and for its plan, its bytes never read: with no
+// `--overwrite` anything there refuses, and what is neither a folder nor a file the door reads refuses either way.
 export async function standing(door: Door, at: string, overwrite: boolean): Promise<Standing> {
-    const { context, files } = door;
-    const folder = await isFolder(context, files, at);
-    const found = await there(context, files, at);
-    if (!folder && found.error !== undefined && absent(found.error)) {
-        return { kind: 'free', seen: unseen };
+    const folder = await isFolder(door.context, door.files, at);
+    const refused = await unread(door, at, overwrite ? unbounded : 0);
+    if (!folder && refused !== undefined && absent(refused)) {
+        return 'free';
     }
     if (!overwrite) {
         throw exists.of(at);
     }
-    if (!folder && found.error !== undefined) {
-        throw found.error instanceof Error
-            ? found.error
-            : new Error('what is there could not be read');
+    if (!folder && refused !== undefined) {
+        throw refused instanceof Error ? refused : new Error('what is there could not be read');
     }
-    return { kind: folder ? 'folder' : 'file', seen: found.seen };
+    return folder ? 'folder' : 'file';
 }
 
 // invariant: without `--overwrite`, nothing there is touched: a file lands only where no file was seen, and a folder
@@ -231,7 +255,7 @@ export async function standing(door: Door, at: string, overwrite: boolean): Prom
 // whole: a file over a file is one write over the one seen; anything else lands whole beside it first, under a name
 // of its own, then trades places with it in one step, and only then is the old one taken away, so a copy cut short
 // leaves the old one whole where it was. One cancelled stops before that trade, and past it goes to its end. A file
-// takes the name only once its size and its sum are the ones it was read with, and one already there keeps its bits of
+// takes the name only once its parts are proved the ones it was said to hold, and one already there keeps its bits of
 // permission.
 export async function unpacked(
     door: Door,
@@ -240,10 +264,14 @@ export async function unpacked(
     overwrite: boolean,
 ): Promise<void> {
     const { context, files } = door;
-    const { kind, seen } = await standing(door, at, overwrite);
-    const folder = kind === 'folder';
-    if (kind === 'free' || (!folder && !carried.folder)) {
-        await land(door, at, carried, seen);
+    const kind = await standing(door, at, overwrite);
+    if (kind === 'free') {
+        await land(door, at, carried, unseen);
+        return;
+    }
+    if (kind === 'file' && !carried.folder) {
+        const sum = await files.digest(context, at, unbounded);
+        await land(door, at, carried, { sum, there: true });
         return;
     }
     const beside = joined(folderOf(at), `.${base(at)}.spwn-copy-${random()}`);
@@ -256,5 +284,5 @@ export async function unpacked(
         await gone(ending, beside, carried.folder).catch(() => undefined);
         throw error;
     }
-    await gone(ending, beside, folder);
+    await gone(ending, beside, kind === 'folder');
 }

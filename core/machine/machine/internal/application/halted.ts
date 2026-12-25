@@ -21,7 +21,7 @@ const pause = 200;
 
 const part = 256 * 1024;
 
-async function* sliced(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
+export async function* sliced(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
     for (let at = 0; at < bytes.length; at += part) {
         yield await Promise.resolve(bytes.subarray(at, at + part));
     }
@@ -53,7 +53,8 @@ async function* until(
 
 type Ended = { readonly error: unknown } | { readonly said: Said };
 
-async function settled(answer: Promise<Said>): Promise<Ended> {
+// value: how a command ended, its failure told and never thrown, so one nobody waits for yet is no failure of the engine.
+export async function settled(answer: Promise<Said>): Promise<Ended> {
     try {
         return { said: await answer };
     } catch (error) {
@@ -69,7 +70,7 @@ export async function halting(
     reached: Reached,
     to: { readonly machine: string; readonly path: string },
     asked: {
-        readonly input: AsyncIterable<Uint8Array> | Uint8Array;
+        readonly input: AsyncIterable<Uint8Array>;
         readonly words: readonly string[];
     },
 ): Promise<Said> {
@@ -79,8 +80,7 @@ export async function halting(
     }
     const own = new AbortController();
     const { input, words } = asked;
-    const parts = input instanceof Uint8Array ? sliced(input) : input;
-    const running = { input: until(signal, parts), machine: to.machine, words };
+    const running = { input: until(signal, input), machine: to.machine, words };
     const answer = settled(ran({ signal: own.signal, values }, reached.shell, running));
     let done = await unlessEnded(signal, answer);
     let told: readonly string[] = [];

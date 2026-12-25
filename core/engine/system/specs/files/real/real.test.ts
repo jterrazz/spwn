@@ -1,6 +1,14 @@
-import { existsSync, linkSync, statSync, truncateSync } from 'node:fs';
+import {
+    appendFileSync,
+    existsSync,
+    linkSync,
+    statSync,
+    truncateSync,
+    writeFileSync,
+} from 'node:fs';
 
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { ticked } from '../__setup__/born.ts';
 import { bytes, code, context, text } from '../__setup__/disk.ts';
 import { asLaid, fifo, hazardous, link, untouched } from '../__setup__/hazardous.ts';
 import { realKernels, settled } from '../__setup__/real.ts';
@@ -60,6 +68,31 @@ describe('real', () => {
             expect(takes).toBe(statSync(home.at('disk.img')).blocks * 512);
             expect(takes).toBeGreaterThanOrEqual(1024 * 1024);
             expect(takes).toBeLessThan(16 * 1024 * 1024);
+        },
+    );
+
+    test.each(realKernels())(
+        `${title}: a file keeps the instant it was made through a write in place, and another has its own (%s)`,
+        async (_name, open) => {
+            // Given - two files, the second made once the disk's clock moved
+            const [files, home] = await hazardous(open);
+            writeFileSync(home.at('disk.img'), 'one');
+            ticked(home.at('disk.img'));
+            writeFileSync(home.at('other.img'), 'one');
+            const born = await files.fileBorn?.(context, 'disk.img');
+
+            // When - the first one is written and made longer
+            appendFileSync(home.at('disk.img'), 'two');
+            truncateSync(home.at('disk.img'), 1024 * 1024);
+
+            // Then - it is the instant the system says, the same as before
+            const { birthtimeNs } = statSync(home.at('disk.img'), { bigint: true });
+            expect([born, await files.fileBorn?.(context, 'disk.img')]).toStrictEqual([
+                birthtimeNs,
+                birthtimeNs,
+            ]);
+            const other = await files.fileBorn?.(context, 'other.img');
+            expect(other).not.toBe(born);
         },
     );
 

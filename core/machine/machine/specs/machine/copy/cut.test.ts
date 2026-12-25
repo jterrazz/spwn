@@ -193,7 +193,7 @@ describe('cut', () => {
                     }
                     const slow = words.map((word) =>
                         changed(word, [
-                            ['s=$(sum "$t/came")', ': >"$t/all"; sleep 1; s=$(sum "$t/came")'],
+                            ['summed "$t/came"', ': >"$t/all"; sleep 1; summed "$t/came"'],
                         ]),
                     );
                     const going = shell.run(asked, slow, input);
@@ -267,7 +267,7 @@ describe('cut', () => {
         // Then - it is refused, and the older one is there alone
         const down = join(c.mac, 'Downloads');
         expect([names(down), text(join(down, 'film'))]).toStrictEqual([['film'], 'mine']);
-        expect(said).toContain('machine.host-failed');
+        expect(said).toContain('machine.source-changed');
     });
 
     test('a folder is replaced whole where no two names trade places in one step', async () => {

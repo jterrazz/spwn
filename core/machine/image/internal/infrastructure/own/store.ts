@@ -5,7 +5,7 @@ import type { Guest, Hypervisor, Receipt } from '../../../../hypervisor/contract
 import { workingOn } from '../../../../hypervisor/contract/work.ts';
 import type { Doubted } from '../../../contract/documents.ts';
 import { buildFailed } from '../../../contract/modes.ts';
-import type { Asked, Foretold } from '../../application/gateway/store.ts';
+import type { Asked, Foretold, Removed } from '../../application/gateway/store.ts';
 import { nextGuestOf } from '../../domain/image.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 import { build } from './build.ts';
@@ -221,9 +221,9 @@ export class Images {
         }
     }
 
-    async #freed(context: Context, gone: ImageRecord | undefined): Promise<void> {
+    async #freed(context: Context, gone: ImageRecord | undefined) {
         const at = { ...this.#leaving(), machines: this.#machines };
-        await (gone === undefined ? undefined : sourceFreed(context, at, gone));
+        return gone === undefined ? undefined : await sourceFreed(context, at, gone);
     }
 
     #leaving() {
@@ -285,15 +285,15 @@ export class Images {
             : undefined;
     }
 
-    async delete(context: Context, name: string): Promise<boolean> {
+    async delete(context: Context, name: string): Promise<Removed | undefined> {
         const claims = { book: this.#book, holds: this.#builds.holds };
         if (!(await claimed(context, claims, name))) {
-            return false;
+            return undefined;
         }
         const ended = await endedFor(context, this.#leaving(), name);
         const kept = await this.#record(context, name).catch(() => undefined);
         const gone = (await cleared(context, await this.#naming(context), name)) || ended;
-        await this.#freed(context, kept);
-        return gone;
+        const download = await this.#freed(context, kept);
+        return gone ? { ...(download && { download }) } : undefined;
     }
 }

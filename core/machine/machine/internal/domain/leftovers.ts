@@ -14,6 +14,9 @@ export const mark = 'spwn-note: ';
 export const left = `noted() { printf '${mark}%s\\n' "$1" >&2; }
 flushed() { sync -f "$1" 2>/dev/null || sync; }
 any() { [ -e "$1" ] || [ -L "$1" ]; }
+away() {
+  removed "$1" 2>/dev/null || ! any "$1" || { sleep 1; removed "$1" 2>/dev/null || ! any "$1"; }
+}
 line() { { tr '\\0' ' ' <"/proc/$1/cmdline" || ps -ww -o command= -p "$1"; } 2>/dev/null; }
 live() {
   w=$(cat "$1/by" 2>/dev/null) || return 1
@@ -67,7 +70,8 @@ export const aside = `aside() {
 // other, of another engine or of another machine that shares the folder (`others`), is left and said by its path.
 //
 // invariant: an `old` is never taken away: it goes back to its name when nothing has it, and is said by its path when it
-// cannot. Anything else a copy that ended left goes, or is said by its path. A link is never followed.
+// cannot. Anything else a copy that ended left goes, or is said by its path: a removal that failed is
+// told only of what is still there, looked at twice: the copy asked to stop takes away the same folder (`away`). A link is never followed.
 export const sweeping = `${left}${mounts}
 swept() {
   z=
@@ -86,7 +90,7 @@ swept() {
     fi
     if any "$o/old"; then
       noted "an earlier copy was cut and left what it was replacing at $o/old: move it where you want it, or remove it"
-    elif removed "$o" 2>/dev/null; then
+    elif away "$o"; then
       z=1
     else
       noted "an earlier copy left $o, which could not be removed: remove it"
@@ -110,6 +114,26 @@ export const remover = `${left}rm -rf -- "$1" && flushed "\${1%/*}/"`;
 // value: how the folders that hold the archives of folders read are named, before the id of each copy.
 export const archives = `a=\${TMPDIR:-/tmp}; a=\${a%/}/spwn-copy
 `;
+
+// value: which of the copies handed still have something in the machine, read alone: each by its id, then `-` for the
+// archive of a folder read, `@` and the path it was to land at, or `?` when nobody wrote its place down, which is then
+// looked for in the home and the temporary folder. The paths found are printed, or the ids, then `end` once all is read.
+export const seeker = `any() { [ -e "$1" ] || [ -L "$1" ]; }
+at() {
+${placed}}
+${archives}all=
+while [ "$#" -gt 1 ]; do
+  id=$1; way=$2; shift 2
+  case $way in
+    -) ! any "$a.$id" || echo "$id" ;;
+    @*)
+      at "\${way#@}"; f=$(dirname -- "$p")
+      if any "\${f%/}/.spwn-copy.$id" || any "\${p%/}/.spwn-copy.$id"; then echo "$id"; fi ;;
+    *) all=1 ;;
+  esac
+done
+[ -z "$all" ] || find "$HOME/" "\${a%/*}/" -name '*spwn-copy.*' -prune -print 2>/dev/null
+echo end`;
 
 // value: what a copy cut left, taken away as soon as it was cut, by its id alone: the archive made of a folder read,
 // or, when it is handed the path a copy was to land at, what stands beside it.

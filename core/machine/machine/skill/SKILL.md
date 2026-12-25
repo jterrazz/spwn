@@ -385,4 +385,7 @@ When it fails:
 - `machine.unreached` (failed, exit 1): the machine could not be reached by this Mac's key under the host key pinned for it, that key could not be put in for its user admin, or a step of its program's update did not answer; a start that meets it stops the machine. Repair: start the machine again with `spwn machines start <machine>`; when it fails again, the words after its name say why.
 - `machine.copy-cancelled` (refused, exit 2): the copy was cancelled before it took its place, so what was there is untouched. Repair: copy it again when you want it.
 - `machine.copy-unknown` (refused, exit 2): the copy was cancelled and its machine did not say in time whether it had already taken its place. Repair: look at the destination before you copy again.
+- `machine.too-big` (refused, exit 2): the folder is bigger than a copy carries, so nothing was copied. Repair: pack it into one file, which is copied whatever its size, or put it in a folder shared with the machine.
+- `machine.source-changed` (refused, exit 2): the file changed while it was copied, so nothing was copied and what was there is untouched. Repair: copy it again once nothing writes to it.
+- `machine.no-room` (refused, exit 2): the disk it lands on has no room for it, so nothing was copied and what was there is untouched. Repair: free room on that disk, then copy it again.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.

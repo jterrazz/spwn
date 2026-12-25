@@ -5,6 +5,7 @@ import {
     label,
     nonEmpty,
     object,
+    optional,
     required,
     string,
 } from '../../../../../kernel/schema/schema.ts';
@@ -14,6 +15,7 @@ import { creationOf, store } from './record.ts';
 const moment = string(nonEmpty());
 
 const root = object('a copy at work', 'One copy that may have left something in a machine.', {
+    at: optional(string(), 'the path it was to land at, empty for one read', label),
     began: required(moment, 'when it began, in UTC', label),
 });
 
@@ -42,8 +44,9 @@ export function copiesOn(shelf: Shelf, clock: () => Date): Copies {
     const at = async (...[context, machine, id]: Parameters<Copies['add']>): Promise<string> =>
         `${await creation(context, machine)}/${id}`;
     return {
-        add: async (context, machine, id) => {
-            const row = { kind: document.kind, began: clock().toISOString() };
+        add: async (context, machine, id, path) => {
+            const place = path === undefined ? {} : { at: path };
+            const row = { kind: document.kind, ...place, began: clock().toISOString() };
             const key = await at(context, machine, id);
             const written = JSON.stringify(row);
             await book.put(context, key, new TextEncoder().encode(written));
@@ -61,7 +64,10 @@ export function copiesOn(shelf: Shelf, clock: () => Date): Copies {
                         one.document.began.localeCompare(other.document.began),
                     )
                     .map(({ key }) => key.slice(key.indexOf('/') + 1));
-            return { here: ids(true), others: ids(false) };
+            const places = rows.flatMap(({ document: { at: path }, key }) =>
+                path === undefined ? [] : [[key.slice(key.indexOf('/') + 1), path] as const],
+            );
+            return { at: new Map(places), here: ids(true), others: ids(false) };
         },
     };
 }

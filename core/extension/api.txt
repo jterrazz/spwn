@@ -951,6 +951,7 @@ export type Entry = {
 export type Fetched = {
     readonly ours: boolean;
     readonly source: string;
+    readonly stays?: string;
     readonly taken?: number;
     readonly machines?: readonly string[];
 };
@@ -973,6 +974,7 @@ export type Home = {
         boolean
     ]>;
     readonly fetched?: {
+        readonly all: (context: Context) => Promise<readonly Pick<Fetched, 'source' | 'taken'>[]>;
         readonly free: (context: Context, sources: readonly string[]) => Promise<readonly string[]>;
         readonly list: (context: Context) => Promise<readonly Fetched[]>;
     };

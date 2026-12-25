@@ -13,10 +13,6 @@ import type { Described } from '../../contract/kernel.ts';
 import { chunks } from './chunks.ts';
 import type { Reach, Spot } from './reach.ts';
 
-// value: the most bytes of a file a write reads again, in parts, to hold it against what was seen: as many as the
-// biggest file a copy carries.
-export const mostHeld = 256 * 1_048_576;
-
 // value: how often a folder another holds is tried again, in milliseconds.
 const retried = 10;
 
@@ -125,7 +121,7 @@ export type Against = { readonly name: string; readonly seen: Seen };
 
 // invariant: a write or a removal holds its folder, by a lock on the folder itself that leaves no file, from the read
 // that holds what is there against what was seen to the rename; the folder must be the owner's and closed to others,
-// and what is there a plain file of one name, the owner's, summed as it is read and never held whole.
+// and what is there a plain file of one name, the owner's, summed as it is read, whatever its size, and never held whole.
 export async function held(
     reach: Reach,
     context: Context,
@@ -142,7 +138,10 @@ export async function held(
             let sum: string | undefined;
             if (file !== undefined) {
                 try {
-                    ({ sum } = await chunks(reach, file.fd, mostHeld + 1, { name }));
+                    ({ sum } = await chunks(reach, file.fd, Number.MAX_SAFE_INTEGER, {
+                        name,
+                        signal: context.signal,
+                    }));
                 } finally {
                     await reach.close(file.fd);
                 }

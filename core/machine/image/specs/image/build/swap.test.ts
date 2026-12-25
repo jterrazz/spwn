@@ -37,7 +37,7 @@ describe('swap', () => {
         const rows = await shelf.all(context);
         expect([
             done,
-            acts.slice(-2),
+            acts.slice(-3),
             await listed(technology),
             rows.length,
             kept?.guest === (await technology.identity(context, name)),
@@ -47,7 +47,7 @@ describe('swap', () => {
             steps.at(-1),
         ]).toStrictEqual([
             '',
-            [`delete ${name}`, `rename next-${name} ${name}`],
+            [`delete ${name}`, `rename next-${name} ${name}`, `free ${older}`],
             [name, 'neighbor'].toSorted(),
             1,
             true,

@@ -1,3 +1,5 @@
+import { truncateSync, writeFileSync } from 'node:fs';
+
 import { bindPlan } from '../../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../../kernel/call/call.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
@@ -29,7 +31,7 @@ import { cleaned, copying } from '../__setup__/copying.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
 import { rebuilding } from '../__setup__/rebuilding.ts';
-import { reachLines } from './__setup__/reached.ts';
+import { altered, pastFull, reachLines } from './__setup__/reached.ts';
 
 const unplugging = new Error('the host is unplugged');
 
@@ -296,6 +298,8 @@ describe('machines', () => {
     test('testEveryDeclaredOutcomeOfMachines', async () => {
         // Given - one host held in memory that the outcomes change in order, and hosts that refuse each in its way
         const c = await copying();
+        writeFileSync(`${c.mac}/Projects/site/film.mov`, '');
+        truncateSync(`${c.mac}/Projects/site/film.mov`, 300 * 1024 * 1024);
         const [left, cancel] = withCancel(background());
         cancel();
         const copies = (
@@ -313,6 +317,8 @@ describe('machines', () => {
             onDoubt: copies(
                 async (_, input) => await Promise.reject(unknownCopy.of(input.destination)),
             ),
+            onAltered: copies(async () => await Promise.reject(altered)),
+            onCrowded: copies(async () => await Promise.reject(pastFull)),
             onLeft: copies(async (_, input) => await c.copier.copy(left, input)),
             onReach: reachable(
                 async (_context, name) =>

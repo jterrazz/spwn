@@ -31,8 +31,15 @@ An unreadable or slow folder has a reason instead of a size, and a sum of
 the caches that lacks one says so. For host images
 the [local reader](internal/infrastructure/local/folder.ts) counts a link
 itself and checks for cancellation between entries. A missing path can
-give a total of zero. That folder holds no image of a machine: `spwn images list`
-says the size of those. The host's answer names the `volume` it read, as that
+give a total of zero.
+
+On This Mac `images` adds the images fetched from a registry for the machines,
+used or not. `fetched` says them apart: `size` is what their disks take, `unsized`
+how many could not be sized, and `frees` what `spwn storage free --folder images`
+gives back now. An image or a machine made from one shares its disk, so that space
+is counted once and never in `frees`, which is left out when it is not known. When the
+fetched images could not be read, `images` and `fetched` are left out, never zero.
+`spwn images list` names each image. The host's answer names the `volume` it read, as that
 list does, so both can tell whether `used` holds them.
 
 ### Which fetched images are left?
@@ -41,17 +48,19 @@ On This Mac the answer also lists `left`: the [images fetched](internal/applicat
 from a registry that no image and no build uses any more, with their size
 and whether Spwn is proved to have fetched them. One whose disk a machine
 may share carries `machines`, the names of those machines, and no size: a
-free of it would give back less, so none is offered. An empty `machines`
-means that Spwn could not read which. An answer without `left` could not
-read that list.
+free of it would give back less, so none is offered until they are deleted. An empty `machines`
+means that Spwn could not read which. `stays` says in one sentence why a
+free leaves an image, and what takes it away: a machine to delete, or the
+folder to delete by hand when Spwn did not fetch it. An answer without `left`
+could not read that list.
 
 ### Which folder is counted?
 
 `storage.images` selects the folder to count. The default `.spwn/images`
 is relative to the engine's working directory. The reader counts unrelated
 files there too. Tart keeps its disks under the channel's data directory.
-Changing this setting never moves them. A zero reading can miss every
-managed image, so it never means that this host keeps no image.
+Changing this setting never moves them. The images fetched there are always
+counted, so a folder set to that place would count them twice.
 
 The [extension](extension.yaml) declares `host-files`. [I-09](../../specs/architecture/__setup__/rules/extensions.ts)
 restricts imports such as `node:fs/promises` to adapters with that grant.

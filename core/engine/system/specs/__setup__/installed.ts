@@ -1,4 +1,5 @@
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { constants } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { background } from '../../../../kernel/confirmation/context.ts';
@@ -39,6 +40,17 @@ export const context = background();
 // value: the system over the real kernel, as a shipped program composes it.
 export function realSystem(): System {
     return createSystem(realKernel(ending));
+}
+
+// value: the real system, but for a disk that is full once so many writes were made on it, or another refusal of a write.
+export function filling(writes: number, errno: number = constants.errno.ENOSPC): System {
+    const kernel = realKernel(ending);
+    let made = 0;
+    const write: typeof kernel.boot.write = async (...given) => {
+        made += 1;
+        return made > writes ? { errno } : await kernel.boot.write(...given);
+    };
+    return createSystem({ ...kernel, boot: { ...kernel.boot, write } });
 }
 
 // value: the code of the failure an act threw, empty when it threw none.

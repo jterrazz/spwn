@@ -43,13 +43,14 @@ const DISK = {
     total: 120,
 } satisfies Disk;
 
-// value: a disk that still holds an image Spwn fetched, and one nobody can tell the owner of.
+// value: a disk that still holds an image Spwn fetched, and one it did not.
 const LEFT: Disk = {
     ...DISK,
+    fetches: { frees: 5, size: 61 },
     fetched: [
         { name: 'ghcr.io/x/ubuntu', size: 5 },
-        { kept: 'unproved', name: 'ghcr.io/x/macos', size: 24 },
-        { kept: ['dev'], name: 'ghcr.io/x/debian' },
+        { kept: 'delete the folder ~/kept', name: 'ghcr.io/x/macos', size: 24 },
+        { kept: 'dev may share its disk', name: 'ghcr.io/x/debian' },
     ],
 };
 
@@ -96,15 +97,15 @@ describe('turned', () => {
     });
 
     test('the fetched images nothing uses are drawn, and freeing them asks for them alone', async () => {
-        // Given - one Spwn fetched, one nobody can tell the owner of, and one a machine may share
+        // Given - one Spwn fetched, one it did not, and one a machine may share
         const on = { default: 'on', from: 'default', state: 'on' } as const;
         const { asked, text } = await draw(on, 'Free images…', LEFT);
 
         // Then - each is named, the last two are said kept, and the question is of the images
-        expect(text).toContain('Fetched images left');
         expect(text).toMatch(
-            /Kept: Spwn cannot tell who fetched it.*Kept: dev may share its disk/su,
+            /Fetched images[\s\S]*On this disk\s*5\sGB can be freed now\.\s*61\sGB/u,
         );
+        expect(text).toMatch(/Kept: delete the folder ~\/kept.*Kept: dev may share its disk/su);
         expect(asked.map(({ call }) => [call.name, call.inputs])).toStrictEqual([
             ['storage.free', { device: PLACE, folder: 'images' }],
         ]);

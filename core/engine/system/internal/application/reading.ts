@@ -1,7 +1,10 @@
-import { noFile, tooLarge, twoNames } from '../../contract/errors.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { changed, noFile, tooLarge, twoNames } from '../../contract/errors.ts';
 import type { Read, Stream } from '../../contract/files.ts';
+import type { Described } from '../../contract/kernel.ts';
+import { PastError } from '../../contract/past.ts';
 import { rights } from '../domain/rights.ts';
-import { chunk, chunks, readAll } from './chunks.ts';
+import { chunks, readAll } from './chunks.ts';
 import { openedFile } from './named.ts';
 import type { Opened } from './named.ts';
 import type { Reach } from './reach.ts';
@@ -25,7 +28,7 @@ async function inspected<T>(
                 throw twoNames.of(name);
             }
             if (file.stat.size > most) {
-                throw tooLarge.of(name);
+                throw tooLarge.because(name, new PastError(file.stat.size, most));
             }
             return await read(file);
         } finally {
@@ -34,6 +37,15 @@ async function inspected<T>(
     } finally {
         await reach.close(dir);
     }
+}
+
+export async function sizeOf(reach: Reach, name: string): Promise<number> {
+    return await inspected(
+        reach,
+        name,
+        Number.MAX_SAFE_INTEGER,
+        async (file) => await Promise.resolve(file.stat.size),
+    );
 }
 
 export async function readFile(reach: Reach, name: string, most: number): Promise<Read> {
@@ -51,9 +63,15 @@ export async function readFile(reach: Reach, name: string, most: number): Promis
     });
 }
 
-export async function digestFile(reach: Reach, name: string, most: number): Promise<string> {
+export async function digestFile(
+    reach: Reach,
+    context: Context,
+    name: string,
+    most: number,
+): Promise<string> {
     return await inspected(reach, name, most, async (file) => {
-        const { sum, total } = await chunks(reach, file.fd, most + 1, { name });
+        const { signal } = context;
+        const { sum, total } = await chunks(reach, file.fd, most + 1, { name, signal });
         if (total > most) {
             throw tooLarge.of(name);
         }
@@ -61,26 +79,45 @@ export async function digestFile(reach: Reach, name: string, most: number): Prom
     });
 }
 
-// value: the first bytes of a file, up to most, read in parts of a mebibyte, its descriptor let go once the reading
-// ends or is left.
-async function* poured(reach: Reach, name: string, most: number): AsyncGenerator<Uint8Array> {
+// value: how many bytes a part of a file holds: a quarter of what a sum reads at a time, since each part is a buffer of
+// its own, let go only once the runtime collects it.
+const partOf = 256 * 1024;
+
+// value: whether a file is still the one described, as its bytes were then: when they were last written says so, and
+// not when its marks last changed, which the opening of a file by an app changes on a Mac.
+function unwritten(one: Described, other: Described): boolean {
+    return (
+        one.dev === other.dev &&
+        one.ino === other.ino &&
+        one.size === other.size &&
+        one.mtime === other.mtime
+    );
+}
+
+// value: the bytes of a file described before, read in parts, its descriptor let go once the reading ends or is left.
+// invariant: what was read is one state of the file, or its reading fails: it is held to what was described once its
+// last byte is read, by the descriptor it was read through.
+async function* poured(reach: Reach, name: string, seen: Described): AsyncGenerator<Uint8Array> {
     const [dir, base] = await reach.folder(name);
     try {
         const file = await openedFile(reach, dir, base, name);
         if (file === undefined) {
-            throw noFile.of(name);
+            throw changed.of(name);
         }
         try {
-            for (let left = most; left > 0;) {
+            for (let left = seen.size; left > 0;) {
                 const part = reach.sure(
                     name,
-                    await reach.kernel.boot.read(file.fd, Math.min(left, chunk)),
+                    await reach.kernel.boot.read(file.fd, Math.min(left, partOf)),
                 );
                 if (part.length === 0) {
-                    return;
+                    break;
                 }
                 left -= part.length;
                 yield part;
+            }
+            if (!unwritten(seen, await reach.fstat(file.fd, name))) {
+                throw changed.of(name);
             }
         } finally {
             await reach.close(file.fd);
@@ -91,12 +128,8 @@ async function* poured(reach: Reach, name: string, most: number): AsyncGenerator
 }
 
 export async function streamFile(reach: Reach, name: string, most: number): Promise<Stream> {
-    return await inspected(reach, name, most, async (file) => {
-        const { sum, total } = await chunks(reach, file.fd, most + 1, { name });
-        if (total > most) {
-            throw tooLarge.of(name);
-        }
-        const mode = rights(file.stat.mode);
-        return { mode, parts: () => poured(reach, name, total), size: total, sum };
+    return await inspected(reach, name, most, async ({ stat }) => {
+        const parts = (): AsyncIterable<Uint8Array> => poured(reach, name, stat);
+        return await Promise.resolve({ mode: rights(stat.mode), parts, size: stat.size });
     });
 }

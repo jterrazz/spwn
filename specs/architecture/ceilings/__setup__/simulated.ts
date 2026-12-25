@@ -30,6 +30,10 @@ function loaded(file: string): readonly string[] {
         if (!path.startsWith('.') && !path.startsWith('@spwn/')) {
             return [];
         }
+        // invariant: the door is built for the system of the computer alone, so the other's is not there to be found.
+        if (path.endsWith('.door')) {
+            return [];
+        }
         const found = Bun.resolveSync(path, dirname(file));
         return /\.tsx?$/u.test(found) ? [found] : [];
     });

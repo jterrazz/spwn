@@ -12,6 +12,13 @@
   host: Manageds-Virtual-Machine.local
   runner: 0d777542b37daae30278d038ac73deabf6c3fa89
   at: '2026-12-02T10:31:09Z'
+- case: programs/curl/cases/unanswered.spec.yaml
+  hash: sha256:d9a641513a8124b68ed128d0b6acaedd5d29d6be80190cd7bb461a3bd059d68f
+  image: none, a Mac outside a guest
+  release: macOS 27.2.1
+  host: a Mac in use
+  runner: af5fdb169bbe97920a6e8973065077285d113f19
+  at: '2026-12-25T02:50:36Z'
 - case: programs/curl/cases/unresolved.spec.yaml
   hash: sha256:daafe8e42702018b532bb7c5b85e4936931b4244196af9becafb688cc637a668
   image: base-macos tmp-desktop1-build
