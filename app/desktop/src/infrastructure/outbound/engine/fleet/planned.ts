@@ -3,10 +3,11 @@ import { servedOf } from '../../../../application/fleet/read.ts';
 import type { Follow, Pending, Read } from '../../../../application/fleet/read.ts';
 import type { Store } from '../store.ts';
 import type { Link, Told } from '../watched.ts';
-import { unreadOf, whenAvailable } from './asked.ts';
+import { whenAvailable } from './asked.ts';
 import { machinefileOf, planOf } from './documents.ts';
 import { aloneOf, partsOf } from './parts.ts';
 import { rowsOf } from './rows.ts';
+import { unreadOf } from '../unread.ts';
 
 type File = MachineMachinefile;
 type Last = Extract<Read<File>, { kind: 'read' }>;

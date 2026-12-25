@@ -42,6 +42,21 @@ const LONGEST = 600_000;
 // invariant: a figure is current until its next sample is late: an interval, a poll, then its slowest quiet answer.
 const lastsFor = (every = POLL) => Math.min(LONGEST, Math.max(POLL, every)) + POLL + SLOW;
 
+// invariant: a figure no longer current stays, told as known from when it was read, never as the one of now.
+function datedOf(sample: Series['sample'], disk: Series['disk']): NonNullable<Series['sample']> {
+    const [known, read] =
+        sample?.value === undefined
+            ? [sample?.known, sample?.read]
+            : [sample.value, sample.at];
+    return {
+        at: sample?.at,
+        value: undefined,
+        ...(disk === undefined ? {} : { disk }),
+        ...(known === undefined ? {} : { known }),
+        ...(read === undefined ? {} : { read }),
+    };
+}
+
 export function observed(read: Read<Served<Series>>, now: number): Series | undefined {
     if (read.kind !== 'read') {
         return undefined;
@@ -50,16 +65,12 @@ export function observed(read: Read<Served<Series>>, now: number): Series | unde
     if (!series) {
         return undefined;
     }
-    const { sample, disk: _disk, ...chart } = series;
+    const { sample, disk, ...chart } = series;
     const at = sample?.at;
     if (!read.kept && at !== undefined && now - at < lastsFor(series.every) && at <= now) {
         return series;
     }
-    const heard = sample?.value === undefined ? sample?.read : at;
-    return {
-        ...chart,
-        sample: { at, value: undefined, ...(heard === undefined ? {} : { read: heard }) },
-    };
+    return { ...chart, sample: datedOf(sample, disk ?? sample?.disk) };
 }
 
 export function through(series: Series, now: number) {
@@ -74,6 +85,31 @@ export function lastReadOf(series: Series | undefined, now: number): string | un
 }
 
 export const latest = (series: Series | undefined) => series?.sample?.value;
+
+// value: the last figure read and when, while none is current; none when it cannot be dated.
+export function knownOf(series: Series | undefined): undefined | { at: number; value: number } {
+    const { known, read, value } = series?.sample ?? {};
+    return value !== undefined || known === undefined || read === undefined
+        ? undefined
+        : { at: read, value: known };
+}
+
+// value: a figure as it is known: the one of now, or the last one read and when.
+export function figureOf(
+    series: Series | undefined,
+): undefined | { readonly at?: number; readonly value: number } {
+    const value = latest(series);
+    return value === undefined ? knownOf(series) : { value };
+}
+
+// value: the disk as it is known: the one of now, or the last one read and when.
+export function diskIn(
+    series: Series | undefined,
+): undefined | { readonly at?: number; readonly free: number; readonly total: number } {
+    const last = series?.sample?.disk;
+    const read = series?.sample?.read;
+    return series?.disk ?? (last && { ...last, ...(read === undefined ? {} : { at: read }) });
+}
 
 export type Strain = 'Busy' | 'Calm' | 'No verdict yet' | 'Overloaded';
 

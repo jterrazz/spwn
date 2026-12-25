@@ -5,6 +5,8 @@ import { gb, percent, stamp, usedGb } from '../../../../../application/fleet/sai
 import { idOf, isRunning } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
 import {
+    diskIn,
+    knownOf,
     lastReadOf,
     latest,
     overloadNeeded,
@@ -57,9 +59,17 @@ export function cpuOf(around: Around): Body {
     };
 }
 
-// value: a figure that is missing and when it was last read.
-const missing = (series: Series, now: number) => {
+// value: the last figure read, dated, or that there is none.
+const missing = (
+    series: Series,
+    now: number,
+    said: (value: number) => { readonly figure: string; readonly unit: string },
+) => {
     const line = lastReadOf(series, now);
+    const known = knownOf(series);
+    if (known !== undefined && line !== undefined) {
+        return { ...said(known.value), line };
+    }
     return { figure: 'No reading', verdict: true, ...(line === undefined ? {} : { line }) };
 };
 
@@ -71,7 +81,7 @@ function currentOf(
     const last = latest(series);
     const strain = strainOf(series, overloadNeeded(around.needs, idOf(around.seat)));
     if (last === undefined || strain === undefined) {
-        return { kind: 'figure', ...missing(series, around.now) };
+        return { kind: 'figure', ...missing(series, around.now, (value) => ({ figure: String(Math.round(value)), unit: '%' })) };
     }
     const since = strain === 'Overloaded' ? sinceOf(series, around.now) : undefined;
     const line = [since, cores].filter((one) => one !== undefined).join(' · ');
@@ -109,7 +119,7 @@ export function memoryOf(around: Around): Body {
     const spark =
         around.memory && around.memory.max > 0 ? { spark: sparkOf(around.memory, false) } : {};
     if (last === undefined && around.memory) {
-        return { kind: 'figure', ...missing(around.memory, around.now), ...spark };
+        return { kind: 'figure', ...missing(around.memory, around.now, (value) => ({ figure: usedGb(value), unit: `of ${gb(size)}` })), ...spark };
     }
     return {
         ...(last === undefined ? {} : { figure: usedGb(last) }),
@@ -134,11 +144,17 @@ function usedLine(around: Around, used: number): { readonly line?: string } {
     return used >= FULL && freeing(around) ? {} : { line: `${percent(used * 100)} used` };
 }
 
+function storageOf({ cpu, now, seat }: Around) {
+    const disk = diskIn(cpu);
+    return {
+        dated: disk?.at === undefined ? undefined : lastReadOf(cpu, now),
+        free: disk?.free ?? servedOf(place(seat).diskFree),
+        total: disk?.total ?? servedOf(place(seat).disk),
+    };
+}
+
 export function diskOf(around: Around): Body {
-    const [free, total] = [
-        around.cpu?.disk?.free ?? servedOf(place(around.seat).diskFree),
-        around.cpu?.disk?.total ?? servedOf(place(around.seat).disk),
-    ];
+    const { dated, free, total } = storageOf(around);
     if (free === undefined || total === undefined) {
         return { kind: 'figure' };
     }
@@ -147,7 +163,7 @@ export function diskOf(around: Around): Body {
         bar: { warn: used >= FULL, width: used * 100 },
         figure: num(free),
         kind: 'figure',
-        ...usedLine(around, used),
+        ...(dated === undefined ? usedLine(around, used) : { line: dated }),
         unit: `GB free of ${gb(total)}`,
     };
 }

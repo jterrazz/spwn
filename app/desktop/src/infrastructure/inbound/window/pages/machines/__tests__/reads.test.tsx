@@ -20,15 +20,18 @@ const usage: Fleet['usage'] = (_, metric) => (heard) => {
     return () => undefined;
 };
 
-const loads = () => document.querySelectorAll('[title^="CPU load"]').length > 0;
+const loads = () =>
+    [...document.querySelectorAll('[title^="CPU load"]')].map((one) =>
+        /last read/u.test(one.getAttribute('title') ?? ''),
+    )[0];
 
 describe('reads', () => {
-    test('a covered window draws nothing, and its return withdraws a load grown old', async () => {
+    test('a covered window draws nothing, and its return dates a load grown old', async () => {
         // Given - the Machines page, covered for ten minutes with no answer since
         globalThis.history.replaceState(null, '', '#/machines');
         let now = NOW;
         const root = document.documentElement.classList;
-        const seen: boolean[] = [];
+        const seen: (boolean | undefined)[] = [];
         const ticking: boolean[] = [];
         const clocks = vi.spyOn(globalThis, 'setInterval');
         await component.render(
@@ -63,8 +66,8 @@ describe('reads', () => {
 
         clocks.mockRestore();
 
-        // Then - current, still and without a clock while covered, then withdrawn before any new answer
-        expect(seen).toStrictEqual([true, true, false]);
+        // Then - current, still and without a clock while covered, then dated before any new answer
+        expect(seen).toStrictEqual([false, false, true]);
         expect(ticking).toStrictEqual([false, true]);
     });
 });

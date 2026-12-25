@@ -13,6 +13,7 @@ import {
     machineName,
     placed,
     plain,
+    seatName,
     servedDrift,
     size,
     text,
@@ -54,20 +55,20 @@ export function stopped(call: Call, view: View): Said {
     );
 }
 
-function kept(machine: string, program: string): Said {
+function kept(view: View, machine: string, program: string): Said {
     return plain(machine, {
         body: `${program} stays installed and leaves this list. Its Machinefile does not change.`,
-        title: `Keep ${program} on ${machine}?`,
+        title: `Keep ${program} on ${seatName(view, machine)}?`,
         verb: 'Keep',
     });
 }
 
-function removed(machine: string, program: string): Said {
+function removed(view: View, machine: string, program: string): Said {
     return plain(
         machine,
         {
             body: `${program} was installed by hand; its Machinefile does not declare it.`,
-            title: `Remove ${program} from ${machine}?`,
+            title: `Remove ${program} from ${seatName(view, machine)}?`,
             verb: 'Remove',
         },
         { danger: true },
@@ -75,8 +76,8 @@ function removed(machine: string, program: string): Said {
 }
 
 // value: one machine's line in an apply to several: how many changes it takes, or that it is in order.
-const line = (machine: string, count: number): Consequence => ({
-    text: `${machine}: ${count > 0 ? plural(count, 'change') : 'in order, nothing to change'}`,
+const line = (name: string, count: number): Consequence => ({
+    text: `${name}: ${count > 0 ? plural(count, 'change') : 'in order, nothing to change'}`,
     tone: count > 0 ? 'warn' : 'ok',
 });
 
@@ -88,7 +89,7 @@ function onFollowers(view: View, followers: readonly string[]): Partial<Said> & 
     const served = drifts.every((one) => one !== undefined) ? drifts : undefined;
     const said = served?.map((one) => one.map(changeOf).join('; ')) ?? [];
     const [first] = said;
-    const names = followers.join(', ');
+    const names = followers.map((one) => seatName(view, one)).join(', ');
     if (served === undefined || first === undefined) {
         return {
             body: `Each is brought back to this Machinefile: ${names}. What was installed by hand stays.`,
@@ -97,7 +98,7 @@ function onFollowers(view: View, followers: readonly string[]): Partial<Said> & 
     if (said.some((one) => one !== first)) {
         return {
             body: 'Each is brought back to this Machinefile. What was installed by hand stays.',
-            consequences: followers.map((one, index) => line(one, served[index]?.length ?? 0)),
+            consequences: followers.map((one, index) => line(seatName(view, one), served[index]?.length ?? 0)),
         };
     }
     return first === ''
@@ -126,10 +127,10 @@ function followed(view: View, file: string): Said {
 }
 
 // value: one machine's steps in an apply to several, each named by its machine, or that its plan holds none.
-const stepped = (machine: string, steps: readonly string[]): readonly Consequence[] =>
+const stepped = (name: string, steps: readonly string[]): readonly Consequence[] =>
     steps.length > 0
-        ? steps.map((step) => ({ text: `${machine}: ${step}` }))
-        : [{ text: `${machine}: its plan holds no step`, tone: 'ok' }];
+        ? steps.map((step) => ({ text: `${name}: ${step}` }))
+        : [{ text: `${name}: its plan holds no step`, tone: 'ok' }];
 
 // invariant: an apply to several machines says the plan of each, step by step in the engine's words, once every plan is
 // invariant: in the view, since those are the plans its digests name; until then it says a count from the served
@@ -148,8 +149,8 @@ function several(view: View, machines: readonly string[]): Said {
         },
         {
             consequences: read
-                ? machines.flatMap((one, index) => stepped(one, plans[index]?.steps ?? []))
-                : machines.map((one) => line(one, driftOf(view, one).length)),
+                ? machines.flatMap((one, index) => stepped(seatName(view, one), plans[index]?.steps ?? []))
+                : machines.map((one) => line(seatName(view, one), driftOf(view, one).length)),
         },
     );
 }
@@ -189,7 +190,7 @@ function planned(view: View, target: string, name: string, plan: Plan): Said {
 
 function single(view: View, target: string, only: readonly string[]): Said {
     // invariant: a machine is called by the name its owner gave it. Its id only rides the call.
-    const name = placed(view, target).machine?.name ?? target;
+    const name = seatName(view, target);
     const plan = view.machinefiles?.[target]?.plan;
     if (plan !== undefined && only.length === 0) {
         return planned(view, target, name, plan);
@@ -222,10 +223,10 @@ export function applied(call: Call, view: View): Said {
         text(call, 'machinefile'),
     ];
     if (machine !== undefined && keep !== '') {
-        return kept(machine, keep);
+        return kept(view, machine, keep);
     }
     if (machine !== undefined && remove !== '') {
-        return removed(machine, remove);
+        return removed(view, machine, remove);
     }
     if (file !== '') {
         return followed(view, file);

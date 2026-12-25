@@ -12,7 +12,7 @@ import { widgetsOf } from '../widgets.ts';
 // value: the demo, or an engine's own reads.
 type Source = 'drawn' | 'unserved';
 
-function widgets(id: string, variant: Source = 'drawn') {
+function widgets(id: string, variant: Source = 'drawn', waiting: readonly string[] = []) {
     const fleet = fleetOf(variant);
     const seat = seatOf(once(fleet.devices), id);
     if (seat === undefined) {
@@ -29,10 +29,14 @@ function widgets(id: string, variant: Source = 'drawn') {
         operations: once(fleet.operations),
         seat,
         state: stateOf(seat, undefined),
+        waiting: new Set(waiting),
     });
 }
 
 function figureOf(body: Body): string {
+    if (body.kind === 'held') {
+        return 'held';
+    }
     if (body.kind === 'said') {
         return body.text;
     }
@@ -64,6 +68,21 @@ describe('widgets', () => {
             'Activity',
             'Storage',
         ]);
+    });
+
+    test('hold the place of each read that has not come, and of none that nothing serves', () => {
+        // Given - the Mac mini on an engine that answered nothing yet, then one that serves nothing
+        const waiting = ['cpu', 'memory', 'disk', 'accounts', 'ports'];
+        const [first, settled] = [waiting, []].map((keys) =>
+            widgets('mac-mini', 'unserved', keys).filter((one) => waiting.includes(one.key)),
+        );
+
+        // Then - a card for each from the first picture, then none left empty
+        expect(first?.map((one) => [one.key, figureOf(one.body)])).toStrictEqual(
+            first?.map((one) => [one.key, 'held']),
+        );
+        expect(first?.length).toBeGreaterThanOrEqual(4);
+        expect(settled).toStrictEqual([]);
     });
 
     test('give way to the need that says a full disk', () => {

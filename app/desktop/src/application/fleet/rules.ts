@@ -249,12 +249,12 @@ export function engineName(line: EngineLine, now: number): string {
 /** The line of an engine nobody answers. */
 export type Absent = Extract<EngineLine, { readonly state: 'absent' }>;
 
-// invariant: an engine nobody answers is said with where and why, in the words its line carries; only a line that
-// invariant: carries none says to reopen the app, which alone starts its engine.
+// invariant: an engine nobody answers is said with why, in the words its line carries, and never with where its socket
+// invariant: lies; only a line that carries none says to reopen the app, which alone starts its engine.
 export function absentSaid(line: Absent, app: string): string {
     return line.at === undefined
         ? `No engine is installed on this Mac. Open ${app} to install it.`
-        : `No engine answers at ${line.at}. ${line.unplaced ?? `Quit and reopen ${app} to start it.`}`;
+        : (line.unplaced ?? `${app}'s engine does not start. Quit and reopen ${app}.`);
 }
 
 // value: the free memory of a device in GB: its memory, less what is kept for macOS and what its running machines

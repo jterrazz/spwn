@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 
 import type { Follow, Served } from '../../../../../application/fleet/read.ts';
-import { isUnserved } from '../../../../../application/fleet/read.ts';
+import { isElsewhere, isUnserved } from '../../../../../application/fleet/read.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Unread } from '../../parts/unread.tsx';
 import { useRead } from '../../shell/context.tsx';
@@ -28,6 +28,9 @@ export function Exposed<T>({
     const aged = agedOf(read, now);
     if (read.kind === 'waiting') {
         return <div aria-busy="true" className="bones" />;
+    }
+    if (read.kind === 'unread' && isElsewhere(read)) {
+        return <Unserved sentence={read.said} />;
     }
     if (read.kind === 'unread') {
         return <Unread read={read} said={read.said} />;

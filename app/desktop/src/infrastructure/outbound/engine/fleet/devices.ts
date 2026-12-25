@@ -4,7 +4,7 @@ import { reused } from '../../../../application/fleet/same.ts';
 import type { Store } from '../store.ts';
 import { shared } from '../visible.ts';
 import type { Link, Told } from '../watched.ts';
-import { everyOf, isObject, textOf, unreadOf, whenAvailable } from './asked.ts';
+import { everyOf, isObject, textOf, whenAvailable } from './asked.ts';
 import { colouring } from './coloured.ts';
 import { detailsOf } from './details.ts';
 import type { Doing } from './doing.ts';
@@ -15,6 +15,7 @@ import { fleetOf } from './listed.ts';
 import type { Listed, Shown } from './listed.ts';
 import type { Seen } from './placed.ts';
 import type { Reaching } from './reached.ts';
+import { unreadOf } from '../unread.ts';
 
 type Stop = () => void;
 

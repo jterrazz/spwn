@@ -177,6 +177,44 @@ describe.each(['cr', 'wk'] as const)('kept — the last list in %s', (engine) =>
         await page.context().close();
     });
 
+    test('a cut is said once, under the title, in the same words from its first moment, with no path', async () => {
+        // Given - a page drawn on a true list
+        const page = await opened(engine, '', 'machine/This%20Mac/overview');
+        await engineDoes(page, 'listed');
+        await textIn(page, DATED, 'hidden');
+
+        // When - the engine ends
+        await engineDoes(page, 'cut');
+        await textOn(page, "Spwn's engine is not answering");
+
+        // Then - nothing is asked of the owner while the app starts it again, and no path is on the page
+        await expect(page.locator('[data-engine="absent"]').count()).resolves.toBe(0);
+        await expect(visible(page.locator('body'))).resolves.not.toMatch(
+            /engine\.sock|Quit and reopen|ended the call/u,
+        );
+        await page.context().close();
+    });
+
+    test('the Activity keeps its last figure, dated, from a cut to the first answer after it', async () => {
+        // Given - the Activity of this Mac, read
+        const page = await opened(engine, '', 'machine/This%20Mac/usage');
+        await engineDoes(page, 'listed');
+        await textIn(page, ['.current-load', /\d+\s*%/u]);
+
+        // When - its engine ends, then comes back
+        await engineDoes(page, 'cut');
+        await textOn(page, "Spwn's engine is not answering");
+        const cut = await visible(page.locator('.current-load'));
+        await engineDoes(page, 'back');
+        await engineDoes(page, 'listed');
+        await textIn(page, DATED, 'hidden');
+
+        // Then - a figure at each moment, never the words of a load that was never read
+        expect(cut).toMatch(/\d+\s*%/u);
+        await expect(visible(page.locator('.current-load'))).resolves.toMatch(/\d+\s*%/u);
+        await page.context().close();
+    });
+
     test.each(ROUTES)(
         'the page at "%s" stays where it is when its engine ends, which is said under its title',
         async (route) => {

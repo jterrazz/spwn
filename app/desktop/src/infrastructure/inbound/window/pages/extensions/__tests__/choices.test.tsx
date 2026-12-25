@@ -150,6 +150,9 @@ describe('choices', () => {
                 requests()[0]?.tell(answer);
                 await visitor.click(content('Change a setting…'));
                 await visitor.see(button('Remove…'));
+                engine.of('machines.list')[0]?.tell(line({ answer: { machines: [] } }));
+                engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
+                engine.of('checks.list')[0]?.tell(line({ answer: { checks: [] } }));
                 engine.of('facts.watch').at(-1)?.tell(ABSENT);
                 timer.pass(1000);
                 timer.pass(4000);

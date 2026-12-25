@@ -3,10 +3,11 @@ import type { Change } from './changed.ts';
 import { request } from './deadline.ts';
 import { doubt, isHeld, isLeft, isUnread, named, pressed, tells, told } from './fact.ts';
 import type { Fact } from './fact.ts';
-import { heardAt, unreadOf } from './fleet/asked.ts';
+import { heardAt } from './fleet/asked.ts';
 import { picturing } from './picture.ts';
 import { breaking } from './watched.ts';
 import type { Link, Told } from './watched.ts';
+import { unreadOf } from './unread.ts';
 
 const WATCH = 'facts.watch';
 // value: the wait after the engine refused to be watched, which nothing here can mend.

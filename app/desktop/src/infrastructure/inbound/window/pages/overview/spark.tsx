@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react';
 
 import type { Series } from '../../../../../application/fleet/model.ts';
-import { barStyle, crossed, lastReadOf, latest, tintOf } from '../../parts/activity.ts';
+import { percent } from '../../../../../application/fleet/said.ts';
+import { barStyle, crossed, knownOf, lastReadOf, latest, tintOf } from '../../parts/activity.ts';
 import type { Strain } from '../../parts/activity.ts';
 import { Reading } from '../../parts/number.tsx';
 import { usePage } from '../../shell/context.tsx';
@@ -31,7 +32,7 @@ function Bar({
     );
 }
 
-// value: the current figure, or when the last one was read unless the card says it, or that there is none.
+// value: the current figure, or the last one read, quiet and dated unless the card dates it, or that there is none.
 function Figure({
     cpu,
     dated,
@@ -44,12 +45,16 @@ function Figure({
     readonly series: Series;
 }): ReactElement {
     const value = latest(series);
-    return value === undefined ? (
-        <span className="t3">
-            {read === undefined ? 'No reading' : read === dated ? '—' : read}
+    const share = (one: number) => Math.round(cpu ? one : (one / series.max) * 100);
+    if (value !== undefined) {
+        return <Reading suffix="%" value={share(value)} />;
+    }
+    const known = knownOf(series);
+    const last = known && percent(share(known.value));
+    return (
+        <span className="t3" title={read}>
+            {[last, read === dated ? undefined : read].filter(Boolean).join(' · ') || 'No reading'}
         </span>
-    ) : (
-        <Reading suffix="%" value={Math.round(cpu ? value : (value / series.max) * 100)} />
     );
 }
 

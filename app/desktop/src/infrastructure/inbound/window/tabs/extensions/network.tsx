@@ -187,10 +187,7 @@ const besidesOwed = ({ owed = [], ports, ...rest }: Reached): Reached => ({
 export function Network({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.network(here.spot.id), [fleet, here.spot.id]);
-    const { device, machine } = placed(
-        { devices: here.held.devices ?? [], library: [], now: 0, operations: [] },
-        here.spot.id,
-    );
+    const { device, machine } = placed({ devices: here.held.devices ?? [] }, here.spot.id);
     const address = servedOf((machine ?? device)?.address ?? UNSERVED);
     const ip = servedOf(machine?.ip ?? UNSERVED);
     const sentence = 'The list of listening ports is unavailable.';

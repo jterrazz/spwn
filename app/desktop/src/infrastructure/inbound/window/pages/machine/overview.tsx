@@ -34,6 +34,9 @@ function useExposed(fleet: Fleet, seat: Seat) {
     return { accounts, awake, network };
 }
 
+const awaitedOf = (awaited: Readonly<Record<string, boolean>>): ReadonlySet<string> =>
+    new Set(Object.keys(awaited).filter((key) => awaited[key] === true));
+
 // value: what the page of a place reads to draw its overview, and the overview from it.
 export function OverviewOf({
     acting,
@@ -51,7 +54,7 @@ export function OverviewOf({
     readonly seat: Seat;
 }): ReactElement {
     const id = idOf(seat);
-    const { cpu, memory, older } = useActivity(id);
+    const { cpu, memory, older, waiting } = useActivity(id);
     const { accounts, awake, network } = useExposed(fleet, seat);
     const journal = useRead(fleet.journal);
     const state = stateOf(seat, runningOn(operations, id));
@@ -74,6 +77,14 @@ export function OverviewOf({
         operations,
         seat,
         state,
+        waiting: awaitedOf({
+            accounts: accounts.kind === 'waiting',
+            awake: awake.kind === 'waiting',
+            cpu: waiting.cpu,
+            disk: waiting.cpu,
+            memory: waiting.memory,
+            ports: network.kind === 'waiting',
+        }),
     });
     return (
         <Overview

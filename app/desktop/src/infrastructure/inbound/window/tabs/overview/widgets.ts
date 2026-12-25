@@ -1,6 +1,7 @@
-import type { Extension } from '../../../../../application/fleet/model.ts';
+import type { Extension, Series } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
+import { diskIn } from '../../parts/activity.ts';
 import { tabOf } from '../../shell/modules.ts';
 import { isUnknown } from './body.ts';
 import type { Around, Body } from './body.ts';
@@ -135,15 +136,17 @@ function awakeBody(awake: NonNullable<Around['awake']>): Body {
     };
 }
 
+const drawnOf = (series: Series | undefined): boolean => (series?.bars.length ?? 0) > 0;
+
 function measured(key: string, around: Around): Body | undefined {
     const { cpu, memory } = around;
-    if (key === 'cpu' && (cpu?.bars.length ?? 0) > 0) {
+    if (key === 'cpu' && drawnOf(cpu)) {
         return cpuOf(around);
     }
-    if (key === 'memory' && (memory?.bars.length ?? 0) > 0) {
+    if (key === 'memory' && drawnOf(memory)) {
         return memoryOf(around);
     }
-    if (key === 'disk' && cpu?.disk) {
+    if (key === 'disk' && diskIn(cpu)) {
         return diskOf(around);
     }
 
@@ -190,7 +193,8 @@ type Listed = {
     readonly kind: Kind;
 };
 
-// invariant: a widget is drawn from its own read, and is left out while nothing was read.
+// invariant: a widget is drawn from its own read. It holds its place until the first answer, so none moves when another
+// invariant: comes, and is left out once nothing serves it.
 function exposedOf(key: string, kind: Kind, around: Around): readonly Listed[] {
     const { device, kind: place } = around.seat;
     const extension = around.extensions.find((one) => tabOf(one.id) === kind.extension);
@@ -198,7 +202,8 @@ function exposedOf(key: string, kind: Kind, around: Around): readonly Listed[] {
     if (!extension || unheard) {
         return [];
     }
-    const body = measured(key, around);
+    const held = around.waiting?.has(key) === true ? ({ kind: 'held' } as const) : undefined;
+    const body = measured(key, around) ?? held;
     const aged = body && around.aged?.[key];
     return body ? [{ ...(aged === undefined ? {} : { aged }), body, extension, key, kind }] : [];
 }

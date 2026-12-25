@@ -1,7 +1,8 @@
-import { button, component } from '@jterrazz/test';
+import { button, component, content } from '@jterrazz/test';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
+import { hosted } from '../../pages/journal/__tests__/hosted.tsx';
 import { NeedRow, ResolvedNeed } from '../need.tsx';
 
 import parts from '../parts.css?inline';
@@ -121,6 +122,55 @@ describe('need', () => {
             '<button class="btn sm" disabled="" type="button">Free space…</button>',
         );
         expect(elsewhere.html.text).toContain('<span class="t3 small">In its Machinefile</span>');
+    });
+
+    test('a long repair is whole under its need, its command on a line of its own, the rest one press away', async () => {
+        // Given - a repair of two sentences whose second holds a long command, in a narrow card
+        const run =
+            'spwn-next plugins remove @spwn/browser-sandbox --on tour-book --confirm "@spwn/browser-sandbox"';
+        const place = `Apply the job again. If the browser stays broken, on the Mac run \`${run}\`, then apply the job again.`;
+        let cut: readonly string[] = [];
+        const before: string[] = [];
+
+        // When - the row is drawn, then its rest is opened
+        const result = await component.render(
+            hosted(
+                {
+                    Page: () => (
+                        <div className="card" style={{ width: 420 }}>
+                            <NeedRow
+                                sentence={place}
+                                subject="browser"
+                                verb={{ place }}
+                                why="Why"
+                            />
+                        </div>
+                    ),
+                    routes: ['overview'],
+                },
+                '#/overview',
+            ),
+            async (visitor) => {
+                before.push(document.querySelector('.fixes')?.textContent ?? '');
+                before.push(String(document.querySelector('.fixes details')?.hasAttribute('open')));
+                await visitor.click(content('If that is not enough'));
+                await visitor.see(button('Copy the command'));
+                const card = document.querySelector('.card')?.getBoundingClientRect();
+                cut = [...document.querySelectorAll('.need p, .need code, .need .btn')]
+                    .filter((one) => {
+                        const box = one.getBoundingClientRect();
+                        return one.scrollWidth > one.clientWidth + 1 || box.right > (card?.right ?? 0);
+                    })
+                    .map((one) => one.textContent);
+            },
+        );
+
+        // Then - the short words first, the rest folded, and no part cut or on the border
+        expect(before[0]).toMatch(/^Apply the job again\./u);
+        expect(before[1]).toBe('false');
+        expect(cut).toStrictEqual([]);
+        expect(result.html.text).toContain('Then apply the job again.');
+        expect(result.html.text).not.toContain('class="tip"');
     });
 
     test('a resolved need is a check that folds away, hidden from a screen reader', async () => {

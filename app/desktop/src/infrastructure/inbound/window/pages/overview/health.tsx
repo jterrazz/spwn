@@ -25,7 +25,7 @@ function CellOf({
     readonly row: MatrixRow;
 }): ReactElement {
     if (cell === 'fail') {
-        const said = `${row.name} fails on ${column.id}`;
+        const said = `${row.name} fails on ${column.name}`;
         return (
             <td>
                 <button
@@ -52,8 +52,8 @@ function CellOf({
                 className="mx"
                 title={
                     unread
-                        ? `${row.name}: can't check ${column.id}`
-                        : `${row.name} passes on ${column.id}`
+                        ? `${row.name}: can't check ${column.name}`
+                        : `${row.name} passes on ${column.name}`
                 }
             >
                 <Dot tone={unread ? 'off' : 'ok'} />

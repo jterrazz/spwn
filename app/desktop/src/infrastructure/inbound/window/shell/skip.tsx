@@ -20,7 +20,6 @@ export function focusHeading(): void {
         const heading = document.querySelector<HTMLElement>('.in h1');
         if (heading !== null) {
             heading.tabIndex = -1;
-            heading.classList.add('pgfoc');
             heading.focus({ preventScroll: true });
         }
     }, 0);

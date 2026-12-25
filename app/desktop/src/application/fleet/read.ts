@@ -40,6 +40,8 @@ export type Pending = (
           readonly kind: 'unread';
           // value: the engine knows no such call: it is of another version than the window.
           readonly older?: true;
+          // value: the extension is not for the machine it was asked of: asking again answers the same.
+          readonly elsewhere?: true;
           readonly said: string;
           readonly retry?: () => void;
       }
@@ -67,11 +69,16 @@ export type Read<T> =
 // value: what a read says when this engine knows no call for it.
 export const OLDER_SAID = 'This is another version of Spwn. Update it to see this.';
 
+// value: what a read says of an extension that is not for its machine.
+export const ELSEWHERE_SAID = 'It is not for this machine.';
+
 // value: what an act that read again first says when that read failed, and what came of the act.
 export const unreadAgain = (what: string, became: string): string =>
     `The ${what} could not be read again. Nothing ${became}.`;
 
 // invariant: an engine is said older only when it does not know the call, never when a read failed or has not come.
+export const isElsewhere = (read: Read<unknown>): boolean =>
+    read.kind === 'unread' && read.elsewhere === true;
 export const isOlder = (read: Read<unknown>): boolean =>
     read.kind === 'unread' && read.older === true;
 

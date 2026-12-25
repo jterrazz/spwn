@@ -68,14 +68,24 @@ export function ExtensionTab({
     );
 }
 
-// value: one extension's tab: it applies to every place, or to devices alone.
-export function extensionTab(id: string, devicesOnly: boolean): TabModule {
+// value: what an extension is for when it is not for every place, as its adapters say in the engine: a device alone, or
+// value: any place that runs macOS.
+const ONLY = {
+    device: { applies: (place: Tabbed) => place.device, only: 'the Mac itself' },
+    macos: {
+        applies: (place: Tabbed) => place.device || place.system !== 'linux',
+        only: 'Macs',
+    },
+} as const;
+
+// value: one extension's tab: it applies to every place, or to those it is for.
+export function extensionTab(id: string, only?: keyof typeof ONLY): TabModule {
     function Tab({ machine }: { readonly machine: string }): ReactElement {
         return <ExtensionTab id={id} machine={machine} />;
     }
     return {
         Tab,
-        applies: (place: Tabbed) => !devicesOnly || place.device,
+        ...(only === undefined ? { applies: () => true } : ONLY[only]),
         id,
         kind: 'extension',
     };

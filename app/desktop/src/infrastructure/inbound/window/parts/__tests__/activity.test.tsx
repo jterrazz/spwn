@@ -96,7 +96,7 @@ describe('activity', () => {
         expect(cpu?.sample).toStrictEqual({
             at: end === 'old' ? NOW - 3_600_000 : NOW,
             value: end === 'gap' ? undefined : 12,
-            ...(end === 'gap' ? { read: NOW - 30_000 } : {}),
+            ...(end === 'gap' ? { disk: { total: 100, free: 60 }, known: 171, read: NOW - 30_000 } : {}),
         });
         expect(seriesOf(answer, 'memory')?.sample?.value).toBe(end === 'gap' ? undefined : 4);
         expect(cpu?.disk).toStrictEqual(end === 'gap' ? undefined : { total: 100, free: 60 });
@@ -122,17 +122,17 @@ describe('activity', () => {
             // Given - a missing or stale final sample
             const { command, activity, chart, capacity } = await screens(end);
             const [time, read] = end === 'old' ? ['09:00', '09:00'] : ['10:00', '09:59'];
-            // Then - no bare hour in the place of a figure, and historical bars stay dated
+            // Then - the last figure read stands, dated and without a verdict, never as the one of now
             expect(command).not.toMatch(
-                /171%|88%|Calm|memory free|60 GB free|12%|another version of Spwn/u,
+                /Calm|Overloaded|memory free|60 GB free|another version of Spwn/u,
             );
             expect(capacity).not.toMatch(/Memory in use|Disk in use/u);
             expect(activity).not.toMatch(/Calm|Overloaded|% now/u);
             expect(chart).not.toMatch(/>now<\/span>|class="hi"/u);
             expect([
-                command.split(`Last read ${read}`).length === 2 && command.includes('Load —'),
-                activity.includes(`No reading Last read ${read}`),
-                !command.includes('No reading'),
+                command.split(`Last read ${read}`).length === 2 && command.includes(`Load ${end === 'old' ? '12%' : '171%'}`),
+                new RegExp(`${end === 'old' ? '12%' : '171%'} Last read ${read}`, 'u').test(activity),
+                !/No reading|—/u.test(`${command}${activity}`),
                 activity.includes(time),
                 activity.includes('Peak 171%'),
             ]).toStrictEqual([true, true, true, true, true]);

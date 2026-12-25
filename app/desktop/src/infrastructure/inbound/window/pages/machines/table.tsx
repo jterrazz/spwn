@@ -62,7 +62,7 @@ function Check({ check, row }: { readonly check: Checking; readonly row: Row }):
     return (
         <td className="chk">
             <input
-                aria-label={`Select ${row.head ? `${row.name} and its machines` : row.id}`}
+                aria-label={`Select ${row.head ? `${row.name} and its machines` : row.name}`}
                 checked={check.checked}
                 className="cbx"
                 disabled={check.closed}
@@ -170,7 +170,7 @@ function RowOf({
             {check === undefined ? null : <Check check={check} row={row} />}
             <NameCell open={open} row={row} />
             <td className="stc">
-                <StateCell alone={alone} row={row} />
+                <StateCell row={row} />
             </td>
             <td className="hc">
                 <ChecksCell checks={row.checks} />

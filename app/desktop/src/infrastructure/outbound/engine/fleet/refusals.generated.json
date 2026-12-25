@@ -8,6 +8,7 @@
         "unkept": true,
         "unread": true
     },
+    "elsewhere": "engine.not-here",
     "interrupted": "machine.interrupted",
     "left": "rules.machine-unproved",
     "leftStrange": "rules.machine-not-ours",

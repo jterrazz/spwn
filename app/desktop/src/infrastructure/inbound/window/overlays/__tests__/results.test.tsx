@@ -187,7 +187,60 @@ const verdict = (says: string) => line({ answer: { verdict: { says } } });
 // value: what the engine says of a Mac that gives no answer (core/engine/device, `reach`).
 const ADVICE = 'Open Spwn on the other Mac and check SSH access.';
 
+// value: a stop, a start that has not ended, and a stop of another machine.
+function Powered({ source }: { source: Fleet }) {
+    const [fleet, result] = useResults(source);
+    const acts = [
+        ['Stop m1', { inputs: { names: ['m1'] }, name: 'machines.stop' }],
+        ['Start m1', { inputs: { name: 'm1' }, name: 'machines.start' }],
+        ['Start m2', { inputs: { name: 'm2' }, name: 'machines.start' }],
+    ] as const;
+    return (
+        <>
+            {acts.map(([word, call]) => (
+                <button
+                    key={word}
+                    onClick={() => {
+                        void fleet.run(call, { kind: 'yes' });
+                    }}
+                    type="button"
+                >
+                    {word}
+                </button>
+            ))}
+            {result(LEADING)}
+        </>
+    );
+}
+
 describe('results', () => {
+    test('an act on a machine takes away the older notice about it, and no notice of another', async () => {
+        // Given - a machine whose stop is said, and starts that do not end
+        const { promise } = Promise.withResolvers<Ran>();
+        const source: Fleet = {
+            ...fleetOf(),
+            run: async (call) =>
+                call.name === 'machines.stop' ? { kind: 'done', said: 'Stopped m1' } : await promise,
+        };
+        const notices: (string | undefined)[] = [];
+        const read = () => {
+            notices.push(document.querySelector('.act-result > span')?.textContent);
+        };
+
+        // When - another machine starts, then the same one
+        await component.render(<Powered source={source} />, async (visitor) => {
+            await visitor.click(button('Stop m1'));
+            await visitor.see(content('Stopped m1'));
+            await visitor.click(button('Start m2'));
+            read();
+            await visitor.click(button('Start m1'));
+            read();
+        });
+
+        // Then - it stays through the first and leaves at the second
+        expect(notices).toStrictEqual(['Stopped m1', undefined]);
+    });
+
     test('two checks at once each tell their own answer, whatever page is opened meanwhile', async () => {
         // Given - a second check pressed while the first still runs, then another page
         const { engine, fleet } = answeringLater();

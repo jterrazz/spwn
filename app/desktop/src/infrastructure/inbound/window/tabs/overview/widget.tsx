@@ -1,7 +1,7 @@
 import { Button, Dot } from '@spwn/components/graphite';
 import type { CSSProperties, ReactElement } from 'react';
 
-import { gb } from '../../../../../application/fleet/said.ts';
+import { gb, NB } from '../../../../../application/fleet/said.ts';
 import type { Acting } from '../../pages/machine/acting.ts';
 import { barStyle } from '../../parts/activity.ts';
 import { OVER } from '../../parts/given.ts';
@@ -111,13 +111,26 @@ function Figure({
     );
 }
 
+// invariant: a card whose read has not come is as tall as the one that takes its place.
+function Held({ figure }: { readonly figure: boolean }): ReactElement {
+    return (
+        <div aria-busy="true" aria-label="Reading" role="status">
+            <div className={figure ? 'fig' : 'st'}>{NB}</div>
+            <div className="mt">{NB}</div>
+            {figure ? <div className="spark" /> : null}
+        </div>
+    );
+}
+
 function BodyOf({
     acting,
     body,
+    figure,
     load,
 }: {
     readonly acting: Acting;
     readonly body: Body;
+    readonly figure: boolean;
     readonly load: boolean;
 }): ReactElement {
     if (body.kind === 'figure') {
@@ -134,7 +147,7 @@ function BodyOf({
             </>
         );
     }
-    return <Room body={body} />;
+    return body.kind === 'held' ? <Held figure={figure} /> : <Room body={body} />;
 }
 
 function Room({ body }: { readonly body: Extract<Body, { kind: 'room' }> }): ReactElement {
@@ -238,7 +251,12 @@ export function WidgetBox({
                 )}
             </div>
             {unknown ? null : (
-                <BodyOf acting={acting} body={widget.body} load={widget.title === 'Load'} />
+                <BodyOf
+                    acting={acting}
+                    body={widget.body}
+                    figure={widget.figure}
+                    load={widget.title === 'Load'}
+                />
             )}
         </section>
     );

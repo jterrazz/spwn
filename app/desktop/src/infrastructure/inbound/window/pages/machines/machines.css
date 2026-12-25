@@ -61,6 +61,18 @@
     gap: var(--sp2);
     align-items: center;
 }
+/* invariant: the filters share one line and give way together, before one falls alone under the others. */
+@media (min-width: 721px) {
+    .fbar > .fsearch {
+        flex: 0 1 240px;
+        min-width: 120px;
+        width: auto;
+    }
+    .fbar > .fsel {
+        flex: 0 1 auto;
+        width: 136px;
+    }
+}
 .fsearch {
     display: flex;
     align-items: center;
@@ -251,6 +263,23 @@
 }
 .cpus .mono {
     text-align: right;
+}
+/* value: a figure that is no longer the one of now. */
+.cpus.old,
+.pmt.old {
+    color: var(--t3);
+}
+.bm.old,
+.cpus.old .spark {
+    opacity: 0.5;
+}
+/* invariant: the three names stand on the line of the other heads, in their colour. */
+.ldh .load {
+    vertical-align: baseline;
+    align-items: baseline;
+}
+.ldh .cpus {
+    color: inherit;
 }
 .spark.sm {
     width: 64px;

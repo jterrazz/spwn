@@ -6,7 +6,7 @@ import type { LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../application/fleet/read.ts';
 import { plural } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
-import { placed } from '../../../../application/fleet/viewed.ts';
+import { placed, seatName } from '../../../../application/fleet/viewed.ts';
 import { Sign } from '../pages/library/sign.tsx';
 import { CommandLine } from './command.tsx';
 import { Cancel, Refused, Sheet } from './sheet.tsx';
@@ -155,7 +155,7 @@ export function MachinefileChange({
     );
     return (
         <Sheet close={close} focus=".plist button" foot={foot} wide>
-            <h2 id="sh-t">Change the Machinefile of {changing.machine}</h2>
+            <h2 id="sh-t">Change the Machinefile of {seatName(view, changing.machine)}</h2>
             <p>It follows {following} today.</p>
             <Choices changing={changing} pick={pick} view={view} />
             {picked === undefined ? null : (

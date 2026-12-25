@@ -1,13 +1,13 @@
 import { button, component, content, disabled } from '@jterrazz/test';
 import type { ReactElement } from 'react';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { absentSaid } from '../../../../../application/fleet/rules.ts';
 import type { Absent } from '../../../../../application/fleet/rules.ts';
 import type { Shell as App, Freshened } from '../../../../../application/gateway/shell.ts';
 import { working } from '../../../../../application/gateway/work.ts';
 import { shellOf } from '../fleet.ts';
-import { FRESH } from '../refused.tsx';
+import { FRESH, PATIENCE } from '../refused.tsx';
 import { Shell } from '../shell.tsx';
 import { FLEET, SHOWN } from './shown.ts';
 
@@ -71,12 +71,12 @@ describe('refused', () => {
         [
             'an engine nobody answers, with no reason',
             { at: SOCKET, state: 'absent' },
-            `No engine answers at ${SOCKET}. Quit and reopen Spwn Next to start it.`,
+            "Spwn Next's engine does not start. Quit and reopen Spwn Next.",
         ],
         [
             'why the process started none',
             { at: SOCKET, state: 'absent', unplaced: 'Move Spwn Next to Applications.' },
-            `No engine answers at ${SOCKET}. Move Spwn Next to Applications.`,
+            'Move Spwn Next to Applications.',
         ],
         [
             'no engine installed',
@@ -84,7 +84,7 @@ describe('refused', () => {
             'No engine is installed on this Mac. Open Spwn Next to install it.',
         ],
     ] as const)(
-        'the sentence of an engine nobody answers says where and why: %s (R3)',
+        'the sentence of an engine nobody answers says what to do and no path: %s (R3)',
         (_case, line, said) => {
             // Given - the line of an engine nobody answers
             const absent: Absent = line;
@@ -135,12 +135,36 @@ describe('refused', () => {
 
         // When - the window is drawn
         const result = await component.render(shell(line, on.app), async (visitor) => {
-            await visitor.see(content(`No engine answers at ${SOCKET}. ${REFUSED}`));
+            await visitor.see(content(REFUSED));
         });
 
         // Then - the sentence is said as a status, and no fresh memory is offered
         expect(result.html.text).toContain('data-engine="absent"');
         expect(result.html.text).not.toContain(FRESH.ask);
+    });
+
+    test('an engine the app starts again by itself asks nothing of the owner until the app gave up', async () => {
+        // Given - an engine nobody answers, with no reason
+        const line: Absent = { at: SOCKET, state: 'absent' };
+        const wait = vi.spyOn(globalThis, 'setTimeout');
+
+        // When - the window is drawn, then the app spent its starts
+        let first: null | string = '';
+        const result = await component.render(shell(line, standing().app), async (visitor) => {
+            first = document.body.textContent;
+            const given = wait.mock.calls.find(([, after]) => after === PATIENCE)?.[0];
+            if (typeof given === 'function') {
+                given();
+            }
+            await visitor.see(
+                content("Spwn Next's engine does not start. Quit and reopen Spwn Next."),
+            );
+        });
+        wait.mockRestore();
+
+        // Then - nothing is asked at first, and no path is ever on the page
+        expect(first).not.toContain('Quit and reopen');
+        expect(result.html.text).not.toContain(SOCKET);
     });
 
     test('a window drawn outside a shell that names an app says no sentence of its own', async () => {

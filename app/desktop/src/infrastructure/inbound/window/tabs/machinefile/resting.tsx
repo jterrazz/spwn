@@ -4,14 +4,16 @@ import type { Device, MachineMachinefile } from '../../../../../application/flee
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import { usePage } from '../../shell/context.tsx';
+import { useNamed } from '../../shell/named.ts';
 import type { Seen } from './seen.ts';
 import { restingUpdates } from './updates.ts';
 
 export function NoFile({ machine }: { readonly machine: string }): ReactElement {
     const { open } = usePage();
+    const named = useNamed();
     return (
         <section className="unchecked">
-            <h2>{machine} follows no Machinefile.</h2>
+            <h2>{named(machine)} follows no Machinefile.</h2>
             <p className="t2">A Machinefile describes what to install and check.</p>
             <button
                 className="btn"

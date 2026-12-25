@@ -22,6 +22,7 @@ import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
+import { Unserved } from '../../tabs/extensions/here.tsx';
 import { differOf, plannedOf } from '../../tabs/machinefile/picked.ts';
 import { Picking, usePicks } from '../../tabs/machinefile/picks.tsx';
 import { useActing, valueOf } from './acting.ts';
@@ -30,7 +31,7 @@ import { OperationCard } from './card.tsx';
 import { Head } from './head.tsx';
 import { failingOf, runningOn, seatOf, stateOf } from './machine.ts';
 import { OverviewOf } from './overview.tsx';
-import { tabItemsOf } from './tabs.ts';
+import { keptFrom, tabItemsOf } from './tabs.ts';
 
 import sheet from './machine.css?inline';
 
@@ -169,6 +170,16 @@ function Shown({
     return generic ? <ExtensionTab id={tab} machine={machine} /> : null;
 }
 
+function useSeat(devices: readonly Device[], machine: string) {
+    const { fleet } = usePage();
+    const info = useRead(fleet.device);
+    const now = useNow();
+    return seatOf(
+        devices.map((one) => identified(one, info, now)),
+        machine,
+    );
+}
+
 function Placed({
     devices,
     machine,
@@ -182,12 +193,7 @@ function Placed({
     const { chosen } = usePicks();
     const around = useAround(devices, machine);
     const { acting, extensions, health, library, needs, operations } = around;
-    const info = useRead(fleet.device);
-    const now = useNow();
-    const seat = seatOf(
-        devices.map((one) => identified(one, info, now)),
-        machine,
-    );
+    const seat = useSeat(devices, machine);
     if (seat === undefined) {
         return <Gone />;
     }
@@ -195,6 +201,7 @@ function Placed({
     const items = tabItemsOf(tabs, seat, extensions, around.failing);
     const item = items.find((one) => one.id === tab);
     const listed = item !== undefined && item.id !== 'overview';
+    const kept = item === undefined ? keptFrom(tabs, seat, extensions, tab) : undefined;
     return (
         <>
             <div className="headwrap">
@@ -207,12 +214,14 @@ function Placed({
                     seat={seat}
                     state={stateOf(seat, operation)}
                 />
-                <Bar items={items} machine={machine} open={listed ? tab : 'overview'} />
+                <Bar items={items} machine={machine} open={listed || kept !== undefined ? tab : 'overview'} />
             </div>
             <Refusal refused={around.refused} />
             {operation && <OperationCard acting={acting} clock={clock} operation={operation} />}
             {listed ? (
                 <Shown generic={item.extension} machine={machine} tab={tab} />
+            ) : kept !== undefined ? (
+                <Unserved sentence={kept} />
             ) : (
                 <OverviewOf
                     acting={acting}

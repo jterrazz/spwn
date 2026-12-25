@@ -12,6 +12,7 @@ import type {
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { needsNamed } from '../../../../../application/fleet/said.ts';
+import { seatName } from '../../../../../application/fleet/viewed.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Dated } from '../../parts/dated.tsx';
 import { Ghost } from '../../parts/ghost.tsx';
@@ -37,16 +38,11 @@ function useNeeds(library: readonly LibraryEntry[]): Read<readonly Need[]> {
     );
 }
 
-function namesOf(devices: readonly Device[]): Readonly<Record<string, string>> {
-    const named: Record<string, string> = {};
-    for (const device of devices) {
-        named[device.id] = device.name;
-        for (const machine of servedOf(device.machines) ?? []) {
-            named[machine.id] = machine.name;
-        }
-    }
-    return named;
-}
+const idsOf = (devices: readonly Device[]): readonly string[] =>
+    devices.flatMap((device) => [
+        device.id,
+        ...(servedOf(device.machines) ?? []).map((machine) => machine.id),
+    ]);
 
 function NeedsUnread({ needs }: { readonly needs: Read<readonly Need[]> }): ReactElement {
     return (
@@ -138,7 +134,7 @@ function statusOf(
         all > 0 &&
         current(needs)?.length === 0 &&
         rows?.length === all &&
-        Object.keys(namesOf(devices.value)).every((id) => rows.some((row) => row.machine === id));
+        idsOf(devices.value).every((id) => rows.some((row) => row.machine === id));
     const verified =
         complete &&
         rows.every(
@@ -171,7 +167,7 @@ export function CommandPost(): ReactElement {
     const all = everyOne(view.devices);
     const { unchecked, first, verified } = statusOf(results, needs, devices, all);
     const rooms = <Rooms asks={asking(needs, results)} open={open} view={view} />;
-    const around: Around = { act, names: namesOf(view.devices), open, operations: view.operations };
+    const around: Around = { act, named: (id) => seatName(view, id), open, operations: view.operations };
     return (
         <>
             <PageHead sub={<Dated />} title="Command post" />
