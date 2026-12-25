@@ -20,17 +20,17 @@ Producing has become cheap, and the more a stack produces, the less its person k
 
 ## What I refuse
 
-9. **No program in the background.** Nothing keeps running once the app is quit.
+9. **No Spwn in the background.** Nothing of Spwn keeps running once the app is quit. Your machines go on, unless you ask to stop them.
 10. **No telemetry.** Your context stays on your computers.
 11. **No required AI vendor.** You choose your tools.
 12. **No imposed way of working.** Spwn brings the hands, you bring the taste.
-13. **No weight from the past.** We have no old users to protect. Remove what is old.
+13. **No weight from the past.** We have no old users to protect, so old code goes. What Spwn wrote on a computer stays readable.
 
 ## Where it goes
 
 14. **Machines first.** A choice is judged by what a person can now do with a machine.
 15. **Then agents, then the OS.** Three distinct spaces in one app, opened when the need is proved.
-16. **It runs in TypeScript on Bun.** The Go code is only the reference during the move.
+16. **It is written in TypeScript, on Bun.** The Go version is over, and nothing new depends on it.
 
 ## Where it stops
 
