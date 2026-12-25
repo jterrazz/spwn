@@ -104,7 +104,7 @@ function wordsOf(read: Pending): string {
 }
 
 // value: the reads the devices are drawn from, whose one notice is the list's while it is stale.
-const DEVICES = ['machines.watch', 'machines.show', 'devices.list'];
+const DEVICES = ['machines.list', 'machines.show', 'devices.list'];
 
 // invariant: a stale list has its own notice, and every other read shares one: a chart and a meter waiting on the same
 // invariant: request never offer two retries. A list that offers its retry presses the other's too, so an engine gone
@@ -142,16 +142,14 @@ function useOwned() {
     return [owned, own] as const;
 }
 
-// invariant: the line of what waits stands in the column of its page, and stays within reach while the page of a guest
-// invariant: is inert, which it is only while the list is asked.
+// invariant: the line of what waits stands in the column of its page. The page stays open to a press: an act on a machine
+// invariant: waits for the list itself.
 export function PageReads({
     children,
-    guest,
     page,
     refreshing,
 }: {
     readonly children: ReactNode;
-    readonly guest: boolean;
     readonly page: RefObject<HTMLDivElement | null>;
     readonly refreshing: Read<unknown> | undefined;
 }): ReactElement {
@@ -167,13 +165,7 @@ export function PageReads({
                     ) : (
                         <Refreshing except={except} read={refreshing} />
                     )}
-                    {guest ? (
-                        <div className="held" inert={waiting}>
-                            {children}
-                        </div>
-                    ) : (
-                        children
-                    )}
+                    {children}
                 </div>
             </div>
         </Owning>

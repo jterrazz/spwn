@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import {
+    changed,
     clock,
     FLEET,
     holding,
@@ -95,17 +96,9 @@ async function shown(given: Readonly<Record<string, readonly Row[]>>) {
 
 async function choose({ name, set }: { name: string; set: boolean }) {
     const { fleet, engine } = told();
-    engine.of('machines.watch')[0]?.tell(
-        line({
-            each: {
-                machines: [
-                    ...FLEET.machines,
-                    ...names.map((id) => ({ id, name: id, state: 'running' })),
-                ],
-            },
-        }),
-    );
     const seen = heard();
+    const more = names.map((id) => ({ id, name: id, state: 'running' }));
+    await changed(engine, 'machines.list', { answer: { machines: [...FLEET.machines, ...more] } });
     await component.render(drawn(<Choices follow={follow} />, fleet, seen), async (visitor) => {
         await visitor.click(content('Change a setting…'));
         await visitor.see(button('Remove…'));
@@ -159,7 +152,7 @@ describe('choices', () => {
                 acts.answered();
                 timer.pass(4000);
                 await visitor.see(button('Try again'));
-                await visitor.gone(button('Remove…'));
+                await visitor.see(button('Remove…'));
                 notice = document.querySelector('.notice')?.textContent;
                 await visitor.click(button('Try again'));
                 requests()[2]?.tell(answer);

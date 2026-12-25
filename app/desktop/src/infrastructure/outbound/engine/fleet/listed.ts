@@ -1,7 +1,7 @@
 import type { Disk, System } from '../../../../application/fleet/model.ts';
 import type { Proof } from '../../../../application/fleet/shown.ts';
 import type { Told } from '../watched.ts';
-import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
+import { everyOf, isObject, textOf } from './asked.ts';
 
 // value: one machine of a Fleet document (core/machine/machine/contract/documents.ts, `Machine`).
 export type Listed = {
@@ -25,8 +25,6 @@ export type Shown = {
 
 // value: the kind the engine gives the Mac it runs on, which the window draws as this device.
 export const THIS_DEVICE = 'this-mac';
-
-const SAID = 'the engine answered machines this desktop cannot read';
 
 // value: an optional field is absent or of its kind.
 const isKind = (value: unknown, kind: 'boolean' | 'number'): boolean =>
@@ -81,17 +79,6 @@ export function fleetOf(value: unknown): readonly Listed[] | undefined {
 
 const number = (value: unknown): number | undefined =>
     typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-
-export function watchedOf(told: Told) {
-    if (told.kind !== 'answer') {
-        return {
-            broke: unreadOf(told, 'machines'),
-            refused: told.kind === 'failure' && told.failure.refused,
-        };
-    }
-    const fleet = fleetOf(told.answer);
-    return fleet === undefined ? { broke: SAID } : { fleet };
-}
 
 function reviewed(id: string | undefined, answer: Record<string, unknown>): Disk | undefined {
     const disk = answer.leftover;

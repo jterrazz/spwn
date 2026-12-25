@@ -151,8 +151,8 @@ describe('documents', () => {
         const fleet = engineFleet({ timer: time, transport: engine.transport });
         heard(fleet.devices);
         engine
-            .of('machines.watch')[0]
-            ?.tell(line({ each: { machines: [{ id: 'dev', name: 'dev', state: 'running' }] } }));
+            .of('machines.list')[0]
+            ?.tell(line({ answer: { machines: [{ id: 'dev', name: 'dev', state: 'running' }] } }));
         const reads = heard(fleet.machinefile('dev'));
 
         // When - it answers, and time passes

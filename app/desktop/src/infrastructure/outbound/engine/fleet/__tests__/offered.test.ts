@@ -22,7 +22,7 @@ function listing(...names: string[]) {
     const engine = holding();
     const fleet = engineFleet({ acts: actsOf(), timer: clock(), transport: engine.transport });
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     const reads = heard(fleet.images);
     engine.of('images.list')[0]?.tell(line({ answer: { images: names.map(image) } }));
     return { engine, fleet, reads };

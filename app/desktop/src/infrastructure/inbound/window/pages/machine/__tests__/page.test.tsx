@@ -282,12 +282,12 @@ describe('page', () => {
             </Overlaying>,
             async (visitor) => {
                 await visitor.see(content('Keep apps'));
-                refuse();
+                await refuse();
                 await visitor.see(button('Try again'));
                 await visitor.see(content(OLD));
                 inert.push(box()?.closest('[inert]') !== null);
                 await visitor.click(button('Try again'));
-                watches.push(engine.of('machines.watch').length);
+                watches.push(engine.of('machines.list').length);
                 answer();
                 await visitor.gone(button('Try again'));
                 await visitor.gone(content('Refreshing machines…'));
@@ -366,9 +366,9 @@ describe('page', () => {
                 await visitor.click(button('Include removals…'));
             },
         );
-        // Then - the checked box stays mounted and disabled only until the new list arrives
+        // Then - the checked box stays mounted and open, before the new list and after it
         expect(states).toStrictEqual([
-            [true, true, true],
+            [true, true, false],
             [true, true, false],
         ]);
         expect(engine.of('machinefile.apply').map((one) => one.input)).toStrictEqual([

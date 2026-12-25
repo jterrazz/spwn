@@ -25,8 +25,8 @@ export function sealed(transport: Transport): Line {
 }
 
 type Stop = () => void;
-// value: the one stream that may stay silent for good: it tells changes, and there may be none.
-type Silent = 'operations.watch';
+// value: the streams that may stay silent for good: they tell changes, and there may be none.
+type Silent = 'facts.watch' | 'operations.watch';
 type Quiet<Call extends string> = [Call] extends [Silent] ? unknown : { readonly quiet?: never };
 type Options = {
     readonly report?: ((read: Pending) => void) | undefined;

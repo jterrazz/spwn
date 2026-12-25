@@ -107,7 +107,7 @@ describe('fleet', () => {
         // Given - the engine adapter, its watch telling this device and devices.list one paired device
         const engine = holding();
         const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).devices);
-        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
         engine.of('devices.list')[0]?.tell(
             line({
                 answer: {

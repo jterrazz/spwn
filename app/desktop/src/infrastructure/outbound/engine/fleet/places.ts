@@ -1,8 +1,9 @@
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Follow, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
+import type { Store, Wants } from '../store.ts';
 import type { Acts, Link } from '../watched.ts';
-import { answered, askedOnce, takenAt } from './asked.ts';
+import { answered, takenAt } from './asked.ts';
 import { accountsOf, awakeOf, networkOf, storageOf } from './exposed.ts';
 import { placedOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
@@ -17,7 +18,7 @@ import { secretsOf } from './vault.ts';
 // value: one read of what an extension exposes on a place: the call asked, what it takes beside its machine, whether
 // value: it takes no machine at all (`placeless`: the vault is this device's, and its list is read for the place), how
 // value: its answer is read once the place is known, and what it reads, for the sentence of a read that breaks.
-type Exposed<T> = {
+type Exposed<T> = Pick<Wants<T>, 'after' | 'loose'> & {
     readonly call: string;
     readonly input?: Readonly<Record<string, string>>;
     readonly placeless?: true;
@@ -29,17 +30,19 @@ type Exposed<T> = {
 // invariant: input, as the engine places `--on`, and this device by naming none. A place this engine does not answer
 // invariant: for is unserved at once.
 function exposedOf<T>(
-    link: Link,
+    { link, store }: Reading,
     known: Known,
     place: string,
-    asked: Exposed<T>,
+    { after, loose, ...asked }: Exposed<T>,
 ): Follow<Served<T>> {
     return (heard) => {
         const placed = placedOf(known, place);
         if (placed === undefined) {
             return answered<Served<T>>(link, UNSERVED)(heard);
         }
-        return askedOnce<Served<T>>(link, {
+        return store.follow<Served<T>>({
+            ...(after === undefined ? {} : { after }),
+            ...(loose === undefined ? {} : { loose }),
             call: asked.call,
             input: {
                 ...asked.input,
@@ -53,85 +56,90 @@ function exposedOf<T>(
     };
 }
 
+type Reading = { readonly link: Link; readonly store: Store };
+
 // value: the calls that are read again after the acts that change what they say.
 const LISTED = {
     automations: {
+        after: JOBS,
         call: 'automations.list',
         input: { all: 'true' },
         read: jobsOf,
         what: 'background jobs',
     },
     network: {
+        after: SHARES,
         call: 'ports.list',
         input: { all: 'true' },
         read: networkOf,
         what: 'ports',
     },
-    storage: { call: 'storage.show', read: storageOf, what: 'a disk' },
+    storage: { after: EASES, call: 'storage.show', read: storageOf, what: 'a disk' },
 } as const;
 
 type Acted = 'automations' | 'left' | 'network' | 'standing' | 'storage';
 
 // value: what the acts of a tab change, each read again once one of them ran.
-function changing(link: Link, known: Known): Pick<Fleet, Acted> {
-    const kept = <T>(follow: Follow<T>, after: ReadonlySet<string>) =>
-        renewed(link, keeping(follow), after);
+function changing(reading: Reading, known: Known): Pick<Fleet, Acted> {
+    const { link } = reading;
     const left = leftOf(link, known);
     return {
-        automations: (place) => kept(exposedOf(link, known, place, LISTED.automations), JOBS),
+        automations: (place) => exposedOf(reading, known, place, LISTED.automations),
         left: (place) => renewed(link, left(place), EASES),
-        network: (place) => kept(exposedOf(link, known, place, LISTED.network), SHARES),
+        network: (place) => exposedOf(reading, known, place, LISTED.network),
         standing: (extension, place) =>
-            kept(
-                exposedOf(link, known, place, {
-                    call: 'extensions.state',
-                    input: { extension, machine: 'This Mac' },
-                    read: standingOf,
-                    what: 'whether it is on',
-                }),
-                TURNS,
-            ),
-        storage: (place) => kept(exposedOf(link, known, place, LISTED.storage), EASES),
+            exposedOf(reading, known, place, {
+                after: TURNS,
+                call: 'extensions.state',
+                input: { extension, machine: 'This Mac' },
+                read: standingOf,
+                what: 'whether it is on',
+            }),
+        storage: (place) => exposedOf(reading, known, place, LISTED.storage),
     };
 }
 
 // value: the reads of what an extension exposes on a place, each over its one call of the engine.
 export function exposed(
-    link: Link,
+    reading: Reading,
     known: Known,
     left: Acts,
 ): Pick<Fleet, 'accounts' | 'awake' | 'passwords' | 'servers' | 'usage' | Acted> {
+    const { link } = reading;
     const of =
         <T>(asked: Exposed<T>) =>
         (place: string): Follow<Served<T>> =>
-            exposedOf(link, known, place, asked);
-    const accounts = of({ call: 'accounts.list', read: accountsOf, what: 'accounts' });
+            exposedOf(reading, known, place, asked);
+    const accounts = of({ call: 'accounts.list', loose: true, read: accountsOf, what: 'accounts' });
     const awake = of({
+        after: 'every',
         call: 'awake.show',
         read: (answer, _, at) => awakeOf(answer, at),
         what: 'a keep-awake',
     });
     const servers = of({
+        after: 'every',
         call: 'servers.list',
         read: (answer, _, at) => servingOf(answer, at),
         what: 'servers',
     });
     return {
-        ...changing(link, known),
+        ...changing(reading, known),
         accounts: (place) => {
             const signed = renewed(link, keeping(accounts(place)), SIGNS);
             return renewed({ ...link, acts: left }, signed);
         },
-        awake: (place) => renewed(link, awake(place)),
+        awake,
         passwords: (place) =>
-            exposedOf(link, known, place, {
+            exposedOf(reading, known, place, {
                 call: 'vault.list',
+                loose: true,
                 placeless: true,
                 read: (answer, placed) =>
                     secretsOf(answer, placed.machine === undefined ? undefined : placed.names),
                 what: 'a vault',
             }),
-        servers: (place) => renewed(link, servers(place)),
+        servers,
         usage: usageOf(link, known),
     };
 }

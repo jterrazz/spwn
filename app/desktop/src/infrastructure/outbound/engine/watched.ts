@@ -160,7 +160,7 @@ function refusedIn(failure: unknown): boolean {
     return false;
 }
 
-function failureOf(failure: unknown, depth = 0): Told {
+export function failureOf(failure: unknown, depth = 0): Told {
     if (
         typeof failure !== 'object' ||
         failure === null ||

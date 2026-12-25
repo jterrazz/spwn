@@ -210,7 +210,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
     test.each([
         ['engine.status', 'settings', 'Engine ready'],
         ['engine.judge', 'settings', 'Engine ready'],
-        ['machines.watch', `${MAC}overview`, 'Mac Mini'],
+        ['machines.list', `${MAC}overview`, 'Mac Mini'],
         ['activity.show', `${MAC}usage`, 'more work than'],
         ['accounts.list', `${MAC}overview`, 'GitHub'],
         ['settings.levels', 'extensions', 'Extensions'],
@@ -228,7 +228,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await page.clock.fastForward(6000);
         await waitingFor(page, 'visible');
         // Then - a retry replaces the subscription and the page recovers
-        expect(name !== 'machines.watch' || bones > 0).toBe(true);
+        expect(name !== 'machines.list' || bones > 0).toBe(true);
         await expect(visible(page.locator('main'))).resolves.toContain('taking longer');
         await page.locator('main').getByRole('button', { name: 'Try again' }).click();
         await waitingFor(page, 'hidden');

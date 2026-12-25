@@ -95,8 +95,8 @@ describe('compose', () => {
             const stop = fleetOf(launched('release', []), undefined, {
                 shell: on.shell,
                 transport: lined((call, _input, heard) => {
-                    if (call === 'machines.watch') {
-                        heard(line({ each: { machines: listed } }));
+                    if (call === 'machines.list') {
+                        heard(line({ answer: { machines: listed } }));
                     }
                     return () => undefined;
                 }),

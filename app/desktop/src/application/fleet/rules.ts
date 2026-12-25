@@ -63,7 +63,7 @@ export function deviceState(device: Device): StateWord {
 }
 
 // invariant: a machine reads its device first: on a device that does not answer it is away, whatever it was;
-// then an operation running on it names it; then its power, then its agent.
+// then an operation running on it names it; then what was asked of it; then its power, then its agent.
 export function machineState(machine: Machine, device: Device, operation?: Operation): StateWord {
     if (device.reach === 'away') {
         return {
@@ -76,6 +76,9 @@ export function machineState(machine: Machine, device: Device, operation?: Opera
     }
     if (operation !== undefined && operation.ended === undefined) {
         return { key: 'busy', label: operation.label, silent: false, tone: 'busy' };
+    }
+    if (machine.doing !== undefined) {
+        return { key: 'busy', label: machine.doing, silent: false, tone: 'busy' };
     }
     if (machine.power === 'stopped') {
         return { key: 'stopped', label: 'Stopped', silent: false, tone: 'off' };

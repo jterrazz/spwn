@@ -8,10 +8,11 @@ import { engineFleet } from '../fleet/fleet.ts';
 import { actsOf } from '../watched.ts';
 
 function buttonOf(read: Read<unknown> | undefined): () => void {
-    if (read === undefined || read.kind === 'read' || read.retry === undefined) {
+    const wait = read?.kind === 'read' ? read.refresh : read;
+    if (wait?.retry === undefined) {
         throw new Error('Missing retry for a stalled read');
     }
-    return read.retry;
+    return wait.retry;
 }
 
 const settings = line({ answer: { settings: [] } });
@@ -171,8 +172,8 @@ describe('deadline', () => {
         // Then - a fresh retry, a closed request at the deadline, no second mutation or late answer
         expect([first, early, last(reads)?.kind, typeof buttonOf(last(reads))]).toStrictEqual([
             [],
-            { kind: 'waiting' },
-            'waiting',
+            { ...early, kept: true, kind: 'read', value: [] },
+            'read',
             'function',
         ]);
         timer.pass(28_000);
@@ -199,7 +200,7 @@ describe('deadline', () => {
         const shell = heard(fleet.devices);
         timer.pass(4000);
         const page = heard(fleet.devices);
-        const watches = () => engine.of('machines.watch');
+        const watches = () => engine.of('machines.list');
 
         // Then - one fresh watch for both listeners, immune to duplicate clicks and old replies
         expect(watches()).toHaveLength(1);
@@ -207,12 +208,11 @@ describe('deadline', () => {
         again();
         again();
         expect(watches().map((one) => one.hung())).toStrictEqual([true, false]);
-        watches()[1]?.tell(line({ each: FLEET }));
-        watches()[0]?.tell(line({ each: { machines: [] } }));
+        watches()[1]?.tell(line({ answer: FLEET }));
+        watches()[0]?.tell(line({ answer: { machines: [] } }));
         timer.pass(60_000);
         expect(valueOf(last(shell))[0]?.name).toBe('Mac mini');
         expect(last(page)).toStrictEqual(last(shell));
-        expect(watches()[1]?.hung()).toBe(false);
     });
 
     test('one retry replaces a silent first activity read for every chart in that span', () => {

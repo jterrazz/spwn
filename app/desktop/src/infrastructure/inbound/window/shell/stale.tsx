@@ -2,9 +2,6 @@ import type { ReactElement } from 'react';
 
 import type { Read } from '../../../../application/fleet/read.ts';
 import { stamp } from '../../../../application/fleet/said.ts';
-import type { Route } from '../../../../application/routes/route.ts';
-import { deviceOf } from './view.ts';
-import type { ShellView } from './view.ts';
 
 // value: whether this device is read, and the list of the others is not.
 export function othersUnread(read: Read<unknown>): boolean {
@@ -73,9 +70,4 @@ export function Stale({
             ) : null}
         </>
     );
-}
-
-// value: whether a route is the page of a guest, which waits for a fresh list; no other page names one.
-export function guestAt(view: ShellView, route: Route): boolean {
-    return route.page === 'machine' && deviceOf(view, route.machine)?.id !== route.machine;
 }

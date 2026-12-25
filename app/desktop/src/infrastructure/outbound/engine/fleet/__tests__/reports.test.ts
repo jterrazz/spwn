@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { storeOf } from '../../store.ts';
 import { jobsOf, journalOf } from '../reports.ts';
 import { clock, heard, holding, last, line, valueOf } from './bench.ts';
 
@@ -65,7 +66,8 @@ describe('reports', () => {
     ])('a clean-up that stopped at %s says of %s why it stayed', (failure, target, why) => {
         // Given - a night that met a machine it could not remove
         const engine = holding();
-        const lines = heard(journalOf({ timer: clock(), transport: engine.transport }));
+        const store = storeOf({ timer: clock(), transport: engine.transport });
+        const lines = heard(journalOf(store));
         const at = '2026-12-13T03:00:00Z';
         const one = {
             at,

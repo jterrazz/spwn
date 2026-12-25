@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import { actOf } from '../../../../../../application/fleet/acts.ts';
 import {
+    changed,
     FLEET,
     heard,
     last,
@@ -18,19 +19,12 @@ import { seatOf } from '../../machine/machine.ts';
 import { matrixOf } from '../../overview/matrix.ts';
 import { module } from '../page.tsx';
 
-function collision() {
+async function collision() {
     const { engine, fleet } = told();
     const reads = heard(fleet.devices);
-    engine
-        .of('machines.watch')
-        .at(-1)
-        ?.tell(
-            line({
-                each: {
-                    machines: [FLEET.machines[0], { id: 'dev', name: 'dev', state: 'running' }],
-                },
-            }),
-        );
+    await changed(engine, 'machines.list', {
+        answer: { machines: [FLEET.machines[0], { id: 'dev', name: 'dev', state: 'running' }] },
+    });
     engine
         .of('devices.list')
         .at(-1)
@@ -39,7 +33,7 @@ function collision() {
 }
 
 async function opened() {
-    const devices = collision();
+    const devices = await collision();
     const fleet: ReturnType<typeof fleetOf> = {
         ...fleetOf(),
         devices: (read) => {
@@ -60,8 +54,8 @@ async function opened() {
     expect(devices.map((one) => one.id)).toStrictEqual(['this-mac', 'paired:lab', 'linked:dev']);
 }
 
-function actions() {
-    const devices = collision();
+async function actions() {
+    const devices = await collision();
     const fleet = fleetOf();
     const view = { ...aroundIn(fleet).view, devices };
     expect(
@@ -92,7 +86,7 @@ function actions() {
     expect(acts[2]?.command).toStrictEqual({ line: 'spwn-next devices forget dev --confirm dev' });
 }
 
-function health() {
+async function health() {
     const check = {
         area: 'disk',
         at: 1,
@@ -105,7 +99,7 @@ function health() {
         want: '2',
     };
     const matrix = matrixOf(
-        collision(),
+        await collision(),
         [{ device: 'this-mac', machine: 'dev', machinefile: 'base', checks: [check] }],
         [],
     );

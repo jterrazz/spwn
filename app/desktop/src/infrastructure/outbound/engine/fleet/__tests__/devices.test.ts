@@ -37,7 +37,7 @@ describe('devices', () => {
         const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).devices);
 
         // When - the watch tells one document, then machines.show answers the first machine
-        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
         engine.of('machines.show')[0]?.tell(line({ answer: SHOWN }));
 
         // Then - this device, and its machines with what the engine served
@@ -72,7 +72,7 @@ describe('devices', () => {
         // Given - an engine whose watch tells the fleet
         const engine = holding();
         const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).devices);
-        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
 
         // When - devices.list answers one paired device
         engine
@@ -92,7 +92,7 @@ describe('devices', () => {
         ]).toStrictEqual(['macbook-pro', false, true, true]);
     });
 
-    test('a watch that breaks after it told keeps the devices, said kept; one never told says why', () => {
+    test('a watch that breaks after it told keeps the devices, said kept; one never told says why', async () => {
         // Given - two engines, one that told the fleet
         const told = holding();
         const never = holding();
@@ -100,11 +100,12 @@ describe('devices', () => {
         const unreadReads = heard(
             engineFleet({ timer: clock(), transport: never.transport }).devices,
         );
-        told.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        told.of('machines.list')[0]?.tell(line({ answer: FLEET }));
 
         // When - both go absent
-        told.of('machines.watch')[0]?.tell(ABSENT);
-        never.of('machines.watch')[0]?.tell(ABSENT);
+        await Promise.resolve();
+        told.of('facts.watch')[0]?.tell(ABSENT);
+        never.of('machines.list')[0]?.tell(ABSENT);
 
         // Then - kept, and unread with the window's words for an absent engine
         expect(last(keptReads)).toMatchObject({ kept: true, kind: 'read' });
@@ -119,7 +120,7 @@ describe('devices', () => {
 
         // When - it refuses
         engine
-            .of('machines.watch')[0]
+            .of('machines.list')[0]
             ?.tell(
                 line({ failure: { code: 'machine.host-failed', when: 'the host is unplugged' } }),
             );
@@ -150,43 +151,38 @@ describe('devices', () => {
 
         // When - it tells it
         engine
-            .of('machines.watch')[0]
-            ?.tell(line({ each: { machines: [{ name: 'x', state: 'running' }] } }));
+            .of('machines.list')[0]
+            ?.tell(line({ answer: { machines: [{ name: 'x', state: 'running' }] } }));
 
         // Then - unread
         expect(last(reads)?.kind).toBe('unread');
     });
 });
 
-function refusedWatch(): void {
-    const timer = clock();
-    const engine = holding();
+async function refusedWatch(): Promise<void> {
+    // Given - two engines whose watch ends, one refused and one broken
+    const [timer, moment] = [clock(), clock()];
+    const [engine, failing] = [holding(), holding()];
     heard(engineFleet({ timer, transport: engine.transport }).devices);
-    const moment = clock();
-    const failing = holding();
     heard(engineFleet({ timer: moment, transport: failing.transport }).devices);
-
-    engine.of('machines.watch')[0]?.tell(
-        line({
-            failure: {
-                code: 'extension.machines-failed',
-                holds: { code: 'machine.no-hypervisor', type: 'refused', when: 'no tart' },
-                type: 'failed',
-                when: 'tart is not installed',
-            },
-        }),
-    );
-    failing.of('machines.watch')[0]?.tell(
-        line({
-            failure: { code: 'machine.host-failed', type: 'failed', when: 'unplugged' },
-        }),
-    );
+    await Promise.resolve();
+    engine
+        .of('facts.watch')[0]
+        ?.tell(line({ failure: { code: 'facts.closed', type: 'refused', when: 'not here' } }));
+    failing.of('facts.watch')[0]?.tell(line({ failure: { code: 'facts.broken', when: 'broken' } }));
+    const watches = (): number[] => [engine, failing].map((one) => one.of('facts.watch').length);
     timer.pass(10_000);
     moment.pass(10_000);
-    const early = [engine.of('machines.watch').length, failing.of('machines.watch').length];
+    await Promise.resolve();
+    const early = watches();
     timer.pass(50_000);
+    await Promise.resolve();
 
-    expect([early, engine.of('machines.watch').length]).toStrictEqual([[1, 2], 2]);
+    // Then - the broken one is back at once, the refused one after its minute
+    expect([early, watches()]).toStrictEqual([
+        [1, 2],
+        [2, 2],
+    ]);
 }
 
 async function retryAfterAct(): Promise<void> {
@@ -195,7 +191,7 @@ async function retryAfterAct(): Promise<void> {
     const acts = actsOf();
     const fleet = engineFleet({ acts, timer, transport: engine.transport });
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(
+    engine.of('machines.list')[0]?.tell(
         line({
             failure: {
                 code: 'extension.machines-failed',
@@ -213,8 +209,8 @@ async function retryAfterAct(): Promise<void> {
     });
     engine.of('hypervisor.install')[0]?.tell(line({ answer: { installed: true } }));
     await installed;
-    const afterInstall = engine.of('machines.watch').length;
-    engine.of('machines.watch')[1]?.tell(
+    const afterInstall = engine.of('machines.list').length;
+    engine.of('machines.list')[1]?.tell(
         line({
             failure: {
                 code: 'extension.machines-failed',
@@ -227,10 +223,8 @@ async function retryAfterAct(): Promise<void> {
     const kept = fleet.run({ inputs: { at: '03:00' }, name: 'upkeep.set' }, { kind: 'yes' });
     engine.of('upkeep.set')[0]?.tell(line({ answer: { at: '03:00' } }));
     await kept;
-    const afterUpkeep = engine.of('machines.watch').length;
+    const afterUpkeep = engine.of('machines.list').length;
     timer.pass(60_000);
 
-    expect([afterInstall, afterUpkeep, engine.of('machines.watch').length]).toStrictEqual([
-        2, 3, 3,
-    ]);
+    expect([afterInstall, afterUpkeep, engine.of('machines.list').length]).toStrictEqual([2, 3, 3]);
 }

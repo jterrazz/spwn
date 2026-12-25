@@ -24,7 +24,7 @@ function leftOne() {
     };
     const fleet = engineFleet({ acts: actsOf(), timer, transport: engine.transport, visibility });
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     const reads = heard(fleet.accounts('m1'));
     const waits: (Pending | undefined)[] = [];
     fleet.waiting?.((read) => {

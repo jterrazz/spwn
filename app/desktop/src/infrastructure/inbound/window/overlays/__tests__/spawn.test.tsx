@@ -11,6 +11,7 @@ import {
 import { describe, expect, test } from 'vitest';
 
 import {
+    changed,
     clock,
     heard,
     holding,
@@ -40,7 +41,7 @@ function alone() {
         state: 'running',
         title: 'Mac mini',
     };
-    engine.of('machines.watch')[0]?.tell(line({ each: { machines: [mac] } }));
+    engine.of('machines.list')[0]?.tell(line({ answer: { machines: [mac] } }));
     engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
     const kinds = [
         { files: [{ name: '@spwn/ubuntu-24.04', summary: 'Ubuntu' }], kind: 'image' },
@@ -168,9 +169,7 @@ async function retryBatch(): Promise<void> {
             await visitor.click(button('Spawn 2 machines', { exact: false }));
             const made = { id: 'web-1', name: 'web-1', state: 'stopped' };
             create()[0]?.tell(line({ answer: made }));
-            for (const watch of engine.of('machines.watch')) {
-                watch.tell(line({ each: { machines: [made] } }));
-            }
+            await changed(engine, 'machines.list', { answer: { machines: [made] } });
             await visitor.see(disabled(button('Spawning…', { exact: false })));
             await second;
             create()[1]?.tell(line({ failure: { code: 'machine.low-space', when } }));
@@ -215,9 +214,7 @@ async function continueBatch(): Promise<void> {
             await visitor.see(disabled(button('Spawning…', { exact: false })));
             await second;
             create()[1]?.tell(line({ failure: unfollowed }));
-            for (const watch of engine.of('machines.watch')) {
-                watch.tell(line({ each: { machines } }));
-            }
+            await changed(engine, 'machines.list', { answer: { machines } });
             const words = `Created web-1, web-2. ${unfollowed.when}. To make web-2 follow its Machinefile, run spwn-next machinefile follow web --on web-2`;
             await visitor.see(within(dialog('Web'), content(words)));
             await visitor.click(content('Details'));

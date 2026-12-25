@@ -15,8 +15,8 @@ export function libraryEngine(name: string) {
             if (call === 'machines.create' && engine.of(call).length === 1) {
                 second.resolve(undefined);
             }
-            if (call === 'machines.watch') {
-                tell(line({ each: { machines: [] } }));
+            if (call === 'machines.list') {
+                tell(line({ answer: { machines: [] } }));
             } else if (call === 'devices.list') {
                 tell(line({ answer: { devices: [] } }));
             } else if (call === 'library.list') {

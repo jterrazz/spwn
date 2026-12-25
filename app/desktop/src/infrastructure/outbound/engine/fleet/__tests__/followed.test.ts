@@ -21,7 +21,7 @@ function following(machines: readonly object[]) {
     const engine = holding();
     const timer = clock();
     const reads = heard(engineFleet({ timer, transport: engine.transport }).devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: { machines } }));
+    engine.of('machines.list')[0]?.tell(line({ answer: { machines } }));
     const seen = () => {
         const [mac] = valueOf(last(reads));
         return servedOf(mac?.machines) ?? [];

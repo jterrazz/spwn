@@ -85,7 +85,7 @@ describe('context', () => {
         const engine = holding();
         const acts = actsOf();
         const fleet = engineFleet({ timer, transport: engine.transport, acts });
-        const watches = () => engine.of('machines.watch');
+        const watches = () => engine.of('machines.list');
         const states: boolean[] = [];
         const result = await component.render(
             <Composed
@@ -97,7 +97,7 @@ describe('context', () => {
             />,
             async (visitor) => {
                 await visitor.see(heading('0 devices at 7 on machines in no app'));
-                watches()[0]?.tell(line({ each: listed }));
+                watches()[0]?.tell(line({ answer: listed }));
                 await visitor.see(heading('1 devices at 7 on machines in no app'));
                 const page = document.querySelector('main h1');
                 acts.answered();
@@ -105,7 +105,7 @@ describe('context', () => {
                 await visitor.see(button('Try again'));
                 states.push(page?.closest('[inert]') !== null, fleet.built('machines.start'));
                 await visitor.click(button('Try again'));
-                watches()[2]?.tell(line({ each: listed }));
+                watches()[2]?.tell(line({ answer: listed }));
                 await visitor.gone(content('Refreshing machines…'));
                 states.push(
                     page === document.querySelector('main h1'),
@@ -113,8 +113,8 @@ describe('context', () => {
                 );
             },
         );
-        // Then - the same page, open as it names no guest, its acts on a guest held until the new reply
-        expect(states).toStrictEqual([false, false, true, true]);
+        // Then - the same page, open as it names no guest, its acts pressable all along
+        expect(states).toStrictEqual([false, true, true, true]);
         expect(watches()).toHaveLength(3);
         expect(watches()[1]?.hung()).toBe(true);
         expect(result.errors.text).toBe('');
@@ -126,7 +126,7 @@ describe('context', () => {
         const timer = fakeClock();
         const engine = holding();
         const fleet = engineFleet({ timer, transport: engine.transport });
-        const watches = () => engine.of('machines.watch');
+        const watches = () => engine.of('machines.list');
         const failure = { code: 'machine.host-failed', when: 'the host is unplugged' };
         const result = await component.render(
             <Composed
@@ -143,7 +143,7 @@ describe('context', () => {
                     content('The machines could not be read: the host is unplugged.'),
                 );
                 await visitor.click(button('Try again'));
-                watches()[1]?.tell(line({ each: listed }));
+                watches()[1]?.tell(line({ answer: listed }));
                 await visitor.see(heading('1 devices at 7 on machines in no app'));
                 await visitor.gone(button('Try again'));
             },
@@ -170,7 +170,7 @@ describe('context', () => {
                 tabs={[]}
             />,
             async (visitor) => {
-                engine.of('machines.watch')[0]?.tell(line({ each: listed }));
+                engine.of('machines.list')[0]?.tell(line({ answer: listed }));
                 engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
                 for (const one of engine.of('machines.show')) {
                     one.tell(line({ answer: { cpus: 4, memory: 8192 } }));
@@ -222,7 +222,7 @@ describe('context', () => {
                 tabs={[]}
             />,
             async (visitor) => {
-                engine.of('machines.watch')[0]?.tell(line({ each: listed }));
+                engine.of('machines.list')[0]?.tell(line({ answer: listed }));
                 await visitor.see(heading('1 devices at 7 on machines in no app'));
                 const run = fleet.run({ inputs, name: 'accounts.sign-in' }, { kind: 'yes' });
                 timer.pass(32_000);
@@ -256,7 +256,7 @@ describe('context', () => {
                 tabs={[]}
             />,
             async (visitor) => {
-                engine.of('machines.watch')[0]?.tell(line({ each: listed }));
+                engine.of('machines.list')[0]?.tell(line({ answer: listed }));
                 engine.of('devices.list')[0]?.tell(line({ failure }));
                 await visitor.see(
                     content('Your other devices could not be read: the list is locked.'),
@@ -271,7 +271,7 @@ describe('context', () => {
         );
 
         // Then - the page was never closed, and nothing else was asked again
-        expect(engine.of('machines.watch')).toHaveLength(1);
+        expect(engine.of('machines.list')).toHaveLength(1);
         expect(result.errors.text).toBe('');
     });
 

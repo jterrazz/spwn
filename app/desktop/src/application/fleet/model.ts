@@ -23,6 +23,8 @@ export type Agent = 'ok' | 'silent';
 
 // value: a machine's id, name, device and power, plus the details its source serves.
 export type Machine = {
+    // value: what this window asked of it and no list says yet, in a word.
+    readonly doing?: string;
     readonly leftover?: Disk;
     readonly proof?: Proof;
     readonly address: Served<string>;

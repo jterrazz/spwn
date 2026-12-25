@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { windowed } from '../../__tests__/windowed.ts';
-import { FLEET, heard, line } from './bench.ts';
+import { changed, FLEET, heard, line } from './bench.ts';
 import { told } from './told.ts';
 
 describe('placed', () => {
@@ -66,7 +66,7 @@ describe('placed', () => {
         // Given - the page follows the read, answered once
         const { engine, fleet } = windowed();
         heard(fleet.devices);
-        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
         const stop = fleet[part](part === 'awake' ? 'this-mac' : 'm1')(() => undefined);
         engine.of(read)[0]?.tell(line({ answer: {} }));
 
@@ -93,9 +93,9 @@ describe('placed', () => {
             // Given - this Mac, shown as Mac mini
             const { engine, fleet } = told();
             const [here] = FLEET.machines;
-            engine
-                .of('machines.watch')[0]
-                ?.tell(line({ each: { machines: [{ ...here, id: 'This Mac' }] } }));
+            await changed(engine, 'machines.list', {
+                answer: { machines: [{ ...here, id: 'This Mac' }] },
+            });
 
             // When - its name is typed under the question
             void fleet.run(

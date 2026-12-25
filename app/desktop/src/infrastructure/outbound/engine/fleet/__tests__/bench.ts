@@ -7,6 +7,8 @@ import type { Heard, Timer, Transport, Word } from '../../watched.ts';
 export type Lined = Line & Transport;
 export const lined = (transport: Transport): Lined => Object.assign(transport, sealed(transport));
 
+const WATCH = 'facts.watch';
+
 // value: the calls asked of an engine that holds each until a proof tells it what to say.
 type Held = {
     readonly call: string;
@@ -22,12 +24,14 @@ export function holding(): {
     readonly transport: Lined;
 } {
     const asked: Held[] = [];
+    // value: the one watch of the facts is held apart: it follows what was asked, and asks nothing of its own.
+    const watches: Held[] = [];
     return {
         asked,
-        of: (call) => asked.filter((one) => one.call === call),
+        of: (call) => (call === WATCH ? watches : asked.filter((one) => one.call === call)),
         transport: lined((call, input, tell, word) => {
             let hung = false;
-            asked.push({ call, hung: () => hung, input, tell, word });
+            (call === WATCH ? watches : asked).push({ call, hung: () => hung, input, tell, word });
             return () => {
                 hung = true;
             };
@@ -61,6 +65,44 @@ export function clock(): Timer & { readonly pass: (ms: number) => void } {
 
 export const line = (value: unknown): Heard => ({ kind: 'line', line: JSON.stringify(value) });
 export const ABSENT: Heard = { at: '/x/engine.sock', kind: 'absent', said: 'no' };
+
+// value: what the engine tells of a fact on the one watch of the window: its key, its revision, and when it was read.
+type Tells = {
+    readonly at?: number;
+    readonly epoch?: string;
+    readonly rev?: number;
+    readonly stale?: boolean;
+};
+let revision = 0;
+const isWanting = (input: unknown): input is { readonly want: readonly string[] } =>
+    typeof input === 'object' && input !== null && 'want' in input && Array.isArray(input.want);
+
+// value: the engine tells a change of one fact, on the watch the window opened last.
+export async function changed(
+    { of }: Pick<ReturnType<typeof holding>, 'of'>,
+    call: string,
+    said: Readonly<Record<string, unknown>>,
+    { epoch = 'e1', rev, ...told }: Tells = {},
+): Promise<void> {
+    await Promise.resolve();
+    const watch = of(WATCH).at(-1);
+    const asked: unknown = watch?.input;
+    const want = isWanting(asked) ? asked.want : [];
+    revision += 1;
+    const fact = { at: Infinity, key: call, rev: rev ?? revision, stale: false, ...told, ...said };
+    const keys = want.map((one) => /"call":"(?<name>[^"]+)"/u.exec(one)?.groups?.name ?? one);
+    watch?.tell(
+        line({
+            each: {
+                epoch,
+                facts: [{ ...fact, at: Math.min(fact.at, Number.MAX_SAFE_INTEGER) }],
+                gone: [],
+                keys,
+                whole: false,
+            },
+        }),
+    );
+}
 
 export function heard<T>(follow: Follow<T>): Read<T>[] {
     const all: Read<T>[] = [];

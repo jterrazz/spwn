@@ -12,7 +12,7 @@ describe('places', () => {
         const engine = holding();
         const fleet = engineFleet({ acts: actsOf(), timer: clock(), transport: engine.transport });
         heard(fleet.devices);
-        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
         const follow = fleet.standing?.('storage', 'm1');
         const reads = follow === undefined ? [] : heard(follow);
         engine.of('extensions.state')[0]?.tell(

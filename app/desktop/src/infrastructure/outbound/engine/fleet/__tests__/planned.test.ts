@@ -7,7 +7,7 @@ import { waitsOf } from '../../transport.ts';
 import { engineFleet } from '../fleet.ts';
 import { machinefileFollowed } from '../planned.ts';
 import refusals from '../refusals.generated.json' with { type: 'json' };
-import { ABSENT, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
+import { ABSENT, changed, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
 const DEV = 'm1';
@@ -36,13 +36,12 @@ const viewOf = (file: MachineMachinefile): View => ({
     operations: [],
 });
 
-function disappeared(stage: string) {
+async function disappeared(stage: string) {
     const engine = holding();
     const timer = clock();
     const fleet = engineFleet({ timer, transport: engine.transport });
     heard(fleet.devices);
-    const watch = engine.of('machines.watch')[0];
-    watch?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     const reads = heard(fleet.machinefile(DEV));
     const list = engine.of('machinefile.list')[0];
     if (stage === 'plan') {
@@ -52,7 +51,7 @@ function disappeared(stage: string) {
     if (stage === 'list') {
         list?.tell(ABSENT);
     }
-    watch?.tell(line({ each: { machines: [FLEET.machines[0]] } }));
+    await changed(engine, 'machines.list', { answer: { machines: [FLEET.machines[0]] } });
     if (stage === 'between') {
         list?.tell(LISTED);
     }
@@ -175,7 +174,7 @@ describe('planned', () => {
         // Given - an engine whose plan fails for domekitchen-linux and has no digest for tmp-bench9
         const { engine, fleet } = told();
         const machines = FLEET.machines.map((one) => ({ ...one, state: 'running' }));
-        engine.of('machines.watch')[0]?.tell(line({ each: { machines } }));
+        await changed(engine, 'machines.list', { answer: { machines } });
         const dev = heard(fleet.machinefile(DEV));
         const bench = heard(fleet.machinefile('m2'));
 

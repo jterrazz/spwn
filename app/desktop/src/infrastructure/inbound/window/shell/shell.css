@@ -607,9 +607,6 @@
     align-items: center;
     gap: var(--sp2);
 }
-.held {
-    display: contents;
-}
 
 .in:has(.setrow),
 .in:has(> .unchecked):not(:has(> .headwrap)),

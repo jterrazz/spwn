@@ -51,7 +51,8 @@ export function keeping<T>(follow: Follow<T>): Follow<T> {
         };
         const stop = follow((read) => {
             if (read.kind === 'waiting') {
-                heard(last?.kind === 'read' ? { ...last, kept: true } : read);
+                const refresh = read.retry === undefined ? {} : { refresh: read };
+                heard(last?.kind === 'read' ? { ...last, kept: true, ...refresh } : read);
                 return;
             }
             others.delete(own);

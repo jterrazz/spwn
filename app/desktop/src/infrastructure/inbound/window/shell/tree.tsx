@@ -1,7 +1,8 @@
 import { Dot } from '@spwn/components/graphite';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import { alike } from '../../../../application/fleet/same.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import { Icon } from '../parts/icons.tsx';
 import { OperationLine } from '../parts/operation.tsx';
@@ -17,18 +18,18 @@ function machine(id: string): Route {
     return { machine: id, page: 'machine', tab: 'overview' };
 }
 
-function Child({
-    at,
+function ChildOf({
+    here,
     item,
     open,
 }: {
-    readonly at: string;
+    readonly here: 'page' | undefined;
     readonly item: TreeMachine;
     readonly open: Open;
 }): ReactElement {
     return (
         <button
-            aria-current={current(at, `machine/${encodeURIComponent(item.id)}`)}
+            aria-current={here}
             className="ni child"
             onClick={() => {
                 open(machine(item.id));
@@ -54,6 +55,9 @@ function Child({
         </button>
     );
 }
+
+// invariant: a machine is drawn again only when what it says changed, whatever became of those beside it.
+const Child = memo(ChildOf, alike);
 
 function Mark({
     device,
@@ -128,7 +132,12 @@ function Device({
             {folded
                 ? null
                 : device.machines.map((item) => (
-                      <Child at={at} item={item} key={item.id} open={open} />
+                      <Child
+                          here={current(at, `machine/${encodeURIComponent(item.id)}`)}
+                          item={item}
+                          key={item.id}
+                          open={open}
+                      />
                   ))}
         </>
     );

@@ -210,7 +210,7 @@ function machineRow(seen: Seen, device: Device, machine: Machine): Row {
     const on = state.key === 'running' || state.key === 'busy';
     const live = on && machine.power === 'running';
     const spawn = spawnOf(operation, seen.now);
-    const verb = verbOf(machine, state, operation !== undefined);
+    const verb = verbOf(machine, state, (operation ?? machine.doing) !== undefined);
     return {
         checks: checkedOf(seen, machine.id),
         device: device.id,

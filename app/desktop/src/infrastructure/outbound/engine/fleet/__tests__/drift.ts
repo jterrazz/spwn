@@ -92,7 +92,7 @@ export function drifting(next: Transport, world: () => World): Transport {
             }),
             'machines.show': () => ({ answer: { name: input.name, seen: 'ffffffffffffffff' } }),
             'operations.list': () => ({ answer: { operations } }),
-            'machines.watch': () => ({ each: { machines } }),
+            'machines.list': () => ({ answer: { machines } }),
         };
         const close = next(call, input, tell, word);
         const answer = answers[call];

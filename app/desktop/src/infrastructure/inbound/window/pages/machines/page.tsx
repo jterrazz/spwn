@@ -11,6 +11,7 @@ import { useOverlays } from '../../overlays/overlaid.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { Refusal } from '../../parts/refused.tsx';
+import { useSteady } from '../../parts/steady.ts';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
@@ -78,7 +79,7 @@ function useSelection(rows: readonly Row[]): Selecting & { readonly clear: () =>
     const clear = useCallback((): void => {
         pick(new Set());
     }, []);
-    return { clear, kids, selected, toggle };
+    return { clear, kids, selected, toggle: useSteady(toggle) };
 }
 
 // value: the bar over the cards while machines are selected: Stop the running ones, Apply their Machinefile, Clear.
@@ -210,12 +211,12 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
         filter({ page: 'machines', query: written(query, key, value) });
     };
     const acts: Acts = {
-        act: (verb) => {
+        act: useSteady((verb) => {
             act(verb.call);
-        },
-        open: (row) => {
+        }),
+        open: useSteady((row) => {
             open({ machine: row.id, page: 'machine', tab: 'overview' });
-        },
+        }),
     };
     if (devices.kind === 'waiting') {
         return <Bones />;

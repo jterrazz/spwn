@@ -20,7 +20,7 @@ describe('world', () => {
         expect(value(fleet.devices).every((one) => isUnserved(one.kept))).toBe(true);
     });
 
-    test('the engine-shaped variant keeps what machines.watch and machines.show serve', () => {
+    test('the engine-shaped variant keeps what machines.list and machines.show serve', () => {
         // Given - the variant `unserved`
         const fleet = fixtureFleet({ timer: clock(), variant: 'unserved' });
 
@@ -40,7 +40,7 @@ describe('world', () => {
         ]).toStrictEqual(['Mac mini', true, 'domekitchen-linux', 'running', 16, 8, 120]);
     });
 
-    test('the engine-shaped variant tells a machine temporary or kept, as machines.watch does', () => {
+    test('the engine-shaped variant tells a machine temporary or kept, as machines.list does', () => {
         // Given - both variants
         const drawn = fixtureFleet({ timer: clock(), variant: 'drawn' });
         const shaped = fixtureFleet({ timer: clock(), variant: 'unserved' });
