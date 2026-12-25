@@ -152,10 +152,10 @@ export class Plugins {
         const { library } = this.#handed;
         const wanted = await sourcedNames(context, library, given).catch(() => []);
         for (const name of wanted) {
-            const found = await library.plugin(context, name).then(
-                ([, held]) => held,
-                () => true,
-            );
+            const found = await library
+                .plugin(context, name)
+                .then(([, held]) => held)
+                .catch(() => true);
             if (!found) {
                 throw await missingPlugin(context, library, name);
             }

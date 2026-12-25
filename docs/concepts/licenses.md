@@ -171,3 +171,8 @@ Spwn does not ship these. It fetches them when you need them, and their own term
 - **A system image** is Ubuntu or macOS, under the terms of Canonical or Apple.
 - **A program that a plugin installs** comes from its own publisher. A plugin holds a recipe, not
   the program.
+
+## Next
+
+- [What Spwn trusts](trust.md) says what the engine takes for granted on your Mac.
+- [Plugin manifest](../reference/plugin-manifest.md) says what a plugin's recipe may ask a machine to install.

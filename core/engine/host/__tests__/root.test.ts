@@ -6,6 +6,8 @@ import { background } from '../../../kernel/confirmation/context.ts';
 import type { RootPort } from '../../system/contract/root.ts';
 import { hold, plan, root, validate } from '../host.ts';
 
+const nothing = (): void => undefined;
+
 type Door = {
     readonly ending?: boolean;
     readonly failing?: readonly string[];
@@ -34,10 +36,6 @@ function portOf(log: string[], door: Door = {}): RootPort {
             });
         },
     };
-}
-
-function nothing(): void {
-    return undefined;
 }
 
 function warming(): AdminPlan {

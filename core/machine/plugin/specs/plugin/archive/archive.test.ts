@@ -54,10 +54,9 @@ const unsigned = [
 ].join('\n');
 
 async function failed(asked: Promise<unknown>): Promise<string> {
-    return await asked.then(
-        () => '',
-        (error: unknown) => (error instanceof Error ? error.message : String(error)),
-    );
+    return await asked
+        .then(() => '')
+        .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 }
 
 const names = ['tool', 'tool-data', 'git'];

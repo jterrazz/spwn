@@ -10,7 +10,7 @@ import { effect as restartAfterPowerCut } from './plugins/restart-after-power-cu
 import named from './titles.yaml' with { type: 'text' };
 
 // value: the human names of what the store carries, as `titles.yaml` writes them, which the Library reads.
-export const titles = String(named);
+export const titles: string = named;
 
 // invariant: this file is the only place that names a plugin of the store in code. A plugin is its manifest; a
 // setting of one that needs more than a manifest has an effect in the folder of the plugin, and its line here. The

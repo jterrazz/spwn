@@ -131,10 +131,10 @@ async function started(
 
 // value: what a later dial of dev says: `dialed`, or the failure's words.
 async function dialedLater(fleet: OwnFleet): Promise<string> {
-    return await fleet.guests.dial(context, 'dev', fingerprint(hostKey)).then(
-        () => 'dialed',
-        (error: unknown) => (error instanceof Error ? error.message : String(error)),
-    );
+    return await fleet.guests
+        .dial(context, 'dev', fingerprint(hostKey))
+        .then(() => 'dialed')
+        .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 }
 
 // value: the entry the guest's last boot onto the network left, expired, as the mini's table held it on 2026-12-07.

@@ -54,10 +54,9 @@ async function bundledRepair(): Promise<void> {
 
 // value: what the closed dump of a home said: its answers, or the code it was refused by.
 async function dumpedIn(home: string, ...words: readonly string[]): Promise<unknown> {
-    return await answered(home, ['memory', 'dump', ...words]).then(
-        ([one]) => one,
-        (error: unknown) => (error instanceof FailureError ? error.mode.code : error),
-    );
+    return await answered(home, ['memory', 'dump', ...words])
+        .then(([one]) => one)
+        .catch((error: unknown) => (error instanceof FailureError ? error.mode.code : error));
 }
 
 describe('alone', () => {

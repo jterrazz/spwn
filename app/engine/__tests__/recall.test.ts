@@ -57,10 +57,9 @@ describe('recall', () => {
         const refused = await recall(background(), { home, state, system: real }, async () => {
             read = true;
             return await Promise.resolve([[], closed] as const);
-        }).then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        })
+            .then(() => undefined)
+            .catch((error: unknown) => error);
         if ('release' in lock) {
             await lock.release();
         }
@@ -151,10 +150,9 @@ describe('recall', () => {
         const refused = await recall(background(), { home, state, system: real }, async () => {
             await Promise.resolve();
             throw thrown;
-        }).then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        })
+            .then(() => undefined)
+            .catch((error: unknown) => error);
         const after = await other.lock('engine.lock');
         if ('release' in after) {
             await after.release();

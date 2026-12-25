@@ -223,10 +223,10 @@ describe('silent', () => {
         await read(fleet, 'dev');
 
         // When - an act runs on dev
-        const said = await fleet.run(background(), 'dev', ['true']).then(
-            () => 'ok',
-            (error: unknown) => held(error)?.mode.code ?? '',
-        );
+        const said = await fleet
+            .run(background(), 'dev', ['true'])
+            .then(() => 'ok')
+            .catch((error: unknown) => held(error)?.mode.code ?? '');
 
         // Then - the host was asked again, and the act says the host failed
         expect([host.ran.length, said]).toStrictEqual([2, 'machine.host-failed']);

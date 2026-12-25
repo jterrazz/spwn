@@ -59,7 +59,9 @@ describe('interrupted', () => {
         };
 
         // When - every source is updated
-        const said = await updated(following(copies), context, '').then(() => '', String);
+        const said = await updated(following(copies), context, '')
+            .then(() => '')
+            .catch(String);
 
         // Then - it stops there, and says what became of each of the three
         expect([fetched, said]).toStrictEqual([

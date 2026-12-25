@@ -22,10 +22,12 @@ async function standingOf(
     by: string,
     asked: readonly string[],
 ): Promise<readonly string[] | undefined> {
-    return await inventoryOf(context, machine, by).then(
-        ({ installed }) => asked.filter(installed),
-        () => undefined,
-    );
+    const inventory = await inventoryOf(context, machine, by).catch(() => undefined);
+    if (inventory === undefined) {
+        return undefined;
+    }
+    const { installed } = inventory;
+    return asked.filter(installed);
 }
 
 function besideOf(by: string, missing: readonly string[], brought: readonly string[] | undefined) {

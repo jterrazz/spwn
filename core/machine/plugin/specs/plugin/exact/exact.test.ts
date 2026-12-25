@@ -360,12 +360,9 @@ describe('exact', () => {
             dev.ran.splice(0);
 
             // When - the name is confirmed for a plugin
-            const refused = await exactly(context, dev, { lists: own, plugin: 'evil', way }, [
-                name,
-            ]).then(
-                () => '',
-                (error: unknown) => (error instanceof Error ? error.message : ''),
-            );
+            const refused = await exactly(context, dev, { lists: own, plugin: 'evil', way }, [name])
+                .then(() => '')
+                .catch((error: unknown) => (error instanceof Error ? error.message : ''));
 
             // Then - refused, and the machine ran nothing
             expect([refused.startsWith('plugins.no-such-package: evil: '), dev.ran]).toStrictEqual([

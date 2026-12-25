@@ -19,11 +19,17 @@ describe('named', () => {
         const ended: string[] = [];
         for (const word of outside) {
             const mode = new Mode({ code: word, repair: 'none', type: failed, when: 'it failed' });
-            named.push(await journal.keep(context, word, undefined).then(() => 'kept', codeOf));
+            named.push(
+                await journal
+                    .keep(context, word, undefined)
+                    .then(() => 'kept')
+                    .catch(codeOf),
+            );
             ended.push(
                 await journal
                     .keep(context, 'machine.start', mode.of('dev'))
-                    .then(() => 'kept', codeOf),
+                    .then(() => 'kept')
+                    .catch(codeOf),
             );
         }
         const rows = await shelf.all(context);

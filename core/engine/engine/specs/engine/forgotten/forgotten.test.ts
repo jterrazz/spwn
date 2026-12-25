@@ -161,10 +161,10 @@ describe('forgotten', () => {
         // When - dev is deleted and forgotten
         machines.splice(machines.indexOf('dev'), 1);
         refuseNext();
-        const thrown = await reach.forget(background(), firstDev).then(
-            () => '',
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-        );
+        const thrown = await reach
+            .forget(background(), firstDev)
+            .then(() => '')
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 
         // Then - the vault, tried first, was refused and named; the needs still lost dev's clear
         expect([thrown, await named(reach)]).toStrictEqual([

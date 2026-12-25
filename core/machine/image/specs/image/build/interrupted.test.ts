@@ -144,7 +144,9 @@ describe('interrupted', () => {
             left.map(async (one) => {
                 await taken(context, leaving, one);
             }),
-        ).then(() => 'taken', String);
+        )
+            .then(() => 'taken')
+            .catch(String);
 
         // Then - it is refused by its name, and it stands
         expect([refused.includes(devGuest), await standing()]).toStrictEqual([
@@ -160,7 +162,8 @@ describe('interrupted', () => {
             const { ask, images, needs, settles, standing, technology } = await cut(proof);
             const doubt = await images
                 .delete(context, { image: devGuest })
-                .then(String, (error: unknown) => failureOf(error)?.seen ?? '');
+                .then(String)
+                .catch((error: unknown) => failureOf(error)?.seen ?? '');
             const before = technology.asked().length;
 
             // When - the engine settles, then dev is asked for
@@ -263,7 +266,9 @@ describe('interrupted', () => {
         };
 
         // When - it is settled, then settled again once it can be
-        const failed = await settles().then(() => '', String);
+        const failed = await settles()
+            .then(() => '')
+            .catch(String);
         const said = await needs();
         technology.stop = halt;
         const done = await settles();

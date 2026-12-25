@@ -116,7 +116,8 @@ export function drafts(home: Home | undefined): Drafts {
                 for (const name of files.keys()) {
                     const there = await door
                         .read(context, `${relative}/${name}`, most)
-                        .then(() => true, present);
+                        .then(() => true)
+                        .catch(present);
                     if (there) {
                         throw draftThere.of(`~/${relative}/${name}`);
                     }

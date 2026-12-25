@@ -3,6 +3,10 @@ import { integration } from '../machine.specification.ts';
 const setName = ['git', 'config', '--global', 'user.name', 'Ada'];
 const getName = ['git', 'config', '--global', '--get', 'user.name'];
 
+// value: what an error says, or the thing thrown as a text.
+const messageOf = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error);
+
 describe('chain', () => {
     test('a chain hands the machine it composed, and its value once the machine settled', async () => {
         // Given - a chain on a fresh Ubuntu machine, which sets a key of the global git file and reads it back
@@ -20,18 +24,19 @@ describe('chain', () => {
 
     test('a refusal the subject caught still fails the chain, in the sentence of the refusal', async () => {
         // Given - a chain whose act asks a program no case has said, and swallows the refusal
-        const failed = await integration
-            .call(({ machine }) => {
+        const [ended] = await Promise.allSettled([
+            integration.call(({ machine }) => {
                 try {
                     return machine.run({ argv: ['motd'] });
                 } catch {
                     return 'swallowed';
                 }
-            })
-            .then(
-                (result) => `answered ${JSON.stringify(result)}`,
-                (error: unknown) => (error instanceof Error ? error.message : String(error)),
-            );
+            }),
+        ]);
+        const failed =
+            ended.status === 'fulfilled'
+                ? `answered ${JSON.stringify(ended.value)}`
+                : messageOf(ended.reason);
 
         // Then - the chain fails, naming the run no case has said
         expect(failed).toBe(

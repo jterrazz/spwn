@@ -145,10 +145,10 @@ describe('fresh', () => {
         const memory = new Memory([kept, seen], planted(), items.forget);
 
         // When - it starts fresh
-        const said = await memory.reset(context, { fresh: 'true', record: '' }).then(
-            () => undefined,
-            (error: unknown) => failure(error),
-        );
+        const said = await memory
+            .reset(context, { fresh: 'true', record: '' })
+            .then(() => undefined)
+            .catch((error: unknown) => failure(error));
 
         // Then - its subject is the program's service, and the repair sends the person to the items of that service
         expect([said?.mode.code, said?.subject]).toStrictEqual([keychainKept.code, keychain]);
@@ -207,10 +207,10 @@ describe('fresh', () => {
         const memory = new Memory([kept, seen], shelf, items.forget, lasting);
 
         // When - it starts fresh, then again once nothing is owed
-        const refused = await memory.reset(context, { fresh: 'true', record: '' }).then(
-            () => undefined,
-            (error: unknown) => failure(error),
-        );
+        const refused = await memory
+            .reset(context, { fresh: 'true', record: '' })
+            .then(() => undefined)
+            .catch((error: unknown) => failure(error));
         const rows = await shelf.all(context);
         const between = [items.asked, items.count, rows.length];
         owed = undefined;

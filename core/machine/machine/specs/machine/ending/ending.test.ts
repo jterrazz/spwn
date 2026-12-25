@@ -103,10 +103,7 @@ describe('ending', () => {
                 }),
                 'dev',
             );
-            const failed = await stop.then(
-                () => false,
-                () => true,
-            );
+            const failed = await stop.then(() => false).catch(() => true);
 
             // Then - the last published boundary matches the last dispatched operation
             expect([failed, steps, technology.where('dev')]).toStrictEqual(

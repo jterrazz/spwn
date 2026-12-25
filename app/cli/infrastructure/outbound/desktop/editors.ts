@@ -78,10 +78,10 @@ async function keep(given: Given, context: Context, found?: Found): Promise<void
     try {
         const files = await given.files();
         const name = keptIn(given);
-        const seen = await files.read(context, name, most).then(
-            (read) => read.seen,
-            () => ({ sum: '', there: false }),
-        );
+        const seen = await files
+            .read(context, name, most)
+            .then((read) => read.seen)
+            .catch(() => ({ sum: '', there: false }));
         if (found === undefined) {
             await files.remove(context, name, seen);
             return;

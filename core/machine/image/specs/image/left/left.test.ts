@@ -39,16 +39,14 @@ function engine(made: () => Promise<Made> = async () => await Promise.resolve([]
     };
     return {
         asks: async (image: string) =>
-            await run(remove.name, personAsked(context), image).then(
-                () => '',
-                (error: unknown) => String(from(error)),
-            ),
+            await run(remove.name, personAsked(context), image)
+                .then(() => '')
+                .catch((error: unknown) => String(from(error))),
         built,
         deletes: async (image: string) => {
-            const seen = await run(remove.name, personAsked(context), image).then(
-                () => '',
-                (error: unknown) => from(error).seen,
-            );
+            const seen = await run(remove.name, personAsked(context), image)
+                .then(() => '')
+                .catch((error: unknown) => from(error).seen);
             const shown = shownAs(context, seen);
             await run(remove.name, given(named(shown, image)), image);
         },
@@ -225,7 +223,7 @@ describe('left', () => {
         };
 
         // When - it is freed
-        const freed = await images.pulls.free(context, [pinned]).then(String, from);
+        const freed = await images.pulls.free(context, [pinned]).then(String).catch(from);
 
         // Then - the free says why, and the image stays
         expect(freed).toMatchObject({ mode: stalled });

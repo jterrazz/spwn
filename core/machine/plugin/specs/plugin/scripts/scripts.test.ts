@@ -55,10 +55,10 @@ describe('scripts', () => {
         );
 
         // Then - it refuses the plugin before choosing a method
-        const message = await library.plugin(context, name).then(
-            () => '',
-            (error: unknown) => (error instanceof Error ? error.message : ''),
-        );
+        const message = await library
+            .plugin(context, name)
+            .then(() => '')
+            .catch((error: unknown) => (error instanceof Error ? error.message : ''));
         expect(message).toContain(path);
     });
 

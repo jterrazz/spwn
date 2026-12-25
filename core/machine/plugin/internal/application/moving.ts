@@ -182,10 +182,9 @@ export async function prepareUpdate(
                     acts,
                     records,
                 );
-                const failed = await settled(carrying, { handed, machine }, carried).then(
-                    () => undefined,
-                    errorOf,
-                );
+                const failed = await settled(carrying, { handed, machine }, carried)
+                    .then(() => undefined)
+                    .catch(errorOf);
                 return [ranOf(carried), failed, await late(carrying, carried)];
             } catch (error) {
                 return [[], errorOf(error)];

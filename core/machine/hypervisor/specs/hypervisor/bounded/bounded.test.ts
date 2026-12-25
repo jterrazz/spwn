@@ -23,10 +23,9 @@ async function timed(
     run: () => Promise<Ran>,
 ): Promise<{ readonly said: string; readonly took: number }> {
     const began = performance.now();
-    const said = await run().then(
-        (ran) => `exit ${String(ran.exit)} ${ran.output}`,
-        (error: unknown) => `${held(error)?.mode.code ?? ''} ${held(error)?.subject ?? ''}`,
-    );
+    const said = await run()
+        .then((ran) => `exit ${String(ran.exit)} ${ran.output}`)
+        .catch((error: unknown) => `${held(error)?.mode.code ?? ''} ${held(error)?.subject ?? ''}`);
     return { said, took: performance.now() - began };
 }
 

@@ -40,10 +40,8 @@ describe('declared', () => {
         await integration.call(() => 'first');
         const second = await integration
             .call(() => 'second')
-            .then(
-                () => 'started',
-                (error: unknown) => (error instanceof Error ? error.message : String(error)),
-            );
+            .then(() => 'started')
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 
         // Then - the second is refused with its sentence
         expect(second).toBe(

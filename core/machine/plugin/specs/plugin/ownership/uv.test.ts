@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { updatesOf } from '../../../../../extension/filed.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
@@ -231,6 +232,37 @@ describe('uv', () => {
         // Then - both are refused, and uv ran nothing
         expect([exit === 0, second === 0, acts(dev)]).toStrictEqual([false, false, []]);
         expect(error).toContain('ruff');
+    });
+
+    // invariant: a move that failed reads what stands. A tool whose folder uv keeps and does not list is refused in its own
+    // words, with the way to remove it, and is never said as a list that could not be read.
+    test('a move to uv that leaves a broken tool behind says how to remove what is left', async () => {
+        // Given - a tool Spwn installed by apt, whose plugin now offers uv too, where uv leaves a broken tool as it fails
+        const beside = new Map([[plugin, manifestOf('ruff').replace('uv: ruff', 'apt: ruff')]]);
+        const dev = inWorld('linux', { beside, store: true });
+        dev.held.add('uv');
+        const [exit] = await dev.command(...installing(plugin));
+        beside.set(plugin, manifestOf('ruff').replace('uv: ruff', 'apt: ruff\n        uv: ruff'));
+        const { run } = dev;
+        Object.defineProperty(dev, 'run', {
+            value: async (...args: Parameters<typeof run>) => {
+                if (!wordsOf(args).join(' ').includes('uv tool install')) {
+                    return await run(...args);
+                }
+                dev.held.add('uv-broken:ruff');
+                return { exit: 2, output: '' };
+            },
+        });
+
+        // When - it is moved to uv
+        const moving = ['plugins', 'move', '--on', 'dev', plugin, '--to', 'uv'];
+        const [moved, , said] = await dev.command(...moving);
+
+        // Then - the refusal names what uv keeps and its way out, not a copy that may stand
+        expect([exit, moved]).toStrictEqual([0, 1]);
+        expect(said).toContain('uv keeps a folder for ruff and does not list it');
+        expect(said).toContain('`uv tool uninstall ruff`');
+        expect(said).not.toContain('may have been installed');
     });
 
     test('a command of that name already there refuses the install, with no force and no receipt', async () => {

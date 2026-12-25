@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,31 +8,33 @@ import { leafOf } from '../__setup__/rules/configured.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
 
-function checkedPackages(): void {
-    const files = filesOnDisk(root);
-    const workflow = files.read('.github/workflows/check.yaml') ?? '';
-    const prepare = /- run: bash \.github\/release\/packages\.sh\s+- run:\s*$/u;
-    const installs = workflow.split('pnpm install --frozen-lockfile').slice(0, -1);
-    expect(installs.map((step) => prepare.test(step))).toStrictEqual([
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-    ]);
-    const script = files.read('.github/release/packages.sh');
-    expect(script).toContain('shasum -a 256 -c');
-    expect(script).toContain('cdbad6565913cc67d13169ff480fefb863584c76');
-    expect(script).toContain('4382d2f3936d9ad3d35d79bff7015fe99736370e');
-}
+// value: the packages the tree is checked with, which come from the registry like any other.
+const checkers = ['@jterrazz/documentation', '@jterrazz/test', '@jterrazz/typescript'];
 
 describe('released', () => {
-    test(
-        'each check builds the pinned development packages before the frozen install',
-        checkedPackages,
-    );
+    test('the packages the tree is checked with come from the registry, at the sums the lockfile holds', () => {
+        // Given - what the workspace asks for, what the lockfile resolved, and what each workflow installs with
+        const files = filesOnDisk(root);
+        const manifest = files.read('package.json') ?? '';
+        const lock = files.read('pnpm-lock.yaml') ?? '';
+        const workflows = readdirSync(join(root, '.github/workflows')).map(
+            (name) => files.read(`.github/workflows/${name}`) ?? '',
+        );
+
+        // Then - each is asked by a range and locked to a sum, and no workflow installs past the lockfile
+        const asked = checkers.map((name) => new RegExp(`"${name}": "\\^\\d`, 'u').test(manifest));
+        const summed = checkers.map((name) =>
+            new RegExp(`^ {2}'${name}@[\\d.]+':\\n +resolution: \\{integrity: sha512-`, 'mu').test(
+                lock,
+            ),
+        );
+        const installs = workflows.flatMap((text) => text.match(/pnpm install.*/gu) ?? []);
+        expect([asked, summed]).toStrictEqual([
+            [true, true, true],
+            [true, true, true],
+        ]);
+        expect(new Set(installs)).toStrictEqual(new Set(['pnpm install --frozen-lockfile']));
+    });
 
     test('the crates kept for the native proofs are of the webview they were compiled against', () => {
         // Given - the steps of the native job up to the ones it reads its crates from

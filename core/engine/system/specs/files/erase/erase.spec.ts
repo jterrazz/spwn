@@ -170,7 +170,10 @@ describe('erase', () => {
                 await home.ground.chmod(home.at('.npm/_logs'), 0o500);
 
                 // When - it is erased
-                const said = await files.erase(context, '.npm').then(() => '', String);
+                const said = await files
+                    .erase(context, '.npm')
+                    .then(() => '')
+                    .catch(String);
                 const names = await home.names('.');
                 const left = names.find((name) => name.startsWith('..npm.spwn-'));
                 if (left !== undefined) {
@@ -199,7 +202,10 @@ describe('erase', () => {
                 await home.ground.chmod(home.at('cache/closed'), 0o500);
 
                 // When - it is discarded with nothing said of opening
-                const said = await files.discard(context, 'cache').then(() => '', String);
+                const said = await files
+                    .discard(context, 'cache')
+                    .then(() => '')
+                    .catch(String);
                 const names = await home.names('.');
                 const left = names.find((name) => name.startsWith('.cache.spwn-')) ?? 'none';
                 const closed = `${left}/closed`;
@@ -227,7 +233,10 @@ describe('erase', () => {
                 await home.lay('cache/closed/a.log', 'log', 0o644);
                 await home.ground.chmod(home.at('cache/closed'), 0o500);
                 const discard = async (name: string): Promise<string> =>
-                    await files.discard(context, name).then(() => '', String);
+                    await files
+                        .discard(context, name)
+                        .then(() => '')
+                        .catch(String);
                 const left = async (): Promise<readonly string[]> => {
                     const names = await home.names('.');
                     return names.filter((name) => name.includes('.spwn-'));

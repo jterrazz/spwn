@@ -60,10 +60,8 @@ async function setup() {
                 },
                 remove: async () => undefined,
             })
-            .then(
-                () => '',
-                (error: unknown) => (error instanceof Error ? error.message : ''),
-            );
+            .then(() => '')
+            .catch((error: unknown) => (error instanceof Error ? error.message : ''));
     };
     return { state, opened, sunday, given, technology };
 }
@@ -218,10 +216,10 @@ async function benchChanged() {
             await erase(...args);
         },
     });
-    const outcome = await host.benches.remove(context, bench, claims).then(
-        () => true,
-        () => false,
-    );
+    const outcome = await host.benches
+        .remove(context, bench, claims)
+        .then(() => true)
+        .catch(() => false);
     const [record] = await host.book.get(context, 'dev');
     const guests = await opened.guests(context);
     expect([outcome, record?.made, guests.map((one) => one.name)]).toStrictEqual([

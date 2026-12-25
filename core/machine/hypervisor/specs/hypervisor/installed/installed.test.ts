@@ -122,10 +122,10 @@ describe('installed', () => {
         const technology = createTart(runner, data, binary, hosting).reads(folder.files);
 
         // When - dev is made from base
-        const made = await technology.create(context, 'dev', 'base').then(
-            (one) => one.system,
-            () => '',
-        );
+        const made = await technology
+            .create(context, 'dev', 'base')
+            .then((one) => one.system)
+            .catch(() => '');
 
         // Then - it is of the system written; one not read is a failure, and the guest is deleted
         expect([made, argsOf(runner)]).toStrictEqual([

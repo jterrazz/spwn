@@ -28,10 +28,10 @@ async function unknownStates() {
             output: JSON.stringify([{ Name: 'dev', Source: 'local', Running }]),
         }));
         results.push(
-            await technology.guests(context).then(
-                () => false,
-                () => true,
-            ),
+            await technology
+                .guests(context)
+                .then(() => false)
+                .catch(() => true),
         );
     }
     expect(results).toStrictEqual([true, true, true, true]);

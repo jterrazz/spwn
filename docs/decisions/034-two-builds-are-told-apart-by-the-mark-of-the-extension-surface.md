@@ -3,6 +3,8 @@
 **Status:** Proposed
 **Date:** 2026-12-15
 
+Supersedes [ADR-033](033-one-shape-is-written-and-read.md).
+
 ## Context
 
 The window must know first whether it can read the engine that answers. A number raised by hand with each change of the surface is forgotten once, and then two builds say the same one. The product version tells nothing either: every development build says the same.

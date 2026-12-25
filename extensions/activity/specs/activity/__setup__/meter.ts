@@ -60,10 +60,10 @@ export async function readEach(open: Open): Promise<readonly Reading[]> {
 // invariant: a machine that says nothing is an error that says why, never a zero.
 export async function silence(open: Open): Promise<string> {
     const { machine, meter } = open(atRest, true);
-    return await meter.read(background(), machine).then(
-        () => '',
-        (error: unknown) => (error instanceof Error ? error.message : String(error)),
-    );
+    return await meter
+        .read(background(), machine)
+        .then(() => '')
+        .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 }
 
 export function hardware(

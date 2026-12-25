@@ -4,10 +4,9 @@ import { markedMacos } from '../macos/contract.ts';
 import { cell, contract } from '../service.ts';
 
 const told = async (act: () => Promise<unknown>): Promise<string> =>
-    await act().then(
-        () => 'started',
-        (error: unknown) => (error instanceof Error ? error.message : String(error)),
-    );
+    await act()
+        .then(() => 'started')
+        .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 
 // invariant: a service of a real tier never starts on a host that cannot hold it, and says where it runs instead;
 // a specification never declares both, since no host holds both. What decides where a cell opens is pure and holds on
@@ -35,10 +34,9 @@ describe('service', () => {
 
     test('a specification that declares a cell and a contract is refused as it is declared', async () => {
         // Given - one specification with both services, loaded
-        const loaded = await import('./__fixtures__/both.specification.ts').then(
-            () => 'declared',
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-        );
+        const loaded = await import('./__fixtures__/both.specification.ts')
+            .then(() => 'declared')
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 
         // Then - it is refused before any chain
         expect(loaded).toBe(
@@ -83,11 +81,11 @@ describe('service', () => {
         const opened = await Promise.all(
             [{ size: '513m' }, { memory: '3g' }, { memory: '2048m' }].map(
                 async (declared) =>
-                    await openCell(['true'], declared).then(
-                        () => 'opened',
-                        (error: unknown) =>
+                    await openCell(['true'], declared)
+                        .then(() => 'opened')
+                        .catch((error: unknown) =>
                             error instanceof Error ? error.message : String(error),
-                    ),
+                        ),
             ),
         );
 

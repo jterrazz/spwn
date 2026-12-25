@@ -79,10 +79,7 @@ async function ready() {
 }
 
 async function refused(work: Promise<unknown>): Promise<boolean> {
-    return await work.then(
-        () => false,
-        () => true,
-    );
+    return await work.then(() => false).catch(() => true);
 }
 
 async function collisions() {

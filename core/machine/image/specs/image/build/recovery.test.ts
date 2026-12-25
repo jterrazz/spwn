@@ -95,7 +95,9 @@ describe('recovery', () => {
             plant(shelf, { fetched: '', name, source: older });
 
             // When - it is asked for, deleted as the refusal says, then asked for again
-            const refused = await ask(name).then(() => undefined, held);
+            const refused = await ask(name)
+                .then(() => undefined)
+                .catch(held);
             const deleted = await answering(
                 name,
                 async (asked) => await images.delete(asked, { image: name }),

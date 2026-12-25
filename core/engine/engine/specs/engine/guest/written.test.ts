@@ -25,10 +25,9 @@ const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 const mode = (at: string): number => statSync(at).mode % 0o1000;
 
 async function code(asked: Promise<unknown>): Promise<string> {
-    return await asked.then(
-        () => 'done',
-        (error: unknown) => held(error)?.mode.code ?? String(error),
-    );
+    return await asked
+        .then(() => 'done')
+        .catch((error: unknown) => held(error)?.mode.code ?? String(error));
 }
 
 describe('written', () => {

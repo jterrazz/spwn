@@ -23,10 +23,10 @@ export function yoursOf(
             if (broken) {
                 throw errOnFire;
             }
-            const there = await files.stat(context, file).then(
-                () => true,
-                () => false,
-            );
+            const there = await files
+                .stat(context, file)
+                .then(() => true)
+                .catch(() => false);
             if (there) {
                 throw errExists;
             }
@@ -41,10 +41,10 @@ export function yoursOf(
                 ...beside.map(({ data, name }) => [name, data] as const),
                 ...[...entry.files].map(([at, data]) => [`${entry.folder}/${at}`, data] as const),
             ];
-            const there = await files.stat(context, entry.folder).then(
-                () => true,
-                () => false,
-            );
+            const there = await files
+                .stat(context, entry.folder)
+                .then(() => true)
+                .catch(() => false);
             if (there || laid.some(([at]) => files.files.has(at))) {
                 throw errExists;
             }

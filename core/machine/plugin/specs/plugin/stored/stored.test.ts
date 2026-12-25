@@ -152,10 +152,9 @@ describe('stored', () => {
         const linux = newMachine('box', part).answer('Linux\n', 0, 'uname', '-s');
 
         // When - each is read for the plan
-        const refused = await systemOf(background(), kernelless, UNTIMED).then(
-            () => undefined,
-            (error: unknown) => held(error),
-        );
+        const refused = await systemOf(background(), kernelless, UNTIMED)
+            .then(() => undefined)
+            .catch((error: unknown) => held(error));
         const read = await systemOf(background(), linux, UNTIMED);
 
         // Then - the one that says no kernel refused as no system, by its name; the one that says Linux is Linux
@@ -178,10 +177,9 @@ describe('stored', () => {
         const refusals = await Promise.all(
             [unnamed, mac].map(
                 async (machine) =>
-                    await systemOf(background(), machine, SPENT).then(
-                        () => undefined,
-                        (error: unknown) => held(error),
-                    ),
+                    await systemOf(background(), machine, SPENT)
+                        .then(() => undefined)
+                        .catch((error: unknown) => held(error)),
             ),
         );
 

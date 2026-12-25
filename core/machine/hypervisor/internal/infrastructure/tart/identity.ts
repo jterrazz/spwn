@@ -22,10 +22,10 @@ export async function identity(
     const directory = await files.identity(context, folder);
     const marker = `${folder}/.spwn-guest`;
     if (issue !== false) {
-        const seen = await files.read(context, marker, 64).then(
-            (read) => read.seen,
-            () => ({ there: false, sum: '' }),
-        );
+        const seen = await files
+            .read(context, marker, 64)
+            .then((read) => read.seen)
+            .catch(() => ({ there: false, sum: '' }));
         const data = files.nonce();
         await files.write(context, marker, { data, mode: 0o600, seen });
         if (issue === 'receipt') {

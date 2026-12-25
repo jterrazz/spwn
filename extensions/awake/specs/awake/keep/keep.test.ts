@@ -139,7 +139,8 @@ describe('keep', () => {
             // When - it is kept
             const refused = await kept()
                 .keep(background(), mac, asked)
-                .then(answering, refusedWith);
+                .then(answering)
+                .catch(refusedWith);
             const end = ended();
 
             // Then - it is refused in its words, nothing held the Mac, and a program the system lacks was refused by it
@@ -153,7 +154,7 @@ describe('keep', () => {
         const a = kept();
 
         // When - it is read, and its line asked
-        const shown = await a.show(background(), machine, {}).then(answering, refusedWith);
+        const shown = await a.show(background(), machine, {}).then(answering).catch(refusedWith);
         const line = await a.brief(background(), machine);
 
         // Then - it is no Mac, and its line says it follows its Mac

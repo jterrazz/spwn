@@ -263,10 +263,10 @@ describe('held', () => {
                     throw new TypeError(folder);
                 }
                 await folder.renamed('filling', 'copy');
-                const over = await folder.renamed('copy', 'standing').then(
-                    () => 'renamed',
-                    () => 'refused',
-                );
+                const over = await folder
+                    .renamed('copy', 'standing')
+                    .then(() => 'renamed')
+                    .catch(() => 'refused');
                 const text = new TextDecoder();
                 const names = await folder.names();
                 const left = [
