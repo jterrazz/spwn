@@ -181,6 +181,7 @@ app/cli/specs/stories/reset/refuse-a-record-linux.spec.yaml
 app/cli/specs/stories/reset/word-linux.spec.yaml
 app/cli/specs/stories/restart/plans.spec.yaml
 app/cli/specs/stories/restart/same-process.spec.yaml
+app/cli/specs/stories/rules/automatic-deletion-yes.spec.yaml
 app/cli/specs/stories/rules/automatic-deletion.spec.yaml
 app/cli/specs/stories/rules/choose-linux.spec.yaml
 app/cli/specs/stories/rules/turned-off.spec.yaml

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { endedWithin, homed, inTree, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
+import { thisMacHere } from '../__setup__/life.ts';
 import { cloned, dataOf, openedOver, outcome, reopened, said } from './__setup__/fleet.ts';
 import { realHome } from './__setup__/homed.ts';
 
@@ -65,7 +66,7 @@ function remembered(file: string, filled: (text: string) => string): void {
 
 // value: the documents of a store, by key, as the memory holds them now.
 function rowsOf(place: Place): readonly string[] {
-    const db = new Database(join(place.state, 'memory.db'), { readonly: true });
+    const db = new Database(join(place.state, 'memory.db'));
     try {
         const rows = db.query<{ name: string }, []>("SELECT store || ' ' || key AS name FROM row");
         return rows.all().map(({ name }) => name);
@@ -165,7 +166,10 @@ describe('released', () => {
         expect(outcome(started)).toStrictEqual([0, '']);
         expect({ follows, machines, plugins, secrets, sources, zone }).toMatchObject({
             follows: [{ file: '@own/first', nightly: '03:00' }],
-            machines: [{ id: 'dev', name: 'dev', state: 'running', system: 'linux' }],
+            machines: [
+                ...thisMacHere,
+                { id: 'dev', name: 'dev', state: 'running', system: 'linux' },
+            ],
             plugins: [
                 { names: ['codex'], plugin: '@own/codex' },
                 { names: ['gemini'], plugin: '@own/gemini' },
