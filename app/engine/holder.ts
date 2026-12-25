@@ -5,8 +5,8 @@ import type { FailureError } from '@spwn/core/kernel/failure/failure';
 import { guest, turn } from './held.ts';
 import type { Key } from './held.ts';
 import type { Blocking } from './locks.ts';
-import { stamped } from './stamped.ts';
 import { signing } from './signing.ts';
+import { stamped } from './stamped.ts';
 
 // value: the guest a key names, its own or that of its sign-in; none for a key of the whole engine.
 export function guestOf(key: string): string | undefined {
