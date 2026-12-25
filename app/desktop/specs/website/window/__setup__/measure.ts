@@ -73,8 +73,11 @@ export async function opened(browser: Browser, width: Width): Promise<Opened> {
     return { errors, page };
 }
 
+// invariant: a page is measured filled: a part still being read says so itself (`aria-busy`), so none is left before the
+// invariant: page settles, however slow the machine that draws it.
 async function settled(page: Page): Promise<void> {
     await page.locator(FRAME).first().waitFor();
+    await page.locator(`${FRAME}:not(:has([aria-busy=true]))`).first().waitFor();
     await page.evaluate(async () => {
         await document.fonts.ready;
     });

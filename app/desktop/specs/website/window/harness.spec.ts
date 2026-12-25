@@ -117,6 +117,24 @@ describe('harness', () => {
         ).toStrictEqual([]);
     });
 
+    test('a page is measured once every part of it was read, however slow the machine that draws it', async () => {
+        // Given - the Extensions page, whose machines answer one after its list, on a processor twenty times slower
+        const { page } = await opened(await browserOf('cr'), 1440);
+        const session = await page.context().newCDPSession(page);
+        await session.send('Emulation.setCPUThrottlingRate', { rate: 20 });
+
+        // When - it is opened as every state is
+        await builtAt(page, await originOf(website), { ...self(), route: '#/extensions' });
+        const [cards, reading] = [
+            await page.locator('main .ecard').count(),
+            await page.locator('main [aria-busy=true]').count(),
+        ];
+        await page.context().close();
+
+        // Then - the list is drawn and nothing of the page is still being read
+        expect([cards > 0, reading]).toStrictEqual([true, 0]);
+    });
+
     test('the words counted are the ones a visitor sees', async () => {
         // Given - the self-test page, with words hidden for sight, transparent words and a select
         const { page } = await drawn('');
