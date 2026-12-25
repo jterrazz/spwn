@@ -1,6 +1,7 @@
 import type { Socket as Raw, SocketHandler } from 'bun';
 
 import type { Connection as Accepted, Listener as Listening } from '../../../contract/kernel.ts';
+import { Drains } from './drains.ts';
 
 type Socket = Raw<unknown>;
 
@@ -16,6 +17,7 @@ export const bounds: Bounds = { linger: 5000, most: 8 * 1024 * 1024 };
 
 type Wire = {
     readonly chunks: Uint8Array[];
+    readonly drains: Drains;
     closing: boolean;
     ended: boolean;
     held: number;
@@ -43,6 +45,7 @@ function flushed(socket: Socket, wire: Wire): void {
         }
         wire.pending.shift();
     }
+    wire.drains.told();
     if (wire.closing) {
         socket.end();
         wire.settled.resolve(undefined);
@@ -66,6 +69,7 @@ function over(wire: Wire): void {
     wire.held = 0;
     clearTimeout(wire.lingering);
     wire.lingering = undefined;
+    wire.drains.told();
     ended(wire);
     wire.settled.resolve(undefined);
 }
@@ -113,6 +117,9 @@ function accepted(socket: Socket, wire: Wire, kept: Bounds): Accepted {
         },
         cut: () => {
             cut(socket, wire);
+        },
+        drained: async () => {
+            await wire.drains.until(wire.pending.length === 0);
         },
         raw: socket,
         read: async () => {
@@ -182,6 +189,7 @@ function handlers(
             const wire: Wire = {
                 chunks: [],
                 closing: false,
+                drains: new Drains(),
                 ended: false,
                 held: 0,
                 lingering: undefined,

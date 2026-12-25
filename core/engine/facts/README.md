@@ -1,0 +1,59 @@
+# facts
+
+What Spwn last read, kept while it is worth showing, and told to whoever looks when it changes.
+
+## Owns
+
+- The [table](internal/application/facts.ts): the last answer of each read
+  that declares [how long it is worth showing](../../kernel/call/declaration.ts).
+- [`facts.watch`](contract/facts.ts), which tells a reader each fact that changes.
+
+## Never
+
+- Reads for nobody. An answer nobody looks at grows old where it is.
+- Takes an answer from an act. An act only says what it may have changed.
+- Hands a kept answer to another device, or keeps a call that names a secret.
+
+## When is an answer read again?
+
+A **fact** is one read and its input, such as `ports.list` of `dev`. The
+read declares `fresh`: `after` names the acts that may change its answer,
+and `most` is the oldest answer, in seconds, someone looking may see.
+
+| What happens                           | What the table does                                                                     |
+| -------------------------------------- | --------------------------------------------------------------------------------------- |
+| You ask, and the answer is young       | It hands the kept answer. Young is two seconds at most, or `most` when that is less.    |
+| You ask, and it is not                 | It reads once and answers everyone who asked meanwhile.                                 |
+| An act named in `after` begins or ends | The answer is stale, even if the act failed. It is read again at once if it is watched. |
+| Such an act is still running           | Your call reads for itself, so an act sees what it just did.                            |
+| An act crosses a read under way        | The read is made once more. Crossed again, its answer is shown and marked stale.        |
+| Someone watches past `most`            | It is read again. A clock that went backwards counts as too old.                        |
+| Someone watches a read that failed     | It is read again within a minute, whatever `most` says.                                 |
+| The engine ends                        | Each read under way is cancelled, and none begins after.                                |
+
+The two seconds are there for what you do outside Spwn. Stop a guest by
+hand, list your machines again, and the list is right.
+
+A machine can be named by its name or its ID, so an act on one machine
+makes the facts of every machine stale.
+
+## What does a watch tell?
+
+Name each fact with `want`, with the revision you already hold, and the
+`epoch` it came from. The first message has what you lack at once. If the
+engine started again since, or never told the revision you hold, `whole`
+is true and you drop what you held. A fact an act may have changed comes
+marked `stale`, then again as soon as it is read. After that you get at most ten messages a second, each with only the facts
+whose words changed. A new date alone changes nothing. `gone` names a
+fact whose thing was removed.
+
+If you read slowly, you get what each fact is by then, once, never the
+steps between. The [watch specs](specs/facts/watch/watch.test.ts) show
+each case.
+
+## What is not here yet?
+
+The desktop does not use the watch yet. No fact follows a folder: the
+table can take a folder watcher as a hint, and its specs drive a fake one.
+A single fact has no size limit of its own. See
+[the decision](../../../docs/decisions/047-one-table-of-facts.md).

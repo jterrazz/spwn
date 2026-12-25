@@ -6,10 +6,10 @@ import type { Asked, Upholds } from '../../application/upholds.ts';
 import type { Word } from '../../domain/upheld.ts';
 import { groundOf } from './ground.ts';
 import type { Host } from './host.ts';
+import { looking } from './lookup.ts';
 import { building, creationIn, unread, written } from './record.ts';
 import type { Record } from './record.ts';
 import { trustedOn } from './trusted.ts';
-import { looking } from './watch.ts';
 
 // value: what keeps the journal's lines, and the programs that say this Mac's power and memory, for the machines kept
 // running; with no programs none can be read, and none is started.

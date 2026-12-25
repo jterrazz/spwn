@@ -3,6 +3,7 @@ import type { Handler, Meta } from '../call/call.ts';
 import { marshal } from '../call/json.ts';
 import { isGiven, namedOf, typedOf } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
+import { drainingOn } from '../confirmation/drained.ts';
 import { shownOf } from '../confirmation/known.ts';
 import type { FailureError } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
@@ -135,7 +136,10 @@ export async function serve(
         return;
     }
     const meta = handler.meta();
-    const [watching, gone] = leaving(context, reading, { attended: asked.attended === true, meta });
+    const [watching, gone] = leaving(drainingOn(context, connection.drained), reading, {
+        attended: asked.attended === true,
+        meta,
+    });
     const asking =
         meta.lasts === 'operation'
             ? operatingOn(watching, (operation) => {

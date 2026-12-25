@@ -23,6 +23,7 @@ import type {
     Reached,
 } from './documents.ts';
 import { ofThisMac } from './ends.ts';
+import { fresh } from './fresh.ts';
 import { moved, strange, unproved } from './guests.ts';
 import {
     cleanupInput,
@@ -89,6 +90,7 @@ export const list: Reads<typeof fleetInput, Fleet> = {
     errors: [hostFailed],
     example: 'machines list',
     far: true,
+    fresh,
     inputs: fleetInput,
     mark: 'reads',
     name: 'machines.list',

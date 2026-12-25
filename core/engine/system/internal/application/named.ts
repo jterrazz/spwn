@@ -69,7 +69,7 @@ export async function writeAll(
     for (let done = 0; done < data.length;) {
         done += reach.sure(
             place.name,
-            await reach.kernel.boot.write(fd, data.subarray(done), place.at + done),
+            await reach.kernel.boot.write(fd, data.subarray(done), place.at + done, 'files'),
         );
     }
 }

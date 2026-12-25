@@ -207,9 +207,9 @@ async function reservedGuest(): Promise<void> {
 }
 
 async function overlappingTitle(): Promise<void> {
-    const on = await renamedGuest();
     const titles = [];
     for (const name of guestNames) {
+        const on = await renamedGuest();
         const record = encoder.encode(JSON.stringify({ kind: 'this-mac', name }));
         await on.shelf.put(background(), 'setup.name', 'this-mac', record);
         const [, listed] = await on.run('machines', 'list');

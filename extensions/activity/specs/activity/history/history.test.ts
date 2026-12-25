@@ -8,6 +8,7 @@ import { brief, overloaded, read, Work } from '../../../internal/application/wor
 import type { Reading } from '../../../internal/domain/reading.ts';
 import { at, failure, stamp } from '../__setup__/clock.ts';
 import { fake } from '../__setup__/fake.adapter.ts';
+import type { Whole } from '../__setup__/meter.ts';
 
 const configured: Extension = {
     configuration,
@@ -22,7 +23,7 @@ const configured: Extension = {
     summary: 'See how hard a machine works.',
 };
 
-function reading(busy: number): Reading {
+function reading(busy: number): Whole {
     return {
         busy,
         cores: 4,
@@ -68,6 +69,27 @@ describe('history', () => {
         const history = await read(background(), dev, { span: null });
         expect([reads, history.samples.length]).toStrictEqual([2, 1]);
         expect([history.cores, history.samples[0]?.cores]).toStrictEqual([4, 4]);
+    });
+
+    test('a machine that did not say its disk is sampled with the rest and why, and the page still says how busy it is', async () => {
+        // Given - a meter that read all of a machine but its disk
+        const { cores, memory, received, system, written } = reading(40);
+        const rest = { busy: 40, cores, memory, received, system, written };
+        const why = '`df -Pk /` answered exit 1';
+        const work = new Work(fake(new Map([['dev', { ...rest, missing: [why] }]])));
+        const dev = newMachine('dev', configured);
+
+        // When - it is sampled
+        await work.sample(background(), dev, at(0));
+        const shown = await read(background(), dev, { span: null });
+
+        // Then - the sample holds every other part, and no size of a disk
+        expect(shown.samples).toStrictEqual([{ ...rest, at: stamp(0), unread: why }]);
+        expect([shown.now, shown.disk, await brief(background(), dev)]).toStrictEqual([
+            40,
+            undefined,
+            '40% busy',
+        ]);
     });
 
     test('testTheSamplerTheCheckAndTheBriefReadTheSameHistory: the sampler follows the seconds its configuration names, the history keeps no more than it declares, and the check and the line read what it kept', async () => {
