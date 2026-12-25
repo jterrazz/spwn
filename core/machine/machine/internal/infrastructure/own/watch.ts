@@ -1,35 +1,12 @@
-import { value, withValue } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Machine } from '../../domain/machine.ts';
 import type { Host } from './host.ts';
-import { listed, notMade } from './listing.ts';
+import { notMade } from './listing.ts';
+import { Looks } from './looks.ts';
+import { lookupOf } from './lookup.ts';
 import { unread } from './record.ts';
 import { watched } from './said.ts';
-
-const lookup = Symbol('fleet lookup');
-
-class Lookup {
-    machines?: Promise<readonly Machine[]>;
-}
-
-// invariant: a call that changes nothing shares one list, and so does the lookup that opens a handle; what is not to
-// share it, an act, a watch or a command run on a machine, looks again though it is asked from inside one.
-export function looking(context: Context, shared = true): Context {
-    if (!shared) {
-        return withValue(context, lookup, undefined);
-    }
-    return value(context, lookup) instanceof Lookup
-        ? context
-        : withValue(context, lookup, new Lookup());
-}
-
-async function fleet(host: Host, context: Context): Promise<readonly Machine[]> {
-    const opened = await host.open(context);
-    const guests = await opened.guests(context);
-    const [records] = await host.book.list(context);
-    return listed(guests, records);
-}
 
 // value: the machines the records name, none of their guests asked: one whose make is not finished is not made.
 export async function recorded(host: Host, context: Context): Promise<readonly Machine[]> {
@@ -40,12 +17,27 @@ export async function recorded(host: Host, context: Context): Promise<readonly M
 }
 
 export async function sampled(host: Host, context: Context): Promise<readonly Machine[]> {
-    const sample = value(context, lookup);
-    if (sample instanceof Lookup) {
-        sample.machines ??= fleet(host, context);
-        return await sample.machines;
+    const sample = lookupOf(context);
+    if (sample === undefined) {
+        return await host.changes.looks.taken(context);
     }
-    return await fleet(host, context);
+    if (sample.machines === undefined) {
+        sample.asker = context.signal;
+        sample.machines = host.changes.looks.taken(context);
+    }
+    const shared = sample.machines;
+    try {
+        return await shared;
+    } catch (error) {
+        // invariant: a list ended with the call that asked it is no answer for the others that share it.
+        if (sample.asker?.aborted !== true || context.signal.aborted) {
+            throw error;
+        }
+        if (sample.machines === shared) {
+            sample.machines = undefined;
+        }
+        return await sampled(host, context);
+    }
 }
 
 async function marksOf(
@@ -67,6 +59,7 @@ export function observing(host: Host) {
     let change = new AbortController();
     const signal = (): AbortSignal => change.signal;
     return {
+        looks: new Looks(host),
         signal,
         wake: () => {
             const previous = change;

@@ -11,8 +11,8 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { budgetsFile, budgetsOf, judged, systems } from './budgets.ts';
-import type { System } from './budgets.ts';
+import { budgetsFile, budgetsOf, judged, systems } from '../../__setup__/budgets.ts';
+import type { System } from '../../__setup__/budgets.ts';
 import { kept, megabytes, memory } from './memory.ts';
 import { opening } from './opening.ts';
 

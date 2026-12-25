@@ -36,7 +36,7 @@ A story is a YAML file: a command, its exit code, and exactly what it prints. Th
 refused and leaves the disk alone:
 
 ```sh
-pnpm --filter @spwn/cli run test specs/stories/machines/rebuild-unavailable.spec.yaml
+pnpm --filter @spwn/cli run test:stories specs/stories/machines/rebuild-unavailable.spec.yaml
 ```
 
 - **Add a new passing story to [the list](../../specs/stories/passing.txt)**, or the project does not run it.
@@ -184,7 +184,7 @@ runs the Rust on throwaway files and sockets. Run `make door` before the
 
 | Workflow                                    | When                                                                                          | What                                                                                                                         |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| [Check](../../.github/workflows/check.yaml) | Pushes and pull requests to `main`                                                            | Lint, test, build, the native desktop's tests, the desktop stories, `make hardened`                                          |
+| [Check](../../.github/workflows/check.yaml) | Pushes and pull requests to `main`                                                            | Lint, test and the desktop stories, each in parts, build, the native desktop's tests, `make hardened`                        |
 | [Real](../../.github/workflows/real.yaml)   | Each day, pushes to `main`, pull requests that touch what it proves; never for Markdown alone | `make real` on Linux, `make mac-real` on macOS, the suites of a marked guest on both, and `make store-installs`              |
 | [Mac](../../.github/workflows/mac.yaml)     | The same                                                                                      | `make mac-bundle` and the targets of `make mac` on virtual Macs, `mac-test` on `main` and each day, with no signing identity |
 
@@ -199,6 +199,13 @@ after the merge. `make mac-test` takes half an hour there, so only `main` and th
 [the list](../../specs/architecture/played/unplayed.txt) with who runs it and why no job can. The line turns red once a
 job does.
 
+**Test and Stories each stand for several jobs.** Their files are dealt out so that the parts take about as long, by
+[what each file took](../../packages/test/route/seconds.txt); a file that list does not name is dealt all the same. Run
+one part yourself with `make test-bun PART=2/4`, and read the red part, not Test, for what broke. Test then compares the
+reports of its parts with the files on the disk: one that ran nowhere, or twice, turns it red. When a part grows much
+longer than the others, download its run's `test-*` reports into `.artifacts/parts/`, run `make test-ran`, and copy the
+`seconds.txt` it leaves there over the list.
+
 ### When a desktop job is red
 
 - **Native.** This job holds [the gate](../../app/desktop/native/src/next.rs) that decides what a page of the window may
@@ -206,7 +213,7 @@ job does.
   [its tests](../../app/desktop/native/src/next_test.rs) say so too. To run it yourself, install `libwebkit2gtk-4.1-dev`.
   Tests that read a real Mac show as `ignored, runs on a Mac alone, by make mac-native`.
 - **Stories.** They run in Chromium and WebKit on Ubuntu 24.04 for arm64, where the references were recorded. A red one
-  leaves its picture and reasons in `.artifacts/desktop/stories/red/`, and CI keeps them as `red-stories`. A part that
+  leaves its picture and reasons in `.artifacts/desktop/stories/red/`, and CI keeps them as `red-stories-<part>`. A part that
   moved is outlined: dashed where the reference has it, solid where it is now. The run is also red when a story file ran
   no test, a reference was not measured, or a test was skipped.
 

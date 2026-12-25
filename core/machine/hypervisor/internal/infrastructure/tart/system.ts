@@ -65,9 +65,13 @@ const configBound = 64 * 1024;
 // value: the systems `tart` writes in a guest's configuration, by the word it writes.
 const systems: Readonly<Record<string, System>> = { darwin: 'macos', linux: 'linux' };
 
-// invariant: Tart holds a POSIX write lock on the config while running. The directory also changes on replacement.
+// invariant: Tart holds a POSIX write lock on the config while running. The directory also changes on replacement. A
+// stamp that cannot say who holds the lock says nothing of whether the guest runs, so it is none.
 export async function stampOf(context: Context, files: Files | undefined, name: string) {
-    return await files?.fileStamp?.(context, `${machines}/${kept}/${name}/config.json`);
+    const at = `${machines}/${kept}/${name}/config.json`;
+    const stamp = await files?.fileStamp?.(context, at);
+    const parts: unknown = JSON.parse(stamp ?? '[]');
+    return Array.isArray(parts) && typeof parts.at(3) === 'number' ? stamp : undefined;
 }
 
 export async function takesOf(

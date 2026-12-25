@@ -18,6 +18,7 @@ needs:
     - core/engine/permissions
     - core/engine/system
     - core/engine/navigation
+    - core/engine/facts
     - core/engine/findings
     - core/engine/memory
     - core/engine/system

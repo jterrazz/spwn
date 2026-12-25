@@ -2,6 +2,8 @@ import { Mode } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
 import type { Meter, Weigher } from '../../application/gateway/meter.ts';
+import { asked, cut, naming, reading as readingOf } from '../../domain/asking.ts';
+import type { Answer, Part } from '../../domain/asking.ts';
 import { diskstats, ioreg, netDev, netstat } from '../../domain/counts.ts';
 import { linuxPrograms, macPrograms } from '../../domain/programs.ts';
 import {
@@ -9,51 +11,23 @@ import {
     disk,
     kernel as kernelOf,
     load,
-    macMemory,
     meminfo,
     paged,
     processors,
 } from '../../domain/reading.ts';
-import type { Size, System } from '../../domain/reading.ts';
+import type { Reading, Size, System } from '../../domain/reading.ts';
 import { linuxReading, macReading } from '../../domain/reducing.ts';
 
-type Programs = {
-    readonly disk: string;
-    readonly load: string;
-    readonly memory: string;
-    readonly memoryOf: (said: string) => Size;
-    readonly processors: string;
-    readonly received: string;
-    readonly receivedOf: (said: string) => number;
-    readonly written: string;
-    readonly writtenOf: (said: string) => number;
+type Read = {
+    readonly memory: (said: string) => Size;
+    readonly received: (said: string) => number;
+    readonly written: (said: string) => number;
 };
 
-// value: what each system is asked, program by program, and how each answer is read. A Mac's disk is the volume its
-// data is on, never its root, which is the sealed volume of the system and holds no file the owner writes.
-const asked: Readonly<Record<System, Programs>> = {
-    linux: {
-        disk: 'df -Pk /',
-        load: 'cat /proc/loadavg',
-        memory: 'cat /proc/meminfo',
-        memoryOf: meminfo,
-        processors: 'nproc',
-        received: 'cat /proc/net/dev',
-        receivedOf: netDev,
-        written: 'cat /proc/diskstats',
-        writtenOf: diskstats,
-    },
-    macos: {
-        disk: 'df -Pk /System/Volumes/Data',
-        load: 'sysctl -n vm.loadavg',
-        memory: `sysctl -n ${macMemory.join(' ')}`,
-        memoryOf: paged,
-        processors: 'sysctl -n hw.ncpu',
-        received: 'netstat -ib',
-        receivedOf: netstat,
-        written: 'ioreg -r -c IOBlockStorageDriver -k Statistics',
-        writtenOf: ioreg,
-    },
+// value: how the answers each system gives in words of its own are read.
+const reads: Readonly<Record<System, Read>> = {
+    linux: { memory: meminfo, received: netDev, written: diskstats },
+    macos: { memory: paged, received: netstat, written: ioreg },
 };
 
 // value: how the programs of each system are read: what the reading is called when it fails, the script the machine
@@ -70,11 +44,6 @@ function said(error: unknown): string {
         return error.mode.when;
     }
     return error instanceof Error ? error.message : String(error);
-}
-
-async function run(context: Context, machine: Machine, command: string): Promise<string> {
-    const words = command.split(/\s+/u).filter((word) => word !== '');
-    return await answered(context, machine, command, words);
 }
 
 // invariant: a program that does not answer, or answers a status other than zero, is an error that names it.
@@ -96,34 +65,69 @@ async function answered(
     return ran.output;
 }
 
-// value: the meter of a machine, read from what its kernel reports, each asked through the handle by a program its
-// system has. The system is told by what it is, the name `uname -s` says, never by which programs it has: a Mac that
-// has `nproc` is still read as a Mac.
-// invariant: a reading is whole or it is none: the kernel, the processors, the load, the memory, the disk, what the
-// disks wrote and what the network received, each read, and the first that is not is the reason.
+// invariant: a program the shell of the machine ran is held to what a program run alone is: a status other than zero is
+// an error that names it, and so is an answer that was cut.
+function answerOf(answers: ReadonlyMap<string, Answer>, name: string, command: string): string {
+    const answer = answers.get(name);
+    if (answer === undefined) {
+        throw new Error(`\`${command}\` did not answer`);
+    }
+    if (answer.exit !== 0) {
+        throw new Error(`\`${command}\` answered exit ${String(answer.exit)}`);
+    }
+    return answer.said;
+}
+
+// value: a reading from the answers of a machine: every part that was read, and why each other was not.
+function readingFrom(system: System, answers: ReadonlyMap<string, Answer>): Reading {
+    const missing: string[] = [];
+    const part = <Value>(name: Part, read: (said: string) => Value): undefined | Value => {
+        try {
+            return read(answerOf(answers, name, asked[system][name]));
+        } catch (error) {
+            missing.push(said(error));
+            return undefined;
+        }
+    };
+    const cores = part('processors', processors);
+    const loaded = part('load', load);
+    const parts = {
+        ...(cores === undefined || loaded === undefined ? {} : { busy: busy(loaded, cores) }),
+        ...held('cores', cores),
+        ...held('disk', part('disk', disk)),
+        ...held('memory', part('memory', reads[system].memory)),
+        ...held('received', part('received', reads[system].received)),
+        ...held('written', part('written', reads[system].written)),
+    };
+    if (Object.keys(parts).length === 0) {
+        throw new Error(missing.join('; '));
+    }
+    return { ...parts, system, ...(missing.length === 0 ? {} : { missing }) };
+}
+
+function held<Name extends string, Value>(
+    name: Name,
+    value: undefined | Value,
+): Partial<Record<Name, Value>>;
+function held(name: string, value: unknown): Readonly<Record<string, unknown>> {
+    return value === undefined ? {} : { [name]: value };
+}
+
+const shell = '/bin/sh';
+
+// value: the meter of a machine, read from what its kernel reports, asked through the handle by one run of its shell.
+// The system is told by what it is, the name `uname -s` says, never by which programs it has: a Mac that has `nproc`
+// is still read as a Mac.
+// invariant: a machine that does not answer, or whose kernel no meter reads, is not read; a part it does not say is
+// left out, with why, and leaves the others.
 export const kernel: Meter & Weigher = {
     read: async (context, machine) => {
-        const system = kernelOf(await run(context, machine, 'uname -s'));
-        const p = asked[system];
-        const count = processors(await run(context, machine, p.processors));
-        const loaded = load(await run(context, machine, p.load));
-        const memory = p.memoryOf(await run(context, machine, p.memory));
-        const volume = disk(await run(context, machine, p.disk));
-        const written = p.writtenOf(await run(context, machine, p.written));
-        const received = p.receivedOf(await run(context, machine, p.received));
-        return {
-            busy: busy(loaded, count),
-            cores: count,
-            disk: volume,
-            memory,
-            received,
-            system,
-            written,
-        };
+        const answers = cut(await answered(context, machine, shell, [shell, '-c', readingOf]));
+        return readingFrom(kernelOf(answerOf(answers, 'kernel', naming)), answers);
     },
     programs: async (context, machine) => {
-        const system = kernelOf(await run(context, machine, 'uname -s'));
+        const system = kernelOf(await answered(context, machine, naming, naming.split(' ')));
         const [named, script, programs] = weighed[system];
-        return programs(await answered(context, machine, named, ['/bin/sh', '-c', script]));
+        return programs(await answered(context, machine, named, [shell, '-c', script]));
     },
 };

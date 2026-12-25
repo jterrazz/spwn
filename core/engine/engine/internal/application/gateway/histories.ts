@@ -4,7 +4,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 export type Place = { readonly history: string; readonly machine: string };
 
 // value: the histories every part keeps, one per machine: a document added last, past what the history keeps the
-// oldest forgotten, and the documents read back, the oldest first.
+// oldest forgotten, and the last documents it keeps read back, the oldest first.
 export type Histories = {
     readonly append: (
         context: Context,
@@ -12,5 +12,5 @@ export type Histories = {
         document: string,
         keeps: number,
     ) => Promise<void>;
-    readonly read: (context: Context, at: Place) => Promise<readonly string[]>;
+    readonly read: (context: Context, at: Place, keeps: number) => Promise<readonly string[]>;
 };

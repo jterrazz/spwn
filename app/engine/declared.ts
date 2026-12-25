@@ -100,6 +100,7 @@ function declaring(
         guests: [],
         home: { path: '' },
         hosting: {
+            now: () => 0,
             on: 'linux',
             pace: async () => await door('wait'),
             wait: async () => await door('wait'),
