@@ -109,6 +109,12 @@ export type Shelved = {
         kind: string,
         unread?: (error: Error) => void,
     ) => Promise<readonly string[]>;
+    // value: the file of every entry of one kind, by the names `names` gives, each source opened once; `unread` is as there.
+    readonly texts: (
+        context: Context,
+        kind: string,
+        unread?: (error: Error) => void,
+    ) => Promise<ReadonlyMap<string, Uint8Array>>;
     // value: the read of `files`, and beside it the commit a shared source's record holds, the commit its files were
     // read at, and where that source comes from; none for the owner's files and what ships.
     readonly pinned: (
@@ -116,6 +122,16 @@ export type Shelved = {
         name: string,
     ) => Promise<readonly [files: ReadonlyMap<string, Uint8Array>, commit: string, origin: string]>;
 };
+
+// value: what a list tells of a file it could not read: whoever listens, or the failure itself when nobody does.
+function telling(unread?: (error: Error) => void) {
+    return (_name: string, error: Error): void => {
+        if (unread === undefined) {
+            throw error;
+        }
+        unread(error);
+    };
+}
 
 // invariant: the one place the Library's adapters meet its contracts; a program lists the brick by calling compose with
 // what it is given, once, and knows nothing else of it: its calls and its two reads stand over one Library. The
@@ -130,13 +146,9 @@ export function compose(given: Given): Shelved {
             return files;
         },
         pinned: async (context, name) => await library.files(context, name),
+        texts: async (context, kind, unread) => await library.texts(context, kind, telling(unread)),
         names: async (context, kind, unread) => {
-            const tree = await library.list(context, { kind, source: '' }, (_name, error) => {
-                if (unread === undefined) {
-                    throw error;
-                }
-                unread(error);
-            });
+            const tree = await library.list(context, { kind, source: '' }, telling(unread));
             return tree.sources.flatMap((source) =>
                 source.kinds.flatMap((listed) => listed.files.map((file) => file.name)),
             );

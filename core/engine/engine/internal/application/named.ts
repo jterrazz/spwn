@@ -1,6 +1,7 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Button } from '../../../../kernel/page/button.ts';
+import type { Fans } from '../../../host/host.ts';
 import { reachedOf } from './opened.ts';
 import type { Fleet } from './spaces.ts';
 
@@ -26,6 +27,23 @@ export function namedOf(fleet: () => Fleet): {
             await ((fleet().listed ?? fleet().names)?.(context) ?? Promise.resolve([])),
         machines: async (context) => await (fleet().names?.(context) ?? Promise.resolve([])),
         remedy: (error) => fleet().remedy?.(error),
+    };
+}
+
+// value: what a read that fans is made with: every machine of this Mac by its name, the ones `here` first, each once,
+// and the timer of this Mac.
+export function fansOf(fleet: () => Fleet): Fans {
+    return {
+        after: (ms, done) => {
+            const timer = setTimeout(done, ms);
+            return () => {
+                clearTimeout(timer);
+            };
+        },
+        names: async (context) => {
+            const { here, machines } = namedOf(fleet);
+            return [...new Set([...here, ...(await machines(context))])];
+        },
     };
 }
 

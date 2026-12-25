@@ -191,9 +191,11 @@ export function compose(
     },
 ): Extension {
     const store = new Store(project);
-    const { born, data, plugin, plugins } = library;
+    const { born, data, manifests, plugin, plugins } = library;
     const shelf =
-        plugin === undefined || plugins === undefined ? store : new Library({ plugin, plugins });
+        plugin === undefined || plugins === undefined
+            ? store
+            : new Library({ manifests, plugin, plugins });
     const values = data === undefined || born === undefined ? store : new Kept(data, born);
     const local =
         fleet === undefined || born === undefined

@@ -71,6 +71,12 @@ and when the machine is deleted. Turning it on again needs a new yes.
 A Machinefile turned `off` then `on` between two looks, or while Spwn is closed, is never seen off,
 so the yes stays. To end it at once, run `spwn servers disable`.
 
+## Which machines does the list cover?
+
+`spwn servers list` reads every machine of this Mac at once, or the one `--on` names or
+`spwn use` chose. Each has twelve seconds. A machine that cannot be read is a row that says
+`unread` and why, and hides no other. The Servers page in the window is about one machine.
+
 ## What does a check tell me?
 
 `spwn servers list --on dev` can report `server: true` and `up: false` together.
@@ -79,8 +85,7 @@ An HTTP or HTTPS URL or a host and port are checked **from that machine**.
 The probe runs the machine's own `/usr/bin/curl` or `/usr/bin/nc`, never one
 you keep first on your `PATH`. It allows five seconds and follows no redirects.
 A machine without that program answers `no-curl` or `no-nc`, never `silent`. Success says
-nothing about reachability from outside. The list covers one selected
-machine at a time. While the server runs the check is asked every minute, and three
+nothing about reachability from outside. While the server runs the check is asked every minute, and three
 such answers in a row are listed by `spwn needs list`, with the program to install when one is
 missing. A silent check restarts nothing.
 Give the check on enable. The Machinefile controls only the switch. Disabling keeps the

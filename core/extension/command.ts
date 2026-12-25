@@ -1,12 +1,25 @@
 import type { Machine } from './machine.ts';
-import type { Handler } from './vocabulary.ts';
+import type { Context, Handler } from './vocabulary.ts';
 
 // value: one declared act of the extension, for one machine, with the command it carries, named by its call. The core
 // derives its wire and its skill.
 export type Call = {
     (machine: Machine): Handler;
     readonly command?: Command;
+    // value: the same act answered for every machine at once, for a read that joins what each answered.
+    readonly fanned?: (each: Each) => Handler;
 };
+
+// value: what one machine answered a read made of them all, or why it could not be read, in words.
+export type Fanned<Out> =
+    | { readonly machine: string; readonly answer: Out }
+    | { readonly machine: string; readonly failure: string };
+
+// value: a read made of every machine of this Mac, side by side: each answers or is said, and none hides another.
+export type Each = <Out>(
+    context: Context,
+    read: (context: Context, machine: Machine) => Promise<Out>,
+) => Promise<readonly Fanned<Out>[]>;
 
 // value: what a text is held to, of a closed list: an input that takes text says which, so a name is refused where
 // it is typed and never where it is used.
@@ -120,7 +133,7 @@ export type Command = {
     // value: it asks a name typed before it runs: the one its declaration names, or the machine's, typed as `--on`
     // gives it, for a call whose declaration names none.
     readonly names?: boolean;
-    // value: it answers for every machine at once, the ones of the paired Macs too.
+    // value: it answers for every machine of this Mac when none is named: said of a call that `joins`, never by hand.
     readonly fans?: boolean;
     // value: it answers again at each change, and changes nothing.
     readonly watches?: boolean;

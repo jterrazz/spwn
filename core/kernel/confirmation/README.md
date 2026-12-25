@@ -9,6 +9,8 @@ The question asked before a loss, and the word that answers it.
 - [Context](context.ts) carries the answer for a run alongside cancellation and other
   values scoped to that run. Only the journaled call can supply a resolved
   target. Conflicting names leave the target absent. Recording grants no permission.
+- [Work of the engine's own](doing.ts) says the acts it does as it begins and ends,
+  so what was read before them is read again.
 
 ## Never
 

@@ -257,8 +257,8 @@ describe('played', () => {
         ];
         const form = files.read('packages/test/cell/src/linux/marker.regex')?.trim() ?? '';
 
-        // Then - every job of it writes them, and they are taken
-        expect(marks).toHaveLength(written.split('runs-on: ').length - 1);
+        // Then - every job of it that takes the tree writes them, and they are taken
+        expect(marks).toHaveLength(written.split('uses: actions/checkout@').length - 1);
         expect(
             marks.filter(
                 (one) =>

@@ -6,7 +6,8 @@ import { notFound } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { notKept } from '../../contract/facts.ts';
 import type { Change, Told } from '../../contract/facts.ts';
-import type { Fact, Facts, Kept, Time } from './facts.ts';
+import type { Call, Fact, Time } from './fact.ts';
+import type { Facts } from './facts.ts';
 
 // value: how long a watch rests between two messages, in milliseconds: ten a second at most.
 const rest = 100;
@@ -16,12 +17,12 @@ type Table = {
     readonly carry: (failure: FailureError) => unknown;
     readonly epoch: string;
     readonly facts: Facts;
-    readonly kept: ReadonlyMap<string, Kept>;
+    readonly kept: ReadonlyMap<string, Call>;
     readonly time: Time;
 };
 
 // value: a call and its input under one name, however the input was written.
-export function keyOf(kept: Kept, raw: string): string {
+export function keyOf(kept: Call, raw: string): string {
     const meta = kept.handler.meta();
     return `${meta.name} ${marshal(decoded(meta, raw))}`;
 }
@@ -88,6 +89,13 @@ export async function telling(
     each: (change: Change) => void,
 ): Promise<void> {
     const { epoch, facts, time } = table;
+    // invariant: whose each fact is comes first, for no wait to fall between what the table holds and what is handed.
+    const named = input.want
+        .map((text) => wanted(table, text)[0])
+        .filter(({ whose }) => whose !== undefined);
+    if (named.length > 0) {
+        await Promise.all(named.map(async (fact) => await facts.mine(fact)));
+    }
     const wants = input.want.map((text) => wanted(table, text));
     // invariant: a revision the table never reached, or that is no number, says that what the reader holds is not of
     // this run, whatever the epoch it names.

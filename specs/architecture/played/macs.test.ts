@@ -5,6 +5,31 @@ import { filesOnDisk } from '../../__setup__/files.ts';
 const root = resolve(import.meta.dir, '../../..');
 const folder = '.github/workflows';
 
+const ours =
+    "(github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository";
+const ready = '!github.event.pull_request.draft';
+
+// value: whether a job is for `main` and the day alone.
+const alone = (job: string): boolean =>
+    job.includes("\n        if: github.event_name != 'pull_request'\n");
+
+// invariant: GitHub reads a job left out as a success, so one job on Linux waits for every Mac a pull request asks for,
+// runs however they ended, a draft included, and passes only when each said success.
+function answered(jobs: string, macs: readonly string[]): boolean {
+    const asked = macs
+        .filter((job) => !alone(job))
+        .map((job) => /^ {4}(?<id>[a-z-]+):$/mu.exec(job)?.groups?.id ?? '');
+    const answer = jobs.split(/^(?= {4}[a-z-]+:$)/mu).find((job) => job.startsWith('    macs:\n'));
+    return (
+        answer !== undefined &&
+        answer.includes(`\n        needs: [${asked.join(', ')}]\n`) &&
+        answer.includes(`\n        if: \${{ always() && ${ours})) }}\n`) &&
+        answer.includes(`run: test "$MACS" = "${asked.map(() => 'success').join(' ')}"\n`) &&
+        answer.includes(`MACS: \${{ join(needs.*.result, ' ') }}`) &&
+        !answer.includes('continue-on-error')
+    );
+}
+
 // value: what a workflow lacks for a Mac GitHub does not find to cost nobody anything.
 function lacks(text: string): readonly string[] {
     const [started = '', jobs = ''] = text.split('\njobs:\n');
@@ -30,18 +55,25 @@ function lacks(text: string): readonly string[] {
         ],
         [
             "a fork's pull request asks for a Mac",
-            macs.every((job) =>
-                /if: .*github\.event_name != 'pull_request'(?:\n| \|\| github\.event\.pull_request\.head\.repo\.full_name == github\.repository\W)/u.test(
-                    job,
-                ),
+            macs.every((job) => alone(job) || job.includes(ours)),
+        ],
+        [
+            'a draft asks for a Mac',
+            macs.every((job) => alone(job) || job.includes(`${ours} && ${ready}))`)),
+        ],
+        [
+            'a draft marked ready waits for a push',
+            started.includes(
+                '        types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]\n',
             ),
         ],
+        ['a Mac that never ran looks green', answered(jobs, macs)],
     ];
     return asked.filter(([, held]) => !held).map(([fault]) => fault);
 }
 
 describe('macs', () => {
-    test('a workflow that asks for a Mac asks for one at a time, never for Markdown nor for a fork, and again each day', () => {
+    test('a workflow that asks for a Mac asks for one at a time, never for Markdown, a fork nor a draft, and again each day', () => {
         // Given - the workflows, and one of a Mac that says nothing of the kind
         const files = filesOnDisk(root);
         const found = files
@@ -50,10 +82,31 @@ describe('macs', () => {
         const bare =
             'on:\n    pull_request:\n        branches: [main]\n\njobs:\n    a:\n        runs-on: macos-26\n';
 
-        // Then - none lacks a thing, the two that ask for a Mac are read, and the bare one lacks all six
+        // Then - none lacks a thing, the two that ask for a Mac are read, and the bare one lacks all nine
         expect(found.filter(([, missing]) => missing.length > 0)).toStrictEqual([]);
         expect(found.map(([name]) => name)).toContain('mac.yaml');
         expect(found.map(([name]) => name)).toContain('real.yaml');
-        expect(lacks(bare)).toHaveLength(6);
+        expect(lacks(bare)).toHaveLength(9);
+    });
+
+    test('a Mac nobody answers for, an answer left out with it, and a draft that asks for one are each named', () => {
+        // Given - the workflow with one line of it changed, for each
+        const mac = filesOnDisk(root).read(`${folder}/mac.yaml`) ?? '';
+        const changed = [
+            ['needs: [apps, shipped]', 'needs: [apps]'],
+            ['always() && ', ''],
+            ['"success success"', '"skipped skipped"'],
+            [` && ${ready}`, ''],
+            [', ready_for_review', ''],
+        ].map(([from = '', to = '']) => lacks(mac.replace(from, to)));
+
+        // Then - each is named
+        expect(changed).toStrictEqual([
+            ['a Mac that never ran looks green'],
+            ['a Mac that never ran looks green'],
+            ['a Mac that never ran looks green'],
+            ['a draft asks for a Mac'],
+            ['a draft marked ready waits for a push'],
+        ]);
     });
 });

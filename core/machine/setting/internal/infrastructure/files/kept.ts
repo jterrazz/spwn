@@ -18,6 +18,14 @@ export class Kept implements Values {
         this.#data = data;
     }
 
+    readonly all = async (machine: string): Promise<ReadonlyMap<string, string>> => {
+        const context = background();
+        const opened = await this.#data.open(context);
+        return opened === undefined
+            ? new Map()
+            : await new Store(opened, folder).all(await this.#born(context, machine));
+    };
+
     readonly get = async (machine: string, name: string): Promise<readonly [string, boolean]> => {
         const context = background();
         const opened = await this.#data.open(context);

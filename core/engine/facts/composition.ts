@@ -1,16 +1,22 @@
 import { bindWatch, isPlanning } from '../../kernel/call/call.ts';
-import type { Handler } from '../../kernel/call/call.ts';
+import type { Handler, Meta } from '../../kernel/call/call.ts';
 import { carry } from '../../kernel/command/carried.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { readingWithin } from '../../kernel/confirmation/context.ts';
 import { unlessEnded } from '../../kernel/confirmation/racing.ts';
 import { admittedFor } from '../device/contract/presented.ts';
 import { watch } from './contract/facts.ts';
-import { Facts, touches } from './internal/application/facts.ts';
-import type { Kept, Time } from './internal/application/facts.ts';
+import type { Last } from './contract/lasting.ts';
+import { standsOn, touches } from './internal/application/fact.ts';
+import type { Call, Changed, Kept, Time, Whose } from './internal/application/fact.ts';
+import { Facts } from './internal/application/facts.ts';
+import { lasting } from './internal/application/lasting.ts';
+import { Look } from './internal/application/look.ts';
+import type { Looking } from './internal/application/look.ts';
 import { keyOf, telling } from './internal/application/telling.ts';
 
-export type { Kept } from './internal/application/facts.ts';
+export { standsOn, touches } from './internal/application/fact.ts';
+export type { Changed, Kept } from './internal/application/fact.ts';
 
 function after(ms: number, done: () => void): () => void {
     const timer = setTimeout(done, ms);
@@ -30,7 +36,7 @@ function passes(context: Context): boolean {
 }
 
 // invariant: an act that is running must see what it just did, so a read it may change is asked beside the table.
-function keeping(facts: Facts, acts: readonly string[], kept: Kept): Handler {
+function keeping(facts: Facts, acts: readonly string[], kept: Call): Handler {
     const { fresh, handler } = kept;
     return {
         invoke: async (context, raw, each) => {
@@ -48,46 +54,108 @@ function keeping(facts: Facts, acts: readonly string[], kept: Kept): Handler {
     };
 }
 
+// invariant: a read that keeps what it found, such as `checks.run`, may change an answer that names it: when it ends, it
+// says so as an act does.
+function saying(handler: Handler, stale: (read: string) => void): Handler {
+    return {
+        invoke: async (context, raw, each) => {
+            try {
+                return await handler.invoke(context, raw, each);
+            } finally {
+                stale(handler.meta().name);
+            }
+        },
+        meta: () => handler.meta(),
+    };
+}
+
+// value: the reads that declare how long they are worth showing, by their names: never one that names a secret.
+function keptOf(
+    calls: readonly Handler[],
+    folders: ReadonlyMap<string, NonNullable<Kept['folder']>> | undefined,
+    whose: ((read: Meta) => Whose) | undefined,
+): ReadonlyMap<string, Call> {
+    const kept = new Map<string, Call>();
+    for (const handler of calls) {
+        const meta = handler.meta();
+        const { fresh, name, secret } = meta;
+        if (fresh !== undefined && secret !== true) {
+            kept.set(name, { folder: folders?.get(name), fresh, handler, whose: whose?.(meta) });
+        }
+    }
+    return kept;
+}
+
+// value: each call of the program as the table answers it: a read it keeps, one another read stands on, or as it is.
+function answering(
+    calls: readonly Handler[],
+    kept: ReadonlyMap<string, Call>,
+    table: {
+        readonly acts: readonly string[];
+        readonly facts: Facts;
+        readonly stale: (call: string) => void;
+    },
+): readonly Handler[] {
+    const named = new Set([...kept.values()].flatMap(({ fresh }) => fresh.after));
+    return calls.map((handler) => {
+        const { acts: does, confirms, name, plans } = handler.meta();
+        const one = kept.get(name);
+        if (one !== undefined) {
+            return keeping(table.facts, table.acts, one);
+        }
+        return named.has(name) && !does && !confirms && !plans
+            ? saying(handler, table.stale)
+            : handler;
+    });
+}
+
 // value: the calls of the program over one table: each read that declares how long it is worth showing answers from it,
 // and `facts.watch` tells what changes. `acting` is what the one place that wraps every act calls when it begins, and
 // what it answers when it ends; `end` ends each read under way with the engine. A call that names a secret is never
-// kept, whatever it declares.
+// kept, whatever it declares. `last` keeps a read of the engine's own, `changed` is told each fact whose words changed,
+// and `aged` says the answers of one read are to be read again. `looking` has the reads that begin together share one
+// look at the machines, and `whose` tells the machine a read names from another made since under its name.
 export function compose(given: {
     readonly after?: Time['after'];
     readonly calls: readonly Handler[];
+    readonly changed?: (changed: Changed) => void;
     readonly folders?: ReadonlyMap<string, NonNullable<Kept['folder']>>;
     readonly late: Time['late'];
+    readonly looking?: Looking | undefined;
     readonly now: () => number;
     readonly random?: ((count: number) => Uint8Array) | undefined;
+    readonly whose?: (read: Meta) => Whose;
 }): {
     readonly acting: (act: string) => () => void;
+    readonly aged: (read: string) => void;
     readonly calls: readonly Handler[];
     readonly end: () => Promise<void>;
+    readonly last: Last;
 } {
-    const time = { after: given.after ?? after, late: given.late, now: given.now };
-    const facts = new Facts(time);
+    const { late, now } = given;
+    const look = new Look(given.looking ?? ((context) => context), now);
+    const time = { after: given.after ?? after, late, look, now };
+    // invariant: a read of the engine's own and a call never say two things of one state: what changed has the other
+    // read again where one names the other. Two calls never do so, so no two of them turn for ever.
+    const facts: Facts = new Facts(time, (changed) => {
+        facts.stale(
+            ({ fresh, own }) => (own === true) !== changed.own && standsOn(fresh, changed.name),
+        );
+        given.changed?.(changed);
+    });
     const acts: string[] = [];
     const drawn = given.random?.(16) ?? crypto.getRandomValues(new Uint8Array(16));
     const epoch = Buffer.from(drawn).toString('hex');
-    const kept = new Map<string, Kept>();
-    for (const handler of given.calls) {
-        const { fresh, name, secret } = handler.meta();
-        if (fresh !== undefined && secret !== true) {
-            kept.set(name, { folder: given.folders?.get(name), fresh, handler });
-        }
-    }
-    const calls = given.calls.map((handler) => {
-        const one = kept.get(handler.meta().name);
-        return one === undefined ? handler : keeping(facts, acts, one);
-    });
+    const kept = keptOf(given.calls, given.folders, given.whose);
+    const stale = (call: string): void => {
+        facts.stale(({ fresh }) => touches(fresh, call));
+    };
+    const calls = answering(given.calls, kept, { acts, facts, stale });
     const watching = bindWatch(watch, async (context, input, each) => {
         const { epoch: held, want } = input;
         const asked = { epoch: held, want: want ?? [] };
         await telling({ carry, epoch, facts, kept, time }, context, asked, each);
     });
-    const stale = (act: string): void => {
-        facts.stale(({ fresh }) => touches(fresh, act));
-    };
     return {
         // invariant: what an act may change is stale when it begins and again when it ends, however it ends.
         acting: (act) => {
@@ -98,9 +166,11 @@ export function compose(given: {
                 stale(act);
             };
         },
-        calls: [...calls, watching],
-        end: async () => {
-            await facts.end();
+        aged: (read) => {
+            facts.stale(({ handler }) => handler.meta().name === read);
         },
+        calls: [...calls, watching],
+        end: facts.end.bind(facts),
+        last: lasting(facts, now, (context) => admittedFor(context) !== undefined),
     };
 }

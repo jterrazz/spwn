@@ -35,7 +35,7 @@ describe('makers', () => {
 
         // Then - the maker refuses it, saying the field and the ones it takes
         expect(() => defineCall(given)).toThrow(
-            'defineCall: `commands` is no field of a call; it takes command, declaration, plan, run, sees',
+            'defineCall: `commands` is no field of a call; it takes command, declaration, joins, plan, run, sees',
         );
     });
 

@@ -17,7 +17,7 @@ import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
-import { evidence, listing, compose as run, sources, store } from './machine/checks/composition.ts';
+import { listing, compose as run, saved, sources, store } from './machine/checks/composition.ts';
 import { opener, showing, standing, unplaced } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/lease.ts';
@@ -71,6 +71,7 @@ export { listDownloading, noSuchPackage, stepFailed } from './machine/plugin/con
 
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
+    readonly manifests?: Parameters<typeof setting>[2]['manifests'];
     readonly journal?: Journal;
     readonly images?: NonNullable<Parameters<typeof ownImages>[0]['recipes']>['images'];
     readonly library?: Parameters<typeof resolved>[1];
@@ -204,7 +205,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 wait: grounds.hosting.wait,
             });
             const checked = { ...besides(given), ...held, declared, items: held.standing };
-            const reads = { ...given.reads, checked, evidence: evidence(observing(given)) };
+            const reads = { ...given.reads, checked, ...saved(observing(given)) };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
             const keys = [
                 ...given.keys,
@@ -227,7 +228,6 @@ type ListedFleet = Fleet &
     Pick<ReturnType<typeof own>, 'watching'> &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
-
 function buildsOf({ by }: Builds, host: ReturnType<typeof own>) {
     return { ...host, ...(by && { bake: by.bake }), seal: hereAlone(host.seal), ...underway() };
 }

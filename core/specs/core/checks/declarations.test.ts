@@ -190,7 +190,13 @@ describe('declarations', () => {
         // value: the first result is complete.
         // Given - the file becomes unreadable, then stops expecting any checks
 
-        const on = await fleet([{ name: 'dev', running: false }], { besides: () => library() });
+        let now = Date.parse(first);
+        // invariant: a list is read again once its answer is two seconds old, and no act says a file changed.
+        const clock = { now: () => new Date((now += 3000)) };
+        const on = await fleet([{ name: 'dev', running: false }], {
+            besides: () => library(),
+            world: { clock },
+        });
         const file = join(on.project, 'dev.yaml');
         lay(file, base);
         await ask(on, 'machinefile', 'follow', '--on', 'dev', 'dev.yaml');

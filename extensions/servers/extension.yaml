@@ -15,6 +15,7 @@ commands:
       on: machine
       bare: true
       far: true
+      fans: true
       refuses: []
     - call: servers.enable
       on: machine

@@ -1,0 +1,86 @@
+import type { Fresh, Handler } from '../../../../kernel/call/call.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
+import type { Look } from './look.ts';
+
+// value: the time as the table reads it, its one timer, a wait that calls back and what drops it, the failure of a read
+// that outlived its bound, and the look at the machines its reads share.
+export type Time = {
+    readonly after: (ms: number, done: () => void) => () => void;
+    readonly late: (about: string) => Error;
+    readonly look: Look;
+    readonly now: () => number;
+};
+
+// value: what the table reads: its name, and what reads it for an input as it is written.
+type Reading = {
+    readonly invoke: (context: Context, raw: string) => Promise<unknown>;
+    readonly meta: () => { readonly name: string };
+};
+
+// value: whose answer a read gives for an input as it is written: what tells the machine it names from another made
+// since under that name, '' for a read of no machine, and none when it cannot be told now.
+export type Whose = (context: Context, raw: string) => Promise<string | undefined>;
+
+// value: a read the table keeps: its handler, how long its answer is worth showing, and, for one that a folder holds,
+// what watches that folder, says when it changed, and answers what stops it.
+export type Kept = {
+    readonly folder?: ((changed: () => void) => () => void) | undefined;
+    readonly fresh: Fresh;
+    readonly handler: Reading;
+    // value: a read of the engine's own, which no watch names.
+    readonly own?: true;
+    readonly whose?: undefined | Whose;
+};
+
+// value: a kept read that is a call of the program, which a watch may name.
+export type Call = Omit<Kept, 'handler' | 'own'> & { readonly handler: Handler };
+
+// value: what a read found: its answer, or how it failed.
+export type Found = { readonly answer?: unknown; readonly failure?: FailureError };
+
+// value: an answer that was one, and when its read began, by the wall clock.
+export type Good = { readonly answer: unknown; readonly at: number };
+
+// value: why a read of the engine's own has no answer fit to say.
+export type Failed = { readonly failure: Error };
+
+// value: a read call and its input. `turn` counts what may have changed it, and `read` is the turn its last read began
+// in, so it is stale while the two differ; `at` is when that read began, `ended` when it ended, `crossed` whether an act
+// crossed it, `good` the last answer that was one, `holder` whose answer it is, and `rev` when its words last changed.
+export type Fact = Kept & {
+    at: number;
+    crossed: boolean;
+    disarm?: (() => void) | undefined;
+    ended: number;
+    found: Found;
+    good?: Good | undefined;
+    holder?: string | undefined;
+    readonly key: string;
+    readonly raw: string;
+    read: number;
+    readonly readers: Set<Reader>;
+    reading?: Promise<void> | undefined;
+    rev: number;
+    said: string;
+    turn: number;
+};
+
+// value: what the engine is told of a fact whose words changed: its read, whether that is the engine's own, and whether
+// it was never read before.
+export type Changed = { readonly first: boolean; readonly name: string; readonly own: boolean };
+
+// value: who looks at a fact, told when it changes.
+export type Reader = (fact: Fact) => void;
+
+export function touches({ after }: Fresh, act: string): boolean {
+    return after.some(
+        (one) =>
+            one === '*' || one === act || (one.endsWith('.*') && act.startsWith(one.slice(0, -1))),
+    );
+}
+
+// value: whether an answer stands on that read: only one its declaration names whole, since a family is its acts.
+export function standsOn({ after }: Fresh, read: string): boolean {
+    return after.includes(read);
+}

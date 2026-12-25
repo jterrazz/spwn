@@ -50,7 +50,10 @@ async function volumeOf(context: Context, machine: Machine): Promise<string> {
 }
 
 export async function measured(context: Context, machine: Machine): Promise<Read> {
-    const at = await volumeOf(context, machine);
+    return await measuredAt(context, machine, await volumeOf(context, machine));
+}
+
+async function measuredAt(context: Context, machine: Machine, at: string): Promise<Read> {
     let ran: { readonly exit: number; readonly output: string };
     try {
         ran = await machine.run(context, 'df', '-Pk', at);
@@ -111,21 +114,34 @@ export class Disk {
     }
 
     readonly usage = async (context: Context, machine: Machine): Promise<Usage> => {
-        const disk = await measured(context, machine);
-        const kept = machine.guest() ? 0 : await this.#kept(context, machine);
-        const home = await asked(context, machine);
+        const at = await volumeOf(context, machine);
+        // invariant: what waits for nothing is asked at once, then the folders of the home together. The first that
+        // failed is the one said, in the order they stand here, and only once each has ended.
+        const asking = [
+            measuredAt(context, machine, at),
+            this.#kept(context, machine),
+            asked(context, machine),
+            fetchedOn(context, machine),
+            allOn(context, machine),
+        ] as const;
+        await Promise.allSettled(asking);
+        const [disk, kept, home, left, all] = await Promise.all(asking);
         const rows: Rebuildable[] = [];
         const missed: Unread[] = [];
-        for (const cache of caches) {
-            const size = await this.sized(context, machine, within(home, cache.folder));
+        const sizes = await Promise.all(
+            caches.map(
+                async (cache) => await this.sized(context, machine, within(home, cache.folder)),
+            ),
+        );
+        for (const [index, cache] of caches.entries()) {
+            const size = sizes[index] ?? notRead;
             if (size === notRead || size === slow) {
                 missed.push({ folder: cache.folder, why: size === slow ? tooSlow : couldNotRead });
             } else if (size !== absent) {
                 rows.push({ plugin: cache.plugin, goes: cache.goes, size });
             }
         }
-        const left = await fetchedOn(context, machine);
-        const fetched = sumOf(await allOn(context, machine), left);
+        const fetched = sumOf(all, left);
         return {
             machine: machine.name(),
             used: disk.used,
@@ -141,6 +157,9 @@ export class Disk {
     // invariant: the images are the host's, read for a machine that is no virtual machine alone: a virtual machine
     // keeps none of its own, so its read says none and the host's folder is never read for it.
     async #kept(context: Context, machine: Machine): Promise<number> {
+        if (machine.guest()) {
+            return 0;
+        }
         try {
             return await this.#images.kept(context, configurationOf(configuration, machine).images);
         } catch (error) {

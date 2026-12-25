@@ -140,6 +140,9 @@ describe('contained', () => {
         }
         const ran = [...watched];
         on.declared = '{"watcher":"on"}';
+        // invariant: the words of the needs are read again behind the first who asks, and said again 100 ms later.
+        await toldOf(run, 'needs', 'list');
+        await Bun.sleep(200);
         const after = [await read(), watched.includes('job dev')];
 
         // Then - one need and no failed beat, nothing of it ran, and `on` starts its job and its check again

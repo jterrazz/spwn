@@ -8,6 +8,7 @@ import type {
     Runner,
 } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { listOnce } from '../../../contract/once.ts';
 import { echo, environment, neighbour, ports, route } from './home.ts';
 import { held } from './installed.ts';
 import type { On } from './installed.ts';
@@ -121,6 +122,14 @@ export class Runs {
             throw refusal(name, args[0] ?? '', ran);
         }
         return ran;
+    }
+
+    // value: the guests and the images fetched, as `tart` prints them, asked once by the parts of one read.
+    async list(context: Context): Promise<string> {
+        return await listOnce(context, this, async () => {
+            const ran = await this.ask(context, '', ['list', '--format', 'json']);
+            return ran.output;
+        });
     }
 
     // value: available bytes on the filesystem of the VM store, one sample regardless of clone count.

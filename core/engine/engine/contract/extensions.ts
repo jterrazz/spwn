@@ -68,6 +68,8 @@ export const extensionsOf: Reads<Readonly<Record<never, never>>, Build> = {
     answers: wire.document('Build', { extensions: wire.list(extension) }),
     errors: [],
     example: 'extensions list',
+    // value: a build holds the same extensions while it runs, so its age only bounds what nobody foresaw.
+    fresh: { after: ['extensions.*'], most: 300 },
     inputs: {},
     mark: 'reads',
     name: 'extensions.list',

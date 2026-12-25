@@ -7,7 +7,7 @@ import { decide } from '../domain/level.ts';
 import type { Shared as Upper } from '../domain/level.ts';
 import type { Born, Shelf } from './gateway/contract.ts';
 import { inspect } from './inheritance.ts';
-import type { Choices } from './inheritance.ts';
+import type { Choices, Looks } from './inheritance.ts';
 import type { Step, Way } from './review.ts';
 import { wanted } from './scope.ts';
 import type { Settings } from './settings.ts';
@@ -47,12 +47,12 @@ export class Steps {
 
     async row(
         context: Context,
-        place: Place & { readonly followed?: Fleet['wanted'] },
+        place: Place & { readonly followed?: Fleet['wanted']; readonly ports?: Looks },
         upper: Upper,
         before: Upper = upper,
     ) {
-        const { machine, name, followed = this.#over.wanted } = place;
-        const state = await inspect(this.#over, context, place);
+        const { machine, name, followed = this.#over.wanted, ports = this.#over } = place;
+        const state = await inspect(ports, context, place);
         const host = machine === thisMac;
         const file = wanted(await followed(context, machine), name);
         const local = file ?? state.local;

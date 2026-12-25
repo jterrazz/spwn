@@ -31,7 +31,7 @@ export const inputFields: readonly string[] = [
     'grammar',
 ];
 export const questionFields: readonly string[] = ['title', 'detail', 'loses'];
-export const checkFields: readonly string[] = ['name', 'read'];
+export const checkFields: readonly string[] = ['name', 'read', 'fresh'];
 export const historyFields: readonly string[] = ['name', 'description', 'keeps', 'owes'];
 export const outlineFields: readonly string[] = [
     'kinds',

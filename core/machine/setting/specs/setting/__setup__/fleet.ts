@@ -22,6 +22,7 @@ export function fleet(
     const stopped = new Set<string>();
     const files = new Map<string, string>();
     const opened: string[] = [];
+    const births: string[] = [];
     const part = composed(declarations ?? values, values, undefined, {
         given: [
             awake,
@@ -33,7 +34,10 @@ export function fleet(
         local: {
             memory,
             names: async () => await Promise.resolve([thisMac, guest, 'lab']),
-            born: async (_context, name) => await Promise.resolve(name),
+            born: async (_context, name) => {
+                births.push(name);
+                return await Promise.resolve(name);
+            },
             stopped: async (_context, name) => await Promise.resolve(stopped.has(name)),
             wanted: async (_context, name) => {
                 opened.push(name);
@@ -47,7 +51,7 @@ export function fleet(
     const dev = newMachine(guest, part)
         .answer('', 0, ...atHome('paint', 'blue'))
         .answer('', 0, ...atHome('paint', 'red'));
-    return { part, mac, dev, values, stopped, files, memory, opened };
+    return { births, part, mac, dev, values, stopped, files, memory, opened };
 }
 
 export function seen(question: string): string {
