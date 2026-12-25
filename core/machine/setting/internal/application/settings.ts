@@ -218,6 +218,18 @@ export class Settings {
         return await this.#kept(machine, name);
     }
 
+    // value: every value kept on a machine, by the name of its setting, as `kept` reads one.
+    async all(machine: string): Promise<ReadonlyMap<string, string>> {
+        if (machine === unmade) {
+            return new Map();
+        }
+        try {
+            return await this.#values.all(machine);
+        } catch (error) {
+            throw storeFailed.because(machine, error);
+        }
+    }
+
     async value(machine: Machine, name: string): Promise<string> {
         const [value, set] = await this.#kept(machine.name(), name);
         if (!set) {

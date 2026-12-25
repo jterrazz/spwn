@@ -77,10 +77,28 @@ export type Levels = Carried<typeof answer>;
 const inputs = {
     name: { how: 'argument-optional', help: 'one public setting, or every setting when omitted' },
 } as const;
+// value: how long the levels are worth showing: until an act that sets one, makes or drops a machine, or changes the
+// plugins that give the settings. A plugin or a Machinefile edited by hand is no act, so six minutes at most.
 export const levels: Reads<typeof inputs, Levels> = {
     answers: answer,
     inputs,
     errors: [unknownSetting, badLevel, storeFailed],
+    fresh: {
+        after: [
+            'settings.*',
+            'machines.*',
+            'machinefile.*',
+            'library.*',
+            'sources.*',
+            'plugins.*',
+            'devices.*',
+            'extensions.*',
+            'memory.reset',
+            'needs.fix',
+            'setup.init',
+        ],
+        most: 360,
+    },
     name: 'settings.levels',
     mark: 'reads',
     far: true,

@@ -18,6 +18,9 @@ export type Using = {
     readonly book: Book<ImageRecord>;
     readonly machines?: ((context: Context) => Promise<readonly Made[]>) | undefined;
     readonly open: (context: Context) => Promise<Hypervisor>;
+    // value: the images fetched as another part of the same read is reading them, for a read alone; asked afresh when
+    // none is handed, as every act does.
+    readonly pulled?: ((context: Context) => Promise<readonly Pulled[]>) | undefined;
     readonly unfinished?: ((context: Context) => Promise<readonly Unfinished[]>) | undefined;
 };
 
@@ -35,12 +38,35 @@ type Kept = {
     readonly pulled: readonly Pulled[];
 };
 
+// value: the images fetched, as the hypervisor lists them.
+function pulledBy(open: Using['open']) {
+    return async (context: Context): Promise<readonly Pulled[]> => {
+        const { pulls } = await open(context);
+        return (await pulls?.list(context)) ?? [];
+    };
+}
+
+// invariant: two parts of one read that ask at once, each with the context of that read, share one look; nothing is
+// kept once it ended, so the next read looks again.
+function pulledTogether(open: Using['open']): NonNullable<Using['pulled']> {
+    const going = new WeakMap<Context, Promise<readonly Pulled[]>>();
+    const look = pulledBy(open);
+    return async (context) => {
+        const asked = going.get(context) ?? look(context);
+        going.set(context, asked);
+        try {
+            return await asked;
+        } finally {
+            going.delete(context);
+        }
+    };
+}
+
 // value: the images fetched, and what is on this Mac now that may use one. Machines that cannot be read cost their
 // names alone: their disks say which image they share.
 // invariant: a record that cannot be read may name any source, so none is said unused beside it.
 async function keptOf(context: Context, at: Using): Promise<Kept> {
-    const { pulls } = await at.open(context);
-    const pulled = (await pulls?.list(context)) ?? [];
+    const pulled = await (at.pulled ?? pulledBy(at.open))(context);
     if (pulled.length === 0) {
         return { builds: [], entries: [], made: [], pulled };
     }
@@ -77,10 +103,9 @@ function isFree(kept: Kept, source: string): boolean {
 // blocks, so what is said here is on the disk once, and is no promise of what a free gives back.
 export async function pulledAll(
     context: Context,
-    at: Pick<Using, 'open'>,
+    at: Pick<Using, 'open' | 'pulled'>,
 ): Promise<readonly Pick<Pulled, 'source' | 'taken'>[]> {
-    const { pulls } = await at.open(context);
-    const pulled = (await pulls?.list(context)) ?? [];
+    const pulled = await (at.pulled ?? pulledBy(at.open))(context);
     return pulled.map(({ source, taken }) => ({
         source,
         ...(taken === undefined ? {} : { taken }),
@@ -130,6 +155,18 @@ export async function pulledFreed(
         }
     }
     return gone;
+}
+
+// value: every image fetched, those that nothing here uses any more, and what frees the ones Spwn fetched, which looks
+// for itself.
+export function pullsOver(at: Using) {
+    const looking = { ...at, pulled: pulledTogether(at.open) };
+    return {
+        all: async (context: Context) => await pulledAll(context, looking),
+        free: async (context: Context, sources: readonly string[]) =>
+            await pulledFreed(context, at, sources),
+        list: async (context: Context) => await pulledLeft(context, looking),
+    };
 }
 
 function downloadOf(kept: Kept, one: Pulled, gone?: string): Download {

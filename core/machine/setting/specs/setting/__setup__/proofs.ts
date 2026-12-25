@@ -96,6 +96,10 @@ export function painted(name: string, part: Extension, glued = false): Proved {
 
 // value: values that refuse every read and every write.
 export const full: Values = {
+    all: async () => {
+        await Promise.resolve();
+        throw new Error('the disk is full');
+    },
     get: async () => {
         await Promise.resolve();
         throw new Error('the disk is full');

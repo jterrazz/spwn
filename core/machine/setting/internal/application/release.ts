@@ -5,12 +5,13 @@ import { notSet } from '../../contract/errors.ts';
 import { decide } from '../domain/level.ts';
 import type { Shared } from '../domain/level.ts';
 import { inspect } from './inheritance.ts';
+import type { Ports } from './inheritance.ts';
 import { review } from './review.ts';
 import { checkPublic, wanted } from './scope.ts';
 import type { Fleet } from './steps.ts';
 
 export async function release(
-    ports: Parameters<typeof inspect>[0] & Pick<Fleet, 'wanted'>,
+    ports: Pick<Fleet, 'wanted'> & Ports,
     context: Context,
     { machine, name }: { readonly machine: Machine; readonly name: string },
     upper: Shared,

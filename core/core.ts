@@ -71,6 +71,7 @@ export { listDownloading, noSuchPackage, stepFailed } from './machine/plugin/con
 
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
+    readonly manifests?: Parameters<typeof setting>[2]['manifests'];
     readonly journal?: Journal;
     readonly images?: NonNullable<Parameters<typeof ownImages>[0]['recipes']>['images'];
     readonly library?: Parameters<typeof resolved>[1];
@@ -227,7 +228,6 @@ type ListedFleet = Fleet &
     Pick<ReturnType<typeof own>, 'watching'> &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
-
 function buildsOf({ by }: Builds, host: ReturnType<typeof own>) {
     return { ...host, ...(by && { bake: by.bake }), seal: hereAlone(host.seal), ...underway() };
 }

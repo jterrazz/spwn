@@ -8,6 +8,7 @@ import { asksPerson } from '../../kernel/confirmation/known.ts';
 import { open as opened } from '../../kernel/record/record.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
+import { underOneList } from '../hypervisor/contract/once.ts';
 import { build, list, remove, show, update } from './contract/images.ts';
 import { noRecipe } from './contract/modes.ts';
 import { downloadedBy } from './internal/application/downloaded.ts';
@@ -24,9 +25,7 @@ import { buildsEnded, fetchesLeft } from './internal/infrastructure/own/orphans.
 import {
     downloadSaid,
     downloadsOf,
-    pulledAll,
-    pulledFreed,
-    pulledLeft,
+    pullsOver,
     sourceFreed,
 } from './internal/infrastructure/own/pulls.ts';
 import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
@@ -72,15 +71,23 @@ export function over(
         ...(recipes === undefined ? {} : { recipes }),
     });
     return [
-        bind(list, async (context, input) => {
-            const { images: listed } = await known.list(context, input);
-            return { images: await machines(context, listed) };
-        }),
-        bind(show, async (context, input) => {
-            const shown = await known.show(context, input);
-            const [named] = await machines(context, [shown]);
-            return named ?? shown;
-        }),
+        bind(
+            list,
+            async (context, input) =>
+                await underOneList(context, async (within) => {
+                    const { images: listed } = await known.list(within, input);
+                    return { images: await machines(within, listed) };
+                }),
+        ),
+        bind(
+            show,
+            async (context, input) =>
+                await underOneList(context, async (within) => {
+                    const shown = await known.show(within, input);
+                    const [named] = await machines(within, [shown]);
+                    return named ?? shown;
+                }),
+        ),
         bindPlan(
             update,
             async (context, input) => await known.update(context, input),
@@ -264,13 +271,7 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         const halves = await finished(context, leaving, tell);
         return (await settled(context, leaving, tell)) && halves;
     };
-    // value: every image fetched, those that nothing here uses any more, and what frees the ones Spwn fetched.
-    const pulls = {
-        all: async (context: Context) => await pulledAll(context, leaving),
-        free: async (context: Context, sources: readonly string[]) =>
-            await pulledFreed(context, leaving, sources),
-        list: async (context: Context) => await pulledLeft(context, leaving),
-    };
+    const pulls = pullsOver(leaving);
     return {
         // invariant: even a fetch or build without a completion time already owns its guest name.
         claims: async (context: Context): Promise<ReadonlySet<string>> => {

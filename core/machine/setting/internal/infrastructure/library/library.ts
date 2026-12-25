@@ -24,14 +24,10 @@ export class Library implements Shelf {
         const read = new Map<string, Manifest>();
         const unfit: string[] = [];
         const unread: Error[] = [];
-        const names = await this.#plugins.plugins(context, (error) => {
+        const files = await this.#files(context, (error) => {
             unread.push(error);
         });
-        for (const plugin of names) {
-            const [raw, found] = await this.#plugins.plugin(context, plugin);
-            if (!found) {
-                continue;
-            }
+        for (const [plugin, raw] of files) {
             const [manifest, , refusals] = document.parse(plugin, raw);
             if (manifest === undefined || refusals.length > 0) {
                 unfit.push(`${plugin}: ${refusals.sentences().join('; ')}`);
@@ -49,6 +45,24 @@ export class Library implements Shelf {
             setting: async (name) => await Promise.resolve(lookup(read, { unfit, unread }, name)),
             unread: unread.map((error) => error.message),
         };
+    }
+
+    async #files(
+        context: Context,
+        unread: (error: Error) => void,
+    ): Promise<ReadonlyMap<string, Uint8Array>> {
+        const { manifests, plugin, plugins } = this.#plugins;
+        if (manifests !== undefined) {
+            return await manifests(context, unread);
+        }
+        const files = new Map<string, Uint8Array>();
+        for (const name of await plugins(context, unread)) {
+            const [raw, found] = await plugin(context, name);
+            if (found) {
+                files.set(name, raw);
+            }
+        }
+        return files;
     }
 
     readonly setting = async (name: string): Promise<readonly [Declared, boolean]> => {

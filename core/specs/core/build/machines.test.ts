@@ -18,23 +18,25 @@ describe('machines', () => {
     afterEach(released);
 
     test('the composed engine names the machines made from an image by their records, and says nothing of them once one record is damaged', async () => {
-        // Given - the composed core over two machines made from macos and one from another image
+        // Given - the composed core over two machines made from macos and one from another image, twice: once with the record of a machine damaged by hand
         const guest = { running: false, whole: true };
-        const on = await fleet([
+        const three = [
             { ...guest, image: 'macos', name: 'photos' },
             { ...guest, image: 'macos', name: 'builder' },
             { ...guest, name: 'web' },
-        ]);
-
-        // When - the images are listed, then listed with the record of a machine damaged
-        const named = await machinesOf(on);
-        await on.shelf.put(
+        ];
+        const whole = await fleet(three);
+        const damaged = await fleet(three);
+        await damaged.shelf.put(
             background(),
             'machine.machines',
             'broken',
             new TextEncoder().encode('{"kind":"machine-record"}'),
         );
-        const unread = await machinesOf(on);
+
+        // When - the images of each are listed
+        const named = await machinesOf(whole);
+        const unread = await machinesOf(damaged);
 
         // Then - both by their names, then nothing, for the damaged one may be a third
         expect([named, unread]).toStrictEqual(['["builder","photos"]', undefined]);

@@ -27,7 +27,12 @@ export type Unread = (name: string, error: Error) => void;
 export type Read = { readonly name: string; readonly tree: Filesystem };
 
 // value: a file a name says, found in its source.
-export type Found = { readonly entry: Entry; readonly name: Name; readonly raw: Uint8Array };
+export type Found = {
+    readonly entry: Entry;
+    readonly name: Name;
+    readonly pinned: Awaited<ReturnType<typeof pinnedOf>>;
+    readonly raw: Uint8Array;
+};
 
 // value: the source a name of the tree says, empty for the owner's own files.
 export function sourced(listed: string): string {
@@ -159,14 +164,16 @@ export async function entriesOf(
     }
 }
 
-// value: a file the name says, found in its source by its base, whatever its kind.
+// value: a file the name says, found in its source by its base, whatever its kind, beside the tree it was read in.
+// invariant: its source is opened once: what else is read of the entry is read in that same tree.
 export async function found(sources: Sources, context: Context, written: string): Promise<Found> {
     const name = named(written);
-    const tree = await treeOf(sources, context, name);
+    const pinned = await pinnedOf(sources, context, name);
+    const [tree] = pinned;
     const [entries] = await entriesOf(context, tree, sources);
     const entry = entries.find((one) => one.base === name.base);
     if (entry === undefined) {
         throw noFile.of(written);
     }
-    return { entry, name, raw: await textOf(context, tree, entry, written) };
+    return { entry, name, pinned, raw: await textOf(context, tree, entry, written) };
 }

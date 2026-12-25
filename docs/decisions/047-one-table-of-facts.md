@@ -36,7 +36,10 @@ and nowhere else.
   seconds old. You can also change things outside Spwn, and a list you ask
   for must be right.
 
-The machines, the ports and the needs are the first three facts.
+The machines, the ports and the needs were the first three facts. The
+images, the Library, the settings, a disk, the file a machine follows and
+the hypervisor came next. A plan of a Machinefile stays out: it is made
+for the one press that applies it, so an old one must never be handed on.
 
 This forbids:
 
