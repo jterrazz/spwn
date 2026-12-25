@@ -7,6 +7,7 @@ import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { UPDATE } from '../../../../application/fleet/updated.ts';
 import { text } from '../../../../application/fleet/viewed.ts';
 import { once } from '../deadline.ts';
+import { unreadOf } from '../unread.ts';
 import type { Failure, Link, Told } from '../watched.ts';
 import { hostOf } from './aimed.ts';
 import { answered, everyOf, heardAt, listOf, textOf, whenAvailable } from './asked.ts';
@@ -14,7 +15,6 @@ import { placedOf } from './placed.ts';
 import type { Known } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { plannedInput } from './seated.ts';
-import { unreadOf } from '../unread.ts';
 
 const sentence = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
 

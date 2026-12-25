@@ -4,9 +4,11 @@ import type { ReactElement } from 'react';
 import type { Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { elapsed, usually } from '../../../../../application/fleet/said.ts';
+import { actNamed } from '../../../../../application/fleet/underway.ts';
 import { useTicks } from '../../parts/aged.ts';
 import { OperationLine } from '../../parts/operation.tsx';
 import { usePage } from '../../shell/context.tsx';
+import { useNamed } from '../../shell/named.ts';
 import type { Acting } from './acting.ts';
 
 // value: how often the card's elapsed time and running segment are read again from the clock, in milliseconds.
@@ -30,6 +32,7 @@ export function OperationCard({
             ? undefined
             : usually(servedOf(fleet.usual(operation.asked, operation.part)));
     const now = clock();
+    const label = actNamed(operation.label, useNamed());
     const started = servedOf(operation.stepStarted);
     const usual = servedOf(operation.steps[operation.step]?.usual);
     const running = started === undefined || usual === undefined ? 0 : (now - started) / usual;
@@ -38,7 +41,7 @@ export function OperationCard({
         <div className="op">
             <div className="hd">
                 <Dot tone="busy" />
-                <b>{operation.label}</b>
+                <b>{label}</b>
                 <span className="sp" />
                 <span className="t3 small">{operation.steps[operation.step]?.name ?? ''}</span>
                 <span className="mono t3">{elapsed(Math.max(0, now - operation.started))}</span>
@@ -57,8 +60,8 @@ export function OperationCard({
             {whole === undefined ? null : <p className="t3 small">{whole}</p>}
             <OperationLine
                 at={operation.step}
-                done={operation.label}
-                label={operation.label}
+                done={label}
+                label={label}
                 running={running}
                 size="card"
                 steps={operation.steps.map((step) => ({

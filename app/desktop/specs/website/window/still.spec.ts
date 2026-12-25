@@ -34,6 +34,9 @@ const OPENING = 5000;
 // value: how long a window is watched before it is called still.
 const WATCHED = 500;
 
+// value: how far the clock of an open window is moved on, to see a movement that begins late.
+const LATER = 12_000;
+
 // value: has the engine of a kept window do one thing.
 async function engineDoes(page: Page, does: string): Promise<void> {
     await page.evaluate((name) => {
@@ -78,7 +81,7 @@ async function rested(page: Page): Promise<void> {
 async function begun(page: Page): Promise<void> {
     await engineDoes(page, 'began');
     await shown(page, '.ghost.fill');
-    await shown(page, '.tbl.fleet tbody tr:has-text("books") :text("Starting books")');
+    await shown(page, '.tbl.fleet tbody tr:has-text("books") :text-is("Starting…")');
 }
 
 // value: the start of Books ended, and the ghost turned back.
@@ -96,6 +99,7 @@ async function opened(
 ) {
     const page = await windowOn(website, engine, { query: 'real&kept=', route, width: 1440 });
     await page.emulateMedia({ reducedMotion });
+    await page.clock.install();
     await page.reload();
     await following(page);
     await engineDoes(page, 'listed');
@@ -108,7 +112,10 @@ describe.each(['cr', 'wk'] as const)('still — a window where nothing happens i
         const page = await opened(engine, route);
         await rested(page);
 
-        // Then - nothing moves
+        // Then - nothing moves, and nothing has begun some seconds later
+        await expect(moving(page)).resolves.toStrictEqual([]);
+        await page.clock.runFor(LATER);
+        await rested(page);
         await expect(moving(page)).resolves.toStrictEqual([]);
         await page.context().close();
     });
@@ -132,7 +139,7 @@ describe.each(['cr', 'wk'] as const)('still — a window where nothing happens i
         const page = await opened(engine, 'machines');
         await begun(page);
 
-        // Then - the bar says it as a person does, and no name of a call is on the screen
+        // Then - the bar says it with its name, the row without the one beside it, and no name of a call is on the screen
         await expect(visible(page.locator('.opchip'))).resolves.toBe('Starting books');
         await expect(visible(page.locator('body'))).resolves.not.toContain('machines.');
         await page.context().close();

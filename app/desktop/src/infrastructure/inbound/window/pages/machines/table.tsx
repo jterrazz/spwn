@@ -173,7 +173,7 @@ function RowOf({
                 <StateCell row={row} />
             </td>
             <td className="hc">
-                <ChecksCell checks={row.checks} />
+                <ChecksCell row={row} />
             </td>
             <VerbCell acts={acts} alone={alone} row={row} />
             <PhoneCell load={row.load} shown={phone} />

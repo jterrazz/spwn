@@ -2,10 +2,11 @@ import { describe, expect, test } from 'vitest';
 
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { NB } from '../../../../../../application/fleet/said.ts';
+import type { Tabbed } from '../../../shell/modules.ts';
 import { differOf } from '../../../tabs/machinefile/picked.ts';
 import { factsOf, failingOf, primaryOf, seatOf, stateOf } from '../machine.ts';
 import type { Seat } from '../machine.ts';
-import { tabItemsOf } from '../tabs.ts';
+import { keptFrom, tabItemsOf } from '../tabs.ts';
 import { fleetOf, once, STAND_INS } from './fixture.tsx';
 
 const FLEET = fleetOf();
@@ -248,5 +249,31 @@ describe('machine', () => {
         expect(tabs.map((item) => item.id)).not.toContain('backups');
         expect(tabs.find((item) => item.id === 'usage')?.label).toBe('Activity');
         expect(tabs.find((item) => item.id === 'network')?.label).toBe('Ports');
+    });
+
+    test('a tab that is not for a machine is not listed there, and its address says whom it is for', () => {
+        // Given - the tab of an extension for Macs, on a Linux machine and on a Mac
+        const [served] = EXTENSIONS;
+        if (served === undefined) {
+            throw new Error('the fixture serves an extension');
+        }
+        const automations = { ...served, id: 'automations', name: 'Automations' };
+        const module = {
+            applies: ({ device, system }: Tabbed) => device || system === 'macos',
+            id: 'automations',
+            kind: 'extension' as const,
+            only: 'Macs',
+            Tab: () => null,
+        };
+        const seen = ['domekitchen-linux', 'mac-mini'].map((id) => [
+            tabItemsOf([module], seat(id), [automations], 0).some((one) => one.id === module.id),
+            keptFrom([module], seat(id), [automations], module.id),
+        ]);
+
+        // Then - listed on the Mac alone
+        expect(seen).toStrictEqual([
+            [false, 'Automations is for Macs.'],
+            [true, undefined],
+        ]);
     });
 });

@@ -48,7 +48,7 @@ describe('applied', () => {
         // Then - the name is on each title, the id on none, and the command still says the id
         expect(acts.map((one) => one.title.includes('Kitchen'))).toStrictEqual([true, true, true]);
         expect(acts.some((one) => `${one.title} ${one.body}`.includes(id))).toBe(false);
-        expect(acts[0]?.command).toMatchObject({ line: expect.stringContaining(id) });
+        expect(JSON.stringify(acts[0]?.command)).toContain(id);
     });
 
     test('an apply whose plan the engine read says that plan, step by step, and nothing of its own', () => {

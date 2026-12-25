@@ -1,7 +1,7 @@
 import { ELSEWHERE_SAID, OLDER_SAID } from '../../../../application/fleet/read.ts';
 import type { Follow, Pending } from '../../../../application/fleet/read.ts';
-import { watched as whenAvailable } from '../watch.ts';
 import { unreadOf } from '../unread.ts';
+import { watched as whenAvailable } from '../watch.ts';
 import type { Link, Told } from '../watched.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 

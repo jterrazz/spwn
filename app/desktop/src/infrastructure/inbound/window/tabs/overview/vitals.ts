@@ -81,7 +81,13 @@ function currentOf(
     const last = latest(series);
     const strain = strainOf(series, overloadNeeded(around.needs, idOf(around.seat)));
     if (last === undefined || strain === undefined) {
-        return { kind: 'figure', ...missing(series, around.now, (value) => ({ figure: String(Math.round(value)), unit: '%' })) };
+        return {
+            kind: 'figure',
+            ...missing(series, around.now, (value) => ({
+                figure: String(Math.round(value)),
+                unit: '%',
+            })),
+        };
     }
     const since = strain === 'Overloaded' ? sinceOf(series, around.now) : undefined;
     const line = [since, cores].filter((one) => one !== undefined).join(' · ');
@@ -119,7 +125,14 @@ export function memoryOf(around: Around): Body {
     const spark =
         around.memory && around.memory.max > 0 ? { spark: sparkOf(around.memory, false) } : {};
     if (last === undefined && around.memory) {
-        return { kind: 'figure', ...missing(around.memory, around.now, (value) => ({ figure: usedGb(value), unit: `of ${gb(size)}` })), ...spark };
+        return {
+            kind: 'figure',
+            ...missing(around.memory, around.now, (value) => ({
+                figure: usedGb(value),
+                unit: `of ${gb(size)}`,
+            })),
+            ...spark,
+        };
     }
     return {
         ...(last === undefined ? {} : { figure: usedGb(last) }),

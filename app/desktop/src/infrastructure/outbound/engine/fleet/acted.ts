@@ -4,6 +4,7 @@ import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
 import { operationOf as readOperation } from '../operation.ts';
+import { why } from '../unread.ts';
 import type { Failure, Link, Told } from '../watched.ts';
 import { everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
 import type { Asking } from './asking.ts';
@@ -19,7 +20,6 @@ import { reaskedOf } from './reasked.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { requestOf, serviceOf } from './requested.ts';
 import { wiredOf } from './wired.ts';
-import { why } from '../unread.ts';
 
 function keptMachine(asking: Asking, code: string): boolean {
     return asking.call === 'machines.create' && code === create.unfollowed;
@@ -190,7 +190,10 @@ function failureOf(asking: Asking, told: Unanswered, completed: number): Ran {
 
 function refusalOf(told: Unanswered): Ran {
     if (told.kind !== 'failure') {
-        return { kind: 'refused', said: told.kind === 'absent' ? 'no engine answers' : why(told, 'an answer') };
+        return {
+            kind: 'refused',
+            said: told.kind === 'absent' ? 'no engine answers' : why(told, 'an answer'),
+        };
     }
     const { code, subject, when } = told.failure;
     const seen =

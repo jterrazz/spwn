@@ -13,7 +13,11 @@ type Next = { readonly offer?: Offer | undefined; readonly on?: readonly string[
 type Report = (said: string, next?: Next) => void;
 // value: `count` tells one result from the next, though both say the same.
 // value: `on`, the machines or the devices the act was on.
-type Told = Next & { readonly count: number; readonly on?: readonly string[]; readonly said: string };
+type Told = Next & {
+    readonly count: number;
+    readonly on?: readonly string[];
+    readonly said: string;
+};
 type Leading = {
     readonly images: readonly Image[] | undefined;
     readonly perform: (call: Call) => void;
@@ -107,11 +111,8 @@ function Notice({
     );
 }
 
-// invariant: a renewed read or navigation cannot remove the latest answer. A digest challenge
-// belongs to the next question. The Spawn sheet shows its refusal with retry details.
-export function useResults(
-    source: Fleet,
-): readonly [Fleet, (leading: Leading) => ReactElement, Report, (message: string) => void] {
+// value: the last result told, and what tells one or takes it away.
+function useTold() {
     const [told, setTold] = useState<Told>({ count: 0, said: '' });
     const show = useCallback<Report>((said, next) => {
         setTold(({ count }) => ({ ...next, count: count + 1, said }));
@@ -125,6 +126,15 @@ export function useResults(
     const withdraw = useCallback((message: string) => {
         setTold((now) => (now.said === message ? { count: now.count, said: '' } : now));
     }, []);
+    return { begun, show, told, withdraw };
+}
+
+// invariant: a renewed read or navigation cannot remove the latest answer. A digest challenge
+// belongs to the next question. The Spawn sheet shows its refusal with retry details.
+export function useResults(
+    source: Fleet,
+): readonly [Fleet, (leading: Leading) => ReactElement, Report, (message: string) => void] {
+    const { begun, show, told, withdraw } = useTold();
     const { begin } = useMemo(
         () =>
             working((error) => {

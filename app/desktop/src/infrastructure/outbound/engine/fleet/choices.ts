@@ -1,6 +1,7 @@
 import type { Choice, Fleet } from '../../../../application/fleet/gateway.ts';
 import { once } from '../deadline.ts';
 import { refusedOf } from '../refused.ts';
+import { unreadOf } from '../unread.ts';
 import type { Link, Told } from '../watched.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 import { planOf } from './documents.ts';
@@ -8,7 +9,6 @@ import { installsOf } from './installed.ts';
 import { aloneOf, partsOf } from './parts.ts';
 import type { Mine } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
-import { unreadOf } from '../unread.ts';
 
 function machineOf(row: unknown): Choice['machines'][number] | undefined {
     const machine = textOf(row, 'machine');

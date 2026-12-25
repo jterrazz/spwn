@@ -1,7 +1,7 @@
 import { cleanupLeft, listDownloading, noSuchPackage, notOurs, stepFailed } from '@spwn/core';
 import { changed as deviceChanged } from '@spwn/core/engine/device/contract/modes';
-import { notHere } from '@spwn/core/engine/engine/contract/facts';
 import { readTimeout } from '@spwn/core/engine/engine/contract';
+import { notHere } from '@spwn/core/engine/engine/contract/facts';
 import { unknown } from '@spwn/core/kernel/call/call';
 import { mismatch, needed } from '@spwn/core/kernel/confirmation/confirmation';
 import { changed } from '@spwn/core/kernel/confirmation/known';

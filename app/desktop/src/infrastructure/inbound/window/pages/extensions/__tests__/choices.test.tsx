@@ -143,6 +143,14 @@ describe('choices', () => {
         const row = { name: 'timezone', devices: [], machines: [], all: 'UTC' };
         const answer = line({ answer: { settings: [row] } });
         const requests = () => engine.of('settings.levels');
+        const listed = () => {
+            for (const what of ['machines', 'devices', 'checks']) {
+                engine
+                    .of(`${what}.list`)
+                    .at(-1)
+                    ?.tell(line({ answer: { [what]: [] } }));
+            }
+        };
         let notice: null | string | undefined;
         const result = await component.render(
             drawn(<Choices follow={fleet.choices} />, fleet, heard()),
@@ -150,12 +158,12 @@ describe('choices', () => {
                 requests()[0]?.tell(answer);
                 await visitor.click(content('Change a setting…'));
                 await visitor.see(button('Remove…'));
-                engine.of('machines.list')[0]?.tell(line({ answer: { machines: [] } }));
-                engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
-                engine.of('checks.list')[0]?.tell(line({ answer: { checks: [] } }));
+                listed();
                 engine.of('facts.watch').at(-1)?.tell(ABSENT);
                 timer.pass(1000);
+                listed();
                 timer.pass(4000);
+                listed();
                 await visitor.see(button('Try again'));
                 await visitor.see(button('Remove…'));
                 notice = document.querySelector('.notice')?.textContent;

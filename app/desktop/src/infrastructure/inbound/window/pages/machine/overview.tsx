@@ -80,9 +80,8 @@ export function OverviewOf({
         waiting: awaitedOf({
             accounts: accounts.kind === 'waiting',
             awake: awake.kind === 'waiting',
-            cpu: waiting.cpu,
+            ...waiting,
             disk: waiting.cpu,
-            memory: waiting.memory,
             ports: network.kind === 'waiting',
         }),
     });

@@ -62,9 +62,14 @@ describe('extension', () => {
         ]);
     });
 
-    test('the Automations tab is offered on Macs, and of no Linux machine', () => {
+    test('the Automations tab is offered on Macs, and on no Linux machine', () => {
         // Given - a Linux machine, a macOS one, one whose system is not known yet, and a device
-        const places = [{ ...MACHINE, system: 'linux' }, { ...MACHINE, system: 'macos' }, MACHINE, DEVICE] as const;
+        const places = [
+            { ...MACHINE, system: 'linux' },
+            { ...MACHINE, system: 'macos' },
+            MACHINE,
+            DEVICE,
+        ] as const;
 
         // Then - only the first has no such tab, and the tab says whom it is for
         expect(places.map((place) => automations.applies(place))).toStrictEqual([

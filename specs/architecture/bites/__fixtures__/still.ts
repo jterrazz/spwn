@@ -49,6 +49,34 @@ export const fixturesD09: readonly Fixture[] = [
     },
     {
         rule: 'D-09',
+        breaks: 'a count or a time so long that the movement has no end in sight',
+        patch: {
+            [sheet]:
+                '.a {\n    animation: turn 1s linear 99999;\n}\n.b {\n    -webkit-animation: turn 99999s;\n}\n.c {\n    animation-duration: 600s;\n}\n.gf {\n    animation: gfill 1s steps(5) infinite;\n}\n.d {\n    animation: turn 0.4s cubic-bezier(0, 0, 1, 1) 2;\n}\n',
+        },
+        says: [
+            `${sheet}: line 2 moves turn ${forever}`,
+            `${sheet}: line 5 moves turn ${forever}`,
+            `${sheet}: line 8 moves 600s ${forever}`,
+        ],
+    },
+    {
+        rule: 'D-09',
+        breaks: 'a huge count, a very long time and a timer that sets itself again in the code of the window',
+        patch: {
+            [part]:
+                "export function turn(part: Element, iterations: number): void {\n    part.animate([], { duration: 900_000, iterations: 1e9 });\n    part.animate([], { duration: 200, iterations });\n    setTimeout(() => turn(part, 1), 16);\n}\nexport const once = (then: () => void) => setTimeout(then, 16);\nexport const style = { animation: 'spin 1s 5000' };\n",
+        },
+        says: [
+            `${part}: line 2 moves duration ${forever}`,
+            `${part}: line 2 moves iterations ${forever}`,
+            `${part}: line 3 moves iterations ${forever}`,
+            `${part}: line 4 moves a timer that sets itself again ${forever}`,
+            `${part}: line 7 moves animation ${forever}`,
+        ],
+    },
+    {
+        rule: 'D-09',
         breaks: 'a name of the list its file no longer moves',
         patch: { [sheet]: '.ghost {\n    color: red;\n}\n' },
         says: [`${sheet}: moves no gfill, which still.ts lets it: take the name off the list`],

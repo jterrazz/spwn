@@ -68,7 +68,8 @@ export function Answers({
     const spots = spotsOf(held.devices ?? []).filter(
         (spot) =>
             (spot.isDevice || servedOf(extension.deviceOnly) !== true) &&
-            (registered?.applies({ id: spot.id, device: spot.isDevice, system: spot.system }) ?? true),
+            (registered?.applies({ id: spot.id, device: spot.isDevice, system: spot.system }) ??
+                true),
     );
     if (!spots.length) {
         return <p className="empty">No matching machines.</p>;

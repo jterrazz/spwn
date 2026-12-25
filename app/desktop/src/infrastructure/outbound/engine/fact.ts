@@ -1,9 +1,9 @@
 import type { Pending, Read } from '../../../application/fleet/read.ts';
 import type { Change } from './changed.ts';
 import { settledBy } from './fleet/asked.ts';
+import { unreadOf } from './unread.ts';
 import { breaking } from './watched.ts';
 import type { Told } from './watched.ts';
-import { unreadOf } from './unread.ts';
 
 type Stop = () => void;
 type Input = Readonly<Record<string, unknown>>;

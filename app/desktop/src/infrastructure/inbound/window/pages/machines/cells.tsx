@@ -6,7 +6,7 @@ import { barStyle } from '../../parts/activity.ts';
 import { StateWord } from '../../parts/state.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { Cpu, Gauge, Load } from './load.ts';
-import type { Checked, Row } from './rows.ts';
+import type { Row } from './rows.ts';
 
 const DASH = <span className="none nil">—</span>;
 
@@ -46,7 +46,8 @@ export function StateCell({ row }: { readonly row: Row }): ReactElement {
     return <StateWord normal={false} tone={row.state.tone} why={row.why} word={word} />;
 }
 
-export function ChecksCell({ checks }: { readonly checks: Checked }): ReactElement {
+export function ChecksCell({ row }: { readonly row: Row }): ReactElement {
+    const { checks } = row;
     switch (checks.kind) {
         case 'checking': {
             return (
@@ -60,7 +61,15 @@ export function ChecksCell({ checks }: { readonly checks: Checked }): ReactEleme
             return <span className="t3">No checks</span>;
         }
         case 'unread': {
-            return <span className="t3">Can't check</span>;
+            // invariant: a machine that is away says so in its state: why nothing checks it is not said a second time.
+            return row.state.key === 'away' ? (
+                <>
+                    {'\u00A0'}
+                    <span className="vh-only">Can't check</span>
+                </>
+            ) : (
+                <span className="t3">Can't check</span>
+            );
         }
         case 'unmeasured': {
             return DASH;

@@ -98,7 +98,9 @@ function onFollowers(view: View, followers: readonly string[]): Partial<Said> & 
     if (said.some((one) => one !== first)) {
         return {
             body: 'Each is brought back to this Machinefile. What was installed by hand stays.',
-            consequences: followers.map((one, index) => line(seatName(view, one), served[index]?.length ?? 0)),
+            consequences: followers.map((one, index) =>
+                line(seatName(view, one), served[index]?.length ?? 0),
+            ),
         };
     }
     return first === ''
@@ -149,7 +151,9 @@ function several(view: View, machines: readonly string[]): Said {
         },
         {
             consequences: read
-                ? machines.flatMap((one, index) => stepped(seatName(view, one), plans[index]?.steps ?? []))
+                ? machines.flatMap((one, index) =>
+                      stepped(seatName(view, one), plans[index]?.steps ?? []),
+                  )
                 : machines.map((one) => line(seatName(view, one), driftOf(view, one).length)),
         },
     );

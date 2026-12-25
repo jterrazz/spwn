@@ -23,6 +23,9 @@
     gap: var(--sp2);
     padding-top: var(--sp2);
 }
+.fixes > .steps:first-of-type {
+    padding-top: 0;
+}
 .fixes .cmdline {
     max-width: 100%;
 }

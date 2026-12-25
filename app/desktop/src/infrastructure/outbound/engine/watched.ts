@@ -61,9 +61,9 @@ export type Failure = {
 export type Told =
     | { readonly answer: unknown; readonly each?: true; readonly kind: 'answer' }
     | { readonly at: string; readonly kind: 'absent'; readonly said: string }
-    | { readonly failure: Failure; readonly kind: 'failure' }
+    | { readonly cut?: true; readonly kind: 'lost'; readonly said: string }
     // value: `cut` when the engine ended the line itself: it is gone, as one nobody answers for.
-    | { readonly cut?: true; readonly kind: 'lost'; readonly said: string };
+    | { readonly failure: Failure; readonly kind: 'failure' };
 
 /** The clock of a watch: what waits, and what stops a wait. */
 export type Timer = {

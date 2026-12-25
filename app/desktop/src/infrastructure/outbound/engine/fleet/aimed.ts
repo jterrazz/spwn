@@ -1,8 +1,8 @@
 import type { Aimed } from '../../../../application/fleet/gateway.ts';
 import { once } from '../deadline.ts';
+import { unreadOf } from '../unread.ts';
 import type { Link } from '../watched.ts';
 import { everyOf, listOf } from './asked.ts';
-import { unreadOf } from '../unread.ts';
 
 // value: the step of a link's plan that says the host it goes to (core/engine/device, `linkPlan`).
 const STEP = /^connect to (?<host>\S+) over SSH and ask /u;

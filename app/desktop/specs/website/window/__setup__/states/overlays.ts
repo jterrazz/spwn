@@ -135,6 +135,7 @@ export const STATES: readonly State[] = [
     }),
     {
         ...confirmation({ id: 'check-now', machine: 'mac-mini', press: ['Check now'] }),
+        decided: [['text', 'the question names the Mac by its name, no longer by its id']],
         demo: '/machine/mac-mini/machinefile',
         route: '#/machine/mac-mini/machinefile',
     },

@@ -45,9 +45,7 @@ const lastsFor = (every = POLL) => Math.min(LONGEST, Math.max(POLL, every)) + PO
 // invariant: a figure no longer current stays, told as known from when it was read, never as the one of now.
 function datedOf(sample: Series['sample'], disk: Series['disk']): NonNullable<Series['sample']> {
     const [known, read] =
-        sample?.value === undefined
-            ? [sample?.known, sample?.read]
-            : [sample.value, sample.at];
+        sample?.value === undefined ? [sample?.known, sample?.read] : [sample.value, sample.at];
     return {
         at: sample?.at,
         value: undefined,

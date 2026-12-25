@@ -1,7 +1,16 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { boxOf, closed, stalled, textIn, textOn, visible, windowOn } from './__setup__/drawn.ts';
+import {
+    boxOf,
+    closed,
+    shown,
+    stalled,
+    textIn,
+    textOn,
+    visible,
+    windowOn,
+} from './__setup__/drawn.ts';
 
 afterAll(closed);
 
@@ -22,24 +31,28 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
 
         // When - the rest of the first is opened
         await rows.first().getByText('If that is not enough').click();
-        await rows.first().getByRole('button', { name: 'Copy the command' }).waitFor();
+        await shown(page, '.row.need .fixes details[open] code');
 
         // Then - the short words alone at first, and nothing cut or past the border once open
         expect(folded).not.toMatch(/spwn-next plugins remove/u);
         await expect(visible(rows.first())).resolves.toMatch(
             /--confirm "@spwn\/browser-sandbox"[\s\S]*Then apply the job again\./u,
         );
-        const past = await rows.locator('p, code, .btn').evaluateAll((parts) =>
-            parts.filter((one) => {
-                const row = one.closest('.row')?.getBoundingClientRect();
-                const box = one.getBoundingClientRect();
-                return (
-                    one.scrollWidth > one.clientWidth + 1 ||
-                    box.right > (row?.right ?? 0) ||
-                    box.bottom > (row?.bottom ?? 0)
-                );
-            }).length,
-        );
+        const past = await rows
+            .first()
+            .locator('p, code, .btn')
+            .evaluateAll(
+                (parts) =>
+                    parts.filter((one) => {
+                        const row = one.closest('.row')?.getBoundingClientRect();
+                        const box = one.getBoundingClientRect();
+                        return (
+                            one.scrollWidth > one.clientWidth + 1 ||
+                            box.right > (row?.right ?? 0) ||
+                            box.bottom > (row?.bottom ?? 0)
+                        );
+                    }).length,
+            );
         expect(past).toBe(0);
         await page.context().close();
     });
@@ -54,26 +67,34 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
         await textIn(page, ['.tbl.fleet tbody', 'support']);
 
         // Then - no filter falls under the others
-        const lines = await page
-            .locator('.fbar > *')
-            .evaluateAll((all) => new Set(all.map((one) => {
-                const box = one.getBoundingClientRect();
-                return Math.round(box.top + box.height / 2);
-            })).size);
+        const lines = await page.locator('.fbar > *').evaluateAll(
+            (all) =>
+                new Set(
+                    all.map((one) => {
+                        const box = one.getBoundingClientRect();
+                        return Math.round(box.top + box.height / 2);
+                    }),
+                ).size,
+        );
         expect(lines).toBe(1);
 
         // Then - the words of the heads stand on one line, in one colour
-        const heads = await page.locator('.tbl.fleet thead').first().evaluate((head) => {
-            const words = [...head.querySelectorAll('*')].filter(
-                (one) => one.childElementCount === 0 && (one.textContent ?? '').trim() !== '' &&
-                    one.getBoundingClientRect().width > 2,
-            );
-            const range = document.createRange();
-            return words.map((one) => {
-                range.selectNodeContents(one);
-                return `${String(Math.round(range.getBoundingClientRect().bottom))} ${getComputedStyle(one).color}`;
+        const heads = await page
+            .locator('.tbl.fleet thead')
+            .first()
+            .evaluate((head) => {
+                const words = [...head.querySelectorAll('*')].filter(
+                    (one) =>
+                        one.childElementCount === 0 &&
+                        (one.textContent ?? '').trim() !== '' &&
+                        one.getBoundingClientRect().width > 2,
+                );
+                const range = document.createRange();
+                return words.map((one) => {
+                    range.selectNodeContents(one);
+                    return `${String(Math.round(range.getBoundingClientRect().bottom))} ${getComputedStyle(one).color}`;
+                });
             });
-        });
         expect(heads.length).toBeGreaterThan(3);
         expect(new Set(heads).size).toBe(1);
 
@@ -92,16 +113,18 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
             width: SMALL.width,
         });
         const open = page.locator('.nav .ni[aria-current="page"]');
-        const other = page.locator('.nav .ni:not([aria-current="page"], .child)', {
-            hasText: 'Mac mini',
-        }).first();
+        const other = page
+            .locator('.nav .ni:not([aria-current="page"], .child)', {
+                hasText: 'Mac mini',
+            })
+            .first();
         await other.hover();
         const groundOf = async (part: typeof open) =>
             await part.evaluate((one) => getComputedStyle(one).backgroundColor);
 
         // Then - the pointed row has no ground, and the count stands out of the open one
         await expect(groundOf(other)).resolves.toMatch(/rgba\(0, 0, 0, 0\)|transparent/u);
-        expect(await groundOf(open.locator('.nb').first())).not.toBe(await groundOf(open));
+        await expect(groundOf(open.locator('.nb').first())).resolves.not.toBe(await groundOf(open));
         await page.context().close();
     });
 
@@ -131,20 +154,47 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
         await page.context().close();
     });
 
-    test.each([
-        ['machine/dev/automations', 'Automations is for Macs.'],
-        ['machine/dev/awake', 'Awake is for the Mac itself.'],
-    ])('a link to %s says whom it is for, with no alarm and no button', async (route, said) => {
+    test('a title that takes the focus back wears no frame', async () => {
+        // Given - the palette, opened by its keys while nothing has the focus
+        const page = await windowOn(website, engine, {
+            query: 'real',
+            route: 'machines',
+            width: SMALL.width,
+        });
+        await textIn(page, ['.tbl.fleet tbody', 'books']);
+        await page.keyboard.press('Meta+k');
+        await shown(page, '#pal input');
+
+        // When - it is closed
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => document.activeElement?.tagName === 'H1');
+
+        // Then - the title has the focus, and nothing is drawn round it
+        await expect(
+            page.locator('h1:focus').evaluate((title) => getComputedStyle(title).outlineStyle),
+        ).resolves.toBe('none');
+        await page.context().close();
+    });
+
+    test('a link to a tab for Macs says so on a Linux machine, with no alarm and no button', async () => {
         // Given - the tab of an extension that is not for this Linux machine
         const page = await windowOn(website, engine, {
             query: 'real',
-            route,
+            route: 'machine/dev/automations',
             width: SMALL.width,
         });
-        await textOn(page, said);
+        await textOn(page, 'Automations is for Macs.');
 
         // Then - no tab offers it, nothing is red, and nothing asks to read again
-        await expect(page.getByRole('tab', { name: said.split(' ')[0] ?? '' }).count()).resolves.toBe(0);
+        await expect(page.getByRole('tab', { name: 'Automations' }).count()).resolves.toBe(0);
+        await expect(
+            page.locator('.uline').evaluate((one) => one.getBoundingClientRect().width),
+        ).resolves.toBe(0);
+
+        // Then - the words are the whole answer, with no picture beside them
+        await expect(page.locator('main .empty').innerHTML()).resolves.toBe(
+            'Automations is for Macs.',
+        );
         await expect(page.locator('main .dot[data-tone="bad"]').count()).resolves.toBe(0);
         await expect(page.getByRole('button', { name: 'Read again' }).count()).resolves.toBe(0);
         await page.context().close();

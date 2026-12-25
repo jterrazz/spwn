@@ -22,7 +22,6 @@ import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
-import { Unserved } from '../../tabs/extensions/here.tsx';
 import { differOf, plannedOf } from '../../tabs/machinefile/picked.ts';
 import { Picking, usePicks } from '../../tabs/machinefile/picks.tsx';
 import { useActing, valueOf } from './acting.ts';
@@ -214,15 +213,17 @@ function Placed({
                     seat={seat}
                     state={stateOf(seat, operation)}
                 />
-                <Bar items={items} machine={machine} open={listed || kept !== undefined ? tab : 'overview'} />
+                <Bar
+                    items={items}
+                    machine={machine}
+                    open={listed || kept !== undefined ? tab : 'overview'}
+                />
             </div>
             <Refusal refused={around.refused} />
             {operation && <OperationCard acting={acting} clock={clock} operation={operation} />}
             {listed ? (
                 <Shown generic={item.extension} machine={machine} tab={tab} />
-            ) : kept !== undefined ? (
-                <Unserved sentence={kept} />
-            ) : (
+            ) : kept === undefined ? (
                 <OverviewOf
                     acting={acting}
                     extensions={extensions}
@@ -231,6 +232,8 @@ function Placed({
                     operations={operations}
                     seat={seat}
                 />
+            ) : (
+                <p className="empty">{kept}</p>
             )}
         </>
     );

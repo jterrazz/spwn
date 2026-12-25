@@ -63,6 +63,9 @@
 }
 /* invariant: the filters share one line and give way together, before one falls alone under the others. */
 @media (min-width: 721px) {
+    .fbar {
+        flex-wrap: nowrap;
+    }
     .fbar > .fsearch {
         flex: 0 1 240px;
         min-width: 120px;
@@ -70,7 +73,6 @@
     }
     .fbar > .fsel {
         flex: 0 1 auto;
-        width: 136px;
     }
 }
 .fsearch {

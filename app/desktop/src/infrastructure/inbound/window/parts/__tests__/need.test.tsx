@@ -151,15 +151,19 @@ describe('need', () => {
                 '#/overview',
             ),
             async (visitor) => {
-                before.push(document.querySelector('.fixes')?.textContent ?? '');
-                before.push(String(document.querySelector('.fixes details')?.hasAttribute('open')));
+                before.push(
+                    document.querySelector('.fixes')?.textContent ?? '',
+                    String(document.querySelector('.fixes details')?.hasAttribute('open')),
+                );
                 await visitor.click(content('If that is not enough'));
                 await visitor.see(button('Copy the command'));
                 const card = document.querySelector('.card')?.getBoundingClientRect();
                 cut = [...document.querySelectorAll('.need p, .need code, .need .btn')]
                     .filter((one) => {
                         const box = one.getBoundingClientRect();
-                        return one.scrollWidth > one.clientWidth + 1 || box.right > (card?.right ?? 0);
+                        return (
+                            one.scrollWidth > one.clientWidth + 1 || box.right > (card?.right ?? 0)
+                        );
                     })
                     .map((one) => one.textContent);
             },

@@ -5,9 +5,9 @@ import { doubt, isHeld, isLeft, isUnread, named, pressed, tells, told } from './
 import type { Fact } from './fact.ts';
 import { heardAt } from './fleet/asked.ts';
 import { picturing } from './picture.ts';
+import { unreadOf } from './unread.ts';
 import { breaking } from './watched.ts';
 import type { Link, Told } from './watched.ts';
-import { unreadOf } from './unread.ts';
 
 const WATCH = 'facts.watch';
 // value: the wait after the engine refused to be watched, which nothing here can mend.

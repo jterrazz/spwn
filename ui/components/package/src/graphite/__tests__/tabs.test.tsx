@@ -126,4 +126,30 @@ describe('tabs', () => {
         // Then - the line was 8 px inside the fallback's tab on each side, then inside the loaded face's
         expect(lines).toStrictEqual(['45px', '41px']);
     });
+
+    test('with no tab open nothing is underlined, and the first can be reached by Tab', async () => {
+        // Given - an address the bar does not list
+        const lines: string[] = [];
+        const result = await component.render(
+            <Tabs
+                arrows={ARROWS}
+                items={[
+                    { id: 'overview', label: 'Overview' },
+                    { id: 'machinefile', label: 'Machinefile' },
+                ]}
+                label="Sections"
+                open="elsewhere"
+                pick={still}
+            />,
+            async () => {
+                lines.push(lined());
+                await Promise.resolve();
+            },
+        );
+
+        // Then - no line, no tab selected, and one stop for the keyboard
+        expect(lines).toStrictEqual(['0px']);
+        expect(result.html.text).not.toContain('aria-selected="true"');
+        expect(result.html.text.match(/tabindex="0"/gu)).toHaveLength(1);
+    });
 });

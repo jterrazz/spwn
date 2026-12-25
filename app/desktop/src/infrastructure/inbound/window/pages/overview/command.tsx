@@ -167,7 +167,12 @@ export function CommandPost(): ReactElement {
     const all = everyOne(view.devices);
     const { unchecked, first, verified } = statusOf(results, needs, devices, all);
     const rooms = <Rooms asks={asking(needs, results)} open={open} view={view} />;
-    const around: Around = { act, named: (id) => seatName(view, id), open, operations: view.operations };
+    const around: Around = {
+        act,
+        named: (id) => seatName(view, id),
+        open,
+        operations: view.operations,
+    };
     return (
         <>
             <PageHead sub={<Dated />} title="Command post" />

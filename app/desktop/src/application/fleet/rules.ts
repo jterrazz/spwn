@@ -2,6 +2,7 @@ import type { EngineLine } from '../gateway/engine.ts';
 import type { Device, LibraryEntry, Machine, MachineChecks, Need, Operation } from './model.ts';
 import { isUnserved, servedOf } from './read.ts';
 import { day, plural } from './said.ts';
+import { rowSaid } from './underway.ts';
 
 export const creationSource = (entry: LibraryEntry): boolean =>
     entry.kind === 'machinefile' || entry.kind === 'image';
@@ -75,7 +76,8 @@ export function machineState(machine: Machine, device: Device, operation?: Opera
         };
     }
     if (operation !== undefined && operation.ended === undefined) {
-        return { key: 'busy', label: operation.label, silent: false, tone: 'busy' };
+        const label = rowSaid(operation.label, [machine.name, machine.id, operation.target]);
+        return { key: 'busy', label, silent: false, tone: 'busy' };
     }
     if (machine.doing !== undefined) {
         return { key: 'busy', label: machine.doing, silent: false, tone: 'busy' };

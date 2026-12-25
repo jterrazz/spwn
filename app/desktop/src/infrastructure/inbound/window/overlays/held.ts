@@ -65,7 +65,8 @@ function ownerOf(layer: Layer | null): symbol | undefined {
 
 // invariant: the pending request alone may replace or close its sheet, even before React renders the change.
 export function useLayering(): Layering {
-    useEffect(pressing, []);
+    const pressed = useRef<HTMLElement | null>(null);
+    useEffect(() => pressing(pressed), []);
     const [layer, setLayer] = useState<Layer | null>(null);
     const [menued, setMenu] = useState<MenuAt | null>(null);
     const opener = useRef<HTMLElement | null>(null);
@@ -84,7 +85,7 @@ export function useLayering(): Layering {
             if (blocked()) {
                 return;
             }
-            const now = trigger ?? openerNow();
+            const now = trigger ?? openerNow(pressed.current);
             if (now !== null) {
                 opener.current = now;
             }

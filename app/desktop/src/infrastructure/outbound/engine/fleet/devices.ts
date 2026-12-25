@@ -2,6 +2,7 @@ import type { Device } from '../../../../application/fleet/model.ts';
 import type { Follow, Pending, Read } from '../../../../application/fleet/read.ts';
 import { reused } from '../../../../application/fleet/same.ts';
 import type { Store } from '../store.ts';
+import { unreadOf } from '../unread.ts';
 import { shared } from '../visible.ts';
 import type { Link, Told } from '../watched.ts';
 import { everyOf, isObject, textOf, whenAvailable } from './asked.ts';
@@ -15,7 +16,6 @@ import { fleetOf } from './listed.ts';
 import type { Listed, Shown } from './listed.ts';
 import type { Seen } from './placed.ts';
 import type { Reaching } from './reached.ts';
-import { unreadOf } from '../unread.ts';
 
 type Stop = () => void;
 

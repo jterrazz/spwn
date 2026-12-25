@@ -74,11 +74,11 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
             await page.clock.fastForward(60_000);
             // Then - one missing minute, then a good measurement
             const old = meter
-                ? main.locator('.bm.old[title*="last read"]').first()
-                : main.getByText(/Last read \d\d:\d\d/u).first();
-            await old.waitFor({ timeout: 3000 });
+                ? (['main .bm.old[title*="last read"]', ''] as const)
+                : (['main', /Last read \d\d:\d\d/u] as const);
+            await textIn(page, old);
             await page.clock.fastForward(60_000);
-            await old.waitFor({ state: 'hidden', timeout: 3000 });
+            await textIn(page, old, 'hidden');
             await diskShown(page, meter, 'visible');
             await expect(figure()).resolves.toMatch(amount);
             await page.context().close();
@@ -293,7 +293,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await expect(page.locator('main .bm.old[title*="last read"]').count()).resolves.toBe(2);
         await expect(visible(page.locator('main tbody'))).resolves.not.toMatch(/—/u);
         await page.clock.fastForward(60_000);
-        await page.locator('main .cpus.old').waitFor({ state: 'hidden' });
+        await textIn(page, ['main .cpus.old', ''], 'hidden');
         await textOn(page, /113\s*%/u);
         await page.context().close();
     });

@@ -86,5 +86,10 @@ export function diskOf(
     read?: number,
 ): Gauge | undefined {
     const [size, left] = [servedOf(disk), servedOf(free)];
-    return gauge(size === undefined || left === undefined ? undefined : size - left, size, FULL, read);
+    return gauge(
+        size === undefined || left === undefined ? undefined : size - left,
+        size,
+        FULL,
+        read,
+    );
 }

@@ -46,11 +46,7 @@ export function agedWords(read: Read<unknown>, now: number, isDrawn: boolean): r
     }
     const slow = state?.retry === undefined ? [] : ['taking longer than usual'];
     const why =
-        state?.kind === 'unread'
-            ? [
-                  state.said === CUT ? CUT_SAID : ended(state.said)
-              ]
-            : slow;
+        state?.kind === 'unread' ? [state.said === CUT ? CUT_SAID : ended(state.said)] : slow;
     return [...dated, ...why];
 }
 
