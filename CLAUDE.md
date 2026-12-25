@@ -1,5 +1,8 @@
 # Working on Spwn
 
+**Read [the constitution](CONSTITUTION.md) first.** It says what the maintainer expects of this project, and it wins
+over the code and every other page. Never edit it: when a task goes against it, stop and ask.
+
 Start at [the manual](docs/README.md) and read the README of the unit you will change.
 
 | Question                                           | Open                                                                                                      |
