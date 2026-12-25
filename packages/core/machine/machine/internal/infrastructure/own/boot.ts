@@ -6,13 +6,14 @@ import type { Book } from '../../../../../kernel/record/record.ts';
 import { noKey, unpinned, unreached, unready } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import { awaited, boot, carried, firstWait, LateError, longest, over } from './late.ts';
-import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
+import { hostKey, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
 import { verified, written } from './record.ts';
 import type { Record } from './record.ts';
 import { refused } from './refused.ts';
 import { carries, channel, halted, joined, paused, withoutCancel, words } from './said.ts';
 import type { At } from './said.ts';
+import { answered, printed } from './steps.ts';
 
 // value: what a boot reads of the host whose machine it pins and keys: its records, the time a boot is given, this
 // Mac's key, whether Spwn made an image and locks a machine made from it, the port of root, whether Spwn made a guest,
@@ -202,10 +203,9 @@ export async function rooted(
     }
 }
 
-// invariant: a guest an image is made from keeps no login its base gave that Spwn did not lock. On Linux the
-// password of `admin` is locked as root, through the one port of root, so a guest with no record runs nothing; a
-// step that answers another exit than 0 refuses. A macOS guest keeps it: the lockdown every machine made from its
-// image runs at each start takes it away before the network. Any other system is refused.
+// invariant: a guest an image is made from keeps no login its base gave that Spwn did not lock. On Linux the password of
+// `admin` is locked as root, by the one port of root, so a guest with no record runs nothing; an exit other than 0
+// refuses. macOS keeps it: each start of a machine of its image changes it before the network. No other system passes.
 export async function sealedFor(
     context: Context,
     host: Booting,

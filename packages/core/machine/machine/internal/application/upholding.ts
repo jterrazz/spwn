@@ -165,6 +165,11 @@ export class Upholding {
         await this.#kept(context, one, failed);
         if (failed !== undefined) {
             this.#told(one);
+            return;
+        }
+        const note = this.#given.told?.(one.id);
+        if (note !== undefined) {
+            this.#given.warn?.(`${one.name}: its password`, note);
         }
     }
 

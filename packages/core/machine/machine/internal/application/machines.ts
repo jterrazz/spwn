@@ -204,7 +204,8 @@ export class Machines {
         await this.#said(context, started.id, 'running');
         const note = await booted(context, this.host, started, this.keep);
         const answer = shown({ id: started.id, name: started.name, state: started.state });
-        return note === undefined ? answer : { ...answer, note };
+        const notes = [this.host.told?.(started.id), note].filter((one) => one !== undefined);
+        return notes.length === 0 ? answer : { ...answer, note: notes.join(' ') };
     }
 
     // invariant: a stop says its owner asks the machine to be stopped before anything stops, whatever the stop does; a

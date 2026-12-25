@@ -29,6 +29,8 @@ export type Upholds = {
     readonly say: (context: Context, id: string, word: Word) => Promise<void>;
     readonly sized: (context: Context, id: string) => Promise<number | undefined>;
     readonly start: (context: Context, id: string) => Promise<unknown>;
+    // value: what the last start of a machine has to tell its owner, said once; none when there is nothing.
+    readonly told?: ((id: string) => string | undefined) | undefined;
     readonly warn?: ((title: string, body: string) => void) | undefined;
 };
 

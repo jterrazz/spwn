@@ -2,49 +2,26 @@ import { createHash } from 'node:crypto';
 
 import { notMade } from '../../../../../engine/system/contract/errors.ts';
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
-import type {
-    Admin,
-    Authorized,
-    GuestRun,
-    RootPort,
-} from '../../../../../engine/system/contract/root.ts';
+import type { Admin, GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor, Lockdown, Marker } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import { macOS } from '../../domain/machine.ts';
-import { awaited, boot, carried } from './late.ts';
+import { barred, closed, heard, laid } from './closing.ts';
+import { awaited, carried } from './late.ts';
+import { answering } from './mending.ts';
 import type { Record } from './record.ts';
 import { carries, channel, joined, withoutCancel } from './said.ts';
+import { answered, ended, folder, looked, marked, printed, told } from './steps.ts';
 import { unanswered } from './window.ts';
+import type { Window } from './window.ts';
 
 export type { Shell } from '../../application/gateway/guest.ts';
 
-// value: the lockdown of a guest running macOS, every step run as root inside it: its host key printed, so the first
-// lockdown pins it; this Mac's key put in for its user `admin`, by the steps Keys names for macOS; the password of
-// `admin` taken away, so it is reached by a key alone; the folder of its marker made, then the marker left; and the
-// marker read back.
-export const printed: Admin = {
-    command: { args: ['/etc/ssh/ssh_host_ed25519_key.pub'], program: '/bin/cat' },
-    does: 'print the host key of the machine',
-};
-export const closed: Admin = {
-    command: { args: ['.', '-delete', '/Users/admin', 'ShadowHashData'], program: '/usr/bin/dscl' },
-    does: 'take the password of its user admin away, so it is reached by a key alone',
-};
-export const folder: Admin = {
-    command: { args: ['-p', '/var/db/spwn'], program: '/bin/mkdir' },
-    does: "make the folder of the lockdown's marker",
-};
-export const marked: Admin = {
-    command: { args: ['/var/db/spwn/locked'], program: '/usr/bin/touch' },
-    does: 'leave the marker of the lockdown',
-};
-export const looked: Admin = {
-    command: { args: ['-f', '/var/db/spwn/locked'], program: '/bin/test' },
-    does: 'read the marker of the lockdown back',
-};
+// value: the steps of a lockdown that are the same for every guest, in their order.
+const closing: readonly Admin[] = [barred, heard, folder, laid, closed, marked, looked, told];
 
 // value: the one step that locks the login a Linux base of a registry gives its user `admin`, run as root in a guest an
 // image is made from, before the image is saved: its password locked, so no machine made from the image is reached by
@@ -191,27 +168,17 @@ export function fingerprint(pinned: string): string {
     return `SHA256:${createHash('sha256').update(blob).digest('base64').replace(/[=]+$/u, '')}`;
 }
 
-// invariant: each step runs in its order, and the first that fails or answers another exit than 0 ends the run.
-export async function answered(
-    context: Context,
-    authorized: Authorized,
-    steps: readonly Admin[],
-): Promise<void> {
-    for (const step of steps) {
-        const ran = await authorized.run(context, step.command);
-        if (ran.exit !== 0) {
-            throw new Error(`${step.does} answered exit ${String(ran.exit)}`);
-        }
-    }
-}
-
-// value: what a lockdown reads of the host whose machine it locks: the time a boot is given, whether Spwn made the guest,
-// the port of root, this Mac's key, and the pin of the key a guest printed.
+// value: what a lockdown reads of the host whose machine it locks: the time a boot is given, whether Spwn made the
+// guest, the port of root, this Mac's key, the pin of the key a guest printed, the print already pinned and the dial
+// under it, and what its start has to tell its owner.
 export type Locking = {
     readonly boot: number;
     readonly keys: Keys | undefined;
     readonly made: (context: Context, name: string) => Promise<boolean>;
+    readonly onNetwork: Pick<Window, 'silent' | 'tells'>;
     readonly pin: (context: Context, guest: string, said: Ran) => Promise<string>;
+    readonly pinned: (context: Context, guest: string) => Promise<string>;
+    readonly reach: Reach | undefined;
     readonly root: ((name: string, made: boolean, run: GuestRun) => RootPort) | undefined;
 };
 
@@ -220,10 +187,11 @@ export type Locking = {
 // the guest prints is pinned in its record at its first lockdown, and kept there whatever follows, the dial dropped
 // after the print included; a guest that prints another key than the one pinned, or no key, is not locked down, and
 // nothing more runs in it. A guest that does not answer yet, or whose sshd has made no key or does not listen, is
-// asked again until its boot is spent, and is then late, never said unlocked. The password of `admin` is taken away
-// only once this Mac's key is in and a login by it at the guest's address over the pinned channel answered: with no
-// key to put in, the lockdown refuses after the pin as `keyless`, and the password stays, so the owner is never locked
-// out. The marker is read back only after every step answered.
+// asked again until its boot is spent; this Mac's key is then tried (`mending.ts`), and a guest that does not answer it
+// either is late, never said unlocked. The password of `admin` is changed only once this Mac's key is in and a login by
+// it at the guest's address over the pinned channel answered, with password sign-in already off: with no key to put in,
+// the lockdown refuses after the pin as `keyless`, and the password stays, so the owner is never locked out. The marker
+// is left only after the guest tried the public password and macOS refused it, so an older one alone proves nothing.
 export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
     return {
         lock: async (context, guest, address): Promise<Marker> => {
@@ -238,7 +206,7 @@ export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
             if (keyed !== undefined) {
                 try {
                     install = await keyed.install(context, macOS);
-                    steps.push(...install, closed, folder, marked, looked);
+                    steps.push(...install, ...closing);
                 } catch (error) {
                     keyed = undefined;
                     refusal = joined(keyless, error);
@@ -246,32 +214,38 @@ export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
             }
             const run = channel({ name: guest, opened });
             const authorized = await host.root(guest, made, run).authorize(context, steps);
-            try {
-                progressOf(context).step(`verify host key ${guest}`);
-                const deadline = Date.now() + (host.boot === 0 ? boot : host.boot);
-                const key = await awaited(
+            const print = async (deadline: number): Promise<string> =>
+                await awaited(
                     context,
                     { deadline, early: (error) => carries(error, unprinted) },
-                    async (asked) => {
-                        const print = await carried(
-                            async () => await authorized.run(asked, printed.command),
-                            unprinted,
-                        );
-                        return await host.pin(context, guest, print);
-                    },
+                    async (asked) =>
+                        await host.pin(
+                            context,
+                            guest,
+                            await carried(
+                                async () => await authorized.run(asked, printed.command),
+                                unprinted,
+                            ),
+                        ),
                 );
+            try {
+                progressOf(context).step(`verify host key ${guest}`);
+                const from = await answering(context, host, { address, guest, made }, print);
+                if ('read' in from) {
+                    return from;
+                }
+                const { deadline, key } = from;
                 const login = keyed;
                 if (login === undefined) {
                     throw refusal;
                 }
-                await answered(context, authorized, install);
+                await answered(context, authorized, [...install, barred, heard]);
                 progressOf(context).step(`verify device login ${guest}`);
                 await awaited(context, { deadline, early: unanswered }, async (asked) => {
                     await login.prove(asked, address, key);
                 });
-                await answered(context, authorized, [closed, folder, marked]);
-                const ran = await authorized.run(context, looked.command);
-                return { read: ran.exit === 0 };
+                await answered(context, authorized, [folder, laid]);
+                return await ended(context, authorized, { guest, tells: host.onNetwork });
             } finally {
                 await authorized.end(withoutCancel(context)).catch(() => undefined);
             }

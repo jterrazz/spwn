@@ -1,17 +1,18 @@
 import { admitting } from '../../../../../engine/device/contract/presented.ts';
 import { notMade, rootRefused } from '../../../../../engine/system/contract/errors.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import {
     bridged,
     keyed,
     lockable,
+    lockedAgain,
     lockedDown,
     order,
+    rooted,
 } from '../../../__tests__/machine/lockdown/lockable.ts';
-import { another, code, keep, owned, pinned, sudoer } from '../../../__tests__/machine/owned.ts';
+import { another, code, pinned, sudoer } from '../../../__tests__/machine/owned.ts';
 import { noMachine, unlocked } from '../../../contract/modes.ts';
+import { closed, heard } from '../../../internal/infrastructure/own/closing.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
 import { lockdown } from '../../../internal/infrastructure/own/lockdown.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
@@ -41,6 +42,7 @@ describe('lockdown', () => {
         // Then - each start runs the lockdown as root, handed its record, pins the key, then boots onto the network
         const behind = asked.indexOf('boot mac-1');
         const onto = asked.indexOf('onto mac-1 en0');
+        expect(l.host.told('mac-1')).toContain('no longer opens this machine');
         expect([
             first,
             l.handed[0],
@@ -48,10 +50,10 @@ describe('lockdown', () => {
             behind !== -1 && onto > behind,
             l.ran.slice(before),
             l.technology.where('mac-1'),
-        ]).toStrictEqual([lockedDown, true, pinned, true, lockedDown, 'en0']);
+        ]).toStrictEqual([lockedDown, true, pinned, true, lockedAgain, 'en0']);
     });
 
-    test('the lockdown: root is handed exactly its fixed list, the print, the key, the password, the marker made, left and read, the same for every machine, nothing of the input in it', async () => {
+    test('the lockdown: root is handed exactly its fixed list, the print, the key, sign-in by password off, the public password tried and closed, the marker left and read, the same for every machine, nothing of the input in it', async () => {
         // Given - two machines made from the image that declares a lockdown, and a port of root that keeps each list
         const l = lockable();
         const lists: string[][] = [];
@@ -76,7 +78,7 @@ describe('lockdown', () => {
         await l.host.start(context, 'mac-2');
 
         // Then - root was handed the one list twice, its steps those the lockdown runs
-        const list = lockedDown
+        const list = [...new Set(lockedDown)]
             .filter((line) => line.startsWith('as-root '))
             .map((line) => line.slice(8));
         expect(lists).toStrictEqual([list, list]);
@@ -108,13 +110,11 @@ describe('lockdown', () => {
     });
 
     test('testALockdownDroppedAfterItsPrintKeepsThePinAndStopsTheMachine', async () => {
-        // Given - a guest whose dial drops on the step that takes the password away
-        const l = lockable(async (line) => {
-            if (line.includes('dscl')) {
-                throw new Error('the guest connection dropped');
-            }
-            return await Promise.resolve({ exit: 0, output: '' });
-        });
+        // Given - a guest whose dial drops on the step that changes the password
+        const dropped = new Error('the guest connection dropped');
+        const l = lockable(async (line) =>
+            line === rooted(closed) ? await Promise.reject(dropped) : undefined,
+        );
         await l.host.create(context, order);
 
         // When - it is started
@@ -123,7 +123,7 @@ describe('lockdown', () => {
         // Then - unlocked, the print and the key and its login ran, the pin is kept, and it is never on the network
         expect([started, l.ran, await pinOf(l.host), bridged(l.technology)]).toStrictEqual([
             unlocked.code,
-            lockedDown.slice(0, 4),
+            lockedDown.slice(0, 8),
             pinned,
             ['', false],
         ]);
@@ -164,11 +164,11 @@ describe('lockdown', () => {
         const started = await code(l.host.start(context, 'mac-1'));
 
         // Then - unlocked, the password never taken away, and off the network
-        expect([
-            started,
-            l.ran.some((line) => line.includes('dscl')),
-            bridged(l.technology),
-        ]).toStrictEqual([unlocked.code, false, ['', false]]);
+        expect([started, l.ran.includes(rooted(closed)), bridged(l.technology)]).toStrictEqual([
+            unlocked.code,
+            false,
+            ['', false],
+        ]);
     });
 
     test('testAMachineAnsweringAnotherHostKeyIsStoppedAndThePinKept', async () => {
@@ -196,10 +196,8 @@ describe('lockdown', () => {
 
     test('testALockdownWhoseMarkerIsNotReadStopsTheMachine', async () => {
         // Given - a guest whose marker is not read back
-        const l = lockable(
-            async (line) =>
-                await Promise.resolve({ exit: line.includes('/bin/test') ? 1 : 0, output: '' }),
-        );
+        const unread = await Promise.resolve({ exit: 1, output: '' });
+        const l = lockable(async (line) => (line.includes('/bin/test') ? unread : undefined));
         await l.host.create(context, order);
 
         // When - it is started
@@ -208,6 +206,66 @@ describe('lockdown', () => {
         // Then - unlocked, and never on the network
         expect([started, bridged(l.technology)]).toStrictEqual([unlocked.code, ['', false]]);
     });
+
+    test.each([
+        [
+            'the public password still opens after it was changed',
+            closed,
+            3,
+            'still opens with the public password of its image',
+        ],
+        [
+            'cannot say whether the public password opens it',
+            closed,
+            2,
+            'nothing says that the public password of its image is refused',
+        ],
+        [
+            'has its account held locked by macOS after wrong passwords',
+            closed,
+            4,
+            'start it again in five minutes',
+        ],
+        [
+            'cannot say whether it signs admin in by itself',
+            closed,
+            5,
+            'its password was left as it was',
+        ],
+        [
+            'still takes passwords in its sshd',
+            heard,
+            3,
+            'read back that its sshd takes no password answered exit 3',
+        ],
+    ])(
+        'a guest that %s is said plainly, never marked and never on the network',
+        async (_what, step, exit, why) => {
+            // Given - a guest whose marker of an earlier Spwn is there, and that answers one step so, always
+            const l = lockable(
+                async (line) =>
+                    await Promise.resolve(line === rooted(step) ? { exit, output: '' } : undefined),
+            );
+            await l.host.create(context, order);
+
+            // When - it is started
+            let said = '';
+            const started = await code(
+                l.host.start(context, 'mac-1').catch((error: unknown) => {
+                    said = String(error);
+                    throw error;
+                }),
+            );
+
+            // Then - unlocked, in words that say what is open; no marker left nor read, off the network
+            expect([
+                started,
+                said.includes(why),
+                l.ran.some((line) => line.includes('/var/db/spwn/locked')),
+                bridged(l.technology),
+            ]).toStrictEqual([unlocked.code, true, false, ['', false]]);
+        },
+    );
 
     test('testAGuestWithNoRecordIsNeverLockedDown', async () => {
         // Given - a guest made by hand from the image that declares a lockdown
@@ -238,41 +296,5 @@ describe('lockdown', () => {
 
         // Then - root was told no record holds it, and refused as not made; nothing ran
         expect([said, l.handed, l.ran]).toStrictEqual([notMade.code, [false], []]);
-    });
-
-    test('testTheOwnLoginOfAGuestAnImageIsMadeFromIsLocked', async () => {
-        // Given - two build guests Spwn made, Linux and macOS, and one made by hand, all running
-        let exit = 0;
-        const ran: string[] = [];
-        const technology = new Technology(
-            { name: 'build-dev', running: true },
-            { name: 'byhand', running: true },
-            { name: 'build-mac', running: true },
-        );
-        technology.inside = async (_name, command) => {
-            ran.push(command.join(' '));
-            return await Promise.resolve({ exit, output: '' });
-        };
-        const shelf = inProcess();
-        keep(shelf, 'build-dev', 'linux');
-        keep(shelf, 'build-mac', 'macos');
-        const host = owned(technology, shelf);
-
-        // When - each is sealed, then the Linux one again with a lock that answers exit 1
-        const sealed = [
-            await code(host.seal(context, 'build-dev', 'linux')),
-            [...ran],
-            await code(host.seal(context, 'byhand', 'linux')),
-            await code(host.seal(context, 'build-mac', 'macos')),
-            ran.length,
-        ];
-        exit = 1;
-        const failing = await code(host.seal(context, 'build-dev', 'linux'));
-
-        // Then - Linux's password locked as root, nothing in a guest made by hand nor a macOS one, a failing lock refused
-        expect([sealed, failing === '']).toStrictEqual([
-            ['', ['as-root /usr/bin/passwd -l admin'], notMade.code, '', 1],
-            false,
-        ]);
     });
 });

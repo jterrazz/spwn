@@ -15,6 +15,8 @@ class Bench {
     memory = 16_384;
     percent = 100;
     fails = false;
+    // value: what the last start has to tell the owner of the machine.
+    note?: string;
     readonly events: string[] = [];
     // value: what happens as the turn is taken, after the look and before everything is read again.
     taken?: () => void;
@@ -71,6 +73,7 @@ class Bench {
                 }
                 this.guest(id).runs = true;
             },
+            told: () => this.note,
             warn: (title) => {
                 this.events.push(`told: ${title}`);
             },
@@ -141,6 +144,24 @@ describe('upholding', () => {
 
         // Then - it is started each time, under the turn, with its line in the journal
         expect([opening, crashed]).toStrictEqual([started('web'), started('web')]);
+    });
+
+    test('a start nobody watches that changed the password of a machine tells its owner', async () => {
+        // Given - a kept machine whose start changes its password
+        const bench = new Bench({ id: 'web' });
+        bench.note = 'its user admin has a random one';
+
+        // When - the engine looks
+        const got = await bench.tick();
+
+        // Then - it is started, and its owner is told
+        expect(got).toStrictEqual([
+            'turn of web true',
+            'start web',
+            'upkeep machines.start',
+            'told: web: its password',
+            'turn over',
+        ]);
     });
 
     test.each([

@@ -182,15 +182,65 @@ as root in a recorded guest. The first run pins the guest's host key
 from that channel. The login uses [this Mac's device key](../../engine/device/README.md).
 The machine code has no separate login key. A Mac without Secure Enclave
 support cannot create the device key. Lockdown installs it for `admin`
-and proves a login under the pin **before** disabling the base password.
+and proves a login under the pin **before** changing the base password.
 If no device key is available it can pin the host key but fails before
-disabling the password. A guest that does not answer yet is asked again for
-up to two minutes, then the start ends as `machine.unready`: start it again.
-That says nothing of its lockdown, and its disk is as it was.
+changing the password. A guest that does not answer yet is asked again for
+up to two minutes, then by this Mac's key. When neither answers, the start
+ends as `machine.unready`: start it again. That says nothing of its lockdown,
+and its disk is as it was. A changed pin, failed login or missing marker
+blocks bridging.
 
-A changed pin, failed login or missing marker blocks bridging. A later
-failure can occur after the password changed. For recovery, set a password again from the guest console or through
-authorized root access inside the guest.
+**A locked guest is one that refused the public password itself.** At each
+start the [guest tries it](internal/infrastructure/own/closing.ts), and only
+macOS's own refusal leaves the marker. A guest that still takes it, one an
+earlier Spwn marked included, gets a random password in place. Its disk
+stays. If the public password still opens it, or nothing says that it does
+not, the start fails as `machine.unlocked` and says so. Deleting the password
+is not enough: macOS also keeps it in the Secure Enclave. An account macOS
+holds locked for some minutes, after wrong passwords, is never read as closed:
+the start fails and says to start it again later. Password sign-in is also
+turned off in the guest's `sshd`, for every user and again at each start.
+Screen Sharing asks for the account's password, so the public one is refused
+there too.
+
+The start that changes the password says so. The new one is kept in the
+guest, in `/var/db/spwn/secret`, and in `/etc/kcpassword` when macOS signs
+`admin` in by itself. Both files belong to root, but `admin` runs `sudo` with
+no password in the images Spwn fetches, and macOS's mask of the second one is
+public: **any program that runs as `admin` in the guest can read it.**
+
+### How do you set your own password?
+
+In a session of the guest, by `spwn machines ssh <machine>`:
+
+```sh
+sudo /var/db/spwn/password
+```
+
+It asks for it twice and changes the account, the automatic session and the
+login keychain together. Spwn then keeps none and never changes yours.
+
+**If the machine is cut during it,** either yours took, and it stays in
+`/var/db/spwn/secret` for root, or nothing changed, and Spwn's own remains in
+`/etc/kcpassword` alone. A guest that does not sign `admin` in by itself has no
+such file: nobody then knows its password. This Mac's key and `sudo` still
+open it.
+
+**A password changed any other way,** by System Settings or `passwd`, may leave
+the automatic session with the former one. The guest's agent lives in that
+session. The next start then ends the lockdown by this Mac's key, after two
+minutes, and keeps the machine running. It names the password only when the
+guest itself read that the session's is refused; a boot that is merely slow is
+told as an agent that did not answer. Only its `ssh` answers until
+you run the command above, which asks for the password it has now, and start
+it again.
+
+### What if a start is cut?
+
+A closing cut at any point is taken up again by the next start, with nothing
+lost. If its agent has not answered in two minutes, the start [ends the closing](internal/infrastructure/own/mending.ts)
+by this Mac's key and restarts the guest from inside, once. Never delete a
+machine for this: start it again.
 
 A locked guest staying behind the Mac has its key checked again after
 boot. On both networks the [initial connection](internal/infrastructure/own/window.ts)

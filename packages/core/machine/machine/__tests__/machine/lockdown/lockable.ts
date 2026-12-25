@@ -3,21 +3,32 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Ran } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
+import { barred, closed, heard, laid } from '../../../internal/infrastructure/own/closing.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
 import type { Keys } from '../../../internal/infrastructure/own/lockdown.ts';
 import { owned, pinned, printed, sudoer } from '../owned.ts';
 
-// value: the lockdown as it runs in the guest, every step as root, and the login by this Mac's key between the key
-// put in and the password taken away.
-export const lockedDown = [
+export function rooted(step: Admin): string {
+    return ['as-root', step.command.program, ...(step.command.args ?? [])].join(' ');
+}
+
+// value: the lockdown as it runs in a guest, every step as root, around what closes the public password: the login by
+// this Mac's key stands between password sign-in turned off and the password changed.
+export const lockedAgain = [
     'as-root /bin/cat /etc/ssh/ssh_host_ed25519_key.pub',
     'as-root /bin/cp /var/db/spwn/mac.pub /var/db/spwn/admin.keys',
+    rooted(barred),
+    rooted(heard),
     `login 192.168.64.5 as admin, pinned ${pinned}`,
-    'as-root /usr/bin/dscl . -delete /Users/admin ShadowHashData',
     'as-root /bin/mkdir -p /var/db/spwn',
+    rooted(laid),
+    rooted(closed),
     'as-root /usr/bin/touch /var/db/spwn/locked',
     'as-root /bin/test -f /var/db/spwn/locked',
 ];
+
+// value: the first lockdown of a guest, which changes its password and says so, and every one after it.
+export const lockedDown = [...lockedAgain, 'as-root /bin/rm -f /var/db/spwn/untold'];
 
 export const order: Order = {
     ephemeral: false,
@@ -57,7 +68,9 @@ export function keyed(ran: string[], refusing = false): Keys {
     };
 }
 
-export function lockable(answer?: (line: string) => Promise<Ran>): Locking {
+// value: a guest whose first closing changes its password, as its own words say, unless answer says otherwise.
+export function lockable(answer?: (line: string) => Promise<Ran | undefined>): Locking {
+    let fresh = true;
     const technology = new Technology({ disk: 256, name: 'macos' })
         .mac('macos')
         .leases('mac-1', 'behind', '192.168.64.5')
@@ -72,7 +85,13 @@ export function lockable(answer?: (line: string) => Promise<Ran>): Locking {
         if (line === lockedDown[0]) {
             return { exit: 0, output: `${printed}\n` };
         }
-        return answer === undefined ? { exit: 0, output: '' } : await answer(line);
+        const said = await answer?.(line);
+        if (said !== undefined) {
+            return said;
+        }
+        const changes = line === rooted(closed) && fresh;
+        fresh &&= !changes;
+        return { exit: 0, output: changes ? 'session\nuntold\n' : '' };
     };
     const host = owned(technology, inProcess());
     host.locks = async (_context, image) => await Promise.resolve(image === 'macos');

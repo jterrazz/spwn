@@ -77,6 +77,7 @@ export class Host {
     reach: Reach | undefined;
     readonly shelf: Shelf;
     ssh: SSH | undefined;
+    readonly told = (id: string) => this.onNetwork.told(id);
     readonly changes = observing(this);
     readonly #files = new SSHFiles();
     readonly moves = new Moves();
@@ -278,9 +279,8 @@ export class Host {
         await this.follow?.(context, before, name).catch(() => undefined);
     }
 
-    async made(context: Context, name: string): Promise<boolean> {
-        return (await this.creation(context, name)) !== '';
-    }
+    readonly made = async (context: Context, name: string) =>
+        (await this.creation(context, name)) !== '';
 
     async spell(context: Context): Promise<void> {
         await this.#files.spelled(context, this.ssh, this.book, this.home);

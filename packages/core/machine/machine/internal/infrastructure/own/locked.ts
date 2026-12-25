@@ -23,7 +23,8 @@ export type Locked = Booting & Locking & { readonly onNetwork: Window };
 // invariant: a machine whose image declares a lockdown is started handing the hypervisor its lockdown, which runs
 // behind the Mac first at every start. A record that says nat keeps it behind the Mac, where its host key is read
 // again over the hypervisor's channel once it runs, and its first dial waits within the window as one onto the network
-// does; any other, one that says no network included, as every machine made before a network was asked, starts it
+// does. One whose lockdown ended by this Mac's key, under its pin, has no agent to print it: the dial that follows
+// checks it. Any other, one that says no network included, as every machine made before a network was asked, starts it
 // onto the network and waits for it there.
 export async function lockedStart(
     context: Context,
@@ -39,11 +40,15 @@ export async function lockedStart(
             shares: given.shared.shares,
         })
         .catch((error: unknown) => {
+            host.onNetwork.closed(at.name);
             throw refusedOnto(at.name, error);
         });
     host.onNetwork.opened(at.name, !onNetwork);
-    await still(context, given.shared, at);
-    if (!onNetwork) {
+    await still(context, given.shared, at).catch((error: unknown) => {
+        host.onNetwork.closed(at.name);
+        throw error;
+    });
+    if (!onNetwork && !host.onNetwork.isSilent(at.name)) {
         await pinBehind(context, host, at);
     }
 }
