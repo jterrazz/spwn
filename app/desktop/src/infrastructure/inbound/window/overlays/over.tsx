@@ -2,10 +2,18 @@ import { useEffect, useRef } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { heldIn, trapped, useFallen } from './focus.ts';
+import { useStanding } from './standing.ts';
 
 export type Key = Pick<
     KeyboardEvent,
-    'ctrlKey' | 'defaultPrevented' | 'key' | 'metaKey' | 'preventDefault' | 'shiftKey'
+    | 'ctrlKey'
+    | 'defaultPrevented'
+    | 'key'
+    | 'metaKey'
+    | 'preventDefault'
+    | 'repeat'
+    | 'shiftKey'
+    | 'timeStamp'
 > & { readonly target: EventTarget | null };
 
 // value: what takes Return itself: a button or a list, but the one already picked of a row, which has nothing left to do.
@@ -17,23 +25,29 @@ const taken = (target: EventTarget | null): boolean =>
 
 // invariant: a raised layer closes on Escape and on a press of its scrim, never of itself, and keeps Tab inside. Return
 // invariant: gives its answer, `submit`, wherever the focus is but on a control that takes Return itself. The layer on top
-// invariant: hears its keys even when the focus fell out of it, and takes the focus back.
+// invariant: hears its keys even when the focus fell out of it, and takes the focus back. A Return made for what opened
+// invariant: a sheet reaches nothing in it, a button included; the palette, `top`, takes any but one kept down.
 export function Over({
     children,
     close,
     keyed,
+    reading = false,
     submit,
     top = false,
 }: {
     readonly children: ReactNode;
     readonly close: () => void;
     readonly keyed?: (event: Key) => void;
+    readonly reading?: boolean;
     readonly submit?: (() => void) | undefined;
     readonly top?: boolean;
 }): ReactElement {
     const over = useRef<HTMLDivElement>(null);
+    const isEarly = useStanding(reading, top);
     const heard = (event: Key): void => {
-        if (event.key === 'Escape') {
+        if (isEarly(event)) {
+            event.preventDefault();
+        } else if (event.key === 'Escape') {
             event.preventDefault();
             close();
         } else if (event.key === 'Tab') {
@@ -49,12 +63,7 @@ export function Over({
     };
     useFallen(over, heard);
     useEffect(() => {
-        const frame = requestAnimationFrame(() => {
-            heldIn(over.current);
-        });
-        return () => {
-            cancelAnimationFrame(frame);
-        };
+        heldIn(over.current);
     });
     return (
         <div
@@ -65,6 +74,12 @@ export function Over({
                 }
             }}
             onKeyDown={heard}
+            onKeyDownCapture={(event) => {
+                if (isEarly(event)) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+            }}
             ref={over}
         >
             {children}

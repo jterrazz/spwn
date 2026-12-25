@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { closed, windowOn } from './__setup__/drawn.ts';
+import { closed, shown, windowOn } from './__setup__/drawn.ts';
 import { asks, countOf, heldBy, left, unfocusing } from './__setup__/raised.ts';
 
 afterAll(closed);
@@ -25,7 +25,7 @@ describe.each(['cr', 'wk'] as const)('held — what a control shows in %s', (eng
             const page = await windowOn(website, engine, { query: 'real', route, width: 1440 });
             if (machine !== undefined) {
                 await page.getByLabel('Rules for').selectOption(machine);
-                await page.locator('.rrow select').first().waitFor();
+                await shown(page, '.rrow select');
             }
             await unfocusing(page);
             const count = await countOf(page);

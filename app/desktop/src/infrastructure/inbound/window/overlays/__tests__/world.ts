@@ -4,6 +4,7 @@ import { fixtureFleet } from '../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../outbound/fixture/world.ts';
 import { aroundOf } from '../read.ts';
 import type { Around } from '../read.ts';
+import { STANDS } from '../standing.ts';
 
 // value: the instant every proof of the new window is drawn at (the harness's CLOCK).
 export const NOW = Date.parse('2026-12-13T10:00:00Z');
@@ -79,4 +80,11 @@ export async function copying<T>(
             Object.defineProperty(navigator, 'clipboard', clipboard);
         }
     }
+}
+
+/** The sheet on top, shown for as long as a Return must wait to answer it. */
+export async function stood(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, STANDS + 50);
+    });
 }

@@ -1,12 +1,22 @@
 import type { Failure } from './watched.ts';
 
-// value: the name of a cause as the engine spells it before its words, never the name of a file.
-const CODE =
-    /(?<![\w./-])[a-z]+\.(?!(?:env|json|local|md|sh|toml|ts|txt|ya?ml):)[a-z]+(?:-[a-z]+)*:? */gu;
-const CODED = /^[a-z]+\.[a-z]+(?:-[a-z]+)*$/u;
+// value: the names the engine files its causes under, `machine` of `machine.unreachable`: what tells one from a host.
+const FILED =
+    'accounts activity automations awake call checks command configuration confirmation device engine example extension facts failure findings hypervisor image journal keychain library link machine machinefile memory navigation permissions plugins ports record rules servers setting settings setup storage system upkeep vault';
 
-// value: the mark of a plan, which a person neither reads nor types in the window.
-const DIGEST = /(?<!\w)(?=[a-f]*\d)[a-f\d]{12,64}(?!\w)/gu;
+// value: a cause alone between two colons, as the engine spells it before its words; never a file or a host.
+const CODE = new RegExp(
+    `^(?:link\\.local|(?:${FILED.replaceAll(' ', '|')})\\.(?!(?:db|env|json|local|md|sh|toml|ts|txt|ya?ml)$)[a-z]+(?:-[a-z]+)*)$`,
+    'u',
+);
+
+// value: the mark of a plan or of an image, which a person neither reads nor types in the window.
+const DIGEST = /(?<![\w./-])(?=[a-f]*\d)(?=\d*[a-f])[a-f\d]{12,64}(?![\w/-]|\.\w)/u;
+const PINNED = /@sha256:[a-f\d]{64}(?!\w)| \([a-f\d]{12,64}\)/gu;
+
+// value: what a terminal reads as colours or moves, and what turns the direction of a line: none is a word.
+const MOVES = /(?!\s)\p{Cc}\[[\d;?]*[A-Za-z]/gu;
+const UNSEEN = /(?!\s)\p{Cc}|\p{Cf}/gu;
 
 // value: how the engine ends a question it asks again: the window has a button for it.
 const CONFIRM = / Confirm with --seen [a-f\d]+ --yes\.$/u;
@@ -19,18 +29,25 @@ const closed = (said: string): string => (/[!.?]$/u.test(said) ? said : `${said}
 // value: a word the engine marks, which is no command.
 const MARKED = /`(?<word>[^`\s]+)`/gu;
 
-// invariant: a command stays whole between its backticks; the names of causes and the marks of plans leave the rest.
+const isCode = (one: string): boolean => CODE.test(one);
+const isMark = (one: string): boolean => DIGEST.test(one.replaceAll(/`[^`]*`/gu, ''));
+
+// invariant: a sentence is said whole or not at all: only a cause spelled before its words, and the mark pinned to a
+// invariant: name, leave it. One that holds a mark anywhere else is not said, and what is left may be nothing.
 export const plainWords = (said: string): string =>
     said
-        .replaceAll(MARKED, '$<word>')
-        .split(/(?<command>`[^`]*`)/u)
-        .map((part) =>
-            part.startsWith('`') ? part : part.replaceAll(CODE, '').replaceAll(DIGEST, ''),
-        )
-        .join('')
+        .replaceAll(MOVES, '')
+        .replaceAll(UNSEEN, '')
         .replaceAll(/\s+/gu, ' ')
-        .replaceAll(/ (?=[,.:;])/gu, '')
-        .trim();
+        .trim()
+        .replaceAll(MARKED, '$<word>')
+        .replaceAll(PINNED, '')
+        .split(': ')
+        .filter((one) => !isCode(one))
+        .join(': ')
+        .split(/(?<=[!.?]) (?=[A-Z])/u)
+        .filter((one) => !isMark(one))
+        .join(' ');
 
 // value: what the engine asks again, without the line only a terminal can type.
 export const questioned = (said: string): string => said.replace(CONFIRM, '');
@@ -43,7 +60,7 @@ function nextOf(repair: string, machine: string): string {
 
 function detailOf({ said, subject, when }: Failure, known: readonly string[]): string {
     const detail = plainWords(said ?? subject ?? '');
-    return known.includes(detail) || CODED.test(detail) || when.includes(detail) ? '' : detail;
+    return known.includes(detail) || when.includes(detail) ? '' : detail;
 }
 
 // invariant: a refusal keeps its reason and its next step as the engine gives them, each a sentence. `known` is what
@@ -60,7 +77,7 @@ export function worded(failure: Failure, known: readonly string[] = []): string 
     const detail = detailOf(failure, known);
     const why = [plainWords(failure.when), detail].filter((one) => one !== '').join(': ');
     const next = failure.repair === undefined ? '' : nextOf(failure.repair, known[0] ?? '');
-    return [why, next]
+    return [why === '' ? 'It could not be done' : why, next]
         .filter((one) => one !== '')
         .map((one) => closed(capital(one)))
         .join(' ');

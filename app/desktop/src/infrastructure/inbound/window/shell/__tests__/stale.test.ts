@@ -43,7 +43,7 @@ describe('stale', () => {
         // Then - one short line, dated
         expect(agedWords(cut, AT, true)).toStrictEqual([
             expect.stringMatching(/^as of /u),
-            "Spwn's engine is not answering",
+            'Engine not answering',
         ]);
     });
 });

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { isLine } from '../../../../application/fleet/repair.ts';
+import { usePage } from '../shell/context.tsx';
 
 const pieces = (said: string): readonly string[] => said.split('`');
 
@@ -11,6 +12,7 @@ export const spoken = (said: string): string => pieces(said).join('');
 
 function Line({ line }: { readonly line: string }): ReactElement {
     const [copied, setCopied] = useState(false);
+    const { begin } = usePage();
     const copy = async (): Promise<void> => {
         try {
             await globalThis.navigator.clipboard.writeText(line);
@@ -25,7 +27,7 @@ function Line({ line }: { readonly line: string }): ReactElement {
             <Button
                 label="Copy the command"
                 press={() => {
-                    void copy();
+                    begin(copy);
                 }}
                 small
                 weight="quiet"

@@ -1,5 +1,7 @@
 import type { Locator, Page } from 'playwright';
 
+import { stood } from './raised.ts';
+
 /**
  * A confirmation asked of the keyboard: the button that opens it, how it is opened when that takes more than the
  * opener's press (the palette, then its row), the selector of its sheet, the name of the sheet's verb, the name to
@@ -29,7 +31,7 @@ function openingOf(asked: Confirmation): () => Promise<void> {
 
 // invariant: the keys of a confirmation: Escape cancels and gives the focus back to the opener; Enter confirms what is not
 // invariant: dangerous; a dangerous act focuses its name field, keeps its verb disabled and ignores Enter until the
-// invariant: name is typed, then Enter carries it out.
+// invariant: name is typed, then Enter carries it out, once the sheet was shown for a moment.
 /** What breaks these keyboard rules on a confirmation, each as one line; none when it keeps them all. */
 export async function confirmKeys(page: Page, asked: Confirmation): Promise<string[]> {
     const failures: string[] = [];
@@ -66,6 +68,7 @@ export async function confirmKeys(page: Page, asked: Confirmation): Promise<stri
         }
         await page.keyboard.type(asked.typed);
     }
+    await stood(page);
     await page.keyboard.press('Enter');
     if (await sheet.isVisible()) {
         failures.push('enter: the sheet stays open');

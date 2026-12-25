@@ -9,7 +9,7 @@ describe('worded', () => {
             {
                 code: 'machine.unreachable',
                 repair: 'start it with `spwn start <machine>`. Then look again',
-                subject: 'ssh.refused: no route a1b2c3d4e5f60718',
+                subject: 'hypervisor.cut: no route (a1b2c3d4e5f60718)',
                 when: 'the machine did not answer',
             },
             ['dev'],
@@ -32,6 +32,45 @@ describe('worded', () => {
 
         // Then - the held one alone, its machine left out
         expect(said).toBe('Nothing is left to stop.');
+    });
+
+    test.each([
+        'curl: (6) Could not resolve host: github.com',
+        'github.com: the connection timed out',
+        'machine.local: no route',
+        'memory.db: shape 7',
+        'check that this Mac reaches github.com, then open Spwn again',
+        'correct the named entry in configuration.yaml, then open Spwn again',
+        'write it in the .config folder of /Users/me/a1b2c3d4e5f60718/work',
+        'needs 120000000000 bytes',
+    ])('%s is said whole', (said) => {
+        // Given - words with a host, a file, a folder or a size in them
+        // Then - none is taken for a code or a mark
+        expect(plainWords(said)).toBe(said);
+    });
+
+    test.each([
+        ['machine.unreachable', ''],
+        ['dev: hypervisor.tart-unplaced: curl failed', 'dev: curl failed'],
+        [`ghcr.io/acme/base@sha256:${'a1'.repeat(32)}: denied`, 'ghcr.io/acme/base: denied'],
+        ['The plan is now a1b2c3d4e5f60718, not the one read. Nothing ran.', 'Nothing ran.'],
+        ['\u001B[31mno\u001B[0m \u202Eroute\nleft', 'no route left'],
+    ])('%j is said %j', (said, whole) => {
+        // Given - a cause, a mark, or what only a terminal reads
+        // Then - it goes by its exact shape, or with the whole sentence that holds it
+        expect(plainWords(said)).toBe(whole);
+    });
+
+    test('a refusal whose own words cannot be said keeps the sentence of its kind', () => {
+        // Given - a subject that is only about a mark
+        const said = worded({
+            code: 'machinefile.plan-changed',
+            subject: 'read a1b2c3d4e5f60718, now b1b2c3d4e5f60718',
+            when: 'the plan changed since it was read',
+        });
+
+        // Then - no hole where the marks were
+        expect(said).toBe('The plan changed since it was read.');
     });
 
     test('a file and a command keep their names, and a question loses the line of the terminal', () => {

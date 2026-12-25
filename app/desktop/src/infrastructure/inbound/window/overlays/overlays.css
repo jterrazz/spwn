@@ -565,7 +565,15 @@
     font: var(--f-mono);
     color: var(--t3);
 }
-.btn.pri .kc {
+/* invariant: a verb still closed is dim whole, its key with it, so it never looks open while its question is read. */
+.btn.pri:disabled {
+    background: var(--s2);
+}
+.btn:disabled .kc {
+    color: inherit;
+    box-shadow: inset 0 0 0 1px var(--hair);
+}
+.btn.pri:enabled .kc {
     box-shadow: inset 0 0 0 1px rgb(0 0 0/25%);
     color: var(--onacc);
 }

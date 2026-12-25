@@ -14,6 +14,7 @@ export type Opened = {
 };
 
 const FIND = 'Find or do (⌘K)';
+const ASKED = '#ovl [role=alertdialog]';
 const RAISED = ':is(#ovl, #pal) :is([aria-modal=true], [role=menu])';
 
 export const SHEETS: readonly Opened[] = [
@@ -69,9 +70,8 @@ export async function sheetOn(page: Page, { chosen, pressed }: Opened): Promise<
         await page.keyboard.press('Enter');
         await page.locator('#pal [aria-modal=true]').waitFor({ state: 'detached' });
     }
-    const sheet = page.locator(RAISED);
-    await sheet.waitFor();
-    return sheet;
+    await page.locator(RAISED).waitFor();
+    return page.locator(RAISED);
 }
 
 /** What holds the focus: `inside` the sheet on top, or what does outside it. */
@@ -112,9 +112,9 @@ export async function answered(page: Page, before: null | string): Promise<boole
     return false;
 }
 
-export const isGone = async (sheet: Locator): Promise<boolean> => {
+export const isGone = async (page: Page): Promise<boolean> => {
     try {
-        await sheet.waitFor({ state: 'detached', timeout: 1000 });
+        await page.locator(RAISED).waitFor({ state: 'detached', timeout: 1000 });
         return true;
     } catch {
         return false;
@@ -160,7 +160,7 @@ export async function asks(page: Page, at: number): Promise<boolean> {
     const isList = await control.evaluate((one) => one instanceof HTMLSelectElement);
     await page.keyboard.press(isList ? 'o' : 'Space');
     try {
-        await page.getByRole('alertdialog').waitFor({ timeout: 2000 });
+        await page.locator(ASKED).waitFor({ timeout: 2000 });
         return true;
     } catch {
         return false;
@@ -175,6 +175,20 @@ export async function unfocusing(page: Page): Promise<void> {
     });
 }
 
+/** Whether the verb of the question on top, or its key, is still drawn as one that can be pressed. */
+export async function lit(page: Page): Promise<readonly boolean[]> {
+    return await page.locator(`${ASKED} .ft .btn.pri`).evaluate((verb) => {
+        const open = document.createElement('i');
+        open.style.background = 'var(--acc)';
+        verb.before(open);
+        const accent = getComputedStyle(open).backgroundColor;
+        open.remove();
+        const drawn = getComputedStyle(verb);
+        const key = verb.querySelector('.kc') ?? verb;
+        return [drawn.backgroundColor === accent, getComputedStyle(key).color !== drawn.color];
+    });
+}
+
 /** The question left by its verb, or by Cancel, as when the verb is closed. */
 export async function left(page: Page, by: 'Cancel' | 'yes'): Promise<void> {
     const buttons = page.getByRole('alertdialog').locator('.ft button');
@@ -184,5 +198,25 @@ export async function left(page: Page, by: 'Cancel' | 'yes'): Promise<void> {
             one.click();
         }
     });
-    await page.getByRole('alertdialog').waitFor({ state: 'detached' });
+    await page.locator(ASKED).waitFor({ state: 'detached' });
+}
+
+/** A sheet left open for as long as a Return must wait to answer it. */
+export async function stood(page: Page): Promise<void> {
+    await page.waitForTimeout(600);
+}
+
+/** Whether the question of `chosen`, opened from the palette, is still open once Return was kept down on it for a second. */
+export async function keptDown(page: Page, chosen: string): Promise<boolean> {
+    await page.getByRole('button', { exact: true, name: FIND }).click();
+    await page.locator('#pal input').fill(chosen);
+    await page.locator('#pal .pi').first().waitFor();
+    await page.keyboard.down('Enter');
+    await page.locator(ASKED).waitFor();
+    for (let at = 0; at < 12; at += 1) {
+        await page.keyboard.down('Enter');
+        await page.waitForTimeout(80);
+    }
+    await page.keyboard.up('Enter');
+    return await page.locator(ASKED).isVisible();
 }

@@ -1,8 +1,19 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { closed, windowOn } from './__setup__/drawn.ts';
-import { answered, fallen, focusOf, isGone, sheetOn, SHEETS, timed } from './__setup__/raised.ts';
+import { closed, textIn, windowOn } from './__setup__/drawn.ts';
+import {
+    answered,
+    fallen,
+    focusOf,
+    isGone,
+    keptDown,
+    lit,
+    sheetOn,
+    SHEETS,
+    stood,
+    timed,
+} from './__setup__/raised.ts';
 
 afterAll(closed);
 
@@ -34,7 +45,7 @@ describe.each(['cr', 'wk'] as const)('sheets — their keys and their focus in %
         await page.keyboard.press('Escape');
 
         // Then - the focus never left it, and it closed
-        await expect(isGone(sheet)).resolves.toBe(true);
+        await expect(isGone(page)).resolves.toBe(true);
         expect([...new Set(held)]).toStrictEqual(['inside']);
         await page.context().close();
     });
@@ -46,7 +57,8 @@ describe.each(['cr', 'wk'] as const)('sheets — their keys and their focus in %
         await asked.filled?.(sheet, page);
         const before = await sheet.textContent();
 
-        // When - the focus falls out of its controls and Return is pressed
+        // When - it is read, the focus falls out of its controls and Return is pressed
+        await stood(page);
         await fallen(page);
         await page.keyboard.press('Enter');
 
@@ -56,7 +68,31 @@ describe.each(['cr', 'wk'] as const)('sheets — their keys and their focus in %
         expect(isOpen ? await focusOf(page) : 'inside').toBe('inside');
         await fallen(page);
         await page.keyboard.press('Escape');
-        await expect(isGone(sheet)).resolves.toBe(true);
+        await expect(isGone(page)).resolves.toBe(true);
+        await page.context().close();
+    });
+
+    test('the Return that opened a stop never answers it, kept down or pressed twice', async () => {
+        // Given - a machine that runs
+        const page = await windowOn(website, engine, {
+            query: 'real',
+            route: 'machine/dev/overview',
+            width: 1440,
+        });
+
+        // When - Return opens its stop from the palette and stays down, then opens it again and is pressed twice at once
+        const kept = await keptDown(page, 'Stop dev');
+        await page.keyboard.press('Escape');
+        await expect(isGone(page)).resolves.toBe(true);
+        await sheetOn(page, { chosen: 'Stop dev', name: 'a question', route: '' });
+        await page.keyboard.press('Enter');
+        const twice = await page.locator('#ovl [role=alertdialog]').isVisible();
+
+        // Then - it was still asked both times, and a Return pressed once it was read answers it
+        expect([kept, twice]).toStrictEqual([true, true]);
+        await stood(page);
+        await page.keyboard.press('Enter');
+        await expect(isGone(page)).resolves.toBe(true);
         await page.context().close();
     });
 
@@ -66,18 +102,18 @@ describe.each(['cr', 'wk'] as const)('sheets — their keys and their focus in %
             // Given - a page whose question needs a reading that does not come
             const page = await windowOn(website, engine, { query, route, width: 1440 });
             const press = page.getByRole('button', { exact: true, name: verb }).first();
-            await press.waitFor();
 
             // When - its verb is pressed
             const took = await timed(page, press);
             const sheet = page.getByRole('alertdialog');
-            await sheet.getByText('Reading what it would do…').waitFor({ timeout: 2000 });
+            await textIn(page, ['[role=alertdialog]', 'Reading what it would do…']);
             const isOpen = await sheet.locator('.ft button').nth(1).isEnabled();
+            const drawn = await lit(page);
             await sheet.getByRole('button', { name: 'Cancel' }).click();
 
-            // Then - it opened within what a press waits for, its verb closed, and it left
-            await expect(isGone(sheet)).resolves.toBe(true);
-            expect(isOpen).toBe(false);
+            // Then - it opened within what a press waits for, its verb closed and dim with its key, and it left
+            await expect(isGone(page)).resolves.toBe(true);
+            expect([isOpen, ...drawn]).toStrictEqual([false, false, false]);
             await expect(took()).resolves.toBeLessThan(100);
             await page.context().close();
         },

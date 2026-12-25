@@ -27,8 +27,9 @@ function doubtOf({ shown }: Call, name: string, failure: Failure): Ran {
     const mark = markOf(failure);
     if (!('mark' in mark)) {
         const { repair, subject, when } = failure;
-        const next = repair === undefined ? '' : ` To go on: ${repair}.`;
-        return { kind: 'refused', said: plainWords(`${subject ?? when}.${next}`) };
+        const next = repair === undefined ? '' : ` To go on: ${plainWords(repair)}.`;
+        const why = plainWords(subject ?? '');
+        return { kind: 'refused', said: `${why === '' ? when : why}.${next}` };
     }
     return {
         again: {

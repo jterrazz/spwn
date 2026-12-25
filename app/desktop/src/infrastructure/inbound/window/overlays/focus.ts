@@ -89,9 +89,10 @@ function usable(opener: HTMLElement | null): opener is HTMLElement {
 export const topmost = (layer: HTMLElement | null): layer is HTMLElement =>
     layer !== null && [...document.querySelectorAll('.over')].at(-1) === layer;
 
-// invariant: the focus never falls out of the layer on top: when what held it closed or went, its dialog takes it.
+// invariant: the focus never falls out of the layer on top: when what held it closed or went, its dialog takes it. A
+// invariant: button just closed still counts as focused until the page is painted, so it is told from an open one.
 export function heldIn(layer: HTMLElement | null): void {
-    if (topmost(layer) && !layer.contains(document.activeElement)) {
+    if (topmost(layer) && layer.querySelector(':focus:not(:disabled)') === null) {
         layer.querySelector<HTMLElement>('[aria-modal="true"]')?.focus({ preventScroll: true });
     }
 }

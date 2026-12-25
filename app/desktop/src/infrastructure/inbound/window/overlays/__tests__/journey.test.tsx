@@ -7,6 +7,7 @@ import { module as machinePage } from '../../pages/machine/page.tsx';
 import { module as machinesPage } from '../../pages/machines/page.tsx';
 import { Overlaid } from '../overlaid.tsx';
 import { libraryEngine } from './creating.ts';
+import { stood } from './world.ts';
 
 const claim = {
     id: 'creating',
@@ -56,6 +57,7 @@ describe('journey', () => {
                     );
                 await visitor.see(content('8 cores · 16 GiB total memory'));
                 await visitor.fill(field('Name', { exact: false }), 'Étude');
+                await stood();
                 await visitor.press('Enter');
                 await visitor.see(content('Waiting for the engine to accept this request.'));
             },

@@ -44,7 +44,10 @@ function unreadWhy(row: unknown): Pick<Check, 'why'> {
         return {};
     }
     const said = plainWords(why.replace(/^it could not be read: /u, ''));
-    return { why: SILENT.test(why) ? 'the machine did not answer' : said };
+    if (SILENT.test(why)) {
+        return { why: 'the machine did not answer' };
+    }
+    return said === '' ? {} : { why: said };
 }
 
 // value: one check of a machine, as a row of the engine says it. A state this window does not know is not read.

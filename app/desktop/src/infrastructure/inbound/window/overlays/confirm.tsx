@@ -130,6 +130,7 @@ export function Confirmation({
     return (
         <Over
             close={cancel}
+            reading={reading}
             submit={ready && (!act.danger || act.typed !== undefined) ? yes : undefined}
         >
             <div

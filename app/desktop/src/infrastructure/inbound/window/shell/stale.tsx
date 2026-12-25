@@ -9,7 +9,7 @@ const pendingOf = (read: Read<unknown>): Pending | undefined =>
 const ended = (said: string): string => said.replace(/\.$/u, '');
 
 const CUT = 'no engine answers';
-const CUT_SAID = "Spwn's engine is not answering";
+const CUT_SAID = 'Engine not answering';
 
 // value: whether this device is read, and the list of the others is not.
 export function othersUnread(read: Read<unknown>): boolean {
