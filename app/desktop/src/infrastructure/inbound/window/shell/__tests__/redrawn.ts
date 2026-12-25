@@ -8,11 +8,15 @@ function drawnWith(rows: string, name: string): ReadonlyMap<string, unknown> {
     );
 }
 
+// invariant: React draws in a task of its own, which frames alone can outrun on a busy computer: the browser is
+// invariant: idle only once no such task is left.
 const painted = async (): Promise<void> => {
     await new Promise<void>((resolve) => {
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-                resolve();
+                requestIdleCallback(() => {
+                    resolve();
+                });
             });
         });
     });
