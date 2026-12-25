@@ -194,6 +194,10 @@ runs the Rust on throwaway files and sockets. Run `make door` before the
 wait for each other, one at a time across both workflows. A pull request from a fork asks for no Mac, and `main` proves it
 after the merge. `make mac-test` takes half an hour there, so only `main` and the day run it. The [daily run](../../specs/architecture/played/macs.test.ts) makes up for a Mac nobody found.
 
+**A draft asks for no Mac.** Mark the pull request ready and its Mac jobs start on the head as it is, without a push.
+Until each has passed, the checks Macs and Guest Mac are red on a pull request that needs them, because GitHub counts a
+job left out as passed. A new push ends the runs of the head before it. A run of `main` or of the day always finishes.
+
 **Every test file is played by a job, and so is every target that runs tests.** One that no job runs turns the
 [architecture checks](../../specs/architecture/played/played.test.ts) red. Give it a job, or add it to
 [the list](../../specs/architecture/played/unplayed.txt) with who runs it and why no job can. The line turns red once a
