@@ -18,6 +18,7 @@ import {
     unsaid,
 } from '../domain/signin.ts';
 import type { Mark, State } from '../domain/signin.ts';
+import { Asked } from './asked.ts';
 import { unanswered } from './unanswered.ts';
 
 async function providersOf(context: Context, machine: Machine) {
@@ -131,6 +132,7 @@ export async function list(
     context: Context,
     machine: Machine,
     input: { readonly service: null | string },
+    asked: Asked = new Asked(),
 ): Promise<{
     machine: string;
     signins: {
@@ -149,6 +151,9 @@ export async function list(
             ? await offeredOn(context, machine)
             : [await named(context, machine, input.service)];
     const readings = await read(context, machine, providers);
+    for (const one of readings) {
+        asked.keep(machine, one.provider.name, one.state);
+    }
     return {
         machine: machine.name(),
         signins: readings.map((one) => ({
@@ -240,14 +245,22 @@ export async function plan(
     return steps;
 }
 
-// invariant: a program that never says a sign-in expired is not started to look for one.
-export async function expired(context: Context, machine: Machine): Promise<readonly Finding[]> {
+// invariant: a program that never says a sign-in expired is not started to look for one, nor is one a machine answered
+// within `Asked`'s hours, whoever asked it; one that said expired is asked at each reading until it says otherwise.
+export async function expired(
+    context: Context,
+    machine: Machine,
+    asked: Asked = new Asked(),
+): Promise<readonly Finding[]> {
     const providers = await offeredOn(context, machine);
     const readings = await read(
         context,
         machine,
-        providers.filter((one) => one.expired !== undefined),
+        providers.filter((one) => one.expired !== undefined && asked.due(machine, one.name)),
     );
+    for (const one of readings) {
+        asked.keep(machine, one.provider.name, one.state);
+    }
     const target = pasted(machine.name());
     return readings
         .filter((one) => one.state === expiredState)

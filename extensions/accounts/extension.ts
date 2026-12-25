@@ -19,6 +19,7 @@ import type { Call, Extension, Input, Key } from '@spwn/core/extension';
 
 import { kind, provider } from './contract/provider.ts';
 import { list, signIn, signOut } from './contract/signins.ts';
+import { Asked } from './internal/application/asked.ts';
 import {
     expired,
     list as listed,
@@ -46,7 +47,7 @@ const service: Input = {
     takes: takesText,
 };
 
-function listCall(): Call {
+function listCall(asked: Asked): Call {
     return defineCall({
         command: {
             bare: true,
@@ -61,11 +62,11 @@ function listCall(): Call {
             ],
         },
         declaration: list,
-        run: listed,
+        run: async (context, machine, input) => await listed(context, machine, input, asked),
     });
 }
 
-function signInCall(): Call {
+function signInCall(asked: Asked): Call {
     return defineCall({
         command: {
             inputs: [service, { as: asSwitch, name: 'attended' }],
@@ -82,11 +83,14 @@ function signInCall(): Call {
             terminal: true,
         },
         declaration: signIn,
-        run: signingIn,
+        run: async (context, machine, input) => {
+            asked.forget(machine, input.service);
+            return await signingIn(context, machine, input);
+        },
     });
 }
 
-function signOutCall(): Call {
+function signOutCall(asked: Asked): Call {
     return defineCall({
         command: {
             confirms: true,
@@ -108,7 +112,10 @@ function signOutCall(): Call {
         },
         declaration: signOut,
         plan: foretold,
-        run: signingOut,
+        run: async (context, machine, input) => {
+            asked.forget(machine, input.service);
+            return await signingOut(context, machine, input);
+        },
     });
 }
 
@@ -118,9 +125,15 @@ function signinsKey(): Key {
 }
 
 export function accounts(): Extension {
+    const asked = new Asked();
     return defineExtension({
-        calls: [listCall(), signInCall(), signOutCall()],
-        checks: [{ name: 'expired', read: expired }],
+        calls: [listCall(asked), signInCall(asked), signOutCall(asked)],
+        checks: [
+            {
+                name: 'expired',
+                read: async (context, machine) => await expired(context, machine, asked),
+            },
+        ],
         grants: [runOnMachine],
         keys: [signinsKey()],
         kinds: [defineKind({ document: provider, name: kind, shipped })],
