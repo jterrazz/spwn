@@ -6,7 +6,8 @@
     "type": "module",
     "scripts": {
         "generate": "bun specs/command/scripts/__setup__/generate.ts",
-        "test": "vitest --run --project unit specs/stand-in/ended/bounded.test.ts && vitest --run --project cli"
+        "test": "vitest --run --project unit specs/stand-in/ended/bounded.test.ts",
+        "test:stories": "vitest --run --project cli"
     },
     "dependencies": {
         "@spwn/core": "workspace:*",

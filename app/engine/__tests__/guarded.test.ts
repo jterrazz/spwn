@@ -262,11 +262,12 @@ describe('guarded', () => {
         ]);
     });
 
-    // invariant: a call marked `reads` takes no turn: while an act holds the engine, the solver's 5 s
+    // invariant: a call marked `reads` takes no turn: while an act holds the engine, the solver's
     // `machines.create`, a read answers at once whatever bound its turn has, and the act still ends as it would.
     test('a read asked while an act holds the engine answers within 200 ms, a read bounded by 2 s is never refused engine.busy, and the act ends as it would', async () => {
-        // Given - one turn, an act that holds it 5 s, a read whose turn is bounded by a minute and one bounded by 2 s
+        // Given - one turn, an act that holds it until both reads answered, a read whose turn is bounded by a minute and one bounded by 2 s
         const one = new One();
+        const letGo = Promise.withResolvers<undefined>();
         const sleeping = {
             wait: async (ms: number) => {
                 await Bun.sleep(ms);
@@ -275,7 +276,7 @@ describe('guarded', () => {
         const [create, listed] = guarded(one, background(), {
             calls: [
                 change('machines.create', async () => {
-                    await Bun.sleep(5000);
+                    await letGo.promise;
                     return 'made';
                 }),
                 read('list', async () => await Promise.resolve('listed')),
@@ -297,6 +298,7 @@ describe('guarded', () => {
         // When - each read is asked while the act holds the engine, and timed to its answer
         const [first, second] = await Promise.all([timed(listed), timed(bounded)]);
         const stillHeld = one.held();
+        letGo.resolve(undefined);
 
         // Then - both answered within 200 ms while the act held the engine, and the act was made
         expect([heldBefore, first, second, stillHeld, await made]).toStrictEqual([

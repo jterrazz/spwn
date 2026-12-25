@@ -14,7 +14,9 @@ import { declarationIn } from '../cell/src/service.ts';
 import { guest, guestMarker } from '../double/src/bin.ts';
 import { guardAt } from '../run/guard.ts';
 import type { Tier } from '../service.ts';
-import { specificationsOf, tiers } from '../tiers.ts';
+import { tiers } from '../tiers.ts';
+import { costs, deal, gathered } from './deal.ts';
+import { emulated, ignoring, routed } from './files.ts';
 import {
     collected,
     failedLine,
@@ -25,40 +27,11 @@ import {
     ranIn,
     unrun,
 } from './names.ts';
+import { heldBy, partIn } from './parts.ts';
 import { reached, refusals } from './reach.ts';
-import { tierRead } from './read.ts';
 
 // value: where `make test` says how each of its tests ended, which `make readiness` reads.
 const testReport = resolve('.artifacts/reach/tests.xml');
-
-const testFile = /\.(?:spec|test)\.ts$/u;
-
-// value: the test files git holds under the paths given whose tier is kept, each with the tier of the specification
-// it imports; a file that imports none is a module test, run where `make test` runs.
-async function routed(
-    paths: readonly string[],
-    kept: (tier: Tier) => boolean,
-): Promise<readonly { readonly file: string; readonly tier: Tier }[]> {
-    const files = Bun.spawnSync(['git', 'ls-files', '--', ...paths])
-        .stdout.toString()
-        .split('\n')
-        .filter((file) => testFile.test(file));
-    const found: { readonly file: string; readonly tier: Tier }[] = [];
-    for (const file of files) {
-        const [specification, ...more] = specificationsOf(readFileSync(file, 'utf8'));
-        if (more.length > 0) {
-            throw new Error(
-                `refused: ${file} imports ${String(more.length + 1)} specifications, and a test file imports one`,
-            );
-        }
-        const path = specification === undefined ? '' : join(dirname(file), specification);
-        const tier = path === '' ? 'emulated' : await tierRead(path);
-        if (kept(tier)) {
-            found.push({ file, tier });
-        }
-    }
-    return found;
-}
 
 const targetOf = (tier: Tier): string => tiers.find((each) => each.tier === tier)?.target ?? '';
 
@@ -103,15 +76,13 @@ async function test(given: readonly string[], free = false): Promise<number> {
         );
     }
     mkdirSync(dirname(testReport), { recursive: true });
+    const part = partIn(given);
+    const run =
+        part === undefined
+            ? [...given, ...away.map((each) => `${ignoring}${each.file}`)]
+            : heldBy(part, await emulated(given), costs).map((file) => `./${file}`);
     return await bounded(
-        [
-            process.execPath,
-            'test',
-            '--reporter=junit',
-            `--reporter-outfile=${testReport}`,
-            ...given,
-            ...away.map((each) => `--path-ignore-patterns=${each.file}`),
-        ],
+        [process.execPath, 'test', '--reporter=junit', `--reporter-outfile=${testReport}`, ...run],
         free,
     );
 }
@@ -242,9 +213,11 @@ async function contract(given: readonly string[]): Promise<number> {
 }
 
 const [mode, ...rest] = process.argv.slice(2);
-const modes: Readonly<Record<string, (given: readonly string[]) => Promise<number>>> = {
+const modes: Readonly<Record<string, (given: readonly string[]) => number | Promise<number>>> = {
     cells,
     contract,
+    deal,
+    gathered,
     // invariant: the suites of a guest use `sudo`, a right the guard takes away: a marked guest alone runs without it.
     guest: async (given) => await test(given, guest(guestMarker)),
     real,
@@ -252,7 +225,9 @@ const modes: Readonly<Record<string, (given: readonly string[]) => Promise<numbe
 };
 const chosen = modes[mode ?? ''];
 if (chosen === undefined) {
-    process.stderr.write('refused: the router runs test, guest, real, contract or cells\n');
+    process.stderr.write(
+        'refused: the router runs test, deal, gathered, guest, real, contract or cells\n',
+    );
     process.exitCode = 2;
 } else {
     process.exitCode = await chosen(rest);
