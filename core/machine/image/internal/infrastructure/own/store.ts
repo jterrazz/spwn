@@ -8,12 +8,13 @@ import type { Doubted } from '../../../contract/documents.ts';
 import type { Asked, Foretold, Removed } from '../../application/gateway/store.ts';
 import { nextGuestOf } from '../../domain/image.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
+import { besideName } from '../../domain/way.ts';
 import { build, whole } from './build.ts';
 import type { Handed } from './build.ts';
 import { foretold, standing } from './foretold.ts';
 import type { Naming } from './found.ts';
 import type { Remains } from './interrupted.ts';
-import { benchFree, cleared, freed, judgedFirst, marked, standsAt } from './naming.ts';
+import { benchFree, claimed, cleared, freed, judgedFirst, marked, standsAt } from './naming.ts';
 import { endedFor } from './orphans.ts';
 import { sourceFreed } from './pulls.ts';
 import type { Using } from './pulls.ts';
@@ -270,16 +271,24 @@ export class Images {
         }
     }
 
-    async judged(context: Context, name: string): Promise<string | undefined> {
+    // invariant: a name nothing of Spwn's claims is no image, and is answered so where the hypervisor cannot be opened.
+    async #standing(context: Context, name: string): Promise<Naming | undefined> {
+        const claims = { book: this.#book, holds: this.#builds.holds };
+        if (!besideName(name) && !(await claimed(context, claims, name))) {
+            return undefined;
+        }
         const at = await this.#naming(context);
-        return (await standsAt(context, at, name))
-            ? await judgedFirst(context, at, name)
-            : undefined;
+        return (await standsAt(context, at, name)) ? at : undefined;
+    }
+
+    async judged(context: Context, name: string): Promise<string | undefined> {
+        const at = await this.#standing(context, name);
+        return at === undefined ? undefined : await judgedFirst(context, at, name);
     }
 
     async delete(context: Context, name: string): Promise<Removed | undefined> {
-        const at = await this.#naming(context);
-        if (!(await standsAt(context, at, name))) {
+        const at = await this.#standing(context, name);
+        if (at === undefined) {
             return undefined;
         }
         const ended = await endedFor(context, this.#leaving(), name);
