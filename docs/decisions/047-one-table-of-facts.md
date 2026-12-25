@@ -44,6 +44,8 @@ and nowhere else.
 - A list of needs carries the date of the oldest answer it stands on.
 - Reads that begin within a tenth of a second share one look at the
   machines. An act drops that look.
+- An answer belongs to a machine, not to its name. Delete `dev` and make it
+  again, and nothing read of the first `dev` is ever told of the second.
 - A read that saves what it found, such as `checks.run`, says it ended as an
   act does. So does work the engine starts by itself, such as a machine it
   keeps running, a rule at night or an update of what a machine follows.

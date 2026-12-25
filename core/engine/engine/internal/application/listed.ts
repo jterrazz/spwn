@@ -16,6 +16,7 @@ import type { Status } from '../../contract/status.ts';
 import { beatsOf } from './beats.ts';
 import type { Beats } from './beats.ts';
 import type { Names } from './gateway/preferences.ts';
+import { holderOf } from './holder.ts';
 import { uninstallCalls } from './installed.ts';
 import { lifeCalls } from './life.ts';
 import { looked } from './looked.ts';
@@ -139,6 +140,7 @@ export function beaten(
         looking: bricks.held.looking,
         now: () => world.life.clock.now().getTime(),
         random: world.random,
+        whose: holderOf(bricks.held.creation),
     });
     const { acting, calls, end: readsEnded, last } = facts;
     // invariant: every act has the needs read again once: one whose end the process tells is read again there.
@@ -151,11 +153,6 @@ export function beaten(
             }
         },
     };
-    const program = {
-        beats,
-        calls: watching(calls, beats, told),
-        logSources: bricks.held.parts.map((part) => part.name),
-    };
     return {
         acting,
         // invariant: the reads under way are ended first, and waited for last, so none holds back what a part lets go.
@@ -165,6 +162,10 @@ export function beaten(
             await reads;
         },
         last,
-        program,
+        program: {
+            beats,
+            calls: watching(calls, beats, told),
+            logSources: bricks.held.parts.map((part) => part.name),
+        },
     };
 }

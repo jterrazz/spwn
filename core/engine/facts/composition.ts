@@ -1,5 +1,5 @@
 import { bindWatch, isPlanning } from '../../kernel/call/call.ts';
-import type { Handler } from '../../kernel/call/call.ts';
+import type { Handler, Meta } from '../../kernel/call/call.ts';
 import { carry } from '../../kernel/command/carried.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { readingWithin } from '../../kernel/confirmation/context.ts';
@@ -8,7 +8,7 @@ import { admittedFor } from '../device/contract/presented.ts';
 import { watch } from './contract/facts.ts';
 import type { Last } from './contract/lasting.ts';
 import { standsOn, touches } from './internal/application/fact.ts';
-import type { Call, Changed, Kept, Time } from './internal/application/fact.ts';
+import type { Call, Changed, Kept, Time, Whose } from './internal/application/fact.ts';
 import { Facts } from './internal/application/facts.ts';
 import { lasting } from './internal/application/lasting.ts';
 import { Look } from './internal/application/look.ts';
@@ -73,12 +73,14 @@ function saying(handler: Handler, stale: (read: string) => void): Handler {
 function keptOf(
     calls: readonly Handler[],
     folders: ReadonlyMap<string, NonNullable<Kept['folder']>> | undefined,
+    whose: ((read: Meta) => Whose) | undefined,
 ): ReadonlyMap<string, Call> {
     const kept = new Map<string, Call>();
     for (const handler of calls) {
-        const { fresh, name, secret } = handler.meta();
+        const meta = handler.meta();
+        const { fresh, name, secret } = meta;
         if (fresh !== undefined && secret !== true) {
-            kept.set(name, { folder: folders?.get(name), fresh, handler });
+            kept.set(name, { folder: folders?.get(name), fresh, handler, whose: whose?.(meta) });
         }
     }
     return kept;
@@ -112,7 +114,7 @@ function answering(
 // what it answers when it ends; `end` ends each read under way with the engine. A call that names a secret is never
 // kept, whatever it declares. `last` keeps a read of the engine's own, `changed` is told each fact whose words changed,
 // and `aged` says the answers of one read are to be read again. `looking` has the reads that begin together share one
-// look at the machines.
+// look at the machines, and `whose` tells the machine a read names from another made since under its name.
 export function compose(given: {
     readonly after?: Time['after'];
     readonly calls: readonly Handler[];
@@ -122,6 +124,7 @@ export function compose(given: {
     readonly looking?: Looking | undefined;
     readonly now: () => number;
     readonly random?: ((count: number) => Uint8Array) | undefined;
+    readonly whose?: (read: Meta) => Whose;
 }): {
     readonly acting: (act: string) => () => void;
     readonly aged: (read: string) => void;
@@ -143,7 +146,7 @@ export function compose(given: {
     const acts: string[] = [];
     const drawn = given.random?.(16) ?? crypto.getRandomValues(new Uint8Array(16));
     const epoch = Buffer.from(drawn).toString('hex');
-    const kept = keptOf(given.calls, given.folders);
+    const kept = keptOf(given.calls, given.folders, given.whose);
     const stale = (call: string): void => {
         facts.stale(({ fresh }) => touches(fresh, call));
     };
@@ -167,9 +170,7 @@ export function compose(given: {
             facts.stale(({ handler }) => handler.meta().name === read);
         },
         calls: [...calls, watching],
-        end: async () => {
-            await facts.end();
-        },
+        end: facts.end.bind(facts),
         last: lasting(facts, now, (context) => admittedFor(context) !== undefined),
     };
 }

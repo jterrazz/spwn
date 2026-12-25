@@ -28,6 +28,15 @@ const least = 240;
 // value: how many facts the table holds before it lets go of those nobody looks at.
 const most = 256;
 
+// value: what the table holds of a fact before it is read.
+function unread(): Pick<
+    Fact,
+    'at' | 'crossed' | 'ended' | 'found' | 'good' | 'read' | 'rev' | 'said'
+> {
+    const never = { at: 0, crossed: false, ended: 0, read: -1, rev: 0, said: '' };
+    return { ...never, found: {}, good: undefined };
+}
+
 // value: the one cache of the engine: what each kept read last answered. A read happens when somebody asks or looks,
 // one at a time for each fact, and an act writes nothing here: it says what may have changed.
 export class Facts {
@@ -61,8 +70,21 @@ export class Facts {
         await Promise.all([...this.#facts.values()].map(async ({ reading }) => await reading));
     }
 
+    // invariant: the answer of one machine is never given for another: once the name a fact is read for is of another
+    // machine, what the table holds of it is forgotten, whatever acts it names. Answers whether it was.
+    async mine(fact: Fact): Promise<boolean> {
+        const holder = await fact.whose?.(this.#life[0], fact.raw);
+        const another = fact.holder !== undefined && holder !== undefined && holder !== fact.holder;
+        if (another) {
+            Object.assign(fact, unread(), { turn: fact.turn + 1 });
+        }
+        fact.holder = holder ?? fact.holder;
+        return another;
+    }
+
     // value: the last answer when it is young enough, or the one of a read made now, which every other asker shares.
     async ask(fact: Fact): Promise<unknown> {
+        await this.mine(fact);
         const { turn } = fact;
         const oldest = this.#time.now() - Math.min(asked, fact.fresh.most * 1000);
         const late = (): boolean =>
@@ -126,18 +148,8 @@ export class Facts {
     }
 
     fact(key: string, raw: string, kept: Kept): Fact {
-        const found = this.#facts.get(key);
-        const unread = {
-            at: 0,
-            crossed: false,
-            ended: 0,
-            found: {},
-            read: -1,
-            readers: new Set<Reader>(),
-            rev: 0,
-            said: '',
-        };
-        const fact = found ?? { ...kept, ...unread, key, raw, turn: 0 };
+        const readers = new Set<Reader>();
+        const fact = this.#facts.get(key) ?? { ...kept, ...unread(), key, raw, readers, turn: 0 };
         this.#facts.delete(key);
         this.#facts.set(key, fact);
         return fact;
@@ -211,15 +223,32 @@ export class Facts {
     }
 
     // invariant: a read an act crossed is made once more; crossed again, its answer is kept and said stale, so a fact
-    // that never rests is shown all the same.
+    // that never rests is shown all the same. One whose name went to another machine meanwhile is always made again.
     async #rounds(fact: Fact, last = false): Promise<void> {
+        // invariant: a fact of no machine is read within the turn it is asked in, and nothing is once the engine ended.
+        if (fact.whose !== undefined) {
+            await this.mine(fact);
+        }
+        if (this.#life[0].signal.aborted) {
+            return;
+        }
         const { turn } = fact;
         const at = this.#time.now();
         const found = await this.#found(fact);
-        if (fact.turn !== turn && !last && !this.#life[0].signal.aborted) {
-            await this.#rounds(fact, true);
+        const another = fact.whose !== undefined && (await this.mine(fact));
+        const again = another || (fact.turn !== turn && !last);
+        if (again && !this.#life[0].signal.aborted) {
+            await this.#rounds(fact, !another);
             return;
         }
+        this.#settle(fact, { at, found, turn });
+    }
+
+    // value: what a read found, kept and dated from its start, and told to whoever looks when it says something else.
+    #settle(
+        fact: Fact,
+        { at, found, turn }: { readonly at: number; readonly found: Found; readonly turn: number },
+    ): void {
         const crossed = fact.turn !== turn;
         const said = words(found, crossed);
         const first = fact.rev === 0;

@@ -89,6 +89,13 @@ export async function telling(
     each: (change: Change) => void,
 ): Promise<void> {
     const { epoch, facts, time } = table;
+    // invariant: whose each fact is comes first, for no wait to fall between what the table holds and what is handed.
+    const named = input.want
+        .map((text) => wanted(table, text)[0])
+        .filter(({ whose }) => whose !== undefined);
+    if (named.length > 0) {
+        await Promise.all(named.map(async (fact) => await facts.mine(fact)));
+    }
     const wants = input.want.map((text) => wanted(table, text));
     // invariant: a revision the table never reached, or that is no number, says that what the reader holds is not of
     // this run, whatever the epoch it names.

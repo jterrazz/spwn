@@ -4,17 +4,18 @@ import { ports } from '@spwn/extensions/ports';
 import { servers } from '@spwn/extensions/servers';
 import { storage } from '@spwn/extensions/storage';
 
-import type { Ran } from '../../../../engine/system/contract/local.ts';
-import { writes } from '../../../../extension/vocabulary.ts';
-import { given, named } from '../../../../kernel/confirmation/confirmation.ts';
-import { background } from '../../../../kernel/confirmation/context.ts';
-import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { shownAs } from '../../../../kernel/confirmation/known.ts';
-import { from } from '../../../../kernel/failure/mode.ts';
-import { homeAnswers } from '../../../../machine/plugin/specs/plugin/__setup__/home.adapter.ts';
-import { Effect } from '../../../../plugin/plugin.ts';
-import { debian, library } from '../../__setup__/library.ts';
-import { fleet } from '../../__setup__/machines.ts';
+import type { Ran } from '../../../engine/system/contract/local.ts';
+import type { Extension } from '../../../extension/extension.ts';
+import { writes } from '../../../extension/vocabulary.ts';
+import { given, named } from '../../../kernel/confirmation/confirmation.ts';
+import { background } from '../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../kernel/confirmation/context.ts';
+import { shownAs } from '../../../kernel/confirmation/known.ts';
+import { from } from '../../../kernel/failure/mode.ts';
+import { homeAnswers } from '../../../machine/plugin/specs/plugin/__setup__/home.adapter.ts';
+import { Effect } from '../../../plugin/plugin.ts';
+import { debian, library } from './library.ts';
+import { fleet } from './machines.ts';
 
 const context = background();
 
@@ -113,7 +114,7 @@ function upgraded(world: World, command: readonly string[]): void {
     }
 }
 
-async function stood(world: World, rooted: string[]) {
+async function stood(world: World, rooted: string[], more: readonly Extension[]) {
     const guest = debian(rooted);
     return await fleet(
         [
@@ -123,7 +124,7 @@ async function stood(world: World, rooted: string[]) {
         ],
         {
             besides: library,
-            extensions: [accounts(), automations(), ports(), servers(), storage()],
+            extensions: [accounts(), automations(), ports(), servers(), storage(), ...more],
             guests: {
                 ...guest,
                 answers: (name, command, input) => {
@@ -153,11 +154,11 @@ async function stood(world: World, rooted: string[]) {
 }
 
 // value: dev and a Mac, running, beside the image they are made from: the version of the package apt has, the clock
-// their creation is read on, what ran as root in them, and each call asked in a context.
-export async function dev() {
+// their creation is read on, what ran as root in them, and each call asked in a context; with `more` parts beside its own.
+export async function dev(...more: readonly Extension[]) {
     const world: World = { now: new Date('2026-11-30T00:00:00Z'), version: '1.0' };
     const rooted: string[] = [];
-    const on = await stood(world, rooted);
+    const on = await stood(world, rooted, more);
     const told = async (name: string, input: object, asked: Context): Promise<Asked> => {
         const call = on.calls.find((one) => one.meta().name === name);
         try {

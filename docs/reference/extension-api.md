@@ -70,10 +70,12 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `Declaration`         | [core/kernel/call/declaration.ts](../../core/kernel/call/declaration.ts)                       |
 | `Document`            | [core/kernel/page/document.ts](../../core/kernel/page/document.ts)                             |
 | `Duration`            | [core/kernel/page/cells.ts](../../core/kernel/page/cells.ts)                                   |
+| `Each`                | [core/extension/command.ts](../../core/extension/command.ts)                                   |
 | `Entry`               | [core/extension/machine.ts](../../core/extension/machine.ts)                                   |
 | `Extension`           | [core/extension/extension.ts](../../core/extension/extension.ts)                               |
 | `Fact`                | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
 | `Facts`               | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
+| `Fanned`              | [core/extension/command.ts](../../core/extension/command.ts)                                   |
 | `Fetched`             | [core/extension/machine.ts](../../core/extension/machine.ts)                                   |
 | `Field`               | [core/kernel/page/walk.ts](../../core/kernel/page/walk.ts)                                     |
 | `Figure`              | [core/kernel/page/cards.ts](../../core/kernel/page/cards.ts)                                   |

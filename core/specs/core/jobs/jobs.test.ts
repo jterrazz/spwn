@@ -87,16 +87,18 @@ describe('jobs', () => {
         await on.run('machines', 'start', 'lab');
         const watch = await watched(on, 'servers.list', { machine: 'lab' });
 
-        // When - the engine looks, then lab stops by itself and the engine looks again
+        // When - the engine looks, lab stops by itself, which an act has read again, and the engine looks again
         await tick();
         const calm = await watch.since();
         crashed(on, 'lab');
+        await on.run('machines', 'keep', 'lab');
+        const stopped = await watch.since();
         await tick();
         const started = await watch.since();
         await watch.left();
 
-        // Then - only the start was told
-        expect([calm, started > 0]).toStrictEqual([0, true]);
+        // Then - the look that did nothing was not told, and the stop and the start were
+        expect([calm, stopped > 0, started > 0]).toStrictEqual([0, true, true]);
     });
 
     test('a rule that runs at night reaches an open watch of the rules, once that night', async () => {

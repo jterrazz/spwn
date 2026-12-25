@@ -19,7 +19,7 @@ spwn-next servers list --on mini-web
 
 Usage: `spwn-next servers list [--on <machine>] [--json]`
 
-- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
+- `--on`: the machine it answers for; every machine of this Mac, or the one spwn use chose, when it is left out
 
 When it fails:
 
