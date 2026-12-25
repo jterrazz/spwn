@@ -4,7 +4,7 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { thisMacCreation } from '../../../../../kernel/record/forgotten.ts';
 import { declare, kept, open } from '../../../../../kernel/record/record.ts';
-import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
+import type { Shelf } from '../../../../../kernel/record/record.ts';
 import {
     bool,
     Document,
@@ -25,7 +25,6 @@ import { folded, guestNamed } from '../../domain/name.ts';
 import { bridged, nat } from '../../domain/network.ts';
 import type { Networking } from '../../domain/network.ts';
 import type { Word } from '../../domain/upheld.ts';
-import { hostKey } from './lockdown.ts';
 
 // value: the system of a machine whose record is written before it is made, and so before its system is read.
 export const unread = 'unread';
@@ -284,17 +283,4 @@ export async function lockedFor(
         );
     }
     return locked;
-}
-
-// value: whether a host key, its line `ssh-ed25519` then its key, is pinned in a record of the book.
-export async function pinnedIn(
-    context: Context,
-    book: Book<Record>,
-    line: string,
-): Promise<boolean> {
-    if (!hostKey.test(line)) {
-        return false;
-    }
-    const listed = await book.list(context).catch(() => undefined);
-    return listed?.[0].some((entry) => entry.document.host_key === line) === true;
 }

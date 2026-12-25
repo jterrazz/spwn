@@ -2,7 +2,7 @@ import { chmodSync, existsSync, mkdirSync, statSync, symlinkSync, writeFileSync 
 import { dirname, join } from 'node:path';
 
 import { notAFile, outside } from '../../../contract/errors.ts';
-import type { Identity } from '../../../contract/local.ts';
+import type { Identity, State } from '../../../contract/local.ts';
 import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
 import { code, context, pipes, Places, realSystem } from '../../__setup__/installed.ts';
 
@@ -16,6 +16,12 @@ afterEach(() => {
 function identified(path: string): Identity {
     const stat = statSync(path, { bigint: true });
     return { dev: stat.dev, ino: stat.ino };
+}
+
+// value: the length and the two times of what is at path, as the system says them.
+function stated(path: string): State {
+    const stat = statSync(path, { bigint: true });
+    return { bytes: stat.mtimeNs, file: stat.ctimeNs, size: Number(stat.size) };
 }
 
 describe('installs', () => {
@@ -59,6 +65,7 @@ describe('installs', () => {
             owner: 'self',
             path: cellar,
             permissions: 0o775,
+            state: stated(cellar),
         });
         expect([
             identified(cellar).ino === identified(dirname(cellar)).ino,

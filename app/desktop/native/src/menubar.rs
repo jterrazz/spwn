@@ -327,8 +327,6 @@ mod mac {
                 let visible = gesture == 2;
                 let calls = tauri::Manager::state::<std::sync::Arc<crate::next::Calls>>(app);
                 let (serial, closed) = calls.visibility(visible);
-                let engine = tauri::Manager::state::<std::sync::Arc<crate::engine_child::Engine>>(app);
-                engine.window_visible(visible);
                 let event = (visible, serial, crate::calls::probing());
                 let sent = tauri::Emitter::emit(app, "spwn-window-visible", event).is_ok();
                 crate::calls::trace(format_args!(

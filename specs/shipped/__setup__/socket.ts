@@ -3,8 +3,8 @@ import { connect } from 'node:net';
 import type {
     Timer,
     Transport,
-} from '../../../../app/desktop/src/infrastructure/outbound/engine/watched.ts';
-import type { Place } from '../../../../app/engine/specs/whole/__setup__/homes.ts';
+} from '../../../app/desktop/src/infrastructure/outbound/engine/watched.ts';
+import type { Place } from '../../../app/engine/specs/whole/__setup__/homes.ts';
 
 // value: the clock the app's own reads of the engine run on, outside the app.
 export const timer: Timer = {

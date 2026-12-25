@@ -1,4 +1,4 @@
-import { buildGuestOf, idOf, nextGuestOf, pinned } from '@spwn/core';
+import { buildGuestOf, idOf, imagePath, nextGuestOf, pinned } from '@spwn/core';
 import { home } from '@spwn/core/engine/engine';
 import { carry } from '@spwn/core/engine/link';
 import { realKernel, rootAsked, rootPlan } from '@spwn/core/engine/system';
@@ -116,6 +116,7 @@ async function served(): Promise<FailureError | undefined> {
                   random: kernel.random,
                   state: place.state,
                   system,
+                  typed: imagePath,
               }).run(background());
     });
 }

@@ -128,7 +128,7 @@ export type World = {
 // engine took: this Mac's device key alone, for a session bound to a host key the machines pin, and nothing else; it
 // answers nothing before the link is joined. `open` is what the parts set right on This Mac as the engine opens, before
 // it takes a call; `beats`, the engine's own beat of its jobs, which the process that holds the engine ticks.
-export type Core = Pick<ReturnType<typeof beaten>, 'beats'> &
+export type Core = Pick<ReturnType<typeof beaten>['program'], 'beats'> &
     ReturnType<typeof remembering> &
     ReturnType<typeof telling> & {
         // value: the calls the pages of every part the engine holds declare as acts, the core's own and the extensions',
@@ -163,8 +163,8 @@ export function compose(world: World): Core {
     return over(world, undefined);
 }
 
-// value: what a program reads of its parts beside their calls: their end, the id a word names and what opens them.
-const handing = ({ ends: end, identified, opens: open }: Parts) => ({ end, identified, open });
+// value: what a program reads of its parts beside their calls: the id a word names and what opens them.
+const handing = ({ identified, opens: open }: Parts) => ({ identified, open });
 
 // invariant: the engine holds whatever parts it is handed, none by name, over the spaces that give the machines. The
 // tree and its pages are composed over a space, so a program handed none declares no tree: its tree waits for the
@@ -212,7 +212,7 @@ export function over(
     });
     const bricks = { devices, held, needs, notices: composeNotices(peers), remembered, secrets };
     Object.assign(late, { devices, needs, notices: bricks.notices });
-    const program = beaten(listing(world, spaces), bricks);
+    const { acting, end, program } = beaten(listing(world, spaces), bricks);
     families = judged(held.parts, program.calls);
     peers.list(...program.calls.map(peered));
     return {
@@ -223,10 +223,11 @@ export function over(
             pinned: held.pinned,
         }),
         acts: actsOf(held.parts, spaces?.lists),
+        end,
         ...program,
         ...handing(held),
         ...remembering(remembered),
-        ...telling(bricks.notices, needs),
+        ...telling(bricks.notices, needs, acting),
     };
 }
 

@@ -1,4 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { reasonOf } from '../../../../kernel/confirmation/reason.ts';
 import { failed, interrupted } from '../../contract/errors.ts';
 import type { Kernel } from '../../contract/kernel.ts';
 import type { Command } from '../../contract/local.ts';
@@ -27,6 +28,7 @@ export class Attended implements Attends {
             environment: environmentOf(command),
             ...(command.dir === undefined || command.dir === '' ? {} : { folder: command.dir }),
             program,
+            reason: reasonOf(context),
             session: false,
             streams: 'attended',
         });

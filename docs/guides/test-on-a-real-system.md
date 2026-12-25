@@ -99,6 +99,13 @@ measure the shipped programs against [their budgets](../../specs/shipped/weight/
 - Results are in `.artifacts/weight/`. For `make mac-weight`, first copy the Linux build's `.artifacts/door/shipped/` to the
   same place in the VM, as above. It measures Next unless you say otherwise.
 
+### What does Spwn cost at rest?
+
+Each `make test` on Linux runs the engine for a minute in three states: window closed with no machine, closed with one, and
+the page of machines open with one. It holds what an hour would take to [budgets](../../specs/shipped/energy/budgets.txt)
+that only fall: programs started, bytes written, processor time, wakeups. Tart is a stand-in, so nothing is said of the
+machine itself, of the app's window or of a battery.
+
 ### Does a hidden window stay quiet?
 
 ```sh

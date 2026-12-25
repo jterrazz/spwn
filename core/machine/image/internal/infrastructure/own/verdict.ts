@@ -4,7 +4,7 @@ import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Doubt, Doubted, Way } from '../../../contract/documents.ts';
 import { buildLeft, occupied, unproved } from '../../../contract/modes.ts';
-import { deleteOf, notOurs, wayOut } from '../../domain/way.ts';
+import { byHand, deleteOf, notOurs, wayOut } from '../../domain/way.ts';
 import type { Written } from '../../domain/way.ts';
 import { folded } from './found.ts';
 import type { ImageRecord } from './record.ts';
@@ -68,7 +68,8 @@ export function seenOf(name: string, one: Verdict): string {
 
 // invariant: the one place that says whose a guest is, for every route that deletes or replaces one. A name written in
 // another case is no guest of Spwn's, and beside such a one nothing is proved. An identity that proves the guest
-// outweighs an older mark.
+// outweighs an older mark. A record alone proves nothing: it is written before its guest is made, and an engine killed
+// between the two leaves a name anyone may take.
 export async function judged(
     context: Context,
     opened: Hypervisor,
@@ -105,8 +106,6 @@ const doubts: Readonly<Record<Doubt, string>> = {
     unread: 'Spwn could not compare it with the guest it made there',
 };
 
-const byHand = 'renaming that guest, or deleting it yourself, with Tart';
-
 // value: what a row says of a guest nothing can tell, by the mark its refusal then carries; nothing of any other.
 export function doubtedOf(one: Verdict): Doubted {
     return one.is === 'doubtful' ? { doubt: one.seen, unproved: one.why } : {};
@@ -126,7 +125,7 @@ export function asks(name: string, one: Verdict & { readonly is: 'doubtful' }): 
 // invariant: a guest that is not Spwn's is never removed, whatever is typed.
 export function known(name: string, one: Verdict): void {
     if (one.is === 'strange') {
-        throw occupied.of(`${name}: a guest of that name is there, and ${one.why}`, byHand);
+        throw occupied.of(`${name}: a guest of that name is there, and ${one.why}`, byHand(name));
     }
 }
 
@@ -153,7 +152,7 @@ export function blocked(said: string, guest: string, one: Verdict): Error {
     }
     return buildLeft.of(
         `${said}, and ${one.is === 'strange' ? one.why : 'it was gone a moment ago'}`,
-        byHand,
+        byHand(guest),
     );
 }
 

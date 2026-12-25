@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { closeSync } from 'node:fs';
 
 import type { Boot, Kernel, KernelSelf, Listener, Releasable } from '../../../contract/kernel.ts';
+import { counted } from '../../application/counted.ts';
+import { Counts } from '../../domain/counts.ts';
 import { numbering, settled } from './answered.ts';
 import type { Numbering } from './answered.ts';
 import { clock } from './clock.ts';
@@ -115,11 +117,14 @@ function processed(
     };
 }
 
+// value: what this process asked of its real kernel since it started, by reason.
+export const counts = new Counts();
+
 export function realKernel(ending: Ending): Kernel {
     const releasing: Releasable[] = [];
     const { named, numbered } = numbering();
     const loading: Loading = { appending: new Set(), native: undefined, numbered };
-    return {
+    const kernel: Kernel = {
         boot: booted(loading, (fd) => {
             loading.appending.delete(fd);
             dropped(releasing, (each) => 'fd' in each && each.fd === fd);
@@ -137,4 +142,5 @@ export function realKernel(ending: Ending): Kernel {
         self: processed(releasing, ending, numbered),
         spawn: async (spawn) => await spawned(numbered, spawn),
     };
+    return counted(kernel, counts);
 }

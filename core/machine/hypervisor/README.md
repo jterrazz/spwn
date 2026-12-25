@@ -210,7 +210,9 @@ ELF on Linux. Both the file and its immediate folder must belong to the
 engine account and disallow writes by group and others.
 
 Each run rechecks the device and inode of both objects and compares
-the program with `tart/tart.sum`. A missing sum or mismatch is
+the program with `tart/tart.sum`. The bytes are [summed](internal/infrastructure/tart/sealing.ts)
+when the engine starts, when the size or a time of the file moves, and at
+least daily. A run in between compares the sum already taken. A missing sum or mismatch is
 `hypervisor.tart-untrusted`. The recorded sum checks for later changes.
 It cannot authenticate the original download. Keep the directory private.
 The runner uses a path. A replacement by the same account after the check
@@ -257,8 +259,15 @@ lowercase hex digits. After cloning from either source, the adapter asks
 or read the guest system fails the operation. Do not boot a leftover
 clone on the assumption that its address is unique.
 
-For image fetches and builds, a failed clone grants **no permission to
-delete**. A new guest at that name needs manual review. An ordinary
+For image fetches and builds, a clone Tart refused by itself grants **no
+permission to delete**. A new guest at that name needs manual review. A clone
+that was cut, by a cancel or a time that ran out, may have put its guest in
+place first. The adapter then [looks once more](internal/infrastructure/tart/cloning.ts),
+out of the cancel's reach. The name of a guest found there proves nothing:
+a person may have taken it meanwhile. A clone's disk keeps the birth of the
+disk it was made from, so a guest born at that instant is marked and rolled
+back, and one born at another is left alone. One that cannot be read or
+removed is [said to be left](contract/left.ts). An ordinary
 machine clone has a [different cleanup path](internal/infrastructure/tart/cloning.ts)
 that can try to delete a leftover by name.
 

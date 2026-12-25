@@ -158,8 +158,8 @@ export function handle(given: Handed): Machine {
         },
         guest: () => machine !== thisMac,
         history: async (context, history) => {
-            keeps(of, history);
-            return await given.histories.read(context, kept(history));
+            const most = keeps(of, history);
+            return await given.histories.read(context, kept(history), most);
         },
         home: async () => await homeOf(given),
         mark: (input) => given.mark(input),

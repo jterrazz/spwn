@@ -93,7 +93,7 @@ export function unsaid(exit: number, printed: string, inside: Mark | undefined):
 }
 
 // value: the exit a shell gives a command it finds no program for.
-const noProgram = 127;
+export const noProgram = 127;
 
 // invariant: an unread sign-in says why by the provider's command and its exit alone, never by what it printed, which
 // may hold a secret: the program is not on the machine, or it answered an exit its entry marks as no state.

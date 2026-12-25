@@ -32,7 +32,8 @@ import { looked } from './internal/infrastructure/local/housed.ts';
 import { aside, opened, standing } from './internal/infrastructure/local/local.ts';
 import { guardDigest } from './internal/infrastructure/local/sums.ts';
 
-export { realKernel } from './internal/infrastructure/local/kernel.ts';
+export { counts, realKernel } from './internal/infrastructure/local/kernel.ts';
+export type { Tally } from './internal/domain/counts.ts';
 export type { Ending } from './internal/infrastructure/local/kernel.ts';
 export { errNoGit } from './internal/application/chosen.ts';
 export { errAddress, errCommit, errCopy } from './internal/application/git.ts';

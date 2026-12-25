@@ -33,7 +33,7 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // the person at this terminal, `editor` and `preferences` the editor and the owner's preferences file, empty with no
 // home, `prepare` the making of its folder, `needsTerminal` and `noRecovery` what a command that needs a person, with
 // none here, or that wakes or unlocks another Mac is told, `questions` the refusals a question answers and `inputs` the
-// inputs each call declares; `waiting` the refusal a person waits past, and its line; `goesOn` what is said of an act that goes on once its person left; `ssh` the system's own ssh, and
+// inputs each call declares; `waiting` the refusal a person waits past, and its line; `goesOn` what is said of an act that goes on once its person left, `ending` of one that is still being ended, and `tooLate` of one that ended before its cancel; `ssh` the system's own ssh, and
 // `reaches` the declarations of the calls answered by running it; `saved` the text of the preferences file, and
 // `refusedLast` why the last start of the engine was refused; `strayed` whether the folder the command is typed in names a program under a key; `told` the calls whose steps are said
 // as they begin.
@@ -45,6 +45,7 @@ export type Composed = {
     readonly desktop?: Desktop;
     readonly drawn: Output;
     readonly editor?: (context: Context) => Promise<Opening>;
+    readonly ending?: (call: Meta) => Message | undefined;
     readonly engine?: Engine;
     readonly goesOn?: (call: Meta) => Message | undefined;
     readonly header?: Header;
@@ -73,12 +74,13 @@ export type Composed = {
     readonly strayed?: (key: string) => Promise<boolean>;
     readonly terminal?: () => Promise<string>;
     readonly told?: readonly string[];
+    readonly tooLate?: Message | undefined;
     readonly uses?: Uses;
     readonly waiting?: Waiting;
 };
 
 // value: the option every command takes that picks the output, and no call reads.
-const asData = '--json';
+export const asData = '--json';
 
 // value: the machine `--on` names in the words, given as two words or as one.
 function machineOn(args: readonly string[]): string {
@@ -125,14 +127,14 @@ export class Run {
         const sent = attending(this, out, this.judged(this.composed.placed?.(args) ?? args));
         return sent === undefined
             ? say(out, this.composed.needsTerminal, 'refused')
-            : await this.asked(context, out, sent);
+            : await this.asked(context, out, sent, typed);
     }
 
     drawing(drawn: Output): Run {
         return new Run({ ...this.composed, drawn });
     }
 
-    async asked(context: Context, out: Output, args: readonly string[]): Promise<number> {
+    async asked(context: Context, out: Output, args: readonly string[], typed = args) {
         const { alone, engine } = this.composed;
         let sent = args;
         let machine = '';
@@ -175,7 +177,7 @@ export class Run {
             [, error] = await answeredFor(this, out, [first, await beside(first)], beside);
         }
         return context.signal.aborted
-            ? left(out, late, { goesOn: this.composed.goesOn, words: args })
+            ? left(out, late, { goesOn: this.composed.goesOn, words: typed })
             : await this.ended(context, out, error);
     }
 

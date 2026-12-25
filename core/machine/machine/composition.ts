@@ -22,6 +22,7 @@ import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
 import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
 import { inGuest } from './internal/infrastructure/here/local.ts';
+import { awake } from './internal/infrastructure/own/boot.ts';
 import { copiesOn } from './internal/infrastructure/own/copies.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
@@ -32,7 +33,6 @@ import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
 import { trustedOn } from './internal/infrastructure/own/trusted.ts';
 import { enginesOf, upholdingOn } from './internal/infrastructure/own/upheld.ts';
 import type { Reads } from './internal/infrastructure/own/upheld.ts';
-import { looking } from './internal/infrastructure/own/watch.ts';
 
 async function none(): Promise<readonly never[]> {
     return await Promise.resolve([]);
@@ -169,12 +169,14 @@ export type Owned = Reads & {
 
 // value: the fleet of the engine's own, and what the engine alone asks of its host: whether a host key is pinned for a
 // machine of this Mac, the owner's ssh files written again, Spwn's block taken back from his ssh configuration, and a
-// build guest written down as Spwn's, proved by its identity, sealed, and forgotten, with the builds never finished.
+// build guest written down as Spwn's, proved by its identity, waited for until it answers, sealed, and forgotten, with
+// the builds never finished.
 export type OwnFleet = Fleet &
     ReturnType<typeof claimsOf> &
     ReturnType<typeof trustedOn> & {
         // value: what the engine asks of the machines as a whole, handed on as it is.
         readonly engines: ReturnType<typeof enginesOf>;
+        readonly awake: (context: Context, name: string) => Promise<void>;
         readonly benches: OwnHost['benches'];
         readonly mark: (context: Context, name: string, image: string) => Promise<void>;
         readonly seal: (context: Context, name: string, system: string) => Promise<void>;
@@ -186,16 +188,21 @@ export type OwnFleet = Fleet &
 export { stores } from './internal/infrastructure/own/copies.ts';
 export { creationOf, inventory, store, takenOn } from './internal/infrastructure/own/record.ts';
 
-// invariant: a command run on a machine looks at the machines again, in every fleet of the engine's own, so a machine
-// stopped or deleted since a read began is said so and never run on.
-function commanding(...given: Parameters<typeof over>): Fleet {
+// invariant: a command run on a machine is held to what the machine is then, in every fleet of the engine's own, so a
+// machine stopped or deleted since a read began is said so and never run on.
+function commanding(host: OwnHost, ...given: [readonly Page[], Given]): Fleet {
     const again = (fleet: Fleet): Fleet => ({
         ...fleet,
         reaching: (project) => again(fleet.reaching(project)),
         run: async (context, name, command, input) =>
-            await fleet.run(looking(context, false), name, command, input),
+            await fleet.run(
+                await host.changes.looks.commanding(context, name),
+                name,
+                command,
+                input,
+            ),
     });
-    return again(over(...given));
+    return again(over(host, ...given));
 }
 
 // value: the host of the engine's own machines, with the parts of it that are given.
@@ -264,6 +271,9 @@ export function own(given: Owned): OwnFleet {
     return {
         ...fleet,
         ...claimsOf(host.book),
+        awake: async (context, name) => {
+            await awake(context, host, { name, opened: await host.open(context) });
+        },
         mark: host.mark.bind(host),
         benches: host.benches,
         engines: enginesOf(host, upholding),

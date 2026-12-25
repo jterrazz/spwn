@@ -5,7 +5,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { noKey, unpinned, unreached, unready } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
-import { boot, firstWait, LateError, longest } from './late.ts';
+import { awaited, boot, carried, firstWait, LateError, longest } from './late.ts';
 import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
 import { verified, written } from './record.ts';
@@ -104,19 +104,41 @@ async function printedKey(context: Context, host: Booting, at: At): Promise<void
     }
 }
 
+// value: how long a starting guest is given to answer one ask, in milliseconds, and what an ask it left unanswered is.
+const oneAsk = 10_000;
+const asleep = new Error('its agent answers no command yet');
+
+// invariant: a guest nothing has asked yet is handed to its first question only once its agent answered, and has its
+// whole boot to do it: an ask left unanswered is stopped and made again until that boot is spent, and is then
+// `LateError`. A cancel, or the word that the guest ended or is gone, ends it at once.
+export async function awake(
+    context: Context,
+    host: Pick<Booting, 'boot'>,
+    { name, opened }: At,
+): Promise<void> {
+    const deadline = Date.now() + (host.boot === 0 ? boot : host.boot);
+    await awaited(context, { deadline, early: (why) => carries(why, asleep) }, async (asked) => {
+        const { exit } = await carried(
+            async () => ({
+                errors: '',
+                ...(await opened.exec(asked, name, ['true'], { within: oneAsk })),
+            }),
+            asleep,
+        );
+        if (exit !== 0) {
+            throw asleep;
+        }
+    });
+}
+
 // value: the codes of a dial nothing answered yet: no sshd listening, or no network of the guest up. Bun 1.5 names each
 // apart, where the one before it called them all a refused connection.
-const early: ReadonlySet<unknown> = new Set([
-    'ECONNREFUSED',
-    'EHOSTDOWN',
-    'EHOSTUNREACH',
-    'ENETUNREACH',
-]);
+const early = /^(?:ECONNREFUSED|EHOSTDOWN|EHOSTUNREACH|ENETUNREACH)$/;
 
 // value: whether a dial failed because the guest is not there to answer it yet.
 function tooEarly(error: unknown): boolean {
     for (let at: unknown = error; typeof at === 'object' && at !== null;) {
-        if (early.has(Reflect.get(at, 'code'))) {
+        if (early.test(String(Reflect.get(at, 'code')))) {
             return true;
         }
         at = Reflect.get(at, 'cause');

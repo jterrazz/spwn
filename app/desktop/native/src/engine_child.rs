@@ -6,7 +6,7 @@ use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -35,6 +35,7 @@ const QUIT_PATIENCE: Duration = Duration::from_secs(10);
 
 const LONGEST: u64 = 64 << 10;
 
+// value: how often an engine asked to end is looked at, for `GRACE` at most: a deadline no wait on a child knows.
 const POLL: Duration = Duration::from_millis(50);
 
 // invariant: the engine is the program of the bundle, at an absolute path under its resources, and no program is ever
@@ -267,10 +268,10 @@ impl Held {
 #[derive(Default)]
 pub struct Engine {
     held: Mutex<Option<Held>>,
+    ending: Condvar,
     closing: AtomicBool,
     quitting: AtomicBool,
     watching: AtomicBool,
-    sleeping: AtomicBool,
     own: OnceLock<Option<Placed>>,
     last: Mutex<Option<Last>>,
 }
@@ -296,16 +297,6 @@ pub const AGAIN: [Duration; 5] = [
 ];
 
 impl Engine {
-    pub fn window_visible(&self, visible: bool) {
-        self.sleeping.store(!visible, Ordering::Relaxed);
-    }
-
-    // invariant: a sleeping window still detects a failed engine. Quit and forced shutdown keep their own deadlines.
-    fn watch_interval(&self) -> Duration {
-        if self.sleeping.load(Ordering::Relaxed) { Duration::from_secs(1) } else { POLL }
-    }
-
-
     // invariant: once the app is closing, no engine is held again, so none outlives its exit. Each start clears the
     // invariant: refusal kept before it: the one kept is the engine it replaces, its pid and its words, when that one
     // invariant: ended on its own, and none otherwise.
@@ -408,8 +399,41 @@ impl Engine {
     // invariant: ended once, at the exit of the app; a second exit finds nothing to end.
     pub fn end(&self) -> Option<Ended> {
         self.closing.store(true, Ordering::SeqCst);
-        let held = self.held.lock().ok()?.take()?;
+        let mut slot = self.held.lock().ok()?;
+        self.ending.notify_all();
+        let held = slot.take()?;
+        drop(slot);
         Some(held.end(GRACE))
+    }
+
+    fn held_pid(&self) -> Option<u32> {
+        self.held.lock().ok()?.as_ref().map(|held| held.pid)
+    }
+
+    // invariant: a wait before a start is cut short by the end of the app: `end` tells it under the lock of the engine
+    // invariant: held, which this wait lets go of while it lasts, so the end is never missed. True once it closes.
+    fn closed_within(&self, wait: Duration) -> bool {
+        let Ok(slot) = self.held.lock() else { return true };
+        let _waited = self
+            .ending
+            .wait_timeout_while(slot, wait, |_| !self.closing.load(Ordering::SeqCst));
+        self.closing.load(Ordering::SeqCst)
+    }
+}
+
+// invariant: the thread sleeps in the system until the child ends, asks nothing meanwhile and holds no lock. The child
+// invariant: is left to be reaped by its owner (WNOWAIT), so its pid is no other program's when the owner reads its
+// invariant: end. False when the system knows no such child: another thread reaped it first.
+fn ended(pid: u32) -> bool {
+    loop {
+        let mut told: libc::siginfo_t = unsafe { std::mem::zeroed() };
+        let options = libc::WEXITED | libc::WNOWAIT;
+        if unsafe { libc::waitid(libc::P_PID, pid as libc::id_t, &mut told, options) } == 0 {
+            return true;
+        }
+        if io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+            return false;
+        }
     }
 }
 
@@ -423,8 +447,9 @@ pub const LASTED: Duration = Duration::from_secs(60);
 // left as it is. Before each start the program is placed again from
 // the bundle's resources, as at the app's start, and must be the very file the app first started, its device, inode,
 // length and time of modification; a started program found to be another file is ended at once.
-// A bundle that places none, another file, or a start that fails, ends the watch. The app's own end stops the watch,
-// and past the last wait the engine is started no more. One watch runs at a time: a second one begun while it runs
+// A bundle that places none, another file, or a start that fails, ends the watch. The app's own end stops the watch
+// at once, even during a wait, and past the last wait the engine is started no more. The watch asks nothing while the
+// engine runs: it waits on the child itself, whoever started it, and ends when no engine is held. One watch runs at a time: a second one begun while it runs
 // ends at once.
 pub fn watch(resources: &Path, engine: &Engine, again: &[Duration], lasted: Duration) {
     if engine.watching.swap(true, Ordering::SeqCst) {
@@ -445,11 +470,17 @@ pub fn watched(
 ) {
     let mut waits = again.iter();
     loop {
-        thread::sleep(engine.watch_interval());
+        let Some(pid) = engine.held_pid() else {
+            return;
+        };
+        let told = ended(pid);
         if engine.closing.load(Ordering::SeqCst) {
             return;
         }
         let Some(ran) = engine.ended_alone() else {
+            if !told && engine.held_pid() == Some(pid) {
+                return;
+            }
             continue;
         };
         if engine.quitting.load(Ordering::SeqCst) {
@@ -461,8 +492,7 @@ pub fn watched(
         let Some(wait) = waits.next() else {
             return;
         };
-        thread::sleep(*wait);
-        if engine.closing.load(Ordering::SeqCst) {
+        if engine.closed_within(*wait) {
             return;
         }
         if engine.ended_alone().is_none() {

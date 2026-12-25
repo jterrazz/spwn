@@ -8,15 +8,17 @@ export type Size = { readonly total: number; readonly used: number };
 
 // value: what one reading of a machine found: its system, the share of its processors its load keeps busy in whole
 // percent, its memory used and the disk its data is on; then the bytes its disks wrote and its network received since
-// it started, which only a second reading turns into a rate.
+// it started, which only a second reading turns into a rate. A part the machine did not say is left out, never a zero, and
+// `missing` says why, one reason a part.
 export type Reading = {
-    readonly busy: number;
-    readonly cores: number;
-    readonly disk: Size;
-    readonly memory: Size;
-    readonly received: number;
+    readonly busy?: number;
+    readonly cores?: number;
+    readonly disk?: Size;
+    readonly memory?: Size;
+    readonly missing?: readonly string[];
+    readonly received?: number;
     readonly system: System;
-    readonly written: number;
+    readonly written?: number;
 };
 
 // value: the name `uname -s` says of each kernel a meter reads.

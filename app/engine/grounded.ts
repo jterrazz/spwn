@@ -54,6 +54,7 @@ export function grounded(
             path: given.home.path,
         },
         hosting: {
+            now: () => given.kernel.clock.now(),
             on: process.platform === 'darwin' ? 'darwin' : 'linux',
             pace: async (ms, cancelled) => {
                 await local.wait(ms, cancelled);

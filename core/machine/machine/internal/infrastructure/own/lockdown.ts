@@ -10,10 +10,12 @@ import type {
 } from '../../../../../engine/system/contract/root.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Book } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor, Lockdown, Marker } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import { macOS } from '../../domain/machine.ts';
 import { awaited, boot, carried } from './late.ts';
+import type { Record } from './record.ts';
 import { carries, channel, joined, withoutCancel } from './said.ts';
 import { unanswered } from './window.ts';
 
@@ -275,4 +277,17 @@ export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
             }
         },
     };
+}
+
+// value: whether a host key, its line `ssh-ed25519` then its key, is pinned in a record of the book.
+export async function pinnedIn(
+    context: Context,
+    book: Book<Record>,
+    line: string,
+): Promise<boolean> {
+    if (!hostKey.test(line)) {
+        return false;
+    }
+    const listed = await book.list(context).catch(() => undefined);
+    return listed?.[0].some((entry) => entry.document.host_key === line) === true;
 }

@@ -65,9 +65,13 @@ const configBound = 64 * 1024;
 // value: the systems `tart` writes in a guest's configuration, by the word it writes.
 const systems: Readonly<Record<string, System>> = { darwin: 'macos', linux: 'linux' };
 
-// invariant: Tart holds a POSIX write lock on the config while running. The directory also changes on replacement.
+// invariant: Tart holds a POSIX write lock on the config while running. The directory also changes on replacement. A
+// stamp that cannot say who holds the lock says nothing of whether the guest runs, so it is none.
 export async function stampOf(context: Context, files: Files | undefined, name: string) {
-    return await files?.fileStamp?.(context, `${machines}/${kept}/${name}/config.json`);
+    const at = `${machines}/${kept}/${name}/config.json`;
+    const stamp = await files?.fileStamp?.(context, at);
+    const parts: unknown = JSON.parse(stamp ?? '[]');
+    return Array.isArray(parts) && typeof parts.at(3) === 'number' ? stamp : undefined;
 }
 
 export async function takesOf(
@@ -109,6 +113,20 @@ export async function sharersOf(
         }
     }
     return sharers;
+}
+
+// value: whether a guest is a clone of what that folder keeps, by the instant their disks were made; none when either
+// cannot be read.
+export async function cloneOf(
+    context: Context,
+    files: Pick<Files, 'fileBorn'> | undefined,
+    { folder, name }: { readonly folder: string; readonly name: string },
+): Promise<boolean | undefined> {
+    const bornIn = async (at: string) =>
+        await files?.fileBorn?.(context, `${at}/disk.img`).catch(() => undefined);
+    const from = await bornIn(folder);
+    const born = await bornIn(`${machines}/${kept}/${name}`);
+    return from === undefined || born === undefined ? undefined : from === born;
 }
 
 async function written(

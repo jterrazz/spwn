@@ -7,8 +7,15 @@ export const budgetsFile = 'specs/shipped/weight/budgets.txt';
 export type System = 'linux' | 'macos';
 export const systems: readonly System[] = ['linux', 'macos'];
 
-// value: what a budget is counted in: megabytes of 1,000,000 bytes, or milliseconds.
-export type Unit = 'MB' | 'ms';
+// value: what a budget is counted in: megabytes of 1,000,000 bytes or milliseconds for a weight, and what an hour
+// takes for the energy (`specs/shipped/energy`).
+export type Unit = 'bytes' | 'MB' | 'ms' | 'programs' | 's' | 'wakeups';
+
+// value: the measures a gate takes, by name; `none` marks one that may read 0, and whose budget may then be 0.
+export type Measures = ReadonlyMap<
+    string,
+    { readonly none?: true; readonly on: readonly System[]; readonly unit: Unit }
+>;
 
 // value: each measure the gate takes, by its name, with its unit and the systems it is taken on: the engine's memory as
 // it ships, 5 s after it first answers, 300 s idle after, what it kept of 100 calls a second for 30 s (the least read
@@ -18,10 +25,7 @@ export type Unit = 'MB' | 'ms';
 // 8 machines and a day of samples, which `opening.ts` makes; the command line's warm `--version` and `status`, the median of 50
 // runs; the size of each program and of the app bundle; and the engine's memory with one machine started and beating
 // for 10 minutes.
-export const measures: ReadonlyMap<
-    string,
-    { readonly on: readonly System[]; readonly unit: Unit }
-> = new Map([
+export const measures: Measures = new Map([
     ['engine-rss-start', { on: ['linux'], unit: 'MB' }],
     ['engine-rss-idle', { on: ['linux'], unit: 'MB' }],
     ['engine-rss-load', { on: ['linux'], unit: 'MB' }],
@@ -67,9 +71,10 @@ function limitOf(
     line: string,
     named: { readonly measure: string; readonly system: System; readonly unit: Unit },
     words: readonly string[],
+    none: boolean,
 ): Budget | string {
     const [amount = '', unit = '', ...more] = words;
-    if (!/^\d+(?:\.\d+)?$/u.test(amount) || Number(amount) <= 0 || more.length > 0) {
+    if (!/^\d+(?:\.\d+)?$/u.test(amount) || (Number(amount) === 0 && !none) || more.length > 0) {
         return `\`${line}\` is no \`<measure> <system> <limit> <unit>\` with a limit above 0`;
     }
     if (unit !== named.unit) {
@@ -78,9 +83,9 @@ function limitOf(
     return { kind: 'limit', limit: Number(amount), ...named };
 }
 
-function lineOf(line: string): Budget | string {
+function lineOf(line: string, taken: Measures): Budget | string {
     const [measure = '', system = '', ...words] = line.split(' ');
-    const known = measures.get(measure);
+    const known = taken.get(measure);
     if (known === undefined) {
         return `\`${measure}\` is no measure the gate takes`;
     }
@@ -88,7 +93,7 @@ function lineOf(line: string): Budget | string {
         return `${measure} is taken on ${known.on.join(' and ')}, not on \`${system}\``;
     }
     if (words[0] !== 'OWED') {
-        return limitOf(line, { measure, system, unit: known.unit }, words);
+        return limitOf(line, { measure, system, unit: known.unit }, words, known.none === true);
     }
     const why = words.slice(1).join(' ').trim();
     return why === ''
@@ -98,7 +103,10 @@ function lineOf(line: string): Budget | string {
 
 // invariant: the budgets are read whole or refused: each line a measure the gate takes, on a system it is taken on,
 // with a limit above 0 in its own unit or owed with why, and no measure twice on one system.
-export function budgetsOf(text: string): {
+export function budgetsOf(
+    text: string,
+    taken: Measures = measures,
+): {
     readonly budgets: readonly Budget[];
     readonly refused: readonly string[];
 } {
@@ -108,7 +116,7 @@ export function budgetsOf(text: string): {
         if (line === '' || line.startsWith('#')) {
             continue;
         }
-        const read = lineOf(line);
+        const read = lineOf(line, taken);
         const at = `budgets.txt:${String(index + 1)}`;
         if (typeof read === 'string') {
             refused.push(`${at}: ${read}`);
@@ -124,8 +132,11 @@ export function budgetsOf(text: string): {
 }
 
 // invariant: every measure has its line on every system it is taken on, so a budget cannot be left out by omission.
-export function unbudgeted(budgets: readonly Budget[]): readonly string[] {
-    return [...measures].flatMap(([measure, known]) =>
+export function unbudgeted(
+    budgets: readonly Budget[],
+    taken: Measures = measures,
+): readonly string[] {
+    return [...taken].flatMap(([measure, known]) =>
         known.on
             .filter(
                 (system) =>
@@ -137,13 +148,19 @@ export function unbudgeted(budgets: readonly Budget[]): readonly string[] {
 
 const said = (value: number): string => String(Math.round(value * 10) / 10);
 
+// value: whether a reading says something: a number above 0, or 0 where its measure may read none.
+function tells(value: number, none = false): boolean {
+    return Number.isFinite(value) && (value > 0 || (none && value === 0));
+}
+
 // invariant: a measure is green only when it read a number above 0 that does not pass its limit: one that read
-// nothing, 0 or no number is red, as is one above its limit, and one taken with no budget; an owed budget is named and
+// nothing, 0 where it may not, or no number is red, as is one above its limit, and one taken with no budget; an owed budget is named and
 // never green nor red, since nothing measures it.
 export function judged(
     budgets: readonly Budget[],
     system: System,
     measured: ReadonlyMap<string, number | undefined>,
+    taken: Measures = measures,
 ): { readonly red: readonly string[]; readonly said: readonly string[] } {
     const red: string[] = [];
     const lines: string[] = [];
@@ -154,7 +171,7 @@ export function judged(
         }
         const value = measured.get(budget.measure);
         const of = `${budget.measure} ${system}`;
-        if (value === undefined || !Number.isFinite(value) || value <= 0) {
+        if (value === undefined || !tells(value, taken.get(budget.measure)?.none)) {
             red.push(`${of} read nothing, so it holds to no budget`);
         } else if (value > budget.limit) {
             red.push(
