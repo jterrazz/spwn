@@ -3,7 +3,7 @@ import type { Extension } from '../../../../extension/extension.ts';
 import type { Machine, Traits } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
-import { badSwitches } from '../../../host/host.ts';
+import { badSwitches, lent } from '../../../host/host.ts';
 import { notLetGo, switchUnread } from '../../contract/switches.ts';
 import type { Aimed, Switches } from './switches.ts';
 
@@ -128,7 +128,9 @@ export function leaving<Answer extends { readonly machine: string; readonly on: 
         }
         try {
             if (await here(gate, context, part, answer.machine)) {
-                await leaves(context, await opened(part)(context, answer.machine));
+                await lent(part.name, await opened(part)(context, answer.machine), async (own) => {
+                    await leaves(context, own);
+                });
             }
         } catch (error) {
             throw notLetGo.because(`${part.name} on ${answer.machine}`, error);

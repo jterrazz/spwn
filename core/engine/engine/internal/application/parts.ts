@@ -16,6 +16,7 @@ import { linesCheck } from './entries.ts';
 import type { Known } from './facts.ts';
 import type { Sections } from './gateway/configuration.ts';
 import { guestsOf } from './handed.ts';
+import { jobsOf } from './jobs.ts';
 import { keepingOf } from './keeping.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
@@ -26,15 +27,7 @@ import { openers, reachedOf } from './opened.ts';
 import type { Opening, Settled } from './opened.ts';
 import { briefsOf, toldOf } from './pages.ts';
 import { homedOver } from './placed.ts';
-import {
-    checksOf,
-    endsOf,
-    heldEffects,
-    heldKeys,
-    jobsOf,
-    opensOf,
-    spelledFirst,
-} from './planned.ts';
+import { checksOf, endsOf, heldEffects, heldKeys, opensOf, spelledFirst } from './planned.ts';
 import type { Check } from './planned.ts';
 import { readsOf } from './reads.ts';
 import { openSwitches } from './rows.ts';
@@ -211,17 +204,14 @@ export function composeParts(given: Holding): Parts {
     const parts = judged([...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held]);
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, { configuration, parts });
+    const gate = gateOf(known, switches);
+    const { looking } = settled.fleet;
     return {
         calls: [
             ...(settled.fleet.calls ?? []),
-            ...turningOf(given.peers, settled, {
-                gate: gateOf(known, switches),
-                opened,
-                parts,
-                switches,
-            }),
+            ...turningOf(given.peers, settled, { gate, opened, parts, switches }),
             ...shownCalls(held, {
-                gate: gateOf(known, switches),
+                gate,
                 locate: reachedOf(() => settled.fleet).locate,
                 stopped: keys.stopped,
                 switches,
@@ -230,13 +220,13 @@ export function composeParts(given: Holding): Parts {
             ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],
         checks: [
-            ...checksOf(parts, opened, gateOf(known, switches)),
+            ...checksOf(parts, opened, gate),
             linesCheck(async (context, machine) => await switches.declared(context, machine)),
         ],
         configuration,
         creation: keys.creation,
         ends: endsOf(parts),
-        jobs: jobsOf(parts, opened, gateOf(known, switches), given.releasing),
+        jobs: jobsOf(parts, opened, gate, { looking, releasing: given.releasing }),
         keeping: keepingOf(held, switches, () => settled.fleet.upholding),
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),

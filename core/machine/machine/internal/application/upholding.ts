@@ -50,15 +50,14 @@ export class Upholding {
         this.#given = given;
     }
 
-    // invariant: a tick looks once a minute, never beside a look that has not ended; one that fails is told and looks
-    // again a minute later. With no machine to keep, only the records are read, and nothing is run.
+    // invariant: a tick is a look, one a beat, never beside a look that has not ended; one that fails is told and
+    // the next beat looks again. With no machine to keep, only the records are read, and nothing is run.
     async tick(context: Context, asks: Asks, tell: Tell): Promise<void> {
-        const now = this.#now();
-        if (this.#looking || (now < this.#next && this.#next - now <= lookEvery)) {
+        if (this.#looking) {
             return;
         }
         this.#looking = true;
-        this.#next = now + lookEvery;
+        this.#next = this.#now() + lookEvery;
         try {
             await this.#look(context, asks, tell);
         } catch (error) {

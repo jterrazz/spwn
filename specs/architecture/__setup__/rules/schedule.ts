@@ -4,7 +4,7 @@ import { formOf, inType, metaNames } from '../globals.ts';
 import { factsOf } from '../graph.ts';
 import type { Facts } from '../graph.ts';
 import { literal } from '../member.ts';
-import { isScript, within } from '../place.ts';
+import { extensions, isScript, within } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import {
     importsOf,
@@ -162,6 +162,23 @@ function worldly(global: string): boolean {
     return timed.has(global) || /^(?:Bun|process|global|globalThis|module|self)\b/u.test(global);
 }
 
+const waited =
+    'an extension keeps no time, network or program of its own: declare a job with `every` and `why`, and reach the machine through the handle it is given';
+
+// value: the globals of time an extension's own file may say: they make a date of the moment it is told.
+const dated = new Set(['Date', 'Intl']);
+
+// value: what an extension's own files reach that would run beside the engine's beat.
+function besides(tree: Tree): readonly string[] {
+    return extensions(tree)
+        .flatMap((brick) => productFiles(tree).filter((file) => within(file, brick)))
+        .flatMap((file) =>
+            factsOf(tree, file)
+                .globals.filter((global) => worldly(global) && !dated.has(global))
+                .map((global) => `${file}: says ${global}: ${waited}`),
+        );
+}
+
 // value: whether an identifier names a value where it stands, neither a name it gives nor a type.
 function referred(node: ts.Identifier): boolean {
     const named =
@@ -256,14 +273,18 @@ export function worldOf(tree: Tree, file: string): readonly string[] {
 // imports `node:path` and `node:crypto` alone, the second never held whole but by a dotted name; it says no global of
 // time or the world (`Intl` and `Temporal` among them) nor `Function` or `eval`, nor reaches one through `globalThis`,
 // `global` or `self`; and it says neither `AbortSignal.timeout` nor `import.meta` but for a name of the module itself.
+// No file of an extension says such a global either, but `Date` and `Intl`: it works when the engine's beat calls it.
 // The exemption is by file: a file of the adapter imported by a file it does not own is exempt all the same.
 export const kernelOnly: Rule = {
     check(tree) {
         const own = adapter(tree);
         const product = new Set(productFiles(tree));
-        return [...reach(tree, simulated)]
-            .filter((file) => product.has(file) && !own.has(file))
-            .flatMap((file) => worldOf(tree, file));
+        return [
+            ...[...reach(tree, simulated)]
+                .filter((file) => product.has(file) && !own.has(file))
+                .flatMap((file) => worldOf(tree, file)),
+            ...besides(tree),
+        ];
     },
     id: 'I-26',
     name: 'a simulated world reaches the system through its kernel',

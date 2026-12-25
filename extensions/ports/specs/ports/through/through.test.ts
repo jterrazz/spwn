@@ -3,8 +3,9 @@ import type { Machine } from '@spwn/core/engine/extensiontest';
 
 import { audience } from '../../../contract/ports.ts';
 import { declared } from '../../../internal/application/declaration.ts';
+import { Ports } from '../../../internal/application/ports.ts';
 import { ports as drawn } from '../../../internal/infrastructure/page/ports.ts';
-import { address, guestOf, neighbour, openedOn, servedBy, signedInMac } from '../__setup__/mac.ts';
+import { address, guestOf, neighbour, servedBy, signedInMac } from '../__setup__/mac.ts';
 import type { Mac } from '../__setup__/mac.ts';
 import { failure, share, unbounded } from '../__setup__/machines.ts';
 
@@ -32,19 +33,17 @@ const unclear = [
     [{ exit: 64, output: '' }, 'exit 64'],
 ] as const;
 
-// value: one guest of the extension as the program holds it, opened on that Mac, so its commands are asked as a face
-// asks them.
-async function commanded(mac: Mac, own?: { exit: number; output: string }): Promise<Machine> {
-    const extension = declared({ bound: unbounded, drawn });
-    await extension.opens?.(background(), mac.handle);
-    return guestOf('dev', own, extension);
+// value: one guest of the extension as the program holds it, on that Mac.
+function commanded(mac: Mac, own?: { exit: number; output: string }): Machine {
+    return guestOf(mac, 'dev', own, declared({ bound: unbounded, drawn }));
 }
 
 describe('through', () => {
     test('a share its Mac serves names the Mac in the answer, the list and the page, and one of its own names none', async () => {
         // Given - a guest with no Tailscale of its own on a Mac signed in, sharing one port beyond itself
-        const p = await openedOn(signedInMac());
-        const guest = guestOf('dev');
+        const mac = signedInMac();
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
 
         // When - a port is shared through the Mac, another with the guest alone, then both are listed
         const answered = await share(p, guest, '9000', audience.private);
@@ -65,8 +64,8 @@ describe('through', () => {
     test('an entry the Mac did not take back names the Mac in the refusal, the list and the page', async () => {
         // Given - a guest's port shared through its Mac, which then signs out
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
         await share(p, guest, '9000', audience.private);
         mac.signOut();
 
@@ -86,10 +85,10 @@ describe('through', () => {
     test.each(none)('a guest signed out by its own words is shared by its Mac: %j', async (own) => {
         // Given - a guest whose Tailscale says it is logged out, on a Mac signed in
         const mac = signedInMac();
-        const p = await openedOn(mac);
+        const p = new Ports(unbounded);
 
         // When - its port is shared
-        const answered = await share(p, guestOf('dev', own), '9000', audience.private);
+        const answered = await share(p, guestOf(mac, 'dev', own), '9000', audience.private);
 
         // Then - the Mac serves it, and the answer says so
         expect(answered.shares.map((one) => one.through)).toStrictEqual(['This Mac']);
@@ -101,11 +100,15 @@ describe('through', () => {
         async (own, said) => {
             // Given - a guest whose Tailscale is neither signed in nor signed out, on a Mac signed in
             const mac = signedInMac();
-            const p = await openedOn(mac);
+            const p = new Ports(unbounded);
 
             // When - its port is shared to its tailnet, then to the internet
-            const tailnet = await failure(share(p, guestOf('dev', own), '9000', audience.private));
-            const internet = await failure(share(p, guestOf('dev', own), '9000', audience.public));
+            const tailnet = await failure(
+                share(p, guestOf(mac, 'dev', own), '9000', audience.private),
+            );
+            const internet = await failure(
+                share(p, guestOf(mac, 'dev', own), '9000', audience.public),
+            );
 
             // Then - each is refused in the guest's name and its Tailscale's words, and the Mac ran nothing
             const refused = `ports.tailscale-unclear: dev: ${said}`;
@@ -117,10 +120,12 @@ describe('through', () => {
     test('a guest whose Tailscale could not be asked is refused, its Mac asked nothing', async () => {
         // Given - a guest that answers no command, on a Mac signed in
         const mac = signedInMac();
-        const p = await openedOn(mac);
+        const p = new Ports(unbounded);
 
         // When - its port is shared
-        const refused = await failure(share(p, guestOf('dev').unplug(), '9000', audience.private));
+        const refused = await failure(
+            share(p, guestOf(mac, 'dev').unplug(), '9000', audience.private),
+        );
 
         // Then - it is refused in the guest's name, and the Mac ran nothing
         expect(refused).toBe('ports.unreadable: dev: the machine does not answer');
@@ -130,8 +135,8 @@ describe('through', () => {
     test('a public share through the Mac says so before its word is asked, and changes nothing', async () => {
         // Given - a guest with no Tailscale of its own, and one signed in to its own
         const mac = signedInMac();
-        const guest = await commanded(mac);
-        const own = await commanded(mac, {
+        const guest = commanded(mac);
+        const own = commanded(mac, {
             exit: 0,
             output: '100.64.0.9  dev  admin@  linux  -\n',
         });
@@ -156,7 +161,7 @@ describe('through', () => {
     test('a public share given its word is served by the Mac it named', async () => {
         // Given - a guest with no Tailscale of its own on a Mac signed in
         const mac = signedInMac();
-        const guest = await commanded(mac);
+        const guest = commanded(mac);
 
         // When - it is shared to the internet with its word
         const [exit, answered] = await guest.command(
@@ -179,7 +184,7 @@ describe('through', () => {
     test('a public share of a guest whose Tailscale is unclear is refused before its word is asked', async () => {
         // Given - a guest whose Tailscale is stopped, on a Mac signed in
         const mac = signedInMac();
-        const guest = await commanded(mac, { exit: 1, output: 'Tailscale is stopped.\n' });
+        const guest = commanded(mac, { exit: 1, output: 'Tailscale is stopped.\n' });
 
         // When - it is shared to the internet with no word given
         const [exit, , refused] = await guest.command(
@@ -214,8 +219,8 @@ describe('through', () => {
         // When - a guest of each is shared to the internet
         const refusals: string[] = [];
         for (const mac of [out, bare, full]) {
-            const p = await openedOn(mac);
-            const guest = guestOf('dev');
+            const p = new Ports(unbounded);
+            const guest = guestOf(mac, 'dev');
             refusals.push(await failure(share(p, guest, '9000', audience.public)));
         }
 
@@ -232,10 +237,10 @@ describe('through', () => {
         // Given - two guests shared through their Mac beside an entry of its own, then the first guest answers nothing
         const mac = signedInMac();
         mac.served.set(40_000, { funnel: false, plain: false, target: 'http://127.0.0.1:8000' });
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
         await share(p, guest, '9000', audience.private);
-        await share(p, guestOf('other'), '9000', audience.private);
+        await share(p, guestOf(mac, 'other'), '9000', audience.private);
         mac.guests.delete('dev');
 
         // When - the first is unshared

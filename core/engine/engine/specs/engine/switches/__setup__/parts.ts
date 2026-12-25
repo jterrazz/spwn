@@ -130,10 +130,12 @@ export function local(): Extension {
         adapters: [adapted('power', [placedOn('macos.host')])],
         jobs: [
             {
+                every: 60,
                 name: 'tick',
                 run: async () => {
                     await Promise.resolve();
                 },
+                why: 'a job of the proofs',
             },
         ],
         name: 'local',

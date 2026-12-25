@@ -85,7 +85,14 @@ export function servers(): Extension {
                 name: watched,
             },
         ],
-        jobs: [{ name: 'check', run: watch }],
+        jobs: [
+            {
+                every: 60,
+                name: 'check',
+                run: watch,
+                why: 'the owner is told when the server of a machine stops answering',
+            },
+        ],
         name: 'servers',
         opt: true,
         pages: [

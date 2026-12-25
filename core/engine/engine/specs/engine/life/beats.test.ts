@@ -1,362 +1,242 @@
 import { background, readingWithin } from '../../../../../kernel/confirmation/context.ts';
-import { Beats, boundMost, idleEvery, watchedEvery } from '../../../internal/application/beats.ts';
+import { beatEvery, Beats, boundMost } from '../../../internal/application/beats.ts';
 import type { Job } from '../../../internal/application/life.ts';
-
-// value: what a fleet of three machines is handed: `dev` and `ops` running, `lab` stopped; a machine named in `failing`
-// fails its jobs, one in `hanging` never ends them until it is let go, and one in `held` has its lane held by a long
-// action; each job run is written down by the moment of the tick that started it.
-type Fleet = {
-    readonly beats: Beats;
-    readonly beaten: string[];
-    readonly failing: Set<string>;
-    readonly hanging: Set<string>;
-    readonly held: Set<string>;
-    readonly hung: Map<string, () => void>;
-    readonly moment: { at: number };
-};
-
-function fleet(
-    jobs: (given: Omit<Fleet, 'beats'>) => readonly Job[] = (given) => [ran(given, 'sample')],
-): Fleet {
-    const given = {
-        beaten: [],
-        failing: new Set<string>(),
-        hanging: new Set<string>(),
-        held: new Set<string>(),
-        hung: new Map<string, () => void>(),
-        moment: { at: 0 },
-    };
-    const beats = new Beats({
-        jobs: jobs(given),
-        lane: { busy: (machine) => given.held.has(machine) },
-        names: async () => await Promise.resolve(['dev', 'lab', 'ops']),
-        stopped: async (_context, machine) => await Promise.resolve(machine === 'lab'),
-    });
-    return { ...given, beats };
-}
-
-// value: a job of that name, run every `every` seconds when it says so, that writes down each run and fails or hangs as
-// its machine is told to.
-function ran(given: Omit<Fleet, 'beats'>, name: string, every?: number): Job {
-    return {
-        ...(every === undefined ? {} : { every }),
-        name,
-        run: async (context, machine) => {
-            given.beaten.push(
-                `${String(given.moment.at)} ${machine}${name === 'sample' ? '' : ` ${name}`}`,
-            );
-            if (given.hanging.has(machine)) {
-                await new Promise<void>((resolve) => {
-                    given.hung.set(machine, resolve);
-                    context.signal.addEventListener('abort', () => {
-                        given.beaten.push(`${String(given.moment.at)} ${machine} cut`);
-                    });
-                });
-            }
-            if (given.failing.has(machine)) {
-                throw new Error(`${machine} could not be beaten`);
-            }
-        },
-    };
-}
-
-async function tick(given: Fleet, at: number): Promise<void> {
-    given.moment.at = at;
-    await given.beats.tick(background(), at);
-}
-
-async function settledTurns(): Promise<void> {
-    for (let turn = 0; turn < 20; turn += 1) {
-        await Promise.resolve();
-    }
-}
+import { fleet, ran, settledTurns, tick } from './__setup__/beating.ts';
 
 describe('beats', () => {
-    test('the cadence is every 2 s while a window watches a machine, every minute otherwise', () => {
-        // Given - the cadence and the longest a job may run (EXTENSION-ADAPTERS 6)
-        // When - the engine's is read
-        // Then - it is the same
-        expect([watchedEvery, idleEvery, boundMost]).toStrictEqual([2000, 60_000, 30_000]);
+    test('the engine wakes once a minute, whatever a window reads, and a job may run 30 s', () => {
+        // Given - the one cadence of the engine and the longest a job that reads may run
+        // When - they are read
+        // Then - a minute, and half of it
+        expect([beatEvery, boundMost]).toStrictEqual([60_000, 30_000]);
     });
 
-    test('a machine a window watches is beaten every 2 s, every other running machine every minute, a stopped one never', async () => {
-        // Given - the three machines and a job due every 2 s, first seen at the start, then a page of dev read
-        const given = fleet((one) => [ran(one, 'sample', 2)]);
-        await tick(given, 0);
-        given.beats.seen('machine/dev/activity', '');
+    test('a machine is seen at the first beat and beaten from the next, a stopped one never', async () => {
+        // Given - the three machines and a job due every minute
+        const given = fleet((one) => [ran(one, 'sample')]);
 
-        // When - the clock ticks every second for a minute
-        for (let at = 1000; at <= 60_000; at += 1000) {
+        // When - three beats pass
+        for (const at of [0, 1, 2]) {
             await tick(given, at);
         }
 
-        // Then - dev is beaten every 2 s while its page was read in the last 10 s; ops once at the minute; lab never
+        // Then - dev and ops are beaten at each beat after the first; lab never
         expect(given.beaten).toStrictEqual([
-            '2000 dev',
-            '4000 dev',
-            '6000 dev',
-            '8000 dev',
-            '10000 dev',
-            '60000 ops',
+            '1 dev sample',
+            '1 ops sample',
+            '2 dev sample',
+            '2 ops sample',
         ]);
     });
 
-    test('a page of every machine read for one machine watches it; for all of them, or a page of no machine, none', async () => {
-        // Given - the three machines seen at the start, then a page of every machine read for ops, and two that watch none
-        const given = fleet();
-        await tick(given, 0);
-        given.beats.seen('machine/activity', 'ops');
-        given.beats.seen('machine/activity', 'all');
-        given.beats.seen('agent/agents', '');
-
-        // When - the clock ticks at 2 s
-        await tick(given, 2000);
-
-        // Then - ops alone is beaten
-        expect(given.beaten).toStrictEqual(['2000 ops']);
-    });
-
-    test('a job runs once its `every` passed on that machine, 60 s when it says none, however often the machine is beaten', async () => {
-        // Given - a job due every 2 s, one due every 6 s and one that says nothing, on dev watched all along
-        const given = fleet((one) => [ran(one, 'fast', 2), ran(one, 'slow', 6), ran(one, 'still')]);
+    test('a job runs once its `every` passed on that machine, a timer a hair early losing no beat', async () => {
+        // Given - a job due every minute and one every five, on beats that fall half a second early
+        const given = fleet((one) => [ran(one, 'fast'), ran(one, 'slow', 300)]);
         await tick(given, 0);
 
-        // When - the clock ticks every 2 s for 12 s, dev's page read before each tick
-        for (let at = 2000; at <= 12_000; at += 2000) {
-            given.beats.seen('machine/dev/activity', '');
-            await tick(given, at);
+        // When - eleven beats pass
+        for (let at = 1; at <= 11; at += 1) {
+            await tick(given, at === 6 ? at - 0.008 : at);
         }
 
-        // Then - the fast job ran at every beat, the slow one every 6 s, the still one once
-        expect(given.beaten).toStrictEqual([
-            '2000 dev fast',
-            '2000 dev slow',
-            '2000 dev still',
-            '4000 dev fast',
-            '6000 dev fast',
-            '8000 dev fast',
-            '8000 dev slow',
-            '10000 dev fast',
-            '12000 dev fast',
+        // Then - the fast one ran at each, the slow one at the first, the sixth and the eleventh
+        const dev = given.beaten.filter((one) => one.includes('dev'));
+        expect(dev.filter((one) => one.endsWith('fast'))).toHaveLength(11);
+        expect(dev.filter((one) => one.endsWith('slow'))).toStrictEqual([
+            '1 dev slow',
+            '5.992 dev slow',
+            '11 dev slow',
         ]);
     });
 
-    test('a job that does not apply to the machine is not run there, and runs where it does', async () => {
-        // Given - a job that applies to ops alone, both machines watched
-        const given = fleet((one) => [
-            {
-                ...ran(one, 'sample', 2),
-                applies: async (_context, machine) => await Promise.resolve(machine === 'ops'),
-            },
-        ]);
+    test('a Mac that slept eight hours gets one beat as it wakes, and none of those it slept through', async () => {
+        // Given - a machine beaten once, then a Mac asleep for eight hours
+        const given = fleet((one) => [ran(one, 'sample')]);
         await tick(given, 0);
-        given.beats.seen('machine/dev/activity', '');
-        given.beats.seen('machine/ops/activity', '');
+        await tick(given, 1);
 
-        // When - the clock ticks at 2 s
-        await tick(given, 2000);
+        // When - it wakes, and the next beats come
+        await tick(given, 481);
+        await tick(given, 482);
 
-        // Then - ops alone ran it
-        expect(given.beaten).toStrictEqual(['2000 ops']);
+        // Then - one run for the whole night, then the minute's
+        expect(given.beaten.filter((one) => one.includes('dev'))).toStrictEqual([
+            '1 dev sample',
+            '481 dev sample',
+            '482 dev sample',
+        ]);
     });
 
-    test('a machine still beating is not beaten again, machines are beaten side by side, and a job that fails stops no other', async () => {
-        // Given - dev failing, ops that hangs, both watched, each with a job due every 2 s and a second after it
-        const given = fleet((one) => [ran(one, 'sample', 30), ran(one, 'next', 30)]);
-        given.failing.add('dev');
+    test('a clock set back an hour holds no job until it comes back to where it was', async () => {
+        // Given - a job due every five minutes, run at the minute 100
+        const given = fleet((one) => [ran(one, 'slow', 300)]);
+        await tick(given, 99);
+        await tick(given, 100);
+
+        // When - the clock is set back an hour, and two beats pass
+        await tick(given, 40);
+        await tick(given, 41);
+
+        // Then - it ran at once at the clock set back, then waits for its five minutes
+        expect(given.beaten.filter((one) => one.includes('dev'))).toStrictEqual([
+            '100 dev slow',
+            '40 dev slow',
+        ]);
+    });
+
+    test('a job longer than its period is never run beside itself, and the beats it lasted through are dropped', async () => {
+        // Given - an act of ops that lasts three beats, due every minute, bounded at an hour
+        const given = fleet((one) => [{ ...ran(one, 'night'), acts: { bound: 3600 } }]);
+        await tick(given, 0);
         given.hanging.add('ops');
-        await tick(given, 0);
-        given.beats.seen('machine/dev/activity', '');
-        given.beats.seen('machine/ops/activity', '');
 
-        // When - the clock ticks at 2 s, without waiting for ops, then at 4 s, then ops ends
-        given.moment.at = 2000;
-        const first = given.beats.tick(background(), 2000);
+        // When - it begins, two more beats come, it ends, and one more beat comes
+        const first = tick(given, 1);
         await settledTurns();
-        await tick(given, 4000);
+        await tick(given, 2);
+        await tick(given, 3);
         given.hanging.clear();
         given.hung.get('ops')?.();
         await first;
+        await tick(given, 4);
 
-        // Then - dev ran both its jobs though the first failed, beside ops, which ran its second only once let go
-        expect(given.beaten.toSorted()).toStrictEqual([
-            '2000 dev',
-            '2000 dev next',
-            '2000 ops',
-            '4000 ops next',
+        // Then - ops ran it once, then once more; dev was held back by nothing
+        expect(given.beaten.filter((one) => one.includes('ops'))).toStrictEqual([
+            '1 ops night',
+            '4 ops night',
         ]);
+        expect(given.beaten.filter((one) => one.includes('dev'))).toHaveLength(4);
     });
 
-    test('a job is a reading: what it runs on a guest is given its bound, 2 s at most', async () => {
-        // Given - a job every 2 s and one every minute, each writing down the time its run is given as a reading
-        const given: string[] = [];
-        const job = (name: string, every: number): Job => ({
-            every,
-            name,
-            run: async (context, machine) => {
-                given.push(`${machine} ${name} ${String(readingWithin(context))}`);
-                await Promise.resolve();
-            },
-        });
-        const beats = new Beats({
-            jobs: [job('sample', 1), job('usage', 60)],
-            lane: { busy: () => false },
-            names: async () => await Promise.resolve(['dev']),
-            stopped: async () => await Promise.resolve(false),
-        });
-
-        // When - dev, watched, is beaten
-        await beats.tick(background(), 0);
-        beats.seen('machine/dev/activity', '');
-        await beats.tick(background(), 2000);
-        await settledTurns();
-
-        // Then - the job every second is given its bound of 1 s, the other the reading's 2 s
-        expect(given).toStrictEqual(['dev sample 1000', 'dev usage 2000']);
-    });
-
-    test('a job that runs past its bound is cut, counts as failed, and the next job of the machine runs', async () => {
-        // Given - ops that hangs, watched, with a job due every 2 s and a second after it
-        const given = fleet((one) => [ran(one, 'sample', 2), ran(one, 'next', 60)]);
+    test('a job due while the engine closes does not begin, and the one that runs is told to stop', async () => {
+        // Given - ops with a job that hangs and one after it, in an engine that can be closed
+        const given = fleet((one) => [ran(one, 'sample'), ran(one, 'next')]);
+        const closing = new AbortController();
+        const context = { ...background(), signal: closing.signal };
+        await tick(given, 0);
         given.hanging.add('ops');
-        await tick(given, 0);
-        given.beats.seen('machine/ops/activity', '');
 
-        // When - the clock ticks at 2 s without waiting, then at 4 s, past the job's bound of 2 s
-        given.moment.at = 2000;
-        const first = given.beats.tick(background(), 2000);
+        // When - the engine closes while the first runs
+        const beat = given.beats.tick(context, 60_000);
         await settledTurns();
-        given.hanging.clear();
-        await tick(given, 4000);
-        await first;
+        closing.abort();
+        await beat;
 
-        // Then - the hung job was cut at 4 s, and the next one ran at once
-        expect(given.beaten).toStrictEqual(['2000 ops', '4000 ops cut', '4000 ops next']);
+        // Then - the first was cut, the second never began, and nothing was told of either
+        expect(given.beaten.filter((one) => one.includes('ops'))).toStrictEqual([
+            '1 ops sample',
+            'ops sample cut',
+        ]);
+        expect(given.told).toStrictEqual([]);
     });
 
-    test('a machine whose lane a long action holds is not beaten until it is let go', async () => {
-        // Given - dev and ops watched, dev's lane held
-        const given = fleet((one) => [ran(one, 'sample', 2)]);
-        given.held.add('dev');
-        await tick(given, 0);
-        given.beats.seen('machine/dev/activity', '');
-        given.beats.seen('machine/ops/activity', '');
-
-        // When - the clock ticks at 2 s, then dev is let go and it ticks at 4 s
-        await tick(given, 2000);
-        given.held.clear();
-        given.beats.seen('machine/dev/activity', '');
-        given.beats.seen('machine/ops/activity', '');
-        await tick(given, 4000);
-
-        // Then - dev waited for its lane; ops did not wait for dev
-        expect(given.beaten.toSorted()).toStrictEqual(['2000 ops', '4000 dev', '4000 ops']);
-    });
-
-    test('the machines are asked one list at a time, cut at its bound, so a list that never answers piles no tick up', async () => {
-        // Given - a fleet whose list of machines never answers, each ask counted
-        let asked = 0;
-        const beats = new Beats({
-            jobs: [],
-            lane: { busy: () => false },
-            names: async () => {
-                asked += 1;
-                return await Promise.withResolvers<readonly string[]>().promise;
+    test('a job that does not apply to the machine is not run there, and runs where it does', async () => {
+        // Given - a job that applies to ops alone
+        const given = fleet((one) => [
+            {
+                ...ran(one, 'sample'),
+                applies: async (_context, machine) => await Promise.resolve(machine === 'ops'),
             },
-            stopped: async () => await Promise.resolve(false),
-        });
+        ]);
 
-        // When - the clock ticks every second for 10 s, waiting for none, then once more at the bound
-        const ended: number[] = [];
-        const ticks = [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000].map(async (at) => {
-            await beats.tick(background(), at);
-            ended.push(at);
-        });
-        await settledTurns();
-        const waiting = [asked, ended.length];
-        const bound = beats.tick(background(), 10_000);
-        await Promise.all([...ticks, bound]);
+        // When - the machines are seen, then beaten
+        await tick(given, 0);
+        await tick(given, 1);
 
-        // Then - one list was asked while it hung, no tick ended before the bound, and every one ended at it
-        expect([waiting, asked, ended.length]).toStrictEqual([[1, 0], 1, 10]);
+        // Then - ops alone ran it
+        expect(given.beaten).toStrictEqual(['1 ops sample']);
     });
 
-    test('a page read while the machines are being listed still watches its machine', async () => {
-        // Given - a fleet whose first list of machines answers only once let go
-        const listing = Promise.withResolvers<readonly string[]>();
-        const beaten: string[] = [];
-        const beats = new Beats({
-            jobs: [
-                {
-                    every: 2,
-                    name: 'sample',
-                    run: async (_context, machine) => {
-                        beaten.push(machine);
-                        await Promise.resolve();
-                    },
-                },
-            ],
-            lane: { busy: () => false },
-            names: async () => await listing.promise,
-            stopped: async () => await Promise.resolve(false),
-        });
-
-        // When - the first tick waits for the list, dev's page is read meanwhile, then the list answers and 2 s pass
-        const first = beats.tick(background(), 0);
-        await settledTurns();
-        beats.seen('machine/dev/activity', '');
-        listing.resolve(['dev', 'ops']);
-        await first;
-        await beats.tick(background(), 2000);
-
-        // Then - dev is watched, so beaten at 2 s; ops is not
-        expect(beaten).toStrictEqual(['dev']);
-    });
-
-    test('a job that fails or is cut is told by its name, its machine and why, and the beat goes on', async () => {
-        // Given - dev failing, ops that hangs, both watched, each with a job due every 2 s
-        const given = fleet((one) => [ran(one, 'sample', 2)]);
+    test('machines are beaten side by side, a job that fails stops no other, and each failure is told', async () => {
+        // Given - dev failing and ops that hangs, each with two jobs
+        const given = fleet((one) => [ran(one, 'sample'), ran(one, 'next')]);
         given.failing.add('dev');
         given.hanging.add('ops');
-        const told: string[] = [];
-        const tell = (said: string): void => {
-            told.push(said);
-        };
-        await given.beats.tick(background(), 0);
-        given.beats.seen('machine/dev/activity', '');
-        given.beats.seen('machine/ops/activity', '');
+        await tick(given, 0);
 
-        // When - the clock ticks at 2 s without waiting for ops, then at 4 s, past the job's bound
-        given.moment.at = 2000;
-        const first = given.beats.tick(background(), 2000, tell);
+        // When - a beat runs while ops hangs, which is then let go
+        const beat = tick(given, 1);
+        await settledTurns();
+        const meanwhile = given.beaten.toSorted();
+        given.hanging.clear();
+        given.hung.get('ops')?.();
+        await beat;
+
+        // Then - dev ran both beside ops, ops its second once let go, and dev's two failures are each one line
+        expect(meanwhile).toStrictEqual(['1 dev next', '1 dev sample', '1 ops sample']);
+        expect(given.beaten).toContain('1 ops next');
+        expect(given.told).toStrictEqual([
+            'sample on dev failed: dev could not be beaten',
+            'next on dev failed: dev could not be beaten',
+        ]);
+    });
+
+    test('a job that runs past its bound is cut by its own timer with no other beat, told, and the next job runs', async () => {
+        // Given - ops that hangs, with a job and a second after it
+        const given = fleet((one) => [ran(one, 'sample'), ran(one, 'next')]);
+        await tick(given, 0);
+        given.hanging.add('ops');
+
+        // When - a beat starts it, then 30 s pass with no beat
+        const beat = tick(given, 1);
         await settledTurns();
         given.hanging.clear();
-        given.moment.at = 4000;
-        await given.beats.tick(background(), 4000, tell);
-        await first;
+        await given.pass(boundMost - 1);
+        const before = [...given.told];
+        await given.pass(1);
+        await beat;
 
-        // Then - dev's failure and ops's cut are each one line, and dev was beaten again at 4 s
-        expect(told.toSorted()).toStrictEqual([
-            'sample on dev failed: dev could not be beaten',
-            'sample on dev failed: dev could not be beaten',
-            'sample on ops was cut at its bound of 2 s',
+        // Then - it was left alone to the last moment, cut at its bound, and the next one ran
+        expect(before).toStrictEqual([]);
+        expect(given.told).toStrictEqual(['sample on ops was cut at its bound of 30 s']);
+        expect(given.beaten.filter((one) => one.includes('ops'))).toStrictEqual([
+            '1 ops sample',
+            'ops sample cut',
+            '1 ops next',
         ]);
+    });
+
+    test('a job that reads is a reading: what it runs on a guest is given the time of one', async () => {
+        // Given - a job that writes down the time its run is given
+        const given: (number | undefined)[] = [];
+        const job: Job = {
+            every: 60,
+            name: 'sample',
+            run: async (context) => {
+                given.push(readingWithin(context));
+                await Promise.resolve();
+            },
+        };
+        const machines = fleet(() => [job]);
+
+        // When - the machines are seen, then beaten
+        await tick(machines, 0);
+        await tick(machines, 1);
+
+        // Then - each run was given 2 s
+        expect(given).toStrictEqual([2000, 2000]);
+    });
+
+    test('a machine whose lane a long action holds is not beaten, and is at the beat after it is let go', async () => {
+        // Given - dev's lane held
+        const given = fleet((one) => [ran(one, 'sample')]);
+        given.held.add('dev');
+        await tick(given, 0);
+
+        // When - a beat passes, dev is let go, and another passes
+        await tick(given, 1);
+        given.held.clear();
+        await tick(given, 2);
+
+        // Then - dev waited for its lane, and ops did not wait for dev
+        expect(given.beaten).toStrictEqual(['1 ops sample', '2 dev sample', '2 ops sample']);
     });
 
     test('a machine whose stop cannot be read is told it could not be beaten, and the others are beaten', async () => {
-        // Given - dev and ops watched, dev's stop unreadable
-        const beaten: string[] = [];
+        // Given - dev's stop unreadable
+        const given = fleet((one) => [ran(one, 'sample')]);
         const beats = new Beats({
-            jobs: [
-                {
-                    every: 2,
-                    name: 'sample',
-                    run: async (_context, machine) => {
-                        beaten.push(machine);
-                        await Promise.resolve();
-                    },
-                },
-            ],
+            jobs: [ran(given, 'sample')],
             lane: { busy: () => false },
             names: async () => await Promise.resolve(['dev', 'ops']),
             stopped: async (_context, machine) =>
@@ -364,17 +244,13 @@ describe('beats', () => {
                     ? await Promise.reject(new Error('no answer'))
                     : await Promise.resolve(false),
         });
-        const told: string[] = [];
-        await beats.tick(background(), 0);
-        beats.seen('machine/dev/activity', '');
-        beats.seen('machine/ops/activity', '');
 
-        // When - the clock ticks at 2 s
-        await beats.tick(background(), 2000, (said) => {
-            told.push(said);
-        });
+        // When - the machines are seen, then beaten
+        await tick({ ...given, beats }, 0);
+        await tick({ ...given, beats }, 1);
 
         // Then - dev is told, ops beaten
-        expect([told, beaten]).toStrictEqual([['dev could not be beaten: no answer'], ['ops']]);
+        expect(given.told).toStrictEqual(['dev could not be beaten: no answer']);
+        expect(given.beaten).toStrictEqual(['1 ops sample']);
     });
 });

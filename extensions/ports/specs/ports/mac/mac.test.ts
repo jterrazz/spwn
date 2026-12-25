@@ -1,4 +1,7 @@
+import { newMachine } from '@spwn/core/engine/extensiontest';
+
 import { audience } from '../../../contract/ports.ts';
+import { ports } from '../../../extension.ts';
 import { Ports } from '../../../internal/application/ports.ts';
 import {
     address,
@@ -6,7 +9,6 @@ import {
     guestOf,
     macAddress,
     neighbour,
-    openedOn,
     servedBy,
     signedInMac,
 } from '../__setup__/mac.ts';
@@ -25,8 +27,8 @@ describe('mac', () => {
     test('testAGuestWithNoTailscaleIsSharedThroughItsMac', async () => {
         // Given - a Linux guest with no Tailscale of its own, on a Mac signed in to a tailnet that serves nothing
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
 
         // When - the guest's port 9000 is shared with the private network
         const answered = shared(await share(p, guest, String(guestPort), audience.private));
@@ -41,8 +43,8 @@ describe('mac', () => {
         const mac = signedInMac();
         mac.served.set(40_000, { funnel: false, plain: false, target: 'http://127.0.0.1:8000' });
         mac.listening.add(40_002);
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
 
         // When - two ports of the guest are shared, then the first again to the same audience
         await share(p, guest, '9000', audience.private);
@@ -64,8 +66,8 @@ describe('mac', () => {
     test('testAVMHoldsAtMostItsShareAndTheRangeEnds', async () => {
         // Given - a guest of a Mac, and a Mac whose every reserved port is served
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
         const full = signedInMac();
         for (let port = 40_000; port <= 40_999; port += 1) {
             full.served.set(port, { funnel: false, plain: false, target: 'http://127.0.0.1:1' });
@@ -76,9 +78,7 @@ describe('mac', () => {
             await share(p, guest, String(port), audience.private);
         }
         const most = await failure(share(p, guest, '3021', audience.private));
-        const ended = await failure(
-            share(await openedOn(full), guestOf('other'), '9000', audience.private),
-        );
+        const ended = await failure(share(p, guestOf(full, 'other'), '9000', audience.private));
 
         // Then - the twenty-first is refused, as is a share on a Mac with no reserved port free
         expect(most).toBe(
@@ -93,8 +93,8 @@ describe('mac', () => {
     test('testAPublicShareOfAGuestIsFunneledByItsMac', async () => {
         // Given - a guest with no Tailscale of its own, on a Mac signed in
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
 
         // When - its port 9000 is shared with the internet
         const answered = shared(await share(p, guest, '9000', audience.public));
@@ -107,8 +107,11 @@ describe('mac', () => {
     test('testAGuestWithItsOwnTailscaleSharesOnIt', async () => {
         // Given - a guest signed in to a tailnet of its own, on a Mac signed in
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev', { exit: 0, output: '100.64.0.9  dev  admin@  linux  -\n' })
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev', {
+            exit: 0,
+            output: '100.64.0.9  dev  admin@  linux  -\n',
+        })
             .answer('{}', 0, 'tailscale', 'serve', 'status', '--json')
             .answer(
                 'https://dev.tail0.ts.net:9000/\n',
@@ -132,8 +135,8 @@ describe('mac', () => {
     test('testAGuestIsReachedWhereItsMacSaysNeverWhereItSays', async () => {
         // Given - a guest that says it is at another guest's address, at nothing and at the Mac's own
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev')
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev')
             .answer(`${neighbour} 0.0.0.0 ${macAddress} \n`, 0, 'hostname', '-I')
             .answer(`${macAddress}\n`, 0, 'ipconfig', 'getifaddr', 'en0');
 
@@ -155,11 +158,11 @@ describe('mac', () => {
         for (const said of saids) {
             const mac = signedInMac();
             mac.guests.set('dev', said);
-            const p = await openedOn(mac);
+            const p = new Ports(unbounded);
 
             // When - the guest's port 9000 is shared, to its tailnet then to the internet
-            const tailnet = await failure(share(p, guestOf('dev'), '9000', audience.private));
-            const internet = await failure(share(p, guestOf('dev'), '9000', audience.public));
+            const tailnet = await failure(share(p, guestOf(mac, 'dev'), '9000', audience.private));
+            const internet = await failure(share(p, guestOf(mac, 'dev'), '9000', audience.public));
             refusals.push(tailnet, internet, servedBy(mac).join(','));
         }
 
@@ -168,16 +171,15 @@ describe('mac', () => {
     });
 
     test('testAMacSignedOutRefusesTheShareOfItsGuest', async () => {
-        // Given - a guest with no Tailscale of its own, on a Mac signed out, and a guest of an engine no Mac opened
+        // Given - a guest with no Tailscale of its own, on a Mac signed out, and a guest whose handle reaches no Mac
         const mac = signedInMac();
         mac.signOut();
-        const p = await openedOn(mac);
+        const p = new Ports(unbounded);
 
         // When - a port of each is shared with the private network
-        const out = await failure(share(p, guestOf('dev'), '9000', audience.private));
-        const alone = await failure(
-            share(new Ports(unbounded), guestOf('dev'), '9000', audience.private),
-        );
+        const out = await failure(share(p, guestOf(mac, 'dev'), '9000', audience.private));
+        const macless = newMachine('dev', ports(), 'linux').hosted();
+        const alone = await failure(share(p, macless, '9000', audience.private));
 
         // Then - the first is refused in the Mac's name, the second in the guest's, and nothing is served
         expect([out, alone]).toStrictEqual([

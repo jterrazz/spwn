@@ -174,6 +174,10 @@ async function watched({ counts, pid, runs }: Watched): Promise<Minute> {
     };
 }
 
+// value: the runtime collects once a second for the first half minute of a process, which is no rest: a state with a
+// machine is past it by its first beat, and the one without waits as long.
+const collecting = 40_000;
+
 // value: a minute of a state, and the one after it when the machine was too loaded during the first.
 export async function minute(state: State): Promise<Minute> {
     const place = placed();
@@ -194,7 +198,9 @@ export async function minute(state: State): Promise<Minute> {
         throw new Error('the engine did not answer');
     }
     const window = state === 'page-one-machine' ? windowOf(place, []) : undefined;
-    if (state !== 'closed-no-machine') {
+    if (state === 'closed-no-machine') {
+        await Bun.sleep(collecting);
+    } else {
         await started(place);
         const most = Date.now() + 90_000;
         while (!sampled(runs) && Date.now() < most) {

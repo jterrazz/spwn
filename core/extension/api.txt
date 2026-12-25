@@ -729,7 +729,8 @@ export type History = {
 export type Job = {
     readonly name: string;
     readonly run: (context: Context, machine: Machine, at: Date) => Promise<void>;
-    readonly every?: number;
+    readonly every: number;
+    readonly why: string;
     readonly acts?: {
         readonly bound: number;
     };
@@ -994,6 +995,7 @@ export type Machine = {
     readonly fileNaming: (context: Context) => Promise<string>;
     readonly turnedHere: (context: Context) => Promise<boolean>;
     readonly upheld: (context: Context, keep?: boolean) => Promise<Upheld>;
+    readonly mac?: (context: Context) => Promise<Machine>;
     readonly engine: () => number;
     readonly now: () => string;
     readonly guest: () => boolean;

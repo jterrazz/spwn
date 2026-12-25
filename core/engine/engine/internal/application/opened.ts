@@ -1,6 +1,6 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
-import type { Home } from '../../../../extension/machine.ts';
+import type { Home, Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Found } from '../../../../kernel/confirmation/known.ts';
 import { thisMacCreation } from '../../../../kernel/record/forgotten.ts';
@@ -109,9 +109,11 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
                 switches,
                 values: settled.configuration?.values(part.name) ?? new Map(),
             });
+            const near: Pick<Machine, 'mac'> =
+                machine === thisMac ? {} : { mac: async (its) => await handed(part)(its, thisMac) };
             return name === undefined
-                ? opened
-                : { ...opened, display: name, known: { id: machine, name, others, seen } };
+                ? { ...opened, ...near }
+                : { ...opened, ...near, display: name, known: { id: machine, name, others, seen } };
         };
     const named = (part: Extension): Open => opening(part, reached.resolve);
     const handed = (part: Extension): Open => opening(part, reached.locateBuilding);

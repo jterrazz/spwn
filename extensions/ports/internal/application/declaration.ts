@@ -178,16 +178,15 @@ export function declared(handed: Handed): Extension {
         ],
         jobs: [
             {
+                every: 60,
                 name: 'tailnet',
+                why: 'a port shared on the private network is taken back once its server is gone',
                 run: async (context, machine, at) => {
                     await used.tick(context, machine, at);
                 },
             },
         ],
         name: 'ports',
-        opens: async (context, machine) => {
-            await used.opens(context, machine);
-        },
         pages: [
             {
                 acts: [share.name],

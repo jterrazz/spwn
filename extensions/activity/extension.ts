@@ -64,12 +64,13 @@ export function activity(): Extension {
             },
         ],
         jobs: [
-            // invariant: a sample is held to a bound of its own, past the beat's 2 s, since `netstat -ib` alone took 5 s
-            // on a Mac whose addresses are looked up by name: cut at the beat, no sample was ever read.
+            // invariant: a sample is held to a bound of its own, past the 2 s of a reading, since `netstat -ib` alone
+            // took 5 s on a Mac whose addresses are looked up by name: cut there, no sample was ever read.
             {
                 acts: { bound: sampleBound },
-                every: 2,
+                every: 60,
                 name: 'sample',
+                why: 'the owner sees how busy the machine was while no window was open, and is told when it stays overloaded',
                 run: async (context, machine, at) => {
                     await work.sample(context, machine, at);
                 },

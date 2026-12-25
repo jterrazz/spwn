@@ -241,6 +241,8 @@ function upkeep(
             {
                 name: 'upkeep',
                 acts: { bound: 1800 },
+                every: 60,
+                why: 'a machine is updated in the night, at the hour its owner chose',
                 run: async (parent, machine, at) => {
                     const context = withheld(parent);
                     const jobs = builds.jobs?.(context);

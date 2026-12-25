@@ -2,7 +2,8 @@ import { background } from '@spwn/core/engine/extensiontest';
 
 import { audience } from '../../../contract/ports.ts';
 import { Ports } from '../../../internal/application/ports.ts';
-import { address, guestOf, neighbour, openedOn, servedBy, signedInMac } from '../__setup__/mac.ts';
+import { address, guestOf, neighbour, servedBy, signedInMac } from '../__setup__/mac.ts';
+import type { Mac } from '../__setup__/mac.ts';
 import { failure, listed, share, shared, unbounded } from '../__setup__/machines.ts';
 
 const target = `http://${address}:9000`;
@@ -16,8 +17,8 @@ describe('behind', () => {
     test('testUnsharingAGuestTakesItsEntryBackFromItsMac', async () => {
         // Given - a guest's port shared through its Mac
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
         await share(p, guest, '9000', audience.private);
 
         // When - it is unshared
@@ -30,8 +31,8 @@ describe('behind', () => {
     test('testABeatForgetsAGuestShareItsMacNoLongerServes', async () => {
         // Given - two ports of a guest shared through its Mac, one of them taken back outside Spwn
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
         await share(p, guest, '9000', audience.private);
         await share(p, guest, '3000', audience.private);
         mac.served.delete(40_000);
@@ -47,8 +48,8 @@ describe('behind', () => {
     test('testHttpsOffServesAGuestShareOverPlainHttpOnItsMac', async () => {
         // Given - a guest's port shared through its Mac over https
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
         await share(p, guest, '9000', audience.private);
 
         // When - the guest's shares are switched to plain http
@@ -61,25 +62,28 @@ describe('behind', () => {
 
     test('testWhoReachesAPortDependsOnItsAddressAndWhereItsMachineSits', async () => {
         // Given - a guest behind its Mac's network that listens on every interface, and on its loopback
-        const p = await openedOn(signedInMac());
+        const p = new Ports(unbounded);
 
         // When - its ports are listed
-        const answered = await p.list(background(), listening('dev'), { all: '' });
+        const answered = await p.list(background(), listening(signedInMac(), 'dev'), { all: '' });
 
         // Then - what listens on every interface reaches its Mac and the private network alone, so it needs no one
         expect(listed(answered)).toStrictEqual(['8080 private *', '9100 private *']);
     });
 
     test('testAGuestBridgedOntoTheNetworkAroundItsMacIsReachedByIt', async () => {
-        // Given - guests on every interface: bridged around their Mac, with no Mac opened, and one no Mac runs
+        // Given - guests on every interface: bridged around their Mac, one whose Mac is out of reach, and one no Mac runs
         const mac = signedInMac();
         mac.guests.set('dev', '192.168.1.20');
-        const p = await openedOn(mac);
+        const p = new Ports(unbounded);
 
         // When - their ports are listed
-        const bridged = await p.list(background(), listening('dev'), { all: '' });
-        const alone = await new Ports(unbounded).list(background(), listening('dev'), { all: '' });
-        const unsaid = await p.list(background(), listening('gone'), { all: '' });
+        const bridged = await p.list(background(), listening(mac, 'dev'), { all: '' });
+        const far = Object.assign(listening(mac, 'dev'), {
+            mac: async () => await Promise.reject(new Error('no Mac')),
+        });
+        const alone = await p.list(background(), far, { all: '' });
+        const unsaid = await p.list(background(), listening(mac, 'gone'), { all: '' });
 
         // Then - what each listens on every interface is reached by the network around, so it needs the owner
         const around = ['8080 needs-you *', '9100 needs-you *'];
@@ -93,9 +97,9 @@ describe('behind', () => {
     test('testABeatTakesBackAGuestShareOnceItsMacRunsItElsewhere', async () => {
         // Given - two guests' ports shared through their Mac
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
-        const other = guestOf('other');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
+        const other = guestOf(mac, 'other');
         await share(p, guest, '9000', audience.private);
         await share(p, other, '3000', audience.private);
 
@@ -113,10 +117,10 @@ describe('behind', () => {
     test('testTheMacsBeatTakesBackTheSharesOfAGuestThatIsGone', async () => {
         // Given - two guests' ports shared through their Mac, then the first guest deleted
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        await share(p, guestOf('dev'), '9000', audience.private);
-        await share(p, guestOf('dev'), '3000', audience.public);
-        await share(p, guestOf('other'), '3000', audience.private);
+        const p = new Ports(unbounded);
+        await share(p, guestOf(mac, 'dev'), '9000', audience.private);
+        await share(p, guestOf(mac, 'dev'), '3000', audience.public);
+        await share(p, guestOf(mac, 'other'), '3000', audience.private);
         mac.guests.delete('dev');
 
         // When - the Mac beats, twice
@@ -130,9 +134,9 @@ describe('behind', () => {
     test('testHttpsOffServesAGuestShareWhereItsMacRunsItNow', async () => {
         // Given - two guests' ports shared through their Mac, then the first run at another address, the second bridged
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
-        const other = guestOf('other');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
+        const other = guestOf(mac, 'other');
         await share(p, guest, '9000', audience.private);
         await share(p, other, '3000', audience.private);
         mac.guests.set('dev', '192.168.64.7');
@@ -150,27 +154,28 @@ describe('behind', () => {
         ]);
     });
 
-    test('testAGuestHandedAsTheEngineOpensIsNeverTakenForItsMac', async () => {
-        // Given - the engine opened on This Mac, then handed a guest as it opens
-        const mac = signedInMac();
-        const p = await openedOn(mac);
-        await p.opens(background(), guestOf('other'));
+    test('testAGuestIsServedByTheMacItsOwnHandleReachesAndByNoOther', async () => {
+        // Given - one Ports asked for a guest of each of two Macs, nothing told as the engine opened
+        const [mac, other] = [signedInMac(), signedInMac()];
+        const p = new Ports(unbounded);
 
-        // When - a guest's port is shared
-        await share(p, guestOf('dev'), '9000', audience.private);
+        // When - a port of each guest is shared
+        await share(p, guestOf(mac, 'dev'), '9000', audience.private);
+        await share(p, guestOf(other, 'dev'), '9000', audience.private);
 
-        // Then - This Mac serves it
+        // Then - each Mac serves the port of its own guest
         expect(servedBy(mac)).toStrictEqual([`40000 ${target}`]);
+        expect(servedBy(other)).toStrictEqual([`40000 ${target}`]);
     });
 
     test('testAGuestShareIsCarriedByItsMacBeforeItIsServed', async () => {
         // Given - a Mac whose memory refuses to write anything
         const mac = signedInMac();
-        const p = await openedOn(mac);
+        const p = new Ports(unbounded);
         Object.assign(mac.handle, { remember: refusing });
 
         // When - a guest's port is shared through it
-        const refused = await failure(share(p, guestOf('dev'), '9000', audience.private));
+        const refused = await failure(share(p, guestOf(mac, 'dev'), '9000', audience.private));
 
         // Then - refused, and nothing served that no beat would take back
         expect([refused === '', servedBy(mac)]).toStrictEqual([false, []]);
@@ -179,8 +184,8 @@ describe('behind', () => {
     test('testTheMacsBeatKeepsWhatItCannotReadOrTakeBack', async () => {
         // Given - a guest's port shared through its Mac, the guest then deleted, and the Mac signed out
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        await share(p, guestOf('dev'), '9000', audience.private);
+        const p = new Ports(unbounded);
+        await share(p, guestOf(mac, 'dev'), '9000', audience.private);
         mac.guests.delete('dev');
         mac.signOut();
 
@@ -196,8 +201,8 @@ describe('behind', () => {
 });
 
 // value: a guest that listens on every interface, IPv4 and IPv6, and on its loopback.
-function listening(name: string): ReturnType<typeof guestOf> {
-    return guestOf(name).answer(
+function listening(mac: Mac, name: string): ReturnType<typeof guestOf> {
+    return guestOf(mac, name).answer(
         [
             'LISTEN 0 4096 0.0.0.0:8080 0.0.0.0:*',
             'LISTEN 0 4096 [::]:9100 [::]:*',

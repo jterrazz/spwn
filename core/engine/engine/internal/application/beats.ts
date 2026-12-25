@@ -1,29 +1,26 @@
 import { asReading, readingTime, withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { because } from '../../../../kernel/confirmation/reason.ts';
-import { everywhere, machines } from '../../../../kernel/page/navigation.ts';
 import { abortion } from './abortion.ts';
+import { after } from './after.ts';
+import type { After } from './after.ts';
 import { firstOf } from './keeping.ts';
 import type { Job } from './life.ts';
 import type { Looking } from './looked.ts';
 import type { Parts } from './parts.ts';
 import { settling } from './settling.ts';
 
-// value: the cadence: a machine a window watches is beaten every 2 s, any other every minute, in milliseconds.
-export const watchedEvery = 2000;
-export const idleEvery = 60_000;
+// value: the milliseconds between two beats, the only thing the engine wakes for by itself: no job may ask for less.
+export const beatEvery = 60_000;
 
-// value: the seconds between two runs of a job on one machine when it says none.
-const jobEvery = 60;
+// value: how much sooner than its `every` a job may run, in milliseconds: a timer that fires a hair early skips no beat.
+const early = 1000;
 
 // value: the longest a job may run, in milliseconds, whatever its `every`.
 export const boundMost = 30_000;
 
-// value: a page read keeps its machine on the faster beat for ten seconds.
-const watchedFor = 10_000;
-
-// value: discovery follows the idle beat, but a stalled list still has a separate, shorter deadline.
-const listBound = 10_000;
+// value: the longest the list of the machines may take, in milliseconds.
+export const listBound = 10_000;
 
 // value: the one lane of a machine that the beat and the long actions share: whether a long action holds the machine
 // now. The beat asks it and never holds it.
@@ -35,160 +32,98 @@ export const unheld: Lane = { busy: () => false };
 // value: what the clock of the engine beats: the jobs of the parts, the lane of each machine, the machines by their
 // names, and whether one is stopped.
 export type Beaten = {
+    // value: what cuts a job at its bound, the timers of the process when none is handed.
+    readonly after?: After;
     readonly jobs: readonly Job[];
-    // value: what a tick asks before any machine, beside the beats of them all (`settling`).
+    // value: what a beat asks before any machine, beside the beats of them all (`settling`).
     readonly first?: ReturnType<typeof settling>;
     readonly lane: Lane;
-    // value: one look at the machines shared by a tick, the context as it is where the space shares none.
+    // value: one look at the machines shared by a beat, the context as it is where the space shares none.
     readonly looking?: Looking | undefined;
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
 };
-
-// value: the job a machine runs now: until when it may run, and the cut that ends it then.
-type Running = { readonly until: number; readonly cut: () => void };
 
 // value: what a beat tells of a job that failed or was cut, one sentence: the job, the machine and why.
 export type Tell = (said: string) => void;
 
 const untold: Tell = () => undefined;
 
-// value: the moment of a tick, and what it tells.
+// value: the moment of a beat, and what it tells.
 type Tick = { readonly at: number; readonly tell: Tell };
-
-// value: the one list of the machines asked now: since when, its answer once it ended, and the cut that ends it.
-type Asking = { readonly since: number; readonly answer: Promise<void>; readonly cut: () => void };
 
 function causeOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
-// value: the machine a page names, by its name and the scope it was read over: a page of one machine, or a page of
-// every machine read for one of them; none for a page of every machine read for all, or of no machine.
-function watchedBy(page: string, scope: string): string | undefined {
-    const [space = '', machine = '', id = '', ...rest] = page.split('/');
-    if (space === machines && machine !== '' && id !== '' && rest.length === 0) {
-        return machine;
-    }
-    return scope === '' || scope === everywhere ? undefined : scope;
-}
-
 export class Beats {
-    readonly #given: Beaten & { readonly looking: Looking };
+    readonly every = beatEvery;
+    readonly #given: Beaten & { readonly after: After; readonly looking: Looking };
     readonly #first: ReturnType<typeof settling>;
-    readonly #last = new Map<string, number>();
     readonly #ran = new Map<string, number>();
     readonly #running = new Set<string>();
-    readonly #jobs = new Map<string, Running>();
-    readonly #seen = new Set<string>();
-    readonly #until = new Map<string, number>();
     #names: readonly string[] = [];
-    #namesAt: number | undefined;
-    #asking: Asking | undefined;
 
     constructor(given: Beaten) {
-        this.#given = { ...given, looking: given.looking ?? ((context) => context) };
+        this.#given = {
+            ...given,
+            after: given.after ?? after,
+            looking: given.looking ?? ((context) => context),
+        };
         this.#first = given.first ?? settling(undefined);
     }
 
-    // invariant: a page read marks its machine watched from the next tick, for `watchedFor`: what a window reads is
-    // what it watches.
-    seen(page: string, scope: string): void {
-        const machine = watchedBy(page, scope);
-        if (machine !== undefined) {
-            this.#seen.add(machine);
-        }
-    }
-
-    // invariant: ticks share discovery and wait only for the first list. A stalled refresh keeps the last names.
-    async #named(
-        context: Context,
-        at: number,
-        seen: readonly string[],
-    ): Promise<readonly string[]> {
-        if (this.#asking !== undefined && at - this.#asking.since >= listBound) {
-            this.#asking.cut();
-            this.#asking = undefined;
-            this.#namesAt = at;
-        }
-        const unknown = seen.some((one) => !this.#names.includes(one));
-        const due = this.#namesAt === undefined || unknown || at - this.#namesAt >= idleEvery;
-        if (this.#asking === undefined && due) {
-            this.#asking = this.#ask(because(context, 'machines.list'), at);
-        }
-        if (this.#asking !== undefined && this.#namesAt === undefined) {
-            await this.#asking.answer;
-        }
-        return this.#names;
-    }
-
-    #ask(context: Context, at: number): Asking {
-        const [own, cut] = withCancel(context);
-        const [aborted, letGo] = abortion(own.signal);
-        const listing = async (): Promise<void> => {
-            const names = await this.#given.names(own);
-            if (!own.signal.aborted) {
-                this.#names = names;
-            }
-        };
-        const answer = (async (): Promise<void> => {
-            try {
-                await Promise.race([listing(), aborted]);
-            } catch {
-                return;
-            } finally {
-                letGo();
-                if (this.#asking?.since === at) {
-                    this.#asking = undefined;
-                    this.#namesAt = at;
-                }
-            }
-        })();
-        return { answer, cut, since: at };
-    }
-
-    // invariant: a tick is told the moment of the clock that holds the engine, and reads no other. It first cuts every
-    // job that ran past its bound. A machine is first seen, then beaten once its cadence has passed since: every
-    // `watchedEvery` while a page of it was read within `watchedFor`, every `idleEvery` otherwise. Machines are beaten
-    // side by side; a machine whose beat still runs is not beaten again (the tick is dropped, never queued), nor one a
-    // long action holds, nor a stopped one. The tick ends once every beat it started ended; no call waits for it. The
-    // pages read until the tick are taken before it waits for anything, so a read during the wait marks the next one.
-    // A job that fails or is cut is told. The names, whether each machine is stopped, the gates and the readings of one
-    // tick share one look at the machines; what is done first, and a job that acts, look for themselves.
+    // invariant: a tick is one beat, told the moment of the clock that holds the engine, and reads no other. A machine
+    // is first seen, then beaten from the next beat on. Machines are beaten side by side; one whose beat still runs is
+    // not beaten again (the beat is dropped, never queued), nor one a long action holds, nor a stopped one. The tick
+    // ends once every beat it started ended; no call waits for it. The names, whether each machine is stopped, the
+    // gates, the readings and the handle of a job that acts share one look at the machines; what is done first, and
+    // what a job that acts does, look for themselves.
     async tick(asked: Context, at: number, tell: Tell = untold): Promise<void> {
         const context = this.#given.looking(asked);
-        for (const running of this.#jobs.values()) {
-            if (at >= running.until) {
-                running.cut();
-            }
-        }
-        const seen = [...this.#seen];
-        this.#seen.clear();
-        for (const machine of seen) {
-            this.#until.set(machine, at + watchedFor);
-        }
         const started = [this.#first(asked, at, tell)];
-        const names = await this.#named(context, at, seen);
-        for (const machine of names) {
-            const last = this.#last.get(machine);
-            if (last === undefined) {
-                this.#last.set(machine, at);
-                continue;
+        const known = this.#names;
+        for (const machine of await this.#named(because(context, 'machines.list'))) {
+            if (known.includes(machine) && !this.#running.has(machine)) {
+                started.push(this.#beaten(because(context, 'beat'), machine, { at, tell }));
             }
-            const every = (this.#until.get(machine) ?? at) > at ? watchedEvery : idleEvery;
-            if (this.#running.has(machine) || at - last < every) {
-                continue;
-            }
-            this.#last.set(machine, at);
-            started.push(this.#beaten(because(context, 'beat'), machine, { at, tell }));
         }
         await Promise.all(started);
     }
 
+    // invariant: a list that fails, or is cut at its bound, keeps the last names, and one that answers late says none.
+    async #named(context: Context): Promise<readonly string[]> {
+        try {
+            const names = await this.#within(context, listBound, this.#given.names);
+            this.#names = names ?? this.#names;
+        } catch {
+            return this.#names;
+        }
+        return this.#names;
+    }
+
+    // value: what is asked in a context of its own, cut at its bound: the answer, or none once it was cut.
+    async #within<T>(
+        context: Context,
+        bound: number,
+        ask: (own: Context) => Promise<T>,
+    ): Promise<T | undefined> {
+        const [own, cut] = withCancel(context);
+        const [aborted, letGo] = abortion(own.signal);
+        const called = this.#given.after(bound, cut);
+        try {
+            const answer = await Promise.race([ask(own), aborted]);
+            return answer ?? undefined;
+        } finally {
+            called();
+            letGo();
+        }
+    }
+
     // invariant: one beat of a machine runs, in the order the parts were listed, each job active there whose `every`
-    // passed since it last ran on that machine, one after the other, each told the moment of the tick: the jobs that
+    // passed since it last ran on that machine, one after the other, each told the moment of the beat: the jobs that
     // read first, then those that act, so a long act leaves no reading of the beat past its bound. A job that fails, or
-    // is cut at its bound, stops no other and is tried again when it is next due.
+    // is cut at its bound, stops no other and is tried again when it is next due. Once the engine ends, none begins.
     async #beaten(context: Context, machine: string, when: Tick): Promise<void> {
         this.#running.add(machine);
         try {
@@ -200,6 +135,9 @@ export class Beats {
                 ...jobs.filter((one) => one.acts === undefined),
                 ...jobs.filter((one) => one.acts !== undefined),
             ]) {
+                if (context.signal.aborted) {
+                    return;
+                }
                 await this.#due(because(context, job.name), machine, job, when);
             }
         } catch (error) {
@@ -209,11 +147,12 @@ export class Beats {
         }
     }
 
+    // invariant: a last run later than this beat is a clock set back since: the job is due, never held until the clock
+    // comes back to it.
     async #due(context: Context, machine: string, job: Job, when: Tick): Promise<void> {
         const key = `${machine}\n${job.name}`;
-        const every = (job.every ?? jobEvery) * 1000;
-        const last = this.#ran.get(key);
-        if (last !== undefined && when.at - last < every) {
+        const since = when.at - (this.#ran.get(key) ?? Number.NEGATIVE_INFINITY);
+        if (since >= 0 && since < job.every * 1000 - early) {
             return;
         }
         let applies = true;
@@ -224,52 +163,42 @@ export class Beats {
             when.tell(`${job.name} on ${machine} was not run: ${causeOf(error)}`);
             return;
         }
-        if (!applies) {
+        if (!applies || context.signal.aborted) {
             return;
         }
         this.#ran.set(key, when.at);
-        const bound = job.acts === undefined ? Math.min(every, boundMost) : job.acts.bound * 1000;
-        await this.#bounded(context, machine, job, { ...when, bound });
+        await this.#bounded(context, machine, job, when);
     }
 
-    // invariant: a job runs in a context of its own, cut once a tick comes at or past its start and its bound: the beat
-    // then stops waiting for it, and its signal tells it to stop. A job that fails, or is cut, is told in one sentence.
-    // A job that reads is a reading: what it runs on a guest is given its bound, `readingTime` at most. A job that acts
-    // is an act under its own bound: what it runs on a guest is given no reading's time, so a step of it that takes
-    // longer than a reading ends.
-    async #bounded(
-        context: Context,
-        machine: string,
-        job: Job,
-        when: Tick & { readonly bound: number },
-    ): Promise<void> {
-        const [own, cut] = withCancel(context);
-        const [aborted, letGo] = abortion(own.signal);
-        let past = false;
-        const bounded = (): void => {
-            past = true;
-            cut();
-        };
-        this.#jobs.set(machine, { cut: bounded, until: when.at + when.bound });
+    // invariant: a job runs in a context of its own, cut by its own timer at its bound: the beat then stops waiting for
+    // it, and its signal tells it to stop. A job that fails, or is cut, is told in one sentence. A job that reads is a
+    // reading: what it runs on a guest is given `readingTime`. A job that acts is an act under its own bound: what it
+    // runs on a guest is given no reading's time, so a step of it that takes longer than a reading ends.
+    async #bounded(context: Context, machine: string, job: Job, when: Tick): Promise<void> {
+        const { acts } = job;
+        const bound = acts === undefined ? boundMost : acts.bound * 1000;
         const said = `${job.name} on ${machine}`;
+        let given = context;
+        let failed: string | undefined;
         try {
-            const given =
-                job.acts === undefined
-                    ? asReading(own, Math.min(when.bound, readingTime))
-                    : this.#given.looking(own, false);
-            await Promise.race([job.run(given, machine, new Date(when.at)), aborted]);
-            if (past) {
-                when.tell(`${said} was cut at its bound of ${String(when.bound / 1000)} s`);
-            }
+            await this.#within(context, bound, async (own) => {
+                given = own;
+                await job.run(
+                    acts === undefined ? asReading(own, readingTime) : own,
+                    machine,
+                    new Date(when.at),
+                );
+            });
         } catch (error) {
-            when.tell(
-                past
-                    ? `${said} was cut at its bound of ${String(when.bound / 1000)} s`
-                    : `${said} failed: ${causeOf(error)}`,
-            );
-        } finally {
-            letGo();
-            this.#jobs.delete(machine);
+            failed = `${said} failed: ${causeOf(error)}`;
+        }
+        if (context.signal.aborted) {
+            return;
+        }
+        if (given.signal.aborted) {
+            when.tell(`${said} was cut at its bound of ${String(bound / 1000)} s`);
+        } else if (failed !== undefined) {
+            when.tell(failed);
         }
     }
 }

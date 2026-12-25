@@ -11,10 +11,14 @@ const ownSchedule =
 const kernelled =
     'what a simulated world composes reaches time, chance, the process and the system through the kernel it is handed alone';
 
+const waited =
+    'an extension keeps no time, network or program of its own: declare a job with `every` and `why`, and reach the machine through the handle it is given';
+
 const brick = 'core/machine/machine/composition.ts';
 const door = 'core/engine/system/internal/infrastructure/local/door.ts';
 const policy = 'core/engine/system/internal/infrastructure/local/peer.ts';
 const engine = 'app/engine/engine.ts';
+const extension = 'extensions/example/extension.ts';
 
 const listed = 'async function listed(): Promise<void> {}\n';
 
@@ -195,6 +199,33 @@ export const fixturesI25: readonly Fixture[] = [
 ];
 
 export const fixturesI26: readonly Fixture[] = [
+    {
+        rule: 'I-26',
+        breaks: 'a loop on a timer in an extension',
+        patch: {
+            [extension]:
+                'export function poll(): void {\n    setInterval(() => undefined, 1000);\n}\n',
+        },
+        says: [`${extension}: says setInterval: ${waited}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'the network polled by an extension',
+        patch: {
+            [extension]:
+                "export async function poll(): Promise<Response> {\n    return await fetch('https://api.github.com');\n}\n",
+        },
+        says: [`${extension}: says fetch: ${waited}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'a program started by an extension outside its machine',
+        patch: {
+            [extension]:
+                "export function poll(): unknown {\n    return Bun.spawn(['gh', 'api']);\n}\n",
+        },
+        says: [`${extension}: says Bun.spawn: ${waited}`],
+    },
     {
         rule: 'I-26',
         breaks: "a timer in the system brick's policy",

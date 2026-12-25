@@ -194,11 +194,23 @@ instead of a private state file. Keep irreplaceable owner records elsewhere.
 
 [Checks](concepts.ts) read state and report findings with repairs. They
 should make no changes. The engine passes a time to [jobs](../engine/engine/README.md#when-can-work-be-refused).
-Use that time. A call that dates its answer asks `machine.now`, the same clock. A [beat](../engine/engine/internal/application/beats.ts) can
-skip a job. By default the minimum interval is 60 seconds. A read gets at
-most the lesser of that interval and 30 seconds. An act declares its own
-bound. A tick at or past the deadline signals cancellation and stops waiting.
-Work that ignores the signal can continue.
+Use that time. A call that dates its answer asks `machine.now`, the same clock.
+A job is the only way back: you declare `every`, 60 seconds at least, and `why`,
+the one line that says what the Mac is woken for. An extension that declares
+less, or no reason, is refused as the program links it. The engine sleeps from
+one [beat](../engine/engine/internal/application/beats.ts) to the next. A beat
+missed while the Mac slept is never replayed. A job that reads gets 30 seconds,
+and an act its own bound: past it the engine signals cancellation and stops
+waiting. Work that ignores the signal can continue.
+
+The machine a handler receives is [lent](../engine/host/lent.ts). Once the
+handler has settled, it starts and reads nothing more: `extension.not-granted`.
+A loop you did not wait for is refused at its next turn, and a rejection nobody
+catches ends the engine loudly. Keep no handle. Ask `machine.mac` for the Mac of
+a guest when you need it. A timer, `fetch` or `Bun.spawn` in an extension fails
+the build. Nothing sees work you leave running inside a guest once its command
+has ended, so leave none.
+
 The engine process id is available on This Mac and zero on guests, which
 sleep and wake with their host.
 

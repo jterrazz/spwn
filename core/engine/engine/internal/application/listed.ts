@@ -77,8 +77,7 @@ export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
     ];
 }
 
-// value: the calls of the program, each read of a page telling the engine's own beat which machine a window watches,
-// and that beat, which the process that holds the engine ticks on its clock.
+// value: the calls of the program, each act telling that it begins and ends, and the engine's own beat, which the process that holds the engine ticks on its clock.
 export function beaten(
     world: Listing,
     bricks: Bricks,
@@ -107,7 +106,7 @@ export function beaten(
     const program = {
         beats,
         // invariant: every act has the needs read again once: one whose end the process tells is read again there.
-        calls: watching(calls, beats, {
+        calls: watching(calls, {
             acting,
             wake: (told) => {
                 bricks.held.wake?.();

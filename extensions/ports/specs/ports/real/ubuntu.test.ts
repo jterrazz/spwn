@@ -3,11 +3,11 @@ import type { Machine } from '@spwn/core/engine/extensiontest';
 
 import { audience } from '../../../contract/ports.ts';
 import { declared } from '../../../internal/application/declaration.ts';
+import { Ports } from '../../../internal/application/ports.ts';
 import { firstLine, without } from '../../../internal/application/tailscale.ts';
 import { listeners } from '../../../internal/domain/listeners.ts';
 import { read } from '../../../internal/domain/tailnet.ts';
 import { ports as drawn } from '../../../internal/infrastructure/page/ports.ts';
-import { openedOn, signedInMac } from '../__setup__/mac.ts';
 import { failure, share, unbounded } from '../__setup__/machines.ts';
 
 type Ran = { readonly errors: string; readonly exit: number; readonly output: string };
@@ -56,7 +56,7 @@ describe('ubuntu', () => {
         [audience.public, 'tailscale funnel --bg --https 443 http://127.0.0.1:3000'],
     ])('a share %s its Tailscale refuses says its real words', async (to, wanted) => {
         // Given - a machine that signs out between the question and the share
-        const p = await openedOn(signedInMac());
+        const p = new Ports(unbounded);
         const asked: string[] = [];
 
         // When - a port is shared

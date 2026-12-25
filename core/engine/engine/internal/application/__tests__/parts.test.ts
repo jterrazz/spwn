@@ -99,10 +99,12 @@ function linuxOnly(): Extension {
         adapters: [adapted('reading', [on('linux')])],
         jobs: [
             {
+                every: 60,
                 name: 'idle',
                 run: async () => {
                     await Promise.resolve();
                 },
+                why: 'a job of the proofs',
             },
         ],
         name: 'idler',

@@ -29,9 +29,9 @@ that fails leaves the others, and the sample says which in `unread`.
 It measures back from the newest sample. Check its time before treating it as
 current. The [history](contract/activity.ts) holds 1,440 samples. The default
 interval is 60 seconds. A slower or missed sample changes the time covered.
-The [scheduled job](extension.ts) declares a 20-second limit. A later
-[tick](../../core/engine/engine/internal/application/beats.ts) can cancel
-the request. A failed meter read can leave a gap with a reason if saving
+The [scheduled job](extension.ts) declares a 20-second limit. Its
+[beat](../../core/engine/engine/internal/application/beats.ts) cancels
+the request there. A failed meter read can leave a gap with a reason if saving
 that sample succeeds.
 
 ### When is a machine overloaded?

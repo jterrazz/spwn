@@ -173,6 +173,31 @@ const refusals: readonly (readonly [string, Partial<Extension>, string])[] = [
         'has no name or nothing to run',
     ],
     [
+        'a job that polls each two seconds',
+        { jobs: [{ ...first(specimen.jobs), every: 2 }] },
+        'asks to run every 2 s, and the engine wakes for no job sooner than every 60 s',
+    ],
+    [
+        'a job at no number of seconds',
+        { jobs: [{ ...first(specimen.jobs), every: Number.NaN }] },
+        'asks to run every NaN s',
+    ],
+    [
+        'a job that never comes back',
+        { jobs: [{ ...first(specimen.jobs), every: Number.POSITIVE_INFINITY }] },
+        'asks to run every Infinity s',
+    ],
+    [
+        'a job that says no reason to wake',
+        { jobs: [{ ...first(specimen.jobs), why: ' ' }] },
+        'does not say in one line, under `why`, what the Mac is woken for',
+    ],
+    [
+        'a job whose reason is a page',
+        { jobs: [{ ...first(specimen.jobs), why: 'one\ntwo' }] },
+        'does not say in one line, under `why`',
+    ],
+    [
         'a history that keeps nothing',
         { histories: [{ ...first(specimen.histories), keeps: 0 }] },
         'has no name, or keeps nothing',

@@ -11,6 +11,7 @@ export { entries } from './entries.ts';
 export { claimed, home, homeless } from './home.ts';
 export type { Held } from './home.ts';
 export { manifest, status } from './manifest.ts';
+export { lent } from './lent.ts';
 export { badSwitches, noMachine, notGranted, refused, unreachable } from './modes.ts';
 export { every, offers, reads } from './pages.ts';
 export { grants, listed, section } from './refusal.ts';

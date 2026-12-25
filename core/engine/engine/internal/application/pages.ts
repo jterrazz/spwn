@@ -1,6 +1,7 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Page } from '../../../../extension/page.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { lent } from '../../../host/host.ts';
 import { switchedOn } from './active.ts';
 import type { Gate } from './active.ts';
 import type { Opened } from './planned.ts';
@@ -56,7 +57,11 @@ export function briefsOf(
                       {
                           ...page,
                           brief: async (context, machine) =>
-                              await brief(context, await opened(part)(context, machine.name())),
+                              await lent(
+                                  part.name,
+                                  await opened(part)(context, machine.name()),
+                                  async (own) => await brief(context, own),
+                              ),
                           on: async (context, machine) =>
                               !switches.holds(part.name) ||
                               (await switchedOn(switches, context, part.name, machine)),

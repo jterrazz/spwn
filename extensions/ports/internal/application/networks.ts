@@ -1,4 +1,3 @@
-import { thisMac } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
 import { unreadable } from '../../contract/ports.ts';
@@ -10,6 +9,7 @@ import { Table } from '../domain/table.ts';
 import type { Carried } from '../domain/table.ts';
 import type { Tailnet } from '../domain/tailnet.ts';
 import type { Runner } from './runner.ts';
+import { macOf, servingOf } from './serving.ts';
 import { save, tableOf } from './table.ts';
 import { off, placed, throughMac } from './tailscale.ts';
 import type { Sharing } from './tailscale.ts';
@@ -28,33 +28,19 @@ async function carry(context: Context, mac: Machine, row: Carried, kept: boolean
 }
 
 // value: the networks the ports of a machine are served on: its own Tailscale, and, for a guest, its Mac's, the Mac
-// the engine runs on, handed as the engine opens.
+// the engine runs on, asked of the guest's own handle.
 export class Networks {
     readonly #runner: Runner;
-    #mac: Machine | undefined;
 
     constructor(runner: Runner) {
         this.#runner = runner;
-    }
-
-    // invariant: the Mac the engine runs on is the Mac of every guest it reaches, so its handle, handed as the engine
-    // opens, is the one a guest's share is served through; a guest handed there is never taken for it.
-    opened(machine: Machine): void {
-        if (!machine.guest()) {
-            this.#mac = machine;
-        }
-    }
-
-    // value: whether the machine is the Mac the engine runs on, whose beat looks after what it carries to its guests.
-    carrier(machine: Machine): boolean {
-        return this.#mac !== undefined && machine.name() === this.#mac.name();
     }
 
     // invariant: a share beyond a guest is served by the guest's own Tailscale when it is signed in, and by its Mac's
     // when the guest clearly has none; one that says neither is refused before the Mac is asked anything. A machine
     // that is no guest, or a guest of an engine no Mac was opened for, serves its own.
     async server(context: Context, machine: Machine): Promise<Machine> {
-        const mac = this.#mac;
+        const mac = await macOf(context, machine);
         if (!machine.guest() || mac === undefined) {
             return machine;
         }
@@ -65,7 +51,7 @@ export class Networks {
     // Mac gives its guests; a guest bridged onto the network around, one no Mac was opened for, and one whose address
     // cannot be read sit on that network, so what they listen on every interface is reached by it.
     async behind(context: Context, machine: Machine): Promise<boolean> {
-        const mac = this.#mac;
+        const mac = await macOf(context, machine);
         if (!machine.guest() || mac === undefined) {
             return false;
         }
@@ -77,15 +63,6 @@ export class Networks {
         }
     }
 
-    // value: the name of the Mac that serves an entry for its guest, none for an entry the machine serves itself.
-    readonly through = (entry: Entry | undefined): string | undefined =>
-        entry !== undefined && onMac(entry) ? (this.#mac?.name() ?? thisMac) : undefined;
-
-    // value: who serves an entry: the guest's Mac when it proxies to the guest's address, else the machine itself.
-    at(machine: Machine, entry: Entry): Machine | undefined {
-        return onMac(entry) ? this.#mac : machine;
-    }
-
     // invariant: an entry is taken back by the network that serves it, whose machine is answered; one of a Mac no
     // engine opened is never said taken back. One the Mac took back is no longer carried for the guest.
     async takenBack(
@@ -93,7 +70,7 @@ export class Networks {
         machine: Machine,
         entry: Entry,
     ): Promise<Machine | undefined> {
-        const at = this.at(machine, entry);
+        const at = await servingOf(context, machine, entry);
         if (at === undefined || !(await this.#runner.remove(context, at, entry))) {
             return undefined;
         }
@@ -119,7 +96,7 @@ export class Networks {
     // invariant: an entry a guest's Mac serves again proxies to where the Mac's hypervisor runs the guest now, read
     // before anything is taken back: a guest no longer behind the Mac is refused, and its entry left as it is served.
     async aimedAgain(context: Context, machine: Machine, entry: Entry): Promise<Entry> {
-        const mac = this.at(machine, entry);
+        const mac = await servingOf(context, machine, entry);
         if (!onMac(entry) || mac === undefined || mac === machine) {
             return entry;
         }
@@ -208,7 +185,7 @@ export class Networks {
         machine: Machine,
         table: Table,
     ): Promise<(entry: Entry) => boolean> {
-        const mac = this.#mac;
+        const mac = await macOf(context, machine);
         const carried = table.shares.some((one) => one.entry !== undefined && onMac(one.entry));
         if (mac === undefined || !carried) {
             return () => false;
@@ -256,7 +233,7 @@ export class Networks {
         const first = await this.served(context, machine, table);
         const asked = table.owed.filter((entry) => first(entry));
         for (const entry of asked) {
-            const at = this.at(machine, entry);
+            const at = await servingOf(context, machine, entry);
             if (at !== undefined) {
                 await this.#runner.tried(context, at, off(entry));
             }
@@ -276,7 +253,7 @@ export class Networks {
             ...table.owed,
             ...table.shares.flatMap((one) => (one.entry === undefined ? [] : [one.entry])),
         ];
-        const mac = this.#mac;
+        const mac = await macOf(context, machine);
         const own: Tailnet | undefined = entries.some((one) => !onMac(one))
             ? await this.#runner.tailnet(context, machine)
             : undefined;

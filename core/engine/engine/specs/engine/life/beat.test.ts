@@ -14,6 +14,7 @@ const reachable: Machines = {
 // value: a job that records it ran, and fails when it is told to.
 function job(ran: string[], name: string, fails: boolean): Job {
     return {
+        every: 60,
         name,
         run: async () => {
             ran.push(name);

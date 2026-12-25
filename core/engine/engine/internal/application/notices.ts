@@ -9,20 +9,13 @@ import { list } from '../../../findings/contract/findings.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import { actEnded, macAnswers, needsLeft, noticesOf } from '../../contract/notices.ts';
 import type { Notice } from '../../contract/notices.ts';
+import { after } from './after.ts';
+import type { After } from './after.ts';
 import { toldNeed } from './needing.ts';
 
 // value: how long an act runs, in milliseconds, before the engine tells its end: a shorter one ends while the owner
 // still looks.
 export const long = 30_000;
-
-type After = (ms: number, done: () => void) => () => void;
-
-function after(ms: number, done: () => void): () => void {
-    const timer = setTimeout(done, ms);
-    return () => {
-        clearTimeout(timer);
-    };
-}
 
 // value: how many notices a watch holds before it reads them; past that, neither an act that ends nor a reading of
 // the needs ever waits on a watch.
