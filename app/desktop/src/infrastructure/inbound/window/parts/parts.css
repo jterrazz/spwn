@@ -260,10 +260,12 @@
     flex-direction: column;
     gap: var(--stack);
 }
-.asof.whole > span {
-    position: absolute;
-    top: 6px;
-    right: var(--gutter);
+/* invariant: what holds the title of its page dims under that title alone: the line that says why stays as clear as ever. */
+.asof .asv:has(> .computer, > .ph) {
+    opacity: 1;
+}
+.asof .asv:has(> .computer, > .ph) > :not(.computer, .ph) {
+    opacity: 0.6;
 }
 .aged {
     padding: var(--sp2) 0;

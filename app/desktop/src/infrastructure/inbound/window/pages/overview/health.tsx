@@ -4,6 +4,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import { healthOf } from '../../../../../application/fleet/rules.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useNow } from '../../parts/aged.ts';
+import { Cut } from '../../parts/dated.tsx';
 import { Dots } from '../../parts/dots.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -196,7 +197,7 @@ export function Health(): ReactElement {
     if (health === undefined) {
         return (
             <>
-                <PageHead title="Health" />
+                <PageHead sub={<Cut />} title="Health" />
                 <Section title="By check">
                     <div className="row">
                         <span className="t3">
@@ -210,7 +211,7 @@ export function Health(): ReactElement {
     if (health.every((row) => row.checks.length === 0)) {
         return (
             <>
-                <PageHead title="Health" />
+                <PageHead sub={<Cut />} title="Health" />
                 <Unchecked health={health} />
             </>
         );
@@ -220,12 +221,14 @@ export function Health(): ReactElement {
         <>
             <PageHead
                 sub={
-                    <Dots
-                        parts={[
-                            ['fails', summed.line],
-                            ['checked', `checked ${checkedAgo(lastCheck(health), now)}`],
-                        ]}
-                    />
+                    <Cut>
+                        <Dots
+                            parts={[
+                                ['fails', summed.line],
+                                ['checked', `checked ${checkedAgo(lastCheck(health), now)}`],
+                            ]}
+                        />
+                    </Cut>
                 }
                 title="Health"
             />

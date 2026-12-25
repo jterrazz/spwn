@@ -15,6 +15,7 @@ import {
 } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
+import { Cut } from '../../parts/dated.tsx';
 import { Composed } from '../composed.tsx';
 import { usePage, useRead } from '../context.tsx';
 import type { PageModule } from '../modules.ts';
@@ -34,7 +35,10 @@ function Reading(): ReactElement {
     const devices = useRead(fleet.devices);
     const count = devices.kind === 'read' ? devices.value.length : 0;
     return (
-        <h1>{`${String(count)} devices at ${String(clock())} on ${route.page} in ${shell?.app ?? 'no app'}`}</h1>
+        <>
+            <h1>{`${String(count)} devices at ${String(clock())} on ${route.page} in ${shell?.app ?? 'no app'}`}</h1>
+            <Cut />
+        </>
     );
 }
 

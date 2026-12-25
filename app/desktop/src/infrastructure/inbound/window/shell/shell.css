@@ -617,16 +617,11 @@
 .in {
     position: relative;
 }
-.in > .dated {
-    position: absolute;
-    top: 6px;
-    left: var(--gutter);
-    right: var(--gutter);
-}
 .ph p:empty {
     display: none;
 }
-.ph p:has(> .dated.alone) {
+.ph p:has(> .dated.alone:only-child),
+p > .first + .dated {
     position: absolute;
 }
 /* invariant: once the engine is said not to answer, no state and no measure is drawn in the colours of now. */

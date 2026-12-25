@@ -132,12 +132,9 @@ export function stamp(at: number, now: number): string {
 // value: the scale a stamp is said at: a block of a page, or a device's whole card, which says the day alone.
 export type Scale = 'block' | 'device';
 
-// invariant: a stamp is always the engine's read time: "N s ago" under a minute, "as of HH:MM" the same day, and the
-// day before that, with its hour at the scale of a block.
+// invariant: a stamp is always the engine's read time: "as of HH:MM" the same day, and the day before that, with its
+// hour at the scale of a block.
 export function asOf(at: number, now: number, scale: Scale): string {
-    if (now - at < 60_000) {
-        return `${Math.max(0, Math.round((now - at) / 1000))}${NB}s ago`;
-    }
     if (new Date(at).toDateString() === new Date(now).toDateString()) {
         return `as of ${hm(at)}`;
     }

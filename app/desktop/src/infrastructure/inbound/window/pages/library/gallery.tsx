@@ -6,6 +6,7 @@ import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { stampOf } from '../../../../../application/fleet/said.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Bar, View } from './bar.tsx';
 import { Card } from './card.tsx';
@@ -268,8 +269,8 @@ export function Gallery({
 }): ReactElement {
     return (
         <>
-            <Head open={given.open} tab="gallery" />
-            <Stated label="Reading the Library" now={now} read={library}>
+            <Head date={stampOf(library, now)} open={given.open} tab="gallery" />
+            <Stated label="Reading the Library" read={library}>
                 {(entries) => <Shelved {...given} entries={entries} />}
             </Stated>
         </>

@@ -6,8 +6,9 @@ import type { ReactElement } from 'react';
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
-import { ago } from '../../../../../application/fleet/said.ts';
+import { ago, stampOf } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
+import { Cut } from '../../parts/dated.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { Again } from '../../parts/unread.tsx';
@@ -24,7 +25,6 @@ import {
     targetsOf,
     without,
 } from './lines.ts';
-import { ReadNote } from './note.tsx';
 
 import sheet from './journal.css?inline';
 
@@ -186,7 +186,7 @@ function Unserved({
     const { announce } = usePage();
     return (
         <>
-            <PageHead title="Journal" />
+            <PageHead sub={<Cut />} title="Journal" />
             {read.kind === 'waiting' ? null : (
                 <div className="blk">
                     <EmptyState
@@ -225,13 +225,14 @@ function Page({ route }: { readonly route: Route }): ReactElement {
                 <>
                     <PageHead
                         sub={
-                            entries.length === 0
-                                ? undefined
-                                : `Last action ${ago(now - Math.max(...entries.map((one) => one.at)), now)}`
+                            <Cut date={stampOf(journal, now)}>
+                                {entries.length === 0
+                                    ? undefined
+                                    : `Last action ${ago(now - Math.max(...entries.map((one) => one.at)), now)}`}
+                            </Cut>
                         }
                         title="Journal"
                     />
-                    <ReadNote read={journal} />
                     <Bar entries={entries} known={known} query={query} />
                     <div className="blk">
                         <Lines entries={entries} known={known} now={now} query={query} />

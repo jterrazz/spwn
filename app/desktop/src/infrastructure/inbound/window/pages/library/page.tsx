@@ -4,8 +4,10 @@ import type { ReactElement } from 'react';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { stampOf } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
+import { Cut } from '../../parts/dated.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { useAct } from './acted.ts';
@@ -40,6 +42,7 @@ function Found({
     docs,
     heard,
     library,
+    now,
     open,
     route,
     source,
@@ -47,10 +50,14 @@ function Found({
 }: Acting & { readonly library: readonly LibraryEntry[] }): ReactElement {
     const id = route.page === 'machinefile' ? route.id : '';
     const entry = library.find((one) => one.id === id || servedOf(one.file) === id);
+    const date = stampOf(heard.library, now);
     if (entry === undefined) {
         return (
             <header className="ph">
                 <h1>No such Machinefile</h1>
+                <p>
+                    <Cut date={date} />
+                </p>
             </header>
         );
     }
@@ -60,6 +67,7 @@ function Found({
                 act({ inputs: { machinefile: file }, name: 'machinefile.apply' });
             }}
             checks={checksOf(heard)}
+            date={date}
             devices={valueOf(heard.devices) ?? []}
             docs={docs}
             entry={entry}
@@ -77,15 +85,18 @@ function Found({
 // invariant: a Machinefile is looked up in the Library only once it was read: bones and the engine's sentence stand
 // under the Library's name until then, never "No such Machinefile".
 function Opened(opened: Acting): ReactElement {
-    const { heard, now } = opened;
+    const { heard } = opened;
     return (
         <>
             {heard.library.kind === 'read' ? null : (
                 <header className="ph">
                     <h1>Library</h1>
+                    <p>
+                        <Cut />
+                    </p>
                 </header>
             )}
-            <Stated label="Reading the Library" now={now} read={heard.library}>
+            <Stated label="Reading the Library" read={heard.library}>
                 {(library) => <Found {...opened} library={library} />}
             </Stated>
         </>
@@ -100,7 +111,6 @@ function Drawn(drawn: Acting): ReactElement {
                 act={act}
                 follow={drawn.images}
                 images={heard.images}
-                now={now}
                 open={open}
                 renew={drawn.renew}
             />

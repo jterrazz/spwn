@@ -14,6 +14,7 @@ import { needsNamed } from '../../../../../application/fleet/said.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useNow } from '../../parts/aged.ts';
+import { Cut } from '../../parts/dated.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
 import { identified } from '../../parts/readings.ts';
 import { Refusal } from '../../parts/refused.tsx';
@@ -40,6 +41,9 @@ function Gone(): ReactElement {
             <header className="ph">
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <h1>This machine is gone</h1>
+                    <p>
+                        <Cut />
+                    </p>
                 </div>
             </header>
             <EmptyState

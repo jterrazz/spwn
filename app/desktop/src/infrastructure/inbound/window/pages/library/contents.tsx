@@ -7,6 +7,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { creationSource } from '../../../../../application/fleet/rules.ts';
 import { serviceOf } from '../../../../../application/fleet/service.ts';
 import { Computer } from '../../parts/computer.tsx';
+import { Cut } from '../../parts/dated.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { systemName } from './declared.ts';
 import { Can, useAbout, useMade, wantedBy } from './offer.tsx';
@@ -177,7 +178,7 @@ export function Contents({
                 }
                 life="asleep"
                 mark={<Sign entry={entry} />}
-                says={entry.sentence}
+                says={<Cut date={every.date}>{entry.sentence}</Cut>}
                 title={title}
             />
             <div className="two-up">

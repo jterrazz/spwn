@@ -358,12 +358,12 @@ describe('page', () => {
         const second = await component.render(
             hosted(module, '#/settings', { fleet: kept }),
             async (visitor) => {
-                await visitor.see(content('as of 09:30'));
+                await visitor.see(content('As of 09:30'));
             },
         );
 
         // Then - each said its own words
         expect(first.content.text).toContain('The engine does not answer.');
-        expect(second.content.text).toContain('as of 09:30');
+        expect(second.content.text).toContain('As of 09:30');
     });
 });

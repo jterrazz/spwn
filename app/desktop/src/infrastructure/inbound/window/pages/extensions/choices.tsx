@@ -4,9 +4,10 @@ import type { ReactElement } from 'react';
 
 import type { Choice } from '../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../application/fleet/read.ts';
+import { stampOf } from '../../../../../application/fleet/said.ts';
 import { looksSecret, settingNamed } from '../../../../../application/fleet/titled.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { useRead } from '../../shell/context.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import { OriginGlyph } from '../../tabs/extensions/why.tsx';
 import { ReadNote } from '../journal/note.tsx';
 import { Form, useChange } from './change.tsx';
@@ -46,15 +47,20 @@ export function Choices({
 }: {
     readonly follow: Follow<readonly Choice[]>;
 }): null | ReactElement {
+    const { clock } = usePage();
     const read = useRead(follow);
     const [open, setOpen] = useState(false);
+    const dated = stampOf(read, clock());
     const rows = read.kind === 'read' ? read.value : [];
     if (read.kind === 'read' && rows.length === 0) {
         return null;
     }
     const shown = rows.filter(isShown);
     return (
-        <Section title="Plugin settings">
+        <Section
+            action={dated === undefined ? undefined : <span className="mono t3">{dated}</span>}
+            title="Plugin settings"
+        >
             {read.kind === 'waiting' ? (
                 <div aria-busy="true" className="bones" />
             ) : (

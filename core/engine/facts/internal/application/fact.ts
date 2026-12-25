@@ -85,6 +85,10 @@ export function unread(): Pick<
     return { ...never, found: {}, good: undefined };
 }
 
+// invariant: a failure is dated from its end, so a read that hangs until its bound is not made again at once.
+export const datedOf = ({ at, ended, found }: Pick<Fact, 'at' | 'ended' | 'found'>): number =>
+    found.failure === undefined ? at : ended;
+
 // value: a fact nobody read, looked at nor changed yet.
 export const factOf = (key: string, raw: string, kept: Kept): Fact => ({
     ...kept,

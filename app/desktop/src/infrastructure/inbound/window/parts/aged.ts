@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import type { Read } from '../../../../application/fleet/read.ts';
-import { asOf, stamp } from '../../../../application/fleet/said.ts';
+import { asOf } from '../../../../application/fleet/said.ts';
 import { usePage } from '../shell/context.tsx';
 import { onSeen, unseen } from './unseen.ts';
 
@@ -16,15 +16,6 @@ export function agedOf(read: Read<unknown>, now: number): string | undefined {
     return read.kind === 'read' && (read.kept || now - read.at >= FRESH)
         ? asOf(read.at, now, 'block')
         : undefined;
-}
-
-// value: the same age, in the words the Command post says it.
-export function lastReadAt(read: Read<unknown>, now: number): string | undefined {
-    if (read.kind !== 'read' || agedOf(read, now) === undefined) {
-        return undefined;
-    }
-    const at = now - read.at < MINUTE ? asOf(read.at, now, 'block') : stamp(read.at, now);
-    return `Last read ${at}`;
 }
 
 // invariant: "3 min ago" and the freshness of a figure move with the clock, not with the next answer. The page is

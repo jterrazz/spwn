@@ -10,6 +10,7 @@ import { alike } from '../../../../../application/fleet/same.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { machinesOf } from '../../overlays/read.ts';
+import { Cut } from '../../parts/dated.tsx';
 import { Refusal } from '../../parts/refused.tsx';
 import { useSteady } from '../../parts/steady.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -111,7 +112,7 @@ export function Rules(): ReactElement {
     if (guest !== '' && fleet.rulesFor !== undefined) {
         return (
             <>
-                <PageHead title="Rules" />
+                <PageHead sub={<Cut />} title="Rules" />
                 {scope}
                 {selected ? (
                     <Guest act={act} id={guest} key={guest} rulesFor={fleet.rulesFor} />
@@ -124,7 +125,7 @@ export function Rules(): ReactElement {
     if (rules === undefined) {
         return (
             <>
-                <PageHead title="Rules" />
+                <PageHead sub={<Cut />} title="Rules" />
                 {scope}
                 <div className="row">
                     <span className="t3">
@@ -157,7 +158,7 @@ function Global({
         <>
             <PageHead
                 sub={
-                    <>
+                    <Cut>
                         {`${String(on)} of ${String(rules.rules.length)} on · Nightly upkeep runs at ${hour.kind === 'read' ? hour.value : rules.upkeep} · `}
                         <button
                             className="lnk"
@@ -169,7 +170,7 @@ function Global({
                         >
                             Change…
                         </button>
-                    </>
+                    </Cut>
                 }
                 title="Rules"
             />

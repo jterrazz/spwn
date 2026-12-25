@@ -30,7 +30,7 @@ and `most` is the oldest answer, in seconds, someone looking may see.
 | Such an act is still running           | Your call reads for itself, so an act sees what it just did. The next read is told.     |
 | An act crosses a read under way        | The read is made once more. Crossed again, its answer is shown and marked stale.        |
 | Someone watches past `most`            | It is read again. A clock that went backwards counts as too old.                        |
-| Someone watches a read that failed     | It is read again within a minute, whatever `most` says.                                 |
+| A read fails                           | Its failure is kept and told as an answer is, once, and read again when one would be.   |
 | The engine ends                        | Each read under way is cancelled, and none begins after.                                |
 
 The two seconds are there for what you do outside Spwn. Stop a guest by

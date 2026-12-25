@@ -187,18 +187,18 @@ describe('images', () => {
             again('images.list', line({ failure: { code: 'image.host-failed', when: 'no' } }));
             await visitor.see(content('The images could not be read again. Nothing was deleted.'));
             old();
-            title = document.querySelector('.sxh')?.textContent;
+            title = document.querySelector('.ph')?.textContent;
             await visitor.click(button('Try again'));
             old();
-            dated = document.querySelector('.sxh')?.textContent;
+            dated = document.querySelector('.ph')?.textContent;
             again('images.list', left);
-            await visitor.gone(content('Last read', { exact: false }));
+            await visitor.gone(content('As of', { exact: false }));
             old();
         });
 
-        // Then - old and dated on the line of its title while unread and while asked again, and fresh once read
-        expect(title).toMatch(/^System imagesLast read \d+\ss ago$/u);
-        expect(dated).toMatch(/^System imagesLast read/u);
+        // Then - old and dated under the title while unread and while asked again, and fresh once read
+        expect(title).toMatch(/^LibraryAs of \d\d:\d\d$/u);
+        expect(dated).toMatch(/^LibraryAs of \d\d:\d\d$/u);
         expect(dimmed).toStrictEqual([true, true, false]);
         expect(engine.of('images.delete')).toHaveLength(0);
     });
