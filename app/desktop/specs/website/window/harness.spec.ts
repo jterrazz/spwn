@@ -4,7 +4,7 @@ import { website } from '../website.specification.ts';
 import { failing, words } from './__setup__/checks.ts';
 import { differing } from './__setup__/compared.ts';
 import { confirmKeys } from './__setup__/confirmed.ts';
-import { browserOf, closed, originOf } from './__setup__/drawn.ts';
+import { browserOf, closed } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import { builtAt, measured, pressed, recorded } from './__setup__/measure.ts';
 import { budgetAt } from './__setup__/state.ts';
@@ -22,7 +22,7 @@ function self(): State {
 
 async function drawn(route: string): Promise<Awaited<ReturnType<typeof opened>>> {
     const shown = await opened(await browserOf('cr'), 1440);
-    await builtAt(shown.page, await originOf(website), { ...self(), route });
+    await builtAt(shown.page, website.origin, { ...self(), route });
     return shown;
 }
 
@@ -140,7 +140,7 @@ describe('harness', () => {
         await session.send('Emulation.setCPUThrottlingRate', { rate: 20 });
 
         // When - it is opened as every state is
-        await builtAt(page, await originOf(website), { ...self(), route: '#/extensions' });
+        await builtAt(page, website.origin, { ...self(), route: '#/extensions' });
         const [cards, reading] = [
             await page.locator('main .ecard').count(),
             await page.locator('main [aria-busy=true]').count(),

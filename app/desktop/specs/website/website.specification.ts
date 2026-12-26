@@ -6,11 +6,14 @@ import { afterAll } from 'vitest';
  * built once by the script that runs the stories (`test:stories`) and served for a real browser. A story opens
  * `proof.html` on a route, `#/overview`, with the words of its address (`proof.ts`).
  */
-export const { cleanup, website } = await specification.website({
+export const { cleanup, url } = await specification.website({
     server: {
         command: 'pnpm exec vite preview --mode proof --strictPort --host 127.0.0.1 --port $PORT',
         ready: '/proof.html',
     },
 });
+
+// invariant: each file runs its own server. Read the address of that server before opening any browser.
+export const website = new URL(url);
 
 afterAll(cleanup);
