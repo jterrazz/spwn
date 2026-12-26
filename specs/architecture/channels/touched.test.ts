@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { filesOnDisk } from '../../__setup__/files.ts';
+import { fieldOf, parsed } from '../__setup__/fields.ts';
 import { factsOf } from '../__setup__/graph.ts';
 import { load } from '../__setup__/tree.ts';
 import type { Tree } from '../__setup__/tree.ts';
@@ -60,6 +61,28 @@ function readBy(tree: Tree, files: readonly string[]): readonly string[] {
 }
 
 describe('touched', () => {
+    test('only checkout and the decision run when the Ubuntu proof is unnecessary', () => {
+        // Given - the steps of the Systems job, including the cache before and after the proof
+        const check = parsed(filesOnDisk(root).read('.github/workflows/check.yaml'));
+        const job = fieldOf(check?.jobs, 'systems');
+        const steps = fieldOf(job, 'steps');
+        const all: readonly unknown[] = Array.isArray(steps) ? steps : [];
+        const required = "steps.touched.outputs.systems != 'skip'";
+
+        // Then - every step after the decision runs unless it explicitly said to skip
+        expect(fieldOf(all[0], 'uses')).toMatch(/^actions\/checkout@/u);
+        expect(fieldOf(all[1], 'id')).toBe('touched');
+        expect(all.map((step) => fieldOf(step, 'if'))).toStrictEqual([
+            undefined,
+            undefined,
+            required,
+            required,
+            required,
+            required,
+            `${required} && steps.ubuntu.outputs.cache-hit != 'true'`,
+        ]);
+    });
+
     test('the run on Ubuntu is left out only when every file changed is in a folder it never reads', () => {
         // Given - pull requests that change a face alone, then each kind of file the run may read beside it
         const beside = [
