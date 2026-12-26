@@ -87,7 +87,7 @@ describe('operations', () => {
         expect([from(refused).mode.code, await fetching]).toStrictEqual(['engine.busy', made]);
     });
 
-    test('an update asked at a terminal is refused at the bound by the name of what runs, and never runs after', async () => {
+    test('an update asked at a terminal is refused at the bound by the words of what runs, and never runs after', async () => {
         // Given - an act that holds the turn, on a turn bound to 1 ms
         const registry = new Operations({ now: () => 7 });
         const holder = lasting('machines.stop', false, made);
@@ -105,7 +105,7 @@ describe('operations', () => {
 
         // Then - it is refused busy, says what runs, and did not run
         expect([from(refused).mode.code, update.ran()]).toStrictEqual(['engine.busy', false]);
-        expect(from(refused).subject).toMatch(/^machines\.stop holds the engine since /u);
+        expect(from(refused).subject).toMatch(/^another act: Stopping.*, under way since /u);
         expect(states(registry)).toContain('plugins.update failed');
     });
 

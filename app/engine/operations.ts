@@ -83,7 +83,7 @@ function threw(
 function toldOf(registry: Operations, id: string, error: unknown): unknown {
     const one = registry.list().find((held) => held.id === id);
     return one?.state === 'cancelled' && !cancels(from(error).mode.code)
-        ? cancelledMidway.of(one.call)
+        ? cancelledMidway.of(one.label)
         : error;
 }
 

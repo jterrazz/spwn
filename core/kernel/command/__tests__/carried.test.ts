@@ -227,7 +227,7 @@ describe('carried', () => {
         const told = await demo(recorded([slipping], [])).told(background(), ['specimen', 'slip']);
 
         // Then - it is Spwn broken, naming the call alone, and the secret handed is nowhere
-        expect(told).toStrictEqual([1, '', 'command.call-broke: specimen.slip']);
+        expect(told).toStrictEqual([1, '', 'command.call-broke: specimen slip']);
     });
 
     test('a refusal of a name of a megabyte crosses to another program echoing 4096 characters of it and an ellipsis', () => {

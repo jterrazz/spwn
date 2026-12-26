@@ -1,7 +1,7 @@
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { over } from '../../../composition.ts';
+import { login, over } from '../../../composition.ts';
 import type { Reaching } from '../../../composition.ts';
 import { unreached } from '../../../contract/modes.ts';
 import { kept } from '../../../internal/application/fleet.ts';
@@ -169,7 +169,7 @@ describe('reach', () => {
         expect([told, asked]).toStrictEqual([[0, '{"id":"dev","name":"dev"}\n', ''], ['spell']]);
     });
 
-    test('a machine named as an option of ssh is refused by its name before any pin is read', async () => {
+    test('a word ssh would read as an option names no machine, and is refused before any pin is read', async () => {
         // Given - a fleet the engine reaches, which holds a machine
         const asked: string[] = [];
         const { calls } = over(new Host({ name: 'box', state: 'running' }), [], {
@@ -196,8 +196,8 @@ describe('reach', () => {
             asked,
         ]).toStrictEqual([
             [
-                [2, 'machine.bad-name'],
-                [2, 'machine.bad-name'],
+                [2, 'machine.no-machine'],
+                [2, 'machine.no-machine'],
                 [2, 'machine.bad-command'],
             ],
             [],
@@ -234,6 +234,37 @@ describe('reach', () => {
             ],
             ['pinned box', 'spell', 'pinned box', 'spell'],
             'machine.bad-command',
+        ]);
+    });
+
+    test('ssh and exec take a machine by its name as by its id, and answer its id alone', async () => {
+        // Given - a machine whose name is an option of ssh, and one whose name holds the slash of another Mac
+        const machines = new Machines({
+            host: new Host(
+                { id: 'box', name: '-oProxyCommand=touch', state: 'running' },
+                { id: 'lab', name: 'Web/Lab', state: 'running' },
+            ),
+            pages: [],
+            reaching: reaching([]),
+            unshared,
+        });
+
+        // When - each is called by its name, its case aside, and the first is dialed as the terminal dials it
+        const box = await exec(machines, context, {
+            command: ['uname'],
+            machine: '-oproxycommand=TOUCH',
+        });
+        const lab = await ssh(machines, context, { machine: 'web/lab' });
+
+        // Then - ssh is handed the id after its own end of options, and never the name
+        expect([box.machine, lab.machine]).toStrictEqual(['box', 'lab']);
+        expect(login(box, ['uname']).slice(0, -1)).toStrictEqual([
+            '/usr/bin/ssh',
+            '-F',
+            '/state/ssh/config',
+            '-T',
+            '--',
+            'box',
         ]);
     });
 });

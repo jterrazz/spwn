@@ -34,7 +34,8 @@ See the [binding tests](__tests__/meta.test.ts) and the
 ## What if a handler throws?
 
 Declare the failures the handler can report, including I/O errors, and wrap the
-original error as the cause. An undeclared failure becomes `call.undeclared-failure`.
+original error as the cause. An undeclared failure becomes `call.undeclared-failure`,
+except `failure.silent`, which any call that asks a machine can meet.
 The [command boundary](../command/wire.ts) reports a [panic](panic.ts) as
 `command.call-broke` with only the call name. The thrown text can echo
 private input. Never pass it through.

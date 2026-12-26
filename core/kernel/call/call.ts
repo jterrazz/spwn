@@ -1,6 +1,7 @@
 import type { Action } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import { held as heldFailure } from '../failure/failure.ts';
+import { silent } from '../failure/mode.ts';
 import { awaited, decoded, question } from './awaited.ts';
 import type { Sight } from './awaited.ts';
 import type { Declaration, Plans, Unplanned } from './declaration.ts';
@@ -11,6 +12,7 @@ import { badInput, metaOf, undeclared, unknown } from './meta.ts';
 import type { Handler, Meta, Plan } from './meta.ts';
 import { isPanic } from './panic.ts';
 import { isPlanning } from './planning.ts';
+import { spelledOf } from './spelled.ts';
 
 export { asksFor } from './awaited.ts';
 export type { Sight } from './awaited.ts';
@@ -53,17 +55,20 @@ function input<I extends Inputs>(
     return document;
 }
 
-// invariant: a call fails only by a mode its declaration lists; a panic passes as it is, for the one place that
-// serves calls to answer.
+// invariant: a call fails only by a mode its declaration lists, or by the one any call that asks a machine something can
+// meet: a machine that answers nothing. A panic passes as it is, for the one place that serves calls to answer.
 function declared(meta: Meta, thrown: unknown): unknown {
     if (isPanic(thrown)) {
         return thrown;
     }
     const found = heldFailure(thrown);
-    if (found !== undefined && meta.errors.some((mode) => mode.code === found.mode.code)) {
+    if (
+        found !== undefined &&
+        [...meta.errors, silent].some(({ code }) => code === found.mode.code)
+    ) {
         return found;
     }
-    return undeclared.because(meta.name, thrown);
+    return undeclared.because(spelledOf(meta.name), thrown);
 }
 
 // value: what a call sees as it asks its word: words said after what it is about to do, the mark of the very thing it is
@@ -99,7 +104,7 @@ async function invoked(
     const document = decoded(meta, raw);
     if (isPlanning(context)) {
         if (plan === undefined) {
-            throw badInput.of(`${meta.name}: it has no plan`);
+            throw badInput.of(`${spelledOf(meta.name)}: it has no plan`);
         }
         return await plan(context, document).catch((error: unknown) => {
             throw declared(meta, error);

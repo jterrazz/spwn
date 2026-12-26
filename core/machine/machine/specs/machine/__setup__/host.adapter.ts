@@ -109,7 +109,7 @@ export class Host implements Port {
                 state: 'stopped',
             });
             return await Promise.resolve(id);
-        });
+        }, order.image);
     }
 
     async resize(_context: Context, id: string, size: Size): Promise<void> {

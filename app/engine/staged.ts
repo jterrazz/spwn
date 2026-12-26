@@ -1,5 +1,6 @@
 import { machineChanged } from '@spwn/core/engine/engine/contract';
 import { cancelledOperation, cancelledRunning } from '@spwn/core/engine/engine/contract/operations';
+import { underwayOf } from '@spwn/core/extension/display';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phasedOn } from '@spwn/core/kernel/call/phased';
 import type { Phases } from '@spwn/core/kernel/call/phased';
@@ -10,7 +11,7 @@ import { withCancel } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from './bounded.ts';
 import type { Fetches } from './fetches.ts';
-import { across, given, unnamed } from './held.ts';
+import { across, given, unnamed, word } from './held.ts';
 import type { Given, Holds, Stage, Staged } from './held.ts';
 import type { Key } from './keys.ts';
 import { lending, stepping } from './lent.ts';
@@ -108,15 +109,17 @@ function phasesOf(
     const { asking, fetches } = asked;
     const claiming = { ...asking, cancel: undefined };
     const inner = { ...claiming, turn: undefined };
+    let using = '';
     return {
-        claimed: async (work) => {
+        claimed: async (work, image) => {
+            using = image;
             let begun = false;
             const claim: typeof work = async () => {
                 begun = true;
                 return await work();
             };
             try {
-                const id = await one.under(stage.claim(asked.input), claim, claiming);
+                const id = await one.under(stage.claim(asked.input, image), claim, claiming);
                 asked.went.claimed = true;
                 asked.claimed(id);
                 return id;
@@ -139,7 +142,7 @@ function phasesOf(
             await one.under(stage.make(guests), async (lend) => await work(stepping(lend)), inner),
         token: asked.token,
         undone: async (work) =>
-            await one.under(stage.claim(asked.input), work, { ...inner, signal: undefined }),
+            await one.under(stage.claim(asked.input, using), work, { ...inner, signal: undefined }),
     };
 }
 
@@ -178,7 +181,7 @@ async function spelt(
             const now = await act.named();
             const other = replaced(first, now);
             if (other !== -1) {
-                throw machineChanged.of(naming[name]?.(now)[other] ?? name);
+                throw machineChanged.of(naming[name]?.(now)[other] ?? '');
             }
             return String(namedIn(name, now)) === String(namedIn(name, input))
                 ? { answer: await act.invoke(lend, lent) }
@@ -245,7 +248,8 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
                         if (!context.signal.aborted) {
                             throw went.refused ?? error;
                         }
-                        throw (went.claimed ? cancelledRunning : cancelledOperation).of(name);
+                        const mode = went.claimed ? cancelledRunning : cancelledOperation;
+                        throw mode.of(underwayOf(name, word(words, 'name')));
                     }
                 },
                 bounded,

@@ -1,4 +1,5 @@
 import { realKernel } from '@spwn/core/engine/system';
+import type { Meta } from '@spwn/core/kernel/call/call';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,18 +7,36 @@ import { fileURLToPath } from 'node:url';
 import { AT_TERMINAL } from '../../../app/desktop/src/application/fleet/said.ts';
 import { ACTIONS } from '../../../app/desktop/src/infrastructure/inbound/window/parts/recorded.tsx';
 import { declared } from '../../../app/engine/declared.ts';
-import { lined } from '../../../app/engine/lined.ts';
+import { turned } from '../../../app/engine/held.ts';
+import { excused, lined } from '../../../app/engine/lined.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
+function calls(): readonly Meta[] {
+    const kernel = realKernel(() => {
+        throw new Error('a declaration of the program ends nothing');
+    });
+    return declared(kernel).map((handler) => handler.meta());
+}
+
 describe('recorded', () => {
+    test('every call that changes something leaves a line, or is excused with its reason', () => {
+        // Given - each call the program declares that asks for its word, acts or plans
+        const all = calls();
+        const acts = all.filter((meta) => meta.confirms || meta.acts || meta.plans);
+
+        // When - those with no line are gathered, with the acts the command line answers by itself
+        const silent = acts.filter((meta) => !lined(meta)).map(({ name }) => name);
+        const here = turned.filter((name) => all.every((meta) => meta.name !== name));
+
+        // Then - they are the excused ones, one for one, each with its reason
+        expect([...silent, ...here].toSorted()).toStrictEqual(Object.keys(excused).toSorted());
+        expect(Object.values(excused).filter((reason) => reason.trim() === '')).toStrictEqual([]);
+    });
+
     test('every call the journal keeps has its words in the window', () => {
         // Given - each call the program declares that leaves a line
-        const kernel = realKernel(() => {
-            throw new Error('a declaration of the program ends nothing');
-        });
-        const kept = declared(kernel)
-            .map((handler) => handler.meta())
+        const kept = calls()
             .filter((meta) => lined(meta))
             .map(({ name }) => name);
 

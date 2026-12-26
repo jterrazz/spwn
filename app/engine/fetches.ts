@@ -1,4 +1,5 @@
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
+import { underwayOf } from '@spwn/core/extension/display';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Left } from '@spwn/core/kernel/call/stopped';
 import { operatingOn } from '@spwn/core/kernel/command/operation';
@@ -96,7 +97,7 @@ export class Fetches {
                 : Promise.race([shared, aborted(signal)]));
             if (signal?.aborted === true) {
                 one.left ??= this.#let(one, token);
-                throw cancelledOperation.of(name);
+                throw cancelledOperation.of(underwayOf(name, ''));
             }
             return ended;
         } finally {

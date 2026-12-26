@@ -1,6 +1,7 @@
 import { badInput } from '../call/call.ts';
 import type { Meta } from '../call/call.ts';
 import { compact, fold, keys, marshalMap, quote, twice } from '../call/json.ts';
+import { spelledOf } from '../call/spelled.ts';
 import { fieldsOf, flag, text } from './document.ts';
 import { noTarget, twoTargets } from './modes.ts';
 
@@ -89,14 +90,17 @@ export function targeted(meta: Meta, input: string, target: string): string {
     }
     const named = subject(meta);
     if (named === '') {
-        throw noTarget.of(meta.name);
+        throw noTarget.of(spelledOf(meta.name));
     }
     const fields = input === '' || input.trim() === 'null' ? [] : keys(input);
     if (fields === undefined) {
-        throw badInput.because(meta.name, new TypeError('json: the input is no document'));
+        throw badInput.because(
+            spelledOf(meta.name),
+            new TypeError('json: the input is no document'),
+        );
     }
     if (fields.some((one) => fold(one.key) === fold(named))) {
-        throw twoTargets.of(meta.name);
+        throw twoTargets.of(spelledOf(meta.name));
     }
     return marshalMap([
         ...fields.map((one): readonly [string, string] => [one.key, one.raw]),

@@ -2,17 +2,16 @@ import { value, withValue } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 import type { Beside } from './beside.ts';
 
-// value: the three phases a make runs in, as the engine that runs it hands them: the claim of its name and its record,
-// which answers the id it took, the fetch of its absent image, followed and never held, which answers why that fetch
-// failed, none when it did not, and the make of its guest from the image, handed what runs its copy beside the others;
-// then the token its claim writes in the record, and the claim's keys taken again to take that record back, whatever
-// cancelled the make.
-// invariant: no phase holds what another takes: a make's intent between two phases lives in its record alone, and the
-// record is the make's only while it holds the make's token.
-// invariant: the id a claim answers is the one its operation is told by: an engine acks the make only once its claim
-// took that id, so a make refused at its claim is refused before any ack.
+// value: the three phases a make runs in, as the engine that runs it hands them: the claim of its name, its record and
+// the use of the image named, which a Machinefile may name alone, which answers the id it took, the fetch of its absent
+// image, followed and never held, which answers why that fetch failed, none when it did not, and the make of its guest
+// from the image, handed what runs its copy beside the others; then the token its claim writes in the record, and the
+// claim's keys taken again to take that record back, whatever cancelled the make. invariant: no phase holds what
+// another takes: a make's intent between two phases lives in its record alone, and the record is the make's only while
+// it holds the make's token. invariant: the id a claim answers is the one its operation is told by: an engine acks the
+// make only once its claim took that id, so a make refused at its claim is refused before any ack.
 export type Phases = {
-    readonly claimed: (work: () => Promise<string>) => Promise<string>;
+    readonly claimed: (work: () => Promise<string>, image: string) => Promise<string>;
     readonly fetched: (image: string) => Promise<unknown>;
     readonly made: <T>(
         guests: { readonly id: string; readonly image: string },

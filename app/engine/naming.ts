@@ -77,6 +77,10 @@ export const naming: Readonly<Record<string, Naming>> = {
     'vault.revoke': fieldOf('from'),
 };
 
+// value: whether the words of a choice made for several machines name no single one, so its line names none either.
+export const ofSeveral = (name: string, words: Words): boolean =>
+    naming[name] === chosen && chosen(words).length === 0;
+
 // value: every act that names a machine and is held otherwise than by it and the steps, the whole turn but for the first,
 // with the reason a reader is given for it.
 export const wholeTurn: Readonly<Record<string, string>> = {

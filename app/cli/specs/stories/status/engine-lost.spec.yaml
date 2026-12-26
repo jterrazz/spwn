@@ -6,5 +6,5 @@ runs:
     - command: status
       exit: 1
       stderr: |
-          the engine stopped answering in the middle of the call: engine.status: EOF
+          the engine stopped answering in the middle of the call: engine status: EOF
             repair: open Spwn again, then run it again: what finished before it stopped stays done

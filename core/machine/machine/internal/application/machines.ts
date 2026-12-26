@@ -109,7 +109,7 @@ export class Machines {
     };
 
     async list(context: Context, _input: FleetInput): Promise<Fleet> {
-        return await listed(this.host, this.#unplaced, context, this.fleet(context, ''));
+        return await listed(this.host, this.#unplaced, context, this.known(context, ''));
     }
 
     async edit(context: Context, input: EditInput): Promise<Shown> {
@@ -120,7 +120,7 @@ export class Machines {
     // id, so it is given running or stopped, under a name no other machine holds, their case aside. Everything asked is
     // read before the host is asked anything, so a size or a name that does not read changes nothing.
     async editing(context: Context, input: EditInput): Promise<Editing> {
-        const fleet = await this.fleet(context, input.machine);
+        const fleet = await this.known(context, input.machine);
         const machine = acted(fleet, called(input.machine));
         changes(machine.name, input);
         whole(machine);
@@ -184,7 +184,7 @@ export class Machines {
             input.machine === ''
                 ? undefined
                 : await this.target(context, cleanup.name, input.machine);
-        const fleet = await this.fleet(context, '');
+        const fleet = await this.known(context, '');
         return [fleet, clean(fleet, only === undefined ? [] : [only.id])];
     }
 
@@ -225,14 +225,14 @@ export class Machines {
 
     // invariant: preview and creation check the same inputs. Only the claim reserves a name.
     async order(context: Context, input: CreateInput): Promise<Order> {
-        return await asking(input, this.unshared, async (name) => await this.fleet(context, name));
+        return await asking(input, this.unshared, async (name) => await this.known(context, name));
     }
 
     async create(context: Context, input: CreateInput): Promise<Shown> {
         const order = await this.order(context, input);
         const { name } = order;
         const claiming = this.#names.claimedOn(context, async () => {
-            unheld(await this.fleet(context, name), name, '');
+            unheld(await this.known(context, name), name, '');
         });
         const id = await hosting(name, this.host.create(claiming, order));
         try {
@@ -279,7 +279,7 @@ export class Machines {
         if (computerCalled(wanted)) {
             throw noMachine.of(wanted);
         }
-        const fleet = await this.fleet(context, wanted);
+        const fleet = await this.known(context, wanted);
         return guests ? find(fleet, wanted) : acted(fleet, wanted);
     }
 
@@ -289,7 +289,7 @@ export class Machines {
         return machine;
     }
 
-    private async fleet(context: Context, name: string): Promise<readonly Machine[]> {
+    async known(context: Context, name: string): Promise<readonly Machine[]> {
         try {
             return await this.host.machines(context);
         } catch (error) {

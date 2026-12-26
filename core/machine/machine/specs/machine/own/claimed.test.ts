@@ -5,6 +5,7 @@ import { program } from '../../../../../kernel/configuration/place.ts';
 import { typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { FailureError } from '../../../../../kernel/failure/failure.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
@@ -96,6 +97,38 @@ describe('claimed', () => {
                 .asked()
                 .filter((one) => one.startsWith('create') || one.startsWith('delete')),
         ]).toStrictEqual([noMachine.code, ['dev stopped'], 'base', ['create dev base']]);
+    });
+
+    test('a make whose image is deleted once it claimed its machine says so, and that asking again fetches it', async () => {
+        // Given - base on this Mac, deleted between the claim of dev and its make
+        const technology = new Technology({ name: 'base' });
+        const host = owned(technology, inProcess());
+        const named: string[] = [];
+        const phases: Phases = {
+            ...phasesOf('first', nothingFetched),
+            claimed: async (work, image) => {
+                named.push(image);
+                return await work();
+            },
+            made: async (_guests, work) => {
+                await technology.delete(context, 'base');
+                return await work(async (part) => await part());
+            },
+        };
+
+        // When - dev is made from it
+        const refused = await host
+            .create(phasedOn(context, phases), ordered('dev', 'base'))
+            .catch((error: unknown) => from(error));
+
+        // Then - the claim named its image, and the refusal keeps its code and says what happened and what to do
+        const mode = refused instanceof FailureError ? refused.mode : undefined;
+        expect([named, mode?.code, mode?.when, mode?.repair]).toStrictEqual([
+            ['base'],
+            noImage.code,
+            'the image was deleted while the machine was being made',
+            'create the machine again: Spwn fetches the image first',
+        ]);
     });
 
     test('a make that fails takes back no record its claim did not write: the new machine of its name stays whole', async () => {

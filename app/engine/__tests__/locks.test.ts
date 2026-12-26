@@ -1,5 +1,5 @@
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { background } from '@spwn/core/kernel/confirmation/context';
+import { background, machineTurn } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 
 import type { Bound } from '../bounded.ts';
@@ -7,7 +7,7 @@ import { guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
 import { exclusive, shared as together } from '../keys.ts';
 import type { Key } from '../keys.ts';
-import { beat } from '../maintained.ts';
+import { maintenance } from '../maintained.ts';
 import { kept } from './__setup__/ground.ts';
 import { names, naming, read, settled } from './__setup__/specimens.ts';
 
@@ -40,11 +40,11 @@ const brief: Bound = {
 };
 
 // value: the refusal of a call that waited 50 ms for a guest an act holds.
-function holds50(name: string, held: string): string {
-    return `engine.busy: ${name} holds ${held} since 1970-01-02T00:00:00Z, and this call waited 50 ms for it`;
+function holds50(act: string): string {
+    return `engine.busy: another act: ${act}, under way since 1970-01-02T00:00:00Z, and this call waited 50 ms for it`;
 }
 
-const fetchHolds = holds50('images.update', 'macos');
+const fetchHolds = holds50('Fetching macos');
 
 // value: a call that answers what it is given once the promise is let go, saying in `ran` when it starts and ends.
 function holding(
@@ -143,8 +143,8 @@ describe('locks', () => {
         expect([stopped, other, guest, based, await updating, ran]).toStrictEqual([
             ['machines.stop', true],
             'machines.create',
-            holds50('images.update', 'build-ubuntu-24-04'),
-            holds50('images.update', 'ubuntu-24.04'),
+            holds50('Fetching ubuntu-24.04'),
+            holds50('Fetching ubuntu-24.04'),
             'images.update',
             ['images.update starts', 'machines.stop', 'machines.create', 'images.update ends'],
         ]);
@@ -220,7 +220,7 @@ describe('locks', () => {
         ]);
     });
 
-    test('a beat is skipped on a machine while its delete holds, beats beside a fetch, and an act waits for a beat to end', async () => {
+    test('a start of the engine itself is skipped on a machine while its delete holds, runs beside a fetch, and an act waits for it to end', async () => {
         // Given - the lock table, and a delete of dev held until let go
         const one = new One();
         const deleted = Promise.withResolvers<undefined>();
@@ -236,25 +236,27 @@ describe('locks', () => {
             log: kept(),
             now: () => 0,
         });
+        const start = () =>
+            machineTurn(maintenance(background(), one), 'dev', 'the start of dev')?.release;
         const deleting = asked(remove, '{"name":"dev"}');
         await Bun.sleep(20);
 
-        // When - dev is beaten while its delete holds, then beside a fetch, and dev is stopped while that beat holds
-        const skipped = beat(one, 'dev');
+        // When - the engine would start dev while its delete holds, then beside a fetch, and dev is stopped meanwhile
+        const skipped = start();
         deleted.resolve(undefined);
         await deleting;
         const fetching = asked(fetch, '{"image":"macos"}');
         await Bun.sleep(20);
-        const beating = beat(one, 'dev');
+        const starting = start();
         const stopping = asked(stop, '{"machine":"dev"}');
         await Bun.sleep(20);
         const before = ran.includes('machines.stop');
-        beating?.();
+        starting?.();
         const stopped = await stopping;
         fetched.resolve(undefined);
 
-        // Then - the first beat was skipped, the second ran beside the fetch, and the stop waited for it
-        expect([skipped, typeof beating, before, stopped, await fetching]).toStrictEqual([
+        // Then - the first start was skipped, the second ran beside the fetch, and the stop waited for it
+        expect([skipped, typeof starting, before, stopped, await fetching]).toStrictEqual([
             undefined,
             'function',
             false,
@@ -362,7 +364,7 @@ describe('locks', () => {
 
         // Then - the third ran as the second left, not as the first ended
         expect(before).toStrictEqual(['first']);
-        expect(said(answer)).toContain('engine.busy: first holds the engine');
+        expect(said(answer)).toContain('engine.busy: another act, under way since');
         expect(after).toStrictEqual(['first', 'third']);
     });
 
@@ -389,7 +391,7 @@ describe('locks', () => {
         await copying;
 
         // Then - it is refused in words of dev alone
-        expect(refused.message).toBe(holds50('machines.cp', 'dev'));
+        expect(refused.message).toBe(holds50('Copying files on dev'));
         expect(refused.mode.when).toBe('another act holds the machine or the image named');
         expect(refused.repair).toContain('or stop it: Ctrl-C');
     });

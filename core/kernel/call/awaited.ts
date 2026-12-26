@@ -7,6 +7,7 @@ import { Restated } from '../failure/restated.ts';
 import { decode } from './inputs.ts';
 import { badInput, field, worded } from './meta.ts';
 import type { Marked, Meta } from './meta.ts';
+import { spelledOf } from './spelled.ts';
 
 type Document = Readonly<Record<string, unknown>>;
 
@@ -32,7 +33,7 @@ export function decoded(meta: Meta, raw: string): Document {
     try {
         return decode(meta.inputs, meta.declared, raw);
     } catch (error) {
-        throw badInput.because(meta.name, error);
+        throw badInput.because(spelledOf(meta.name), error);
     }
 }
 

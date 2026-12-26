@@ -105,6 +105,37 @@ async function third(): Promise<void> {
     expect([refused, allowed]).toStrictEqual([true, false]);
 }
 
+// value: two images nothing used when the night began, each held by itself: `held` is one an act holds then, `made` the
+// image of a machine made since. It answers what was freed, and what the engine held as it was.
+async function freed({ held = '', made = '' }: { held?: string; made?: string }) {
+    const { actions, enable, target } = night();
+    const holding: string[] = [];
+    const seen: string[] = [];
+    let reads = 0;
+    await enable('images');
+    await actions.night(context, {
+        ...target,
+        alone: (...images: readonly string[]) => {
+            const release = () => {
+                holding.splice(0);
+            };
+            holding.push(...images.filter((name) => name !== held));
+            return images.includes(held) ? undefined : release;
+        },
+        free: async ({ name }: { name: string }) => {
+            await Promise.resolve(seen.push(`${name} under ${holding.join(', ')}`));
+        },
+        images: async () =>
+            await Promise.resolve(['idle', 'spare'].map((name) => ({ name, guest: name }))),
+        machines: async () => {
+            reads += 1;
+            const [one] = await target.machines();
+            return one === undefined || reads === 1 || made === '' ? [] : [{ ...one, image: made }];
+        },
+    });
+    return seen;
+}
+
 async function failures(): Promise<void> {
     const { actions, enable, lines, target } = night();
     await enable('security');
@@ -138,6 +169,20 @@ async function midnight() {
 }
 
 describe('run', () => {
+    test.each([
+        ['nothing changed', {}, ['idle under idle', 'spare under spare']],
+        ['a machine was made from it since', { made: 'idle' }, ['spare under spare']],
+        ['an act holds it', { held: 'idle' }, ['spare under spare']],
+    ])('the night frees each image under its own hold: %s', async (_when, since, expected) => {
+        // Given - two images nothing used as the night began, and what happened since
+
+        // When - the night cleans them up
+        const seen = await freed(since);
+
+        // Then - only what is still unused, and held, was freed
+        expect(seen).toStrictEqual(expected);
+    });
+
     test('sunday at 23:59 includes Monday until 00:04 and claims Sunday once', midnight);
 
     test('a failed attempt in the window is recorded once', failures);
