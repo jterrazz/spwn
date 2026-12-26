@@ -12,6 +12,7 @@
     "elsewhere": "engine.not-here",
     "interrupted": "machine.interrupted",
     "left": "rules.machine-unproved",
+    "notEnded": "accounts.not-ended",
     "leftStrange": "rules.machine-not-ours",
     "listDownloading": "plugins.list-downloading",
     "mismatch": "confirmation.mismatch",

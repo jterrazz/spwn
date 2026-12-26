@@ -174,6 +174,44 @@ describe('acted', () => {
         expect(other).toMatchObject({ expired: true, kind: 'refused' });
     });
 
+    test('a sign-in its machine did not confirm the end of is marked', async () => {
+        // Given - a sign-in cancelled on a machine that answers nothing
+        const { engine, fleet } = told();
+        const run = fleet.run(SIGN_IN, { kind: 'yes' });
+        const failure = { code: 'accounts.not-ended', when: 'not confirmed' };
+        engine.of('accounts.sign-in')[0]?.tell(line({ failure }));
+
+        // Then - the window can tell it from a cancel that held
+        await expect(run).resolves.toMatchObject({ kind: 'refused', lasting: true });
+    });
+
+    test('an engine killed during a sign-in names the act it cut, and what became of its program', async () => {
+        // Given - a sign-in the engine began
+        const { engine, fleet } = told();
+        const run = fleet.run(SIGN_IN, { kind: 'yes' });
+        const asked = engine.of('accounts.sign-in')[0];
+        const operation = {
+            call: 'accounts.sign-in',
+            cancellable: true,
+            id: 'op-1',
+            label: 'Signing in on dev',
+            started: 1,
+            state: 'running',
+            steps: [],
+            target: { kind: 'machine', name: 'dev' },
+        };
+        asked?.tell(line({ operation }));
+
+        // When - the engine is gone
+        asked?.tell({ kind: 'ended' });
+
+        // Then - the act, its program and the next step are said
+        await expect(run).resolves.toStrictEqual({
+            kind: 'refused',
+            said: 'The engine stopped while signing in on dev. The sign-in ends on the machine too, in 15 minutes at most: do not use its code, sign in again.',
+        });
+    });
+
     test('the page a sign-in shows reaches the one who asked, and no operation of the window', async () => {
         // Given - a sign-in whose engine tells a step that shows a page
         const { engine, fleet } = signed();

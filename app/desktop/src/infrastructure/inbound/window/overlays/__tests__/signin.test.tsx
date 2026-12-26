@@ -212,6 +212,34 @@ describe('signin', () => {
         },
     );
 
+    test.each([
+        { end: { kind: 'done', said: DONE }, what: 'signed in all the same' },
+        {
+            end: { kind: 'refused', lasting: true, said: 'The machine did not confirm it.' },
+            what: 'is not known to have ended',
+        },
+    ] as const)('a cancelled sign-in that $what is said in its sheet', async ({ end }) => {
+        // Given - a sign-in cancelled while its code is shown
+        const { asked, fleet } = held();
+        let after = '';
+        await component.render(drawn(fleet), async (visitor) => {
+            await visitor.click(button('Sign in', { exact: true }));
+            asked[0]?.tell(page);
+            await visitor.see(content('Waiting for GitHub'));
+            await visitor.click(button('Cancel'));
+            await visitor.see(content('Cancelling…'));
+
+            // When - it ends that way
+            asked[0]?.end(end);
+            await visitor.see(content(end.said));
+            after = sheet();
+        });
+
+        // Then - the sheet stays with those words, and no code
+        expect(after).toContain(end.said);
+        expect(after).not.toContain(CODE);
+    });
+
     test('a sign-in whose sheet is closed goes on, is found again by its button, and says its end as a notice', async () => {
         // Given - a code on screen
         const { asked, cancelled, fleet } = held();

@@ -1,4 +1,5 @@
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
+import { hearingOn } from '../../../../../kernel/call/hearing.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import { tart as composed } from '../../../composition.ts';
@@ -295,5 +296,25 @@ describe('runs', () => {
             input,
         ]);
         expect([refused, asked.asked().length]).toStrictEqual([noInput.code, 1]);
+    });
+
+    test('a command heard and held keeps its input open from one empty line, and one only heard has none', async () => {
+        // Given - what hears a command, holding its input or not
+        const [technology, runner] = told(() => ({ errors: '', exit: 0, output: 'done' }));
+        const hearing = { hear: () => undefined, spent: () => undefined, within: 1000 };
+
+        // When - each runs
+        await technology.exec(hearingOn(context, { ...hearing, holds: true }), 'dev', ['cat']);
+        await technology.exec(hearingOn(context, hearing), 'dev', ['cat']);
+
+        // Then - the first is told one empty line, and whatever it says never ends its input
+        const [held, heard] = runner.asked();
+        expect([held?.args, heard?.args, heard?.talk]).toStrictEqual([
+            ['exec', '-i', 'dev', 'cat'],
+            ['exec', 'dev', 'cat'],
+            undefined,
+        ]);
+        expect(new TextDecoder().decode(held?.talk?.first)).toBe('\n');
+        expect(held?.talk?.next(new Uint8Array(1))).toStrictEqual(new Uint8Array());
     });
 });

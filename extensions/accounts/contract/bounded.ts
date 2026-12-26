@@ -3,39 +3,67 @@ export const ended = 124;
 
 // value: how a machine names its own start: another name at each start, one name for all where it gives none.
 const start =
-    'echo "start $(cat /proc/sys/kernel/random/boot_id 2>/dev/null || sysctl -n kern.bootsessionuuid 2>/dev/null || echo up)"';
+    'echo "start $(cat /proc/sys/kernel/random/boot_id 2>/dev/null || sysctl -n kern.bootsessionuuid 2>/dev/null || echo up)';
 
-// value: the start a line names, none when the line says anything else: what reaches a machine has words of its own.
-export function startIn(line: string): string | undefined {
-    return /^start (?<name>\S+)$/u.exec(line.trim())?.groups?.name;
+// value: the start a line names and, for a program, the folder it lives beside; none when the line says anything else:
+// what reaches a machine has words of its own.
+export function startIn(line: string): undefined | { folder?: string; name: string } {
+    const said = /^start (?<name>\S+)(?: (?<folder>\/.+))?$/u.exec(line.trim())?.groups;
+    return said?.name === undefined
+        ? undefined
+        : { name: said.name, ...(said.folder === undefined ? {} : { folder: said.folder }) };
 }
 
 // value: what asks a machine which start it is in.
-export const starting: readonly string[] = ['sh', '-c', start];
+export const starting: readonly string[] = ['sh', '-c', `${start}"`];
 
-// invariant: a program and all it started end together, at its time or when its starter is asked to stop, and at its
-// time still when its starter was killed: the program leads a group of its own, and the group is ended by the one
-// signal nothing refuses. `setsid` makes the group; where there is none, or none that runs, the shell makes one for
-// each job if it can, and the program alone is ended if it cannot.
-// invariant: a leader is ended before its group, so it starts nothing more meanwhile, and one that has not made its
-// group yet is ended too. A program that ends by itself takes only its timer with it, one sleep that never wakes.
-// invariant: the traps are set before anything starts, and `$!` stands for what began but has no name yet: a starter asked
-// to stop in its first instant leaves nothing behind either.
-// value: the first line of its errors is the start its machine is in: the machine answers, and the program begins.
-const script = `n=$1; shift
-gone() { [ -z "$1" ] || { kill -KILL "$1"; kill -KILL "-$1"; }; } 2>/dev/null
-stop() { trap '' HUP INT TERM USR1; gone "\${w:-$!}"; gone "\${p:-$!}"; wait; exit "$1"; } 2>/dev/null
-p=; w=; trap 'stop ${String(ended)}' USR1; trap 'stop 143' HUP INT TERM
-${start} >&2
-g=setsid; { setsid true || { g=; set -m; }; } 2>/dev/null
-$g "$@" </dev/null & p=$!
-$g sh -c 'sleep "$1"; kill -USR1 "$2"; kill -KILL "$3"; kill -KILL "-$3"' sh "$n" $$ "$p" </dev/null >/dev/null 2>&1 & w=$!
+const quoted = (script: string): string => `'${script.replaceAll("'", String.raw`'\''`)}'`;
+
+// value: what makes a group of its own for each job: `setsid`, or the shell where there is none that runs. A program is
+// ended alone where neither can.
+const leading = 'g=setsid; { setsid true || { g=; set -m; }; } 2>/dev/null';
+
+// invariant: one line of the pipe or its end, the end of the starter's input when that one is held open, or the time:
+// each wakes the guard once, and only a guard whose folder still stands is ever signalled.
+const watch = `end() { [ ! -e "$d" ] || kill -USR1 "$g"; }; n=$1 g=$2 d=$3
+{ sleep "$n"; end; } &
+{ read -r x && { cat; end; }; } <&4 &
+read -r x; end; wait`;
+
+// invariant: a leader is ended before its group, so it starts nothing more meanwhile, by the one signal nothing refuses.
+// Its folder goes last, once the program is gone: a folder that is no longer there is the proof of it.
+const guard = `d=$1 n=$2; shift 2
+gone() { kill -KILL "$1"; kill -KILL "-$1"; }
+trap 'trap "" USR1; gone "\${w:-$!}"; gone "$p"; wait; rm -r "$d"; exit ${String(ended)}' USR1
+exec 5<>"$d/over"
+${start} $d" >&2
+${leading}
+$g "$@" </dev/null 3<&- 4<&- 5<&- & p=$!
 exec 2>/dev/null
+$g sh -c ${quoted(watch)} sh "$n" $$ "$d" <&3 3<&- 5<&- >/dev/null & w=$!
+exec >/dev/null
 wait "$p"; e=$?
-gone "$w"
-exit "$e"`;
+trap '' USR1; gone "$w"; rm -r "$d"; exit "$e"`;
+
+// invariant: the program lives beside its starter and never under it: only the starter holds the writing end of the pipe,
+// so whatever ends the starter, even the signal no trap sees, ends the pipe, and the pipe ends the program.
+// value: the first line of its errors is the start its machine is in and its folder, as the program begins.
+const script = `n=$1; shift
+d=$(mktemp -d) && mkfifo "$d/held" "$d/over" || exit 125
+exec 3<>"$d/held" 4<&0
+${leading}
+$g sh -c ${quoted(guard)} sh "$d" "$n" "$@" 3<"$d/held" &
+trap 'exec 3<&-; wait; exit 143' HUP INT TERM
+exec 2>/dev/null
+wait "$!"`;
 
 // value: a program held to so many seconds by its machine: it exits as it exits, or `ended` once its time is over.
 export function bounded(seconds: number, command: readonly string[]): readonly string[] {
     return ['sh', '-c', script, 'sh', String(seconds), ...command];
+}
+
+// value: what asks the program of a folder to end, waits for its guard to go, and exits 0 once that folder is no more.
+export function ending(folder: string): readonly string[] {
+    const asks = '{ echo 1<>"$1/held"; cat "$1/over"; } 2>/dev/null; [ ! -e "$1" ]';
+    return ['sh', '-c', asks, 'sh', folder];
 }

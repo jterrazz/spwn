@@ -1,8 +1,9 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { bounded, ended, starting } from '../../../contract/bounded.ts';
+import { bounded, ended, ending, startIn, starting } from '../../../contract/bounded.ts';
 
 // value: a `setsid` that leads a group of its own, as a machine's does, and one that is named and refuses to run.
 const programs = {
@@ -29,9 +30,20 @@ function ran(way: Way, seconds: number, ...command: readonly string[]): readonly
     return [status, stdout, stderr];
 }
 
-function started(way: Way, seconds: number, command: readonly string[]) {
+function started(
+    way: Way,
+    seconds: number,
+    command: readonly string[],
+    input: 'ignore' | 'pipe' = 'ignore',
+) {
     const { env, flag, script, shell, words } = held(way, seconds, command);
-    return spawn(shell, [flag, script, ...words], { env, stdio: ['ignore', 'pipe', 'ignore'] });
+    return spawn(shell, [flag, script, ...words], { env, stdio: [input, 'pipe', 'pipe'] });
+}
+
+// value: the folder a starter says its program lives beside.
+async function folderOf(starter: ReturnType<typeof started>): Promise<string> {
+    const said: readonly unknown[] = await once(starter.stderr ?? starter, 'data');
+    return startIn(String(said[0]))?.folder ?? '';
 }
 
 function lives(pid: number): boolean {
@@ -60,7 +72,7 @@ function waiting(way: Way, seconds: number, first = '') {
 }
 
 async function pidOf(starter: ReturnType<typeof waiting>): Promise<number> {
-    const said: readonly unknown[] = await once(starter.stdout, 'data');
+    const said: readonly unknown[] = await once(starter.stdout ?? starter, 'data');
     return Number(String(said[0]));
 }
 
@@ -75,25 +87,25 @@ async function parent(way: Way, seconds: number) {
 let turn = 0;
 
 // value: a starter kept half a second between what it just began and the name it gives it, as a loaded machine keeps
-// value: one; it says so on its fourth stream. Its program and its timer sleep for seconds no other process counts.
+// value: one; it says so on its seventh stream. Its program and its timer sleep for seconds no other process counts.
 function paused(way: Way, begun: string) {
     turn += 2;
     const seconds = 100_000 + process.pid * 10 + turn;
     const command = ['sleep', String(seconds + 1)];
     const { env, flag, script, shell, words } = held(way, seconds, command);
     expect(script.split(begun)).toHaveLength(2);
-    const slow = script.replace(begun, () => `echo here >&3; sleep 0.5; ${begun}`);
-    const stdio = ['ignore', 'ignore', 'ignore', 'pipe'] as const;
-    const starter = spawn(shell, [flag, slow, ...words], { env, stdio: [...stdio] });
+    const slow = script.replace(begun, () => `echo here >&6; sleep 0.5; ${begun}`);
+    const stdio = [...Array.from({ length: 6 }, () => 'ignore' as const), 'pipe' as const];
+    const starter = spawn(shell, [flag, slow, ...words], { env, stdio });
     const own = new RegExp(`^\\s*(\\d+) [^Z]\\S*\\s+sleep (?:${seconds}|${seconds + 1})$`, 'u');
     const left = (): readonly number[] =>
         spawnSync('ps', ['-axo', 'pid=,stat=,args='], { encoding: 'utf8' })
             .stdout.split('\n')
             .flatMap((row) => own.exec(row)?.[1] ?? [])
             .map(Number);
-    const word = starter.stdio[3];
+    const word = starter.stdio.at(6);
     if (!word) {
-        throw new Error('the starter has no fourth stream');
+        throw new Error('the starter has no seventh stream');
     }
     return { begins: once(word, 'data'), left, starter };
 }
@@ -143,9 +155,18 @@ describe('bounded', () => {
 
             // Then - nothing is changed, behind the start its machine is in, which the machine says again when asked
             const [shell = '', ...words] = starting;
-            const start = spawnSync(shell, words, { encoding: 'utf8' }).stdout;
-            expect(start).toMatch(/^start \S+\n$/u);
-            expect(ran(way, 60, ...program)).toStrictEqual([7, "a b|it's $x|", `${start}no\n`]);
+            const start = startIn(spawnSync(shell, [...words], { encoding: 'utf8' }).stdout)?.name;
+            const [exit, output, errors] = ran(way, 60, ...program);
+            const [line = '', ...rest] = String(errors).split('\n');
+            expect([exit, output, rest]).toStrictEqual([7, "a b|it's $x|", ['no', '']]);
+
+            // Then - it names its folder too, which is gone with it
+            const { folder = '', name } = startIn(line) ?? {};
+            expect([name, folder.startsWith('/'), existsSync(folder)]).toStrictEqual([
+                start,
+                true,
+                false,
+            ]);
         },
     );
 
@@ -196,6 +217,57 @@ describe('bounded', () => {
         },
     );
 
+    test.each(ways)(
+        'a program whose starter is killed outright ends at once, in $shell where setsid $setsid',
+        async (way) => {
+            // Given - a program deaf to the usual signals, held to a minute
+            const starter = waiting(way, 60, deaf);
+            const pid = await pidOf(starter);
+
+            // When - its starter is killed by the signal no trap sees, as a machine's agent kills it
+            starter.kill('SIGKILL');
+
+            // Then - it is gone long before its time
+            await expect(gone(pid, 10_000)).resolves.toBe(true);
+        },
+    );
+
+    test.each(ways)(
+        'a program whose starter had one line ends with the input of its starter, in $shell where setsid $setsid',
+        async (way) => {
+            // Given - a starter whose input is held open behind one empty line
+            const starter = started(way, 60, ['sh', '-c', 'echo $$; exec sleep 60'], 'pipe');
+            starter.stdin?.write('\n');
+            const pid = await pidOf(starter);
+            const during = lives(pid);
+
+            // When - that input ends, as when the engine that holds it is killed
+            starter.stdin?.end();
+            const exit: readonly unknown[] = await once(starter, 'exit');
+
+            // Then - the program is over
+            expect([during, exit[0], lives(pid)]).toStrictEqual([true, ended, false]);
+        },
+    );
+
+    test.each(ways)(
+        'a program asked to end by its folder is over once that is answered, in $shell where setsid $setsid',
+        async (way) => {
+            // Given - a program deaf to the usual signals, and its folder
+            const starter = waiting(way, 60, deaf);
+            const [pid, folder] = await Promise.all([pidOf(starter), folderOf(starter)]);
+            const exited = once(starter, 'exit');
+
+            // When - it is asked, twice
+            const [shell = '', ...words] = ending(folder);
+            const answers = [spawnSync(shell, words).status, spawnSync(shell, words).status];
+
+            // Then - each answer is the proof, and its starter says it was ended
+            expect([answers, lives(pid), existsSync(folder)]).toStrictEqual([[0, 0], false, false]);
+            await expect(exited).resolves.toStrictEqual([ended, null]);
+        },
+    );
+
     test.each(
         grouped([
             { begun: 'p=$!', what: 'the program' },
@@ -226,7 +298,7 @@ describe('bounded', () => {
                 signal: 'SIGTERM',
                 when: 'when its starter is asked to stop',
             },
-            { exits: null, seconds: 2, signal: 'SIGKILL', when: 'at its time, its starter killed' },
+            { exits: null, seconds: 60, signal: 'SIGKILL', when: 'when its starter is killed' },
         ]),
     )(
         'a child deaf to the usual signals ends $when, in $shell',

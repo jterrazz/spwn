@@ -3,10 +3,16 @@ import type { Context, Machine } from '@spwn/core/extension';
 
 import { bounded, ended } from '../../contract/bounded.ts';
 import type { Provider } from '../../contract/provider.ts';
-import { codeExpired, machineEnded, machineFailed, strayed } from '../../contract/signins.ts';
+import {
+    codeExpired,
+    machineEnded,
+    machineFailed,
+    notEnded,
+    strayed,
+} from '../../contract/signins.ts';
 import { Asking, elsewhere } from '../domain/asking.ts';
 import { Began } from './began.ts';
-import { unanswered } from './unanswered.ts';
+import { modesOf, unanswered } from './unanswered.ts';
 
 // value: how long a provider's program has to ask a person for something, in milliseconds.
 const quiet = 60_000;
@@ -16,8 +22,9 @@ const waking = 330_000;
 // invariant: the program of a sign-in is ended by its machine when it names a page its entry does not allow, asks
 // nothing in a minute, counted from when the machine answers, or waits longer than its code lasts, and when the act is
 // cancelled. What it says is heard as it comes for the page and the code alone. It has an end of its own in the machine
-// too, no later than its code's, so one an engine killed left behind waits for nobody. A failure says its command and
-// its exit, never a word it printed.
+// too, with its starter, whatever ends that one, this engine's death among it, and no later than its code's. A refusal
+// that cut it is said once the machine confirmed that it is over, and says so when it did not. A failure says its
+// command and its exit, never a word it printed.
 export async function signedAt(context: Context, machine: Machine, one: Provider): Promise<void> {
     const { asks = { lasts: 0, pages: [] }, label, name, 'sign-in': command } = one;
     const said = `${machine.name()}: \`${command.join(' ')}\``;
@@ -56,17 +63,22 @@ export async function signedAt(context: Context, machine: Machine, one: Provider
         stop(over.late);
     };
     const failure = async (why: Error, cause?: unknown): Promise<Error> =>
-        over.why ??
-        ((await began.left(context, machine, cause)) ? machineEnded.of(machine.name()) : why);
+        (await began.left(context, machine, cause)) ? machineEnded.of(machine.name()) : why;
+    const cut = async (why: Error): Promise<Error> =>
+        (await began.over(context, machine))
+            ? why
+            : notEnded.because(`${name} on ${machine.name()}`, why);
     let exit = 0;
     try {
-        const heard = hearingOn(own, { hear, spent, within: waking });
+        const heard = hearingOn(own, { hear, holds: true, spent, within: waking });
         ({ exit } = await machine.run(heard, ...bounded(Math.max(asks.lasts, 60), command)));
     } catch (error) {
-        throw await failure(unanswered(machine, error), error);
+        const why = over.why ?? (await failure(unanswered(machine, error), error));
+        throw modesOf(why).includes(machineEnded) ? why : await cut(why);
     }
-    if (over.why !== undefined || exit === ended) {
-        throw over.why ?? over.late;
+    if (exit === ended || over.why !== undefined) {
+        const why = over.why ?? over.late;
+        throw exit === ended ? why : await cut(why);
     }
     if (exit !== 0) {
         throw await failure(machineFailed.of(`${said} answered exit ${String(exit)}`));

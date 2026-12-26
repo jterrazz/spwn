@@ -20,6 +20,7 @@ import {
 import type { Mark, State } from '../domain/signin.ts';
 import { Asked } from './asked.ts';
 import { signedAt } from './asking.ts';
+import { briefly, uncancelled } from './briefly.ts';
 import { unanswered } from './unanswered.ts';
 
 async function providersOf(context: Context, machine: Machine): Promise<readonly Provider[]> {
@@ -169,12 +170,33 @@ type Started = {
     session?: readonly string[];
 };
 
+// value: a sign-in to its end, and who it signed in though it was cancelled: none when it did not, or when the
+// machine does not say.
+async function endedAt(
+    context: Context,
+    machine: Machine,
+    one: Provider,
+): Promise<Reading | undefined> {
+    try {
+        await signedAt(context, machine, one);
+    } catch (error) {
+        const late = context.signal.aborted
+            ? await briefly(uncancelled(context), async (own) => await readOne(own, machine, one))
+            : { why: error };
+        if ('answer' in late && late.answer.state === signedIn) {
+            return late.answer;
+        }
+        throw error;
+    }
+    return undefined;
+}
+
 // invariant: a sign-in held at a terminal runs nothing here: with a person there it answers the words its entry
 // declares, which the command line opens on the machine, and with none it is refused before the machine is asked
 // anything. Nothing the service will ask or print passes through this call, so none of it can be kept, and the journal
 // says the sign-in was asked for, never that it opened, which only the terminal knows, nor that it succeeded.
 // invariant: any other waits for its program to end, then asks the provider who is signed in: that answer alone says so,
-// never the program's exit.
+// never the program's exit. One that was cancelled asks it too, so a code used as it was cancelled is told.
 export async function signIn(
     context: Context,
     machine: Machine,
@@ -203,9 +225,9 @@ export async function signIn(
     }
     const { label, name } = wanted;
     progressOf(context).step(`ask ${label} for a sign-in`);
-    await signedAt(context, machine, wanted);
+    const late = await endedAt(context, machine, wanted);
     progressOf(context).step('read who is signed in');
-    const { state, who } = await readOne(context, machine, wanted);
+    const { state, who } = late ?? (await readOne(context, machine, wanted));
     if (state !== signedIn) {
         throw machineFailed.of(
             `${machine.name()}: the sign-in ended, and \`${wanted.who.join(' ')}\` does not say who is signed in`,

@@ -3,14 +3,14 @@ import type { Answer, Guest, Progress, Ran } from '../../../../application/fleet
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
-import { operationOf as readOperation } from '../operation.ts';
 import { why } from '../unread.ts';
 import type { Link, Told } from '../watched.ts';
 import { questioned, worded } from '../worded.ts';
 import { everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
 import type { Asking } from './asking.ts';
 import create from './create.generated.json' with { type: 'json' };
-import { operationOf } from './documents.ts';
+import { claims, cutOf } from './heard.ts';
+import type { Heard } from './heard.ts';
 import { evidence } from './installed.ts';
 import { objection } from './leftovers.ts';
 import { movedOf, stoppedOf } from './moved.ts';
@@ -27,22 +27,6 @@ function keptMachine(asking: Asking, code: string): boolean {
     return asking.call === 'machines.create' && code === create.unfollowed;
 }
 
-function claimed(raw: unknown, call: string): ReturnType<typeof operationOf> | undefined {
-    const operation = readOperation(raw);
-    if (
-        operation?.call !== call ||
-        operation.target.kind !== 'machine' ||
-        operation.id === '' ||
-        operation.target.name === ''
-    ) {
-        return undefined;
-    }
-    const shown = operation.steps.find((step) => step.shown !== undefined)?.shown;
-    return { ...operationOf(operation), ...(shown === undefined ? {} : { shown }) };
-}
-
-type Unanswered = Exclude<Told, { kind: 'answer' }>;
-
 // value: what an act asks, each saying its machine as its person calls it.
 function askingsOf(call: Call, known: Known): readonly Asking[] | undefined {
     return wiredOf(call, known)?.map((one) => ({
@@ -50,13 +34,6 @@ function askingsOf(call: Call, known: Known): readonly Asking[] | undefined {
         said: placedOf(known, one.said)?.names[1] ?? one.said,
     }));
 }
-
-const claims = (asking: Asking, index: number, progress?: Progress) => (raw: unknown) => {
-    const operation = claimed(raw, asking.call);
-    if (operation) {
-        progress?.(operation, index);
-    }
-};
 
 type Running = {
     readonly answer: Answer;
@@ -94,6 +71,7 @@ export async function run(
         said,
     });
     for (const asking of askings) {
+        const heard: Heard = {};
         try {
             const objected =
                 call.reviewedDisk &&
@@ -103,9 +81,10 @@ export async function run(
             }
             const shown = shownAs(known, asking.target);
             const asked = requestOf(call, asking, { answer, shown });
-            const told = await once(link, asked, attempt, claims(asking, done.length, progress));
+            const hears = claims(asking, done.length, heard, progress);
+            const told = await once(link, asked, attempt, hears);
             if (told.kind !== 'answer') {
-                return refusedOf(call, asking, told, done.length);
+                return refusedOf(call, asking, { completed: done.length, heard, told });
             }
             proof = evidence(asking.call, told.answer, guests, progress);
             const result = endedOf(known, call, asking, told.answer);
@@ -140,7 +119,18 @@ function resultOf(asking: Asking, name: string): string {
 // value: what an act names already, its machine as the engine knows it first: no refusal says it twice.
 const namedBy = ({ said, target }: Asking): readonly string[] => [target, said];
 
-function refusedOf(call: Call, asking: Asking, told: Unanswered, completed: number): Ran {
+type Unanswered = Exclude<Told, { kind: 'answer' }>;
+
+type Refused = {
+    readonly completed: number;
+    readonly heard: Heard;
+    readonly told: Unanswered;
+};
+
+function refusedOf(call: Call, asking: Asking, { completed, heard, told }: Refused): Ran {
+    if (told.kind === 'lost' && told.cut === true) {
+        return { ...cutOf(asking, heard), ...(completed > 0 ? { completed } : {}) };
+    }
     const way =
         told.kind === 'failure'
             ? (reaskedOf(call, told.failure) ??
@@ -180,6 +170,7 @@ function failureOf(asking: Asking, told: Unanswered, completed: number): Ran {
             said: worded(told.failure, namedBy(asking)),
             ...(told.failure.code === create.unread ? { stale: true as const } : {}),
             ...(told.failure.code === refusals.codeExpired ? { expired: true as const } : {}),
+            ...(told.failure.code === refusals.notEnded ? { lasting: true as const } : {}),
             ...(completed > 0 ? { completed } : {}),
         };
     }

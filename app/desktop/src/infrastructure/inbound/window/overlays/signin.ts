@@ -190,7 +190,8 @@ class Signing {
         );
         one.over = true;
         await one.cancelled;
-        const left = one.standing.state === 'cancelling' && ran.kind === 'refused';
+        const left =
+            one.standing.state === 'cancelling' && ran.kind === 'refused' && ran.lasting !== true;
         if (showing(key) && !left) {
             this.#stand(one, endedOf(ran));
             return toldOf(ran);

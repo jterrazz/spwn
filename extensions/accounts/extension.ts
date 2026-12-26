@@ -77,6 +77,7 @@ function signInCall(asked: Asked): Call {
                 'accounts.needs-terminal',
                 'accounts.code-expired',
                 'accounts.page-refused',
+                'accounts.not-ended',
                 'accounts.machine-ended',
                 'accounts.machine-off',
                 'accounts.machine-unmade',
