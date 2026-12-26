@@ -84,8 +84,8 @@ function starts(bytes: Uint8Array, prefix: readonly number[]): boolean {
     return prefix.every((byte, at) => bytes[at] === byte);
 }
 
-// invariant: only the last piece can have bytes left. Keep a view of them and copy only the bytes handed
-// to the reader, even when one piece holds the entire archive.
+// invariant: the producer must keep each piece unchanged until consumed. Only the last piece can have
+// bytes left. Keep a view of those bytes and give the reader its own copy of the bytes it requested.
 export function pulled(next: () => Uint8Array | undefined): Source {
     let kept: Uint8Array = new Uint8Array();
     let ended = false;
