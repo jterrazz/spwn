@@ -425,6 +425,12 @@
 .pf2 kbd {
     font: var(--f-mono);
 }
+/* value: a name breaks only when it is longer than its line. */
+.whole {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
 #toasts {
     position: fixed;
     z-index: 120;

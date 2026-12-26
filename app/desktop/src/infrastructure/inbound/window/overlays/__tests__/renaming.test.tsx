@@ -55,17 +55,21 @@ describe('renaming', () => {
                 globalThis.location.hash,
                 document.querySelector('h1')?.textContent,
                 document.activeElement?.getAttribute('aria-label'),
+                document.querySelectorAll('#toasts .dot').length,
             ];
         });
 
-        // Then - one act on the id, the name selected at first, and the page followed
+        // Then - one act on the id, the name selected at first, the page followed, and one dot by the end
         expect(opened).toStrictEqual([ID, true, true]);
         expect(ran.map((call) => [call.name, call.inputs])).toStrictEqual([
             ['machines.edit', { machine: ID, name: 'Kitchen bench' }],
         ]);
-        expect(after[0]).toBe(`#/machine/${ID}/overview`);
-        expect(after[1]).toContain('Kitchen bench');
-        expect(after[2]).toBe('More actions for Kitchen bench');
+        expect(after).toStrictEqual([
+            `#/machine/${ID}/overview`,
+            expect.stringContaining('Kitchen bench'),
+            'More actions for Kitchen bench',
+            1,
+        ]);
     });
 
     test('a name another machine holds, or none can have, is said before the press', async () => {

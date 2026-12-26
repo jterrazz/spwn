@@ -1,4 +1,4 @@
-import { Dot, Toast } from '@spwn/components/graphite';
+import { Toast } from '@spwn/components/graphite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
@@ -40,10 +40,7 @@ export function Toasts({ toasts }: { readonly toasts: readonly Toasted[] }): Rea
     return (
         <div id="toasts">
             {toasts.map((one) => (
-                <Toast key={one.id}>
-                    <Dot tone="ok" />
-                    {spoken(one.said)}
-                </Toast>
+                <Toast key={one.id}>{spoken(one.said)}</Toast>
             ))}
         </div>
     );

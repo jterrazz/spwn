@@ -101,7 +101,10 @@ export function Renaming({ around, machine }: Given): ReactElement {
     return (
         <Sheet close={close} focus="input" foot={foot} submit={next}>
             <h2 id="sh-t">Rename {shown}</h2>
-            <p>Only its name changes. SSH and file paths keep {machine}.</p>
+            <p>
+                Only its name changes. SSH and file paths keep{' '}
+                <span className="whole">{machine}</span>.
+            </p>
             <label className="fld">
                 <span>Name</span>
                 <input
