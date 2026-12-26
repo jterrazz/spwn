@@ -5,7 +5,7 @@ import type { Attempt } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
 import { why } from '../unread.ts';
 import type { Link, Told } from '../watched.ts';
-import { questioned, worded } from '../worded.ts';
+import { questioned, reasonOf, worded } from '../worded.ts';
 import { everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
 import type { Asking } from './asking.ts';
 import create from './create.generated.json' with { type: 'json' };
@@ -155,7 +155,7 @@ function failureOf(asking: Asking, told: Unanswered, completed: number): Ran {
     if (told.kind === 'failure' && keptMachine(asking, told.failure.code)) {
         return {
             kind: 'refused',
-            said: told.failure.when,
+            said: reasonOf(told.failure, namedBy(asking)),
             completed: completed + 1,
             unfollowed: true,
         };

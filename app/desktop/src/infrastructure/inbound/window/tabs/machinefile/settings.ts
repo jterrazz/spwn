@@ -104,6 +104,9 @@ function settingOf(row: Check, formed: Formed): Setting {
             expected: row.want,
             ...(isApp(row) ? { facts: factsOfApp(row, now) } : {}),
             how: row.check,
+            ...('otherwise' in row.fix && row.fix.otherwise !== undefined
+                ? { otherwise: row.fix.otherwise }
+                : {}),
             read: unread ? '—' : row.have,
             ...(under === undefined ? {} : { verb: under }),
             ...datedOf(row, now),

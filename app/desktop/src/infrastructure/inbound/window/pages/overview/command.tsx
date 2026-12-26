@@ -29,12 +29,18 @@ import { Rooms } from './rooms.tsx';
 import { Recent, Start, startersOf } from './start.tsx';
 import { Unchecked } from './untracked.tsx';
 
-function useNeeds(library: readonly LibraryEntry[]): Read<readonly Need[]> {
+function useNeeds(
+    library: readonly LibraryEntry[],
+    health: Served<readonly MachineChecks[]> | undefined,
+): Read<readonly Need[]> {
     const { fleet } = usePage();
     const read = useRead(fleet.needs);
     return useMemo(
-        () => (read.kind === 'read' ? { ...read, value: needsNamed(read.value, library) } : read),
-        [library, read],
+        () =>
+            read.kind === 'read'
+                ? { ...read, value: needsNamed(read.value, library, health) }
+                : read,
+        [health, library, read],
     );
 }
 
@@ -156,8 +162,8 @@ export function CommandPost(): ReactElement {
     const { fleet, open } = usePage();
     const { view, devices } = usePost();
     const { act, refused } = useAct(view);
-    const needs = useNeeds(view.library);
     const results = useRead(fleet.health);
+    const needs = useNeeds(view.library, valueOf(results));
     const ruled = useRead(fleet.rules);
     const journal = served(useRead(fleet.journal));
     const now = useNow();

@@ -120,4 +120,25 @@ describe('doing', () => {
         });
         expect([engine.of('machines.start').length, guest()?.doing]).toStrictEqual([0, undefined]);
     });
+
+    test('an apply is said on the row of its machine until it was read again', async () => {
+        // Given - an apply on a machine that runs
+        const { engine, fleet, reads } = rows();
+        const row = () =>
+            servedOf(valueOf(last(reads))[0]?.machines)?.find((one) => one.id === 'm1')?.doing;
+        const ran = fleet.run(
+            { inputs: { machines: ['m1'], seen: 'aaaaaaaaaaaaaaaa' }, name: 'machinefile.apply' },
+            YES,
+        );
+        const pressed = row();
+        engine.of('machinefile.apply')[0]?.tell(line({ answer: {} }));
+        await ran;
+        engine
+            .of('machines.list')
+            .at(-1)
+            ?.tell(line({ answer: FLEET }));
+
+        // Then - said at the press, and gone at the end
+        expect([pressed, row()]).toStrictEqual(['Applying the Machinefile…', undefined]);
+    });
 });

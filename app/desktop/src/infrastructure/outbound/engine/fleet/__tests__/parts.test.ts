@@ -55,4 +55,17 @@ describe('parts', () => {
         // Then - it is said too
         expect(parts).toStrictEqual([{ says: 'Port 80 is open' }]);
     });
+
+    test('a long step ends at an end of its own sentence, and one with none is said whole', () => {
+        // Given - two steps past the length of a line
+        const cut =
+            'place the skill browser in the home of the machine, for every agent that is installed there; it replaces the copy';
+        const whole = `write ${'a-very-long-name-of-a-file/'.repeat(4)}settings`;
+
+        // Then - neither is broken off with three dots
+        expect([cut, whole].map((does) => of(does)?.says)).toStrictEqual([
+            'place the skill browser in the home of the machine',
+            whole,
+        ]);
+    });
 });

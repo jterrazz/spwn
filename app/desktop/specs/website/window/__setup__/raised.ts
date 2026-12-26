@@ -1,5 +1,7 @@
 import type { Locator, Page } from 'playwright';
 
+import { textIn } from './drawn.ts';
+
 /** A sheet as a person opens it: its page, then what they press, or the words they choose in the palette. */
 export type Opened = {
     readonly name: string;
@@ -7,6 +9,8 @@ export type Opened = {
     readonly pressed?: string;
     readonly query?: string;
     readonly route: string;
+    // value: what is done on the page before the sheet can be opened.
+    readonly first?: (page: Page) => Promise<void>;
     // value: what makes its Return ready, when it opens with nothing to answer.
     readonly filled?: (sheet: Locator, page: Page) => Promise<void>;
     // value: a sheet Return leaves alone: a menu, or a question still read.
@@ -24,7 +28,15 @@ export const SHEETS: readonly Opened[] = [
         filled: async (sheet) => {
             await sheet.getByRole('textbox').fill('dev');
         },
+        // value: only a stopped machine is deleted.
+        first: async (page: Page) => {
+            await page.getByRole('button', { name: /^More/u }).first().click();
+            await page.getByRole('menuitem', { name: 'Stop…' }).click();
+            await page.locator(ASKED).getByRole('button', { name: 'Stop' }).click();
+            await textIn(page, ['.headwrap', 'Stopped']);
+        },
         name: 'a question with a name to type',
+        query: 'real&signs',
         route: 'machine/dev/overview',
     },
     {
@@ -61,7 +73,8 @@ export const SHEETS: readonly Opened[] = [
 ];
 
 /** The sheet on top, once it is drawn. */
-export async function sheetOn(page: Page, { chosen, pressed }: Opened): Promise<Locator> {
+export async function sheetOn(page: Page, { chosen, first, pressed }: Opened): Promise<Locator> {
+    await first?.(page);
     const press = page.getByRole('button', { exact: true, name: pressed ?? FIND }).first();
     await press.click();
     if (chosen !== undefined) {

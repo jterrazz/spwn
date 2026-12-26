@@ -484,9 +484,12 @@
     font: var(--f-label);
     color: var(--t2);
     white-space: nowrap;
+    min-width: 0;
+}
+.opchip > span {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    min-width: 0;
 }
 .pg {
     flex: 1;

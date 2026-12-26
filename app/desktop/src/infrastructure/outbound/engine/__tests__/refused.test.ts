@@ -42,7 +42,7 @@ describe('refused', () => {
         await expect(acted).resolves.toMatchObject({ why: `a step of the plan failed: ${cause}` });
     });
 
-    test('a Mac paired from the window is refused in the window words, with no flag of the command line and no backticks', async () => {
+    test('a Mac paired from the window is refused in the window words, with no flag of the command line and its command whole', async () => {
         // Given - three pairings the engine refuses: a key that is no key, a name it does not take, and a key it holds
         const on = held();
         const engine = nextEngine(on.transport, still, 'Spwn');
@@ -78,7 +78,7 @@ describe('refused', () => {
             ),
         );
 
-        // Then - each refusal says the flag as the value it holds, with no backtick, then what it is about
+        // Then - each refusal says the flag as the value it holds, a command as it is typed, then what it is about
         const told = await Promise.all(pairs);
         expect(told).toStrictEqual([
             {
@@ -91,10 +91,10 @@ describe('refused', () => {
             },
             {
                 state: 'refused',
-                why: 'a device of that name or with that key is already paired, as devices list says: mini',
+                why: 'a device of that name or with that key is already paired, as `devices list` says: mini',
             },
         ]);
-        expect(told.some((each) => 'why' in each && /--|`/u.test(each.why))).toBe(false);
+        expect(told.some((each) => 'why' in each && /--/u.test(each.why))).toBe(false);
     });
 
     test('the refusals of Add a Mac name the field their flag names, and never a word of the code the window does not define', async () => {

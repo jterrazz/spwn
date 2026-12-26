@@ -1,5 +1,8 @@
 import { fileURLToPath } from 'node:url';
 
+import { plannedOf } from '../../../app/desktop/src/infrastructure/outbound/engine/fleet/choices.ts';
+import { inWords } from '../../../app/desktop/src/infrastructure/outbound/engine/refused.ts';
+import { why as readWhy } from '../../../app/desktop/src/infrastructure/outbound/engine/unread.ts';
 import {
     plainWords,
     worded,
@@ -17,6 +20,10 @@ const bare = (said: string): string =>
 
 // value: what a word taken out leaves behind.
 const HOLE = / {2}|\( |[([{]$/u;
+
+// value: the commands a sentence spells, each with its marks.
+const commands = (words: string): readonly string[] =>
+    [...words.matchAll(/`[a-z][\w./-]* [^`]+`/gu)].map(([one]) => one);
 
 const isPaired = (said: string): boolean =>
     said.split('`').length % 2 === 1 && said.split('(').length === said.split(')').length;
@@ -50,6 +57,44 @@ describe('worded', () => {
         });
         expect(broken).toStrictEqual([]);
         expect(declared.length).toBeGreaterThan(400);
+    }, 20_000);
+
+    test('every command a refusal spells is left as it is typed, and its reason is said, wherever the window tells it', () => {
+        // Given - each refusal of the tree, met for a reason of its own
+        const reason = '@spwn/fzf is not in the Library, near names: fd';
+        const tree = load(filesOnDisk(root));
+        const declared = productFiles(tree)
+            .flatMap((file) => modesOf(tree, file))
+            .filter(({ code, when }) => code !== '' && when !== '');
+
+        // When - the window says it as an operation, a read and a preview
+        const said = declared.map(({ code, repair, when }) => {
+            const told = {
+                failure: { code, repair, subject: reason, when },
+                kind: 'failure',
+            } as const;
+            let preview = '';
+            try {
+                plannedOf(told, 'dev');
+            } catch (error) {
+                preview = String(error);
+            }
+            return { code, preview, read: readWhy(told, 'a plan'), repair, when };
+        });
+
+        // Then - no command loses a word, and none of them drops the reason
+        const broken = said.filter(
+            ({ preview, read, repair, when }) =>
+                commands(`${when}. ${repair}`).some(
+                    (one) => !inWords(`${when}. ${repair}`).includes(one),
+                ) ||
+                commands(preview).some(
+                    (one) => !`${when}. ${repair}`.replaceAll('<machine>', 'dev').includes(one),
+                ) ||
+                !preview.includes(reason) ||
+                !read.includes(reason),
+        );
+        expect(broken.map(({ code }) => code)).toStrictEqual([]);
     }, 20_000);
 
     test('every code the tree declares is told from a host, wherever a cause spells it', () => {

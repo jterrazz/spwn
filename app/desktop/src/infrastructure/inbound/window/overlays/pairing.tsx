@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
+import { AS_TYPED } from '../parts/typed.ts';
 import { Cancel, Reading, Refused, Sheet } from './sheet.tsx';
 
 type Given = {
@@ -90,6 +91,7 @@ export function Pairing(given: Given): ReactElement {
             <label>
                 Device name{' '}
                 <input
+                    {...AS_TYPED}
                     className="inp"
                     onChange={(event) => {
                         setName(event.target.value);

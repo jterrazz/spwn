@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { closed, leavable } from './__setup__/drawn.ts';
+import { closed, leavable, textIn } from './__setup__/drawn.ts';
 
 afterAll(closed);
 
@@ -28,6 +28,11 @@ const HELD: readonly Held[] = [
     {
         at: 'a field',
         opens: async (page) => {
+            // value: only a stopped machine is deleted, so this one is stopped first.
+            await page.getByRole('button', { name: /^More/u }).first().click();
+            await page.getByRole('menuitem', { name: 'Stop…' }).click();
+            await page.locator(SHEET).getByRole('button', { name: 'Stop' }).click();
+            await textIn(page, ['.headwrap', 'Stopped']);
             await page.getByRole('button', { name: /^More/u }).first().click();
             await page.getByRole('menuitem', { name: 'Delete…' }).click();
             await page.locator(`${SHEET} input`).focus();

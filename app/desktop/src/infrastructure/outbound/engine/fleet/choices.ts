@@ -1,8 +1,8 @@
 import type { Choice, Fleet } from '../../../../application/fleet/gateway.ts';
 import { once } from '../deadline.ts';
-import { refusedOf } from '../refused.ts';
 import { unreadOf } from '../unread.ts';
-import type { Link, Told } from '../watched.ts';
+import type { Failure, Link, Told } from '../watched.ts';
+import { worded } from '../worded.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 import { planOf } from './documents.ts';
 import { installsOf } from './installed.ts';
@@ -51,9 +51,14 @@ export function choicesOf(answer: unknown): readonly Choice[] | undefined {
     });
 }
 
-function sentence(text: string): string {
-    const { why } = refusedOf({ when: text.trim().replaceAll('--only', 'Keep') });
-    return why.charAt(0).toUpperCase() + why.slice(1) + (/[.!?]$/u.test(why) ? '' : '.');
+// value: what narrows the preview, by the name of its control here; a command keeps its own flag.
+const NARROWS = /--only(?=[^`]*(?:`[^`]*`[^`]*)*$)/gu;
+
+// invariant: a preview refused says what the engine said, its reason and what to do, as the act itself would.
+function refusalOf(failure: Failure, machine: string): string {
+    const { repair } = failure;
+    const said = repair === undefined ? {} : { repair: repair.replaceAll(NARROWS, 'Keep') };
+    return worded({ ...failure, ...said }, [machine]);
 }
 
 export function previewOf(link: Link, mine: Mine): NonNullable<Fleet['preview']> {
@@ -85,11 +90,9 @@ export function plannedOf(told: Told, machine: string, remove = false) {
     }
     const plan = remove ? removal(told) : told.kind === 'answer' ? planOf(told.answer) : undefined;
     if (plan === undefined) {
-        if (told.kind === 'failure' && told.failure.repair !== undefined) {
-            const { repair, when } = told.failure;
-            throw new Error(`${sentence(when)} ${sentence(repair)}`);
-        }
-        throw new Error(unreadOf(told, 'a plan'));
+        throw new Error(
+            told.kind === 'failure' ? refusalOf(told.failure, machine) : unreadOf(told, 'a plan'),
+        );
     }
     if (told.kind !== 'answer') {
         return plan;

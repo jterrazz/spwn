@@ -99,7 +99,7 @@ describe('readings', () => {
         ]);
     });
 
-    test('testTheDiskIsTheSizeAndTheUseOfTheLastLine: the disk is the size and the use of the last line `df -Pk` prints', () => {
+    test('testTheDiskIsTheSizeAndAllThatIsNotFree: the disk is the size and what is not free of the last line `df -Pk` prints', () => {
         // Given - what is no disk
         const refused = [
             '',
@@ -110,10 +110,14 @@ describe('readings', () => {
 
         // When - what each system says of its root is read
         const got = [ubuntu, macos].map((system) => disk(said(system, 'df -Pk /')));
+        const shared = disk('Filesystem\n/dev/disk3s5 1000 400 100 80% /');
 
         // Then - each is read, and what is none is refused
         const want = { total: 30_298_176 * 1024, used: 4_862_140 * 1024 };
         expect([got, accepted(refused, disk)]).toStrictEqual([[want, want], []]);
+
+        // Then - what the other volumes of a Mac hold is used too
+        expect(shared).toStrictEqual({ total: 1000 * 1024, used: 900 * 1024 });
     });
 
     test('testAKernelIsToldByTheNameUnameSays: a kernel is told by the name `uname -s` says, and a name no meter reads is not read', () => {

@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 
 import type { Route } from '../../../../application/routes/route.ts';
 import { Icon } from '../parts/icons.tsx';
+import { useWaiting } from '../parts/wait.tsx';
 import type { Addressed } from './address.ts';
 import { crumbs } from './crumbs.ts';
 import type { Drawer } from './drawer.ts';
@@ -44,8 +45,14 @@ function Chip({ open, route, view }: Placed): null | ReactElement {
     const here = route.page === 'machine' ? route.machine : null;
     const others = view.running.filter((each) => each.target !== here);
     const first = others[0];
+    const waiting = useWaiting();
     if (first === undefined) {
-        return null;
+        return waiting?.calm === true ? (
+            <span className="opchip" role="status">
+                <Dot tone="busy" />
+                <span>{waiting.acting}</span>
+            </span>
+        ) : null;
     }
     return (
         <button
@@ -56,7 +63,7 @@ function Chip({ open, route, view }: Placed): null | ReactElement {
             type="button"
         >
             <Dot tone="busy" />
-            {others.length === 1 ? first.label : `${others.length} operations`}
+            <span>{others.length === 1 ? first.label : `${others.length} operations`}</span>
         </button>
     );
 }

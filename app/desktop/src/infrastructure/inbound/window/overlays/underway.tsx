@@ -2,6 +2,7 @@ import { Row, RowText, Section } from '@spwn/components/graphite';
 import type { ReactNode } from 'react';
 
 import type { Operation } from '../../../../application/fleet/model.ts';
+import { spoken } from '../parts/worded.tsx';
 import { usePage } from '../shell/context.tsx';
 import type { Creation } from './journey.tsx';
 
@@ -53,7 +54,7 @@ export function Underway({ jobs }: { readonly jobs: readonly Creation[] }): Reac
                     two
                 >
                     <RowText
-                        detail={job.setup?.label ?? statusOf(job, pending)}
+                        detail={job.setup?.label ?? spoken(statusOf(job, pending))}
                         title={nameOf(job, pending)}
                     />
                 </Row>

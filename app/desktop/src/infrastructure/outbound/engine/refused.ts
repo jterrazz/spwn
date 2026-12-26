@@ -14,14 +14,28 @@ const FIRST_FLAG = /(?<![\w-])--(?<name>[a-z][a-z-]*)/u;
 // value: Mac trusts.
 const BOOK = /\b(?<article>the|no) book\b/gu;
 
-// invariant: a refusal is said in the window's words: a flag as the value it holds, `--key` as "the key", no backtick
-// invariant: drawn raw, the book as the list of trusted devices, then what it is about. The
-// invariant: field it is about is the one its first flag names; no code of the engine is spelled here.
+// value: a command between backticks, whole or with a name left to fill in; a word or a flag alone is none.
+const COMMAND = /^[a-z][\w./-]* \S/u;
+
+// invariant: the engine's sentence is said in the window's words: a flag as the value it holds, `--key` as "the key",
+// invariant: the book as the list of trusted devices, no backtick around a word. A command is never rewritten, for it
+// invariant: is typed as it stands.
+export const inWords = (said: string): string =>
+    said
+        .split('`')
+        .map((piece, at) =>
+            at % 2 === 1 && COMMAND.test(piece)
+                ? `\`${piece}\``
+                : piece
+                      .replaceAll(FLAG, 'the $<name>')
+                      .replaceAll(BOOK, '$<article> list of trusted devices'),
+        )
+        .join('');
+
+// invariant: a refusal is said in the window's words, then what it is about. The field it is about is the one its first
+// invariant: flag names; no code of the engine is spelled here.
 export function refusedOf(failure: Refusal): Said {
-    const why = failure.when
-        .replaceAll(FLAG, 'the $<name>')
-        .replaceAll('`', '')
-        .replaceAll(BOOK, '$<article> list of trusted devices');
+    const why = inWords(failure.when);
     const said = failure.subject === undefined ? why : `${why}: ${failure.subject}`;
     const field = FIRST_FLAG.exec(failure.when)?.groups?.name;
     return field === undefined ? { why: said } : { field, why: said };

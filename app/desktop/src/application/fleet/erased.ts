@@ -3,6 +3,7 @@ import type { Call } from './model.ts';
 import { servedOf } from './read.ts';
 import { elapsed, gb } from './said.ts';
 import type { Shown } from './shown.ts';
+import { endsWith } from './underway.ts';
 import type { Consequence, Said, View } from './viewed.ts';
 import { drawn, machineName, placed, plain, running } from './viewed.ts';
 
@@ -63,8 +64,7 @@ export function deleted(view: View, id: string, shown?: Shown): Said {
     const operation = running(view, id);
     const word = operation?.label.split(' ')[0] ?? '';
     // value: a sign-in that waits at its page holds nothing: it only ends with the machine.
-    const waits = view.operations.some((one) => one.target === id && one.ended === undefined);
-    const ends = waits ? 'The sign-in under way ends with it. ' : '';
+    const ends = `${endsWith(view.operations, id)} `.trimStart();
     const lead = operation === undefined ? ends : `${word} is running; deleting stops it. `;
     const body =
         operation === undefined

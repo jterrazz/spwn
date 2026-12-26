@@ -30,9 +30,10 @@ const given = <K extends string>(row: unknown, keys: readonly K[]): Partial<Reco
 // invariant: a failing check that names a service to sign in to is met by that sign in, any other where the engine says.
 function fixOf(row: unknown, state: Check['state']): Check['fix'] {
     const account = textOf(row, 'signin');
+    const fix = textOf(row, 'fix');
     return state === 'fail' && account !== undefined && account !== ''
-        ? { account, verb: 'Sign in' }
-        : { where: textOf(row, 'fix') ?? 'Machinefile' };
+        ? { account, ...(fix === undefined ? {} : { otherwise: fix }), verb: 'Sign in' }
+        : { where: fix ?? 'Machinefile' };
 }
 
 const SILENT = /machine-unreachable|hypervisor\.(?:cut|silent)/u;

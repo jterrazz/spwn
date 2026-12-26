@@ -118,7 +118,7 @@ function useAround(devices: readonly Device[], machine: string) {
     const health = valueOf(useRead(fleet.health));
     const extensions = valueOf(useRead(fleet.extensions)) ?? [];
     const library = valueOf(useRead(fleet.library)) ?? [];
-    const needs = needsNamed(valueOf(useRead(fleet.needs)) ?? [], library);
+    const needs = needsNamed(valueOf(useRead(fleet.needs)) ?? [], library, health);
     const device = devices.some((one) => one.id === machine);
     const { failing, machinefiles, planned } = useFile(machine, device, health);
     // invariant: read so that an act can say how long it usually takes. Nothing here draws it.

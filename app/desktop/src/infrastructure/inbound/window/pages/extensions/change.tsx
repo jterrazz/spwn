@@ -6,6 +6,7 @@ import type { Choice } from '../../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import type { SettingLevel } from '../../../../../application/fleet/scope.ts';
 import { looksSecret, settingNamed } from '../../../../../application/fleet/titled.ts';
+import { AS_TYPED } from '../../parts/typed.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useNamed } from '../../shell/named.ts';
 
@@ -99,6 +100,7 @@ function Editor({ choice }: { readonly choice: Choice }): ReactElement {
                 }}
             />
             <input
+                {...AS_TYPED}
                 aria-label="New value"
                 onChange={(event) => {
                     setValue(event.target.value);

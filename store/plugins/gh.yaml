@@ -15,3 +15,4 @@ checks:
           signed-in: 'Logged in to'
           signed-out: 'not logged in'
       fix: 'Sign in on the machine with `gh auth login`.'
+      sign-in: gh

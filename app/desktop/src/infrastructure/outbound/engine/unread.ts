@@ -1,4 +1,8 @@
 import type { Told } from './watched.ts';
+import { reasonOf } from './worded.ts';
+
+// value: what a refusal is about when it is one word: the name that was asked, which the page says already.
+const NAME = /^\S*$/u;
 
 /** Why what was asked of the engine is not read: an answer this desktop cannot read, the engine's refusal, or why not. */
 export function why(told: Told, what: string): string {
@@ -7,7 +11,8 @@ export function why(told: Told, what: string): string {
             return `the engine answered ${what} this desktop cannot read`;
         }
         case 'failure': {
-            return told.failure.when;
+            const { said, subject = '' } = told.failure;
+            return reasonOf(told.failure, NAME.test(said ?? subject) ? [said ?? subject] : []);
         }
         default: {
             return told.said;

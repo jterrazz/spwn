@@ -5,6 +5,7 @@ import type { Device, LibraryEntry } from '../../../../application/fleet/model.t
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { gb } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
+import { AS_TYPED } from '../parts/typed.ts';
 import { slotOf } from './drawing.tsx';
 import { runningOn } from './read.ts';
 import type { Spawn, Weighed } from './spawning.ts';
@@ -156,14 +157,13 @@ export function NameFields({
                 <span>Name</span>
                 <input
                     aria-describedby="sp-hint"
-                    autoComplete="off"
+                    {...AS_TYPED}
                     data-in="sname"
                     onChange={(event) => {
                         change({ ...spawn, name: event.target.value });
                     }}
                     onKeyDown={entered}
                     placeholder={freshName(view, entry)}
-                    spellCheck={false}
                     value={spawn.name}
                 />
                 <span id="sp-hint">

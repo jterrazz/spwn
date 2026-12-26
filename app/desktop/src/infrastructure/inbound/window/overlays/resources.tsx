@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { CreationDefaults, Fleet } from '../../../../application/fleet/gateway.ts';
 import type { LibraryEntry, ThisDevice } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
+import { AS_TYPED } from '../parts/typed.ts';
 import { Plan } from './listing.tsx';
 import type { Spawning } from './spawn.tsx';
 import type { PlanLine } from './spawning.ts';
@@ -137,6 +138,7 @@ export function Sizes({
                     <label className="fld" key={key}>
                         <span>{label}</span>
                         <input
+                            {...AS_TYPED}
                             onChange={(event) => {
                                 edited(sheet, key, event.target.value);
                             }}

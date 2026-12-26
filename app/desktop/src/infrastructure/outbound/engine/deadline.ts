@@ -129,7 +129,7 @@ function alarms(
         }
         show(
             act
-                ? { kind: 'waiting', acting: 'Waiting for the engine to finish.' }
+                ? { kind: 'waiting', acting: 'Waiting for the engine to finish.', calm: true }
                 : { kind: 'waiting', retry },
         );
     });

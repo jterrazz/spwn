@@ -54,6 +54,7 @@ function verbOfNeed(need: Need, { acting, fleet, go }: Doing, busy: boolean): Ve
     return {
         disabled: busy || isHeld(fleet, need),
         label: servedOf(resolution.verb) ?? verbOf(resolution.call) ?? 'Fix…',
+        otherwise: resolution.otherwise,
         press: () => {
             acting.run(resolution.call);
         },

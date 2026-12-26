@@ -143,7 +143,7 @@ function onTarget(context: Context, own: Meta, opened: Opened, raw: string): Con
     if (selector === undefined) {
         return context;
     }
-    if (own.confirms && selector !== 'null' && opened.display !== undefined) {
+    if (selector !== 'null' && opened.display !== undefined) {
         recordTarget(context, own.name, opened.display);
     }
     return targeting(context);

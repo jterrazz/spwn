@@ -58,6 +58,10 @@ function nextOf(repair: string, machine: string): string {
     return machine === '' ? first : first.replaceAll('<machine>', machine);
 }
 
+// value: a refusal's reason as the engine gives it: its sentence, then what it met, which `known` already names or not.
+export const reasonOf = (failure: Failure, known: readonly string[] = []): string =>
+    [plainWords(failure.when), detailOf(failure, known)].filter((one) => one !== '').join(': ');
+
 function detailOf({ said, subject, when }: Failure, known: readonly string[]): string {
     const detail = plainWords(said ?? subject ?? '');
     return known.includes(detail) || when.includes(detail) ? '' : detail;
@@ -74,8 +78,7 @@ export function worded(failure: Failure, known: readonly string[] = []): string 
     if (failure.holds !== undefined) {
         return worded(failure.holds, known);
     }
-    const detail = detailOf(failure, known);
-    const why = [plainWords(failure.when), detail].filter((one) => one !== '').join(': ');
+    const why = reasonOf(failure, known);
     const next = failure.repair === undefined ? '' : nextOf(failure.repair, known[0] ?? '');
     return [why === '' ? 'It could not be done' : why, next]
         .filter((one) => one !== '')
