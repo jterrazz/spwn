@@ -119,7 +119,7 @@ describe('fetches', () => {
             'dev',
             'lab',
             [
-                'dev: call.undeclared-failure: images.update: the registry did not answer',
+                'dev: call.undeclared-failure: images update: the registry did not answer',
                 'lab: Fetching macos ended failed (call.undeclared-failure)',
             ],
         ]);

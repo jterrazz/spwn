@@ -331,9 +331,9 @@ describe('call', () => {
 
         // Then - the cause names the input and never its value
         expect(refusals).toStrictEqual([
-            'call.bad-input: specimen.greet: json: the input name holds a number, not text',
-            'call.bad-input: specimen.greet: json: the input is an array, not a document',
-            'call.bad-input: specimen.greet: json: the key "NAME" writes an input written before',
+            'call.bad-input: specimen greet: json: the input name holds a number, not text',
+            'call.bad-input: specimen greet: json: the input is an array, not a document',
+            'call.bad-input: specimen greet: json: the key "NAME" writes an input written before',
         ]);
     });
 

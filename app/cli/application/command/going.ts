@@ -1,4 +1,5 @@
 import type { Meta } from '@spwn/core/kernel/call/call';
+import { spelledOf } from '@spwn/core/kernel/call/spelled';
 import { shownUserless } from '@spwn/core/kernel/secret/address';
 import { kept } from '@spwn/core/kernel/secret/screen';
 import { marker } from '@spwn/core/kernel/secret/value';
@@ -69,7 +70,7 @@ function commandOf(words: readonly string[], meta: Meta): string {
         const hides = shown !== word && !unseen.test(shown);
         return hides || plain.test(shown) ? shown : quoted(shown);
     });
-    return typed.length === 0 ? meta.name.replace('.', ' ') : kept(typed.join(' '));
+    return typed.length === 0 ? spelledOf(meta.name) : kept(typed.join(' '));
 }
 
 // value: a sentence with the command it is about in its slot.

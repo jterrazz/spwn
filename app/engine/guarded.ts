@@ -160,7 +160,7 @@ export class One {
         }
         if (signal?.aborted === true) {
             this.#locks.left(keys, holder);
-            throw cancelledOperation.of(holder.name);
+            throw cancelledOperation.of(holder.label ?? '');
         }
         if (this.#closed !== undefined) {
             this.#locks.free(keys, holder);

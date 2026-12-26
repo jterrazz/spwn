@@ -16,7 +16,7 @@ async function asked(handler: Handler | undefined, input: string): Promise<unkno
 const keyed = holds(names);
 
 // value: the line a quit closes the table with.
-const quitting = 'engine.quit holds the engine: Spwn closes, and takes no call after it';
+const quitting = 'Spwn closes, and takes no call after it';
 
 // value: a call that answers its name once the promise is let go, saying in `ran` that it started.
 function holding(name: string, letGo: Promise<unknown>, ran: string[]): Handler {
@@ -208,7 +208,7 @@ describe('held', () => {
         ]);
     });
 
-    test('a close lists the acts that run beside the turn, cancels each, and each is refused interrupted by its name and the end', async () => {
+    test('a close lists the acts that run beside the turn, cancels each, and each is refused interrupted in words, with the end', async () => {
         // Given - a fetch of macos that runs until it is cancelled
         const one = new One();
         const [fetch] = guarded(one, background(), {
@@ -227,8 +227,8 @@ describe('held', () => {
 
         // Then - the fetch was listed, then told it was interrupted by the quit, and nothing runs after
         expect([running, refused, one.running()]).toStrictEqual([
-            ['images.update of macos, next-macos'],
-            `engine.interrupted: images.update of macos, next-macos: ${quitting}`,
+            ['Fetching macos'],
+            `engine.interrupted: Fetching macos: ${quitting}`,
             [],
         ]);
     });

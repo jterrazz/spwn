@@ -131,7 +131,7 @@ describe('stoppable', () => {
         registry.cancel(id);
 
         // Then - that terminal reads so
-        expect(String(await asking)).toContain('engine.cancelled-running: images.build');
+        expect(String(await asking)).toContain('engine.cancelled-running: Building');
     });
 
     // invariant: an act that `halts` ends when the person who asked for it goes, and its operation reads as cancelled.

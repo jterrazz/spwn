@@ -67,7 +67,7 @@ describe('signing', () => {
         expect([
             targetOf('accounts.sign-in', keys),
             labelOf('accounts.sign-in', keys),
-        ]).toStrictEqual([{ kind: 'machine', name: 'dev' }, 'accounts.sign-in of dev']);
+        ]).toStrictEqual([{ kind: 'machine', name: 'dev' }, 'Signing in on dev']);
         expect(keys.map((key) => key.name)).not.toContain('guest:dev');
     });
 });

@@ -122,11 +122,11 @@ function made(id: string, input: Given): readonly Key[] {
     ];
 }
 
-// value: an act that takes its keys one phase at a time: the keys of its claim, from its input; those of its make, from
-// the id its claim wrote and its image; and whether the engine fetches that image, between the two, when it is absent.
-// Its row holds every key of both phases.
+// value: an act that takes its keys one phase at a time: the keys of its claim, from its input and the image its make
+// names, which a Machinefile may name alone; those of its make, from the id its claim wrote and its image; and whether
+// the engine fetches that image, between the two, when it is absent. Its row holds every key of both phases.
 export type Stage = {
-    readonly claim: Hold;
+    readonly claim: (input: Given, image: string) => readonly Key[];
     readonly fetches: (image: string) => boolean;
     readonly make: (guests: { readonly id: string; readonly image: string }) => readonly Key[];
 };
@@ -146,10 +146,9 @@ export const across: readonly Key[] = [registered];
 export function staged(named: Named): Staged {
     const stages: Readonly<Record<string, Stage>> = {
         'machines.create': {
-            claim: (input) => {
+            claim: (input, image) => {
                 const id = named.idOf(word(input, 'name'));
-                const image = shared(used(word(input, 'image')));
-                return [alone, exclusive(guest(id)), image, shared(steps)];
+                return [alone, exclusive(guest(id)), shared(used(image)), shared(steps)];
             },
             fetches: (image) => image !== '',
             make: ({ id, image }) => [

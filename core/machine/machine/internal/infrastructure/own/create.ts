@@ -8,6 +8,7 @@ import type { Book } from '../../../../../kernel/record/record.ts';
 import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { taken as guestTaken, missing } from '../../../../hypervisor/contract/modes.ts';
+import { imageDeleted } from '../../../contract/deleted.ts';
 import { lowSpace, noImage, noMachine, taken } from '../../../contract/modes.ts';
 import { disk } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
@@ -135,7 +136,7 @@ export async function created(
             found.source = source;
         }
         return await claimed(context, host, guests, { order, token });
-    });
+    }, image);
     const held = found.source !== undefined;
     const claim = { id, opened: undefined, token };
     let making = false;
@@ -143,7 +144,7 @@ export async function created(
         const failed = held ? undefined : await phases.fetched(image);
         return await phases.made({ id, image }, async (beside) => {
             making = true;
-            return await guestMade(context, host, opened, { beside, claim, failed, order });
+            return await guestMade(context, host, opened, { beside, claim, failed, held, order });
         });
     } catch (error) {
         if (making) {
@@ -171,17 +172,18 @@ export async function unclaimed(
 }
 
 // value: what a make is handed to make its guest: what runs its copy beside the others, its claim, why its fetch
-// failed, none when it did not, and its order.
+// failed, none when it did not, whether its claim found its image, and its order.
 type Asked = {
     readonly beside: Beside;
     readonly claim: Claim;
     readonly failed: unknown;
+    readonly held: boolean;
     readonly order: Order;
 };
 
 // value: the image a make makes its guest from, as the hypervisor holds it now; one still absent once its fetch ended
-// is refused as no image, because of the fetch's failure when it failed, and a disk under it as small, each taking
-// the make's record back.
+// is refused as no image, because of the fetch's failure when it failed, one its claim found as deleted, and a disk
+// under it as small, each taking the make's record back.
 async function sourced(
     context: Context,
     host: Making,
@@ -193,9 +195,10 @@ async function sourced(
         const guests = await opened.guests(context);
         const source = guests.find((guest) => guest.name === image);
         if (source === undefined) {
+            const absent = asked.held ? imageDeleted : noImage;
             throw asked.failed === undefined
-                ? noImage.of(image)
-                : noImage.because(image, asked.failed);
+                ? absent.of(image)
+                : absent.because(image, asked.failed);
         }
         await capacityOf(context, host, asked.order, { source });
         return source;

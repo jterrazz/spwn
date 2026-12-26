@@ -1,3 +1,5 @@
+import { bind } from '@spwn/core/kernel/call/call';
+import { phased } from '@spwn/core/kernel/call/phased';
 import { steppingOf } from '@spwn/core/kernel/call/stepping';
 import {
     background,
@@ -5,13 +7,15 @@ import {
     machineTurn,
 } from '@spwn/core/kernel/confirmation/context';
 
-import { One } from '../guarded.ts';
-import { staged } from '../held.ts';
+import { guarded, One } from '../guarded.ts';
+import { holds, staged } from '../held.ts';
 import { waited, waitingFor } from '../holder.ts';
 import { exclusive, shared } from '../keys.ts';
 import { maintenance } from '../maintained.ts';
+import { Operations } from '../operations.ts';
+import { asker, reading } from './__setup__/lasting.ts';
 import { names } from './__setup__/specimens.ts';
-import { gate } from './__setup__/staged.ts';
+import { gate, lasts } from './__setup__/staged.ts';
 
 // value: an update of an image as a person asks for it, that keeps in `said` every wait it is shown.
 const asking = (said: string[]) => ({
@@ -126,7 +130,7 @@ describe('maintained', () => {
         const removing = exclusiveMaintenance(engine, ['macos']);
         const ran: string[] = [];
         const claim = gate();
-        const claimed = staged(names)('machines.create')?.claim({ image: 'macos', name: 'dev' });
+        const claimed = staged(names)('machines.create')?.claim({ name: 'dev' }, 'macos');
         const claiming = one.under(claimed ?? [], async () => {
             ran.push('claimed');
             await claim.through();
@@ -151,6 +155,49 @@ describe('maintained', () => {
         ]);
     });
 
+    test('a machine made from a Machinefile holds the image that file names, as one asked with its image does', async () => {
+        // Given - the claim of a machine whose image its Machinefile alone names
+        const one = new One();
+        const claim = gate();
+        const create = bind(
+            {
+                ...lasts,
+                inputs: { ...lasts.inputs, from: { help: 'from', how: 'flag' } },
+                example: 'machines create',
+                name: 'machines.create',
+                summary: 'Make.',
+            },
+            async (context, input) =>
+                await phased(context).claimed(async () => {
+                    await claim.through();
+                    return input.name;
+                }, 'macos'),
+        );
+        const [making] = guarded(one, background(), {
+            calls: [create],
+            keyed: holds(names),
+            log: { write: () => undefined },
+            now: () => 0,
+            operations: new Operations({ now: () => 0 }),
+            staged: staged(names),
+        });
+        const made = making?.invoke(
+            asker([], reading),
+            '{"from":"dev.yaml","image":"","name":"dev"}',
+        );
+        await claim.reached;
+
+        // When - the engine asks to remove that image, then again once the machine is made
+        const engine = maintenance(background(), one);
+        const during = exclusiveMaintenance(engine, ['macos']);
+        claim.letGo();
+        await made;
+        const after = exclusiveMaintenance(engine, ['macos']);
+
+        // Then - it takes no image being claimed, and any other once it is free
+        expect([during, typeof after]).toStrictEqual([undefined, 'function']);
+    });
+
     test('a claim never waits for the fetch of its image', () => {
         // Given - an owner's fetch of macos under way
         const one = new One();
@@ -158,7 +205,7 @@ describe('maintained', () => {
         one.tried(fetch, 'images.update');
 
         // When - a machine is claimed from it
-        const claimed = staged(names)('machines.create')?.claim({ image: 'macos', name: 'dev' });
+        const claimed = staged(names)('machines.create')?.claim({ name: 'dev' }, 'macos');
 
         // Then - it is claimed at once
         expect([typeof one.tried(claimed ?? [], 'machines.create'), claimed?.length]).toStrictEqual(

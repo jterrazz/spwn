@@ -218,7 +218,7 @@ describe('wire', () => {
         const after = await handed(handlers, ['status']);
 
         // Then - the break is answered as one, naming the call alone, and the next call is answered as before
-        expect(told).toStrictEqual([1, '', 'command.call-broke: specimen.break']);
+        expect(told).toStrictEqual([1, '', 'command.call-broke: specimen break']);
         expect(after).toBe(opened);
     });
 

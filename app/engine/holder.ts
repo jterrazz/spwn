@@ -16,10 +16,11 @@ export function guestOf(key: string): string | undefined {
         .map((prefix) => key.slice(prefix.length))[0];
 }
 
-// value: the label of an act, its name then the guests its keys name, never its raw input (the registry).
+// value: the label of an act in words, with the guests it holds for itself, an image without those its copies are made
+// in: never the name of its call, nor its raw input.
 export function labelOf(name: string, keys: readonly Key[]): string {
-    const guests = keys.flatMap((key) => guestOf(key.name) ?? []);
-    return guests.length === 0 ? name : `${name} of ${guests.join(', ')}`;
+    const guests = keys.filter((key) => !key.shared).flatMap((key) => guestOf(key.name) ?? []);
+    return underwayOf(name, (name.startsWith('images.') ? guests.slice(0, 1) : guests).join(', '));
 }
 
 // value: whether keys take the turn exclusive, as every act does that is not narrowed out of it.
@@ -27,12 +28,9 @@ export function turning(keys: readonly Key[]): boolean {
     return keys.some((key) => key.name === turn && !key.shared);
 }
 
-// value: an act in words, with the guests it holds for itself, an image without those its copies are made in; none for a
-// call no words are known of, as an extension's.
+// value: the label of an act that others wait for; none for a call no words are known of, as an extension's.
 export function saidOf(name: string, keys: readonly Key[]): string {
-    const guests = keys.filter((key) => !key.shared).flatMap((key) => guestOf(key.name) ?? []);
-    const on = name.startsWith('images.') ? guests.slice(0, 1) : guests;
-    return DOING[name] === undefined ? '' : underwayOf(name, on.join(', '));
+    return DOING[name] === undefined ? '' : labelOf(name, keys);
 }
 
 // value: what an act waits for, in words.

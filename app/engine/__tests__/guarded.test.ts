@@ -370,14 +370,12 @@ describe('guarded', () => {
             log: kept(),
             now: () => 0,
         });
-        one.close('engine.quit holds the engine: Spwn closes, and takes no call after it');
+        one.close('Spwn closes, and takes no call after it');
 
         // When - a read is asked
         const refused = await settled(reading?.invoke(background(), '{}'));
 
         // Then - it was refused in the quit's words and never ran
-        expect(said(refused)).toBe(
-            'engine.busy: engine.quit holds the engine: Spwn closes, and takes no call after it',
-        );
+        expect(said(refused)).toBe('engine.busy: Spwn closes, and takes no call after it');
     });
 });

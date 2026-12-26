@@ -122,7 +122,7 @@ async function stopped(context: Context, life: Life): Promise<readonly string[]>
 function ended(life: Life, again: boolean): void {
     if (life.process.end?.(again) === false) {
         throw busy.of(
-            `${again ? 'engine.restart' : 'engine.quit'}: the engine already ends on a call asked before it`,
+            `${again ? 'starting again' : 'closing Spwn'}: the engine already ends on a call asked before it`,
         );
     }
 }

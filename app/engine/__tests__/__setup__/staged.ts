@@ -67,7 +67,7 @@ export function making(
                 ran.push(`claim ${input.name}`);
                 await at.claim.through();
                 return input.name;
-            });
+            }, input.image);
             if (!held) {
                 await phases.fetched(input.image);
             }
@@ -92,7 +92,7 @@ export function clashing(at: Gate): Handler {
                     throw new Error('machine.taken: Dev');
                 }
                 return await Promise.resolve(`${input.name.toLowerCase().replaceAll('_', '-')}-2`);
-            });
+            }, input.image);
             return await phases.made({ id, image: input.image }, async () => {
                 await at.through();
                 return id;

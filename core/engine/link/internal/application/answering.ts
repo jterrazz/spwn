@@ -1,5 +1,6 @@
 import { brick, unknown as unknownCall } from '../../../../kernel/call/call.ts';
 import { marshal } from '../../../../kernel/call/json.ts';
+import { spelledOf } from '../../../../kernel/call/spelled.ts';
 import {
     Answer,
     Challenge,
@@ -208,14 +209,14 @@ export class Answering {
         }
         const meta = handler.meta();
         if (!meta.far) {
-            return refusal(local.of(meta.name));
+            return refusal(local.of(spelledOf(meta.name)));
         }
         if (!session.verdict.on(brick(meta))) {
             return refusal(off.of(this.#said(session)));
         }
         if (meta.here?.(frame.input) === true) {
             return refusal(
-                local.of(`${meta.name}: its input names a path of the Mac that answers`),
+                local.of(`${spelledOf(meta.name)}: its input names a path of the Mac that answers`),
             );
         }
         let out: unknown;
@@ -228,7 +229,7 @@ export class Answering {
         try {
             document = marshal(out);
         } catch (error) {
-            return refusal(unexpected.because(meta.name, error));
+            return refusal(unexpected.because(spelledOf(meta.name), error));
         }
         return encoder.encode(new Answer({ document }).written());
     }

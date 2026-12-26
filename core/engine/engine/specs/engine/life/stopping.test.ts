@@ -40,8 +40,8 @@ describe('stopping', () => {
 
         // Then - both name dev as stopped and web as never asked, and the first alone says its cause
         expect(refusals).toStrictEqual([
-            'call.undeclared-failure: engine.quit: failure.unexpected: already stopped: dev; not asked: web: the hypervisor went away',
-            'call.undeclared-failure: engine.quit: failure.unexpected: already stopped: dev; not asked: web',
+            'call.undeclared-failure: engine quit: failure.unexpected: already stopped: dev; not asked: web: the hypervisor went away',
+            'call.undeclared-failure: engine quit: failure.unexpected: already stopped: dev; not asked: web',
         ]);
     });
 });

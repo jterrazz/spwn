@@ -1,5 +1,6 @@
 import { brick } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
+import { spelledOf } from '../../../../kernel/call/spelled.ts';
 import { withoutSecrets } from '../../../../kernel/secret/hidden.ts';
 import { hereOnly, unpaired } from '../../contract/modes.ts';
 import { admitting, presentedBy } from '../../contract/presented.ts';
@@ -24,11 +25,11 @@ export function door(devices: Devices, handlers: readonly Handler[]): Handler[] 
             const meta = handler.meta();
             const device = await devices.admit(context, line, brick(meta));
             if (!meta.far) {
-                throw hereOnly.of(`${device.name}: ${meta.name}`);
+                throw hereOnly.of(`${device.name}: ${spelledOf(meta.name)}`);
             }
             if (meta.here?.(raw) === true) {
                 throw hereOnly.of(
-                    `${device.name}: ${meta.name}: its input names a path of the Mac that answers`,
+                    `${device.name}: ${spelledOf(meta.name)}: its input names a path of the Mac that answers`,
                 );
             }
             const out = await handler.invoke(

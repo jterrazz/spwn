@@ -331,7 +331,7 @@ describe('linked', () => {
         // Then - the listing is answered and nothing kept; the clear is refused, and kept once under mini's key
         expect(honest).toContain('needs');
         expect(before).toStrictEqual(rowsOf());
-        expect(cleared).toContain('link.local: needs.clear');
+        expect(cleared).toContain('link.local: needs clear');
         expect(after).toStrictEqual(rowsOf([row.fingerprint, '1']));
     });
 
