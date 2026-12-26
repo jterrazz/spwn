@@ -203,10 +203,7 @@ const TABS = 200;
 // invariant: a control is reached when its middle stands in the window with nothing over it: scrolled to as far as its
 // invariant: places scroll for a pointer, where the browser leaves it for a keyboard. A place that hides what overflows
 // invariant: it is put back at its start: a person cannot scroll it.
-function covered(one: Element | Element[], by: 'pointer' | 'tab'): boolean {
-    if (Array.isArray(one)) {
-        return one.some((control) => covered(control, by));
-    }
+function covered(one: Element, by: 'pointer' | 'tab'): boolean {
     const shown = one.checkVisibility({ opacityProperty: true, visibilityProperty: true });
     if (!shown || getComputedStyle(one).pointerEvents === 'none') {
         return false;
@@ -242,11 +239,9 @@ export async function unreached(page: Page): Promise<string[]> {
     const layers = page.locator(LAYER).filter({ visible: true });
     const asked = (await layers.count()) === 0 ? page.locator('body') : layers.last();
     const controls = asked.locator(CONTROLS).filter({ visible: true });
-    // value: check every control in one browser call. A covered control needs the live locators as the page moves.
-    if (!(await controls.evaluateAll(covered, 'pointer' as const))) {
-        return [];
-    }
     const found: string[] = [];
+    // invariant: one call for each control: what the page draws in answer to a scroll comes a frame later, and one call for
+    // invariant: all of them would end before it.
     for (const control of await controls.all()) {
         found.push(...(await hidden(control, 'pointer')));
     }

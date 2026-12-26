@@ -267,6 +267,32 @@ describe('harness', () => {
         },
     );
 
+    test.each(['cr', 'wk'] as const)(
+        'the pointer names what a bar covers once a scroll brought it in %s',
+        async (engine) => {
+            // Given - a strip of tabs that scrolls, and a bar over the button after it, drawn when the strip has scrolled
+            const { page } = await opened(await browserOf(engine), 1440);
+            const tabs = Array.from({ length: 60 }, (_, at) => `<button>Tab ${at}</button>`);
+            await page.setContent(`
+                <style>
+                    nav { overflow-x: scroll; white-space: nowrap; width: 300px; }
+                    span { display: inline-block; position: relative; }
+                    .moved span::after { content: ""; inset: 0; position: absolute; }
+                </style>
+                <nav onscroll="document.body.className = 'moved'">${tabs.join('')}</nav>
+                <span><button>Save</button></span>
+            `);
+            const before = await page.locator('body').getAttribute('class');
+
+            // When - every control is looked for under the pointer
+            const covered = await unreached(page);
+            await page.context().close();
+
+            // Then - the bar was not there at first, and the button it came over is named
+            expect([before, covered]).toStrictEqual([null, ['Save']]);
+        },
+    );
+
     test.each([
         ['', 'Stop', undefined, []],
         ['', 'Delete', 'harness', []],
