@@ -12,9 +12,9 @@ import { quoted } from './said.ts';
 const unheard = 'Failed to connect to the VM using its control socket';
 
 // invariant: `tart exec` exits with the command's own status, so only `tart`'s own word that the guest is not there
-// or that its agent did not take the command is a refusal; any other end is the command's answer. A command handed an input is run with `-i`, by which `tart` sends
-// it what it reads itself, to its end (tart 2.42.0, `Exec.swift`): never as a word, which this Mac's list of processes and
-// the log of the guest's agent both hold. One left behind by an engine that was killed never reaches a guest made anew
+// or that its agent did not take the command is a refusal; any other end is the command's answer. A command handed an
+// input is run with `-i`, by which `tart` sends it what it reads itself, to its end (tart 2.42.0, `Exec.swift`): never
+// as a word, which this Mac's list of processes and the log of the guest's agent both hold. One left behind by an engine that was killed never reaches a guest made anew
 // under its name: `tart` finds the folder of the guest once, as it starts, enters it, and dials the socket of that
 // folder alone (`Exec.swift`, `control.sock` relative to it), and a guest made anew stands in another folder.
 export async function execIn(
