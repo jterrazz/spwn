@@ -25,24 +25,37 @@ const tree = load(readOnce(filesOnDisk(root)));
 const debts = readFileSync(fileURLToPath(new URL('../baseline.txt', import.meta.url)), 'utf8');
 const baseline = debtsOf(debts);
 
-// value: the time the judgement of the whole tree is given, in milliseconds: about four times its slowest measure,
-// 4780 ms under twenty-four busy loops and the other runs of tmp-bench6 at load 57 (2026-12-03).
+// value: the time one rule is given over the whole tree, in milliseconds: about four times the slowest on GitHub's Mac,
+// the first, which reads the syntax of every file for all of them. The rules together take 21 s there (2026-12-26).
 const judgingTheTree = 20_000;
 
 describe('repository', () => {
     afterEach(settled);
 
-    test(
-        'no rule refuses the tree as it stands, but for the debts the baseline owes',
-        () => {
-            // Given - the repository, read from its declarations and its files
-            const verdict = judged(rules, tree);
+    test.each(rules.map((rule) => [rule.id, rule] as const))(
+        '%s refuses nothing in the tree as it stands, but for the debts the baseline owes it',
+        (id, rule) => {
+            // Given - the repository, read from its declarations and its files, once for every rule
+            const verdict = judged([rule], tree);
 
             // Then - every crossing is a debt of the baseline, and every debt is still a crossing
-            expect(owed(verdict, baseline)).toStrictEqual([]);
+            expect(
+                owed(
+                    verdict,
+                    baseline.filter((debt) => debt.rule === id),
+                ),
+            ).toStrictEqual([]);
         },
         judgingTheTree,
     );
+
+    test('every debt of the baseline is owed to a rule', () => {
+        // Given - the rules, by their id
+        const known = new Set(rules.map((rule) => rule.id));
+
+        // Then - no debt names another, which no rule's own judgement would read
+        expect(baseline.filter((debt) => !known.has(debt.rule))).toStrictEqual([]);
+    });
 
     test("the face of the door the doors' rule names is a file of the tree", () => {
         // Given - the one file the native door is loaded through
