@@ -10,8 +10,8 @@ const npm = (state: string) => ({
     answer: { signins: [{ label: 'npm', provider: 'npm', state, who: '' }] },
 });
 const signins = (state: string) => line(npm(state));
-
 const DEV = 'domekitchen-linux';
+const NOT_ENDED = { code: 'accounts.not-ended', when: 'not confirmed' };
 const SIGN_IN = { name: 'accounts.sign-in', inputs: { account: 'npm', on: 'm1' } };
 
 // value: a window whose acts are wired, over its devices read.
@@ -174,43 +174,52 @@ describe('acted', () => {
         expect(other).toMatchObject({ expired: true, kind: 'refused' });
     });
 
-    test('a sign-in its machine did not confirm the end of is marked', async () => {
-        // Given - a sign-in cancelled on a machine that answers nothing
+    test.each([
+        ['its machine did not confirm the end of', line({ failure: NOT_ENDED })],
+        ['the window lost sight of', { kind: 'lost', said: 'the socket closed' }],
+    ] as const)('a sign-in %s is marked', async (_, end) => {
+        // Given - a sign-in whose end nothing confirms
         const { engine, fleet } = told();
         const run = fleet.run(SIGN_IN, { kind: 'yes' });
-        const failure = { code: 'accounts.not-ended', when: 'not confirmed' };
-        engine.of('accounts.sign-in')[0]?.tell(line({ failure }));
+        engine.of('accounts.sign-in')[0]?.tell(end);
 
         // Then - the window can tell it from a cancel that held
         await expect(run).resolves.toMatchObject({ kind: 'refused', lasting: true });
     });
 
-    test('an engine killed during a sign-in names the act it cut, and what became of its program', async () => {
-        // Given - a sign-in the engine began
-        const { engine, fleet } = told();
-        const run = fleet.run(SIGN_IN, { kind: 'yes' });
-        const asked = engine.of('accounts.sign-in')[0];
-        const operation = {
-            call: 'accounts.sign-in',
-            cancellable: true,
-            id: 'op-1',
-            label: 'Signing in on dev',
-            started: 1,
-            state: 'running',
-            steps: [],
-            target: { kind: 'machine', name: 'dev' },
-        };
-        asked?.tell(line({ operation }));
+    test.each([
+        ['killed', { kind: 'ended' }],
+        ['closed', line({ failure: { code: 'engine.interrupted', when: 'Spwn closed' } })],
+    ] as const)(
+        'an engine %s during a sign-in names the act it cut, and its program',
+        async (_, end) => {
+            // Given - a sign-in the engine began
+            const { engine, fleet } = told();
+            const run = fleet.run(SIGN_IN, { kind: 'yes' });
+            const asked = engine.of('accounts.sign-in')[0];
+            const operation = {
+                call: 'accounts.sign-in',
+                cancellable: true,
+                id: 'op-1',
+                label: 'Signing in on dev',
+                started: 1,
+                state: 'running',
+                steps: [],
+                target: { kind: 'machine', name: 'dev' },
+            };
+            asked?.tell(line({ operation }));
 
-        // When - the engine is gone
-        asked?.tell({ kind: 'ended' });
+            // When - the engine is gone
+            asked?.tell(end);
 
-        // Then - the act, its program and the next step are said
-        await expect(run).resolves.toStrictEqual({
-            kind: 'refused',
-            said: 'The engine stopped while signing in on dev. The sign-in ends on the machine too, in 15 minutes at most: do not use its code, sign in again.',
-        });
-    });
+            // Then - the act, its program and the next step are said
+            await expect(run).resolves.toStrictEqual({
+                kind: 'refused',
+                lasting: true,
+                said: 'The engine stopped while signing in on dev. The sign-in ends on the machine too, in 15 minutes at most: do not use its code, sign in again.',
+            });
+        },
+    );
 
     test('the page a sign-in shows reaches the one who asked, and no operation of the window', async () => {
         // Given - a sign-in whose engine tells a step that shows a page
@@ -315,6 +324,7 @@ describe('acted', () => {
         );
         await expect(run).resolves.toStrictEqual({
             kind: 'refused',
+            lasting: true,
             said: 'Spwn no longer waits for the sign-in to npm registry on domekitchen-linux. It may still be running there.',
         });
         expect(held?.hung()).toBe(true);

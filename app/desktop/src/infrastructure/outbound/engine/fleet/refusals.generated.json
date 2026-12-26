@@ -4,6 +4,7 @@
     "cancelled": "engine.cancelled",
     "cancelledQueued": "engine.cancelled-queued",
     "changed": "confirmation.changed",
+    "closedOver": "engine.interrupted",
     "codeExpired": "accounts.code-expired",
     "deviceChanged": "device.changed",
     "doubtful": "machine.unproved",

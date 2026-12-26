@@ -66,6 +66,12 @@ function signing(transport: Transport): Transport {
     globalThis.addEventListener('engine-news', () => {
         told(NEWS);
     });
+    globalThis.addEventListener('engine-dies', () => {
+        for (const one of asked) {
+            one({ kind: 'ended' });
+        }
+        asked.clear();
+    });
     const kept = (among: Set<Said>, heard: Said) => {
         among.add(heard);
         return () => {
@@ -84,6 +90,7 @@ function signing(transport: Transport): Transport {
             told({ ...ENDED, ended: Date.now() });
             return {};
         },
+        'operations.cancel': () => ({}),
         'operations.list': () => ({ operations: asked.size > 0 ? [WAITING] : [] }),
     };
     return (call, input, heard, word) => {

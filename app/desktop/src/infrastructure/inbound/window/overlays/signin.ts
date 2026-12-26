@@ -59,12 +59,12 @@ const atOf = (call: Call): SignInAt => ({
 
 const saidOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-// value: what an act became, one that threw read as refused in its own words.
+// value: what an act became, one that threw read as refused in its own words, and as not known to be over.
 async function ranOf(asked: Promise<Ran>): Promise<Ran> {
     try {
         return await asked;
     } catch (error) {
-        return { kind: 'refused', said: saidOf(error) };
+        return { kind: 'refused', lasting: true, said: saidOf(error) };
     }
 }
 

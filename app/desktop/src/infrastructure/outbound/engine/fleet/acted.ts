@@ -132,8 +132,9 @@ type Refused = {
 };
 
 function refusedOf(call: Call, asking: Asking, { completed, heard, told }: Refused): Ran {
-    if (told.kind === 'lost' && told.cut === true) {
-        return { ...cutOf(asking, heard), ...(completed > 0 ? { completed } : {}) };
+    const cut = cutOf(asking, heard, told);
+    if (cut !== undefined) {
+        return { ...cut, ...(completed > 0 ? { completed } : {}) };
     }
     const way =
         told.kind === 'failure'

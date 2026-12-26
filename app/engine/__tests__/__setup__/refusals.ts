@@ -1,6 +1,6 @@
 import { cleanupLeft, listDownloading, noSuchPackage, notOurs, stepFailed } from '@spwn/core';
 import { changed as deviceChanged } from '@spwn/core/engine/device/contract/modes';
-import { readTimeout } from '@spwn/core/engine/engine/contract';
+import { interrupted as closedOver, readTimeout } from '@spwn/core/engine/engine/contract';
 import { notHere } from '@spwn/core/engine/engine/contract/facts';
 import { cancelledOperation, cancelledRunning } from '@spwn/core/engine/engine/contract/operations';
 import { unknown } from '@spwn/core/kernel/call/call';
@@ -33,6 +33,7 @@ export function emitRefusals(): string {
         cancelled: cancelledRunning.code,
         cancelledQueued: cancelledOperation.code,
         changed: changed.code,
+        closedOver: closedOver.code,
         codeExpired: codeExpired.code,
         deviceChanged: deviceChanged.code,
         doubtful: doubtful.code,

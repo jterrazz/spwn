@@ -99,6 +99,42 @@ describe('signin', () => {
     );
 
     test.each(DRAWN)(
+        'an engine that dies over a cancel is said in the sheet, and never as a cancel that held, in $engine at $width',
+        async ({ engine, width }) => {
+            // Given - a sign-in of dev that waits at its page, its cancel asked
+            const { errors, page } = await opened(await browserOf(engine), width);
+            await page.goto(
+                `${await originOf(website)}/proof.html?real&signs#/machine/dev/accounts`,
+            );
+            await page.locator('.sign-state', { hasText: 'GitHub' }).getByRole('button').click();
+            await page
+                .locator(SHEET)
+                .getByRole('button', { name: /^Sign in/u })
+                .click();
+            await textIn(page, [SHEET, CODE]);
+            await page.locator(SHEET).getByRole('button', { name: 'Cancel' }).click();
+            await textIn(page, [SHEET, 'Cancelling…']);
+
+            // When - the engine dies before it answers
+            await page.evaluate(() => {
+                globalThis.dispatchEvent(new Event('engine-dies'));
+            });
+            await textIn(page, ['body', /The engine stopped|Sign-in cancelled/u]);
+            const sheets = await page.locator(SHEET).allTextContents();
+            const body = await page.locator('body').textContent();
+            await page.context().close();
+
+            // Then - what ends in the machine is said, no code is left, and no cancel is claimed
+            expect(sheets.join('')).toContain(
+                'The engine stopped while signing in on dev. The sign-in ends on the machine too, in 15 minutes at most: do not use its code',
+            );
+            expect(body).not.toContain('Sign-in cancelled');
+            expect(body).not.toContain(CODE);
+            expect(errors).toStrictEqual([]);
+        },
+    );
+
+    test.each(DRAWN)(
         'while its code waits, a sheet left leaves Stop and Restart offered, Delete closed while it runs, and a stop ends the sign-in, in $engine at $width',
         async ({ engine, width }) => {
             // Given - a sign-in of dev that waits at its page, its sheet left
