@@ -49,8 +49,8 @@ export function called(raw: string): string {
 
 const anId = /^[a-z0-9][a-z0-9-]{0,62}$/u;
 
-// invariant: a compound word, `<machine>:<path>`, and every file ssh reads, take a machine's id alone: 1 to 63
-// lowercase letters, digits and dashes, a dash never first. A name never crosses there.
+// invariant: every file ssh reads, and every word it is handed, take a machine's id alone: 1 to 63 lowercase letters,
+// digits and dashes, a dash never first. A name never crosses there.
 export function identified(raw: string): string {
     if (!anId.test(raw)) {
         throw badName.of(raw);

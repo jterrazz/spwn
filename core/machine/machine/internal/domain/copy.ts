@@ -2,7 +2,8 @@ import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { noRoom, tooBig } from '../../contract/big.ts';
 import { badPath } from '../../contract/modes.ts';
 import { unshared } from './machine.ts';
-import { identified } from './name.ts';
+import { called, folded } from './name.ts';
+import type { Named } from './name.ts';
 import { clean, isAbsolute } from './paths.ts';
 
 // value: the most bytes the files of a folder copied may hold, how many files and folders it may hold, the bytes one read
@@ -68,13 +69,25 @@ export const nothingThere = 'nothing is there';
 export type End = { readonly mac: string } | { readonly machine: string; readonly path: string };
 
 // invariant: an end is a machine's when it holds a colon and no slash before its first one: its machine is then
-// named by its id alone, never its name, so `Dev:.` is a bad name. Every other end is a path of this Mac.
+// called by its id or its name, as every command calls one. Every other end is a path of this Mac.
 export function ended(raw: string): End {
     const colon = raw.indexOf(':');
     if (colon === -1 || raw.slice(0, colon).includes('/')) {
         return { mac: raw };
     }
-    return { machine: identified(raw.slice(0, colon)), path: raw.slice(colon + 1) };
+    return { machine: called(raw.slice(0, colon)), path: raw.slice(colon + 1) };
+}
+
+// invariant: a name that holds a colon or a slash is cut by the grammar of an end, so an end that writes one is refused
+// with the id to write: it is never read as another machine, nor as a path of this Mac.
+export function uncut(raw: string, fleet: readonly Named[]): void {
+    const end = folded(raw);
+    const cut = fleet.find(({ name }) => /[/:]/u.test(name) && end.startsWith(`${folded(name)}:`));
+    if (cut !== undefined) {
+        throw badPath.of(
+            `${raw}: the name ${JSON.stringify(cut.name)} holds a colon or a slash, which a copy reads as its own; write its id, ${cut.id}`,
+        );
+    }
 }
 
 // invariant: a path of a machine holds something, no NUL, climbs by no `..` and is no address of a URL (`//`), so

@@ -28,5 +28,5 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes: This Mac
-            repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn-next machines list` writes it, like `dev-linux`
+          this host has no machine of that name: This Mac
+            repair: run `spwn-next machines list` to read the names

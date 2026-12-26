@@ -279,9 +279,8 @@ when done.
 
 ## Which actions reach the journal?
 
-With a journal attached, [dispatch](guarded.ts) records calls that ask for
-confirmation, plus `images.build`, `images.update`, `machines.create`,
-`machines.start`, `needs.fix`, `upkeep.set`, `vault.add` and `vault.grant`. A
+With a journal attached, [dispatch](guarded.ts) records every act once it
+has ended. [A short list](lined.ts) excuses some, each with its reason. A
 start is kept as a stop is, from the window or the command line. A machine
 that [Spwn keeps running](../../core/machine/machine/README.md) has a line of its own at each start. Planning bypasses this recording. Ordinary
 reads, panics and the beat itself have no journal entry here. Dispatch

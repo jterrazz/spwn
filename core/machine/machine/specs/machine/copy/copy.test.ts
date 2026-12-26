@@ -309,11 +309,11 @@ describe('copy', () => {
         expect(c.dialed.filter((name) => name === 'raw' || name === 'off')).toStrictEqual([]);
     });
 
-    test('an end of a copy that is a machine named as no machine may be, or a path that climbs, is refused', async () => {
-        // Given - ends that name a machine wrongly, a path of a machine that climbs out of its home, or reads as a URL
+    test('an end of a copy that names no machine there is, or a path that climbs, is refused', async () => {
+        // Given - ends that name no machine there is, a path of a machine that climbs out of its home, or reads as a URL
         const c = await copying();
         const ends = [
-            'Dev:.',
+            ':.',
             'This Mac:/etc/passwd',
             '-oProxyCommand=x:.',
             'build:../x',
@@ -332,11 +332,11 @@ describe('copy', () => {
             );
         }
 
-        // Then - a bad name is a bad name, a climbing path a bad path, and no machine is dialed
+        // Then - no name is a bad name, a name no machine has is no machine, a climbing path a bad path, and no machine is dialed
         expect(said).toStrictEqual([
             'machine.bad-name',
-            'machine.bad-name',
-            'machine.bad-name',
+            'machine.no-machine',
+            'machine.no-machine',
             'machine.bad-path',
             'machine.bad-path',
             'machine.bad-path',
@@ -372,10 +372,10 @@ describe('copy', () => {
             name: 'spwn',
         });
 
-        // When - the command is told with a machine named in capitals
+        // When - the command is told with a machine no machine is named as
         const told = await program.told(background(), ['machines', 'cp', 'report.pdf', 'Dev:.']);
 
         // Then - it is refused by the name, never read as a path of this Mac
-        expect(told).toStrictEqual([2, '', 'machine.bad-name: Dev']);
+        expect(told).toStrictEqual([2, '', 'machine.no-machine: Dev']);
     });
 });

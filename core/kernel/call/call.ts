@@ -1,6 +1,7 @@
 import type { Action } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import { held as heldFailure } from '../failure/failure.ts';
+import { silent } from '../failure/mode.ts';
 import { awaited, decoded, question } from './awaited.ts';
 import type { Sight } from './awaited.ts';
 import type { Declaration, Plans, Unplanned } from './declaration.ts';
@@ -54,14 +55,17 @@ function input<I extends Inputs>(
     return document;
 }
 
-// invariant: a call fails only by a mode its declaration lists; a panic passes as it is, for the one place that
-// serves calls to answer.
+// invariant: a call fails only by a mode its declaration lists, or by the one any call that asks a machine something can
+// meet: a machine that answers nothing. A panic passes as it is, for the one place that serves calls to answer.
 function declared(meta: Meta, thrown: unknown): unknown {
     if (isPanic(thrown)) {
         return thrown;
     }
     const found = heldFailure(thrown);
-    if (found !== undefined && meta.errors.some((mode) => mode.code === found.mode.code)) {
+    if (
+        found !== undefined &&
+        [...meta.errors, silent].some(({ code }) => code === found.mode.code)
+    ) {
         return found;
     }
     return undeclared.because(spelledOf(meta.name), thrown);

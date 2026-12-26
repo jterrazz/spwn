@@ -1,11 +1,18 @@
 import { asksFor, isPanic, isPlanning } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { held as fields } from '@spwn/core/kernel/call/meta';
-import { recording, value, withValue } from '@spwn/core/kernel/confirmation/context';
+import {
+    recordedTarget,
+    recording,
+    recordTarget,
+    value,
+    withValue,
+} from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
+import { given } from './held.ts';
+import { naming, ofSeveral } from './naming.ts';
 
 // value: what is handed every act that ended: the name of its call, how long it ran in milliseconds once it ran
 // alone, and what it ended on, none when it answered.
@@ -132,7 +139,16 @@ async function journal(
     }
 }
 
-// invariant: an act is a call that asks for the word before it runs. Each one that ended keeps one line of the
+// invariant: an act that ended well and named no machine itself is about the one its words name, so its line is never
+// silent about which; one refused may have named what is no machine, and one of a secret says its own.
+function about(context: Context, name: string, input: string): void {
+    const [only, ...others] = naming[name]?.(given(input)) ?? [];
+    if (only !== undefined && others.length === 0 && recordedTarget(context) === undefined) {
+        recordTarget(context, name, only);
+    }
+}
+
+// invariant: an act is a call `lined.ts` keeps a line of. Each one that ended keeps one line of the
 // journal, by its declared name and what it ended on, once the engine is free for the next call, in a context its
 // asker going never ends; the answer is the act's, whether the line was kept or not, and waits for the journal no
 // longer than the grace it is handed.
@@ -143,10 +159,8 @@ export function journaled(handler: Handler, kept: Journal): Handler {
                 return await handler.invoke(parent, input, each);
             }
             const { name, secret } = handler.meta();
-            const shared =
-                name === 'settings.unset' &&
-                ['all', 'with-machines'].some((key) => fields(input, key).length > 0);
-            const act = recording(parent, shared ? undefined : name, secret);
+            const several = ofSeveral(name, given(input));
+            const act = recording(parent, several ? undefined : name, secret);
             const context = withValue(act, timing, new Timing());
             let out: unknown;
             try {
@@ -156,6 +170,9 @@ export function journaled(handler: Handler, kept: Journal): Handler {
                     await journal(kept, context, name, error);
                 }
                 throw error;
+            }
+            if (secret !== true) {
+                about(context, name, input);
             }
             await journal(kept, context, name, undefined);
             return out;

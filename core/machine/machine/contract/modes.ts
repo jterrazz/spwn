@@ -21,9 +21,9 @@ export const exists = new Mode({
 
 export const badName = new Mode({
     code: 'machine.bad-name',
-    repair: 'name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn machines list` writes it, like `dev-linux`',
+    repair: 'name a machine in 1 to 64 characters, like `Dev Linux`, or by its id, as `spwn machines list` writes it, like `dev-linux`',
     type: refused,
-    when: "a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes",
+    when: "a machine's name is 1 to 64 characters, with no control character and no invisible mark, and its id is lowercase letters, digits and dashes",
 });
 
 export const thisMacName = new Mode({
