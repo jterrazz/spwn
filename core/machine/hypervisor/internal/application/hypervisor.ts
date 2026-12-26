@@ -1,4 +1,5 @@
 import { progressOf } from '../../../../kernel/call/progress.ts';
+import { steppingOf } from '../../../../kernel/call/stepping.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { behind, identityOf } from '../../contract/hypervisor.ts';
@@ -8,7 +9,6 @@ import type {
     Lockdown,
     Made,
     Network,
-    Share,
     Size,
     Sized,
     Start,
@@ -22,30 +22,19 @@ import { shared } from '../domain/source.ts';
 import { bearerOf } from './bearing.ts';
 import { beforeBoot, Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
-import type { Technology } from './gateway/technology.ts';
 import { guarded, settled, unsettled } from './guarded.ts';
+import type { Lent } from './lent.ts';
 import { boots, checked, interfaceOf, withoutCancel } from './opened.ts';
 import { addressed, bootBuild, halt, made, removable, running } from './operations.ts';
+import type { Bridging, Private } from './starting.ts';
 
 // value: seconds to wait for an address.
 const leaseWait = 120;
 const foundWait = 5;
 
-// value: a start onto the network once its interface is read and its run counted.
-type Bridging = { readonly onto: string; readonly run: number; readonly shares: readonly Share[] };
-
-// value: a private boot asked: what is told as it begins, the lockdown it runs, and where the guest boots next, empty
-// for behind the Mac.
-type Private = {
-    readonly booting: () => void;
-    readonly lockdown: Lockdown;
-    readonly onto: string;
-    readonly shares: readonly Share[];
-};
-
 // value: the guests of this Mac as the engine runs them; the proofs of lockdown it read stay in its memory alone.
 export class Hypervisor implements Contract {
-    readonly technology: Technology;
+    readonly technology: Lent;
     readonly nativeGuests: boolean;
     readonly pulls: Contract['pulls'];
     readonly works: Contract['works'];
@@ -53,7 +42,7 @@ export class Hypervisor implements Contract {
     readonly #proofs = new Map<string, Proof>();
     readonly #booted = new Booted();
 
-    constructor(technology: Technology) {
+    constructor(technology: Lent) {
         this.technology = technology;
         this.pulls = technology.pulls;
         this.works = technology.works;
@@ -240,8 +229,11 @@ export class Hypervisor implements Contract {
         return await this.technology.sized(context, name);
     }
 
+    // invariant: a command's time is counted from the moment the turn is lent, never while the act waits for it.
     readonly exec: Contract['exec'] = async (context, name, command, given = {}) =>
-        await bounded(context, this.technology, { command, name, ...given });
+        await steppingOf(context)(
+            async (inside) => await bounded(inside, this.technology, { command, name, ...given }),
+        );
 
     async located(context: Context, name: string, on?: Network): Promise<string> {
         const booted = await this.#booted.located(context, this.technology, name);

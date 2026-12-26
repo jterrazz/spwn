@@ -7,6 +7,7 @@ import { tartHeld, tartMissing } from './contract/modes.ts';
 import { show } from './contract/show.ts';
 import type { Technology } from './internal/application/gateway/technology.ts';
 import { Hypervisor } from './internal/application/hypervisor.ts';
+import { onLoan } from './internal/application/lent.ts';
 import { gone, place } from './internal/infrastructure/tart/installed.ts';
 import { own } from './internal/infrastructure/tart/own.ts';
 import type { Given } from './internal/infrastructure/tart/own.ts';
@@ -20,7 +21,7 @@ export type { Given } from './internal/infrastructure/tart/own.ts';
 export type { Reading } from './internal/infrastructure/tart/shown.ts';
 
 export function over(technology: Technology): Contract {
-    return new Hypervisor(technology);
+    return new Hypervisor(onLoan(technology));
 }
 
 // invariant: the guests of the engine, run by its own `tart`, placed from the release this build pins alone.

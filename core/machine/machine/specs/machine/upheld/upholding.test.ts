@@ -1,4 +1,4 @@
-import { background, withMaintenance } from '../../../../../kernel/confirmation/context.ts';
+import { background, withTurns } from '../../../../../kernel/confirmation/context.ts';
 import { Upholding } from '../../../internal/application/upholding.ts';
 import type { Asked, Upholds } from '../../../internal/application/upholds.ts';
 import type { Word } from '../../../internal/domain/upheld.ts';
@@ -90,12 +90,18 @@ class Bench {
     async tick(minutes = 0): Promise<readonly string[]> {
         this.at += minutes * minute;
         const before = this.events.length;
-        const context = withMaintenance(background(), (work) => {
-            if (!this.busy) {
-                this.events.push(`turn ${String(work?.includes('kept running'))}`);
-                this.taken?.();
+        const context = withTurns(background(), (taking, id, work) => {
+            if (this.busy) {
+                return;
             }
-            return this.busy ? undefined : () => this.events.push('turn over');
+            this.events.push(`turn of ${id} ${String(work.includes('kept running'))}`);
+            this.taken?.();
+            return {
+                context: taking,
+                release: () => {
+                    this.events.push('turn over');
+                },
+            };
         });
         await this.upholding.tick(
             context,
@@ -116,7 +122,7 @@ class Bench {
 }
 
 const started = (id: string): readonly string[] => [
-    'turn true',
+    `turn of ${id} true`,
     `start ${id}`,
     'upkeep machines.start',
     'turn over',
@@ -168,7 +174,7 @@ describe('upholding', () => {
         const got = await bench.tick();
 
         // Then - the turn is taken, and nothing is started
-        expect(got).toStrictEqual(['turn true', 'turn over']);
+        expect(got).toStrictEqual(['turn of web true', 'turn over']);
     });
 
     test('testATurnHeldIsNoTry: it is looked at again at the next beat, never said in the past, and no try is spent', async () => {
@@ -262,7 +268,7 @@ describe('upholding', () => {
             need?.says.startsWith('it is kept running and is stopped: too little memory'),
             room,
         ]).toStrictEqual([
-            [...started('a'), ...started('b'), 'turn true', 'turn over'],
+            [...started('a'), ...started('b'), 'turn of c true', 'turn over'],
             0,
             '',
             true,

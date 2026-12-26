@@ -3,16 +3,12 @@ import { behind, bridged, current, review, verified } from '../../contract/hyper
 import type { Expected, Hypervisor, Made, Network, Receipt } from '../../contract/hypervisor.ts';
 import { LeftError } from '../../contract/left.ts';
 import { missing, unstopped } from '../../contract/modes.ts';
-import type { Technology } from './gateway/technology.ts';
+import type { Lent } from './lent.ts';
 import { boots, withoutCancel } from './opened.ts';
 
 const stopTries = 3;
 
-export async function running(
-    technology: Technology,
-    context: Context,
-    name: string,
-): Promise<boolean> {
+export async function running(technology: Lent, context: Context, name: string): Promise<boolean> {
     const guests = await technology.guests(context);
     const found = guests.find((guest) => guest.name === name);
     if (found === undefined) {
@@ -23,7 +19,7 @@ export async function running(
 
 // invariant: only ordinary machine calls repeat stop. Image verification never repeats a command.
 export async function halt(
-    technology: Technology,
+    technology: Lent,
     context: Context,
     name: string,
     expected?: Expected,
@@ -54,7 +50,7 @@ export async function halt(
 
 // invariant: an image operation cannot forget boot evidence for a name it failed to acquire.
 export async function made(
-    technology: Technology,
+    technology: Lent,
     context: Context,
     name: string,
     request: {
@@ -91,7 +87,7 @@ export async function made(
 }
 
 export async function bootBuild(
-    technology: Technology,
+    technology: Lent,
     context: Context,
     name: string,
     receipt: Receipt,
@@ -105,7 +101,7 @@ export async function bootBuild(
 // looked for on the network before its lease is read. The other is read once, as it stands. A guest whose network is
 // not known is asked for on the network first, since a run behind the Mac leaves a lease that outlives it.
 export async function addressed(
-    technology: Technology,
+    technology: Lent,
     context: Context,
     guest: { readonly name: string; readonly on?: Network | undefined; readonly wait: number },
 ): Promise<string> {

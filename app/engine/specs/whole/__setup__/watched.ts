@@ -1,4 +1,4 @@
-import type { Place } from '../../__setup__/homes.ts';
+import type { Place } from './homes.ts';
 
 export type Message = { readonly came: number; readonly text: string };
 

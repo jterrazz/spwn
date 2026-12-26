@@ -170,9 +170,13 @@ export type Hypervisor = {
         source: string,
         purpose?: 'image',
     ) => Promise<Made>;
-    readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
+    readonly identity?:
+        | ((context: Context, name: string, issue?: boolean) => Promise<string>)
+        | undefined;
     // value: the name a guest gone from its name stands under now, by its kept identity; empty when none, else it fails.
-    readonly bearer?: (context: Context, name: string, kept: string) => Promise<string>;
+    readonly bearer?:
+        | ((context: Context, name: string, kept: string) => Promise<string>)
+        | undefined;
     readonly stamp?: (context: Context, name: string) => Promise<string | undefined>;
     // value: the megabytes the disk of a guest takes on this Mac, read from the disk itself; none when it cannot be read.
     readonly takes?: (context: Context, name: string) => Promise<number | undefined>;

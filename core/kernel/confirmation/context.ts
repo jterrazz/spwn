@@ -212,9 +212,8 @@ export function recordedOutput(context: Context): string {
 
 const maintenance = Symbol('maintenance');
 
-// value: what takes the engine for a work of its own: its turn and the store of its images, or its turn alone for the
-// work named; none when either is held.
-type Acquire = (work?: string) => (() => void) | undefined;
+// value: what takes the engine for a work of its own: its turn and the store of its images; none when either is held.
+type Acquire = () => (() => void) | undefined;
 
 export function withMaintenance(context: Context, acquire: Acquire): Context {
     return withValue(context, maintenance, acquire);
@@ -229,10 +228,27 @@ export function exclusiveMaintenance(context: Context): (() => void) | undefined
     return supplied(held) ? held() : undefined;
 }
 
-// value: the engine's turn alone, as a person's act takes it, held under the name a call that waits for it is told.
-export function exclusiveTurn(context: Context, work: string): (() => void) | undefined {
-    const held = value(context, maintenance);
-    return supplied(held) ? held(work) : undefined;
+const machineTurns = Symbol('machine turns');
+
+// value: a machine taken for a work of the engine's own: the context that work runs in, whose steps run beside the
+// acts on other machines, and what lets the machine go.
+export type Turned = { readonly context: Context; readonly release: () => void };
+
+// value: what takes a machine by its id as a person's act on it does, under the name a call that waits for it is told;
+// none when the machine or the engine's turn is held.
+type Turn = (context: Context, id: string, work: string) => Turned | undefined;
+
+export function withTurns(context: Context, turn: Turn): Context {
+    return withValue(context, machineTurns, turn);
+}
+
+function turns(held: unknown): held is Turn {
+    return typeof held === 'function';
+}
+
+export function machineTurn(context: Context, id: string, work: string): Turned | undefined {
+    const held = value(context, machineTurns);
+    return turns(held) ? held(context, id, work) : undefined;
 }
 
 const explicit = Symbol('explicit machine');

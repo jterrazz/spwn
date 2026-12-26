@@ -1,9 +1,22 @@
-import { chmodSync, readdirSync, readFileSync, statSync, utimesSync } from 'node:fs';
+import {
+    chmodSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync,
+    statSync,
+    utimesSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { open } from '../../../../../kernel/record/record.ts';
 import { spell } from '../../../internal/application/ssh.ts';
 import type { Spelled } from '../../../internal/application/ssh.ts';
+import { document, store } from '../../../internal/infrastructure/own/record.ts';
+import { SSHFiles } from '../../../internal/infrastructure/own/ssh.ts';
+import type { Home, SSH } from '../../../internal/infrastructure/own/ssh.ts';
 import { cleaned, fresh } from '../__setup__/copying.ts';
 
 const context = background();
@@ -125,5 +138,70 @@ describe('ssh', () => {
             'ssh/included 600',
             'ssh/known_hosts 600',
         ]);
+    });
+
+    test('two starts that lead their block into his own file at once each keep what the other wrote', async () => {
+        // Given - his file, whose first reader is slow to go on
+        const [files, at] = await fresh();
+        mkdirSync(join(at, '.ssh'), { mode: 0o700 });
+        writeFileSync(join(at, '.ssh/config'), 'Host lab\n', { mode: 0o600 });
+        const reads: string[] = [];
+        const read = files.read.bind(files);
+        const slow: typeof read = async (...asked) => {
+            const got = await read(...asked);
+            reads.push('read');
+            await (reads.length === 1 ? Bun.sleep(50) : undefined);
+            return got;
+        };
+        Object.assign(files, { read: slow });
+        const home = async (): Promise<Home> =>
+            await Promise.resolve({ account: at, files, path: at });
+        const leading = (word: string): SSH => ({
+            hosts: '',
+            lead: (text) => `# ${word}\n${text}`,
+            path: at,
+            program: '/Applications/Spwn.app/spwn',
+            state: async () => await Promise.resolve(files),
+            unlead: (text) => text,
+        });
+        const own = new SSHFiles();
+
+        // When - both are written side by side
+        await Promise.all([
+            own.edited(context, leading('first'), home, true),
+            own.edited(context, leading('second'), home, true),
+        ]);
+        Object.assign(files, { read });
+
+        // Then - the second was led into what the first wrote
+        expect(readFileSync(join(at, '.ssh/config'), 'utf8')).toBe('# second\n# first\nHost lab\n');
+    });
+
+    test("two starts that write Spwn's own files at once leave what the last one asked read", async () => {
+        // Given - the first writer slow to read the device key, the second reading a newer one
+        const [files, at] = await fresh();
+        const holding = (device: string, slow: number): SSH => ({
+            hosts: '',
+            lead: (text) => text,
+            own: async () => {
+                await Bun.sleep(slow);
+                return device;
+            },
+            path: at,
+            program: '/Applications/Spwn.app/spwn',
+            state: async () => await Promise.resolve(files),
+            unlead: (text) => text,
+        });
+        const own = new SSHFiles();
+        const book = open(store, document, inProcess());
+
+        // When - both are written side by side
+        await Promise.all([
+            own.spelled(context, holding(`${key} old`, 50), book, undefined),
+            own.spelled(context, holding(`${key} new`, 0), book, undefined),
+        ]);
+
+        // Then - the older reading was written before the newer one
+        expect(readFileSync(join(at, 'ssh/device.pub'), 'utf8')).toBe(`${key} new\n`);
     });
 });

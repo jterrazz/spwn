@@ -7,9 +7,9 @@ import type { Machine, Ran } from './machine.ts';
 export async function aside<T>(
     context: Context,
     machine: Pick<Machine, 'guest'>,
-    run: () => Promise<T>,
+    run: (inside: Context) => Promise<T>,
 ): Promise<T> {
-    return machine.guest() ? await steppingOf(context)(run) : await run();
+    return machine.guest() ? await steppingOf(context)(run) : await run(context);
 }
 
 // invariant: a step runs on a machine with the input it holds, by the words handed, its own when none are.
@@ -20,9 +20,9 @@ export async function ranStep(
     words: readonly string[] = step.run(),
 ): Promise<Ran> {
     const input = step.input();
-    return await aside(context, machine, async () =>
+    return await aside(context, machine, async (inside) =>
         input === undefined
-            ? await machine.run(context, ...words)
-            : await machine.runGiven(context, input, ...words),
+            ? await machine.run(inside, ...words)
+            : await machine.runGiven(inside, input, ...words),
     );
 }

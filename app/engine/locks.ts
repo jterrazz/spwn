@@ -1,5 +1,5 @@
-import { guest, steps } from './held.ts';
-import type { Key } from './held.ts';
+import { steps, turn } from './keys.ts';
+import type { Key } from './keys.ts';
 
 // value: the call that holds a key of the table, its label where it has one, and the moment it took it.
 export type Holder = { readonly label?: string; readonly name: string; readonly since: number };
@@ -30,7 +30,7 @@ function crosses(before: readonly Key[], after: readonly Key[]): boolean {
 // names is free for it and no call that asked before it still waits for one of them in a way it would cross, so a
 // waiting exclusive is never overtaken and no call holds a key while it waits for another, but one: a call that lent
 // one of its keys takes it back first, before every call that waits, so it waits only for those that hold it now. An act
-// that names its machine and waits for it keeps its place for that machine alone (`#kept`).
+// that waits for a long key keeps its place for that key, never for the turn behind it (`#kept`).
 export class Locks {
     readonly #keys = new Map<string, Hands>();
     #waiting: Waiter[] = [];
@@ -119,12 +119,22 @@ export class Locks {
         return hands.sole === undefined && (key.shared || hands.shared.length === 0);
     }
 
-    // invariant: an act that shares the steps, whose machine another act holds, keeps its place for that machine alone,
-    // so an act on another machine passes it; once the machine is free, none passes it for any key.
+    // invariant: the turn and the steps are what every machine shares, so none waits behind an act that waits for
+    // something else: one whose machine, image or place another act holds keeps its place for that alone, and one that
+    // waits for the steps of every machine to end keeps none for the turn. Once what it waits for is free, none passes
+    // it for any key.
     #kept({ keys }: Waiter): readonly Key[] {
-        const held = keys.filter((key) => key.name.startsWith(guest('')) && !this.#fits(key));
-        const files = keys.some((key) => key.name === steps && key.shared);
-        return files && held.length > 0 ? held : keys;
+        const own = keys.filter((key) => key.name !== turn && key.name !== steps);
+        if (own.length === keys.length) {
+            return keys;
+        }
+        const held = own.filter((key) => !this.#fits(key));
+        if (held.length > 0) {
+            return held;
+        }
+        return keys.some((key) => key.name === steps && !key.shared && !this.#fits(key))
+            ? own
+            : keys;
     }
 
     #take(keys: readonly Key[], holder: Holder): void {

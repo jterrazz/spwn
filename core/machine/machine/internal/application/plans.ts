@@ -192,7 +192,8 @@ export async function restarting(
 ): Promise<Plan> {
     const machine = await machines.machine(context, input.machine);
     whole(machine);
-    room(await hosting(machine.name, machines.host.machines(context)), machine);
+    const fleet = await hosting(machine.name, machines.host.machines(context));
+    room(fleet, machine, (id) => machines.host.moves?.has(id) === true);
     const booted =
         machines.host.previewStart === undefined
             ? { steps: [`Start ${titled(machine)}`], writes: [recordOf(machine)] }

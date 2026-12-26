@@ -27,6 +27,7 @@ import { copiesOn } from './internal/infrastructure/own/copies.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Root } from './internal/infrastructure/own/host.ts';
+import { reachOnLoan } from './internal/infrastructure/own/lent.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
@@ -208,7 +209,8 @@ function commanding(host: OwnHost, ...given: [readonly Page[], Given]): Fleet {
 
 // value: the host of the engine's own machines, with the parts of it that are given.
 function hosted(given: Owned): OwnHost {
-    const { follow, forget, home, key, knows, locks, reach, warn } = given;
+    const { follow, forget, home, key, knows, locks, warn } = given;
+    const reach = given.reach && reachOnLoan(given.reach);
     return Object.assign(new OwnHost(given), {
         forget: forget === undefined ? undefined : { forget, warn },
         follow,

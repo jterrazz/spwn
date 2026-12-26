@@ -59,8 +59,9 @@ type Grants = { readonly machines: readonly string[]; readonly secret: string };
 
 const encoder = new TextEncoder();
 
-// value: why a machine that started holds no secret yet, while the owner has a question of the vault to answer.
-export const waiting = 'a question of the vault waits for your answer at this Mac';
+// value: why a machine that started holds no secret yet, while a change of the vault waits for the owner or for a machine.
+export const waiting =
+    'a change of the vault waits for your answer at this Mac, or for another machine';
 
 // value: why a machine another device started holds no secret.
 export const elsewhere =

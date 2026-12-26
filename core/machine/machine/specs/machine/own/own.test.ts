@@ -272,7 +272,7 @@ describe('own', () => {
             },
             made: async (guests, work) => {
                 seen.push(`make ${guests.id} from ${guests.image}`);
-                return await work();
+                return await work(async (part) => await part());
             },
             token: 'op-1',
             undone: async (work) => await work(),
@@ -315,7 +315,7 @@ describe('own', () => {
             fetched: async () => {
                 await Promise.resolve();
             },
-            made: async (_guests, work) => await work(),
+            made: async (_guests, work) => await work(async (part) => await part()),
             token: 'op-1',
             undone: async (work) => await work(),
         };
@@ -323,7 +323,7 @@ describe('own', () => {
             ...empty,
             made: async (guests, work) => {
                 await host.book.delete(context, guests.id);
-                return await work();
+                return await work(async (part) => await part());
             },
         };
 
