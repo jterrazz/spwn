@@ -28,6 +28,8 @@ import type { Identified, Spelled } from './spelled.ts';
 // made in beside the one it replaces.
 export type Named = {
     readonly built: (image: string) => string;
+    // value: the creation of the machine a word names; none reads every machine as the one that was asked for.
+    readonly creation?: Identified;
     // value: the id of the machine a word names, as the fleet says it now; none reads every word as an id.
     readonly identified?: Identified;
     readonly next: (image: string) => string;

@@ -32,14 +32,7 @@ function below(address: URL, page: string): boolean {
     );
 }
 
-function shaped(word: string, shape: string): boolean {
-    return (
-        word.length === shape.length &&
-        Array.from(shape).every((one, at) =>
-            one === 'X' ? /[\dA-Z]/u.test(word.charAt(at)) : one === word.charAt(at),
-        )
-    );
-}
+const literal = (text: string): string => text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`);
 
 // value: what a sign-in asks of a person, found in what its program says as it says it, in pieces cut anywhere.
 // invariant: a word is read once what follows it has come, so half a code or half an address is never shown; what is
@@ -52,6 +45,11 @@ export class Asking {
 
     constructor(asks: Asks) {
         this.#asks = asks;
+    }
+
+    // value: whether its program named its page, and no code its entry describes was read yet.
+    get lacksCode(): boolean {
+        return this.#paged && this.#asks.code !== undefined && this.#code === '';
     }
 
     // value: what to show from now on, `elsewhere` for a page that is not allowed, none when nothing new was said.
@@ -99,12 +97,18 @@ export class Asking {
     }
 }
 
+// value: the first word of that shape said right after the words that announce it, whatever their capitals, with a
+// colon, a parenthesis or nothing between the two.
 function codeIn(
     whole: string,
     { after, shape }: { readonly after: string; readonly shape: string },
 ): string | undefined {
-    const [, ...said] = whole.split(after);
-    return said
-        .map((one) => /^\s*(?<word>\S+)\s/u.exec(one)?.groups?.word ?? '')
-        .find((word) => shaped(word, shape));
+    const code = new RegExp(
+        `^[\\s:(]*(?<code>${literal(shape).replaceAll('X', String.raw`[\dA-Z]`)})[\\s)]`,
+        'u',
+    );
+    const announced = new RegExp(literal(after), 'giu');
+    return Array.from(whole.matchAll(announced), (one) =>
+        code.exec(whole.slice(one.index + one[0].length)),
+    ).find((found) => found !== null)?.groups?.code;
 }

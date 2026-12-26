@@ -14,7 +14,8 @@ import type { Judged, Row } from '../../contract/rows.ts';
 import { rowOf } from '../domain/item.ts';
 import { askedOf, firewall, givenBy, judge, refusalOf } from './check.ts';
 import { filledFor } from './fixing.ts';
-import type { Declared, Givers, Items, Needing, Shelf } from './gateway/checks.ts';
+import type { Declared, Giver, Givers, Items, Needing, Shelf } from './gateway/checks.ts';
+import { used } from './reads/disk.ts';
 import { disk, manual } from './reads/manual.ts';
 import type { Answered } from './reads/reading.ts';
 import { readTool } from './reads/tool.ts';
@@ -84,6 +85,26 @@ async function answersOf(
 // value: why a read failed, in the words it failed with, screened of any secret a tool wrote into them.
 function said(thrown: unknown): string {
     return kept(thrown instanceof Error ? thrown.message : String(thrown));
+}
+
+// value: the acts that change what a check reads on their machine, and no other check: a sign-in and a sign-out change
+// one that says who is signed in, as a list that found another state does, and what frees the disk the one of its room.
+const signing = ['accounts.list', 'accounts.sign-in', 'accounts.sign-out'];
+const freeing = ['storage.erase', 'storage.free', 'storage.move'];
+// value: a look at a machine beside its file, which reads what every check of it does: one that found it otherwise has
+// them read again, so the page, the needs and the checks count the same.
+const looking = 'machinefile.list';
+export const settling: readonly string[] = [...signing, ...freeing, looking];
+
+function settles(acts: readonly string[], givers: readonly Giver[]): boolean {
+    if (acts.includes(looking)) {
+        return true;
+    }
+    return givers.some(
+        ({ check: { name, 'sign-in': signin } }) =>
+            (signin !== undefined && acts.some((act) => signing.includes(act))) ||
+            (name === used && acts.some((act) => freeing.includes(act))),
+    );
 }
 
 function builtIn(name: string): Check | undefined {
@@ -165,7 +186,15 @@ export class Judging {
         }
     }
 
-    async checks(context: Context, machine: Machine, only?: string): Promise<readonly Row[]> {
+    // value: the rows of the checks a file expects, or of those alone that `acts` may have changed.
+    async checks(
+        context: Context,
+        machine: Machine,
+        {
+            acts,
+            only,
+        }: { readonly acts?: readonly string[] | undefined; readonly only?: string } = {},
+    ): Promise<readonly Row[]> {
         const { declared } = this.#given;
         if (declared === undefined) {
             return [];
@@ -177,6 +206,9 @@ export class Judging {
         for (const name of names) {
             if (builtIn(name) === undefined) {
                 scan ??= this.#given.shelf?.scan();
+            }
+            if (acts !== undefined && !settles(acts, (await scan)?.(name) ?? [])) {
+                continue;
             }
             rows.push(await this.#check(context, machine, [name, wanted.get(name) ?? ''], scan));
         }
@@ -210,7 +242,7 @@ export class Judging {
                       ...(await this.#items(context, machine)),
                       ...(await this.checks(context, machine)),
                   ]
-                : await this.checks(context, machine, only);
+                : await this.checks(context, machine, { only });
         return { rows, verdict: verdictOf(rows) };
     }
 }

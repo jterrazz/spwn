@@ -1,5 +1,5 @@
 import { firewallState, remoteLogin, screenLock, sshKey } from './access.ts';
-import { diskUsed, timeMachine } from './disk.ts';
+import { diskUsed, timeMachine, used } from './disk.ts';
 import { disk, encryption, restart, sleep } from './manual.ts';
 import type { Reading } from './reading.ts';
 import { automaticUpdates, pendingUpdates } from './updates.ts';
@@ -11,7 +11,7 @@ export const readings: ReadonlyMap<string, Reading> = new Map([
     [disk, encryption],
     ['never-sleeps', sleep],
     ['restart-after-power-cut', restart],
-    ['disk-used', diskUsed],
+    [used, diskUsed],
     ['firewall', firewallState],
     ['pending-updates', pendingUpdates],
     ['remote-login', remoteLogin],

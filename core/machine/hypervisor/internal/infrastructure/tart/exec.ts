@@ -4,12 +4,15 @@ import { hearerOf } from '../../../../../kernel/call/hearing.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import type { Ran } from '../../../contract/hypervisor.ts';
-import { halted, missing, noInput } from '../../../contract/modes.ts';
+import { halted, missing, noInput, silent } from '../../../contract/modes.ts';
 import type { Runs } from './run.ts';
 import { quoted } from './said.ts';
 
+// value: how `tart` 2.42.0 says it reached the guest and not the agent that runs its commands.
+const unheard = 'Failed to connect to the VM using its control socket';
+
 // invariant: `tart exec` exits with the command's own status, so only `tart`'s own word that the guest is not there
-// is a refusal; any other end is the command's answer. A command handed an input is run with `-i`, by which `tart` sends
+// or that its agent did not take the command is a refusal; any other end is the command's answer. A command handed an input is run with `-i`, by which `tart` sends
 // it what it reads itself, to its end (tart 2.42.0, `Exec.swift`): never as a word, which this Mac's list of processes and
 // the log of the guest's agent both hold. One left behind by an engine that was killed never reaches a guest made anew
 // under its name: `tart` finds the folder of the guest once, as it starts, enters it, and dials the socket of that
@@ -37,6 +40,9 @@ export async function execIn(
     }
     if (ran.exit !== 0 && ran.errors.startsWith(`VM ${quoted(name)} is not running`)) {
         throw halted.of(name);
+    }
+    if (ran.exit !== 0 && ran.errors.startsWith(unheard)) {
+        throw silent.of(name);
     }
     return {
         exit: ran.exit,

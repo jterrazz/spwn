@@ -16,5 +16,5 @@ runs:
     - command: machines start off --json
       exit: 2
       stdout: |
-          {"error":{"code":"machine.two-macs","type":"refused","subject":"off: one and two run","when":"two machines running macOS already run on this Mac, and macOS runs two at most","repair":"save your work and stop one of the running macOS guests before starting another"}}
+          {"error":{"code":"machine.two-macs","type":"refused","subject":"off: one and two run","when":"two macOS guests already run on this Mac, whoever started them, and macOS runs two at most","repair":"save your work in a macOS guest that runs on this Mac, stop it in Spwn or in the app or account that started it, then start this one again"}}
       stderr: ''

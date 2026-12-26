@@ -27,6 +27,7 @@ and `most` is the oldest answer, in seconds, someone looking may see.
 | You ask, and the answer is young       | It hands the kept answer. Young is two seconds at most, or `most` when that is less.    |
 | You ask, and it is not                 | It reads once and answers everyone who asked meanwhile.                                 |
 | An act named in `after` begins or ends | The answer is stale, even if the act failed. It is read again at once if it is watched. |
+| An act settles a part of an answer     | That part alone is read again, for its machine, before the act answers.                 |
 | Such an act is still running           | Your call reads for itself, so an act sees what it just did. The next read is told.     |
 | An act crosses a read under way        | The read is made once more. Crossed again, its answer is shown and marked stale.        |
 | An act on the machines ends            | It answers once each watch was handed the list it left, two seconds later at most.      |

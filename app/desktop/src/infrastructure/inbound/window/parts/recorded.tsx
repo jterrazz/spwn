@@ -57,6 +57,21 @@ export const machineIn = ({ where, who }: JournalEntry): string =>
 // value: the service a sign-in or a sign-out was of, which the engine notes beside the act; none for an old one.
 const SERVICE = /^sign-(?:in to|out of) (?<service>.+?)(?: asked for on .*)?$/mu;
 
+// value: what a cancel ended, and where, which the engine notes beside it; none for an old one.
+const ENDED = /^cancel of (?<ended>.+)$/mu;
+
+function endedBy({ output, who }: JournalEntry): string | undefined {
+    return who === 'operations.cancel' ? ENDED.exec(output ?? '')?.groups?.ended : undefined;
+}
+
+function objectOf(entry: JournalEntry, about: string, preposition: string | undefined): string {
+    const subject = subjectOf(entry, about);
+    if (entry.where === '' || preposition === '') {
+        return subject;
+    }
+    return preposition === undefined ? entry.where : `${subject} ${preposition} ${entry.where}`;
+}
+
 function subjectOf({ output, who }: JournalEntry, subject: string): string {
     const service = who.startsWith('accounts.')
         ? SERVICE.exec(output ?? '')?.groups?.service
@@ -71,13 +86,7 @@ export function description(entry: JournalEntry): string {
         'an action',
         'on',
     ];
-    const subject = subjectOf(entry, about);
-    const object =
-        entry.where === '' || preposition === ''
-            ? subject
-            : preposition === undefined
-              ? entry.where
-              : `${subject} ${preposition} ${entry.where}`;
+    const object = endedBy(entry) ?? objectOf(entry, about, preposition);
     if (entry.result === 'done') {
         return `${past} ${object}`;
     }

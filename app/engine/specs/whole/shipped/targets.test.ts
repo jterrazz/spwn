@@ -36,7 +36,7 @@ function composed(first: string) {
             resize: unexpected,
             run: unexpected,
             sized: async () => await Promise.resolve({}),
-            start: unexpected,
+            start: done,
             stop: done,
             watch: unexpected,
         },
@@ -56,7 +56,7 @@ function composed(first: string) {
         stopped: shown.stopped,
     });
     const kept = journal(inProcess(), () => new Date(at));
-    const actions = ['machines.stop', 'machines.cleanup'].map((name) => {
+    const actions = ['machines.stop', 'machines.start', 'machines.cleanup'].map((name) => {
         const act = found(fleet.calls, name);
         return {
             ...act,
@@ -113,20 +113,22 @@ describe('targets', () => {
         });
     });
 
-    test('several lookups before a targeted stop and a fleet cleanup cannot supply a target', async () => {
+    test('several lookups before a targeted stop, a targeted start and a fleet cleanup cannot supply a target', async () => {
         // Given - both acts read Alpha and Beta before acting
         const { calls } = composed('Alpha');
         const context = given(background());
         await found(calls, 'machines.stop').invoke(context, '{"machine":"beta"}');
+        await found(calls, 'machines.start').invoke(context, '{"name":"alpha"}');
         await found(calls, 'machines.cleanup').invoke(context, '{}');
 
-        // Then - the stop names Beta and the cleanup names neither guest
+        // Then - the stop names Beta, the start Alpha and the cleanup names neither guest
         const line = { at, actor: 'you', took: 0, outcome: 'done' };
         const answer = await found(calls, 'journal.show').invoke(context, '{}');
         expect(answer).toStrictEqual({
             damaged: [],
             lines: [
                 { ...line, call: 'machines.stop', target: 'Beta' },
+                { ...line, call: 'machines.start', target: 'Alpha' },
                 { ...line, call: 'machines.cleanup' },
             ],
         });

@@ -39,7 +39,7 @@ describe('reading', () => {
             // Then - its refusal names it
             const refused = await settled(cut?.invoke(background(), '{}'));
             expect(String(refused)).toContain(
-                `30000 ms: dev had answered 0 commands, and not \`${program}\` yet`,
+                `dev did not answer \`${program}\` within 30 seconds`,
             );
             expect(String(refused)).not.toMatch(/own|secret/u);
         },
@@ -80,7 +80,7 @@ describe('reading', () => {
         // Then - it waited its own bound, and says it
         expect([
             waited,
-            String(refused).includes(`${name} after ${String(bound)} ms`),
+            String(refused).includes(`${name} took more than ${String(bound / 1000)} seconds`),
         ]).toStrictEqual([[bound], true]);
     });
 

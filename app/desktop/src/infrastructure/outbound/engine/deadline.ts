@@ -252,9 +252,12 @@ export async function once(
     });
 }
 
-// value: a read the engine cut, in its words: the machine and the program it waited for, when it names them.
-function cutOf({ subject }: Failure): string {
-    const waited = subject?.split(' ms: ')[1]?.replaceAll('`', '');
+// value: a read the engine cut, in its words: the machine it waited for, when it names one, and never the name of a
+// call. An engine of 0.1.0 says it after its bound in milliseconds.
+function cutOf({ subject = '' }: Failure): string {
+    const [first = '', older] = subject.split(' ms: ');
+    const said = older ?? (/ (?:answered|did not answer) /u.test(first) ? first : undefined);
+    const waited = said?.replaceAll('`', '');
     return `The engine did not finish the read in time${waited === undefined ? '' : `: ${waited}`}.`;
 }
 

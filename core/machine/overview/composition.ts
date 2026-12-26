@@ -11,7 +11,13 @@ import type { Context } from '../../kernel/confirmation/context.ts';
 import { brief, read } from './contract/overview.ts';
 import type { Need } from './contract/overview.ts';
 import type { Judged } from './contract/rows.ts';
-import { checksKey, expectedDocument, Judging, needed } from './internal/application/checks.ts';
+import {
+    checksKey,
+    expectedDocument,
+    Judging,
+    needed,
+    settling,
+} from './internal/application/checks.ts';
 import type { Declared, Items, Needing } from './internal/application/gateway/checks.ts';
 import { Overviews } from './internal/application/overview.ts';
 import type { Brief, Needs, Reads } from './internal/application/overview.ts';
@@ -103,13 +109,20 @@ export type Beside = Reads & {
         | undefined;
 };
 
+// value: the rows last read, each one read again since in its place.
+function over(before: Judged['rows'], rows: Judged['rows']): Judged['rows'] {
+    return before.map((row) => rows.find(({ item }) => item === row.item) ?? row);
+}
+
 // invariant: the key `checks` plans no step, ever: a check is read and never set. Its map is read leaf by leaf over
 // the chain of a file, the nearest file giving each check its value. What a machine needs of its checks is
-// the check `expected`: each that reads another value than its file expects.
+// the check `expected`: each that reads another value than its file expects. After an act that settles some of them,
+// those alone are read again, over the rows last read of that machine.
 function expecting(
     expected: Judging,
     record: Beside['record'],
 ): Pick<Extension, 'checks' | 'keys'> {
+    const kept = new Map<string, Judged['rows']>();
     return {
         checks: [
             {
@@ -120,11 +133,20 @@ function expecting(
                 },
                 name: 'expected',
                 // invariant: a record that cannot be kept takes nothing of what the check found.
-                read: async (context, machine) => {
-                    const rows = await expected.checks(context, machine);
-                    await record?.(context, machine.name(), rows).catch(() => undefined);
-                    return needed(rows);
+                read: async (context, machine, acts) => {
+                    const name = machine.name();
+                    const before = kept.get(name);
+                    const part = before === undefined ? undefined : acts;
+                    const rows = await expected.checks(context, machine, { acts: part });
+                    const all =
+                        part === undefined || before === undefined ? rows : over(before, rows);
+                    kept.set(name, all);
+                    if (rows.length > 0 || part === undefined) {
+                        await record?.(context, name, rows).catch(() => undefined);
+                    }
+                    return needed(all);
                 },
+                settledBy: settling,
             },
         ],
         keys: [

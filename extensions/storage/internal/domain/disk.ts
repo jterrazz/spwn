@@ -1,4 +1,5 @@
-// value: a disk, in megabytes.
+// value: a disk, in megabytes. What is used is all that is not free, as activity's meter says it, as a Mac's
+// disk is shared by volumes this one does not count.
 export type Disk = {
     readonly used: number;
     readonly free: number;
@@ -16,19 +17,20 @@ function fieldsOf(line: string): readonly string[] {
     return line.split(/\s+/u).filter((word) => word !== '');
 }
 
-// invariant: a disk is read from the last line of what `df -Pk` prints: the third and fourth numbers, in kilobytes.
+// invariant: a disk is read from the last line of what `df -Pk` prints: its size and what is free, the second and
+// fourth numbers, in kilobytes.
 export function read(printed: string): Disk {
     const lines = printed.trim().split('\n');
     const fields = fieldsOf(lines.at(-1) ?? '');
-    const used = whole(fields[2]);
+    const all = whole(fields[1]);
     const free = whole(fields[3]);
-    if (fields.length < 4 || used === undefined || free === undefined) {
+    if (fields.length < 4 || all === undefined || free === undefined || free > all) {
         throw new Error(unsaid);
     }
     const [device = ''] = fields;
     return {
         free: Math.trunc(free / 1024),
-        used: Math.trunc(used / 1024),
+        used: Math.trunc((all - free) / 1024),
         ...(device.startsWith('/dev/') ? { volume: device } : {}),
     };
 }

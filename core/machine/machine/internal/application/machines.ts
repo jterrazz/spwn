@@ -21,7 +21,7 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
-import { cleanup, create, restart, stop } from '../../contract/machines.ts';
+import { cleanup, create, restart, start as startCall, stop } from '../../contract/machines.ts';
 import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, start } from '../domain/machine.ts';
@@ -192,6 +192,7 @@ export class Machines {
         const wanted = called(input.name);
         const fleet = await hosting(wanted, this.host.machines(context));
         const machine = acted(fleet, wanted);
+        recordTarget(context, startCall.name, machine.name);
         const started = start(machine);
         room(fleet, machine, (id) => this.host.moves?.has(id) === true);
         return started;
