@@ -23,7 +23,7 @@ jobs:
         name: Lint
         runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 0
                   persist-credentials: false
@@ -31,7 +31,7 @@ jobs:
             - run: bash .github/release/gitleaks.sh
             - run: bash .github/release/verify.test.sh
             - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
               id: turbo
               with:
                   path: .artifacts/turbo
@@ -41,7 +41,7 @@ jobs:
                       turbo-lint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
                       turbo-lint-${{ runner.os }}-${{ runner.arch }}-
             - run: make lint
-            - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
               if: always()
               with:
                   path: .artifacts/turbo
@@ -55,14 +55,14 @@ jobs:
             matrix:
                 part: [1, 2, 3, 4]
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
             - run: make test-bun PART=${{ matrix.part }}/4
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               if: always()
               with:
                   if-no-files-found: error
@@ -80,14 +80,14 @@ jobs:
             matrix:
                 part: [1, 2]
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
             - run: make test-cli PART=${{ matrix.part }}/2
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               if: always()
               with:
                   if-no-files-found: error
@@ -101,7 +101,7 @@ jobs:
         name: Members
         runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 0
                   persist-credentials: false
@@ -122,12 +122,12 @@ jobs:
             - run: test "$PARTS" = "success success success"
               env:
                   PARTS: ${{ join(needs.*.result, ' ') }}
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
-            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
                   path: .artifacts/parts
                   pattern: test-*
@@ -139,7 +139,7 @@ jobs:
         env:
             CARGO_INCREMENTAL: 0
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
@@ -150,7 +150,7 @@ jobs:
             - run: echo "version=$(dpkg-query --show --showformat='${Version}' libwebkit2gtk-4.1-dev)" >> "$GITHUB_OUTPUT"
               id: webkit
             # value: the crates of the lock, fetched and compiled; the sources of the checkout are newer than any entry, so the desktop's own crate is compiled at every run. No release restores a cache
-            - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
               id: cargo
               with:
                   path: |
@@ -159,7 +159,7 @@ jobs:
                       .artifacts/desktop/target
                   key: cargo-native-${{ runner.os }}-${{ runner.arch }}-${{ steps.webkit.outputs.version }}-${{ hashFiles('app/desktop/native/Cargo.lock', 'app/desktop/native/Cargo.toml', '.github/release/setup.sh') }}
             - run: make native-test
-            - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
               if: steps.cargo.outputs.cache-hit != 'true'
               with:
                   path: |
@@ -176,7 +176,7 @@ jobs:
             matrix:
                 part: [1, 2, 3, 4, 5]
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
@@ -184,7 +184,7 @@ jobs:
             - working-directory: app/desktop
               run: pnpm exec playwright install --with-deps chromium webkit
             - run: make stories-played PART=${{ matrix.part }}/5
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               if: always()
               with:
                   if-no-files-found: error
@@ -193,7 +193,7 @@ jobs:
                   overwrite: true
                   path: .artifacts/desktop/stories/*.json
                   retention-days: 14
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               if: failure()
               with:
                   if-no-files-found: ignore
@@ -213,12 +213,12 @@ jobs:
             - run: test "$PARTS" = "success"
               env:
                   PARTS: ${{ join(needs.*.result, ' ') }}
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
-            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
                   merge-multiple: true
                   path: .artifacts/desktop/stories
@@ -229,7 +229,7 @@ jobs:
         name: Systems
         runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 2
                   persist-credentials: false
@@ -237,14 +237,14 @@ jobs:
               run: bash .github/release/touched.sh
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
               id: ubuntu
               with:
                   path: .artifacts/real-ubuntu
                   key: real-ubuntu-${{ runner.arch }}-${{ hashFiles('packages/test/specs/oracle/attest/__fixtures__/ubuntu/**') }}
             - run: make attest-linux
               if: steps.touched.outputs.systems != 'skip'
-            - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
               if: steps.touched.outputs.systems != 'skip' && steps.ubuntu.outputs.cache-hit != 'true'
               with:
                   path: .artifacts/real-ubuntu
@@ -254,12 +254,12 @@ jobs:
         name: Build
         runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
               id: turbo
               with:
                   path: .artifacts/turbo
@@ -269,7 +269,7 @@ jobs:
                       turbo-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
                       turbo-build-${{ runner.os }}-${{ runner.arch }}-
             - run: make build
-            - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
               if: always()
               with:
                   path: .artifacts/turbo
@@ -279,7 +279,7 @@ jobs:
         name: Hardened
         runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
