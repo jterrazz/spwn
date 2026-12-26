@@ -43,7 +43,7 @@ jobs:
         name: Cells
         runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 0
                   persist-credentials: false
@@ -51,7 +51,7 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
             - run: make real
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               if: failure()
               with:
                   name: red-cells
@@ -64,7 +64,7 @@ jobs:
         name: Guest
         runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 0
                   persist-credentials: false
@@ -77,7 +77,7 @@ jobs:
         name: Store installs
         runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 0
                   persist-credentials: false
@@ -95,7 +95,7 @@ jobs:
             group: mac
             queue: max
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 0
                   persist-credentials: false

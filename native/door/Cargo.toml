@@ -15,7 +15,7 @@ path = "src/supervise/main.rs"
 # value: the one crate the door is built from, at one exact version and without the standard library: the names and
 # the numbers of the system's own calls, which differ between Linux and macOS.
 [dependencies]
-libc = { version = "=0.2.191", default-features = false }
+libc = { version = "=0.2.192", default-features = false }
 
 # invariant: a door that cannot go on ends the program that loaded it rather than unwind into it, in every build, and
 # what is not called is not linked, so the addon for macOS binds the calls `darwin/libSystem.tbd` names and no other.

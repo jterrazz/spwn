@@ -26,7 +26,7 @@ jobs:
         outputs:
             digest: ${{ steps.build.outputs.digest }}
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
             - run: bash .github/release/setup.sh rust
@@ -34,7 +34,7 @@ jobs:
               run: |
                   bash .github/release/verifier.sh
                   echo "digest=$(cut -d ' ' -f1 "$RUNNER_TEMP/rsign/bin/rsign.sha256")" >> "$GITHUB_OUTPUT"
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               with:
                   name: verifier
                   path: ${{ runner.temp }}/rsign/bin/rsign
@@ -50,7 +50,7 @@ jobs:
         outputs:
             signed: ${{ steps.require.outputs.signed }}
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
             - if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
@@ -68,7 +68,7 @@ jobs:
         needs: signing
         runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 0
                   persist-credentials: false
@@ -83,12 +83,12 @@ jobs:
             - run: |
                   mkdir "$RUNNER_TEMP/assets"
                   cp .artifacts/guest-programs/linux-arm64/spwn "$RUNNER_TEMP/assets/spwn-linux-arm64"
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               with:
                   name: linux-door
                   path: .artifacts/door/shipped/
                   if-no-files-found: error
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               with:
                   name: spwn-linux
                   path: ${{ runner.temp }}/assets/*
@@ -101,7 +101,7 @@ jobs:
             contents: read
             id-token: write
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 0
                   persist-credentials: false
@@ -114,11 +114,11 @@ jobs:
                   swift --version
             - run: bash .github/release/setup.sh
             - run: make install
-            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
                   name: linux-door
                   path: .artifacts/door/shipped
-            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
                   name: verifier
                   path: ${{ runner.temp }}/verifier
@@ -178,7 +178,7 @@ jobs:
                   bash .github/release/window-update.sh sign "$dist/Spwn.app.tar.gz"
                   unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
                   bash .github/release/window-update.sh manifest "$RUNNER_TEMP/Spwn.app" "$dist"
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               with:
                   name: spwn-darwin
                   path: ${{ runner.temp }}/assets/*
@@ -188,7 +188,7 @@ jobs:
         needs: [linux, darwin]
         runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
                   pattern: spwn-*
                   path: assets
@@ -197,7 +197,7 @@ jobs:
               run: |
                   sha256sum * > checksums.txt
                   sha256sum -c checksums.txt
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               with:
                   name: release
                   path: assets/*
@@ -210,7 +210,7 @@ jobs:
         permissions:
             contents: write
         steps:
-            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
                   name: release
                   path: assets
