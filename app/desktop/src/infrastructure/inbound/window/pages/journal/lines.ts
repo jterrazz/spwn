@@ -31,14 +31,26 @@ function dayOf(now: number): (entry: JournalEntry) => string {
     const yesterday = new Date(now);
     yesterday.setDate(today.getDate() - 1);
     const [present, before] = [today.toDateString(), yesterday.toDateString()];
+    let previous: { day: string; title: string } | undefined;
     return (entry) => {
         const date = new Date(entry.at);
         const day = date.toDateString();
-        return day === present
-            ? 'Today'
-            : day === before
-              ? 'Yesterday'
-              : date.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
+        if (day === present) {
+            return 'Today';
+        }
+        if (day === before) {
+            return 'Yesterday';
+        }
+        if (previous?.day === day) {
+            return previous.title;
+        }
+        const title = date.toLocaleDateString('en', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+        });
+        previous = { day, title };
+        return title;
     };
 }
 
