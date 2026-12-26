@@ -307,4 +307,26 @@ describe('apps', () => {
         await expect(asked(WHOLE)).resolves.not.toContain('Usually takes');
         await expect(asked([...WHOLE, ...ONE])).resolves.toMatch(/Usually takes about 20\s?s/u);
     });
+
+    test('a sign in is a button with its command behind it, and one made in a terminal is a sentence', async () => {
+        // Given - a service Spwn signs in to, and one that asks its questions in a terminal
+        const fix = 'Sign in on the machine with `gh auth login`.';
+        const claude = check('claude-auth', 'needs a look', {
+            fix: 'Sign in on the machine with `claude`.',
+            have: 'signed out',
+            want: 'signed in',
+        });
+        const { text } = await opened(
+            { rows: [{ ...SIGNED_OUT, fix }, claude] },
+            async (visitor) => {
+                await visitor.see(button('Sign in…'));
+                await visitor.click(button('GitHub sign-in'));
+                await visitor.see(content('If that is not enough'));
+            },
+        );
+
+        // Then - each is said as a sentence, with no mark of a command
+        expect(text).toMatch(/Sign in on the machine with\s*claude/u);
+        expect(text).not.toMatch(/`|In Sign in/u);
+    });
 });

@@ -1,6 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
 
 import type { Call } from '../../../../../application/fleet/model.ts';
+import { isBrief } from '../../parts/repair.tsx';
+import { Worded } from '../../parts/worded.tsx';
 import type { Pressed } from './pressed.ts';
 import type { Verb } from './seen.ts';
 
@@ -72,6 +74,14 @@ function Place({
     readonly route: string | undefined;
     readonly where: string;
 }): ReactElement {
+    // invariant: a place is a name, so a sentence of the engine is drawn as it is written, its command as a command.
+    if (route === undefined && !isBrief(where)) {
+        return (
+            <span className="t3 small">
+                <Worded said={where} />
+            </span>
+        );
+    }
     return (
         <span className="t3 small">
             In{' '}

@@ -42,6 +42,7 @@ function verbOfNeed(need: Need, around: Around, fleet: Fleet): Verb {
         disabled: busy,
         held: heldOf(fleet, resolution.call),
         label: servedOf(resolution.verb) ?? verbOf(resolution.call) ?? resolution.call.name,
+        otherwise: resolution.otherwise,
         press: () => {
             around.act(resolution.call);
         },

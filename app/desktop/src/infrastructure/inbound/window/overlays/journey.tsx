@@ -9,6 +9,7 @@ import type { Route } from '../../../../application/routes/route.ts';
 import { Ahead } from '../pages/library/offer.tsx';
 import { Sign } from '../pages/library/sign.tsx';
 import { Computer } from '../parts/computer.tsx';
+import { Worded } from '../parts/worded.tsx';
 import { usePage } from '../shell/context.tsx';
 import type { PageModule } from '../shell/modules.ts';
 import type { Making } from '../shell/view.ts';
@@ -186,7 +187,11 @@ function Progress({
                     ) : null
                 }
                 mark={<Sign entry={entry} />}
-                says={<span role="status">{message || statusOf(job, pending)}</span>}
+                says={
+                    <span role="status">
+                        <Worded said={message || statusOf(job, pending)} />
+                    </span>
+                }
                 title={nameOf(job, pending)}
             />
             {pending ? <Ahead file={job.file} library={view.library} /> : null}

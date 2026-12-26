@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
+import { actOf } from '../acts.ts';
 import { ENGINE_ACTS } from '../commands.ts';
+import type { Operation } from '../model.ts';
 import { actNamed, labelSaid, rowSaid, rowWordOf, stepSaid, underwayOf } from '../underway.ts';
+import { call as callOf, engine } from './engine.ts';
 
 // value: the name of a call as the engine writes it.
 const RAW = /\b[a-z][a-z-]*\.[a-z][a-z-]*\b/u;
@@ -32,6 +35,19 @@ const LASTING = CONTRACTS.flatMap((text) =>
 );
 
 const renamed = (id: string): string => (id === 'books' ? 'Studio Box' : id);
+
+// value: whether each of these says, in both its sentences, that a sign-in ends with it.
+const endsThere = (operations: readonly Operation[]) =>
+    [
+        callOf('machines.stop', { names: ['domekitchen-linux'] }),
+        callOf('machines.restart', { name: 'domekitchen-linux' }),
+        callOf('machines.stop', { names: ['studio-web'] }),
+    ].map((one) => {
+        const act = actOf(one, { ...engine, operations }, () => true);
+        return [act.sentence, act.body].map((words) =>
+            words?.endsWith('The sign-in under way ends with it.'),
+        );
+    });
 
 describe('underway', () => {
     test('an act is said in words whatever call it is, on a machine and on nothing named', () => {
@@ -118,5 +134,29 @@ describe('underway', () => {
             'Waiting for another act: Starting web',
             'wait for its disk',
         ]);
+    });
+
+    test('a stop and a restart say that a sign-in waiting there ends with them, and an ended one is not said', () => {
+        // Given - a sign-in of one machine that waits at its page, then the same one ended
+        const waits = {
+            cancellable: true,
+            id: 'o1',
+            label: 'Signing in',
+            shown: { address: 'https://github.com/login/device' },
+            spawn: false,
+            started: 0,
+            step: 0,
+            stepStarted: 0,
+            steps: [],
+            target: 'domekitchen-linux',
+        };
+
+        // Then - both sentences of both acts, for that machine alone and while it waits
+        expect(endsThere([waits])).toStrictEqual([
+            [true, true],
+            [true, true],
+            [false, false],
+        ]);
+        expect(endsThere([{ ...waits, ended: 1 }]).flat()).not.toContain(true);
     });
 });

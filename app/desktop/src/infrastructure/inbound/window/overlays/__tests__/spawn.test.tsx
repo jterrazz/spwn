@@ -193,8 +193,11 @@ async function retryBatch(): Promise<void> {
 
 const unfollowed = {
     code: 'machine.unfollowed',
+    subject: 'the disk of this device is full',
     when: 'the machine was made from a Machinefile, then could not follow it, so it follows none',
 };
+// value: what the window says of it, with its reason.
+const UNFOLLOWED = `${unfollowed.when}: ${unfollowed.subject}`;
 
 async function continueBatch(): Promise<void> {
     const { engine, fleet, second } = libraryEngine('web');
@@ -217,7 +220,7 @@ async function continueBatch(): Promise<void> {
             await second;
             create()[1]?.tell(line({ failure: unfollowed }));
             await changed(engine, 'machines.list', { answer: { machines } });
-            const words = `Created web-1, web-2. ${unfollowed.when}. To make web-2 follow its Machinefile, run spwn-next machinefile follow web --on web-2`;
+            const words = `Created web-1, web-2. ${UNFOLLOWED}. To make web-2 follow its Machinefile, run spwn-next machinefile follow web --on web-2`;
             await visitor.see(within(dialog('Web'), content(words)));
             await visitor.click(content('Details'));
             await visitor.see(content('spwn-next machines create web-3 --from web'));
@@ -236,7 +239,7 @@ async function continueBatch(): Promise<void> {
 async function keptMachine(): Promise<void> {
     const { engine, fleet } = libraryEngine('web');
     globalThis.history.replaceState(null, '', '#/library/gallery');
-    const words = `Created web-1. ${unfollowed.when}. To make web-1 follow its Machinefile, run spwn-next machinefile follow web --on web-1`;
+    const words = `Created web-1. ${UNFOLLOWED}. To make web-1 follow its Machinefile, run spwn-next machinefile follow web --on web-1`;
     const result = await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {

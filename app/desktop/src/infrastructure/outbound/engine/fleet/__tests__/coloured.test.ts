@@ -107,4 +107,17 @@ describe('coloured', () => {
             true,
         ]);
     });
+
+    test('two that run in one colour are parted, and each keeps its own from one opening to the next', () => {
+        // Given - a window that kept one colour for two machines, both running
+        const store = stored({ 'tour-book': '--k5', 'tour-h2': '--k5' });
+        const both = machines(['tour-book', 'tour-h2']);
+        const first = colouring(store)(both);
+        const again = colouring(store)(both);
+
+        // Then - the first keeps its own, the other has another, and neither moves again
+        expect([first.get('tour-book'), first.get('tour-h2')]).toStrictEqual(['--k5', '--k1']);
+        expect([...again]).toStrictEqual([...first]);
+        expect(store.written()).toBe(1);
+    });
 });

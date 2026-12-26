@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { named } from '../../../../../application/gateway/shell.ts';
 import { Icon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
+import { AS_TYPED } from '../../parts/typed.ts';
 import { Worded } from '../../parts/worded.tsx';
 import { Stated } from './drawn.tsx';
 import type { Drawn, Stepped } from './drawn.tsx';
@@ -23,7 +24,7 @@ function Named({
             <div className="gd-field">
                 <label htmlFor={field}>Name</label>
                 <input
-                    autoComplete="off"
+                    {...AS_TYPED}
                     id={field}
                     onChange={(event) => {
                         drawn.type(event.target.value);
@@ -33,7 +34,6 @@ function Named({
                             save();
                         }
                     }}
-                    spellCheck={false}
                     value={drawn.name}
                 />
                 <small>You can always change this later.</small>

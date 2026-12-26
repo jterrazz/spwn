@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 
 import type { Query } from '../../../../../application/routes/route.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { AS_TYPED } from '../../parts/typed.ts';
 
 export type Option = readonly [value: string, label: string];
 
@@ -59,12 +60,11 @@ function Search({ query, set }: Setting): ReactElement {
             <Icon name="search" />
             <input
                 aria-label="Search machines"
-                autoComplete="off"
+                {...AS_TYPED}
                 onChange={(event) => {
                     set('q', event.target.value);
                 }}
                 placeholder="Search machines"
-                spellCheck={false}
                 value={query.q ?? ''}
             />
         </label>
@@ -112,7 +112,7 @@ export function Filters({
             ['host', 'Device', devices],
         ];
     return (
-        <div className="fbar">
+        <div className="fbar fleet">
             <Search query={query} set={set} />
             {choices.map(([key, label, options]) => (
                 <Choice

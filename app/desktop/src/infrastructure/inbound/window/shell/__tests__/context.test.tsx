@@ -158,7 +158,7 @@ describe('context', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('an act that lasts and a read that fails are one line, the read behind a count', async () => {
+    test('an act that lasts leaves the page to the read, then both are one line, the read behind a count', async () => {
         // Given - the devices read, an act sent, and one read of the page that never answers
         globalThis.history.replaceState(null, '', '#/machines');
         const timer = fakeClock();
@@ -183,10 +183,10 @@ describe('context', () => {
                 heard(fleet.extensions);
                 void fleet.run({ inputs: { at: '03:00' }, name: 'upkeep.set' }, { kind: 'yes' });
                 timer.pass(4000);
-                await visitor.click(button('1 more'));
                 await visitor.see(button('Read again'));
                 drawn.push(rows());
                 timer.pass(28_000);
+                await visitor.click(button('1 more'));
                 await visitor.see(content('The engine did not answer', { exact: false }));
                 drawn.push(rows());
                 await visitor.click(button('1 more'));
@@ -197,10 +197,7 @@ describe('context', () => {
 
         // Then - nothing offers to try again beside the words of the act
         expect(drawn).toStrictEqual([
-            [
-                'Waiting for the engine to finish.1 more',
-                'This page is taking longer than usual to read.Read again',
-            ],
+            ['This page is taking longer than usual to read.Read again'],
             [
                 'Still waiting. The action may be running. Do not repeat it.1 more',
                 'The engine did not answer for all of this page.Read again',

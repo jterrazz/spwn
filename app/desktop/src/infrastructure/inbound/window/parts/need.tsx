@@ -16,6 +16,8 @@ export type Verb =
           // value: why the verb is held, said under the need.
           readonly held?: string | undefined;
           readonly label: string;
+          // value: what to do by hand when the button is not enough.
+          readonly otherwise?: string | undefined;
           readonly press: () => void;
       }
     | { readonly place: string };
@@ -43,7 +45,7 @@ export function heldOf({ built }: Pick<Fleet, 'built'>, call: Call): string | un
 // invariant: a click on the row pins its sentence, unless it lands on one of the row's own buttons.
 function onRow(toggle: () => void): (event: MouseEvent<HTMLDivElement>) => void {
     return (event) => {
-        if (event.target instanceof Element && event.target.closest('button') !== null) {
+        if (event.target instanceof Element && event.target.closest('button, .fixes') !== null) {
             return;
         }
         toggle();
@@ -75,6 +77,7 @@ export function NeedRow({
         );
     }
     const held = 'held' in verb ? verb.held : undefined;
+    const otherwise = 'otherwise' in verb ? verb.otherwise : undefined;
     const toggle = (): void => {
         pin((was) => !was);
     };
@@ -105,6 +108,7 @@ export function NeedRow({
             <span className="tip" id={said} role="tooltip">
                 {spoken(sentence)}
             </span>
+            {otherwise === undefined ? null : <Fixes behind text={otherwise} />}
         </div>
     );
 }

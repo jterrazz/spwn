@@ -1,3 +1,5 @@
+import type { Operation } from './model.ts';
+
 // value: the words an act goes by while it runs ("Starting tour-w1"), what it acts on after them.
 const DOING: Readonly<Record<string, string>> = {
     'accounts.sign-in': 'Signing in on',
@@ -95,3 +97,11 @@ export function stepSaid(step: string): string {
     const act = step.startsWith(WAITS) ? step.slice(WAITS.length) : '';
     return CALLED.test(act) ? `Waiting for another act: ${labelSaid(act)}` : step;
 }
+
+// value: what an act that turns a machine off also ends: a sign-in that waits there at its page.
+export const endsWith = (operations: readonly Operation[], id: string): string =>
+    operations.some(
+        (one) => one.target === id && one.ended === undefined && one.shown !== undefined,
+    )
+        ? 'The sign-in under way ends with it.'
+        : '';

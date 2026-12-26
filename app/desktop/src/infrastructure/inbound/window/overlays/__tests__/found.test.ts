@@ -172,18 +172,31 @@ describe('found', () => {
     });
 
     test('during an operation Rebuild is closed and Delete becomes Stop and delete', async () => {
-        // Given - a stop running on domekitchen-linux
+        // Given - a start running on tmp-bench9, which is stopped
         const busy = fleetOf();
         const running = busy.run(
-            { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' },
+            { inputs: { name: 'tmp-bench9' }, name: 'machines.start' },
             { kind: 'yes' },
         );
-        const items = menuOf(aroundIn(busy).view, 'domekitchen-linux');
+        const items = menuOf(aroundIn(busy).view, 'tmp-bench9');
         await running;
 
         // Then - the menu holds the row's rules
         expect(items.find((one) => one.label.startsWith('Rebuild'))?.disabled).toBe(true);
         expect(items.at(-1)?.label).toBe('Stop and delete…');
+    });
+
+    test('a machine that runs offers no Delete, and says to stop it first; one that is stopped does', () => {
+        // Given - the fleet of the demo, one machine running and one stopped
+        const [runs, stopped] = ['domekitchen-linux', 'tmp-bench9'].map((id) =>
+            menuOf(view, id).find((one) => one.label === 'Delete…'),
+        );
+
+        // Then - the first is closed with the way there, before any name is typed
+        expect(runs).toMatchObject({
+            doing: { kind: 'unavailable', reason: 'It is running. Stop it first.' },
+        });
+        expect(stopped?.doing.kind).toBe('act');
     });
 
     test('a sign-in that waits at its page closes no act on its machine', async () => {
@@ -200,10 +213,10 @@ describe('found', () => {
         const items = menuOf(seen, 'domekitchen-linux');
         await running;
 
-        // Then - it is under way, and the machine can be stopped, restarted and deleted
+        // Then - it is under way, and the machine can be stopped and restarted
         expect(seen.operations.some((one) => one.shown !== undefined)).toBe(true);
         const open = items.filter((one) => one.disabled !== true).map((one) => one.label);
-        expect(open).toStrictEqual(expect.arrayContaining(['Restart…', 'Stop…', 'Delete…']));
+        expect(open).toStrictEqual(expect.arrayContaining(['Restart…', 'Stop…']));
     });
 
     test('an empty query lists the needs first, then the pages', () => {

@@ -3,7 +3,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { pasted } from '@spwn/core/kernel/step/pasted';
 
 import type { Answer } from '../gateway/engine.ts';
-import type { Output } from '../gateway/output.ts';
+import type { Output, Refusal } from '../gateway/output.ts';
 import { asksHelp } from './local.ts';
 import { field, reachedOf, words } from './reach.ts';
 import { say } from './refused.ts';
@@ -29,6 +29,32 @@ function signsIn(run: Run, args: readonly string[]): boolean {
 function sitting(run: Run, out: Output): boolean {
     const { drawn, seat, ssh = '' } = run.composed;
     return out === drawn && ssh !== '' && seat?.here() === true;
+}
+
+// invariant: what to type next after a refused sign-in names the service and the machine this one named, so that it is
+// pasted as it is. A word that was not given keeps its place.
+export function spelling(run: Run, out: Output, args: readonly string[], machine: string): Output {
+    if (!signsIn(run, args)) {
+        return out;
+    }
+    const service = args[args.indexOf('sign-in') + 1] ?? '';
+    const spelled = (refusal: Refusal): Refusal => ({
+        ...refusal,
+        repair: refusal.repair
+            .replaceAll('<service>', () =>
+                service === '' || service.startsWith('-') ? '<service>' : pasted(service),
+            )
+            .replaceAll('<machine>', () => (machine === '' ? '<machine>' : pasted(machine))),
+        ...(refusal.because === undefined ? {} : { because: spelled(refusal.because) }),
+    });
+    return {
+        answer: (one, undone) => {
+            out.answer(one, undone);
+        },
+        refuse: (refusal) => {
+            out.refuse(spelled(refusal));
+        },
+    };
 }
 
 // value: a sign-in to open at this terminal, as the engine answered it: the machine, the service by its key and its

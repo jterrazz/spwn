@@ -209,6 +209,34 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
         await page.context().close();
     });
 
+    test('the search of Machines and its filters hold on one line, whatever page was open before', async () => {
+        // Given - the Journal at 900, whose style stays, then Machines
+        const page = await windowOn(website, engine, {
+            query: 'drawn',
+            route: 'journal',
+            width: 900,
+        });
+        await page.getByText('Machines', { exact: true }).first().click();
+        await shown(page, 'main .fbar.fleet');
+        const middles = await page
+            .locator('main .fbar')
+            .first()
+            .evaluate((bar) =>
+                [...bar.children]
+                    .filter((one) => one.getClientRects().length > 0)
+                    .map((one) => {
+                        const { height, top } = one.getBoundingClientRect();
+                        return Math.round(top + height / 2);
+                    }),
+            );
+        const wide = await page.evaluate(() => document.querySelectorAll('main .fbar').length);
+
+        // Then - each stands at the height of the first
+        expect([wide, middles.length > 1]).toStrictEqual([1, true]);
+        expect(middles.every((one) => Math.abs(one - (middles[0] ?? 0)) <= 1)).toBe(true);
+        await page.context().close();
+    });
+
     test.each([
         ['drawn', 'devices'],
         ['real', 'devices'],

@@ -66,7 +66,7 @@ describe('stored', () => {
 
     // invariant: a row serves the key of a service and never a command, so every key a stored check names is an entry
     // the accounts ship, and one that asks its questions at a terminal, which the window opens.
-    test('every sign-in a stored check names is a service the accounts open at a terminal', () => {
+    test('every sign-in a stored check names is a service of the accounts, and one of them is held at a terminal', () => {
         // Given - the checks of the store that name a sign-in
         const named = readdirSync(folder)
             .filter((file) => file.endsWith('.yaml'))
@@ -77,11 +77,15 @@ describe('stored', () => {
                 );
             });
 
-        // Then - each names an entry that says it is held at a terminal
-        const terminal = readdirSync(signIns)
+        // Then - each names an entry of the accounts, and a terminal is asked for by Claude alone
+        const services = readdirSync(signIns);
+        const terminal = services
             .filter((file) => /^terminal: true$/mu.test(readFileSync(join(signIns, file), 'utf8')))
             .map((file) => file.replace(/\.yaml$/u, ''));
-        expect(named).toStrictEqual(['claude-auth: claude']);
+        expect(named.toSorted()).toStrictEqual(['claude-auth: claude', 'github-auth: gh']);
+        expect(
+            named.filter((one) => !services.includes(`${one.split(': ')[1] ?? ''}.yaml`)),
+        ).toStrictEqual([]);
         expect(terminal).toStrictEqual(['claude']);
     });
 });

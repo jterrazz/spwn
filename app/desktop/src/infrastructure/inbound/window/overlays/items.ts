@@ -33,7 +33,12 @@ export const closedRebuild = { kind: 'unavailable', reason: unavailable } as con
 
 // invariant: a machine its host cannot read, or that another made, is deleted by no word, so its question is never
 // invariant: opened and the button says why.
-export function deleting({ id, power, proof }: Machine): Doing {
+// invariant: the engine deletes no machine that runs, so the way there is said before a name is typed. One that stopped
+// invariant: answering offers no Stop here, and keeps its question, whose refusal offers it.
+export function deleting({ agent, id, power, proof }: Machine): Doing {
+    if (power === 'running' && agent !== 'silent' && proof !== 'other') {
+        return { kind: 'unavailable', reason: 'It is running. Stop it first.' };
+    }
     if (power === 'unread') {
         return {
             kind: 'unavailable',
@@ -133,13 +138,16 @@ function machineItems(view: View, device: Device, machine: Machine): readonly Me
             danger: true,
             doing: deleting(machine),
             icon: 'trash',
-            label: operation === undefined ? 'Delete…' : 'Stop and delete…',
+            label:
+                operation === undefined || machine.power === 'running'
+                    ? 'Delete…'
+                    : 'Stop and delete…',
             parted: true,
         },
     ];
 }
 
-// invariant: Rebuild stays closed even when idle. A busy machine offers Stop and delete.
+// invariant: Rebuild stays closed even when idle. A stopped machine that is busy offers Stop and delete.
 export function menuOf(
     view: View,
     id: string,

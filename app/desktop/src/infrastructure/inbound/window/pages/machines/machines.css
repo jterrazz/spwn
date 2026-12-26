@@ -55,24 +55,28 @@
     border-right: 2px solid transparent;
     min-height: 2px;
 }
-.fbar {
+/* invariant: the filters share one line and give way together, before one falls alone under the others. The Journal and the
+   Library draw a bar of their own, whose rules stay on the window once they were opened: these say whose they are. */
+.fbar.fleet {
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp2);
     align-items: center;
 }
-/* invariant: the filters share one line and give way together, before one falls alone under the others. */
 @media (min-width: 721px) {
-    .fbar {
+    .fbar.fleet {
         flex-wrap: nowrap;
     }
-    .fbar > .fsearch {
+    .fbar.fleet > .fsearch {
         flex: 0 1 240px;
         min-width: 120px;
         width: auto;
     }
-    .fbar > .fsel {
+    .fbar.fleet > .fsel {
         flex: 0 1 auto;
+        min-width: 0;
+        max-width: 220px;
+        text-overflow: ellipsis;
     }
 }
 .fsearch {

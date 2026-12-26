@@ -61,6 +61,8 @@ export type Detail = {
     readonly expected: string;
     readonly facts?: readonly (readonly [string, string])[];
     readonly how: string;
+    // value: what to do by hand when the button of the row is not enough.
+    readonly otherwise?: string;
     readonly read: string;
     readonly verb?: Verb;
     readonly when?: string;

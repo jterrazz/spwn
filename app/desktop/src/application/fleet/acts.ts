@@ -1,4 +1,4 @@
-import { applied, followersOf, shown, stopped } from './applied.ts';
+import { applied, followersOf, restarted, shown, stopped } from './applied.ts';
 import type { Built, Command } from './commands.ts';
 import { commandOf } from './commands.ts';
 import { emptied, forgottenJob, moved, signedOut, turned, unshared } from './eased.ts';
@@ -50,21 +50,6 @@ function levelName(view: View, level: string, call?: Call): string {
         return 'All machines';
     }
     return seatName(view, level);
-}
-
-function restarted(view: View, id: string): Said {
-    const silent = placed(view, id).machine?.agent === 'silent';
-    const body = silent
-        ? 'It has stopped answering. A restart asks it to shut down, then starts it again; nothing on its disk is lost.'
-        : 'It shuts down cleanly and starts again; nothing on its disk is lost.';
-    const sentence = silent
-        ? 'It stopped answering. Nothing on its disk is lost.'
-        : 'Nothing on its disk is lost.';
-    return plain(
-        id,
-        { body, title: `Restart ${machineName(view, id)}?`, verb: 'Restart' },
-        { sentence, ...drawn(view, id, 'on') },
-    );
 }
 
 function started(view: View, id: string): Said {

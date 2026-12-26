@@ -77,7 +77,7 @@ describe('rows', () => {
 
         // Then - the service it names is the one to sign in to
         expect(read.checks.map(({ fix }) => fix)).toStrictEqual([
-            { account: 'gh', verb: 'Sign in' },
+            { account: 'gh', otherwise: 'gh auth login', verb: 'Sign in' },
             { where: 'Machinefile' },
             { where: 'System Settings' },
         ]);

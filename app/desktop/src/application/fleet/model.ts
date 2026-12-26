@@ -91,7 +91,13 @@ export type Call = {
 
 // value: the confirmed act, page or place where the owner can meet a need.
 export type Resolution =
-    | { readonly call: Call; readonly kind: 'act'; readonly verb: Served<string> }
+    | {
+          readonly call: Call;
+          readonly kind: 'act';
+          // value: what the engine says to do by hand, when the act is one the window found for it.
+          readonly otherwise?: string;
+          readonly verb: Served<string>;
+      }
     | { readonly kind: 'go'; readonly route: string; readonly verb: string }
     | { readonly kind: 'place'; readonly where: string };
 
@@ -111,7 +117,7 @@ export type CheckState = 'checking' | 'fail' | 'pass' | 'unread';
 
 // value: how a failing setting is fixed: a verb Spwn runs, or a place where the owner fixes it.
 export type Fix =
-    | { readonly account?: string; readonly verb: string }
+    | { readonly account?: string; readonly otherwise?: string; readonly verb: string }
     | { readonly tab?: string; readonly where: string };
 
 export type Check = {
