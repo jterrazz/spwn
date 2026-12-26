@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { answers, homed, opened, placed, soon, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
 import { call, fetching, heldInside, ownTart, staying } from '../__setup__/life.ts';
-import { codeOf } from './__setup__/pulled.ts';
+import { codeOf } from '../__setup__/pulled.ts';
 
 const name = 'build-ubuntu-24-04';
 const left = { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };

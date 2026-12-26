@@ -1,3 +1,4 @@
+import { feedingOf } from '../../../../../engine/system/contract/feeding.ts';
 import { untexted } from '../../../../../engine/system/contract/printed.ts';
 import { hearerOf } from '../../../../../kernel/call/hearing.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -6,20 +7,6 @@ import type { Ran } from '../../../contract/hypervisor.ts';
 import { halted, missing, noInput } from '../../../contract/modes.ts';
 import type { Runs } from './run.ts';
 import { quoted } from './said.ts';
-
-// value: the input of a program that is heard and held: one empty line, then nothing more until its end, which this Mac
-// gives it the moment the engine is gone, since the engine alone holds the other side.
-const holding = { first: new TextEncoder().encode('\n'), next: () => new Uint8Array() };
-
-// value: what a command reads: what it was handed, an input held open for one that is held, or nothing.
-type Feeding = { readonly input?: Value; readonly talk?: typeof holding };
-
-function feedingOf(input?: Value, holds?: true): Feeding {
-    if (input !== undefined) {
-        return { input };
-    }
-    return holds === true ? { talk: holding } : {};
-}
 
 // invariant: `tart exec` exits with the command's own status, so only `tart`'s own word that the guest is not there
 // is a refusal; any other end is the command's answer. A command handed an input is run with `-i`, by which `tart` sends
@@ -34,7 +21,7 @@ export async function execIn(
     { command, input }: { readonly command: readonly string[]; readonly input?: undefined | Value },
 ): Promise<Ran> {
     const overheard = hearerOf(context);
-    const feeding = feedingOf(input, overheard?.holds);
+    const feeding = feedingOf(overheard, input);
     const fed = Object.keys(feeding).length > 0;
     const ran = await runs.run(context, {
         ...runs.command(['exec', ...(fed ? ['-i'] : []), name, ...command]),

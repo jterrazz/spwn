@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { bounded, ended, ending, startIn, starting } from '../../../contract/bounded.ts';
@@ -86,23 +87,32 @@ async function parent(way: Way, seconds: number) {
 
 let turn = 0;
 
+// value: seconds no other process counts, and the one after them, which is its own too.
+function unique(): number {
+    turn += 2;
+    return 100_000 + process.pid * 10 + turn;
+}
+
+// value: the processes that still sleep for those seconds, or for the one after.
+function sleeping(seconds: number): readonly number[] {
+    const own = new RegExp(`^\\s*(\\d+) [^Z]\\S*\\s+sleep (?:${seconds}|${seconds + 1})$`, 'u');
+    return spawnSync('ps', ['-axo', 'pid=,stat=,args='], { encoding: 'utf8' })
+        .stdout.split('\n')
+        .flatMap((row) => own.exec(row)?.[1] ?? [])
+        .map(Number);
+}
+
 // value: a starter kept half a second between what it just began and the name it gives it, as a loaded machine keeps
 // value: one; it says so on its seventh stream. Its program and its timer sleep for seconds no other process counts.
 function paused(way: Way, begun: string) {
-    turn += 2;
-    const seconds = 100_000 + process.pid * 10 + turn;
+    const seconds = unique();
     const command = ['sleep', String(seconds + 1)];
     const { env, flag, script, shell, words } = held(way, seconds, command);
     expect(script.split(begun)).toHaveLength(2);
     const slow = script.replace(begun, () => `echo here >&6; sleep 0.5; ${begun}`);
     const stdio = [...Array.from({ length: 6 }, () => 'ignore' as const), 'pipe' as const];
     const starter = spawn(shell, [flag, slow, ...words], { env, stdio });
-    const own = new RegExp(`^\\s*(\\d+) [^Z]\\S*\\s+sleep (?:${seconds}|${seconds + 1})$`, 'u');
-    const left = (): readonly number[] =>
-        spawnSync('ps', ['-axo', 'pid=,stat=,args='], { encoding: 'utf8' })
-            .stdout.split('\n')
-            .flatMap((row) => own.exec(row)?.[1] ?? [])
-            .map(Number);
+    const left = (): readonly number[] => sleeping(seconds);
     const word = starter.stdio.at(6);
     if (!word) {
         throw new Error('the starter has no seventh stream');
@@ -265,6 +275,35 @@ describe('bounded', () => {
             // Then - each answer is the proof, and its starter says it was ended
             expect([answers, lives(pid), existsSync(folder)]).toStrictEqual([[0, 0], false, false]);
             await expect(exited).resolves.toStrictEqual([ended, null]);
+        },
+    );
+
+    test('a folder that still stands is no proof that its program is over', () => {
+        // Given - a folder whose guard is gone without a word, as one killed by hand
+        const folder = mkdtempSync(join(tmpdir(), 'bounded-'));
+        const [shell = '', ...words] = ending(folder);
+
+        // When - it is asked to end, then once more when nothing stands there
+        const stands = spawnSync(shell, words).status;
+        rmSync(folder, { recursive: true });
+        const none = spawnSync(shell, words).status;
+
+        // Then - only the second answer is the proof
+        expect([stands, none]).toStrictEqual([1, 0]);
+    });
+
+    test.each(grouped([{}]))(
+        'a program that ends by itself leaves no timer, in $shell',
+        async ({ way }) => {
+            // Given - a time no other process counts
+            const seconds = unique();
+
+            // When - a program held to it ends long before
+            const [exit] = ran(way, seconds, 'sleep', '0.3');
+
+            // Then - nothing counts it any more
+            const left = await cleared(() => sleeping(seconds));
+            expect([exit, left]).toStrictEqual([0, []]);
         },
     );
 

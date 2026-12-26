@@ -31,10 +31,11 @@ const watch = `end() { [ ! -e "$d" ] || kill -USR1 "$g"; }; n=$1 g=$2 d=$3
 read -r x; end; wait`;
 
 // invariant: a leader is ended before its group, so it starts nothing more meanwhile, by the one signal nothing refuses.
-// Its folder goes last, once the program is gone: a folder that is no longer there is the proof of it.
+// What a child was starting at that instant joins its group after the signal, so a group is signalled again once its
+// leader is over. Its folder goes last, once the program is gone: a folder that is no longer there is the proof of it.
 const guard = `d=$1 n=$2; shift 2
-gone() { kill -KILL "$1"; kill -KILL "-$1"; }
-trap 'trap "" USR1; gone "\${w:-$!}"; gone "$p"; wait; rm -r "$d"; exit ${String(ended)}' USR1
+gone() { kill -KILL "$1"; kill -KILL "-$1"; wait "$1"; kill -KILL "-$1"; }
+trap 'trap "" USR1; gone "\${w:-$!}"; gone "$p"; rm -r "$d"; exit ${String(ended)}' USR1
 exec 5<>"$d/over"
 ${start} $d" >&2
 ${leading}

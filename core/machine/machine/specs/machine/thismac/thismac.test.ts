@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { interrupted, noProgram } from '../../../../../engine/system/contract/errors.ts';
 import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
+import { hearingOn } from '../../../../../kernel/call/hearing.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { FailureError } from '../../../../../kernel/failure/failure.ts';
 import { foldersOf, inGuest, ownersFolders, thisMacBeside } from '../../../composition.ts';
@@ -265,6 +266,24 @@ describe('this Mac', () => {
             'machine.bad-command',
             [],
         ]);
+    });
+
+    test('a program heard and held on This Mac keeps its input open, one only heard has none', async () => {
+        // Given - a Mac, and who hears its programs
+        const { ran, reached } = laid(true);
+        const hearing = { hear: () => undefined, spent: () => undefined, within: 1000 };
+
+        // When - one is held, and one is not
+        const held = hearingOn(background(), { ...hearing, holds: true });
+        await reached.run(held, thisMac, ['gh', 'auth', 'login']);
+        await reached.run(hearingOn(background(), hearing), thisMac, ['gh', 'api']);
+
+        // Then - the first is told one empty line, and its input ends with the engine alone
+        expect(ran.map(({ talk }) => talk && new TextDecoder().decode(talk.first))).toStrictEqual([
+            '\n',
+            undefined,
+        ]);
+        expect(ran[0]?.talk?.next(new Uint8Array(1))).toStrictEqual(new Uint8Array());
     });
 
     test('a program the fixed folders do not hold ends 127 with nothing said, as a shell says it on a machine; any other refusal of the door is carried as it is', async () => {

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { homed, soon, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
 import { call, gated, pulling } from '../__setup__/life.ts';
+import { field } from '../__setup__/pulled.ts';
 import { watched } from '../__setup__/watched.ts';
 import { digestOf, openedOver, started } from './__setup__/fleet.ts';
 import { asked as commanded, followed } from './__setup__/repairs.ts';
@@ -105,6 +106,35 @@ const after: readonly string[] = [
     line('machines.start', { name: 'other' }),
 ];
 
+// value: guests signed out of GitHub, whose sign-in begins and waits, and whose question of its end is held by a gate.
+function unending(place: Place, { began, gate }: { began: string; gate: string }): void {
+    const programs = join(place.machines, 'programs');
+    const held = `while [ -e '${gate}' ]; do sleep 0.05; done; exit 1`;
+    renameSync(join(programs, 'sh'), join(programs, 'plain-sh'));
+    writeFileSync(join(programs, 'gh'), 'exit 4\n');
+    writeFileSync(
+        join(programs, 'sh'),
+        [
+            'case "$2" in',
+            `*mkfifo*) echo 'start up /tmp/none' >&2; : > '${began}'; ${held} ;;`,
+            `*'"$1/over"'*) : > '${gate}.reached'; ${held} ;;`,
+            'esac',
+            `exec /bin/sh '${join(programs, 'plain-sh')}' "$@"`,
+            '',
+        ].join('\n'),
+    );
+}
+
+// value: the id of the sign-in an answer of `operations.list` holds, none when it holds none.
+function signinOf(listed: string): string {
+    const operations = field(field(JSON.parse(listed), 'answer'), 'operations');
+    const signin: unknown = Array.isArray(operations)
+        ? operations.find((one: unknown) => field(one, 'call') === 'accounts.sign-in')
+        : undefined;
+    const id = field(signin, 'id');
+    return typeof id === 'string' ? id : '';
+}
+
 // value: how a call ended within ten seconds: `answered`, what it was refused with, or `waited`.
 async function ended(place: Place, words: string): Promise<string> {
     const said = await Promise.race([call(place, words), Bun.sleep(10_000).then(() => undefined)]);
@@ -155,4 +185,36 @@ describe('apart', () => {
         },
         90_000,
     );
+
+    // invariant: the end a cancelled sign-in waits for is asked of its own machine alone.
+    test('nothing done in another machine waits for the end of a cancelled sign-in', async () => {
+        // Given - a sign-in whose machine began its program, and leaves the question of its end unanswered
+        const { folder, place } = await opening('sign-in');
+        const [began, gate] = [join(folder, 'began'), join(folder, 'gate')];
+        writeFileSync(gate, '');
+        unending(place, { began, gate });
+        const order: string[] = [];
+        const ending = async (who: string, asked: Promise<string>): Promise<string> => {
+            const said = await asked;
+            order.push(who);
+            return said;
+        };
+        const signin = line('accounts.sign-in', { machine: 'long', service: 'gh' });
+        const signing = ending('sign-in', call(place, signin));
+        const waits = await soon(() => existsSync(began));
+
+        // When - it is cancelled, and the other machine is worked in while that question is held
+        const listed = await call(place, line('operations.list', {}));
+        const cancelled = await call(place, line('operations.cancel', { id: signinOf(listed) }));
+        const asked = await soon(() => existsSync(`${gate}.reached`));
+        const exec = line('machines.exec', { ...other, command: ['true'] });
+        const worked = await ending('other', ended(place, exec));
+        const said = await signing;
+        rmSync(gate, { force: true });
+
+        // Then - the other was answered first, and the sign-in says its end is not confirmed
+        expect([waits, cancelled.startsWith('{"answer"'), asked]).toStrictEqual([true, true, true]);
+        expect([worked, order]).toStrictEqual(['answered', ['other', 'sign-in']]);
+        expect(said).toContain('accounts.not-ended');
+    }, 90_000);
 });

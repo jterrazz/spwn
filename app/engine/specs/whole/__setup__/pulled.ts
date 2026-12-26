@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { answers, homed, opened, placed, soon } from '../../__setup__/homes.ts';
-import { guests, ownTart } from '../../__setup__/life.ts';
+import { answers, homed, opened, placed, soon } from './homes.ts';
+import { guests, ownTart } from './life.ts';
 
 // value: what a call still unanswered once the proof stopped waiting for it says.
 export async function heldPast(ms: number): Promise<string> {

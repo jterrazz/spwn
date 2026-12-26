@@ -1,4 +1,5 @@
 import { noProgram } from '../../../../../engine/system/contract/errors.ts';
+import { feedingOf } from '../../../../../engine/system/contract/feeding.ts';
 import type { Runner } from '../../../../../engine/system/contract/local.ts';
 import { untexted } from '../../../../../engine/system/contract/printed.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
@@ -181,7 +182,7 @@ export function beside(
                         ...(program === 'npm' ? [npmQuiet] : []),
                     ],
                     ...(overheard === undefined ? {} : { overheard }),
-                    ...(input === undefined ? {} : { input }),
+                    ...feedingOf(overheard, input),
                     program,
                 });
                 return {

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { placed } from '../__setup__/homes.ts';
 import { answers, endedWithin, opened, soon, unmade } from '../__setup__/homes.ts';
 import { call, madeByHand } from '../__setup__/life.ts';
-import { codeOf, heldPast, operationsIn, pullHeld, pulls } from './__setup__/pulled.ts';
+import { codeOf, heldPast, operationsIn, pullHeld, pulls } from '../__setup__/pulled.ts';
 
 afterAll(async () => {
     await unmade();

@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { endedWithin, soon, unmade } from '../__setup__/homes.ts';
 import type { placed } from '../__setup__/homes.ts';
 import { call } from '../__setup__/life.ts';
-import { heldPast, pullHeld, pulls } from './__setup__/pulled.ts';
+import { heldPast, pullHeld, pulls } from '../__setup__/pulled.ts';
 
 afterAll(async () => {
     await unmade();
