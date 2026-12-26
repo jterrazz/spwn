@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import type { Cause } from '../../../../../application/fleet/gateway.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
 import { capital, hm, percent } from '../../../../../application/fleet/said.ts';
+import { Worded } from '../../parts/worded.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { Spot } from './spots.ts';
 
@@ -113,8 +114,14 @@ function Said({
     }
     return (
         <div className="because">
-            <p>{because.said}</p>
-            {because.engine === undefined ? null : <p className="t3 small">{because.engine}</p>}
+            <p>
+                <Worded said={because.said} />
+            </p>
+            {because.engine === undefined ? null : (
+                <p className="t3 small">
+                    <Worded said={because.engine} />
+                </p>
+            )}
             {because.figures === undefined ? null : (
                 <details>
                     <summary className="disc">Exact figures</summary>

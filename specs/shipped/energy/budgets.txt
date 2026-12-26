@@ -15,9 +15,11 @@
 # Measured on a Linux bench (arm64), three runs after this lot, and three of the tree before it, on the same bench the
 # same hour.
 #
-# closed-no-machine: programs 60 (before 60); waits 60 (3,600); bytes 0; handed 4,500 (4,500); processor 4.2 to 6 s
-# (5.4 to 7.2); wakeups 5,100 to 6,600 (19,680 to 22,740). What is left is the runtime's, which collects twice a minute;
-# for its first half minute it collects once a second, and the minute opens after it.
+# closed-no-machine: programs 60 (before 60); waits 60 (3,600); bytes 0; handed 3,540 to 4,500 (4,500); processor 4.2
+# to 7.8 s (5.4 to 7.2); wakeups 5,100 to 7,440 (19,680 to 22,740). What is left is the runtime's, which collects twice
+# a minute: the app hands it that pace, since left to itself it collects once a second for half a minute or more each
+# time its memory moved, some hundred wakeups a second, at any moment of the minute. The minute opens once it has
+# collected twice.
 closed-no-machine-programs linux 60 programs
 closed-no-machine-waits linux 60 waits
 closed-no-machine-bytes linux 0 bytes
@@ -42,10 +44,11 @@ page-one-machine-processor linux 51 s
 page-one-machine-wakeups linux 90000 wakeups
 # page-this-computer, a clone of its owner's followed: programs 180 (before 420, git asked each half minute for a commit
 # that had not moved); waits 60 (60); bytes 19,200 (19,200); handed 345,720 (391,200); processor 18 to 24 s (22.8);
-# wakeups 81,600 to 111,660 (209,880). On a Mac the page also reads the Mac itself, its ports and its power, which no figure here counts.
+# wakeups 58,380 to 87,900 at the pace the app hands the collector (at its own: 63,000 to 237,120). On a Mac the page
+# also reads the Mac itself, its ports and its power, which no figure here counts.
 page-this-computer-programs linux 180 programs
 page-this-computer-waits linux 60 waits
 page-this-computer-bytes linux 20100 bytes
 page-this-computer-handed linux 380000 bytes
 page-this-computer-processor linux 48 s
-page-this-computer-wakeups linux 167000 wakeups
+page-this-computer-wakeups linux 132000 wakeups

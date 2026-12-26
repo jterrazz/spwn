@@ -6,10 +6,11 @@ import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { JournalEntry, Need, Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
+import { heldBy } from '../../../../../application/fleet/rules.ts';
 import { capital } from '../../../../../application/fleet/said.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Acting } from '../../pages/machine/acting.ts';
-import { idOf, runningOn } from '../../pages/machine/machine.ts';
+import { idOf } from '../../pages/machine/machine.ts';
 import { heldOf, NeedRow } from '../../parts/need.tsx';
 import type { Verb } from '../../parts/need.tsx';
 import { Older } from '../../parts/older.tsx';
@@ -74,7 +75,7 @@ function NeedsHere({
         <Section title="Needs here">
             {needs.map((need) => {
                 const busy =
-                    need.machine !== undefined && runningOn(operations, need.machine) !== undefined;
+                    need.machine !== undefined && heldBy(operations, need.machine) !== undefined;
                 return (
                     <NeedRow
                         key={need.id}

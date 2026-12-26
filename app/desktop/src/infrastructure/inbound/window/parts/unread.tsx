@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { isOlder } from '../../../../application/fleet/read.ts';
 import type { Read } from '../../../../application/fleet/read.ts';
 import { Older } from './older.tsx';
+import { Worded } from './worded.tsx';
 
 // value: the calls whose failure a part of the page says itself, until what it returns gives the call back.
 export const Owning = createContext<(call: string) => () => void>(() => () => undefined);
@@ -38,7 +39,9 @@ export function Unread({
         <div className="row" role="status">
             <Dot tone="bad" />
             <span className="tx">
-                <b>{said}</b>
+                <b>
+                    <Worded said={said} />
+                </b>
             </span>
             {read === undefined ? null : <Again read={read} />}
         </div>

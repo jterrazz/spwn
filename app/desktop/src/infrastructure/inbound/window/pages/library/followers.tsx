@@ -8,6 +8,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import {
     creationSource,
     deviceState,
+    heldBy,
     machineState,
 } from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
@@ -52,7 +53,7 @@ function counted(checks: MachineChecks | undefined): ReactNode {
 
 function toneOf(one: Follower, every: Opened): Tone {
     const id = one.machine?.id ?? one.device.id;
-    const operation = every.operations.find((op) => op.target === id && op.ended === undefined);
+    const operation = heldBy(every.operations, id);
     const state =
         one.machine === undefined
             ? deviceState(one.device)

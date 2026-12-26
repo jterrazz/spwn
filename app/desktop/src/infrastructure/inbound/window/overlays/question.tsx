@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 import type { Act } from '../../../../application/fleet/acts.ts';
 import { usually } from '../../../../application/fleet/said.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
+import { Worded } from '../parts/worded.tsx';
 import { CommandLine } from './command.tsx';
 import type { Copy } from './copy.ts';
 import { Drawing } from './drawing.tsx';
@@ -25,7 +26,9 @@ function Consequences({
             {items.map((one, at) => (
                 <li key={`${String(at)} ${one.text}`}>
                     {one.tone === undefined ? null : <Dot tone={one.tone} />}
-                    <span>{one.text}</span>
+                    <span>
+                        <Worded said={one.text} />
+                    </span>
                     {one.note === undefined ? null : <span className="vh-only">{one.note}</span>}
                     <span className="sp" />
                     {one.verb === undefined ? null : (

@@ -186,6 +186,26 @@ describe('found', () => {
         expect(items.at(-1)?.label).toBe('Stop and delete…');
     });
 
+    test('a sign-in that waits at its page closes no act on its machine', async () => {
+        // Given - a sign-in on domekitchen-linux whose code waits for its owner
+        const asked = fleetOf();
+        const running = asked.run(
+            {
+                inputs: { machine: 'domekitchen-linux', provider: 'gh' },
+                name: 'accounts.sign-in',
+            },
+            { kind: 'yes' },
+        );
+        const { view: seen } = aroundIn(asked);
+        const items = menuOf(seen, 'domekitchen-linux');
+        await running;
+
+        // Then - it is under way, and the machine can be stopped, restarted and deleted
+        expect(seen.operations.some((one) => one.shown !== undefined)).toBe(true);
+        const open = items.filter((one) => one.disabled !== true).map((one) => one.label);
+        expect(open).toStrictEqual(expect.arrayContaining(['Restart…', 'Stop…', 'Delete…']));
+    });
+
     test('an empty query lists the needs first, then the pages', () => {
         // Given - the fleet of the demo
         const found = foundIn(view, needs, '');

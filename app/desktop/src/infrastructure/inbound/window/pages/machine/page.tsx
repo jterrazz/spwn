@@ -9,7 +9,7 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Follow, Served } from '../../../../../application/fleet/read.ts';
-import { askedBy } from '../../../../../application/fleet/rules.ts';
+import { askedBy, heldBy } from '../../../../../application/fleet/rules.ts';
 import { needsNamed } from '../../../../../application/fleet/said.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
@@ -19,6 +19,7 @@ import { EmptyState } from '../../parts/empty.tsx';
 import { identified } from '../../parts/readings.ts';
 import { Refusal } from '../../parts/refused.tsx';
 import { Bones } from '../../parts/wait.tsx';
+import { Worded } from '../../parts/worded.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
@@ -196,7 +197,7 @@ function Placed({
     if (seat === undefined) {
         return <Gone />;
     }
-    const operation = runningOn(operations, machine);
+    const [operation, running] = [heldBy(operations, machine), runningOn(operations, machine)];
     const items = tabItemsOf(tabs, seat, extensions, around.failing);
     const item = items.find((one) => one.id === tab);
     const listed = item !== undefined && item.id !== 'overview';
@@ -220,7 +221,7 @@ function Placed({
                 />
             </div>
             <Refusal refused={around.refused} />
-            {operation && <OperationCard acting={acting} clock={clock} operation={operation} />}
+            {running && <OperationCard acting={acting} clock={clock} operation={running} />}
             {listed ? (
                 <Shown generic={item.extension} machine={machine} tab={tab} />
             ) : kept === undefined ? (
@@ -253,7 +254,9 @@ function MachinePage({ route }: { readonly route: Route }): null | ReactElement 
                 {sheet}
             </style>
             {devices.kind === 'unread' ? (
-                <p className="t3">{devices.said}</p>
+                <p className="t3">
+                    <Worded said={devices.said} />
+                </p>
             ) : (
                 <Picking>
                     <Placed

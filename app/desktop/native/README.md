@@ -31,8 +31,10 @@ An interruption request does not undo work already performed.
 [The native entry](src/main.rs) starts `Contents/Resources/bin/spwn-engine`
 with `internal engine`. It never searches `PATH` for a missing program.
 The child starts at `/` with only `HOME` and `LANG` when present and a fixed
-`PATH` of `/usr/bin:/bin:/usr/sbin:/sbin`. The folder where you opened the
-app does not supply the engine's project configuration.
+`PATH` of `/usr/bin:/bin:/usr/sbin:/sbin`. It is also told to collect its
+memory [twice a minute](src/engine_child.rs), so that it does not wake the
+computer at rest. The folder where you opened the app does not supply the
+engine's project configuration.
 
 The app holds the write end of the engine's stdin pipe. Losing it signals
 shutdown. On exit the app tries `SIGTERM`, then a kill after five seconds

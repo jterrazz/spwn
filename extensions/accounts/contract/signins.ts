@@ -102,6 +102,13 @@ export const machineFailed = new Mode({
     when: "the provider's program did not answer on the machine as its entry says it does",
 });
 
+export const machineEnded = new Mode({
+    code: 'accounts.machine-ended',
+    repair: 'check with `spwn machines list` that the machine runs, start it with `spwn machines start <machine>` if it is stopped, then sign in again',
+    type: failed,
+    when: 'the machine was stopped or restarted, and the sign-in under way ended with it',
+});
+
 export const codeExpired = new Mode({
     code: 'accounts.code-expired',
     repair: 'ask for a new code: run `spwn accounts sign-in <service> --on <machine>` again',
@@ -148,6 +155,7 @@ export const signIn = {
         needsTerminal,
         codeExpired,
         strayed,
+        machineEnded,
         machineOff,
         machineUnmade,
         machineFailed,

@@ -11,6 +11,7 @@ import {
     holding,
     ownTart,
 } from '../../../../app/engine/specs/whole/__setup__/life.ts';
+import { paced } from '../../__setup__/paced.ts';
 import { windowOf } from '../../__setup__/window.ts';
 import type { Page } from '../../__setup__/window.ts';
 
@@ -220,9 +221,9 @@ async function watched({ counts, pid, runs }: Watched): Promise<Minute> {
     };
 }
 
-// value: the runtime collects once a second for the first half minute of a process, which is no rest: a state with a
-// machine is past it by its first beat, and the one without waits as long.
-const collecting = 40_000;
+// value: a process is at rest once its runtime has collected twice at the pace it is handed; a state with a machine is
+// past the first by its first beat, and the one without waits for both.
+const collecting = 100_000;
 
 // value: the page each state has open, none with the window closed.
 const pages: Readonly<Record<State, Page | undefined>> = {
@@ -243,6 +244,7 @@ export async function minute(state: State): Promise<Minute> {
     mkdirSync(base, { mode: 0o700, recursive: true });
     writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
     const engine = opened(place.home, {
+        ...paced(),
         BUN_OPTIONS: `--preload ${counting}`,
         PATH: '/usr/bin:/bin',
         SPWN_MACHINES_HYPERVISOR: 'tart',

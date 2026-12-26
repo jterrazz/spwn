@@ -45,30 +45,35 @@ export async function restarted(run: Running): Promise<Ran> {
     });
 }
 
-export async function stopped(run: Running): Promise<Ran> {
-    const outcomes = await Promise.all(
-        list(run.call, 'names').map(
-            async (id) =>
-                await operate(run, {
-                    done: poweredTo(run, id, 'stopped'),
-                    label: `Stopping ${id}…`,
-                    past: 'Stopped',
-                    steps: STEPS.stop ?? [],
-                    target: id,
-                }),
-        ),
-    );
-    return said(outcomes.map((one) => one.said).join('; '));
-}
-
-export async function deleted(run: Running): Promise<Ran> {
-    const id = text(run.call, 'name');
+// value: what runs on a machine ends with it, a sign-in that waits at its page too.
+function ends(run: Running, id: string): void {
     for (const one of run.state.operations) {
         if (one.target === id && one.ended === undefined) {
             one.cancelled = true;
             one.ended = run.now();
         }
     }
+}
+
+export async function stopped(run: Running): Promise<Ran> {
+    const outcomes = await Promise.all(
+        list(run.call, 'names').map(async (id) => {
+            ends(run, id);
+            return await operate(run, {
+                done: poweredTo(run, id, 'stopped'),
+                label: `Stopping ${id}…`,
+                past: 'Stopped',
+                steps: STEPS.stop ?? [],
+                target: id,
+            });
+        }),
+    );
+    return said(outcomes.map((one) => one.said).join('; '));
+}
+
+export async function deleted(run: Running): Promise<Ran> {
+    const id = text(run.call, 'name');
+    ends(run, id);
     const done = (): void => {
         Reflect.deleteProperty(run.state.machines, id);
     };

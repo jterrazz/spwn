@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 
 import { Icon } from '../../parts/icons.tsx';
+import { Worded } from '../../parts/worded.tsx';
 import type { Pressed, Unfolded } from './pressed.ts';
 import type { Detail, Said, Setting, Value } from './seen.ts';
 import { Act, VerbOf } from './verbs.tsx';
@@ -29,7 +30,9 @@ function CheckOf({ said }: { readonly said: Said }): ReactElement {
             return (
                 <span className="ck">
                     <i className="dot" data-tone="off" />
-                    <span className="w t3">{said.said}</span>
+                    <span className="w t3">
+                        <Worded said={said.said} />
+                    </span>
                 </span>
             );
         }
@@ -87,7 +90,9 @@ function DetailOf({
             {detail.why === undefined ? null : (
                 <>
                     <dt>Why</dt>
-                    <dd>{detail.why}</dd>
+                    <dd>
+                        <Worded said={detail.why} />
+                    </dd>
                 </>
             )}
             <dt>Expected</dt>

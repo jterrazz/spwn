@@ -185,5 +185,6 @@ export function operationsOf(state: Mutable): readonly Operation[] {
         target: one.target,
         ...(one.ended === undefined ? {} : { ended: one.ended }),
         ...(one.said === undefined ? {} : { said: one.said }),
+        ...(one.shown === undefined ? {} : { shown: { address: one.shown.address } }),
     }));
 }

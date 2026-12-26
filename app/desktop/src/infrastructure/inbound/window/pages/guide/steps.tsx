@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { named } from '../../../../../application/gateway/shell.ts';
 import { Icon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
+import { Worded } from '../../parts/worded.tsx';
 import { Stated } from './drawn.tsx';
 import type { Drawn, Stepped } from './drawn.tsx';
 import type { Guiding, Said } from './guiding.ts';
@@ -240,7 +241,7 @@ export function Answered({ drawn, step }: Pick<Stepped, 'drawn' | 'step'>): Reac
     const said = step === 'reach' ? walked.network.found === 'untried' : refused;
     return said ? (
         <p className="gd-fall" {...(refused ? { 'data-tone': 'bad' } : {})} role="status">
-            {ran.said}
+            <Worded said={ran.said} />
         </p>
     ) : null;
 }

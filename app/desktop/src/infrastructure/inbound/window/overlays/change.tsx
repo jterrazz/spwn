@@ -8,6 +8,7 @@ import { plural } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { placed, seatName } from '../../../../application/fleet/viewed.ts';
 import { Sign } from '../pages/library/sign.tsx';
+import { Worded } from '../parts/worded.tsx';
 import { CommandLine } from './command.tsx';
 import { Cancel, Refused, Sheet } from './sheet.tsx';
 import { spawnable, targetOf } from './spawning.ts';
@@ -112,7 +113,9 @@ function Changes({ items }: { readonly items: readonly Change[] }): ReactElement
             {items.map((one) => (
                 <li key={one.text}>
                     {one.tone === undefined ? null : <Dot tone={one.tone} />}
-                    <span>{one.text}</span>
+                    <span>
+                        <Worded said={one.text} />
+                    </span>
                     <span className="sp" />
                 </li>
             ))}

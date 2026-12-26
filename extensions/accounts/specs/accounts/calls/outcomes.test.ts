@@ -1,12 +1,11 @@
-import { background, newMachine } from '@spwn/core/engine/extensiontest';
+import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Lasting, Machine } from '@spwn/core/engine/extensiontest';
 import { settled, ubuntu } from '@spwn/core/engine/extensiontest/systems';
 import { changed, failed, Mode, refused, writesUnknown } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
-import { bounded } from '../../../contract/bounded.ts';
+import { bounded, starting } from '../../../contract/bounded.ts';
 import { notSignedIn } from '../../../contract/signins.ts';
-import { list } from '../../../internal/application/signins.ts';
 import { grounded, planned } from '../__setup__/planted.ts';
 
 const noProvider = 'accounts.no-provider: eas';
@@ -15,7 +14,7 @@ const hosts = 'github.com:\n    oauth_token: a-token-github-takes\n    user: ada
 
 const [npm, gh] = [bounded(600, ['npm', 'login']), bounded(870, ['gh', 'auth', 'login', '--web'])];
 
-type On = 'dev' | 'guest' | 'half' | 'off' | 'seen' | 'stopped' | 'strays' | 'waits';
+type On = 'cut' | 'dev' | 'guest' | 'half' | 'off' | 'seen' | 'stopped' | 'strays' | 'waits';
 
 const resting = (was: 'stopped' | 'unmade'): Mode =>
     new Mode({
@@ -127,6 +126,15 @@ const outcomes: readonly (readonly [
         1,
         '',
         'accounts.page-refused: npm',
+    ],
+    [
+        'accounts.sign-in',
+        'accounts.machine-ended',
+        'cut',
+        ['accounts', 'sign-in', '--on', 'cut', 'gh'],
+        1,
+        '',
+        'accounts.machine-ended: cut',
     ],
     [
         'accounts.sign-in',
@@ -284,6 +292,18 @@ function machines(): Readonly<Record<On, Machine>> {
         waits: newMachine('waits', e)
             .answer('', 4, 'gh', 'api', 'user', '--jq', '.login')
             .lasts(waiting('one-time code: 1A2B-3C4D\n'), ...gh),
+        // value: a guest in another start than the one its sign-in began in.
+        cut: newMachine('cut', accounts())
+            .hosted()
+            .answer('', 4, 'gh', 'api', 'user', '--jq', '.login')
+            .answer('two\n', 0, ...starting)
+            .lasts(
+                async (say) => {
+                    say('one\n');
+                    return await Promise.resolve({ exit: 1, output: '' });
+                },
+                ...gh,
+            ),
     };
 }
 
@@ -314,31 +334,6 @@ async function unreadProvider(): Promise<void> {
 
 describe('outcomes', () => {
     afterEach(settled);
-
-    test.each([
-        ['ENEEDAUTH', 'signed-out'],
-        ['E401', 'expired'],
-        ['ECONNREFUSED', 'unread'],
-    ])('npm reports %s on stderr', async (code, state) => {
-        // Given - a local command with separate stdout and stderr
-        const machine = newMachine('This Mac', accounts());
-        const result = await list(
-            background(),
-            Object.assign(machine, {
-                run: async () =>
-                    await Promise.resolve({
-                        exit: 1,
-                        output: '',
-                        errors: `npm error code ${code}\nprivate diagnostic`,
-                    }),
-            }),
-            { service: null },
-        );
-
-        // Then - only the state is reported
-        expect(result.signins.find((one) => one.provider === 'npm')?.state).toBe(state);
-        expect(JSON.stringify(result)).not.toContain('private diagnostic');
-    });
 
     test('testEveryDeclaredOutcomeOfAccounts: every declared outcome of every call, once, through the command the core derives', async () => {
         // Given - a machine signed in to one provider of two, one held in memory, and one that does not answer

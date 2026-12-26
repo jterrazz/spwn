@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { Device, MachineMachinefile } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
+import { Worded } from '../../parts/worded.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { useNamed } from '../../shell/named.ts';
 import type { Seen } from './seen.ts';
@@ -63,7 +64,7 @@ export function Reading({ file }: { readonly file: Read<MachineMachinefile> }): 
             <p className="t2">{servedOf(file.value.file)}</p>
             {says === undefined ? null : (
                 <p className="t3" role="status">
-                    {says}
+                    <Worded said={says} />
                 </p>
             )}
         </>

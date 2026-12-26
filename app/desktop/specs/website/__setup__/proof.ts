@@ -2,7 +2,7 @@
 // invariant: and every page and tab built, and on `?unserved#/overview` on the fixture answering as the engine does today, every field no call serves unserved, on
 // invariant: `?crowd#/overview` on the fixture with twenty machines, on `?handmade=gone#/machine/mac-mini/machinefile` on a plugin whose file was deleted or
 // invariant: changed by hand, on `?real&store#/library` on the Library of this tree's store, on `?real&kept#/machines` on the list kept at the last opening, which
-// invariant: an engine then answers (`watched.ts`), and on `?guide#/overview` with the Guide of the first launch over it, staged by the other words of the address
+// invariant: an engine then answers (`watched.ts`), on `?real&signs#/machine/dev/accounts` on sign-ins that wait at their page (`signing.ts`), and on `?guide#/overview` with the Guide of the first launch over it, staged by the other words of the address
 // invariant: (`guided.ts`); on any other address the harness's self-test page, which the harness measures against itself and runs its checks on. Each word of its
 // invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px, `?mac` says a generic "Mac" glued to the
 // invariant: word before it in the markup, `?wide` scrolls sideways, `?lone` leaves a card alone on its row, `?error` throws, `?styled` draws a style sheet in its
@@ -26,6 +26,7 @@ import { crowded } from './crowd.ts';
 import { foundation } from './foundation.ts';
 import { guided } from './guided.ts';
 import { handmade } from './handmade.ts';
+import { signingBy } from './signing.ts';
 import { stalledBy } from './stalled.ts';
 import { stored } from './stored.ts';
 import { keptBy } from './watched.ts';
@@ -219,6 +220,7 @@ async function shell(page: Document): Promise<void> {
               uncounted: ASKED.has('uncounted'),
               wrap: ASKED.has('store') ? stored : stalledBy(ASKED.get('stall'), timer),
               ...keptBy(ASKED.get('kept')),
+              ...signingBy(ASKED.has('signs')),
           })
         : fixtureFleet({
               timer,

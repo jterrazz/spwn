@@ -74,6 +74,7 @@ export const running = new Mode({
 export const halted = new Mode({
     code: 'hypervisor.halted',
     repair: 'start it, then run the command again',
+    resting: 'stopped',
     type: refused,
     when: 'the guest does not run, so no command runs in it',
 });

@@ -93,4 +93,37 @@ describe('signin', () => {
             expect(errors).toStrictEqual([]);
         },
     );
+
+    test.each(DRAWN)(
+        'while its code waits, a sheet left leaves Stop, Restart and Delete offered, and a stop ends the sign-in, in $engine at $width',
+        async ({ engine, width }) => {
+            // Given - a sign-in of dev that waits at its page, its sheet left
+            const { errors, page } = await opened(await browserOf(engine), width);
+            await page.goto(
+                `${await originOf(website)}/proof.html?real&signs#/machine/dev/accounts`,
+            );
+            await page.locator('.sign-state', { hasText: 'GitHub' }).getByRole('button').click();
+            const asks = page.locator(SHEET).getByRole('button', { name: /^Sign in/u });
+            await asks.click();
+            await textIn(page, [SHEET, CODE]);
+            await page.keyboard.press('Escape');
+            await page.locator(SHEET).waitFor({ state: 'hidden' });
+
+            // When - the machine is stopped from its menu
+            await page.getByRole('button', { name: /^More/u }).first().click();
+            const offered = await page
+                .locator('[role="menuitem"]:not(:disabled)')
+                .allTextContents();
+            await page.getByRole('menuitem', { name: 'Stop…' }).click();
+            await page.locator('[aria-modal="true"]').getByRole('button', { name: 'Stop' }).click();
+            await textIn(page, ['.headwrap', 'Stopped']);
+            const after = await page.locator('body').textContent();
+            await page.context().close();
+
+            // Then - each act was offered, the machine is stopped, and no code is left
+            expect(offered).toStrictEqual(expect.arrayContaining(['Restart…', 'Stop…', 'Delete…']));
+            expect(after).not.toContain(CODE);
+            expect(errors).toStrictEqual([]);
+        },
+    );
 });

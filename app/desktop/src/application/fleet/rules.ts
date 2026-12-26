@@ -63,6 +63,13 @@ export function deviceState(device: Device): StateWord {
           };
 }
 
+// invariant: an operation holds a machine while it runs, but one that waits for a person at a page: nothing is being done
+// invariant: to the machine then, so every act on it stays offered.
+export const heldBy = (operations: readonly Operation[], id: string): Operation | undefined =>
+    operations.find(
+        (one) => one.target === id && one.ended === undefined && one.shown === undefined,
+    );
+
 // invariant: a machine reads its device first: on a device that does not answer it is away, whatever it was;
 // then an operation running on it names it, but one that waits for a person at a page; then what was asked of it; then its power, then its agent.
 export function machineState(machine: Machine, device: Device, operation?: Operation): StateWord {

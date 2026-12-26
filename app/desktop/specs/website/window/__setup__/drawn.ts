@@ -1,3 +1,4 @@
+import { chromium } from 'playwright';
 import type { Browser, Locator, Page } from 'playwright';
 
 import { opened } from './kept.ts';
@@ -14,7 +15,7 @@ export async function originOf(site: Site): Promise<string> {
     return new URL(url).origin;
 }
 
-const browsers = new Map<Engine, Browser>();
+const browsers = new Map<'whole' | Engine, Browser>();
 
 /** The browser of an engine, started once for the file that asks it. */
 export async function browserOf(engine: Engine): Promise<Browser> {
@@ -139,3 +140,18 @@ export async function boxOf(item: Locator) {
 /** Whether a text is drawn without a cut. */
 export const whole = async (item: Locator): Promise<boolean> =>
     await item.evaluate((element) => element.scrollWidth <= element.clientWidth);
+
+// invariant: the light browser of the measures holds every page in front at all times: only the whole one can have a
+// invariant: page left for another. WebKit's own has no such switch, so its windows are left by hand on a Mac.
+/** A page of the window that can be left: Playwright's promise to hold it in front is taken back. */
+export async function leavable(site: Site, address: string): Promise<Page> {
+    const browser = browsers.get('whole') ?? (await chromium.launch({ channel: 'chromium' }));
+    browsers.set('whole', browser);
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(`${await originOf(site)}/proof.html?${address}`);
+    await page.locator('main h1').waitFor();
+    const session = await context.newCDPSession(page);
+    await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+    return page;
+}

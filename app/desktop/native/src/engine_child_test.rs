@@ -175,14 +175,19 @@ fn the_engine_is_handed_home_lang_and_the_fixed_path_and_nothing_else_of_the_app
     // When - the engine's environment is drawn from it
     let env = handed(app);
 
-    // Then - only the home and the language pass, and the PATH is the fixed one
+    // Then - only the home and the language pass, and the PATH and the pace of the collector are the fixed ones
     let said: Vec<(&str, &str)> = env
         .iter()
         .map(|(name, value)| (name.to_str().unwrap(), value.to_str().unwrap()))
         .collect();
     assert_eq!(
         said,
-        [("HOME", "/Users/owner"), ("LANG", "fr_FR.UTF-8"), ("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")]
+        [
+            ("HOME", "/Users/owner"),
+            ("LANG", "fr_FR.UTF-8"),
+            ("PATH", "/usr/bin:/bin:/usr/sbin:/sbin"),
+            ("BUN_GC_TIMER_INTERVAL", "30000"),
+        ]
     );
 }
 
@@ -220,7 +225,7 @@ fn the_engine_starts_in_the_systems_root_with_none_of_the_apps_environment() {
         .filter_map(|line| line.split_once('=').map(|(name, _)| name))
         .filter(|name| !["PWD", "OLDPWD", "SHLVL", "_"].contains(name))
         .collect();
-    assert!(names.iter().all(|name| ["HOME", "LANG", "PATH"].contains(name)), "handed {names:?}");
+    assert!(names.iter().all(|name| ["HOME", "LANG", "PATH", "BUN_GC_TIMER_INTERVAL"].contains(name)), "handed {names:?}");
     assert!(env.lines().any(|line| line == "PATH=/usr/bin:/bin:/usr/sbin:/sbin"), "handed {env}");
 }
 

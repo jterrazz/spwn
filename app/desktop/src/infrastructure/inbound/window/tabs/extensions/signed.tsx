@@ -6,6 +6,7 @@ import type { Account } from '../../../../../application/fleet/exposed.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { Signing, unreadOf } from '../../parts/signing.tsx';
 import type { Again } from '../../parts/signing.tsx';
+import { Worded } from '../../parts/worded.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
@@ -25,7 +26,9 @@ function Offered({
             <>
                 <div className="tx">
                     <b>{one.name}</b>
-                    <span>{one.said}</span>
+                    <span>
+                        <Worded said={one.said} />
+                    </span>
                 </div>
                 <Offer
                     call={{

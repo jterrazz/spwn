@@ -5,6 +5,7 @@ import { verbOf } from '../../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, Need, Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { heldBy } from '../../../../../application/fleet/rules.ts';
 import { needAround, needLine } from '../../../../../application/fleet/said.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
@@ -36,8 +37,7 @@ function verbOfNeed(need: Need, around: Around, fleet: Fleet): Verb {
         };
     }
     const busy =
-        need.machine !== undefined &&
-        around.operations.some((one) => one.target === need.machine && one.ended === undefined);
+        need.machine !== undefined && heldBy(around.operations, need.machine) !== undefined;
     return {
         disabled: busy,
         held: heldOf(fleet, resolution.call),
