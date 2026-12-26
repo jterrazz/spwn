@@ -13,7 +13,7 @@ import { fetchCall, Fetches, knownCall } from './fetches.ts';
 import { foreseen } from './foreseen.ts';
 import { unnamed } from './held.ts';
 import type { Holds, Staged } from './held.ts';
-import { labelOf, turning, waited, waitingFor } from './holder.ts';
+import { labelOf, saidOf, turning, waited, waitingFor } from './holder.ts';
 import { turn } from './keys.ts';
 import type { Key } from './keys.ts';
 import { lined } from './lined.ts';
@@ -90,7 +90,12 @@ export class One {
 
     async under<T>(keys: readonly Key[], work: Work<T>, asking?: Asking): Promise<T> {
         const name = asking?.name ?? '';
-        const holder = { label: labelOf(name, keys), name, since: asking?.now() ?? 0 };
+        const holder = {
+            label: labelOf(name, keys),
+            name,
+            says: saidOf(name, keys),
+            since: asking?.now() ?? 0,
+        };
         const taken = async (asked: readonly Key[], first: boolean): Promise<void> => {
             await this.#taken(asked, holder, {
                 bound: asking?.turn,
@@ -143,8 +148,9 @@ export class One {
     ): Promise<void> {
         const { bound, first, signal } = wait;
         const asked = this.#locks.asked(keys, holder, first);
-        if (this.#locks.waits(holder)) {
-            wait.waits?.(waitingFor(this.#locks.blocking(keys)));
+        const ahead = this.#locks.ahead(keys, holder);
+        if (ahead !== undefined) {
+            wait.waits?.(waitingFor(ahead));
         }
         const waiting = signal === undefined ? asked : Promise.race([asked, aborted(signal)]);
         if (!(await within(waiting, bound))) {
@@ -182,8 +188,13 @@ export class One {
     }
 
     // invariant: a call that may not wait takes every key it names at once, or nothing, and answers how to let go.
-    tried(keys: readonly Key[], name: string, since = 0): Taken | undefined {
-        const holder = { name, since };
+    tried(
+        keys: readonly Key[],
+        name: string,
+        since = 0,
+        gives?: Holder['gives'],
+    ): Taken | undefined {
+        const holder = { gives, name, since };
         if (this.#closed !== undefined || !this.#locks.tried(keys, holder)) {
             return undefined;
         }

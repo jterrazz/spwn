@@ -8,7 +8,6 @@ on:
 
 # invariant: every job calls one Makefile gesture; a job running anything `make` does not is a bug
 # value: the parts of one check stand side by side, dealt by measured seconds; each builds the door and installs for itself, seconds of work that a job before them all would make every part wait for
-# value: Lint and Build each restore and save the Turborepo cache at .artifacts/turbo under a key of its own, one entry per run, restored by prefix (this branch's newest run, then any branch on this lockfile, then any), because two jobs saving one key race, and a job only replays the tasks it ran
 
 # invariant: a new head of a pull request ends the run of the head before it, whatever its jobs were waiting for; the group of any other run is its own number, so a run of `main` or of the day always ends by itself
 concurrency:
@@ -31,22 +30,9 @@ jobs:
             - run: bash .github/release/gitleaks.sh
             - run: bash .github/release/verify.test.sh
             - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-              id: turbo
-              with:
-                  path: .artifacts/turbo
-                  key: turbo-lint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}
-                  restore-keys: |
-                      turbo-lint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}-
-                      turbo-lint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
-                      turbo-lint-${{ runner.os }}-${{ runner.arch }}-
             - run: make lint
-            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-              if: always()
-              with:
-                  path: .artifacts/turbo
-                  key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
 
+    # invariant: Bun compares the architecture limits with the merge base. Lint reads the commits for secrets.
     test-bun:
         name: Bun ${{ matrix.part }}/4
         runs-on: ubuntu-24.04-arm
@@ -82,7 +68,6 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
-                  fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
@@ -103,7 +88,6 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
-                  fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
@@ -125,7 +109,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
-            - run: bash .github/release/setup.sh
+            - run: bash .github/release/setup.sh javascript
             - run: pnpm install --frozen-lockfile
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
@@ -144,6 +128,8 @@ jobs:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
+            - run: bash .github/release/verifier.sh
+            - run: bash .github/release/window-update.test.sh
             # value: the webview Tauri links against on Linux, with the GTK it brings
             - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libwebkit2gtk-4.1-dev
             # value: the version of that webview the crates are compiled against, a part of their key
@@ -179,7 +165,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
-            - run: bash .github/release/setup.sh
+            - run: bash .github/release/setup.sh javascript
             - run: pnpm install --frozen-lockfile
             - working-directory: app/desktop
               run: pnpm exec playwright install --with-deps chromium webkit
@@ -216,8 +202,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
-            - run: bash .github/release/setup.sh
-            - run: pnpm install --frozen-lockfile
+            - run: bash .github/release/setup.sh node
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
                   merge-multiple: true
@@ -236,9 +221,12 @@ jobs:
             - id: touched
               run: bash .github/release/touched.sh
             - run: bash .github/release/setup.sh
+              if: steps.touched.outputs.systems != 'skip'
             - run: pnpm install --frozen-lockfile
+              if: steps.touched.outputs.systems != 'skip'
             - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
               id: ubuntu
+              if: steps.touched.outputs.systems != 'skip'
               with:
                   path: .artifacts/real-ubuntu
                   key: real-ubuntu-${{ runner.arch }}-${{ hashFiles('packages/test/specs/oracle/attest/__fixtures__/ubuntu/**') }}
@@ -259,21 +247,7 @@ jobs:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-              id: turbo
-              with:
-                  path: .artifacts/turbo
-                  key: turbo-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}
-                  restore-keys: |
-                      turbo-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}-
-                      turbo-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
-                      turbo-build-${{ runner.os }}-${{ runner.arch }}-
             - run: make build
-            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-              if: always()
-              with:
-                  path: .artifacts/turbo
-                  key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
 
     hardened:
         name: Hardened

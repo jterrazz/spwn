@@ -111,7 +111,11 @@ async function served(): Promise<FailureError | undefined> {
                   home: shipping.home,
                   keep: made.keep,
                   life,
-                  named: { ...naming, identified: core.identified },
+                  named: {
+                      ...naming,
+                      creation: core.creation,
+                      identified: core.identified,
+                  },
                   operations: made.operations,
                   random: kernel.random,
                   state: place.state,

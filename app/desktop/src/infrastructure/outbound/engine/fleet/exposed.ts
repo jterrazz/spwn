@@ -1,5 +1,4 @@
 import type {
-    Account,
     Awake,
     FetchedLeft,
     Network,
@@ -104,11 +103,11 @@ export function storageOf(answer: unknown): Storage | undefined {
 }
 
 // value: who reaches a port, in the window's words, by the word ports.list says (extensions/ports/contract/ports.ts,
-// value: `audience` and `needsYou`).
+// value: `audience` and `needsYou`). `private` says no Tailscale: a guest without it is reached by its Mac's own network.
 const REACHES: Readonly<Record<string, string>> = {
     local: 'this machine only',
     'needs-you': 'needs you',
-    private: 'the tailnet',
+    private: 'the private network',
     public: 'the internet',
 };
 
@@ -154,40 +153,6 @@ export function networkOf(answer: unknown): Network | undefined {
               ...(shares.length === 0 ? {} : { shares }),
               signIn: UNSERVED,
           };
-}
-
-// value: the sentence of a sign-in, by the state accounts.list says (extensions/accounts/internal/domain/signin.ts).
-function signedOf(state: string, who: string): string | undefined {
-    if (state === 'signed-in') {
-        return who === '' ? 'Signed in' : `Signed in as ${who}`;
-    }
-    return {
-        expired: 'Its sign-in expired',
-        'signed-out': 'Signed out',
-        unread: 'Could not be read',
-    }[state];
-}
-
-function accountOf(value: unknown): Account | undefined {
-    const [id, name, state, who] = ['provider', 'label', 'state', 'who'].map((key) =>
-        textOf(value, key),
-    );
-    const said = state === undefined ? undefined : signedOf(state, who ?? '');
-    return id === undefined || name === undefined || said === undefined
-        ? undefined
-        : {
-              id,
-              name,
-              said,
-              signedIn: state === 'signed-in',
-              ...(boolOf(value, 'terminal') === true ? { terminal: true } : {}),
-              ...(state === 'unread' ? { unknown: true } : {}),
-          };
-}
-
-// value: the sign-ins of a machine as accounts.list answers them (extensions/accounts/contract/signins.ts, `signIns`).
-export function accountsOf(answer: unknown): readonly Account[] | undefined {
-    return everyOf(listOf(answer, 'signins'), accountOf);
 }
 
 function powerOf(answer: unknown): string | undefined {

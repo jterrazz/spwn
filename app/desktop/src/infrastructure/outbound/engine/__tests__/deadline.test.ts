@@ -26,7 +26,8 @@ const CUT = 'machinefile.plan after 30000 ms: dev had answered 12 commands, and 
 describe('deadline', () => {
     test.each([
         [CUT, ': dev had answered 12 commands, and not apt yet.'],
-        ['images.list after 30000 ms', '.'],
+        ['dev did not answer within 30 seconds', ': dev did not answer within 30 seconds.'],
+        ['images.list took more than 30 seconds', '.'],
         [undefined, '.'],
     ])('the engine that cuts a read at its own limit is heard: %s', (subject, tail) => {
         // Given - a read the engine cuts at 30 s, whose word takes a moment to arrive

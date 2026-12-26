@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
-import { grouped, lastNight, matching, nightOf, targetsOf } from '../lines.ts';
+import { grouped, lastNight, matching, nightOf, pagedOf, targetsOf } from '../lines.ts';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z');
 const NIGHT = Date.parse('2026-12-13T03:00:00Z');
@@ -88,5 +88,21 @@ describe('lines', () => {
             lines.filter(matching({ machine: 'dev' }, NOW)).map((one) => one.what),
         ).toStrictEqual(['a']);
         expect([...targetsOf(lines, new Set(), true)]).toStrictEqual(['dev']);
+    });
+
+    test('an act done again right after itself is one row, and only the rows asked for are formed', () => {
+        // Given - three cancels in a row, a start, then a cancel, all of one day
+        const calls = ['cancel', 'cancel', 'cancel', 'start', 'cancel'];
+        const lines = calls.map((call, at) =>
+            entry(NOW - at * 60_000, { call, who: `operations.${call}` }),
+        );
+        const rowsOf = (most: number) => {
+            const { days, more } = pagedOf(lines, NOW, most);
+            return [days.flatMap((day) => day.rows.map((row) => row.again.length)), more];
+        };
+
+        // Then - the run is one row with its two others, and the last waits when two are asked
+        expect(rowsOf(40)).toStrictEqual([[2, 0, 0], false]);
+        expect(rowsOf(2)).toStrictEqual([[2, 0], true]);
     });
 });

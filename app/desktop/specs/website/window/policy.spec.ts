@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { browserOf, closed, originOf } from './__setup__/drawn.ts';
+import { browserOf, closed } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import { builtAt } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
@@ -107,7 +107,7 @@ async function dragRegions(engine: 'cr' | 'wk'): Promise<void> {
         throw new Error('the shell has no overview state');
     }
     const { page } = await opened(await browserOf(engine), 1440);
-    await builtAt(page, await originOf(website), STATE);
+    await builtAt(page, website.origin, STATE);
     const strips = page.locator('.top, .nav .lights');
     const controls = page.locator('.top button, .nav button');
     const regions = await strips.evaluateAll((elements) =>
@@ -143,7 +143,7 @@ describe('policy', () => {
                     response,
                 });
             });
-            await builtAt(page, await originOf(website), STATE);
+            await builtAt(page, website.origin, STATE);
             const body = await page.evaluate(() => {
                 const style = getComputedStyle(document.body);
                 return { font: style.fontFamily, margin: style.margin };

@@ -32,11 +32,21 @@ const signedIn = { label: 'Lamp', machine: 'build', provider: 'lamp', who: 'ada'
 
 // value: an engine that refuses a sign-in nobody is said to be there for, unless it answers a code, answers it so
 // otherwise, then reaches `build`, or refuses it as unpinned; every words it was asked.
-function engine(asked: string[][], document: unknown, reaches = true): Engine {
+function engine(
+    asked: string[][],
+    document: unknown,
+    reaches = true,
+    found = 'signed-out',
+): Engine {
     return {
         ask: async (_context, words, each) => {
             asked.push([...words]);
             await Promise.resolve();
+            if (words[1] === 'list') {
+                const signins = [{ provider: 'lamp', state: found }];
+                each({ call: 'accounts.list', document: { signins }, words: '' });
+                return;
+            }
             if (words[0] === 'accounts') {
                 if (document === opens && !words.includes('--attended')) {
                     throw question.refused.of('lamp');
@@ -73,6 +83,7 @@ async function signIn(
     given: {
         readonly document?: unknown;
         readonly exits?: number;
+        readonly found?: string;
         readonly here: boolean;
         readonly on?: true;
         readonly reaches?: boolean;
@@ -89,7 +100,7 @@ async function signIn(
         drawn: out,
         engine:
             given.refusal === undefined
-                ? engine(asked, given.document ?? opens, given.reaches)
+                ? engine(asked, given.document ?? opens, given.reaches, given.found)
                 : refusing(given.refusal),
         name: 'spwn-next',
         inputs: (name) =>
@@ -115,6 +126,7 @@ describe('signing', () => {
             [...typed],
             [...typed, '--attended'],
             ['machines', 'exec', 'build', '--', ...session],
+            ['accounts', 'list', '--service', 'lamp', '--on', 'build'],
         ]);
 
         // Then - ssh ran once with a terminal, each word quoted whole
@@ -131,6 +143,15 @@ describe('signing', () => {
             'The sign-in to Lamp is over. To know how it ended, go back to the window or run: spwn-next accounts list --service lamp --on build',
         ]);
         expect([ended.exit, ended.out, ended.err]).toStrictEqual([7, '', '']);
+    });
+
+    test('a sign-in the machine then says is in is told so, without the account', async () => {
+        // Given - a service whose sign-in succeeds at the terminal
+        const ended = await signIn({ exits: 0, found: 'signed-in', here: true }, ...typed);
+
+        // Then - the last sentence says so
+        expect(ended.told.at(-1)).toBe('build is signed in to Lamp.');
+        expect(ended.exit).toBe(0);
     });
 
     test('a code that ran out says the command to type again, with the service and the machine of this one', async () => {

@@ -7,7 +7,7 @@ runs:
       exit: 1
       stdout: ''
       stderr: |
-          the machine did not finish starting in the time its start waits for it, so it was stopped; nothing says that it is not locked down: dev: the guest behind the Mac leased no address, so its lockdown could not run and it was stopped: dev
+          the machine did not finish starting in the time its start waits for it, so it was stopped: dev: the guest behind the Mac leased no address, so its lockdown could not run and it was stopped: dev
             repair: start it again with `spwn-next machines start <machine>`: its disk is as it was, and a slow boot alone can end this way. When it fails again, `spwn-next machines logs <machine>` says what it printed
     - command: machines list --json
       exit: 0

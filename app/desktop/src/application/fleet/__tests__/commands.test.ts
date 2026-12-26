@@ -95,6 +95,7 @@ describe('commands', () => {
         ],
         [call('machines.restart', { name: 'dev' }), 'spwn-next machines restart dev'],
         [call('machines.delete', { name: 'dev' }), 'spwn-next machines delete dev'],
+        [call('machines.edit', { machine: 'a', name: 'B' }), 'spwn-next machines edit a --name B'],
         [call('machines.keep', { machine: 'tmp-bench9' }), 'spwn-next machines keep tmp-bench9'],
         [
             call('machines.create', { machinefile: 'webdev', name: 'dev-2', on: 'mac-mini' }),

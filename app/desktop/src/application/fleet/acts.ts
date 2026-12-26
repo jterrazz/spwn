@@ -199,6 +199,12 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'images.update': (call, view) => imageUpdated(call, view),
     'machinefile.apply': applied,
     'machines.delete': (call, view) => deleted(view, text(call, 'name'), call.shown),
+    'machines.edit': (call, view) =>
+        simple(text(call, 'machine'), [
+            `Rename ${seatName(view, text(call, 'machine'))} to ${text(call, 'name')}?`,
+            'Rename',
+            `Only its name changes. SSH and file paths keep ${text(call, 'machine')}.`,
+        ]),
     'machines.keep': (call, view) =>
         simple(text(call, 'machine'), [
             `Keep ${seatName(view, text(call, 'machine'))} past tonight?`,

@@ -158,6 +158,8 @@ signing fails. The matching public half belongs in `plugins.updater.pubkey` in t
 
 The [update script](../../.github/release/window-update.sh) signs the archive with its
 bundle version and verifies that binding before writing the manifest.
+Its [test](../../.github/release/window-update.test.sh) makes its own keys and checks that a changed,
+foreign, older or missing signature is refused.
 Check `latest.json` for the version, the `darwin-aarch64-window` entry and the URL
 of the signed archive under the same tag. These are release artifacts. The window has no update action.
 

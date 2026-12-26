@@ -80,10 +80,28 @@ function heldBy(answer: Answer): Held | undefined {
           };
 }
 
+// invariant: the engine is asked once the service is over, which is how it learns what nobody but this terminal saw.
+async function isIn(run: Run, context: Context, { key, machine }: Held): Promise<boolean> {
+    let document: unknown;
+    try {
+        const asked = ['accounts', 'list', '--service', key, '--on', machine];
+        await run.composed.engine?.ask(context, asked, (answer) => {
+            ({ document } = answer);
+        });
+    } catch {
+        return false;
+    }
+    const found: unknown =
+        typeof document === 'object' && document !== null
+            ? Reflect.get(document, 'signins')
+            : undefined;
+    return Array.isArray(found) && found.some((one) => field(one, 'state') === 'signed-in');
+}
+
 // invariant: the words come from the entry the engine read, never from what was typed. They run through the system's
 // own ssh as `machines exec` does, so a machine that stopped, was deleted or is not pinned is refused by the engine
 // before ssh runs, and what the service says and is told passes between the machine and this terminal alone. The exit
-// is the service's, and the last sentence never says it signed in.
+// is the service's, and the last sentence says it signed in only when the machine then says so, without the account.
 async function signed(run: Run, context: Context, opening: Held): Promise<number> {
     const { name = '', seat } = run.composed;
     const got = await reachedOf(run, context, [
@@ -103,6 +121,10 @@ async function signed(run: Run, context: Context, opening: Held): Promise<number
         seat?.tell(
             `ssh did not reach ${machine}, or lost it before the sign-in to ${service} ended. Once the machine answers, run it again: ${name} accounts sign-in ${key} --on ${pasted(machine)}`,
         );
+        return exit;
+    }
+    if (await isIn(run, context, opening)) {
+        seat?.tell(`${machine} is signed in to ${service}.`);
         return exit;
     }
     seat?.tell(

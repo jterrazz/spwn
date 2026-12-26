@@ -84,7 +84,7 @@ describe('broken', () => {
         expect(left).toStrictEqual([
             {
                 key: '',
-                says: 'the update of what is installed failed, so nothing else ran: the owner of the key did not accept what the file declares under it (broken: the archive could not be read); run `spwn-next machinefile update --on dev` by day to try it again',
+                says: 'the update of what is installed failed, so nothing else ran: what the file asks under a key could not be planned (broken: the archive could not be read); run `spwn-next machinefile update --on dev` by day to try it again',
             },
         ]);
     });
@@ -104,7 +104,7 @@ describe('broken', () => {
         expect(left).toStrictEqual([
             {
                 key: '',
-                says: `the update of what is installed failed, so nothing else ran: the owner of the key did not accept what the file declares under it (${`broken: ${'x'.repeat(echo + 100)}`.slice(0, echo)}…); run \`spwn-next machinefile update --on dev\` by day to try it again`,
+                says: `the update of what is installed failed, so nothing else ran: what the file asks under a key could not be planned (${`broken: ${'x'.repeat(echo + 100)}`.slice(0, echo)}…); run \`spwn-next machinefile update --on dev\` by day to try it again`,
             },
         ]);
     });

@@ -81,7 +81,7 @@ describe('extension', () => {
         expect([automations.only, awake.only]).toStrictEqual(['Macs', 'the Mac itself']);
     });
 
-    test('the Activity tab draws its CPU and memory over the span picked, 6 min, 1 h or 24 h', async () => {
+    test('the Activity tab draws its load and memory over the span picked, 6 min, 1 h or 24 h', async () => {
         // Given - domekitchen-linux, running
         const got = heard();
         const { Tab } = usage;
@@ -90,7 +90,7 @@ describe('extension', () => {
         const result = await component.render(
             drawn(<Tab machine="domekitchen-linux" />, fixture(), got),
             async (visitor) => {
-                await visitor.see(heading('CPU'));
+                await visitor.see(heading('Load'));
                 await visitor.click(button('24 h'));
                 await visitor.see(content('Memory'));
             },
@@ -98,9 +98,9 @@ describe('extension', () => {
 
         // Then - two charts of 60 bars, 24 h pressed
         expect(result.html.text.match(/role="img"/gu)?.length).toBe(2);
-        expect(result.content.text.match(/24\sh\s*max/gu)?.length).toBe(2);
+        expect(result.content.text.match(/24\sh\s*Peak \d+%/gu)?.length).toBe(1);
+        expect(result.content.text.match(/24\sh\s*max/gu)?.length).toBe(1);
         expect(result.html.text).toMatch(/aria-pressed="true"[^>]*>24 h</u);
-        expect(result.content.text).toContain('max 100%');
         expect(result.errors.text).toBe('');
     });
 

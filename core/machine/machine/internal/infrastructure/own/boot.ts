@@ -5,11 +5,12 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { noKey, unpinned, unreached, unready } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
-import { awaited, boot, carried, firstWait, LateError, longest } from './late.ts';
+import { awaited, boot, carried, firstWait, LateError, longest, over } from './late.ts';
 import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
 import { verified, written } from './record.ts';
 import type { Record } from './record.ts';
+import { refused } from './refused.ts';
 import { carries, channel, halted, joined, paused, withoutCancel, words } from './said.ts';
 import type { At } from './said.ts';
 
@@ -66,9 +67,8 @@ export async function pin(
 
 // invariant: a machine never locked down is pinned from its own boot, over the hypervisor's channel into the guest and
 // never over the network, so its host key is never taken on its first use: the key it prints at its first boot is
-// pinned in its record, and every later boot must print that same key. A guest whose agent does not answer yet, or
-// whose sshd has not made its key yet, is asked again, each wait twice the one before, until its boot is spent; no ask
-// is given more than what its boot has left.
+// pinned in its record, and every later boot must print that same key. A guest whose agent or whose key is not there yet
+// is asked again, each wait twice the one before and no ask longer than what its boot has left, until that is spent.
 async function printedKey(context: Context, host: Booting, at: At): Promise<void> {
     const deadline = Date.now() + (host.boot === 0 ? boot : host.boot);
     const print = [printed.command.program, ...(printed.command.args ?? [])];
@@ -77,15 +77,14 @@ async function printedKey(context: Context, host: Booting, at: At): Promise<void
         const ran = await at.opened
             .exec(context, at.name, print, { within: Math.max(deadline - Date.now(), 1) })
             .catch((error: unknown) => {
+                if (over(error)) {
+                    throw error;
+                }
                 why = error;
             });
         if (ran !== undefined) {
             try {
-                await pin(context, host, at.name, {
-                    errors: '',
-                    exit: ran.exit,
-                    output: ran.output,
-                });
+                await pin(context, host, at.name, { errors: '', ...ran });
                 return;
             } catch (error) {
                 if (error !== unprinted) {
@@ -172,13 +171,14 @@ export async function listened<T>(
 }
 
 // invariant: a guest that prints another host key than its own is stopped and is `machine.unpinned`. One that printed
-// none within its boot is stopped too and is `machine.unready`: nothing was read that speaks against it.
+// none within its boot, or ended in it, is stopped too and is `machine.unready`: nothing was read that speaks against it.
 export async function pinBehind(context: Context, host: Booting, at: At): Promise<void> {
     try {
         await printedKey(context, host, at);
     } catch (error) {
-        const mode = LateError.in(error) === undefined ? unpinned : unready;
-        throw mode.because(at.name, joined(error, await halted(context, at)));
+        const mode = over(error) || LateError.in(error) !== undefined ? unready : unpinned;
+        const why = joined(error, await halted(context, at));
+        throw refused(at.name, error) ?? mode.because(at.name, why);
     }
 }
 

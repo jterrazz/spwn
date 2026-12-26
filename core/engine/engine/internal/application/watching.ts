@@ -13,14 +13,16 @@ function endTold(meta: Meta, raw: string): boolean {
     }
 }
 
-// value: says that an act begins, and answers what says that it ended.
-export type Acting = (act: string) => () => void;
+// value: says that an act begins, and answers what says that it ended, `settled` when what it settled is read again.
+export type Acting = (act: string) => (settled?: boolean) => void;
 
 // value: what every act tells: that it begins, that it ended; then that the needs are to be
-// read again, whether or not the process tells its end itself. `seen` ends once whoever looks was handed what it did.
+// read again, whether or not the process tells its end itself. `seen` ends once whoever looks was handed what it did, and
+// `settle` once the checks it settled on its machine were read again.
 export type Told = {
     readonly acting: Acting;
     readonly seen?: (act: string) => Promise<void>;
+    readonly settle?: (act: Meta, raw: string) => Promise<void>;
     readonly wake: (told: boolean) => void;
 };
 
@@ -39,7 +41,8 @@ export function begun({ acting, wake }: Pick<Told, 'acting' | 'wake'>): Begins {
 
 // invariant: every act tells that it begins and that it ended; a read or a plan tells nothing, so no page a window
 // reads makes the engine beat sooner. An act answers once who looks at the machines was handed what it did to them, so
-// no page says that an act ended beside a list that does not know it.
+// no page says that an act ended beside a list that does not know it. One that did what it was asked answers once the
+// checks it settles say so too; what one that failed may have changed is read behind it.
 export function watching(program: readonly Handler[], told: Told): readonly Handler[] {
     return program.map((handler): Handler => {
         const meta = handler.meta();
@@ -54,10 +57,19 @@ export function watching(program: readonly Handler[], told: Told): readonly Hand
                     return await handler.invoke(context, raw, each);
                 }
                 const ended = told.acting(meta.name);
+                let settled: Promise<void> | undefined;
                 try {
-                    return await handler.invoke(withBegins(context, begun(told)), raw, each);
+                    const answer = await handler.invoke(
+                        withBegins(context, begun(told)),
+                        raw,
+                        each,
+                    );
+                    settled = told.settle?.(meta, raw);
+                    await settled;
+                    return answer;
                 } finally {
-                    ended();
+                    settled ??= told.settle?.(meta, raw);
+                    ended(settled !== undefined);
                     told.wake(endTold(meta, raw));
                     await told.seen?.(meta.name);
                 }

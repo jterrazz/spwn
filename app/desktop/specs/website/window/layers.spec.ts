@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
 import { words } from './__setup__/checks.ts';
-import { browserOf, closed, originOf } from './__setup__/drawn.ts';
+import { browserOf, closed } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import { builtAt } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
@@ -32,10 +32,9 @@ describe('layers', () => {
         async ({ counted, engine, state, width }) => {
             // Given - the state drawn by the proof build, its layer opened
             const { errors, page } = await opened(await browserOf(engine), width);
-            await builtAt(page, await originOf(website), state);
+            await builtAt(page, website.origin, state);
             const drawn = await page.locator(counted?.inside ?? '').count();
             const count = await words(page, counted?.inside, counted?.skip);
-            await page.context().close();
 
             // Then - the layer is drawn, with no error and no more words than it allows
             expect(drawn).toBeGreaterThan(0);

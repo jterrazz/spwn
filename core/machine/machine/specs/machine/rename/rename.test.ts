@@ -1,9 +1,14 @@
 import { Program } from '../../../../../kernel/command/command.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import {
+    background,
+    recordedOutput,
+    recording,
+} from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
 import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { over } from '../../../composition.ts';
+import { edit as editCall } from '../../../contract/machines.ts';
 import { badName, running, taken, thisMacName } from '../../../contract/modes.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
@@ -84,6 +89,33 @@ describe('rename', () => {
                 ['dev', 'Build Box'],
                 ['lab', 'lab'],
             ],
+        ]);
+    });
+
+    test('the journal keeps both names of a rename, and nothing of a resize or a name refused', async () => {
+        // Given - a stopped machine beside another
+        const host = new Fake({ name: 'dev', state: 'stopped' }, { name: 'lab', state: 'stopped' });
+        const program = new Program({ calls: over(host, []).calls, name: 'spwn' });
+        const noted = async (...words: readonly string[]): Promise<string> => {
+            const line = recording(context, editCall.name);
+            await program.told(line, ['machines', 'edit', 'dev', ...words]);
+            return recordedOutput(line);
+        };
+
+        // When - it is resized, given a name held, renamed, then both at once
+        const lines = [
+            await noted('--cpus', '2'),
+            await noted('--name', 'LAB'),
+            await noted('--name', 'Build Box'),
+            await noted('--name', 'dev', '--cpus', '3'),
+        ];
+
+        // Then - a line says the name the list no longer holds
+        expect(lines).toStrictEqual([
+            '',
+            '',
+            'rename of dev to Build Box',
+            'resize and rename of Build Box to dev',
         ]);
     });
 

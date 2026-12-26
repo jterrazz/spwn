@@ -1,5 +1,5 @@
-import { exclusiveMaintenance } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { yielding } from '../../../../../kernel/confirmation/yielding.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { buildGuestOf, fetched, nextGuestOf } from '../../domain/image.ts';
@@ -179,8 +179,9 @@ export async function remainsOf(context: Context, at: Copying): Promise<readonly
     return halves.map(said);
 }
 
-// invariant: only a swap whose old image is already gone is finished with nobody asking, under the turn and the images
-// whole. It answers false when something else holds the keys now, and is asked again then.
+// invariant: only a swap whose old image is already gone is finished with nobody asking, while the engine holds
+// its name and that of its new copy. It answers false when something else holds one now, or when it gave way to an act,
+// and is asked again then.
 export async function finished(
     context: Context,
     at: Copying,
@@ -191,11 +192,8 @@ export async function finished(
     if (ready.length === 0) {
         return true;
     }
-    const release = exclusiveMaintenance(context);
-    if (release === undefined) {
-        return false;
-    }
-    try {
+    const names = ready.flatMap(({ image }) => [image, nextGuestOf(image)]);
+    return await yielding(context, names, async ({ writing }) => {
         const naming = {
             book: at.book,
             holds: at.holds,
@@ -203,12 +201,11 @@ export async function finished(
             unmark: undefined,
         };
         for (const { image } of ready) {
-            if (await settle(context, naming, image)) {
-                tell(`${image}, whose update was interrupted, has its new copy`);
-            }
+            await writing(async () => {
+                if (await settle(context, naming, image)) {
+                    tell(`${image}, whose update was interrupted, has its new copy`);
+                }
+            });
         }
-    } finally {
-        release();
-    }
-    return true;
+    });
 }

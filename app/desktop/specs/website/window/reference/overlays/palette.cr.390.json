@@ -17,7 +17,7 @@
         "group02.w": 592,
         "group02.h": 28,
         "group03.x": 12,
-        "group03.y": 368,
+        "group03.y": 404,
         "group03.w": 592,
         "group03.h": 28,
         "row01.x": 12,
@@ -49,7 +49,7 @@
         "row07.w": 592,
         "row07.h": 36,
         "row08.x": 12,
-        "row08.y": 396,
+        "row08.y": 368,
         "row08.w": 592,
         "row08.h": 36,
         "row09.x": 12,
@@ -105,5 +105,5 @@
         "height": 844,
         "width": 390
     },
-    "text": "Needs you tmp-desktop7-build: stopped answering Restart… domekitchen-linux: signed out of GitHub Sign in… Mac mini: its disk is 86% full Free space… domekitchen-linux Stop domekitchen-linux… Restart domekitchen-linux… Rebuild domekitchen-linux… Delete domekitchen-linux… Go to Command post Machines Library Journal Health Rules Devices Extensions Settings ↑↓ to move ↵ to open ⌘↵ its verb esc to close"
+    "text": "Needs you tmp-desktop7-build: stopped answering Restart… domekitchen-linux: signed out of GitHub Sign in… Mac mini: its disk is 86% full Free space… domekitchen-linux Stop domekitchen-linux… Restart domekitchen-linux… Rename domekitchen-linux… Rebuild domekitchen-linux… Delete domekitchen-linux… Go to Command post Machines Library Journal Health Rules Devices Extensions ↑↓ to move ↵ to open ⌘↵ its verb esc to close"
 }

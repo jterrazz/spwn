@@ -114,7 +114,7 @@ describe('read', () => {
 
         // Then - who asked is told
         const said = await asked;
-        expect(said).toContain('cups.list after 29000 ms');
+        expect(said).toContain('cups.list took more than 29 seconds');
     });
 
     test('is kept when who asked it left', async () => {

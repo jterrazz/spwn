@@ -1,6 +1,8 @@
 import { button, component, content, focused, heading, main, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
 import {
     clock,
     heard,
@@ -19,9 +21,11 @@ import { grouped, matching } from '../lines.ts';
 import { module } from '../page.tsx';
 import { fixture, flat, hosted, NOW } from './hosted.tsx';
 
+const DAY = 86_400_000;
+
 const sentences = () =>
     Array.from(
-        document.querySelectorAll('main .recorded summary span:first-of-type'),
+        document.querySelectorAll('main .recorded summary > span:first-of-type'),
         (one) => one.textContent,
     );
 
@@ -86,24 +90,29 @@ function bounded() {
     });
 }
 
+// value: the Journal on an engine that keeps these acts.
+const kept = (entries: readonly JournalEntry[], query = '') =>
+    hosted(module, `#/journal${query}`, {
+        fleet: {
+            ...fixture('drawn'),
+            source: 'engine',
+            journal: (read) => {
+                read({ kind: 'read', at: NOW, kept: false, value: entries });
+                return () => undefined;
+            },
+        },
+    });
+
 async function filtered({ result, words }: { result: string; words: string[] }) {
     const entries = historyOf();
-    const fleet = fixture('drawn');
-    const page = await component.render(
-        hosted(module, `#/journal?result=${result}`, {
-            fleet: {
-                ...fleet,
-                source: 'engine',
-                journal: (read) => {
-                    read({ kind: 'read', at: NOW, kept: false, value: entries });
-                    return () => undefined;
-                },
-            },
-        }),
-        async (visitor) => {
-            await visitor.see(heading('Journal'));
-        },
-    );
+    const first = entries.find(matching({ result }, NOW));
+    const page = await component.render(kept(entries, `?result=${result}`), async (visitor) => {
+        await visitor.see(heading('Journal'));
+        for (const one of document.querySelectorAll<HTMLElement>('.recorded summary')) {
+            one.click();
+        }
+        await visitor.see(content(`${first?.who ?? ''} · ${result}`, { exact: false }));
+    });
     expect(entries.filter(matching({ result }, NOW)).map((row) => row.what)).toStrictEqual(words);
     expect(page.html.text).toContain('Result: Failed');
     expect(page.html.text).toContain('Result: Refused');
@@ -193,8 +202,17 @@ describe('page', () => {
         ],
         ['accounts.sign-in', undefined, 'Signed in to an account on tour-h2'],
         ['accounts.sign-out', 'sign-out of npm', 'Signed out of npm on tour-h2'],
+        [
+            'operations.cancel',
+            'cancel of the sign-in on tour-h2',
+            'Cancelled the sign-in on tour-h2',
+        ],
+        ['operations.cancel', undefined, 'Cancelled an action on tour-h2'],
+        ['machines.edit', 'rename of tour-h2 to Lab', 'Renamed tour-h2 to Lab'],
+        ['machines.edit', 'resize and rename of tour-h2 to Lab', 'Changed tour-h2'],
+        ['machines.edit', undefined, 'Changed tour-h2'],
     ])('%s recorded with %o says « %s »', (who, output, said) => {
-        // Given - an act on an account, with the note the engine kept beside it or none
+        // Given - an act on an account, a machine or another act, with the note the engine kept beside it or none
         const entry = {
             at: 0,
             duration: 0,
@@ -205,7 +223,7 @@ describe('page', () => {
             who,
         } as const;
 
-        // Then - its service, when the record has it
+        // Then - what it was of, when the record has it
         expect(description({ ...entry, ...(output === undefined ? {} : { output }) })).toBe(said);
     });
 
@@ -271,13 +289,96 @@ describe('page', () => {
                 await visitor.see(content('No action matches these filters.'));
                 await visitor.see(content('spwn-next journal'));
                 await visitor.click(button('Clear the filters'));
+                await visitor.see(focused(heading('Journal')));
             },
         );
 
-        // Then - clearing emptied the address
+        // Then - clearing emptied the address, and the title has the focus
         expect(result.errors.text).toBe('');
         expect(globalThis.location.hash).toBe('#/journal');
     });
+
+    test('a journal of nothing says so, with no filter to clear', async () => {
+        // Given - an engine on which nothing was done yet
+        const result = await component.render(kept([]), async (visitor) => {
+            await visitor.see(content('No action yet.'));
+        });
+
+        // Then - its command, and no filter blamed
+        expect(result.content.text).toContain('spwn-next journal');
+        expect(result.content.text).not.toContain('filters');
+    });
+
+    test('the last older acts take the focus of the button that goes with them', async () => {
+        // Given - more acts than the page draws at once, each of its own
+        const [one] = historyOf();
+        if (one === undefined) {
+            throw new Error('No line');
+        }
+        const entries = Array.from({ length: 45 }, (_, at) => ({
+            ...one,
+            at: NOW - at * 1000,
+            where: `tmp-${String(at)}`,
+        }));
+        let row = '';
+        await component.render(kept(entries), async (visitor) => {
+            await visitor.see(button('Older actions'));
+            document.querySelector<HTMLElement>('.older button')?.focus();
+            document.querySelector<HTMLElement>('.older button')?.click();
+            await visitor.gone(button('Older actions'));
+            row = document.activeElement?.textContent ?? '';
+        });
+
+        // Then - the first act that was not drawn yet
+        expect(row).toContain('tmp-40');
+    });
+
+    test.each([
+        { address: '#/journal', at: NOW - 60_000, page: module, said: ' · 2 times' },
+        { address: '#/machine/This%20Mac/overview', at: NOW - DAY, page: machine, said: 'Today' },
+    ])(
+        'an open row stays open when another act is told, $said, at $address',
+        async ({ address, at, page, said }) => {
+            // Given - a journal the engine tells again, and its one act opened
+            const [one] = historyOf();
+            if (one === undefined) {
+                throw new Error('No line');
+            }
+            const hear: ((entries: readonly JournalEntry[]) => void)[] = [];
+            const fleet: Fleet = {
+                ...fixture('real'),
+                source: 'engine',
+                journal: (read) => {
+                    const tell = (value: readonly JournalEntry[]) => {
+                        read({ kind: 'read', at: NOW, kept: false, value });
+                    };
+                    hear.push(tell);
+                    tell([{ ...one, at }]);
+                    return () => undefined;
+                },
+            };
+            const before = { row: document.querySelector('.recorded') };
+            await component.render(hosted(page, address, { fleet }), async (visitor) => {
+                await visitor.see(content('Details'));
+                before.row = document.querySelector('.recorded');
+                before.row?.querySelector('summary')?.click();
+                await visitor.see(content(`${one.who} · `, { exact: false }));
+
+                // When - another act is told
+                for (const tell of hear) {
+                    tell([
+                        { ...one, at: NOW },
+                        { ...one, at },
+                    ]);
+                }
+                await visitor.see(content(said));
+            });
+
+            // Then - the row that was opened is the one on the page, still open
+            expect(before.row?.isConnected).toBe(true);
+            expect(before.row?.matches('[open]')).toBe(true);
+        },
+    );
 
     test('on the engine source it draws its empty state and no line of the fixture', async () => {
         // Given - the unserved fleet, as the engine answers it

@@ -136,6 +136,14 @@ export const unbooted = new Mode({
     when: 'the hypervisor could not boot the guest',
 });
 
+// value: macOS refused to run one more guest of its own kind: the two it runs may belong to any app or account of this Mac.
+export const full = new Mode({
+    code: 'hypervisor.full',
+    repair: 'stop a macOS guest that runs on this Mac, in Spwn or in the app or account that started it, then start this one again',
+    type: refused,
+    when: 'this Mac already runs two macOS guests, whoever started them, and macOS runs two at most, so this one was not started',
+});
+
 export const noInput = new Mode({
     code: 'hypervisor.no-input',
     repair: "update the guest's agent in the machine, or make the machine again from a current image, then run it again",

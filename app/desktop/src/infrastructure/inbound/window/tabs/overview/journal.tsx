@@ -83,7 +83,8 @@ function Lines({
     if (groups.length === 0) {
         return away ? null : <div className="empty">Nothing yet.</div>;
     }
-    return groups.map((group) => [
+    // invariant: one flat list, so a day that starts above does not draw the rows of the others again.
+    return groups.flatMap((group) => [
         <div className="day" key={group.name}>
             {group.name}
         </div>,

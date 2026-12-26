@@ -12,6 +12,7 @@ import { flat, noticed } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { digest } from './shown.ts';
 import type { Marking } from './shown.ts';
+import { unplanned } from './unplanned.ts';
 
 // invariant: the digest of the update the night runs, none when it moves nothing; one that holds an admin step is
 // refused, `machinefile.night-refused`, since nobody is there to give the rights.
@@ -43,7 +44,7 @@ async function carried(
     try {
         plan = await ask();
     } catch (error) {
-        throw keyRefused.because(name, error);
+        throw unplanned(name, error);
     }
     if (plan.steps.length > 0 && plan.carry === undefined) {
         throw keyRefused.of(`${name}: it answered steps and nothing that carries them out`);
@@ -77,7 +78,7 @@ async function stepped(
     try {
         steps = await update(given.context, given.machine, wanted);
     } catch (error) {
-        throw keyRefused.because(owner.name, error);
+        throw unplanned(owner.name, error);
     }
     return steps.length > 0
         ? { held: true, key: owner.name, removes: [], steps: [...steps], wanted }
