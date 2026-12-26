@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import type { ReactElement } from 'react';
 
+import { failedOf } from '../../../../application/fleet/gateway.ts';
 import type { Answer, Fleet, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Image } from '../../../../application/fleet/model.ts';
 import { working } from '../../../../application/gateway/work.ts';
@@ -37,7 +38,7 @@ function checksOf(source: Fleet, begin: (work: () => Promise<void>) => void) {
                     });
                     if (!mine.signal.aborted) {
                         over.add(mine);
-                        show(ran.said, { call, failed: ran.kind === 'refused' });
+                        show(ran.said, { call, failed: failedOf(ran) });
                         resolve(ran);
                     }
                 } catch (error) {
@@ -158,7 +159,7 @@ export function useResults(
                 ) {
                     show(ran.said, {
                         call,
-                        failed: ran.kind === 'refused',
+                        failed: failedOf(ran),
                         offer: ran.offer,
                     });
                 }

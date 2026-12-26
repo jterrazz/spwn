@@ -73,7 +73,7 @@ describe('signin', () => {
     );
 
     test.each(DRAWN)(
-        'a cancel ends the sign-in and leaves the page as it was, in $engine at $width',
+        'a cancel ends the sign-in, says so and leaves, in $engine at $width',
         async (at) => {
             // Given - a sign-in whose code waits for its owner
             const { errors, page } = await asked(at);
@@ -82,14 +82,18 @@ describe('signin', () => {
             await page.locator(SHEET).getByRole('button', { name: 'Cancel' }).click();
             await page.clock.runFor(3000);
             await textIn(page, [SHEET, 'GitHub'], 'hidden');
+            const notices = page.locator('aside[aria-label="Action result"]');
+            const said = await notices.textContent();
+            const alerts = await page.getByRole('alert').count();
             const after = await page.locator('body').textContent();
-            const notices = await page.locator('aside[aria-label="Action result"]').count();
+            await page.clock.runFor(7000);
+            const left = await notices.count();
             await page.context().close();
 
-            // Then - no code, no notice, no refusal
+            // Then - no code, the end said as no refusal, and nothing left of it
             expect(after).not.toContain(CODE);
-            expect(after).not.toContain('Sign-in cancelled');
-            expect(notices).toBe(0);
+            expect(said).toContain('Sign-in cancelled');
+            expect([alerts, left]).toStrictEqual([0, 0]);
             expect(errors).toStrictEqual([]);
         },
     );

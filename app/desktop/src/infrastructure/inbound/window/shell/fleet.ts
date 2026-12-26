@@ -188,10 +188,14 @@ export function shellOf(heard: Heard, now: number): ShellView {
         // value: needs not yet read are unmeasured: the badge says a dash and the ghost's name claims no count.
         now: heard.needs.kind === 'read' ? needs.length : null,
         running: running.map((one) => ({
-            label: actNamed(one.label, (id) =>
-                seatName({ devices: valueOf(heard.devices) ?? [] }, id),
-            ),
+            label:
+                one.target === ''
+                    ? one.label
+                    : actNamed(one.label, (id) =>
+                          seatName({ devices: valueOf(heard.devices) ?? [] }, id),
+                      ),
             target: one.target,
+            ...(one.target === '' && !one.spawn ? { image: true as const } : {}),
         })),
     };
 }

@@ -67,6 +67,7 @@ describe('signed', () => {
         // Then - the act failed, and no word of the program is in what is kept or told of its end
         expect(exit).toBe(1);
         expect(refused).toContain('accounts.');
+        expect(recordedOutput(act)).toBe('sign-in to GitHub');
         expect([recordedOutput(act), answered, refused].join('\n')).not.toMatch(
             /1A2B|PLANTEDSECRET|one-time/u,
         );

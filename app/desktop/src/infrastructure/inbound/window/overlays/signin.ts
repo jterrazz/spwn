@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 
+import { failedOf } from '../../../../application/fleet/gateway.ts';
 import type { Answer, Fleet, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Operation } from '../../../../application/fleet/model.ts';
 import { serviceName } from '../../../../application/fleet/said.ts';
@@ -46,7 +47,7 @@ type Around = Pick<Layering, 'close' | 'remember' | 'shown'> & {
     readonly withdraw: (said: string) => void;
 };
 
-const ENDED: Ran = { kind: 'refused', said: 'Sign-in cancelled', told: true };
+const ENDED: Ran = { cancelled: true, kind: 'refused', said: 'Sign-in cancelled', told: true };
 
 const keyOf = (call: Call): string => JSON.stringify([text(call, 'on'), text(call, 'account')]);
 
@@ -139,10 +140,10 @@ class Signing {
     // invariant: a sign-in asked for takes away the notice of the one before it, but a refusal of another machine or of
     // invariant: another service, which is still to be read.
     #unnoticed(key: string): void {
-        for (const [on, { kind, said }] of this.#noticed) {
-            if (on === key || kind === 'done') {
+        for (const [on, ran] of this.#noticed) {
+            if (on === key || !failedOf(ran)) {
                 this.#noticed.delete(on);
-                this.#around.withdraw(said);
+                this.#around.withdraw(ran.said);
             }
         }
     }
@@ -191,19 +192,21 @@ class Signing {
         one.over = true;
         await one.cancelled;
         const left =
-            one.standing.state === 'cancelling' && ran.kind === 'refused' && ran.lasting !== true;
+            ran.kind === 'refused' &&
+            (ran.cancelled === true ||
+                (one.standing.state === 'cancelling' && ran.lasting !== true));
         if (showing(key) && !left) {
             this.#stand(one, endedOf(ran));
             return toldOf(ran);
         }
         this.#held.delete(key);
-        if (!left) {
-            this.#noticed.set(key, ran);
-            report(ran.said, ran.kind === 'refused');
-        } else if (showing(key)) {
+        if (showing(key)) {
             close();
         }
-        return left ? ENDED : toldOf(ran);
+        const end = left ? ENDED : toldOf(ran);
+        this.#noticed.set(key, end);
+        report(end.said, failedOf(end));
+        return end;
     }
 }
 

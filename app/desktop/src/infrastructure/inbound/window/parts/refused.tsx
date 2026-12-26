@@ -2,6 +2,7 @@ import { Button, Dot } from '@spwn/components/graphite';
 import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import type { Ran } from '../../../../application/fleet/gateway.ts';
 import { unreadAgain } from '../../../../application/fleet/read.ts';
 import type { PageContext } from '../shell/context.tsx';
 import { Worded } from './worded.tsx';
@@ -37,6 +38,17 @@ export function useRefused(place = ''): {
         [place],
     );
     return { refuse, refused: last?.place === place ? last : undefined };
+}
+
+// value: what an act that did not fail became, said once: not again when its sheet or its notice said it.
+export function passed(
+    ran: Ran,
+    { announce, refuse }: Pick<PageContext, 'announce'> & { readonly refuse?: Refuse | undefined },
+): void {
+    refuse?.();
+    if (ran.kind === 'done' || ran.told !== true) {
+        announce(ran.said);
+    }
 }
 
 // invariant: an act refused on an old list is asked again only once the list was read again, and says so when it was not.

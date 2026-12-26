@@ -67,6 +67,27 @@ describe('documents', () => {
         ]);
     });
 
+    test.each([
+        ['image', ''],
+        ['machine', 'web'],
+    ] as const)('an act on the %s web holds the row %o', (kind, target) => {
+        // Given - an image named like a machine
+        const told = {
+            by: 'window',
+            call: 'images.update',
+            cancellable: true,
+            id: 'one',
+            label: 'images.update web',
+            started: 0,
+            state: 'running',
+            steps: [],
+            target: { kind, name: 'web' },
+        } as const;
+
+        // Then - an act on it is on no machine
+        expect(operationOf(told).target).toBe(target);
+    });
+
     test('a sign-in that waits at its page says the page and never its code', () => {
         // Given - a sign-in the engine feeds, whose step shows a page and a code
         const shown = { address: 'https://github.com/login/device', code: 'WDJB-MJHT' };

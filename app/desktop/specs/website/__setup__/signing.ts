@@ -35,8 +35,8 @@ const NEWS = {
 
 const FAILURE = {
     code: 'accounts.machine-failed',
-    repair: 'check that the machine is running and holds the program, then run it again',
-    when: "the provider's program did not answer on the machine as its entry says it does",
+    repair: 'check that the program of the service is installed there and answers, then run it again',
+    when: "the provider's program did not answer as its entry says it does",
 };
 
 type Said = (heard: Heard) => void;

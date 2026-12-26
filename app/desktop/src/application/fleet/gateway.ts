@@ -107,9 +107,17 @@ export type Ran =
           readonly lasting?: true;
           // value: the sheet it ran in, or its notice, said it: whoever asked for it says nothing more.
           readonly told?: true;
+          // value: the person who asked cancelled it: nothing failed.
+          readonly cancelled?: true;
           readonly kind: 'refused';
           readonly said: string;
       };
+
+type Failed = Extract<Ran, { kind: 'refused' }> & { readonly cancelled?: never };
+
+// invariant: an act its person cancelled is no failure: nothing draws it as one.
+export const failedOf = (ran: Ran): ran is Failed =>
+    ran.kind === 'refused' && ran.cancelled !== true;
 
 export type Choice = {
     readonly name: string;

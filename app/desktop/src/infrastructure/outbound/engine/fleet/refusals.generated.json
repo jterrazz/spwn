@@ -1,6 +1,8 @@
 {
     "badMachinefile": "machine.bad-machinefile",
     "buildLeft": "image.build-left",
+    "cancelled": "engine.cancelled",
+    "cancelledQueued": "engine.cancelled-queued",
     "changed": "confirmation.changed",
     "codeExpired": "accounts.code-expired",
     "deviceChanged": "device.changed",

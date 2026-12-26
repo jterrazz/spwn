@@ -107,7 +107,7 @@ export async function operate(run: Running, planned: Planned): Promise<Ran> {
     return await new Promise((resolve) => {
         const next = (): void => {
             if (operation.cancelled) {
-                resolve({ kind: 'refused', said: `${label} was stopped` });
+                resolve({ cancelled: true, kind: 'refused', said: `${label} was stopped` });
                 return;
             }
             if (operation.step >= steps.length) {

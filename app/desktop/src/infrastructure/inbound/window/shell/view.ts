@@ -34,7 +34,12 @@ export type TreeDevice = {
     readonly word?: string;
 };
 
-export type Running = { readonly label: string; readonly target: string };
+// value: `image` is an act on an image, or on all of them, whose name is no machine's.
+export type Running = {
+    readonly image?: true;
+    readonly label: string;
+    readonly target: string;
+};
 
 // value: the computers this window makes: the name of each by the id its page already has, and those that wait.
 export type Making = {

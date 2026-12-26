@@ -209,7 +209,9 @@ export async function signIn(
     }
     const found = await readOne(context, machine, wanted);
     if (found.state === signedIn) {
-        throw alreadySignedIn.of(found.who === '' ? wanted.name : `${wanted.name} as ${found.who}`);
+        throw alreadySignedIn.of(
+            found.who === '' ? wanted.name : `${wanted.name} as ${found.who}`,
+        );
     }
     if (terminal) {
         if (found.state === unread) {
