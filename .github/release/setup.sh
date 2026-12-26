@@ -44,7 +44,7 @@ if [[ ${1:-} == rust ]]; then exit 0; fi
 node=node-v24.22.2-$host-arm64
 fetch "https://nodejs.org/dist/v24.22.2/$node.tar.gz" node.tar.gz "$node_sum"
 tar -xzf node.tar.gz
-fetch https://registry.npmjs.org/pnpm/-/pnpm-10.34.5.tgz pnpm.tgz ccb5c479cab1b00621325bfe7d4c9a8a8031e7a525d7249e275ecbec81b08db2
+fetch https://registry.npmjs.org/pnpm/-/pnpm-10.34.10.tgz pnpm.tgz e1e379211d52c551571212c14ec5def5de6634ca3833e522088ae0ef9b796bc9
 tar -xzf pnpm.tgz
 ln -s "$tools/package/bin/pnpm.cjs" "$node/bin/pnpm"
 echo "$tools/$node/bin" >> "$GITHUB_PATH"
