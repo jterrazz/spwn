@@ -1,3 +1,4 @@
+import { machineChanged } from '@spwn/core/engine/engine/contract';
 import { cancelledOperation, cancelledRunning } from '@spwn/core/engine/engine/contract/operations';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phasedOn } from '@spwn/core/kernel/call/phased';
@@ -14,7 +15,7 @@ import type { Given, Holds, Stage, Staged } from './held.ts';
 import type { Key } from './keys.ts';
 import { lending, stepping } from './lent.ts';
 import type { Lend, Lending } from './lent.ts';
-import { namedIn } from './naming.ts';
+import { namedIn, naming } from './naming.ts';
 import { unended } from './registry.ts';
 import type { Operations } from './registry.ts';
 import { claimedOf, operationOf } from './running.ts';
@@ -142,9 +143,23 @@ function phasesOf(
     };
 }
 
+function bornIn(input: Given): readonly unknown[] {
+    return Array.isArray(input.born) ? input.born : [];
+}
+
+// value: which machine an act names is another one now than the one it was asked for; -1 when none is.
+function replaced(first: Given, now: Given): number {
+    const then = bornIn(first);
+    return bornIn(now).findIndex(
+        (one, at) => one !== '' && then[at] !== undefined && then[at] !== '' && then[at] !== one,
+    );
+}
+
 // invariant: an act that names its machine by any word holds the key of the machine that word names while it runs: the
 // word is read before the keys are taken and again under them, since a machine may be renamed while the act waits, and
-// an act whose word names another machine by then lets its keys go and takes the other's.
+// an act whose word names another key by then lets its keys go and takes the other's.
+// invariant: an act is bound to the machine it was asked for, by its creation: one that waited while that machine was
+// deleted and another took its name does nothing and says so. A machine nobody could tell, then or now, is no other one.
 async function spelt(
     one: Under,
     words: Given,
@@ -156,10 +171,15 @@ async function spelt(
     },
 ): Promise<unknown> {
     const { name } = act.asking;
+    const first = await act.named();
     const taken = async (input: Given): Promise<unknown> => {
         const lent = { input, keys: act.keys(name, input), name };
         const under = async (lend: Lend): Promise<{ answer: unknown } | { moved: Given }> => {
             const now = await act.named();
+            const other = replaced(first, now);
+            if (other !== -1) {
+                throw machineChanged.of(naming[name]?.(now)[other] ?? name);
+            }
             return String(namedIn(name, now)) === String(namedIn(name, input))
                 ? { answer: await act.invoke(lend, lent) }
                 : { moved: now };
@@ -167,7 +187,7 @@ async function spelt(
         const ended = await one.under(lent.keys, under, act.asking);
         return 'moved' in ended ? await taken(ended.moved) : ended.answer;
     };
-    return await taken(await act.named());
+    return await taken(first);
 }
 
 // invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context

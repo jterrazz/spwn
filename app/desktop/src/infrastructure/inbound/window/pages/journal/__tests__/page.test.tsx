@@ -198,8 +198,14 @@ describe('page', () => {
         ],
         ['accounts.sign-in', undefined, 'Signed in to an account on tour-h2'],
         ['accounts.sign-out', 'sign-out of npm', 'Signed out of npm on tour-h2'],
+        [
+            'operations.cancel',
+            'cancel of the sign-in on tour-h2',
+            'Cancelled the sign-in on tour-h2',
+        ],
+        ['operations.cancel', undefined, 'Cancelled an action on tour-h2'],
     ])('%s recorded with %o says « %s »', (who, output, said) => {
-        // Given - an act on an account, with the note the engine kept beside it or none
+        // Given - an act on an account or on another act, with the note the engine kept beside it or none
         const entry = {
             at: 0,
             duration: 0,
@@ -210,7 +216,7 @@ describe('page', () => {
             who,
         } as const;
 
-        // Then - its service, when the record has it
+        // Then - what it was of, when the record has it
         expect(description({ ...entry, ...(output === undefined ? {} : { output }) })).toBe(said);
     });
 

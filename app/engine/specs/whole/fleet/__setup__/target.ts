@@ -70,8 +70,8 @@ const readers: readonly ((text: string) => Peel | undefined)[] = [
         return name === undefined ? undefined : { kind: 'names', names: [name] };
     },
     (text) => {
-        const key = /did not accept what the file declares under it: (?<key>[\w-]+):/u.exec(text)
-            ?.groups?.key;
+        const key = /asks under a key could not be planned: (?<key>[\w-]+):/u.exec(text)?.groups
+            ?.key;
         return key === undefined ? undefined : { key, kind: 'key', under: '' };
     },
 ];

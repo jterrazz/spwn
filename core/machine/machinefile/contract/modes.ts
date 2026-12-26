@@ -33,9 +33,9 @@ export const unknownKey = new Mode({
 
 export const keyRefused = new Mode({
     code: 'machinefile.key-refused',
-    repair: 'correct the value using the reported reason, then run `spwn machinefile validate <file> --on <machine>`',
+    repair: 'read the reason it gives, put it right in the file or on the machine, then run `spwn machinefile validate <file> --on <machine>`',
     type: refused,
-    when: 'the owner of the key did not accept what the file declares under it',
+    when: 'what the file asks under a key could not be planned',
 });
 
 export const invalid = new Mode({

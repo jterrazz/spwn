@@ -5,11 +5,19 @@ import type { Machine } from './machine.ts';
 // value: a read that answers what is wrong on a machine, each finding with its repair. It changes nothing. What it found
 // is kept, and read again behind whoever asks what the machine needs. `fresh` names the acts and the reads that may
 // change it, and how old it may be in seconds: every act and four minutes when it says nothing. One that starts no
-// program and opens no connection says `most: 0`, and is read each time.
+// program and opens no connection says `most: 0`, and is read each time. `settledBy` names the acts that change what it
+// finds on the machine they name alone, by their whole names: it is read again there before such an act answers, and
+// `read` is told those `acts`, so it asks again only what they touched and answers the whole; with none told, it asks
+// everything. A read whose answer about that machine changed counts as one of them.
 export type Check = {
     readonly fresh?: Fresh;
     readonly name: string;
-    readonly read: (context: Context, machine: Machine) => Promise<readonly Finding[]>;
+    readonly read: (
+        context: Context,
+        machine: Machine,
+        acts?: readonly string[],
+    ) => Promise<readonly Finding[]>;
+    readonly settledBy?: readonly string[];
 };
 
 export type Finding = {

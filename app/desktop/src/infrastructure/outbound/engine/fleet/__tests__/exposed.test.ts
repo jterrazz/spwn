@@ -118,7 +118,7 @@ describe('exposed', () => {
         }
         expect(network.ports.map((one) => [one.port, one.reach])).toStrictEqual([
             [5432, 'this machine only'],
-            [5173, 'the tailnet'],
+            [5173, 'the private network'],
             [8080, 'needs you'],
         ]);
         expect(network.ports.every((one) => isUnserved(one.program) && isUnserved(one.what))).toBe(

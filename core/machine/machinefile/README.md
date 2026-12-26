@@ -101,7 +101,8 @@ their text is unknown. A path alone makes no claim about content.
 Pass each file to `spwn machinefile validate` in a separate argument.
 A legacy string of paths splits at whitespace. [Validation](internal/application/validating.ts)
 reports read errors, unknown keys, rejected values and
-`machinefile.key-refused` from planning. Reported failures give a
+`machinefile.key-refused` from planning. A machine that is stopped or whose
+agent does not answer is reported as itself, never as a fault of the file. Reported failures give a
 nonzero exit. Other planning failures can pass validation. Read the
 actual plan before applying.
 

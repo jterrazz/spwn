@@ -1,6 +1,9 @@
 import type { Command } from '../../../../../engine/system/contract/local.ts';
+import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
 import type { Guest } from '../../../contract/hypervisor.ts';
+import { full, halted } from '../../../contract/modes.ts';
 import { runBound } from './consoles.ts';
 import type { Consoles } from './consoles.ts';
 import type { Runs } from './run.ts';
@@ -10,7 +13,12 @@ import { refusal, thrown, withoutCancel } from './said.ts';
 const looks = 300;
 const stops = 3;
 
-type Run = { readonly at: number; readonly ended: Promise<Error>; seen: boolean };
+type Run = {
+    readonly at: number;
+    readonly ended: Promise<Error>;
+    readonly over: AbortController;
+    seen: boolean;
+};
 
 // value: the runs of `tart` this engine started and has not seen end, one per guest.
 export class Live {
@@ -18,6 +26,9 @@ export class Live {
     readonly #consoles: Consoles;
     readonly #guests: (context: Context) => Promise<readonly Guest[]>;
     readonly #live = new Map<string, Run>();
+    // value: the guests macOS refused to run beside the two it runs, by the word of their last run, which ends a moment
+    // after its guest was listed running.
+    readonly #refused = new Map<string, Error>();
     #begun = 0;
 
     constructor(
@@ -51,9 +62,72 @@ export class Live {
     #tracked(context: Context, name: string, command: Command): Run {
         this.#begun += 1;
         const at = this.#begun;
-        const run: Run = { at, ended: this.#ended(context, name, command, at), seen: false };
+        this.#refused.delete(name);
+        const over = new AbortController();
+        const ended = this.#told(context, name, command, { at, over });
+        const run: Run = { at, ended, over, seen: false };
         this.#live.set(name, run);
         return run;
+    }
+
+    // value: how a run ended, once whoever waits for its guest was told.
+    async #told(
+        context: Context,
+        name: string,
+        command: Command,
+        { at, over }: Pick<Run, 'at' | 'over'>,
+    ): Promise<Error> {
+        const why = await this.#ended(context, name, command, at);
+        if (held(why)?.mode.code === full.code && this.#begunOf(name) <= at) {
+            this.#refused.set(name, why);
+        }
+        over.abort(why);
+        return why;
+    }
+
+    #begunOf(name: string): number {
+        return this.#live.get(name)?.at ?? 0;
+    }
+
+    // value: why macOS refused a guest, forgotten once that guest is listed running, as one started outside Spwn is.
+    async #refusedStill(context: Context, name: string): Promise<Error | undefined> {
+        const refused = this.#refused.get(name);
+        if (refused === undefined || !(await this.#running(context, name).catch(() => false))) {
+            return refused;
+        }
+        this.#refused.delete(name);
+        return undefined;
+    }
+
+    // invariant: a guest is waited for no longer than its run: once that ended, the wait ends with what the run said.
+    async during<T>(
+        context: Context,
+        name: string,
+        ask: (context: Context) => Promise<T>,
+    ): Promise<T> {
+        const refused = await this.#refusedStill(context, name);
+        if (refused !== undefined) {
+            throw refused;
+        }
+        const over = this.#live.get(name)?.over.signal;
+        if (over === undefined) {
+            return await ask(context);
+        }
+        const [asked, end] = withCancel(context);
+        over.addEventListener('abort', end, { once: true });
+        try {
+            return await ask(asked);
+        } catch (error) {
+            throw over.aborted && !context.signal.aborted ? thrown(over.reason) : error;
+        } finally {
+            over.removeEventListener('abort', end);
+            end();
+        }
+    }
+
+    // value: why a guest that takes no command does not run, when macOS refused it.
+    unrun(name: string, error: unknown): unknown {
+        return held(error)?.mode.code === halted.code ? (this.#refused.get(name) ?? error) : error;
     }
 
     async #running(context: Context, name: string): Promise<boolean> {

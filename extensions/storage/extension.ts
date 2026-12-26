@@ -136,7 +136,13 @@ export function storage(): Extension {
     const use = new InUse(within(sizing));
     return defineExtension({
         calls: calls(disk, use),
-        checks: [{ name: 'nearly-full', read: nearlyFull }],
+        checks: [
+            {
+                name: 'nearly-full',
+                read: nearlyFull,
+                settledBy: ['storage.erase', 'storage.free', 'storage.move'],
+            },
+        ],
         configuration,
         grants: [runOnMachine, hostFiles],
         keys: [defineKey({ left: leftWhole, name: 'storage', notices: use.planned, plan, wanted })],

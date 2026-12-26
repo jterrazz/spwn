@@ -1,8 +1,8 @@
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { FailureError, held } from '../../../../../kernel/failure/failure.ts';
-import { halted, missing } from '../../../../hypervisor/contract/modes.ts';
-import { joined, paused, words } from './said.ts';
+import { full, halted, missing } from '../../../../hypervisor/contract/modes.ts';
+import { is, joined, paused, words } from './said.ts';
 
 // value: how long a guest that booted is given to answer, and the first and the longest wait between two asks, in
 // milliseconds.
@@ -59,6 +59,11 @@ export async function awaited<T>(
     }
 }
 
+// value: whether a guest that was booted runs no more: it ended, is gone, or macOS refused it beside the two it runs.
+export function over(error: unknown): boolean {
+    return [full, halted, missing].some((mode) => is(error, mode));
+}
+
 // value: a command of a guest whose agent does not answer yet: the hypervisor's own failure, but not the word that the
 // guest ended or is gone.
 export async function carried(run: () => Promise<Ran>, unanswering: Error): Promise<Ran> {
@@ -66,8 +71,7 @@ export async function carried(run: () => Promise<Ran>, unanswering: Error): Prom
         return await run();
     } catch (error) {
         const code = held(error)?.mode.code ?? '';
-        const ended = code === halted.code || code === missing.code;
-        if (ended || (code !== '' && !code.startsWith('hypervisor.'))) {
+        if (over(error) || (code !== '' && !code.startsWith('hypervisor.'))) {
             throw error;
         }
         throw joined(unanswering, error);
