@@ -26,14 +26,31 @@ export async function booted(
     // invariant: a machine still starts while its guest is brought to this build, so nothing it needs is judged before.
     const up = host.moves?.begin(started.id);
     try {
-        return await steppingOf(context)(async () => {
-            await hosting(started.name, host.start(context, started.id));
+        return await steppingOf(context)(async (inside) => {
+            await hosting(started.name, host.start(inside, started.id));
             try {
-                return await keep?.(context, started.id, started.system ?? '');
+                return await keep?.(inside, started.id, started.system ?? '');
             } catch (error) {
-                throw await unkept(context, host, started, error);
+                throw await unkept(inside, host, started, error);
             }
         });
+    } finally {
+        up?.();
+    }
+}
+
+// invariant: a machine restarted counts among those that run from its stop to the end of its start, so none started
+// meanwhile takes its place and leaves it off.
+export async function restarted<Answer>(
+    context: Context,
+    host: Host,
+    machine: Machine,
+    start: () => Promise<Answer>,
+): Promise<Answer> {
+    const up = host.moves?.begin(machine.id);
+    try {
+        await ended(context, host, machine);
+        return await start();
     } finally {
         up?.();
     }
@@ -42,14 +59,14 @@ export async function booted(
 // invariant: a machine that runs is stopped, its disk kept; one that does not run is left as it is, and says so,
 // what an interrupted start left on it settled. Its stop is a step of its machine, as its start is.
 export async function ended(context: Context, host: Host, machine: Machine): Promise<boolean> {
-    return await steppingOf(context)(async () => {
+    return await steppingOf(context)(async (inside) => {
         if (machine.state !== 'running') {
             if (host.settle) {
-                await hosting(machine.name, host.settle(context, machine.id));
+                await hosting(machine.name, host.settle(inside, machine.id));
             }
             return false;
         }
-        await hosting(machine.name, host.stop(context, machine.id));
+        await hosting(machine.name, host.stop(inside, machine.id));
         return true;
     });
 }

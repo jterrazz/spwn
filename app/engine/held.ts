@@ -1,5 +1,22 @@
 import { thisMac } from '@spwn/core/extension';
 
+import {
+    deviceKey,
+    devices,
+    exclusive,
+    guest,
+    heard,
+    images,
+    needs,
+    operations,
+    shared,
+    sources,
+    steps,
+    turn,
+    vault,
+    whole,
+} from './keys.ts';
+import type { Key } from './keys.ts';
 import { namedIn, naming } from './naming.ts';
 import { placesOf } from './placing.ts';
 import { signing } from './signing.ts';
@@ -18,54 +35,13 @@ export type Named = {
     readonly pinned: readonly string[];
 };
 
-// value: one key of the engine's lock table, by its name, taken shared or exclusive.
-export type Key = { readonly name: string; readonly shared: boolean };
-
 // value: the input of a call, as its line carried it, read for the words its keys are named by.
 export type Given = Readonly<Record<string, unknown>>;
 
 // value: the keys a call takes, from its input alone.
 export type Hold = (input: Given) => readonly Key[];
 
-// value: the old turn of the engine, every act's until it is narrowed out of it.
-export const turn = 'turn';
-
-// value: the steps an act runs inside one guest: shared by every act that names its machine, each beside that guest,
-// and exclusive for every other act that takes the turn, so none of those runs while such an act lent the turn.
-export const steps = 'steps';
-
-// value: the image store whole: shared by a fetch and a make, exclusive for what prunes it or builds by names no input
-// gives.
-export const images = 'images';
-
-// value: the operations the registry holds and their store `engine.operations`: shared by every act that writes them,
-// since the registry alone writes them, one change at a time (specs/architecture/locks/resources.txt).
-export const operations = 'operations';
-
-// value: what the window told the engine of the permissions, held by the engine's memory alone and replaced whole by
-// value: each tell: the one key of the act that writes it, so a tell never waits for the turn of a long act.
-export const heard = 'heard';
-
-// value: this Mac's device key and the file that wraps it: shared by every act that makes it, since its own store makes
-// it once, whoever asks, so a person who asks for the key never waits for the turn of a long act nor for a pairing's word.
-export const deviceKey = 'device-key';
-
-// value: a guest of the hypervisor, machine or image alike, since both live in its one list of names.
-export function guest(name: string): string {
-    return `guest:${name}`;
-}
-
-export const exclusive = (name: string): Key => ({ name, shared: false });
-export const shared = (name: string): Key => ({ name, shared: true });
-
 const alone: Key = exclusive(turn);
-
-// invariant: an act that takes the turn and says nothing of the steps takes them exclusive: it waits for the whole of
-// an apply, whatever turn that apply lent meanwhile.
-export function whole(keys: readonly Key[]): readonly Key[] {
-    const turned = keys.some((key) => key.name === turn && !key.shared);
-    return turned && !keys.some((key) => key.name === steps) ? [...keys, exclusive(steps)] : keys;
-}
 const registered: Key = shared(operations);
 
 export function word(input: Given, field: string): string {
@@ -76,7 +52,7 @@ export function word(input: Given, field: string): string {
 // invariant: an update of one image is narrowed out of the turn, a fetch of an image this build pins by digest and a
 // build of one of the Library alike: it holds its guest's name exclusive, the name its new copy is made under, and a
 // build the name of the guest it is built in too, the image store shared, and nothing else, so an act on any other
-// guest runs beside it. A bare update fetches every image held: it keeps the turn.
+// guest runs beside it. A bare update fetches every image held: it holds the image store whole, and no turn either.
 function updated(named: Named, input: Given): readonly Key[] {
     const image = word(input, 'image');
     if (image === '') {
@@ -187,6 +163,17 @@ function signedIn(named: Named, input: Given): readonly Key[] {
     return machine === '' ? [alone, registered] : [exclusive(signing(machine)), registered];
 }
 
+// invariant: an act that asks a guest, another Mac or a person lends the turn, and holds what it changes by its own key.
+function lent(keys: readonly Key[], named: readonly string[] = []): readonly Key[] {
+    return [alone, ...named.map((one) => exclusive(guest(one))), ...keys, shared(steps)];
+}
+
+// invariant: a secret given or taken back holds the machine it names; where the fleet could not be read, every machine.
+function vaulted(name: string, input: Given): readonly Key[] {
+    const machines = namedIn(name, input);
+    return machines.includes('') ? [alone, exclusive(vault)] : lent([exclusive(vault)], machines);
+}
+
 // value: the rows of the lock table that take more than the turn: each call that writes a resource a narrowed act
 // writes, with the key it takes for it (specs/architecture/locks/resources.txt).
 function rowsOf(named: Named): Readonly<Record<string, Hold>> {
@@ -198,23 +185,39 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
         ...Object.fromEntries(filing),
         'accounts.sign-in': (input) => signedIn(named, input),
         'devices.key': () => [shared(deviceKey)],
-        'devices.link': () => [alone, shared(deviceKey)],
-        'devices.pair': () => [alone, shared(deviceKey)],
-        'engine.uninstall': () => [alone, exclusive(images), registered, exclusive(deviceKey)],
+        'devices.forget': () => [alone, exclusive(devices)],
+        'devices.link': () => lent([shared(deviceKey), exclusive(devices)]),
+        'devices.pair': () => lent([shared(deviceKey), exclusive(devices)]),
+        'engine.uninstall': () => [
+            alone,
+            exclusive(images),
+            registered,
+            exclusive(deviceKey),
+            exclusive(sources),
+        ],
         'images.build': () => [exclusive(images), registered],
         'images.delete': (input) => {
             const image = word(input, 'image');
             const guests = [image, named.next(image), named.built(image)];
-            return [alone, ...guests.map((name) => exclusive(guest(name))), shared(images)];
+            return lent([shared(images)], guests);
         },
         'images.update': (input) => updated(named, input),
         'machines.cp': (input) => copied(named, input),
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
-        'memory.reset': () => [alone, exclusive(images), registered],
+        'memory.reset': () => [alone, exclusive(images), registered, exclusive(sources)],
+        'needs.clear': () => lent([exclusive(needs)]),
+        'needs.fix': () => lent([exclusive(needs)]),
         'operations.cancel': () => [registered],
         'permissions.tell': () => [exclusive(heard)],
         'plugins.install': (input) => [...filed(named, 'plugins.install', input), registered],
         'plugins.update': (input) => [...filed(named, 'plugins.update', input), registered],
+        'sources.add': () => [alone, exclusive(sources)],
+        'sources.remove': () => [alone, exclusive(sources)],
+        'sources.update': () => [alone, exclusive(sources)],
+        'vault.add': () => lent([exclusive(vault)]),
+        'vault.grant': (input) => vaulted('vault.grant', input),
+        'vault.remove': () => lent([exclusive(vault)]),
+        'vault.revoke': (input) => vaulted('vault.revoke', input),
     };
 }
 
@@ -223,7 +226,6 @@ export const turned: readonly string[] = [
     'rules.enable',
     'rules.disable',
     'upkeep.set',
-    'devices.forget',
     'engine.beat',
     'engine.open',
     'engine.quit',
@@ -233,17 +235,8 @@ export const turned: readonly string[] = [
     'library.new',
     'machines.rebuild',
     'machines.wake',
-    'needs.clear',
-    'needs.fix',
     'preferences.edit',
     'setup.init',
-    'sources.add',
-    'sources.remove',
-    'sources.update',
-    'vault.add',
-    'vault.grant',
-    'vault.remove',
-    'vault.revoke',
 ];
 
 // value: the names of the acts the table holds a row of beyond the turn.

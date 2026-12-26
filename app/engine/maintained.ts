@@ -3,7 +3,8 @@ import { withMaintenance, withTurns } from '@spwn/core/kernel/confirmation/conte
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { One } from './guarded.ts';
-import { beaten, exclusive, guest, images, shared, steps, turn } from './held.ts';
+import { beaten } from './held.ts';
+import { exclusive, guest, images, shared, steps, turn } from './keys.ts';
 import { stepping } from './lent.ts';
 
 // value: the clock's beat of a machine, skipped while an act holds it.

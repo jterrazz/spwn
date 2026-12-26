@@ -36,7 +36,7 @@ import { measured } from './measured.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { booted, ended, unsaid } from './running.ts';
+import { booted, ended, restarted, unsaid } from './running.ts';
 import type { Said } from './running.ts';
 import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 import type { Editing } from './shown.ts';
@@ -164,8 +164,8 @@ export class Machines {
         if (machine.state === 'running') {
             await this.#said(context, machine.id, 'running');
         }
-        await ended(context, this.host, machine);
-        return await this.start(context, { name: machine.id });
+        const again = async (): Promise<Shown> => await this.start(context, { name: machine.id });
+        return await restarted(context, this.host, machine, again);
     }
 
     // invariant: a cleanup deletes the stopped throwaways alone, in the order of their names, until the host refuses one.

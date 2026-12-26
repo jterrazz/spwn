@@ -2,8 +2,8 @@ import { busy } from '@spwn/core/engine/engine/contract';
 import { held } from '@spwn/core/engine/engine/contract/held';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
 
-import { guest, turn } from './held.ts';
-import type { Key } from './held.ts';
+import { guest, steps, turn } from './keys.ts';
+import type { Key } from './keys.ts';
 import type { Blocking } from './locks.ts';
 import { signing } from './signing.ts';
 import { stamped } from './stamped.ts';
@@ -33,7 +33,8 @@ export function waitingFor(blocking: Blocking | undefined): string {
 }
 
 // value: the refusal of a call that waited its bound: what holds what it waits for, since when, and how long it waited.
-// One that waits for a guest alone is told of that guest, never that the engine takes no call.
+// One that waits for a guest alone is told of that guest, never that the engine takes no call; one that waits for every
+// machine is told of the act under way on one.
 export function waited(blocking: Blocking | undefined, grace: number): FailureError {
     const long = `and this call waited ${String(grace)} ms for it`;
     if (blocking === undefined) {
@@ -42,6 +43,9 @@ export function waited(blocking: Blocking | undefined, grace: number): FailureEr
     const { holder, key } = blocking;
     const since = stamped(holder.since);
     const one = guestOf(key);
+    if (key === steps) {
+        return busy.of(`${holder.label ?? holder.name} is under way since ${since}, ${long}`);
+    }
     return one === undefined
         ? busy.of(`${holder.name} holds the engine since ${since}, ${long}`)
         : held.of(`${holder.name} holds ${one} since ${since}, ${long}`);

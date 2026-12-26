@@ -1,5 +1,5 @@
-import { steps, turn } from './held.ts';
-import type { Key } from './held.ts';
+import { steps, turn } from './keys.ts';
+import type { Key } from './keys.ts';
 
 // value: the call that holds a key of the table, its label where it has one, and the moment it took it.
 export type Holder = { readonly label?: string; readonly name: string; readonly since: number };

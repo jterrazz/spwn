@@ -11,11 +11,14 @@ import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
 import { fetchCall, Fetches, knownCall } from './fetches.ts';
 import { foreseen } from './foreseen.ts';
-import { turn, unnamed } from './held.ts';
-import type { Holds, Key, Staged } from './held.ts';
+import { unnamed } from './held.ts';
+import type { Holds, Staged } from './held.ts';
 import { labelOf, turning, waited, waitingFor } from './holder.ts';
-import type { Lend } from './lent.ts';
+import { turn } from './keys.ts';
+import type { Key } from './keys.ts';
 import { lined } from './lined.ts';
+import { lentOf } from './loan.ts';
+import type { Taken } from './loan.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
 import { operated, operationsCalls } from './operations.ts';
@@ -50,9 +53,6 @@ export type Guards = Acts &
 // value: an act that runs beside the turn: its label, from its name and the guests its keys name, what cancels it, and
 // whether an end of the engine did.
 type Running = { readonly cancel: () => void; cancelled: boolean; readonly label: string };
-
-// value: the keys a call took: what lends some of them, and what lets go of them.
-type Taken = { readonly lend: Lend; readonly release: () => void };
 
 // value: the engine's turn, one key of its lock table, `Locks`: an act takes the keys it names, the turn exclusive
 // unless it is narrowed out of it, and holds them to its own end.
@@ -100,8 +100,12 @@ export class One {
             });
         };
         await taken(keys, false);
-        const { lend, release } = this.#lent(keys, holder, async (away) => {
-            await taken(away, true);
+        // invariant: an act that holds the turn is in the middle of what it writes: it waits for its keys as long as they
+        // are held, a close of the table included, so it always records what it did; one that wrote nothing yet is bounded.
+        const { lend, release } = this.#lent(keys, holder, async (away, bounded) => {
+            await (turning(keys) && !bounded
+                ? this.#locks.asked(away, holder, true)
+                : taken(away, true));
         });
         try {
             const cancel = turning(keys) ? undefined : asking?.cancel;
@@ -111,31 +115,18 @@ export class One {
         }
     }
 
-    // value: what a call that holds its keys lends them by, and what lets go of those it holds then.
     #lent(
         keys: readonly Key[],
         holder: Holder,
-        again: (away: readonly Key[]) => Promise<void>,
+        again: (away: readonly Key[], bounded: boolean) => Promise<void>,
     ): Taken {
-        let held = keys;
-        return {
-            // invariant: only the keys lent are let go, so no other call begins what this one is in the middle of. They
-            // are taken again before any call that waits, since such a call may wait for the keys kept.
-            lend: async (lent, part) => {
-                const away = keys.filter((key) => lent.some((one) => one.name === key.name));
-                held = keys.filter((key) => !away.includes(key));
+        return lentOf(
+            keys,
+            (away) => {
                 this.#locks.free(away, holder);
-                const ended = await part();
-                // invariant: an act that holds the turn is in the middle of what it writes: it waits for its keys as
-                // long as they are held, a close of the table included, so it always records what it did.
-                await (turning(keys) ? this.#locks.asked(away, holder, true) : again(away));
-                held = keys;
-                return ended;
             },
-            release: () => {
-                this.#locks.free(held, holder);
-            },
-        };
+            again,
+        );
     }
 
     // invariant: a wait an operation's cancel ends leaves its place and takes nothing, and is refused

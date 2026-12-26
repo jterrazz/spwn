@@ -124,21 +124,27 @@ function changed(source: string, line: string, into: string): string {
 
 // value: the emulated `tart` of a proof, whose clone of a base from the registry makes its guest at once.
 export function fetching(runs: string): string {
+    return pulling(guests(runs));
+}
+
+// value: the source of an emulated `tart` whose clone of a base from the registry makes its guest at once.
+export function pulling(source: string): string {
     const to = "at(args[2] ?? '')";
     return changed(
-        guests(runs),
+        source,
         "case 'clone': {",
         `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), (args[1] ?? '').includes('macos') ? '{"os":"darwin"}' : '{"os":"linux"}', { mode: 0o600 }); break; }`,
     );
 }
 
 // value: the source of an emulated `tart` whose clone, run, stop or program inside a guest waits, its reach written
-// beside, while the folder given holds a file of that guest's name, or `fetch` for a clone from a registry.
+// beside, while the folder given holds a file of that guest's name, of its name and `-ip` for the question of its
+// address, or `fetch` for a clone from a registry.
 export function gated(source: string, folder: string): string {
     const line = 'switch (args[0]) {';
     const named =
-        "args[0] === 'clone' ? ((args[1] ?? '').startsWith('ghcr.io/') ? 'fetch' : last) : args[0] === 'exec' ? (args[1] === '-i' ? args[2] : args[1]) : last";
-    const gate = `if (['clone', 'exec', 'run', 'stop'].includes(args[0] ?? '')) { const gate = join(${JSON.stringify(folder)}, ${named}); if (existsSync(gate)) { writeFileSync(gate + '.reached', ''); while (existsSync(gate)) { Bun.sleepSync(20); } } }`;
+        "args[0] === 'clone' ? ((args[1] ?? '').startsWith('ghcr.io/') ? 'fetch' : last) : args[0] === 'exec' ? (args[1] === '-i' ? args[2] : args[1]) : args[0] === 'ip' ? args[1] + '-ip' : last";
+    const gate = `if (['clone', 'exec', 'ip', 'run', 'stop'].includes(args[0] ?? '')) { const gate = join(${JSON.stringify(folder)}, ${named}); if (existsSync(gate)) { writeFileSync(gate + '.reached', ''); while (existsSync(gate)) { Bun.sleepSync(20); } } }`;
     return changed(source, line, `${gate}\n${line}`);
 }
 

@@ -19,9 +19,16 @@ export function steppingOn(context: Context, beside: Beside): Context {
     return withValue(context, stepper, new Stepper(beside));
 }
 
+// value: a step of a guest, handed the context everything it asks is asked with.
+export type Step<T> = (inside: Context) => Promise<T>;
+
+const asItComes: Beside = async (work) => await work();
+
 // invariant: a step writes nothing but its own guest's record, never what an act on another machine writes.
+// invariant: what a step asks is asked with the context it is handed; with the act's own, it would wait for itself.
 // value: how an act runs a step of its guest; as it comes, where no engine runs it or it lends nothing.
-export function steppingOf(context: Context): Beside {
+export function steppingOf(context: Context): <T>(step: Step<T>) => Promise<T> {
     const held = value(context, stepper);
-    return held instanceof Stepper ? held.beside : async (work) => await work();
+    const beside = held instanceof Stepper ? held.beside : asItComes;
+    return async (step) => await beside(async () => await step(steppingOn(context, asItComes)));
 }

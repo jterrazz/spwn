@@ -88,7 +88,7 @@ async function ranOf(
     const ran = await aside(
         context,
         machine,
-        async () => await authorized.run(context, command(p.step)),
+        async (inside) => await authorized.run(inside, command(p.step)),
     );
     return {
         exit: ran.exit,

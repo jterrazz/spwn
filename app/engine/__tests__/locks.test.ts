@@ -4,8 +4,9 @@ import { from } from '@spwn/core/kernel/failure/mode';
 
 import type { Bound } from '../bounded.ts';
 import { guarded, One } from '../guarded.ts';
-import { exclusive, holds, shared as together } from '../held.ts';
-import type { Key } from '../held.ts';
+import { holds } from '../held.ts';
+import { exclusive, shared as together } from '../keys.ts';
+import type { Key } from '../keys.ts';
 import { beat } from '../maintained.ts';
 import { kept } from './__setup__/ground.ts';
 import { names, naming, read, settled } from './__setup__/specimens.ts';

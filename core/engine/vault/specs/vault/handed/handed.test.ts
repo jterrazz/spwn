@@ -295,7 +295,7 @@ describe('handed', () => {
 
         // Then - the start was told why, and build holds the value
         expect([said, before]).toStrictEqual([
-            'a question of the vault waits for your answer at this Mac',
+            'a change of the vault waits for your answer at this Mac, or for another machine',
             undefined,
         ]);
         expect(holds(mac)).toStrictEqual(typed);

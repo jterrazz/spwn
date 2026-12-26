@@ -2,7 +2,7 @@ import { steppingOf } from '@spwn/core/kernel/call/stepping';
 import { background, machineTurn } from '@spwn/core/kernel/confirmation/context';
 
 import { One } from '../guarded.ts';
-import { exclusive, shared } from '../held.ts';
+import { exclusive, shared } from '../keys.ts';
 import { maintenance } from '../maintained.ts';
 import { gate } from './__setup__/staged.ts';
 

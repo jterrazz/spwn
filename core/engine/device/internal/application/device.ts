@@ -1,5 +1,6 @@
 import { marshal } from '../../../../kernel/call/json.ts';
 import type { Marked, Plan } from '../../../../kernel/call/meta.ts';
+import { steppingOf } from '../../../../kernel/call/stepping.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Address, Reached } from '../../contract/address.ts';
 import { bookOf } from '../../contract/device.ts';
@@ -148,17 +149,17 @@ export class Devices {
     }
 
     async #ask(context: Context, name: string, reason: string): Promise<void> {
-        const answer = await this.#given.presence.ask(context, reason);
+        const { presence } = this.#given;
+        const answer = await steppingOf(context)(async (own) => await presence.ask(own, reason));
         if (answer !== accepted) {
             throw answer === declined ? presenceRefused.of(name) : noPresence.of(name);
         }
     }
 
     // invariant: a device is let in only by the owner present at this Mac: its name, its key and its channels are read
-    // first, then the head, then this Mac's key is made if it holds none; the owner is asked every time, and the entry is sealed by this Mac's
-    // device key only once the owner accepts. The head is written before the book, so a write cut short leaves a book
-    // the head no longer anchors, trusted nowhere, and never a book no head vouches for. A book this Mac did not write
-    // starts again from nothing: none of it is ever sealed again.
+    // first, then the head, then this Mac's key is made if it holds none; the owner is asked every time, and the entry is
+    // sealed by this Mac's device key only once he accepts. The head is written before the book, so a write cut short
+    // leaves one no head anchors, trusted nowhere. A book this Mac did not write starts again: none of it is sealed again.
     async pair(context: Context, input: PairInput): Promise<Row> {
         return await this.#alone(async () => {
             const pairing = await admitting(this.#given, this.#trust, context, input);

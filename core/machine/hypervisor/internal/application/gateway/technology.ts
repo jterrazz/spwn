@@ -71,17 +71,19 @@ export type Pending = {
 // - `kept`: the boot kept of the guest; none when none was kept, or what is kept is no boot.
 export type Technology = {
     // value: only native Tart guests use this Mac’s device identity. A Linux host runs no native Tart guests.
-    readonly nativeGuests?: boolean;
-    readonly space?: (
-        context: Context,
-    ) => Promise<undefined | { readonly device: string; readonly free: number }>;
-    readonly pending?: Pending;
+    readonly nativeGuests?: boolean | undefined;
+    readonly space?:
+        | ((
+              context: Context,
+          ) => Promise<undefined | { readonly device: string; readonly free: number }>)
+        | undefined;
+    readonly pending?: Pending | undefined;
     // value: the programs an earlier engine left running for the images; none for a technology that starts none.
     readonly works?: undefined | Works;
     // value: the images kept as they came from a registry; none for a technology that keeps none.
     readonly pulls?: Pulls | undefined;
     // value: whether the guest is stopped and no run this engine started can still bring it up; stopped if it runs.
-    readonly quiet?: (context: Context, name: string) => Promise<boolean>;
+    readonly quiet?: ((context: Context, name: string) => Promise<boolean>) | undefined;
     readonly address: (
         context: Context,
         name: string,
@@ -110,13 +112,17 @@ export type Technology = {
         source: string,
         purpose?: 'image',
     ) => Promise<Made>;
-    readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
+    readonly identity?:
+        | ((context: Context, name: string, issue?: boolean) => Promise<string>)
+        | undefined;
     // value: the name a guest gone from its name stands under now, by the identity kept of it; empty when none does, and
     // a failure when that cannot be told.
-    readonly bearer?: (context: Context, name: string, kept: string) => Promise<string>;
-    readonly stamp?: (context: Context, name: string) => Promise<string | undefined>;
+    readonly bearer?:
+        | ((context: Context, name: string, kept: string) => Promise<string>)
+        | undefined;
+    readonly stamp?: ((context: Context, name: string) => Promise<string | undefined>) | undefined;
     // value: the megabytes the disk of a guest takes on this Mac, read from the disk itself; none when it cannot be read.
-    readonly takes?: (context: Context, name: string) => Promise<number | undefined>;
+    readonly takes?: ((context: Context, name: string) => Promise<number | undefined>) | undefined;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly interface: (context: Context) => Promise<string>;
     readonly wireless: (context: Context, onto: string) => Promise<boolean>;

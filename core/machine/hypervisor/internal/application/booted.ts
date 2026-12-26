@@ -2,14 +2,14 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { crowded, selfAssigned, unbridged } from '../../contract/modes.ts';
 import { fresh, linkLocal } from '../domain/fresh.ts';
 import type { Boot } from '../domain/fresh.ts';
-import type { Technology } from './gateway/technology.ts';
+import type { Lent } from './lent.ts';
 
 // invariant: the table of neighbours is read for the guest's own hardware address just before it boots onto the
 // network, while it runs nowhere, so every entry it holds is of an earlier boot; a table that cannot be read is
 // `unbridged`, and nothing is booted.
 export async function beforeBoot(
     context: Context,
-    technology: Technology,
+    technology: Lent,
     guest: { readonly name: string; readonly onto: string },
 ): Promise<Boot> {
     try {
@@ -39,7 +39,7 @@ export class Booted {
     readonly #boots = new Map<string, Boot>();
     readonly #onNetwork = new Set<string>();
 
-    async made(context: Context, technology: Technology, name: string, boot: Boot): Promise<void> {
+    async made(context: Context, technology: Lent, name: string, boot: Boot): Promise<void> {
         this.#boots.set(name, boot);
         this.#onNetwork.add(name);
         await carried(technology.keep(context, name, boot));
@@ -50,7 +50,7 @@ export class Booted {
         this.#onNetwork.add(name);
     }
 
-    async forget(context: Context, technology: Technology, name: string): Promise<void> {
+    async forget(context: Context, technology: Lent, name: string): Promise<void> {
         this.#boots.delete(name);
         this.#onNetwork.delete(name);
         await carried(technology.keep(context, name, undefined));
@@ -65,7 +65,7 @@ export class Booted {
     // read, refuses nothing here.
     async alone(
         context: Context,
-        technology: Technology,
+        technology: Lent,
         guest: { readonly name: string; readonly onto: string },
     ): Promise<void> {
         const { name, onto } = guest;
@@ -87,7 +87,7 @@ export class Booted {
     // running; a kept boot of a guest that no longer runs is forgotten.
     async #holds(
         context: Context,
-        technology: Technology,
+        technology: Lent,
         guest: { readonly name: string; readonly running: boolean },
     ): Promise<boolean> {
         const known =
@@ -108,11 +108,7 @@ export class Booted {
     // nothing, the host key that answers at it does. A guest booted onto the network by no engine whose boot is kept is
     // undefined. An entry of 169.254/16 is never that address: a guest newer than its boot only there leased nothing,
     // and is `self-assigned` until it leases (2026-12-11, the mini's Wi-Fi).
-    async located(
-        context: Context,
-        technology: Technology,
-        name: string,
-    ): Promise<string | undefined> {
+    async located(context: Context, technology: Lent, name: string): Promise<string | undefined> {
         const boot =
             this.#boots.get(name) ?? (await technology.kept(context, name).catch(() => undefined));
         if (boot === undefined) {

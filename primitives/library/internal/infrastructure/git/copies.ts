@@ -1,3 +1,4 @@
+import { besideOf } from '@spwn/core/kernel/call/beside';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { basename, dirname, join, normalize } from 'node:path';
 
@@ -59,22 +60,13 @@ export class Copies implements Held {
     // invariant: a copy is cloned once, then fetched from the address it is followed at, and its files are laid only
     // once the commit is whole in it: a fetch that fails is errUnreachable, and the copy stays at the commit it stood
     // at. The commit answered is a whole hash and the one the copy stands at once laid, holding its files alone, or the
-    // fetch fails.
+    // fetch fails. The network is waited for beside the other acts, and the files are laid once the act holds its keys
+    // again, so none reads a copy half laid.
     readonly fetch = async (context: Context, name: string, address: Address): Promise<string> => {
         const copy = this.#at(name);
-        try {
-            await this.#copies.open(copy);
-        } catch (error) {
-            if (error !== errNoFolder) {
-                throw error;
-            }
-            await this.#git.clone(context, address, copy).catch((error_: unknown) => {
-                throw unreached(error_);
-            });
-        }
-        const commit = await this.#git.fetch(context, address, copy).catch((error: unknown) => {
-            throw unreached(error);
-        });
+        const commit = await besideOf(context)(
+            async () => await this.#fetched(context, address, copy),
+        );
         if (!whole.test(commit)) {
             throw errElsewhere;
         }
@@ -125,6 +117,22 @@ export class Copies implements Held {
             throw new Error(`${name}: ${errOutside.message}`, { cause: errOutside });
         }
         return copy;
+    }
+
+    async #fetched(context: Context, address: Address, copy: string): Promise<string> {
+        try {
+            await this.#copies.open(copy);
+        } catch (error) {
+            if (error !== errNoFolder) {
+                throw error;
+            }
+            await this.#git.clone(context, address, copy).catch((error_: unknown) => {
+                throw unreached(error_);
+            });
+        }
+        return await this.#git.fetch(context, address, copy).catch((error: unknown) => {
+            throw unreached(error);
+        });
     }
 
     async #standing(context: Context, copy: string, commit: string): Promise<void> {

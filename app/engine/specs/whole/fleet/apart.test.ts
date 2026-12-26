@@ -1,11 +1,13 @@
+import { Database } from 'bun:sqlite';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { homed, soon, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
-import { call, gated } from '../__setup__/life.ts';
+import { call, gated, pulling } from '../__setup__/life.ts';
 import { watched } from '../__setup__/watched.ts';
-import { openedOver, started } from './__setup__/fleet.ts';
+import { digestOf, openedOver, started } from './__setup__/fleet.ts';
+import { asked as commanded, followed } from './__setup__/repairs.ts';
 
 type Proof = { readonly folder: string; readonly place: Place };
 
@@ -13,10 +15,15 @@ afterAll(async () => {
     await unmade();
 });
 
+// value: the long act that needs an image fetched before it, so its `tart` fetches one; no other pulls to its end.
+const every = 'update of every image';
+
 // value: an engine of the proof: `other` runs, and `long` too, unless its start is the long act.
 async function opening(act: string): Promise<Proof> {
     const folder = homed();
-    const { place } = await openedOver('linux', (source) => gated(source, folder));
+    const { place } = await openedOver('linux', (source) =>
+        gated(act === every ? pulling(source) : source, folder),
+    );
     await started(place, 'other');
     await started(place, 'long');
     if (act === 'start') {
@@ -29,14 +36,64 @@ function line(name: string, input: Readonly<Record<string, readonly string[] | s
     return JSON.stringify({ call: name, confirmed: true, input });
 }
 
-// value: the long acts, each by the guest its gate holds.
-const long: readonly (readonly [string, string, string])[] = [
+// value: an apply of the file `long` follows, by the plan shown of it: its first word to its guest is a reading.
+function applying(place: Place): string {
+    followed(place, {
+        'machinefiles/dev.yaml':
+            "kind: machinefile\nsummary: 'A machine with a tool.'\nplugins:\n    - '@fleet/tool'\n",
+        'plugins/tool.yaml':
+            "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: tool\n        brew: tool\n",
+    });
+    commanded(place, 'machinefile', 'follow', '@fleet/dev', '--on', 'long');
+    const seen = digestOf(commanded(place, 'machinefile', 'plan', '--on', 'long').stdout);
+    return line('machinefile.apply', { machine: 'long', seen });
+}
+
+// value: an update of every image, where this Mac holds one fetched from another address than the one this build pins.
+async function updating(place: Place): Promise<string> {
+    await call(place, line('images.update', { image: 'macos' }));
+    const db = new Database(join(place.state, 'memory.db'));
+    try {
+        const held = db
+            .query<{ document: Uint8Array }, []>(
+                "SELECT document FROM row WHERE store = 'machine.images' AND key = 'macos'",
+            )
+            .get();
+        const older = new TextDecoder()
+            .decode(held?.document)
+            .replace(/"source":"[^"]*"/u, '"source":"ghcr.io/older/macos:1"');
+        db.run("UPDATE row SET document = ? WHERE store = 'machine.images' AND key = 'macos'", [
+            new TextEncoder().encode(older),
+        ]);
+    } finally {
+        db.close();
+    }
+    return line('images.update', {});
+}
+
+// value: a copy of a file of the home into `long`.
+function copying({ home }: Place): string {
+    const source = join(home, 'report.txt');
+    writeFileSync(source, 'report');
+    return line('machines.cp', { destination: 'long:/tmp/', source });
+}
+
+// value: the long acts, each by the guest its gate holds, and what is made ready before that gate is closed.
+const long: readonly (readonly [
+    string,
+    string,
+    ((place: Place) => Promise<string> | string) | string,
+])[] = [
     ['start', 'long', line('machines.start', { name: 'long' })],
     ['restart', 'long', line('machines.restart', { machine: 'long' })],
     ['stop', 'long', line('machines.stop', { machine: 'long' })],
     ['create', 'new', line('machines.create', { image: 'base', name: 'new' })],
     ['image update', 'fetch', line('images.update', { image: 'macos' })],
     ['image build', 'fetch', line('images.build', { machinefile: '@spwn/ubuntu-24.04' })],
+    [every, 'fetch', updating],
+    ['copy', 'long-ip', copying],
+    ['apply whose guest is silent', 'long', applying],
+    ['sign-in', 'long', line('accounts.sign-in', { machine: 'long', service: 'gh' })],
 ];
 
 // value: what a person does in the other machine, side by side, then its stop and its start, one after the other.
@@ -73,9 +130,10 @@ describe('apart', () => {
         async (act, guest, words) => {
             // Given - a running machine, and a long act held on purpose in the middle of what it runs
             const { folder, place } = await opening(act);
+            const asking = typeof words === 'string' ? words : await words(place);
             const gate = join(folder, guest);
             writeFileSync(gate, '');
-            const asked = call(place, words);
+            const asked = call(place, asking);
             const held = await soon(() => existsSync(`${gate}.reached`));
 
             // When - the other machine is read, watched, worked in, stopped and started before the long act goes on

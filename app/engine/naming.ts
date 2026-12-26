@@ -72,6 +72,8 @@ export const naming: Readonly<Record<string, Naming>> = {
     'storage.erase': machine,
     'storage.free': machine,
     'storage.move': machine,
+    'vault.grant': fieldOf('to'),
+    'vault.revoke': fieldOf('from'),
 };
 
 // value: every act that names a machine and is held otherwise than by it and the steps, the whole turn but for the first,
@@ -81,8 +83,6 @@ export const wholeTurn: Readonly<Record<string, string>> = {
         'it waits minutes for a person at a page, so it holds the sign-in of its machine alone, which no other act takes',
     'engine.beat': "it runs the jobs of every part, and what each writes is no one machine's",
     'machines.rebuild': 'it is not available yet: its keys are chosen with what it will do',
-    'vault.grant': 'the vault is one book for every machine, written whole',
-    'vault.revoke': 'the vault is one book for every machine, written whole',
 };
 
 // value: the ids an act's keys are named by, where `spelled` read them, and the words of its line where nothing did.

@@ -23,6 +23,7 @@ import { Book, fromDocument, kind, named } from '../domain/book.ts';
 import { approved, askable, living } from './access.ts';
 import { here, local, noted } from './bounds.ts';
 import { unnamed } from './carried.ts';
+import { Changing } from './changing.ts';
 import { entered, supportedInput } from './entry.ts';
 import type { Clock, Field, Keychain, Presence, SignIns } from './gateway/gateway.ts';
 import { Handing, waiting } from './handing.ts';
@@ -57,36 +58,12 @@ export class Vault {
     readonly #given: Given;
     readonly #handing: Handing;
     readonly #items: Items;
-    // invariant: one change of the vault at a time: a value is kept, the book read and written, with none between.
-    #changing: Promise<void> = Promise.resolve();
-    // value: settled once the change under way asks the owner something, and made anew when he answered.
-    #question = Promise.withResolvers<false>();
+    readonly #changing = new Changing();
 
     constructor(given: Given) {
         this.#given = given;
         this.#items = new Items(given.book, given.keychain);
         this.#handing = new Handing(given, this.#items);
-    }
-
-    async #alone<T>(step: () => Promise<T>): Promise<T> {
-        const before = this.#changing;
-        const { promise, resolve } = Promise.withResolvers<undefined>();
-        this.#changing = promise;
-        await before;
-        try {
-            return await step();
-        } finally {
-            resolve(undefined);
-        }
-    }
-
-    async #asking<T>(step: () => Promise<T>): Promise<T> {
-        this.#question.resolve(false);
-        try {
-            return await step();
-        } finally {
-            this.#question = Promise.withResolvers();
-        }
     }
 
     async #read(context: Context): Promise<Book> {
@@ -136,10 +113,11 @@ export class Vault {
     // Mac's own sign-in, then kept in the keychain before the book names it, so the book never names a secret it does not
     // hold.
     async add(context: Context, input: AddInput): Promise<Row> {
-        return await this.#alone(async () => {
+        return await this.#changing.alone(context, async () => {
             const chosen = await this.#adding(context, input);
-            const value = await this.#asking(
-                async () => await entered(this.#given, context, input),
+            const value = await this.#changing.asking(
+                context,
+                async (inside) => await entered(this.#given, inside, input),
             );
             if (value.empty()) {
                 throw blank.of(input.name);
@@ -175,11 +153,15 @@ export class Vault {
 
     async remove(context: Context, input: RemoveInput): Promise<Removed> {
         here(context, 'a secret to remove');
-        return await this.#alone(async () => {
+        return await this.#changing.alone(context, async () => {
             const book = await this.#read(context);
             const { secret } = input;
             const back = async (): Promise<readonly string[]> =>
-                await this.#handing.takeBack(context, secret, book.creations(secret));
+                await this.#changing.asking(
+                    context,
+                    async (inside) =>
+                        await this.#handing.takeBack(inside, secret, book.creations(secret)),
+                );
             return await this.#items.remove(context, book, secret, back);
         });
     }
@@ -198,7 +180,11 @@ export class Vault {
         noted(context, grant.name, input.secret, input.to);
         const next = book.grant(input.secret, creation);
         await this.#items.grantable(context, input.secret);
-        return { creation, next, runs: await this.#handing.fit(context, input.to) };
+        const runs = await this.#changing.asking(
+            context,
+            async (inside) => await this.#handing.fit(inside, input.to),
+        );
+        return { creation, next, runs };
     }
 
     async grantPlan(context: Context, input: GrantInput): Promise<Plan> {
@@ -210,18 +196,21 @@ export class Vault {
     // a machine that lives on this Mac: the grant is of its creation, so no machine made later under its id holds it. It is
     // written before the value goes, so no machine holds one the book does not say.
     async grant(context: Context, input: GrantInput): Promise<Granted> {
-        return await this.#alone(async () => {
+        return await this.#changing.alone(context, async () => {
             const { creation, next } = await this.#granting(context, input);
-            await this.#asking(async () => {
-                await approved(this.#given, context, input, creation);
+            await this.#changing.asking(context, async (inside) => {
+                await approved(this.#given, inside, input, creation);
             });
             await this.#items.grantable(context, input.secret);
             await this.#write(context, next);
             if (await this.#given.guests.stopped(context, input.to)) {
                 return grantOf(input, false);
             }
-            return await this.#handing
-                .hand(context, input.secret, creation)
+            const { secret } = input;
+            return await this.#changing
+                .asking(context, async (inside) => {
+                    await this.#handing.hand(inside, secret, creation);
+                })
                 .then(() => grantOf(input, true))
                 .catch((error: unknown) => grantOf(input, true, reasonOf(error)));
         });
@@ -238,12 +227,15 @@ export class Vault {
     // invariant: the copy goes before the book forgets who held it, so a revocation cut half way finds it when asked again.
     async revoke(context: Context, input: RevokeInput): Promise<Revoked> {
         here(context, 'a grant to revoke');
-        return await this.#alone(async () => {
+        return await this.#changing.alone(context, async () => {
             const book = await this.#read(context);
             const next = book.revoke(input.secret, input.from);
             noted(context, revoke.name, input.secret, input.from);
             const given = book.creations(input.secret, input.from);
-            const left = await this.#handing.takeBack(context, input.secret, given);
+            const left = await this.#changing.asking(
+                context,
+                async (inside) => await this.#handing.takeBack(inside, input.secret, given),
+            );
             await this.#write(context, next);
             return revokeOf(input, given.length > 0, left);
         });
@@ -254,7 +246,7 @@ export class Vault {
     // Mac's own engine alone: asked through the link, it is refused before the keychain is reached.
     async forget(context: Context): Promise<number> {
         local(context, 'the items of Spwn');
-        return await this.#alone(async () => {
+        return await this.#changing.alone(context, async () => {
             try {
                 return await this.#given.keychain.forget(context);
             } catch (error) {
@@ -273,22 +265,23 @@ export class Vault {
             shelf,
             unnamed,
         };
-        return await this.#alone(async () => await unnamedIn(naming, context, creation));
+        return await this.#changing.alone(
+            context,
+            async () => await unnamedIn(naming, context, creation),
+        );
     }
 
     // invariant: a machine that just started is handed each secret granted to its creation, and a change of the vault never
-    // crosses it: a question still open at this Mac never holds the start, and the value follows its answer. A
+    // crosses it: a question still open at this Mac, or a machine a change waits for, never holds the start, and the value
+    // follows its answer. A
     // start asked through the link hands nothing. It answers why a secret granted there was not handed, naming none.
     async started(context: Context, machine: string): Promise<string | undefined> {
         const far = presentedBy(context) !== undefined;
-        const begun = Promise.withResolvers<true>();
-        const handed = this.#alone(async () => {
-            begun.resolve(true);
+        const handed = await this.#changing.handing(async () => {
             const own = background();
             const read = async (): Promise<Book> => await this.#read(own);
-            return await this.#handing.handAll(own, machine, read, far);
+            return { why: await this.#handing.handAll(own, machine, read, far) };
         });
-        const next = await Promise.race([begun.promise, this.#question.promise]);
-        return next ? await handed : waiting;
+        return handed === undefined ? waiting : handed.why;
     }
 }

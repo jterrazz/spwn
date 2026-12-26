@@ -259,7 +259,11 @@ export async function run(
         if (rights === undefined) {
             throw rootRefused.of(`${machine.name()}: ${step.does()}`);
         }
-        const done = await aside(ran, machine, async () => await rights.run(ran, command(step)));
+        const done = await aside(
+            ran,
+            machine,
+            async (inside) => await rights.run(inside, command(step)),
+        );
         return { exit: done.exit, output: done.output, errors: done.errors };
     };
     const given = { handed, mac, machine, root };

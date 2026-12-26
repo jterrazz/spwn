@@ -1,3 +1,4 @@
+import { besideOn } from '@spwn/core/kernel/call/beside';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -267,6 +268,31 @@ describe('Copies', () => {
             'Error: the copy does not stand at the commit its record holds',
             'Error: the copy does not stand at the commit its record holds',
             ['fetch /copies/acme'],
+        ]);
+    });
+
+    // invariant: the network is waited for with the act's keys lent, and no file of a copy moves before they are back.
+    test('testAFetchLendsTheNetworkAlone', async () => {
+        // Given - an act that says when its keys are lent
+        const git = new Asked();
+        const lending = besideOn(context, async (part) => {
+            git.runs.push('lent');
+            const ended = await part();
+            git.runs.push('back');
+            return ended;
+        });
+
+        // When - a copy that stands is fetched
+        await copiesOf(git).fetch(lending, 'tools', address);
+
+        // Then - the fetch alone ran meanwhile
+        expect(git.runs).toStrictEqual([
+            'lent',
+            'fetch /copies/tools',
+            'back',
+            'checkout /copies/tools',
+            'head /copies/tools',
+            'status /copies/tools',
         ]);
     });
 });
