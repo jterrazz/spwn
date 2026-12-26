@@ -110,7 +110,14 @@ function confirming(asked: Confirming): void {
         if (done) {
             page.body.dataset.done = verb;
         }
-        if (done || !asked.careless) {
+        if (!done && !asked.careless && typed !== undefined) {
+            // value: the typed question gives the focus back on the next paint, as a redrawn page can.
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    opener.focus();
+                });
+            });
+        } else if (done || !asked.careless) {
             opener.focus();
         }
     }

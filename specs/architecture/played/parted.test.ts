@@ -63,6 +63,25 @@ function unanswered(workflow: string): readonly string[] {
 }
 
 describe('parted', () => {
+    test('only the browser stories and report readers ask for a smaller toolchain', () => {
+        // Given - the tools each part of Check asks for
+        const jobs = blocksOf(check);
+        const reduced = jobs.flatMap(({ id, text }) => {
+            const setup = /run: bash \.github\/release\/setup\.sh (?<tools>\w+)$/mu.exec(text);
+            return setup === null ? [] : [[id, setup.groups?.tools]];
+        });
+        const reports = jobs.find(({ id }) => id === 'stories')?.text ?? '';
+
+        // Then - native builds keep both targets and the window report uses Node's own modules
+        expect(reduced).toStrictEqual([
+            ['test', 'javascript'],
+            ['stories-played', 'javascript'],
+            ['stories', 'node'],
+        ]);
+        expect(reports).toContain('run: make stories-ran');
+        expect(reports).not.toContain('pnpm install');
+    });
+
     test('the checks Test and Stories each answer for every part of theirs', () => {
         // Given - the workflow of a pull request
 

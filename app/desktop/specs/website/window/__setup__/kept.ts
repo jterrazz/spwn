@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { stripVTControlCharacters } from 'node:util';
 import type { Browser, Page } from 'playwright';
-import { onTestFailed } from 'vitest';
+import { onTestFailed, onTestFinished } from 'vitest';
 
 import { opened as open } from './measure.ts';
 import type { Measured, Opened } from './measure.ts';
@@ -22,8 +22,8 @@ async function taken(page: Page): Promise<Buffer | undefined> {
     }
 }
 
-// invariant: a story closes its page before it judges what it read, so the picture is taken as the page closes, and
-// invariant: written only when the story is red. A story that never closed its page is pictured where it stopped.
+// invariant: keep the last page open until the verdict so a passing story needs no picture. A page the story
+// invariant: closes early must be pictured while it is still there, in case a later assertion fails.
 /** A page opened as a measure opens it, whose picture is kept beside the reasons when the story asking it fails. */
 export async function opened(browser: Browser, width: Width): Promise<Opened> {
     const window = await open(browser, width);
@@ -40,6 +40,15 @@ export async function opened(browser: Browser, width: Width): Promise<Opened> {
         await picture();
         await close(options);
     };
+    onTestFinished(async ({ task }) => {
+        if (window.page.isClosed()) {
+            return;
+        }
+        if (task.result?.state !== 'pass') {
+            await picture();
+        }
+        await close();
+    });
     onTestFailed(async ({ task }) => {
         await picture();
         // value: the group says the browser of a story whose own name does not.

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from 'vitest';
+import { afterAll, describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import { website } from '../website.specification.ts';
 import { failing, words } from './__setup__/checks.ts';
@@ -6,7 +6,7 @@ import { differing } from './__setup__/compared.ts';
 import { confirmKeys } from './__setup__/confirmed.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
-import { builtAt, measured, recorded } from './__setup__/measure.ts';
+import { builtAt, measured, pressed, recorded } from './__setup__/measure.ts';
 import { budgetAt } from './__setup__/state.ts';
 import type { State } from './__setup__/state.ts';
 import { STATES } from './__setup__/states.ts';
@@ -29,6 +29,22 @@ async function drawn(route: string): Promise<Awaited<ReturnType<typeof opened>>>
 afterAll(closed);
 
 describe('harness', () => {
+    test.each(['cr', 'wk'] as const)(
+        'a passing story in %s closes its page without a picture',
+        async (engine) => {
+            // Given - the last page of a story, left open for its verdict
+            onTestFinished(() => {
+                // Then - after the page's own cleanup the browser has closed it without a screenshot
+                expect(page.isClosed()).toBe(true);
+                expect(picture).not.toHaveBeenCalled();
+            });
+            const { page } = await opened(await browserOf(engine), 1440);
+            const picture = vi.spyOn(page, 'screenshot');
+            await page.setContent('<h1>Ready</h1>');
+            await expect(page.locator('h1').textContent()).resolves.toBe('Ready');
+        },
+    );
+
     test('a part moved off its reference turns the state red, by that part alone', async () => {
         // Given - the self-test page with its probe moved by 4 px
         const { page } = await drawn('?moved');
@@ -134,6 +150,40 @@ describe('harness', () => {
         // Then - the list is drawn and nothing of the page is still being read
         expect([cards > 0, reading]).toStrictEqual([true, 0]);
     });
+
+    test.each(['cr', 'wk'] as const)(
+        'a press waits for the last answer and its animation in %s',
+        async (engine) => {
+            // Given - a press whose answer arrives after the first frame and then moves into place
+            const { page } = await opened(await browserOf(engine), 1440);
+            await page.setContent('<div class="win"><button>Open</button><p>Closed</p></div>');
+            await page.evaluate(() => {
+                const button = document.querySelector('button');
+                const answer = document.querySelector('p');
+                if (button === null || answer === null) {
+                    throw new Error('the page needs a button and an answer');
+                }
+                button.addEventListener('click', () => {
+                    answer.setAttribute('aria-busy', 'true');
+                    const progress = button.animate({ opacity: [1, 0.6, 1] }, 600);
+                    progress.onfinish = () => {
+                        answer.removeAttribute('aria-busy');
+                        answer.textContent = 'Opening';
+                        const movement = answer.animate({ opacity: [0, 1] }, 150);
+                        movement.onfinish = () => {
+                            answer.textContent = 'Open';
+                        };
+                    };
+                });
+            });
+
+            // Then - the part is measured when its answer is in place
+            await pressed(page, { ...self(), press: ['Open'] });
+            const answer = await page.locator('p').textContent();
+            await page.context().close();
+            expect(answer).toBe('Open');
+        },
+    );
 
     test('the words counted are the ones a visitor sees', async () => {
         // Given - the self-test page, with words hidden for sight, transparent words and a select
