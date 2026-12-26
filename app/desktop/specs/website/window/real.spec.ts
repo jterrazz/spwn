@@ -9,6 +9,7 @@ import {
     stalled,
     textIn,
     textOn,
+    turned,
     visible,
     waitingFor,
 } from './__setup__/drawn.ts';
@@ -71,12 +72,14 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
             const amount = meter ? /60\s*\/\s*100\s*GB/u : /40\s*GB free/u;
             await diskShown(page, meter, 'visible');
             await expect(figure()).resolves.toMatch(amount);
+            await turned(page);
             await page.clock.fastForward(60_000);
             // Then - one missing minute, then a good measurement
             const old = meter
                 ? (['main .bm.old[title*="last read"]', ''] as const)
                 : (['main', /Last read \d\d:\d\d/u] as const);
             await textIn(page, old);
+            await turned(page);
             await page.clock.fastForward(60_000);
             await textIn(page, old, 'hidden');
             await diskShown(page, meter, 'visible');
@@ -226,6 +229,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         }
         const bones = await page.locator('main .bones').count();
         await stalled(page);
+        await turned(page);
         await page.clock.fastForward(6000);
         await waitingFor(page, 'visible');
         // Then - a retry replaces the subscription and the page recovers
@@ -242,14 +246,17 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         // Given - status succeeds once and the verdict keeps answering
         const page = await preview(website, engine, 'settings', 'status.refresh');
         await textOn(page, 'Engine ready');
+        await turned(page);
         await page.clock.fastForward(10_000);
         await stalled(page);
+        await turned(page);
         await page.clock.fastForward(4000);
         await waitingFor(page, 'visible');
         // Then - no stale readiness, one dated retry and a fresh status after expiry
         const body = page.locator('body');
         await expect(visible(body)).resolves.not.toContain('Engine ready');
         await expect(visible(body)).resolves.toContain('Last read at');
+        await turned(page);
         await page.clock.fastForward(28_000);
         await textOn(page, 'The engine did not answer for all of this page.');
         await page.getByRole('button', { name: 'Try again' }).click();
@@ -265,6 +272,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await main.getByRole('button', { name: '6 min' }).click();
         await shown(page, 'main .chart', 1);
         const read = await visible(main.locator('.current-load'));
+        await turned(page);
         await page.clock.fastForward(60_000);
 
         // Then - the last figure without a verdict, its hour, and nothing to press
@@ -275,6 +283,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await waitingFor(page, 'hidden');
 
         // Then - the reading after it is drawn with nobody asking
+        await turned(page);
         await page.clock.fastForward(60_000);
         await textIn(page, ['main', /Last read \d\d:\d\d/u], 'hidden');
         expect(read).toMatch(/\d+\s*%/u);
@@ -286,12 +295,14 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         // Given - Load, Memory and Disk were all read
         const page = await preview(website, engine, 'machines', 'activity.refresh');
         await textOn(page, /113\s*%/u);
+        await turned(page);
         await page.clock.fastForward(60_000);
 
         // Then - each value says when it was read, never a dash, and the next reading comes back alone
         await shown(page, 'main .cpus.old[title*="last read"]');
         await expect(page.locator('main .bm.old[title*="last read"]').count()).resolves.toBe(2);
         await expect(visible(page.locator('main tbody'))).resolves.not.toMatch(/—/u);
+        await turned(page);
         await page.clock.fastForward(60_000);
         await textIn(page, ['main .cpus.old', ''], 'hidden');
         await textOn(page, /113\s*%/u);
@@ -358,7 +369,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
             main.getByLabel('Rule', { exact: true }).evaluate((el) => el.clientWidth),
         ).resolves.toBeLessThan(380);
         await page.locator('main').locator('summary').first().press('Enter');
-        await expect(visible(main)).resolves.toContain('machines.create');
+        await textOn(page, 'machines.create');
         await page.context().close();
     });
 
@@ -371,7 +382,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await expect(visible(main)).resolves.not.toContain('4336');
         await expect(visible(main)).resolves.toContain('30 local');
         await page.locator('main').locator('summary').press('Enter');
-        await expect(visible(main)).resolves.toContain('4336');
+        await textOn(page, '4336');
         await page.context().close();
     });
 });
