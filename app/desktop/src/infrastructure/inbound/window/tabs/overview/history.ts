@@ -1,4 +1,5 @@
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
+import { machineIn } from '../../parts/recorded.tsx';
 
 // value: how many lines of its journal a machine's Overview shows.
 const LINES = 3;
@@ -24,7 +25,7 @@ export function historyOf(
 ): readonly Group[] {
     const night = nightOf(now);
     const lines = journal
-        .filter((one) => one.where === id)
+        .filter((one) => machineIn(one) === id)
         .toSorted((a, b) => b.at - a.at)
         .slice(0, LINES);
     const groups: readonly (readonly [string, (one: JournalEntry) => boolean])[] = [

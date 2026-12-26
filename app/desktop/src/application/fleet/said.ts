@@ -81,12 +81,26 @@ export const needsNamed = (
         ...need,
         resolution: signing(need, health),
         text: need.text.replace(CHECKED, (_, name: string) =>
-            failing(checkNamed(name, library), need.machine !== undefined),
+            failing(checkNamed(name, library), (need.machine ?? need.from) !== undefined),
         ),
     }));
 
 // value: a name as a pattern takes it, letter for letter.
 const literal = (name: string): string => name.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+
+// value: what a need is about, by the name a person reads, then as its own sentence may say it: none for the fleet. One
+// value: of another Mac says that Mac too, for a machine here may have its name.
+export function aboutOf(
+    { from, machine }: Need,
+    named: (id: string) => string,
+): readonly [string, ...string[]] | undefined {
+    if (from !== undefined) {
+        return from.machine === undefined
+            ? [from.mac]
+            : [`${from.machine} on ${from.mac}`, from.machine];
+    }
+    return machine === undefined ? undefined : [named(machine), machine];
+}
 
 type Around = { readonly after: string; readonly before: string };
 

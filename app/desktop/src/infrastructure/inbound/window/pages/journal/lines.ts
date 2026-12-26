@@ -2,6 +2,7 @@ import type { Device, JournalEntry, Rules } from '../../../../../application/fle
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { Query } from '../../../../../application/routes/route.ts';
+import { machineIn } from '../../parts/recorded.tsx';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -46,7 +47,7 @@ export function matching(query: Query, now: number): (line: JournalEntry) => boo
     const within = lastNight(now);
     const [machine, rule, result, night] = [query.machine, query.rule, query.result, query.night];
     return (line) =>
-        (machine === undefined || line.where === machine) &&
+        (machine === undefined || machineIn(line) === machine) &&
         (rule === undefined || String(line.rule) === rule) &&
         (result === undefined || result === (line.result ?? 'done')) &&
         (night === undefined || within(line));
@@ -95,7 +96,7 @@ export function targetsOf(
 ): Set<string> {
     return new Set(
         entries
-            .map((one) => one.where)
+            .map(machineIn)
             .filter((one) => one !== '' && (engine || known.has(one) || one.startsWith('tmp-'))),
     );
 }

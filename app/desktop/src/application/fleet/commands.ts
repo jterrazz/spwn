@@ -151,7 +151,7 @@ const turning = (call: Call, word: string): string =>
 // value: closed on the engine source.
 const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'accounts.sign-in': (call) =>
-        `accounts sign-in ${one(call, 'account')} --on ${one(call, 'on')}`,
+        `accounts sign-in ${one(call, 'account')} --on ${shell(one(call, 'on'))}`,
     'accounts.sign-out': (call) =>
         `accounts sign-out ${shell(one(call, 'account'))}${option(call, 'on')} --yes`,
     'automations.remove': (call) =>

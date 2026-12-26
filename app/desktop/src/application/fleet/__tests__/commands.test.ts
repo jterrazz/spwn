@@ -131,8 +131,8 @@ describe('commands', () => {
             'spwn-next checks run --on dev --only firewall',
         ],
         [
-            call('accounts.sign-in', { account: 'github', on: 'dev' }),
-            'spwn-next accounts sign-in github --on dev',
+            call('accounts.sign-in', { account: 'gh', on: 'This Mac' }),
+            'spwn-next accounts sign-in gh --on "This Mac"',
         ],
         [
             call('storage.free', {

@@ -50,6 +50,10 @@ export const ACTIONS: Readonly<Record<string, readonly [string, string, string, 
     'vault.revoke': ['Took back', 'take back', 'a secret', 'from'],
 };
 
+// invariant: a device or an image may have the name of a machine: a call made on one is no line of that machine.
+export const machineIn = ({ where, who }: JournalEntry): string =>
+    ACTIONS[who]?.[3] === '' ? '' : where;
+
 export function description(entry: JournalEntry): string {
     const [past, verb, subject, preposition] = ACTIONS[entry.who] ?? [
         'Completed',
