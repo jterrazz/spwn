@@ -16,6 +16,7 @@ on:
             - packages/test/cell/**
             - packages/test/double/src/bin.ts
             - packages/test/route/**
+            - '!packages/test/route/seconds.txt'
             - specs/adapters/**
             - specs/emulated/**
             - '!**/*.md'
