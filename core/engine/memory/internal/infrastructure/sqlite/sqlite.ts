@@ -12,7 +12,7 @@ import { checked, companions, file, madeMemory, owned, unmoved } from './checks.
 import { disk } from './driver.ts';
 import type { Driver } from './driver.ts';
 import { copied, forwarded, freeAt } from './forward.ts';
-import { named, rowsOf, shapeOf, statements } from './rows.ts';
+import { keysIn, named, rowsOf, shapeOf, statements } from './rows.ts';
 import type { Kept } from './rows.ts';
 import { judged, refusedUnless, shaped } from './stamp.ts';
 import type { Shape } from './stamp.ts';
@@ -50,6 +50,10 @@ export class Shelf implements Shelved {
         return await Promise.resolve(
             found === undefined ? [new Uint8Array(), false] : [found.slice(), true],
         );
+    }
+
+    async keys(_context: Context, store: string): Promise<readonly string[]> {
+        return await Promise.resolve(keysIn(this.database, store));
     }
 
     async list(_context: Context, store: string): Promise<readonly Row[]> {

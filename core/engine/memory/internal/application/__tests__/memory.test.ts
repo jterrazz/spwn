@@ -88,6 +88,7 @@ describe('memory', () => {
         const held = new Held();
         const memory = new Memory([seen], held);
         const before = [
+            await code(async () => await held.keys(context, seen.name)),
             await code(async () => await dumped(memory)),
             await code(async () => await memory.reset(context, { fresh: '', record: '' })),
         ];
@@ -97,11 +98,13 @@ describe('memory', () => {
         shelf.plant(seen.name, 'a', encoder.encode('seen'));
         held.hold(shelf);
         const during = await dumped(memory);
+        const keys = await held.keys(context, seen.name);
         held.hold(undefined);
         const after = await code(async () => await dumped(memory));
 
         // Then - each call is refused as closed before and after, and answers while it is held
-        expect(before).toStrictEqual([closed.code, closed.code]);
+        expect(before).toStrictEqual([closed.code, closed.code, closed.code]);
+        expect(keys).toStrictEqual(['a']);
         expect(during).toStrictEqual([{ document: 'seen', key: 'a', store: 'probe.seen' }]);
         expect(after).toBe(closed.code);
     });

@@ -46,6 +46,26 @@ function duplicated(rows: Rows): void {
 }
 
 describe('rows', () => {
+    test('keys keep byte order and a leading BOM without reading documents', async () => {
+        // Given - a view that raises an integer overflow if SQLite reads the document column
+        const shelf = await open(held().place, ours);
+        for (const key of ['\u{10000}', '\uFEFFa', 'a', '']) {
+            await shelf.put(context, 'probe.one', key, encoder.encode('damaged'));
+        }
+        shelf.database.run(
+            'CREATE TEMP VIEW row AS SELECT store, key, abs(-9223372036854775808) AS document FROM main.row',
+        );
+
+        // Then - only the full listing fails
+        const keys = await answered(async () => await shelf.keys(context, 'probe.one'));
+        const empty = await answered(async () => await shelf.keys(context, 'probe.two'));
+        const listed = await answered(async () => await shelf.list(context, 'probe.one'));
+        await shelf.close();
+        expect(keys).toStrictEqual(['', 'a', '\uFEFFa', '\u{10000}']);
+        expect(empty).toStrictEqual([]);
+        expect(String(listed)).toContain('integer overflow');
+    });
+
     test('a row whose key is no UTF-8 refuses the act that reaches it, naming it in hexadecimal, and no other', async () => {
         // Given - a memory holding a row of its own and one whose key is no UTF-8
         const { dir, place } = held();
@@ -54,6 +74,7 @@ describe('rows', () => {
 
         // When - the memory is listed and read, and another store is written
         const seen = [
+            await answered(async () => await shelf.keys(context, 'probe.one')),
             await answered(async () => await shelf.list(context, 'probe.one')),
             await answered(async () => await shelf.all(context)),
         ];
@@ -63,7 +84,7 @@ describe('rows', () => {
         await shelf.close();
 
         // Then - each act that reaches the row is refused naming it, and the others answer
-        expect(seen).toStrictEqual([refused, refused]);
+        expect(seen).toStrictEqual([refused, refused, refused]);
         expect([decoder.decode(own), other.map((row) => row.key)]).toStrictEqual(['a', ['b']]);
     });
 

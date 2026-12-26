@@ -2,8 +2,10 @@ import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { forgotten } from '../../../../../../kernel/record/forgotten.ts';
 import { inProcess } from '../../../../../../kernel/record/process.ts';
 import type { Shelf } from '../../../../../../kernel/record/record.ts';
-import { pagesCarried } from '../../../application/stores.ts';
+import { later } from '../../../application/later.ts';
+import { pageKey, pagesCarried } from '../../../application/stores.ts';
 import { openHistories, store } from '../histories.ts';
+import { written } from '../paged.ts';
 
 const context = background();
 const declared = store('part.samples', 'The samples a part took.');
@@ -56,6 +58,25 @@ async function shelved(): Promise<{ readonly shelf: Shelf; readonly wrote: numbe
 }
 
 describe('paged', () => {
+    test('a history discovers pages across gaps without listing documents', async () => {
+        // Given - a shelf that can list keys alone, with a missing page and another machine
+        const { shelf: under } = await shelved();
+        const shelf: Shelf = {
+            ...under,
+            keys: async (asked, name) => (await under.list(asked, name)).map((row) => row.key),
+            list: async () => await Promise.reject(new Error('listed every document')),
+        };
+        await under.put(context, dev.history, dev.machine, written([sample(0)]));
+        await under.put(context, dev.history, pageKey(dev.machine, 2), written([sample(2)]));
+        await under.put(context, lab.history, lab.machine, written([sample(7)]));
+
+        // Then - a fresh history appends to the last page and reads just this machine
+        const histories = openHistories([declared], later(() => shelf));
+        await histories.append(context, dev, sample(3), day);
+        const read = await histories.read(context, dev, day);
+        expect(read).toStrictEqual([sample(0), sample(2), sample(3)]);
+    });
+
     test('a sample added writes its page alone, and the history stays a day long over the row an earlier build wrote', async () => {
         // Given - a day of samples an earlier build kept in one row
         const { shelf, wrote } = await shelved();

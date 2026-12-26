@@ -1,3 +1,4 @@
+import { keysOf } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 
 // value: the shelf of the memory as a space is handed it, before the memory is composed: the engine composes the
@@ -15,6 +16,7 @@ export function later(shelf: () => Shelf): Shelf {
             await shelf().empty(context, ...names);
         },
         get: async (context, name, key) => await shelf().get(context, name, key),
+        keys: async (context, name) => await keysOf(shelf(), context, name),
         list: async (context, name) => await shelf().list(context, name),
         put: async (context, name, key, document) => {
             await shelf().put(context, name, key, document);
