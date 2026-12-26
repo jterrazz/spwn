@@ -13,8 +13,11 @@ Start at [the manual](docs/README.md) and read the README of the unit you will c
 ## Before editing
 
 - Keep ownership in one place. Read the unit's declaration, public contract and nearest spec.
-- For a test fixture, check the installed runner's schema and the suite's own restrictions
-  before trying a setup copied from another suite. See [stories](docs/guides/test.md#prove-a-command-with-a-story).
+- Check a handoff against the tools available now and their input rules. If a
+  saved command or setup cannot work, use the supported path directly. Run a
+  known refusal only when the task needs evidence of that refusal.
+- For [test fixtures](docs/guides/test.md#prove-a-command-with-a-story), check
+  both the installed runner's schema and the suite's own restrictions.
 - Begin each unit README with its declared purpose. Name what a living brick owns and what it never does.
 - Keep the core independent of particular extensions, including in its tests. Use the example extension for proof.
 - Use only `core/extension` for a feature and only `core/plugin` for a store effect. Register each with its owner.
