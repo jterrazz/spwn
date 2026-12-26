@@ -246,6 +246,8 @@ export type Fleet = {
     ) => Promise<Preview>;
     readonly rules: Follow<Served<Rules>>;
     readonly waiting?: Waiting;
+    // value: what shows again the sheet of a sign-in this window asked, by its operation; none for one asked elsewhere.
+    readonly waited?: (operation: string) => (() => void) | undefined;
     readonly run: (
         call: Call,
         answer: Answer,

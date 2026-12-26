@@ -31,16 +31,18 @@ function Where({
 }
 
 export function Line({
+    again,
     entry,
     known,
     now,
 }: {
+    readonly again: readonly JournalEntry[];
     readonly entry: JournalEntry;
     readonly known: ReadonlySet<string>;
     readonly now: number;
 }): ReactElement {
     if (entry.call !== undefined) {
-        return <Recorded entry={entry} now={now} />;
+        return <Recorded again={again} entry={entry} now={now} />;
     }
     return (
         <div className="hl">

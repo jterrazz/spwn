@@ -449,7 +449,6 @@
 .xtab > .empty,
 .xtab > .vault-access {
     width: 100%;
-    max-width: 820px;
 }
 .xtab > .sx > .blk:has(.fig) {
     padding: 28px;

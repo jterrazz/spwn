@@ -109,11 +109,11 @@ export function diskIn(
     return series?.disk ?? (last && { ...last, ...(read === undefined ? {} : { at: read }) });
 }
 
-export type Strain = 'Busy' | 'Calm' | 'No verdict yet' | 'Overloaded';
+export type Strain = 'Busy' | 'Calm' | 'No verdict yet' | 'Overloaded' | 'Peak';
 
 // invariant: "Overloaded" is the engine's word: its verdict when the answer carries it, otherwise the need it raised
 // invariant: for this machine or three samples in a row above capacity. One peak is never an overload, and a verdict
-// invariant: nobody can give is never said as calm.
+// invariant: nobody can give is never said as calm. Busy stops at capacity: above it, what does not last is a peak.
 export function strainOf(series: Series | undefined, needed = false): Strain | undefined {
     const sample = series?.sample;
     if (sample?.value === undefined) {
@@ -125,7 +125,9 @@ export function strainOf(series: Series | undefined, needed = false): Strain | u
     if (sample.unjudged === true) {
         return 'No verdict yet';
     }
-    return sample.value >= 70 ? 'Busy' : 'Calm';
+    // invariant: the figure drawn is rounded, and its word is of the figure drawn.
+    const drawn = Math.round(sample.value);
+    return drawn > 100 ? 'Peak' : drawn >= 70 ? 'Busy' : 'Calm';
 }
 
 export const overloadNeeded = (needs: readonly Need[], id: string): boolean =>

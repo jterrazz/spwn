@@ -253,21 +253,32 @@
 .tbl.mtx .cn .nbtn {
     font-weight: 400;
 }
+/* invariant: a column says its computer by name, read upward, cut only past a long name. */
+.tbl.mtx th.kh {
+    height: auto;
+    padding-block: var(--sp2);
+    vertical-align: bottom;
+}
 .kb {
     display: inline-grid;
     place-items: center;
     width: 24px;
-    height: 24px;
-    color: var(--t3);
+    padding-block: var(--sp1);
+    color: var(--t2);
+    font: var(--f-label);
     border-radius: var(--r-ctl);
+}
+.kb > span {
+    max-height: 136px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
 }
 .kb:hover {
     color: var(--t1);
     background: var(--s2);
-}
-.kb svg {
-    width: 16px;
-    height: 16px;
 }
 .mx {
     display: inline-grid;
@@ -296,6 +307,9 @@ button.mx:hover {
     white-space: normal;
     grid-column: 1;
     grid-row: 1;
+}
+.rrow:not(:has(.rl)) .rs {
+    grid-row: 1 / 3;
 }
 .rrow .rl {
     grid-column: 1;

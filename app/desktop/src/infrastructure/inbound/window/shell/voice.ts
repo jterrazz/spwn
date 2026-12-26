@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Announce } from './context.tsx';
 
@@ -9,15 +9,30 @@ export type Voice = { readonly announce: Announce; readonly said: string };
 // value: said twice are read twice.
 const PAUSE = 30;
 
+// value: how long it keeps them, in milliseconds: longer than the longest is read.
+const KEPT = 15_000;
+
 // invariant: the window has one live region, the shell's (`#live`), and one voice that fills it. Whoever holds the
 // invariant: window above the shell (its overlays) makes the voice and hands it down; the shell makes its own otherwise.
+// invariant: The region says what just happened: words once read leave it, so none is found there when it is no longer true.
 export function useVoice(): Voice {
     const [said, setSaid] = useState('');
-    const announce = useCallback((next: string): void => {
+    const next = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const announce = useCallback((words: string): void => {
+        globalThis.clearTimeout(next.current);
         setSaid('');
-        globalThis.setTimeout(() => {
-            setSaid(next);
+        next.current = globalThis.setTimeout(() => {
+            setSaid(words);
+            next.current = globalThis.setTimeout(() => {
+                setSaid('');
+            }, KEPT);
         }, PAUSE);
     }, []);
+    useEffect(
+        () => () => {
+            globalThis.clearTimeout(next.current);
+        },
+        [],
+    );
     return useMemo(() => ({ announce, said }), [announce, said]);
 }

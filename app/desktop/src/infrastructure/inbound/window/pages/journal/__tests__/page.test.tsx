@@ -21,7 +21,7 @@ import { fixture, flat, hosted, NOW } from './hosted.tsx';
 
 const sentences = () =>
     Array.from(
-        document.querySelectorAll('main .recorded summary span:first-of-type'),
+        document.querySelectorAll('main .recorded summary > span:first-of-type'),
         (one) => one.textContent,
     );
 
@@ -88,6 +88,7 @@ function bounded() {
 
 async function filtered({ result, words }: { result: string; words: string[] }) {
     const entries = historyOf();
+    const first = entries.find(matching({ result }, NOW));
     const fleet = fixture('drawn');
     const page = await component.render(
         hosted(module, `#/journal?result=${result}`, {
@@ -102,6 +103,10 @@ async function filtered({ result, words }: { result: string; words: string[] }) 
         }),
         async (visitor) => {
             await visitor.see(heading('Journal'));
+            for (const one of document.querySelectorAll<HTMLElement>('.recorded summary')) {
+                one.click();
+            }
+            await visitor.see(content(`${first?.who ?? ''} · ${result}`, { exact: false }));
         },
     );
     expect(entries.filter(matching({ result }, NOW)).map((row) => row.what)).toStrictEqual(words);
