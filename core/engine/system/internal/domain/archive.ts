@@ -84,9 +84,10 @@ function starts(bytes: Uint8Array, prefix: readonly number[]): boolean {
     return prefix.every((byte, at) => bytes[at] === byte);
 }
 
-// value: what a stream of pieces says, taken as its reader asks: at most so many bytes, fewer once it ended.
+// invariant: only the last piece can have bytes left. Keep a view of them and copy only the bytes handed
+// to the reader, even when one piece holds the entire archive.
 export function pulled(next: () => Uint8Array | undefined): Source {
-    let kept = new Uint8Array();
+    let kept: Uint8Array = new Uint8Array();
     let ended = false;
     return (count) => {
         const parts: Uint8Array[] = [kept];
@@ -100,14 +101,15 @@ export function pulled(next: () => Uint8Array | undefined): Source {
                 held += piece.length;
             }
         }
-        const whole = new Uint8Array(held);
+        const whole = new Uint8Array(Math.min(count, held));
         let at = 0;
         for (const part of parts) {
-            whole.set(part, at);
-            at += part.length;
+            const take = Math.min(part.length, whole.length - at);
+            whole.set(part.subarray(0, take), at);
+            kept = part.subarray(take);
+            at += take;
         }
-        kept = whole.slice(Math.min(count, held));
-        return whole.slice(0, Math.min(count, held));
+        return whole;
     };
 }
 
