@@ -9,11 +9,21 @@ import type { Mac, Permission } from './gateway/mac.ts';
 export type Found = { readonly repair: string; readonly says: string };
 
 // value: a check a part of the program gave, read on a machine by its name. `kept` names its word in the table of what
-// Spwn last read, and says how long it is worth; a check that costs nothing to read has none, and is read each time.
+// Spwn last read, says how long it is worth and which acts settle it, which `read` is told as `acts`; a check that costs nothing to read has none, and is read each time.
 export type Check = {
-    readonly kept?: undefined | { readonly fresh: Fresh; readonly name: string };
+    readonly kept?:
+        | undefined
+        | {
+              readonly fresh: Fresh;
+              readonly name: string;
+              readonly settledBy?: readonly string[] | undefined;
+          };
     readonly name: string;
-    readonly read: (context: Context, machine: string) => Promise<readonly Found[]>;
+    readonly read: (
+        context: Context,
+        machine: string,
+        acts?: readonly string[],
+    ) => Promise<readonly Found[]>;
 };
 
 // value: a check as the needs read it: its word on a machine, and when that was read. One that is read each time has no
@@ -53,6 +63,11 @@ const given: Fresh = { after: ['permissions.*'], most: 240 };
 // value: what parts a machine from its creation in a key: a name may hold a space, and never this.
 const between = '\n';
 
+// value: what the key of each check read on the machine of that creation ends with.
+export function madeAt(creation: string): string {
+    return `${between}${creation}`;
+}
+
 // invariant: a check is judged from its last word while that is young enough to say, so listing the needs starts no
 // program of one that has it, and one read that is slow or fails takes no need away; past it, a check that cannot be
 // read says so. A machine made again under a name has no word of the one before. A check is a reading: what it runs on a
@@ -68,10 +83,10 @@ export function judging(
             throw new UnsettledError(machine);
         }
     };
-    const read: Check['read'] = async (context, machine) => {
+    const read: Check['read'] = async (context, machine, acts) => {
         still(machine);
         try {
-            return await check.read(asReading(context), machine);
+            return await check.read(asReading(context), machine, acts);
         } finally {
             still(machine);
         }
@@ -87,13 +102,14 @@ export function judging(
     }
     const last = lasting.last({
         ...check.kept,
-        read: async (context, key) => await read(context, key.slice(0, key.indexOf(between))),
+        read: async (context, key, acts) =>
+            await read(context, key.slice(0, key.indexOf(between)), acts),
     });
     return {
         name: check.name,
         read: async (context, machine) => {
             const creation = await lasting.creation(context, machine);
-            const word = await last(context, `${machine}${between}${creation}`);
+            const word = await last(context, `${machine}${madeAt(creation)}`);
             return 'failure' in word && word.failure instanceof UnsettledError
                 ? { at: Number.POSITIVE_INFINITY, said: await read(context, machine) }
                 : word;

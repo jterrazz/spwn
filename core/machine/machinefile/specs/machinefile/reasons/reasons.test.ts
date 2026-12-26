@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { defineKey } from '../../../../../extension/key.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { silent } from '../../../../../kernel/failure/mode.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { commit, hooked, quiet, sleeping } from '../__setup__/nights.ts';
 import type { Shelf } from '../__setup__/nights.ts';
@@ -10,6 +11,13 @@ import { admin, chores } from '../__setup__/proofs.ts';
 const broken = defineKey({
     name: 'broken',
     plan: async () => await Promise.reject(new Error('the disk is gone')),
+    wanted: wire.text(),
+});
+
+const mute = defineKey({
+    name: 'mute',
+    plan: async () =>
+        await Promise.reject(new Error('read the lists', { cause: silent.of('dev') })),
     wanted: wire.text(),
 });
 
@@ -24,11 +32,17 @@ describe('reasons', () => {
             'a key cannot be planned',
             'broken: now\n',
             'machinefile.key-refused',
-            'the owner of the key did not accept',
+            'what the file asks under a key could not be planned',
+        ],
+        [
+            'the machine answers nothing',
+            'mute: now\n',
+            'failure.silent',
+            "the machine's agent answered no command",
         ],
     ])('when %s, the list, the needs and the journal say so', async (_, text, code, says) => {
         // Given - a night allowed to apply a file that cannot be carried out
-        const on = await sleeping({ keys: [chores, broken], shelf: shared(text) });
+        const on = await sleeping({ keys: [chores, broken, mute], shelf: shared(text) });
         await on.ask('follow', '@studio/dev', '--nightly', '03:00');
         await on.night('2026-12-01T12:00');
 

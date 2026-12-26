@@ -59,7 +59,7 @@ function counting(truth: () => string): Handler {
 // value: a table over one read, `cups.list`, whose answer is what the proof says is true, held back while `held`, or
 // for the one name it holds.
 export class Desk {
-    readonly acting: (act: string) => () => void;
+    readonly acting: (act: string) => (settled?: boolean) => void;
     readonly aged: (read: string) => void;
     readonly calls: readonly Handler[];
     readonly clock = new Clock();
@@ -73,6 +73,7 @@ export class Desk {
     open = 0;
     reads = 0;
     readonly seen: (act: string) => Promise<void>;
+    readonly settle: (act: string, made: string) => Promise<void>;
     truth = 'one';
     readonly #waits: (() => void)[] = [];
 
@@ -111,7 +112,7 @@ export class Desk {
                 return { at: new Date(this.reads).toISOString(), cups: truth, of: name };
             },
         );
-        const { acting, aged, calls, end, last, seen } = compose({
+        const { acting, aged, calls, end, last, seen, settle } = compose({
             after: this.clock.after,
             calls: [list, counting(() => this.truth)],
             changed: (changed) => {
@@ -131,6 +132,7 @@ export class Desk {
         this.calls = calls;
         this.end = end;
         this.seen = seen;
+        this.settle = settle;
     }
 
     // value: answers the reads held back, oldest first, and holds the next ones all the same.

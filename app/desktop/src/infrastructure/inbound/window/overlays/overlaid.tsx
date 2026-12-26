@@ -18,10 +18,11 @@ import { Opening } from '../pages/machine/openers.tsx';
 import { Withdrawing } from '../parts/refused.tsx';
 import { TriesGiven } from '../parts/tries.ts';
 import { Composed } from '../shell/composed.tsx';
+import { returned } from '../shell/holding.ts';
 import type { PageModule, TabModule } from '../shell/modules.ts';
 import { useVoice } from '../shell/voice.ts';
 import { useCopy } from './copy.ts';
-import { grownFrom, returned } from './focus.ts';
+import { grownFrom } from './focus.ts';
 import { foundIn, verbOn } from './found.ts';
 import type { Layering, MenuAt, Overlays } from './held.ts';
 import { useActing, useLayering, useOpener } from './held.ts';
@@ -44,8 +45,7 @@ import sheet from './overlays.css?inline';
 
 export const OverlaysGiven = createContext<null | Overlays>(null);
 
-// invariant: a page or a tab opens an overlay only through the overlays the window holds; it is never drawn outside
-// invariant: them.
+// invariant: a page or a tab opens an overlay only through the overlays the window holds, never outside them.
 export function useOverlays(): Overlays {
     const overlays = useContext(OverlaysGiven);
     if (overlays === null) {

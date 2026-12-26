@@ -48,6 +48,14 @@ export const SHEETS: readonly Opened[] = [
     },
     { chosen: 'Spawn here', name: 'the spawn of a machine', route: 'machine/dev/overview' },
     {
+        chosen: 'Rename dev',
+        filled: async (sheet) => {
+            await sheet.getByRole('textbox').fill('Lab');
+        },
+        name: 'the new name of a machine',
+        route: 'machine/dev/overview',
+    },
+    {
         chosen: 'Add a device',
         filled: async (sheet) => {
             await sheet.getByRole('textbox').fill('studio-two');

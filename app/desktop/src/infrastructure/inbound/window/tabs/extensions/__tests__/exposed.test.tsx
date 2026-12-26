@@ -360,7 +360,7 @@ describe('exposed', () => {
                 heard(),
             ),
             async (visitor) => {
-                await visitor.see(heading('CPU'));
+                await visitor.see(heading('Load'));
             },
         );
 

@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
 import { differing } from './__setup__/compared.ts';
-import { browserOf, closed, originOf } from './__setup__/drawn.ts';
+import { browserOf, closed } from './__setup__/drawn.ts';
 import { opened, outlined } from './__setup__/kept.ts';
 import { builtAt, measured, recorded } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
@@ -37,7 +37,7 @@ describe('measure', () => {
     test.each(CASES)('$name is drawn where the demo draws it', async ({ engine, state, width }) => {
         // Given - the state drawn by the proof build, in the frame its reference was recorded in
         const { page } = await opened(await browserOf(engine), width);
-        await builtAt(page, await originOf(website), state);
+        await builtAt(page, website.origin, state);
         const drawn = await measured(page, state.parts, 'built', state.over);
         const reference = recorded(state, engine, width);
         const rows = differing(state, reference, drawn);

@@ -96,13 +96,13 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
     assert_eq!(refusal("navigation.read", &json!({}), &yes), Some(String::from("navigation.read is a read, and a read carries no word")));
     assert_eq!(refusal("extensions.get", &json!({}), &none), Some(String::from("extensions.get is no call this desktop asks the engine")));
-    assert_eq!(refusal("machines.edit", &json!({}), &yes), Some(String::from("machines.edit is no call this desktop asks the engine")));
+    assert_eq!(refusal("machines.cleanup", &json!({}), &yes), Some(String::from("machines.cleanup is no call this desktop asks the engine")));
     assert_eq!(refusal("engine.status", &json!("all"), &none), Some(String::from("the input of engine.status is not an object")));
 }
 
 // invariant: what the process lets through is this list and nothing else: the thirty reads some code of the window
 // asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
-// invariant: the tell of the permissions, the seventeen acts of the window, and the eleven acts the pages of the program
+// invariant: the tell of the permissions, the eighteen acts of the window, and the eleven acts the pages of the program
 // declare that the window forms. A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
@@ -161,6 +161,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "machinefile.preview",
             "machines.create",
             "machines.delete",
+        "machines.edit",
             "machines.keep",
             "machines.list",
             "machines.restart",
@@ -717,13 +718,13 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
     }
 }
 
-// invariant: the acts of the window the process lets through beside its older lists are these seventeen and no
+// invariant: the acts of the window the process lets through beside its older lists are these eighteen and no
 // other, each one a call of the engine a confirmation of that window ends with.
 #[test]
 fn the_acts_of_the_window_are_explicit() {
     assert_eq!(
         FLEET_ACTS.as_slice(),
-        ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"]
+        ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"]
     );
 }
 
@@ -744,7 +745,7 @@ fn fitting(act: &str) -> Value {
         "settings.refresh" | "settings.unset" => json!({ "name": "timezone" }),
         "settings.set" => json!({ "name": "timezone", "value": "off" }),
         "upkeep.set" => json!({ "at": "03:00" }),
-        "devices.link" => json!({ "name": "dev" }),
+        "devices.link" | "machines.edit" => json!({ "name": "dev" }),
         "machines.create" => json!({ "name": "dev", "image": "ubuntu" }),
         _ => json!({}),
     }
@@ -891,6 +892,22 @@ fn keep_requires_its_exact_word() {
     assert!(refusal(act, &json!({"machine":"other"}), &yes).is_some());
     assert!(refusal(act, &json!({}), &Word { target: None, ..yes.clone() }).is_some());
     assert!(refusal(act, &json!({}), &Word { target: Some(" ".into()), ..yes.clone() }).is_some());
+}
+
+// invariant: the window gives a machine a name and nothing else: no size leaves it, and no word but a yes on one machine.
+#[test]
+fn an_edit_carries_a_name_alone() {
+    let yes = Word { confirmed: true, target: Some("dev".into()), typed: None, seen: None };
+    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()), seen: None };
+    let act = "machines.edit";
+    let named = json!({"name":"Kitchen"});
+    assert_eq!(refusal(act, &named, &yes), None);
+    for input in [json!({}), json!({"name":" "}), json!({"name":"Kitchen","cpus":"4"}), json!({"name":"Kitchen","disk":"90G"}), json!({"name":"Kitchen","machine":"other"})] {
+        assert!(refusal(act, &input, &yes).is_some(), "{input}");
+    }
+    for word in [Word::default(), typed, Word { target: None, ..yes.clone() }, Word { target: Some(" ".into()), ..yes.clone() }] {
+        assert!(refusal(act, &named, &word).is_some(), "{word:?}");
+    }
 }
 
 #[test]

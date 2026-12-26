@@ -8,6 +8,7 @@ import type { Read } from '../../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { stampOf } from '../../../../../application/fleet/said.ts';
 import { EmptyState } from '../../parts/empty.tsx';
+import { focusHeading } from '../../shell/holding.ts';
 import { Bar, View } from './bar.tsx';
 import { Card } from './card.tsx';
 import { Files } from './files.tsx';
@@ -182,6 +183,7 @@ function Empty({ every }: { readonly every: Galleried }): ReactElement {
                     className="btn sm"
                     onClick={() => {
                         every.filter({});
+                        focusHeading();
                     }}
                     type="button"
                 >

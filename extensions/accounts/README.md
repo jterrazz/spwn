@@ -72,13 +72,18 @@ words before the code and its shape, the pages it may send you to, and how
 many seconds you have. Everything else the program prints is dropped.
 
 - A page the entry does not name is never shown, and ends the sign-in.
+- A program that asks in words the entry does not know ends as
+  `accounts.words-unknown`: run its command in a terminal of the machine.
+- `uncopied` names the flag that keeps the code out of the machine's clipboard.
+  It is given only to a program whose own help lists it.
 - A code nobody used in time ends it too. Ask for a new one.
 - Cancel in the window ends the program on the machine, and Spwn asks the
   machine whether it is over. If the machine does not confirm it, you are told:
   do not use the code, and restart the machine. If you used the code just before
   you cancelled, you read that the machine is signed in.
-- Closing the sheet, or leaving the command, lets it go on until the code is
-  used or over.
+- Control-C, or closing the terminal that shows the code, ends it the same way.
+- Closing the sheet in the window lets it go on until the code is used or over:
+  its Cancel stays there.
 - The program ends when Spwn does, even killed, and with its code at the latest.
 - You can stop, restart or delete the machine while it waits. The sign-in ends
   with it.

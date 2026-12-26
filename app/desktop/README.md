@@ -123,6 +123,7 @@ and runs checks after installation. Automatic installation covers direct
 versioned uv and Bun steps for those tools. Extra steps such as pack
 dependencies need review. Use **Details** for **Create only** and size
 overrides. If the file cannot be verified, the sheet offers creation alone.
+The button says so when it will download a system first.
 After an interruption, **Continue** walks the steps that remain and asks
 before each one. Declining one stops the rest.
 
@@ -131,7 +132,7 @@ before each one. Declining one stops the rest.
 | Control        | Limit on the engine source                                                                                                                                                                                                                                                                                                   |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Health         | Reads `checks.list`. **Check now** and a device's **Try now** send no approval. [Linking](../../core/engine/device/README.md) records an outbound SSH route. Pairing concerns admission.                                                                                                                                     |
-| Rules          | Switches and the upkeep hour are local. For [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own), the warning appears beside the switch and again at confirmation. Cancel has focus. Only **Turn on** sends consent.                                                           |
+| Rules          | Switches and the upkeep hour are local. For [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own), the warning appears at confirmation, and under a rule while it is on. Cancel has focus. Only **Turn on** sends consent.                                                      |
 | Journal        | Actor, rule and elapsed time appear only when recorded.                                                                                                                                                                                                                                                                      |
 | Extensions     | Public plugin settings are separate from extension policies. [Refresh](src/infrastructure/inbound/window/pages/extensions/choices.tsx) retries pending work. A returned replacement digest prompts for approval again.                                                                                                       |
 | Turning off    | [Each tab](src/infrastructure/inbound/window/tabs/extensions/turned.tsx) says whether its extension is on for that machine and what decided it. A Machinefile that decides leaves no button. The list of tabs does not mark the ones that are off.                                                                           |

@@ -160,8 +160,12 @@ update of the shared sources lets every other act run while git reaches the
 network.
 
 An operation that has to wait shows it as a step at once,
-`wait for machinefile.apply of dev`. A creation waits for its name as long as any turn, then ends in `engine.busy`
-with nothing made. The turn protects the engine's memory, the files of the
+`wait for another act: Applying the Machinefile to dev`. What the engine
+does on its own beat never makes an act wait: it holds only the images and
+guests it cleans up, and lets go of them as soon as an act asks, once the
+removal it is in the middle of ends. A creation waits for its name as long as any turn, then ends in `engine.busy`
+with nothing made. An act that waited while its machine was deleted, and another
+took its name, does nothing and ends in `engine.machine-changed`. The turn protects the engine's memory, the files of the
 project and of the Library, and this Mac.
 
 Some work stays shared by every machine on purpose:
@@ -212,8 +216,8 @@ as `machinefile list` does to say whether the machine matches, have the same.
 Handlers with `meta.plans`
 set, watches, follows and actions have no such deadline. On expiry the
 engine signals cancellation and returns `engine.read-timeout` with a
-repair. It names the machine whose command had not answered yet, that
-command's program and how many commands the machine had answered.
+repair. It names the machine that did not answer, or the program that
+machine was still running and how many commands it had answered.
 A read whose needed work goes on without it, as a download of apt's
 lists, ends sooner with that work's own code.
 This timer needs the event loop to run. A handler that ignores

@@ -182,6 +182,10 @@ kind and pass its reader. Duplicate names are refused. The reader can take a
 project shelf first, but the [shipped handle](../engine/engine/internal/application/handle.ts)
 passes no project shelf. It returns shipped entries only.
 
+A check names in `settledBy` the calls that change a part of what it reads.
+Its `read` is then given those `acts`, and asks the machine about that part
+alone before the call answers. With no `acts`, read the whole.
+
 Give each history a unique name, a one-line description and a positive
 `keeps` count. [Records](../engine/engine/internal/infrastructure/books/histories.ts)
 belong to one extension and machine creation. Appending beyond the limit

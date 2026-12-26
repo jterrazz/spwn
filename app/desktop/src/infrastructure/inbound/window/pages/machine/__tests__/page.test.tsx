@@ -77,9 +77,9 @@ describe('page', () => {
                 .toSorted((a, b) => a.localeCompare(b)),
         ).toStrictEqual(['network', 'overview', 'servers', 'storage', 'usage']);
         expect(
-            result.html.text.match(/aria-label="(?:CPU|Memory|Disk|Accounts|Last backup)"/gu),
+            result.html.text.match(/aria-label="(?:Load|Memory|Disk|Accounts|Last backup)"/gu),
         ).toStrictEqual([
-            'aria-label="CPU"',
+            'aria-label="Load"',
             'aria-label="Memory"',
             'aria-label="Disk"',
             'aria-label="Accounts"',

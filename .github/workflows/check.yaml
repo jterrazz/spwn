@@ -144,6 +144,8 @@ jobs:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
+            - run: bash .github/release/verifier.sh
+            - run: bash .github/release/window-update.test.sh
             # value: the webview Tauri links against on Linux, with the GTK it brings
             - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libwebkit2gtk-4.1-dev
             # value: the version of that webview the crates are compiled against, a part of their key

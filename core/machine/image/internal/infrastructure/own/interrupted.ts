@@ -1,5 +1,6 @@
-import { exclusiveMaintenance } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { yielding } from '../../../../../kernel/confirmation/yielding.ts';
+import type { Yielding } from '../../../../../kernel/confirmation/yielding.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Written } from '../../domain/way.ts';
 import type { Handed, Unfinished } from './build.ts';
@@ -65,47 +66,45 @@ async function eachTaken(
     context: Context,
     at: Leaving,
     tell: (said: string) => void,
+    { guests, reading, writing }: Yielding & { readonly guests: readonly string[] },
 ): Promise<void> {
     const failed: string[] = [];
-    const left = await leftOf(context, at);
-    for (const one of left.filter(({ ours }) => ours)) {
-        try {
-            await taken(context, at, one);
-            tell(`${one.guest}, left by an interrupted image build, was removed`);
-        } catch (error) {
-            if (!context.signal.aborted) {
-                at.underway?.stuck.add(one.guest);
+    const left = await leftOf(reading, at);
+    for (const one of left.filter(({ guest, ours }) => ours && guests.includes(guest))) {
+        await writing(async () => {
+            try {
+                await taken(context, at, one);
+                tell(`${one.guest}, left by an interrupted image build, was removed`);
+            } catch (error) {
+                if (!context.signal.aborted) {
+                    at.underway?.stuck.add(one.guest);
+                }
+                failed.push(error instanceof Error ? error.message : String(error));
             }
-            failed.push(error instanceof Error ? error.message : String(error));
-        }
+        });
     }
     if (failed.length > 0) {
         throw new Error(failed.join(' '));
     }
 }
 
-// invariant: the guests an engine that died was building in are removed under the turn and the images whole, so no act
-// of this engine holds one, and the lock of its place says no other engine of its channel lives. One it cannot prove is
-// never touched. It answers false when something else holds the keys now, and is asked again then.
+// invariant: the guests an engine that died was building in are removed while the engine holds each, so no act of
+// this engine holds one, and the lock of its place says no other engine of its channel lives. One it cannot prove is
+// never touched. It answers false when something else holds one now, or when it gave way to an act, and is asked
+// again then.
 export async function settled(
     context: Context,
     at: Leaving,
     tell: (said: string) => void,
 ): Promise<boolean> {
     const left = await leftOf(context, at);
-    if (!left.some(({ ours }) => ours)) {
+    const guests = left.filter(({ ours }) => ours).map(({ guest }) => guest);
+    if (guests.length === 0) {
         return true;
     }
-    const release = exclusiveMaintenance(context);
-    if (release === undefined) {
-        return false;
-    }
-    try {
-        await eachTaken(context, at, tell);
-    } finally {
-        release();
-    }
-    return true;
+    return await yielding(context, guests, async (held) => {
+        await eachTaken(context, at, tell, { ...held, guests });
+    });
 }
 
 // value: what a build or an update left, as it is said to the owner: the name of the image or of the guest, and the way

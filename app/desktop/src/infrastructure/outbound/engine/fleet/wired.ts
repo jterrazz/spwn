@@ -127,6 +127,14 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
               })
             : undefined,
     'machines.delete': single('name', 'typed'),
+    // value: core/machine/machine/contract/machines.ts, `edit` (plans): {name}, on a machine; the window asks no size.
+    'machines.edit': (call, mine) =>
+        given(call, ['machine', 'name']) && mine(text(call, 'machine'))
+            ? ending(
+                  on(call.name, text(call, 'machine'), 'yes', { name: text(call, 'name') }),
+                  `Renamed to ${text(call, 'name')}`,
+              )
+            : undefined,
     'machines.keep': single('machine', 'yes'),
     'machines.restart': single('name', 'yes'),
     'machines.start': single('name', 'yes'),

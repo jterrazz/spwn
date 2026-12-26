@@ -197,16 +197,65 @@ describe('live', () => {
         expect(ended()).toBe(870_000);
     });
 
-    test('a program that asks nothing of a person is ended after a minute', async () => {
+    test('a program whose words are not known is ended after a minute, and said as such', async () => {
         // Given - a program that says a secret and no code
         const { ended, program } = waiting([secret, '\n'], [59_999, 1, 1]);
         const { context, dev, told } = signing(program);
 
-        // Then - the machine failed as its command says, and nothing was shown
+        // Then - it says that its words are not known, with none of them, and nothing was shown
         await expect(refusal(signIn(context, dev, input))).resolves.toBe(
-            'accounts.machine-failed: dev: `gh auth login --web` asked nothing of a person in a minute',
+            'accounts.words-unknown: dev: `gh auth login --web`',
         );
         expect([ended(), told]).toStrictEqual([60_000, ['ask GitHub for a sign-in']]);
+    });
+
+    test('a program that names its page and no code that is known is not waited for a minute', async () => {
+        // Given - words of a version to come
+        const said = `Type 1A2B-3C4D there\nOpen this URL to continue: ${page}\n`;
+        const { ended, program } = waiting([said], [4999, 1, 1]);
+        const { context, dev, told } = signing(program);
+
+        // Then - five seconds after the page it says so, and neither the page nor the code was told
+        await expect(refusal(signIn(context, dev, input))).resolves.toBe(
+            'accounts.words-unknown: dev: `gh auth login --web`',
+        );
+        expect([ended(), told]).toStrictEqual([5000, ['ask GitHub for a sign-in']]);
+    });
+
+    test('a code copied to the clipboard of the machine is shown', async () => {
+        // Given - what gh prints on a machine that has a clipboard
+        const copied = '! One-time code (1A2B-3C4D) copied to clipboard\n';
+        const { context, dev, told } = signing(async (say) => {
+            say(`${copied}Open this URL to continue in your web browser: ${page}\n`);
+            dev.answer('ada\n', 0, ...who);
+            return await Promise.resolve({ exit: 0, output: '' });
+        });
+
+        // Then - the person is told the code
+        await expect(signIn(context, dev, input)).resolves.toMatchObject({ who: 'ada' });
+        expect(told).toContainEqual({ address: page, code: '1A2B-3C4D' });
+    });
+
+    test('a program that can keep its code out of the clipboard is asked to', async () => {
+        // Given - a gh whose help names the flag, and one whose help does not
+        const flagged = bounded(870, ['gh', 'auth', 'login', '--web', '--clipboard=false']);
+        const says = async (help: string): Promise<readonly string[]> => {
+            const { context, dev } = signing(
+                async () => await Promise.resolve({ exit: 1, output: '' }),
+            );
+            dev.answer(help, 0, 'gh', 'auth', 'login', '--web', '--help').answer('', 2, ...flagged);
+            return [await refusal(signIn(context, dev, input))];
+        };
+
+        // Then - the first is given it, the second runs as before
+        await expect(
+            says('  -c, --clipboard   Copy one-time OAuth device code\n'),
+        ).resolves.toStrictEqual([
+            'accounts.machine-failed: dev: `gh auth login --web` answered exit 2',
+        ]);
+        await expect(says('  -w, --web   Open a browser\n')).resolves.toStrictEqual([
+            'accounts.machine-failed: dev: `gh auth login --web` answered exit 1',
+        ]);
     });
 
     test('a page its entry does not allow ends the program, and is never shown', async () => {
@@ -233,7 +282,7 @@ describe('live', () => {
         cancel();
 
         // Then - the program ended, and the act with it
-        await expect(over).resolves.toMatch(/^accounts\.machine-failed/u);
+        await expect(over).resolves.toBe('accounts.cancelled: gh on dev');
         expect(ended()).toBe(0);
     });
 

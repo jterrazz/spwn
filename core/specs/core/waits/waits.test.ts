@@ -75,7 +75,7 @@ describe('waits', () => {
             '',
             true,
             false,
-            'machinefile.step-failed: dev: chores: run shout (exit 1): Failed to connect to the VM using its control socket: The operation couldn’t be completed. (GRPC.GRPCConnectionPoolError error 1.), is the Tart Guest Agent running?; alarm: 1 step(s) not run, waiting on chores',
+            'machinefile.step-failed: dev: chores: run shout: extension.machine-unreachable: dev: machine.host-failed: dev: failure.silent: dev: hypervisor.silent: dev; alarm: 1 step(s) not run, waiting on chores',
             [],
         ]);
     });

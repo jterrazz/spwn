@@ -56,7 +56,7 @@ describe('documents', () => {
             label: 'machines.start web',
             started: 0,
             state: 'running',
-            steps: [{ name: 'wait for machines.stop of web', state: 'running' }],
+            steps: [{ name: 'wait for another act: Stopping web', state: 'running' }],
             target: { kind: 'machine', name: 'web' },
         });
 

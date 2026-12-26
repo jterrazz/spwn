@@ -67,8 +67,8 @@ pub const OWN: [&str; 3] = ["images.delete", "images.update", "setup.init"];
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
 // value: window acts beyond the gestures and the desktop's own. Only automatic deletion needs a yes to turn a rule on.
-pub const FLEET_ACTS: [&str; 17] =
-    ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"];
+pub const FLEET_ACTS: [&str; 18] =
+    ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"];
 
 // value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
 // carries no word. The engine holds it in its memory alone.
@@ -135,7 +135,7 @@ pub const TERMS: [&str; 4] = ["1h", "4h", "until 0:00", "24h"];
 
 // value: what the input of each act may hold, by the keys the window sends; what the act is made on goes with the word.
 // invariant: the door is as narrow as the question it stands behind: a key named here is one the owner was asked about.
-pub const HOLDS: [(&str, &[&str]); 37] = [
+pub const HOLDS: [(&str, &[&str]); 38] = [
     ("accounts.sign-in", &["service"]),
     ("accounts.sign-out", &["service"]),
     ("automations.remove", &["label", "machine"]),
@@ -154,6 +154,7 @@ pub const HOLDS: [(&str, &[&str]); 37] = [
     ("machinefile.follow", &["machinefile"]),
     ("machines.create", &["cpus", "disk", "from", "image", "memory", "name", "press", "preview"]),
     ("machines.delete", &["name"]),
+    ("machines.edit", &["name"]),
     ("machines.keep", &["machine"]),
     ("machines.restart", &[]),
     ("machines.start", &[]),
@@ -449,6 +450,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         "machines.keep" => word.confirmed && word.typed.is_none() && word.target.as_deref().is_some_and(|target| {
             !target.trim().is_empty() && input.get("machine").is_none_or(|value| value.as_str() == Some(target))
         }),
+        "machines.edit" => holds(input, &["name"], &[]) && word.placed(),
         "machines.delete" => word.names(input, "name"),
         "accounts.sign-out" => holds(input, &["service"], &[]) && word.placed(),
         "ports.unshare" => holds(input, &["port"], &[]) && word.placed(),

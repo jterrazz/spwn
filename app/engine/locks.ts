@@ -1,8 +1,16 @@
 import { steps, turn } from './keys.ts';
 import type { Key } from './keys.ts';
 
-// value: the call that holds a key of the table, its label where it has one, and the moment it took it.
-export type Holder = { readonly label?: string; readonly name: string; readonly since: number };
+// value: the call that holds a key of the table, its label where it has one, and the moment it took it. `says` is an act
+// in words, empty where none are known of it; a work of the engine's own has none, its name being words. `gives` is
+// asked of such a work by whoever waits for it: it answers whether it lets go now.
+export type Holder = {
+    readonly gives?: (() => boolean) | undefined;
+    readonly label?: string;
+    readonly name: string;
+    readonly says?: string;
+    readonly since: number;
+};
 
 // value: a call that holds a key another waits for, and the name of that key.
 export type Blocking = { readonly holder: Holder; readonly key: string };
@@ -50,6 +58,9 @@ export class Locks {
         };
         this.#waiting = first ? [waiter, ...this.#waiting] : [...this.#waiting, waiter];
         this.#let();
+        for (const one of this.waits(holder) ? this.#holding(keys) : []) {
+            one.gives?.();
+        }
         await promise;
     }
 
@@ -109,6 +120,28 @@ export class Locks {
             }
         }
         return undefined;
+    }
+
+    // value: what a call that asked for its keys waits for: a call that holds one, else one that waits before it for
+    // what it names; none when it waits for nothing, or only for a work that lets go now.
+    ahead(keys: readonly Key[], holder: Holder): Holder | undefined {
+        const at = this.#waiting.findIndex((one) => one.holder === holder);
+        const before = this.#waiting.slice(0, Math.max(at, 0));
+        return at === -1
+            ? undefined
+            : (this.#holding(keys).find((one) => one.gives?.() !== true) ??
+                  before.find((one) => crosses(this.#kept(one), keys))?.holder);
+    }
+
+    // value: every call that holds a key named in a way the asker crosses.
+    #holding(keys: readonly Key[]): readonly Holder[] {
+        return keys.flatMap((key) => {
+            const hands = this.#keys.get(key.name);
+            return [
+                ...(hands?.sole === undefined ? [] : [hands.sole]),
+                ...(key.shared ? [] : (hands?.shared ?? [])),
+            ];
+        });
     }
 
     #fits(key: Key): boolean {

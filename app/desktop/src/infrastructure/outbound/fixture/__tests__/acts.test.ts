@@ -136,6 +136,28 @@ describe('acts', () => {
         expect(ran).toStrictEqual(expected);
     });
 
+    test('a renamed machine keeps its id, and a name another holds is refused', async () => {
+        // Given - the fixture
+        const fleet = fixtureFleet({ timer: clock() });
+        const rename = async (name: string) =>
+            await fleet.run(
+                { inputs: { machine: 'tmp-bench9', name }, name: 'machines.edit' },
+                { kind: 'yes' },
+            );
+
+        // When - it is given a new name, then one another machine holds
+        const ran = [await rename('Lab'), await rename('Domekitchen-Linux')];
+
+        // Then - the name alone changed, once
+        expect(ran.map(({ said }) => said)).toStrictEqual([
+            'Renamed to Lab',
+            'Domekitchen-Linux is taken. Choose a different name.',
+        ]);
+        expect(machinesOf(value(fleet.devices)).find(({ id }) => id === 'tmp-bench9')?.name).toBe(
+            'Lab',
+        );
+    });
+
     test('an act said by actOf and answered through the port runs with the name typed', async () => {
         // Given - the fixture and its fleet as last read
         const time = clock();

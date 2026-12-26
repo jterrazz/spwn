@@ -68,7 +68,8 @@ function machineActs(view: View, id: string): readonly Row[] {
     if (device === undefined || machine === undefined) {
         return deviceActs(view, id);
     }
-    const { key } = machineState(machine, device, runningOn(view, id));
+    const operation = runningOn(view, id);
+    const { key } = machineState(machine, device, operation);
     if (key === 'away') {
         return [];
     }
@@ -82,9 +83,14 @@ function machineActs(view: View, id: string): readonly Row[] {
                   },
               ]
             : [];
+    const rename: readonly Row[] =
+        device.local && operation === undefined
+            ? [{ doing: { kind: 'rename', machine: id }, label: `Rename ${machine.name}…` }]
+            : [];
     return [
         ...poweredActs(key, machine),
         ...apply,
+        ...rename,
         { doing: closedRebuild, label: `Rebuild ${machine.name}…` },
         { doing: deleting(machine), label: `Delete ${machine.name}…` },
     ];

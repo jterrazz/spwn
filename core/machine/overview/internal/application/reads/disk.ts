@@ -61,6 +61,9 @@ export const timeMachine: Reading = {
 
 const under = /^under-(?<percent>[1-9]\d?)$/u;
 
+// value: the check of the room a disk has left, by its name.
+export const used = 'disk-used';
+
 // outside: `df -P` prints one line per disk after its head, whose fifth field is the share used, as `63%`.
 // invariant: the home is named by the shell named from the root, never a `sh` the PATH finds first: a read runs before
 // any consent.
@@ -70,7 +73,7 @@ export const diskUsed: Reading = {
     meets: (have, want) =>
         Number.parseInt(have, 10) < Number.parseInt(under.exec(want)?.groups?.percent ?? '', 10),
     value: ([disk]) => {
-        const used = (disk?.output ?? '').trim().split('\n').at(1)?.trim().split(/\s+/u).at(4);
-        return disk?.exit === 0 && used !== undefined && /^\d+%$/u.test(used) ? used : undefined;
+        const share = (disk?.output ?? '').trim().split('\n').at(1)?.trim().split(/\s+/u).at(4);
+        return disk?.exit === 0 && share !== undefined && /^\d+%$/u.test(share) ? share : undefined;
     },
 };

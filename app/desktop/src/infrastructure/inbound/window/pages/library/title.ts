@@ -9,6 +9,12 @@ export const shortName = (entry: LibraryEntry): string => entry.name.replace(/^@
 const spelled = (word: string): string =>
     /^[b-df-hj-np-tv-xz]{2,4}$/u.test(word) ? word.toUpperCase() : word;
 
+// value: a system's image is said with the names its maker writes: « macos-xcode » is macOS Xcode.
+const MADE: ReadonlyMap<string, string> = new Map([
+    ['macos', 'macOS'],
+    ['xcode', 'Xcode'],
+]);
+
 // value: a file on a disk is its own name as it is written there, with no folder, and never words made out of it.
 const fileName = (path: string): string => path.split('/').at(-1) ?? path;
 
@@ -19,7 +25,7 @@ function titled(entry: LibraryEntry): string {
     const words = entry.name
         .replace(/^@[^/]+\//u, '')
         .split(/[-_]+/u)
-        .map((word) => (entry.kind === 'machinefile' ? spelled(word) : word))
+        .map((word) => MADE.get(word) ?? (entry.kind === 'machinefile' ? spelled(word) : word))
         .join(' ')
         .trim();
     return words ? capital(words) : entry.name;

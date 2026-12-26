@@ -24,6 +24,7 @@ const GUESTS = [
     { name: 'machines.start', inputs: { name: 'm2' } },
     { name: 'machines.stop', inputs: { names: ['domekitchen-linux'] } },
     { name: 'machines.keep', inputs: { machine: 'm2' } },
+    { name: 'machines.edit', inputs: { machine: 'm2', name: 'Lab' } },
     { name: 'checks.run', inputs: { machine: 'm1' } },
     { name: 'accounts.sign-in', inputs: { account: 'gh', on: 'm1' } },
     { name: 'settings.set', inputs: { for: 'm1', name: 'git', value: 'on' } },

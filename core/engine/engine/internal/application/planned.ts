@@ -29,24 +29,27 @@ const unsaid: Fresh = { after: ['*'], most: 240 };
 // changes the word of each of its checks.
 export function checksOf(parts: readonly Extension[], open: Opened, gate: Gate): readonly Check[] {
     return parts.flatMap((part) =>
-        (part.checks ?? []).map(({ fresh: { after, most } = unsaid, name, read }): Check => ({
-            kept:
-                most === 0
-                    ? undefined
-                    : {
-                          fresh: { after: [...after, 'extensions.*'], most },
-                          name: `${part.name}.${name}`,
-                      },
-            name,
-            read: async (context, machine) =>
-                (await working(gate, context, part, machine))
-                    ? await lent(
-                          part.name,
-                          await open(part)(context, machine),
-                          async (own) => await read(context, own),
-                      )
-                    : [],
-        })),
+        (part.checks ?? []).map(
+            ({ fresh: { after, most } = unsaid, name, read, settledBy }): Check => ({
+                kept:
+                    most === 0
+                        ? undefined
+                        : {
+                              fresh: { after: [...after, 'extensions.*'], most },
+                              name: `${part.name}.${name}`,
+                              settledBy,
+                          },
+                name,
+                read: async (context, machine, acts) =>
+                    (await working(gate, context, part, machine))
+                        ? await lent(
+                              part.name,
+                              await open(part)(context, machine),
+                              async (own) => await read(context, own, acts),
+                          )
+                        : [],
+            }),
+        ),
     );
 }
 
