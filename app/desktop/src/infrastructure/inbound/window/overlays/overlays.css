@@ -187,6 +187,12 @@
     color: var(--t3);
     flex: none;
 }
+.spw .lst button > b {
+    width: 16px;
+    flex: none;
+    color: var(--t3);
+    text-align: center;
+}
 .spw .lst button.two {
     min-height: var(--row2);
     align-items: flex-start;

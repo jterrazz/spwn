@@ -298,6 +298,8 @@
 
 .load-history {
     position: relative;
+}
+.load-history:has(.capacity-line) {
     padding-left: 52px;
 }
 .load-history .bars {

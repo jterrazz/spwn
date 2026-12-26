@@ -30,6 +30,17 @@ const PAGES = [
     ['library/gallery', '.in [role="tab"]'],
 ] as const;
 
+// value: every tab of a machine, by the name of its page: another opens the Overview in its place.
+const TABS = [
+    'overview',
+    'machinefile',
+    'accounts',
+    'usage',
+    'network',
+    'servers',
+    'storage',
+] as const;
+
 const go = async (page: Page, route: string): Promise<void> => {
     await page.evaluate((to) => {
         location.hash = `#/${to}`;
@@ -279,11 +290,11 @@ describe('calm', () => {
                 width: 1440,
             });
             const widths: (readonly [string, number])[] = [];
-            for (const tab of ['overview', 'machinefile', 'accounts', 'servers', 'storage']) {
+            for (const tab of TABS) {
                 await go(page, `machine/domekitchen-linux/${tab}`);
-                const block = page.locator('.in .blk').first();
-                await shown(page, '[aria-current], [aria-selected="true"]');
+                await shown(page, `[data-tab="${tab}"][aria-selected="true"]`);
                 await shown(page, '.in .blk');
+                const block = page.locator('.in .blk').first();
                 await focusOf(page);
                 widths.push([
                     tab,
@@ -295,6 +306,57 @@ describe('calm', () => {
             // Then - one width for all
             const [first] = widths;
             expect(widths).toStrictEqual(widths.map(([tab]) => [tab, first?.[1]]));
+        },
+    );
+
+    test.each(ENGINES)(
+        'what can be spawned is one column of marks and one of names, in $engine',
+        async ({ engine }) => {
+            // Given - a sheet whose choices have a drawing or an initial
+            const asked = { query: 'real', route: 'machines', width: 1440 };
+            const page = await windowOn(website, engine, asked);
+            const main = page.locator('main');
+            await main
+                .getByRole('button', { name: /^Spawn/u })
+                .first()
+                .click();
+            const names = page.locator(`${SHEET} [role="option"] .tx`);
+            await shown(page, `${SHEET} [role="option"] .tx`);
+            const starts = await names.evaluateAll((all) =>
+                all.map((one) => Math.round(one.getBoundingClientRect().left)),
+            );
+            const said = await names.allInnerTexts();
+            await page.context().close();
+
+            // Then - every name starts at one place, and a system has its maker's spelling
+            expect(new Set(starts).size).toBe(1);
+            expect(said).toStrictEqual(expect.arrayContaining(['macOS', 'macOS Xcode']));
+        },
+    );
+
+    test.each(ENGINES)(
+        'a machine says its load in one word on every engine, in $engine',
+        async ({ engine }) => {
+            // Given - a machine of the demo, then one an engine measures
+            const said: string[][] = [];
+            for (const [query, machine] of [
+                ['', 'domekitchen-linux'],
+                ['real', 'dev'],
+            ] as const) {
+                const route = `machine/${machine}/overview`;
+                const page = await windowOn(website, engine, { query, route, width: 1440 });
+                await shown(page, '[data-widget="cpu"] .strained');
+                const tile = page.locator('[data-widget="cpu"]');
+                const verdicts = await tile.locator('.strained').count();
+                said.push([(await tile.locator('.wt').textContent()) ?? '', String(verdicts)]);
+                await page.context().close();
+            }
+
+            // Then - the same tile, with its verdict
+            expect(said).toStrictEqual([
+                ['Load', '1'],
+                ['Load', '1'],
+            ]);
         },
     );
 });
