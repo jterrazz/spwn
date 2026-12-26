@@ -11,18 +11,19 @@ export function lasting(
     now: () => number,
     passes: (context: Context) => boolean,
 ): Last {
-    return <T extends object>({ fresh, name, read }: Own<T>) => {
+    return <T extends object>({ fresh, name, read, settledBy }: Own<T>) => {
         // value: each answer of this read under itself: the table holds those of any read, and this gives back its type.
         const answers = new WeakMap<object, T>();
+        const partly = async (context: Context, key: string, acts?: readonly string[]) => {
+            const said = await read(context, key, acts);
+            answers.set(said, said);
+            return said;
+        };
         const handler: Kept['handler'] = {
-            invoke: async (context, key) => {
-                const said = await read(context, key);
-                answers.set(said, said);
-                return said;
-            },
+            invoke: async (context, key) => await partly(context, key),
             meta: () => ({ name }),
         };
-        const kept: Kept = { fresh, handler, own: true };
+        const kept: Kept = { fresh, handler, own: true, partly, settledBy };
         return async (context, of) => {
             if (passes(context)) {
                 const at = now();

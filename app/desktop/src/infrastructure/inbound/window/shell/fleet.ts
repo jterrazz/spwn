@@ -30,7 +30,7 @@ import { machineIcon } from '../parts/machine-icon.ts';
 import { useRead } from './context.tsx';
 import { tabOf } from './modules.ts';
 import { othersUnread } from './stale.tsx';
-import type { ShellView, Spawning, TreeDevice, TreeMachine } from './view.ts';
+import type { Running, ShellView, Spawning, TreeDevice, TreeMachine } from './view.ts';
 
 export type Heard = {
     readonly devices: Read<readonly Device[]>;
@@ -165,6 +165,16 @@ function noticed(devices: Heard['devices']): boolean {
     );
 }
 
+// value: the acts of this window its rows already say, which the engine has not listed yet.
+const askedIn = (devices: readonly Device[], running: readonly Operation[]): readonly Running[] =>
+    devices
+        .flatMap((device) => servedOf(device.machines) ?? [])
+        .flatMap(({ doing, id, name }) =>
+            doing === undefined || running.some((one) => one.target === id)
+                ? []
+                : [{ label: `${name} · ${doing}`, target: id }],
+        );
+
 export function shellOf(heard: Heard, now: number): ShellView {
     const operations = valueOf(heard.operations) ?? [];
     const running = operations.filter((one) => one.ended === undefined);
@@ -187,16 +197,19 @@ export function shellOf(heard: Heard, now: number): ShellView {
         ),
         // value: needs not yet read are unmeasured: the badge says a dash and the ghost's name claims no count.
         now: heard.needs.kind === 'read' ? needs.length : null,
-        running: running.map((one) => ({
-            label:
-                one.target === ''
-                    ? one.label
-                    : actNamed(one.label, (id) =>
-                          seatName({ devices: valueOf(heard.devices) ?? [] }, id),
-                      ),
-            target: one.target,
-            ...(one.target === '' && !one.spawn ? { image: true as const } : {}),
-        })),
+        running: [
+            ...running.map((one) => ({
+                label:
+                    one.target === ''
+                        ? one.label
+                        : actNamed(one.label, (id) =>
+                              seatName({ devices: valueOf(heard.devices) ?? [] }, id),
+                          ),
+                target: one.target,
+                ...(one.target === '' && !one.spawn ? { image: true as const } : {}),
+            })),
+            ...askedIn(valueOf(heard.devices) ?? [], running),
+        ],
     };
 }
 

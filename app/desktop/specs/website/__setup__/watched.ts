@@ -28,7 +28,7 @@ const STARTING = {
     label: 'machines.start books',
     started: Date.now(),
     state: 'running',
-    steps: [{ name: 'wait for machines.stop of dev', state: 'running' }],
+    steps: [{ name: 'wait for another act: Stopping dev', state: 'running' }],
     target: { kind: 'machine', name: 'books' },
 };
 

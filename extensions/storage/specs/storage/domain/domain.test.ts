@@ -23,9 +23,16 @@ function refusal(run: () => unknown): string {
 }
 
 describe('domain', () => {
-    test('testADiskIsReadFromWhatDfPrints: the third and fourth numbers of the last line, in megabytes, and the first names its volume', () => {
+    test('testADiskIsReadFromWhatDfPrints: its size and what is free, in megabytes, and the first names its volume', () => {
         // Given - what df prints of a disk and of a folder of another machine, and what a shell prints with no df
         const shared = printed.replace('/dev/disk1', 'nas:/home');
+
+        // Given - a Mac's, whose volume shares its disk with others: 926 GB of size, 780 of its own, 94 free
+        const mac =
+            'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk3s5 970981376 817889280 98566144 90% /System/Volumes/Data\n';
+
+        // Then - all that is not free is used, so the disk is as large as every page says
+        expect(read(mac)).toStrictEqual({ free: 96_256, used: 851_968, volume: '/dev/disk3s5' });
 
         // Then - the disk is read in megabytes with the volume it is, where it is one, and an answer that says nothing is refused
         expect(read(printed)).toStrictEqual({ free: 740, used: 9500, volume: '/dev/disk1' });

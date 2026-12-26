@@ -5,7 +5,7 @@ import { UNSERVED } from '../../../../../application/fleet/read.ts';
 import { deviceState, spawnsOn } from '../../../../../application/fleet/rules.ts';
 import { primaryOf } from '../../pages/machine/machine.ts';
 import { foundIn } from '../found.ts';
-import { nothingOf } from '../spawn.tsx';
+import { nothingOf } from '../notice.tsx';
 import type { Spawn } from '../spawning.ts';
 import {
     fitOf,

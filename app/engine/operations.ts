@@ -1,4 +1,5 @@
 import {
+    cancelledMidway,
     operationsCancelOf,
     operationsFollowOf,
     operationsListOf,
@@ -10,8 +11,10 @@ import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { operating } from '@spwn/core/kernel/command/operation';
 import { isGiven, isNamed } from '@spwn/core/kernel/confirmation/confirmation';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { from } from '@spwn/core/kernel/failure/mode';
 
 import { aborted } from './bounded.ts';
+import { cancelIn } from './cancelling.ts';
 import type { Kept } from './deferred.ts';
 import { given } from './held.ts';
 import type { Given } from './held.ts';
@@ -23,6 +26,7 @@ import type { Operation } from './registry.ts';
 import { runningIn } from './running.ts';
 import { write } from './serve.ts';
 import type { Log } from './serve.ts';
+import { cancels } from './stepped.ts';
 import { cancelling, endedBy } from './stoppable.ts';
 
 export { Operations } from './registry.ts';
@@ -72,6 +76,15 @@ function threw(
     } else if (asked.claims) {
         registry.withdrawn(id, error);
     }
+}
+
+// invariant: whoever asked an operation that ended by its cancel, theirs or one asked elsewhere, is told that it was
+// cancelled, never what the cancel broke in its work.
+function toldOf(registry: Operations, id: string, error: unknown): unknown {
+    const one = registry.list().find((held) => held.id === id);
+    return one?.state === 'cancelled' && !cancels(from(error).mode.code)
+        ? cancelledMidway.of(one.call)
+        : error;
 }
 
 // value: what its asker's documents pass through: one its asker no longer reads is passed over.
@@ -203,7 +216,7 @@ export function operated(
                 return out;
             } catch (error) {
                 threw(registry, { ...asked, acking, meta }, id, error);
-                throw error;
+                throw toldOf(registry, id, error);
             } finally {
                 acking.unwatch();
                 heard();
@@ -277,9 +290,6 @@ export function operationsCalls(registry: Operations): readonly Handler[] {
         bindFollow(operationsFollowOf, async (context, input, each) => {
             await followed(registry, context, input.id, each);
         }),
-        bind(
-            operationsCancelOf,
-            async (_context, input) => await Promise.resolve(registry.cancel(input.id)),
-        ),
+        bind(operationsCancelOf, cancelIn(registry)),
     ];
 }

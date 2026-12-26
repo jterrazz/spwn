@@ -8,18 +8,9 @@ function drawnWith(rows: string, name: string): ReadonlyMap<string, unknown> {
     );
 }
 
-// invariant: React draws in a task of its own, which frames alone can outrun on a busy computer: the browser is
-// invariant: idle only once no such task is left.
+// invariant: a task of the lowest priority is heard once React has none left; a frame or an idle moment may never come.
 const painted = async (): Promise<void> => {
-    await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                requestIdleCallback(() => {
-                    resolve();
-                });
-            });
-        });
-    });
+    await scheduler.postTask(() => undefined, { priority: 'background' });
 };
 
 // value: how long after what is told a row may still be drawn again: well past a read or a wait of a few frames.

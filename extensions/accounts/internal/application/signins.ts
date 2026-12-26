@@ -21,7 +21,7 @@ import type { Mark, State } from '../domain/signin.ts';
 import { Asked } from './asked.ts';
 import { signedAt } from './asking.ts';
 import { briefly, uncancelled } from './briefly.ts';
-import { unanswered } from './unanswered.ts';
+import { endedBy, unanswered } from './unanswered.ts';
 
 async function providersOf(context: Context, machine: Machine): Promise<readonly Provider[]> {
     return await entriesOf(provider, context, machine, kind);
@@ -136,6 +136,7 @@ export async function list(
         who: string;
         why?: string;
         terminal?: boolean;
+        absent?: boolean;
     }[];
     at: string;
 }> {
@@ -157,6 +158,7 @@ export async function list(
             who: one.who,
             ...(one.state === unread ? { why: one.why } : {}),
             ...(one.provider.terminal === true && isOut(one.state) ? { terminal: true } : {}),
+            ...(one.gone ? { absent: true } : {}),
         })),
         at,
     };
@@ -186,7 +188,7 @@ async function endedAt(
         if ('answer' in late && late.answer.state === signedIn) {
             return late.answer;
         }
-        throw error;
+        throw endedBy(context, `${one.name} on ${machine.name()}`, error);
     }
     return undefined;
 }

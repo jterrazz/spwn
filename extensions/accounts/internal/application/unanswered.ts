@@ -1,7 +1,12 @@
 import { Mode } from '@spwn/core/extension';
-import type { Machine } from '@spwn/core/extension';
+import type { Context, Machine } from '@spwn/core/extension';
 
-import { machineFailed, machineOff, machineUnmade } from '../../contract/signins.ts';
+import {
+    machineFailed,
+    machineOff,
+    machineUnmade,
+    signInCancelled,
+} from '../../contract/signins.ts';
 
 type Reasoned = Error & { readonly unwrap: () => unknown };
 
@@ -23,6 +28,13 @@ export function modesOf(error: unknown): readonly Mode[] {
 // value: what the machine was when the engine refused in place of asking it, if it did.
 export function restingOf(error: unknown): Mode['resting'] {
     return modesOf(error).find((one) => one.resting !== undefined)?.resting;
+}
+
+// value: why a sign-in ended: its cancel, when that is all that broke it.
+export function endedBy(context: Context, on: string, error: unknown): unknown {
+    return context.signal.aborted && modesOf(error)[0] === machineFailed
+        ? signInCancelled.of(on)
+        : error;
 }
 
 // value: why a command had no answer on a machine: it is stopped, not made yet, or it could not be asked.

@@ -25,6 +25,14 @@ export class Crowded extends Mode {
     }
 }
 
+// value: an act that waited for a machine and found another one under its name.
+export const machineChanged = new Mode({
+    code: 'engine.machine-changed',
+    repair: 'look with `spwn machines`, and ask again if you mean the machine that has its name now',
+    type: refused,
+    when: 'the machine this was asked for was deleted while it waited, and another one has its name now: nothing was done',
+});
+
 export const readTimeout = new Mode({
     code: 'engine.read-timeout',
     repair: 'try the read again and check the engine log if it keeps timing out',

@@ -353,6 +353,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `Client`            | [core/extension/display.ts](../../core/extension/display.ts)                   |
 | `CodedPage`         | [core/extension/display.ts](../../core/extension/display.ts)                   |
 | `Control`           | [core/extension/blocks.ts](../../core/extension/blocks.ts)                     |
+| `DOING`             | [core/extension/worded.ts](../../core/extension/worded.ts)                     |
 | `Icon`              | [core/extension/values.ts](../../core/extension/values.ts)                     |
 | `Item`              | [core/extension/blocks.ts](../../core/extension/blocks.ts)                     |
 | `ListedPage`        | [core/extension/navigation.ts](../../core/extension/navigation.ts)             |
@@ -390,8 +391,11 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `Twig`              | [core/extension/blocks.ts](../../core/extension/blocks.ts)                     |
 | `Unit`              | [core/extension/values.ts](../../core/extension/values.ts)                     |
 | `Written`           | [core/extension/blocks.ts](../../core/extension/blocks.ts)                     |
+| `alone`             | [core/extension/worded.ts](../../core/extension/worded.ts)                     |
 | `definePage`        | [core/extension/display.ts](../../core/extension/display.ts)                   |
 | `escaped`           | [core/extension/display.ts](../../core/extension/display.ts)                   |
 | `isDocument`        | [core/extension/display.ts](../../core/extension/display.ts)                   |
+| `labelSaid`         | [core/extension/worded.ts](../../core/extension/worded.ts)                     |
 | `mark`              | [core/extension/mark.generated.ts](../../core/extension/mark.generated.ts)     |
 | `program`           | [core/kernel/configuration/place.ts](../../core/kernel/configuration/place.ts) |
+| `underwayOf`        | [core/extension/worded.ts](../../core/extension/worded.ts)                     |

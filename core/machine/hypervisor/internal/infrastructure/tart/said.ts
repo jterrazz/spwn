@@ -3,7 +3,7 @@ import type { Seen } from '../../../../../engine/system/contract/files.ts';
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { missing, running } from '../../../contract/modes.ts';
+import { full, missing, running } from '../../../contract/modes.ts';
 
 // value: what was seen of a file that is not there.
 export const nothing: Seen = { sum: '', there: false };
@@ -41,8 +41,8 @@ export function joined(first: unknown, second: unknown): Error {
     return new Error(`${words(first)}\n${words(second)}`, { cause: first });
 }
 
-// value: what a run of `tart` that ended badly says: a guest not there, a running guest a delete refused, or its own
-// words.
+// value: what a run of `tart` that ended badly says: a guest not there, a running guest a delete refused, a Mac that
+// runs all the macOS guests macOS lets it, whose names `tart` may add and nobody is told, or its own words.
 export function refusal(name: string, verb: string, ran: Ran): Error {
     const said = ran.errors.trim();
     if (name !== '' && said.includes('does not exist')) {
@@ -50,6 +50,9 @@ export function refusal(name: string, verb: string, ran: Ran): Error {
     }
     if (name !== '' && verb === 'delete' && said === `VM ${quoted(name)} is running`) {
         return running.of(name);
+    }
+    if (verb === 'run' && said.includes('The number of VMs exceeds the system limit')) {
+        return full.of(name);
     }
     return new Error(`tart ${verb}: ${said}`);
 }

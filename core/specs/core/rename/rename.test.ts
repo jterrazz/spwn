@@ -149,8 +149,11 @@ describe('rename', () => {
     });
 
     test('a call asked by the name, or by the id in another case, reads the switch of the id and is handed the id; a page address takes the id alone', async () => {
-        // Given - the core over dev, running, named Build Box, example turned off by the id
-        const on = await fleet([{ name: 'dev', running: true }], { extensions: [example()] });
+        // Given - the core over dev, running, whose agent answers, named Build Box, example turned off by the id
+        const on = await fleet([{ name: 'dev', running: true }], {
+            extensions: [example()],
+            guests: { answers: () => undefined },
+        });
         await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
         await on.run('extensions', 'off', 'example', '--machine', 'dev');
 

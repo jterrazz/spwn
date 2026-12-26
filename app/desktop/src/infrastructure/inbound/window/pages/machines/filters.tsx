@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import type { Query } from '../../../../../application/routes/route.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { AS_TYPED } from '../../parts/typed.ts';
+import { focusHeading } from '../../shell/holding.ts';
 
 export type Option = readonly [value: string, label: string];
 
@@ -130,6 +131,7 @@ export function Filters({
                 <Button
                     press={() => {
                         set('', undefined);
+                        focusHeading();
                     }}
                     small
                     weight="quiet"

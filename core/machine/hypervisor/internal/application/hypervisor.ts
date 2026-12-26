@@ -13,7 +13,7 @@ import type {
     Sized,
     Start,
 } from '../../contract/hypervisor.ts';
-import { unaddressed, unguarded, unlocked, unpinned, unstopped } from '../../contract/modes.ts';
+import { unguarded, unlocked, unpinned, unstopped } from '../../contract/modes.ts';
 import { pinned } from '../../contract/pinned.ts';
 import { meaningful } from '../domain/console.ts';
 import { proved } from '../domain/proof.ts';
@@ -24,7 +24,7 @@ import { beforeBoot, Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
 import { guarded, settled, unsettled } from './guarded.ts';
 import type { Lent } from './lent.ts';
-import { boots, checked, interfaceOf, withoutCancel } from './opened.ts';
+import { boots, checked, interfaceOf, unleased, withoutCancel } from './opened.ts';
 import { addressed, bootBuild, halt, made, removable, running } from './operations.ts';
 import type { Bridging, Private } from './starting.ts';
 
@@ -139,9 +139,7 @@ export class Hypervisor implements Contract {
             why = error;
         }
         if (address === '') {
-            const unleased =
-                why === undefined ? unaddressed.of(name) : unaddressed.because(name, why);
-            throw await this.#cut(context, name, unleased);
+            throw await this.#cut(context, name, unleased(name, why));
         }
         let marker;
         try {

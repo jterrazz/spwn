@@ -49,17 +49,16 @@ function opening({ held = false, left = [] }: { held?: boolean; left?: readonly 
         recipes: undefined,
         shelf,
     });
+    const again = async (acquire: Parameters<typeof withMaintenance>[1]) =>
+        await settle(withMaintenance(context, acquire), () => undefined);
     return {
+        again,
         built,
         kept: async () => {
             const [, image] = await bookOn(shelf).get(context, 'macos');
             return [image, built.made.has(devGuest)];
         },
-        opens: async () =>
-            await settle(
-                withMaintenance(context, () => (held ? undefined : release)),
-                () => undefined,
-            ),
+        opens: async () => await again(() => (held ? undefined : release)),
         technology,
     };
 }
@@ -115,6 +114,35 @@ describe('unmade', () => {
         // Then - it is not done, and both are kept
         const left = await kept();
         expect([done, left]).toStrictEqual([false, [true, true]]);
+    });
+
+    test('an act that wants the image ends the clean-up, which is asked again later', async () => {
+        // Given - the same records, and an act that asks for one while the guests are read again
+        const { again, kept, technology } = opening();
+        const guests = technology.guests.bind(technology);
+        const at = { gives: () => false, held: [] as readonly string[] };
+        const answers: boolean[] = [];
+        technology.guests = async () => {
+            if (at.held.length > 0) {
+                answers.push(at.gives());
+            }
+            return await guests();
+        };
+
+        // When - the engine settles what was left
+        const done = await again((names = [], gives = () => false) => {
+            Object.assign(at, { gives, held: names });
+            return release;
+        });
+
+        // Then - it held those guests alone, let go at once and dropped nothing
+        const left = await kept();
+        expect([at.held, answers, done, left]).toStrictEqual([
+            ['macos', 'next-macos', devGuest],
+            [true],
+            false,
+            [true, true],
+        ]);
     });
 
     test('guests that cannot be read clear nothing', async () => {

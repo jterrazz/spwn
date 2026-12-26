@@ -6,13 +6,13 @@ runs:
     - command: machinefile plan pack.yaml --on dev
       exit: 2
       stderr: |
-          the owner of the key did not accept what the file declares under it: packs: a pack the Machinefile names under `packs` is held by no source of the Library: nosuch
-            repair: correct the value using the reported reason, then run `spwn-next machinefile validate <file> --on <machine>`
+          what the file asks under a key could not be planned: packs: a pack the Machinefile names under `packs` is held by no source of the Library: nosuch
+            repair: read the reason it gives, put it right in the file or on the machine, then run `spwn-next machinefile validate <file> --on <machine>`
     - command: machinefile plan pinned.yaml --on dev
       exit: 2
       stderr: |
-          the owner of the key did not accept what the file declares under it: plugins: the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back: hello via brew on linux: script: the file pins brew
-            repair: correct the value using the reported reason, then run `spwn-next machinefile validate <file> --on <machine>`
+          what the file asks under a key could not be planned: plugins: the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back: hello via brew on linux: script: the file pins brew
+            repair: read the reason it gives, put it right in the file or on the machine, then run `spwn-next machinefile validate <file> --on <machine>`
     - command: machinefile plan hello.yaml --on dev --only nosuch
       exit: 2
       stderr: |
@@ -26,8 +26,8 @@ runs:
     - command: machinefile preview pack.yaml --system ubuntu
       exit: 2
       stderr: |
-          the owner of the key did not accept what the file declares under it: packs: a pack the Machinefile names under `packs` is held by no source of the Library: nosuch
-            repair: correct the value using the reported reason, then run `spwn-next machinefile validate <file> --on <machine>`
+          what the file asks under a key could not be planned: packs: a pack the Machinefile names under `packs` is held by no source of the Library: nosuch
+            repair: read the reason it gives, put it right in the file or on the machine, then run `spwn-next machinefile validate <file> --on <machine>`
     - command: machines create demo --from pack.yaml
       exit: 2
       stderr: |

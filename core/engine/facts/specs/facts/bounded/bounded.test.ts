@@ -101,7 +101,7 @@ describe('bounded', () => {
         // Then - it says so within twenty-five seconds, less than a call is given
         const [said, since] = await asked;
         expect(before).toBe(false);
-        expect(said).toBe('desk.slow: cups.cracked after 25000 ms, not read since');
+        expect(said).toBe('desk.slow: it was not read within 25 seconds, not read since');
         expect(since).toBe(first);
         await cupboard.release();
     });

@@ -118,8 +118,24 @@ describe('stoppable', () => {
         expect(going).toStrictEqual(['machines.create running']);
     });
 
+    test('whoever asked an operation cancelled from elsewhere is told that it was cancelled, never why its work broke', async () => {
+        // Given - an act that runs, asked at one terminal
+        const registry = new Operations({ now: () => 1 });
+        const one = lasting('images.build', false, made);
+        const calls = engine([one.handler], registry, {});
+        const asking = settled(found(calls, 'images.build').invoke(asker([], reading), '{}'));
+        await one.started;
+
+        // When - it is cancelled from another place
+        const { id } = await reached(registry, 'running');
+        registry.cancel(id);
+
+        // Then - that terminal reads so
+        expect(String(await asking)).toContain('engine.cancelled-running: images.build');
+    });
+
     // invariant: an act that `halts` ends when the person who asked for it goes, and its operation reads as cancelled.
-    test.each(['images.build', 'images.update'])(
+    test.each(['images.build', 'images.update', 'accounts.sign-in'])(
         '%s is cancelled when the person who asked for it goes',
         async (name) => {
             // Given - it runs, asked by a person who listens

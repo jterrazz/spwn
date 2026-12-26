@@ -12,7 +12,7 @@ export function realBut(curl: Program): Runner {
     return {
         run: async (context, command) => {
             if (command.program === '/usr/bin/curl' && curl.answers !== undefined) {
-                return await curl.answers(command);
+                return await curl.answers(command, context);
             }
             return await real.run(context, command);
         },

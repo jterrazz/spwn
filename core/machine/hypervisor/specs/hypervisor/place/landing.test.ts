@@ -42,7 +42,7 @@ function watching(body: string | Uint8Array, look: (inside: string) => void): Pr
             if (args.includes('-tzvf')) {
                 return { errors: '', exit: 0, output: listed };
             }
-            const unpacked = await unpacking(String(body)).answers?.(command);
+            const unpacked = await unpacking(String(body)).answers?.(command, context);
             return unpacked ?? { errors: '', exit: 0, output: '' };
         },
     };

@@ -78,6 +78,8 @@ function signInCall(asked: Asked): Call {
                 'accounts.code-expired',
                 'accounts.page-refused',
                 'accounts.not-ended',
+                'accounts.cancelled',
+                'accounts.words-unknown',
                 'accounts.machine-ended',
                 'accounts.machine-off',
                 'accounts.machine-unmade',
@@ -121,7 +123,11 @@ function signOutCall(asked: Asked): Call {
         plan: foretold,
         run: async (context, machine, input) => {
             asked.again(machine, input.service);
-            return await signingOut(context, machine, input);
+            try {
+                return await signingOut(context, machine, input);
+            } finally {
+                asked.again(machine, input.service);
+            }
         },
     });
 }
@@ -140,11 +146,12 @@ export function accounts(): Extension {
                 // value: what is held of each provider says when its service is asked again, so a reading in between
                 // costs nothing of the network.
                 fresh: {
-                    after: ['accounts.*', list.name, 'machines.*', 'machinefile.*', 'plugins.*'],
+                    after: [list.name, 'machines.*', 'machinefile.*', 'plugins.*'],
                     most: 240,
                 },
                 name: 'expired',
                 read: async (context, machine) => await expired(context, machine, asked),
+                settledBy: [signIn.name, signOut.name],
             },
         ],
         grants: [runOnMachine],

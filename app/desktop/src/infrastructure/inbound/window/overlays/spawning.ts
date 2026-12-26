@@ -9,6 +9,7 @@ import { gb } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { headingOf, identity } from '../pages/library/title.ts';
 import { blocked, gib } from './limits.ts';
+import { fold } from './naming.ts';
 import { machinesOf } from './read.ts';
 
 // value: what the spawn sheet holds while the owner fills it: the Machinefile, the device, the name typed (empty for
@@ -22,6 +23,8 @@ export type Spawn = {
     readonly request: symbol | undefined;
     readonly machinefile: string;
     readonly name: string;
+    // value: nobody chose it yet: the window proposes it, and may propose better once it knows more.
+    readonly proposed?: boolean;
     readonly refusal?: string;
     readonly options?: CreationDefaults | undefined;
     readonly reread?: { readonly file: string; readonly job: Job | undefined };
@@ -35,6 +38,26 @@ export function spawnable(view: View): readonly LibraryEntry[] {
     return view.library.filter((entry) => creationSource(entry) && servedOf(entry.icon) !== 'host');
 }
 
+// value: the name of the image an entry is, as the engine lists it.
+export const imageOf = (entry: LibraryEntry): string => entry.id.split('/').at(-1) ?? entry.id;
+
+// invariant: an image is on this Mac only when it was read there; one that was not read may be a download.
+export const isHere = (view: View, image: string | undefined): boolean =>
+    view.images?.some(
+        (one) => one.name === image && (one.state === 'here' || one.state === 'older'),
+    ) === true;
+
+// value: an image known not to be on this Mac: one not read yet may be.
+export const isMissing = (view: View, image: string | undefined): boolean =>
+    view.images !== undefined && image !== undefined && !isHere(view, image);
+
+// value: the first image on this Mac that fits, which downloads nothing.
+export const hereIn = (view: View): LibraryEntry | undefined =>
+    spawnable(view).find(
+        (one) =>
+            one.kind === 'image' && isHere(view, imageOf(one)) && fitOf(view, one)?.fits !== false,
+    );
+
 // value: the devices a machine can be spawned on: those that answer.
 export const reachable = (view: View): readonly Device[] => view.devices.filter(spawnsOn);
 
@@ -45,15 +68,6 @@ export const freeOn = (view: View, device: Device): number | undefined =>
 export function slugOf(entry: LibraryEntry): string {
     const file = servedOf(entry.file) ?? entry.id;
     return file.replace(/^@spwn\//u, '').replace(/\.yaml$/u, '');
-}
-
-function fold(name: string): string {
-    return name
-        .normalize('NFC')
-        .trim()
-        .replaceAll(/\p{Zs}+/gu, ' ')
-        .toLowerCase()
-        .normalize('NFC');
 }
 
 function taken(view: View): ReadonlySet<string> {
@@ -132,14 +146,6 @@ export function editedSpawn(before: Spawn, next: Spawn): Spawn {
     return { ...next, batch: same ? before.batch : undefined, refusal: '' };
 }
 
-export function spawnLabel(spawn: Spawn): string {
-    const many = `${String(spawn.count)} machines`;
-    if ((spawn.batch?.created.length ?? 0) > 0) {
-        return `Retry ${spawn.count === 1 ? spawn.name : many}`;
-    }
-    return `Spawn ${spawn.count === 1 ? 'it' : many}`;
-}
-
 // value: what the sheet says of what it would spawn: the names, the first one that exists and the next free one,
 // value: the memory it needs and the device's free memory (unmeasured when not served), and whether it is refused.
 export type Weighed = {
@@ -195,9 +201,7 @@ export function sourceOf(entry: LibraryEntry, spawn: Spawn, source: 'engine' | '
     if (source === 'fixture') {
         return slugOf(entry);
     }
-    return entry.kind === 'image'
-        ? (spawn.options?.image ?? entry.id.split('/').at(-1) ?? entry.id)
-        : entry.id;
+    return entry.kind === 'image' ? (spawn.options?.image ?? imageOf(entry)) : entry.id;
 }
 
 // value: the call a spawn is, its command line formed from it by commandOf.

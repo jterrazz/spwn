@@ -59,6 +59,9 @@ const states: Readonly<Record<string, Shown>> = {
     },
 };
 
+// value: the state of a sign-in whose program is not on the machine: nothing went wrong, there is nothing to read.
+const missing = badge({ text: 'Not installed', tone: plain });
+
 // value: what a sign-in's row says where nothing was read: the provider's program is never asked for its scopes or
 // for when it signed in, so the page says so rather than a word it was not given.
 const unread = 'not read';
@@ -108,7 +111,7 @@ export function signIns(answer: string): Document {
             named({ label: offered.machine, mark: machine }),
             text({ quiet: true, text: unread }),
             text({ quiet: true, text: unread }),
-            state.badge,
+            account.absent === true ? missing : state.badge,
             act,
         ];
     });

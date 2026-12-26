@@ -87,6 +87,7 @@ const SEATS: Readonly<Record<string, string>> = {
     'machinefile.apply': 'machines',
     'machinefile.follow': 'machine',
     'machines.delete': 'name',
+    'machines.edit': 'machine',
     'machines.keep': 'machine',
     'machines.restart': 'name',
     'machines.start': 'name',
@@ -158,7 +159,9 @@ export function targetsOf(known: Known) {
         if (call.name === 'accounts.sign-in') {
             return (id) => guest(id) || local(id);
         }
-        return ['machinefile.follow', 'machines.keep', 'rules.choose'].includes(call.name)
+        return ['machinefile.follow', 'machines.edit', 'machines.keep', 'rules.choose'].includes(
+            call.name,
+        )
             ? follower
             : guest;
     };

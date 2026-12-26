@@ -1,10 +1,11 @@
 import { busy } from '@spwn/core/engine/engine/contract';
 import { held } from '@spwn/core/engine/engine/contract/held';
+import { DOING, underwayOf } from '@spwn/core/extension/display';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
 
 import { guest, steps, turn } from './keys.ts';
 import type { Key } from './keys.ts';
-import type { Blocking } from './locks.ts';
+import type { Blocking, Holder } from './locks.ts';
 import { signing } from './signing.ts';
 import { stamped } from './stamped.ts';
 
@@ -26,10 +27,22 @@ export function turning(keys: readonly Key[]): boolean {
     return keys.some((key) => key.name === turn && !key.shared);
 }
 
-// value: the step of an operation that waits for its keys, by the act that holds them.
-export function waitingFor(blocking: Blocking | undefined): string {
-    const holder = blocking?.holder;
-    return `wait for ${holder?.label ?? holder?.name ?? 'another act'}`;
+// value: an act in words, with the guests it holds for itself, an image without those its copies are made in; none for a
+// call no words are known of, as an extension's.
+export function saidOf(name: string, keys: readonly Key[]): string {
+    const guests = keys.filter((key) => !key.shared).flatMap((key) => guestOf(key.name) ?? []);
+    const on = name.startsWith('images.') ? guests.slice(0, 1) : guests;
+    return DOING[name] === undefined ? '' : underwayOf(name, on.join(', '));
+}
+
+// value: the step of an operation that waits for its keys, by the act it waits for.
+// invariant: a person reads that act in words, never under the name of its call; a work of the engine's own has no other
+// name than its words.
+export function waitingFor({ name, says }: Holder): string {
+    if (says === undefined) {
+        return `wait for ${name.replace(/,$/u, '')}`;
+    }
+    return says === '' ? 'wait for another act' : `wait for another act: ${says}`;
 }
 
 // value: the refusal of a call that waited its bound: what holds what it waits for, since when, and how long it waited.

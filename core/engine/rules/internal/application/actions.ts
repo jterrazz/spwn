@@ -22,7 +22,9 @@ export type Target = {
     readonly hour: () => Promise<string | undefined>;
     readonly differs: Probe;
     readonly security: () => Promise<void>;
-    readonly alone: () => (() => void) | undefined;
+    // value: what holds the engine whole for the moment a night is claimed, or one image alone while it is freed; none when
+    // an act holds it.
+    readonly alone: (...images: readonly string[]) => (() => void) | undefined;
     readonly machines: () => Promise<readonly Bench[]>;
     readonly images: () => Promise<readonly Candidate[]>;
     readonly remove: (one: Bench) => Promise<void>;
@@ -172,33 +174,21 @@ export class Actions {
         { date, guest }: { readonly date: string; readonly guest: string },
     ): Promise<boolean> {
         const exclusive = id === 'images' || id === 'old-benches';
-        const release = exclusive ? target.alone() : undefined;
-        if (exclusive && release === undefined) {
+        const key = `${guest || (await target.creation(context))}/${id}`;
+        const claim = async (): Promise<boolean> => await this.#take(context, key, date);
+        const claimed = await (exclusive ? holding(target.alone(), claim) : claim());
+        if (!claimed || !(await this.#rules.on(context, id, guest))) {
             return false;
         }
-        try {
-            if (
-                (await this.#take(
-                    context,
-                    `${guest || (await target.creation(context))}/${id}`,
-                    date,
-                )) &&
-                (await this.#rules.on(context, id, guest))
-            ) {
-                const start = this.#now();
-                const line = recording(context, calls[id]);
-                return await doing(context, does[id], async () => {
-                    const ended: unknown = await run(context, target, id, (name) => {
-                        recordTarget(line, calls[id], name);
-                    }).catch((error: unknown) => error);
-                    await this.#write(line, id, start, ended);
-                    return exclusive && ended !== undefined;
-                });
-            }
-            return false;
-        } finally {
-            release?.();
-        }
+        const start = this.#now();
+        const line = recording(context, calls[id]);
+        return await doing(context, does[id], async () => {
+            const ended: unknown = await run(context, target, id, (name) => {
+                recordTarget(line, calls[id], name);
+            }).catch((error: unknown) => error);
+            await this.#write(line, id, start, ended);
+            return exclusive && ended !== undefined;
+        });
     }
 }
 
@@ -267,15 +257,35 @@ async function run(
     }
 }
 
+// invariant: a clean-up is claimed only while no act runs, and holds the engine whole no longer than that: each image it
+// frees is then held by itself, its use read again under that hold, so an act on anything else never waits for the
+// night. What an act holds is left to the next night: the work is not done, and the answer is false.
+async function holding(
+    release: ReturnType<Target['alone']>,
+    work: () => Promise<boolean>,
+): Promise<boolean> {
+    if (release === undefined) {
+        return false;
+    }
+    try {
+        return await work();
+    } finally {
+        release();
+    }
+}
+
 async function reclaim(context: Context, target: Target, machines: readonly Bench[]) {
     const used = new Set(machines.flatMap((one) => [one.id, one.image]));
     const images = await target.images();
     for (const image of images) {
         if (image.guest && !used.has(image.name) && !context.signal.aborted) {
-            const latest = await target.machines();
-            if (!latest.some((one) => one.id === image.name || one.image === image.name)) {
-                await target.free(image);
-            }
+            await holding(target.alone(image.name), async () => {
+                const latest = await target.machines();
+                if (!latest.some((one) => one.id === image.name || one.image === image.name)) {
+                    await target.free(image);
+                }
+                return true;
+            });
         }
     }
     if (images.some((one) => !one.guest)) {
