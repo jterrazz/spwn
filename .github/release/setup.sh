@@ -1,8 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 
-# value: scripts run Node, pnpm and the host Bun. A build also needs Rust and both Bun targets.
-mode=${1:-all}
 version=$(cat .bun-version)
 tools=$(mktemp -d "$RUNNER_TEMP/toolchain.XXXXXX")
 cd "$tools"
@@ -22,32 +20,26 @@ rust() {
 case "$(uname -s)-$(uname -m)" in
     Linux-aarch64)
         host=linux
+        echo "LD_LIBRARY_PATH=$tools/rust/lib" >> "$GITHUB_ENV"
         node_sum=445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5
+        rust rustc aarch64-unknown-linux-gnu 1c195c642704e29d908f784e4df6b3fd90bc792f8ac8a1b222b1dfa36c8f9e40
+        rust cargo aarch64-unknown-linux-gnu c1996df187de68a3b637a211424ad17988c78eed483199067333081f38989ee9
+        rust rust-std aarch64-unknown-linux-gnu 0d3133492cb063e54073458f05dc59d7ec05a944f6942f47854b6aef74b6ec26
         ;;
     Darwin-arm64)
         host=darwin
         node_sum=61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515
+        rust rustc aarch64-apple-darwin 48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201
+        rust cargo aarch64-apple-darwin cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f
         ;;
     *) exit 2 ;;
 esac
-
-if [[ $mode != scripts ]]; then
-    if [[ $host == linux ]]; then
-        echo "LD_LIBRARY_PATH=$tools/rust/lib" >> "$GITHUB_ENV"
-        rust rustc aarch64-unknown-linux-gnu 1c195c642704e29d908f784e4df6b3fd90bc792f8ac8a1b222b1dfa36c8f9e40
-        rust cargo aarch64-unknown-linux-gnu c1996df187de68a3b637a211424ad17988c78eed483199067333081f38989ee9
-        rust rust-std aarch64-unknown-linux-gnu 0d3133492cb063e54073458f05dc59d7ec05a944f6942f47854b6aef74b6ec26
-    else
-        rust rustc aarch64-apple-darwin 48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201
-        rust cargo aarch64-apple-darwin cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f
-    fi
-    rust rust-std aarch64-apple-darwin 8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84
-    if [[ $host == darwin ]]; then
-        ln -s "$tools/rust/lib/libLLVM.dylib" "$tools/rust/lib/rustlib/aarch64-apple-darwin/lib/libLLVM.dylib"
-    fi
-    echo "$tools/rust/bin" >> "$GITHUB_PATH"
-    if [[ $mode == rust ]]; then exit 0; fi
+rust rust-std aarch64-apple-darwin 8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84
+if [[ $host == darwin ]]; then
+    ln -s "$tools/rust/lib/libLLVM.dylib" "$tools/rust/lib/rustlib/aarch64-apple-darwin/lib/libLLVM.dylib"
 fi
+echo "$tools/rust/bin" >> "$GITHUB_PATH"
+if [[ ${1:-} == rust ]]; then exit 0; fi
 
 node=node-v26.15.1-$host-arm64
 fetch "https://nodejs.org/dist/v26.15.1/$node.tar.gz" node.tar.gz "$node_sum"
@@ -58,7 +50,6 @@ ln -s "$tools/package/bin/pnpm.cjs" "$node/bin/pnpm"
 echo "$tools/$node/bin" >> "$GITHUB_PATH"
 
 runtime() {
-    if [[ $mode == scripts && $1 != "$host" ]]; then return 0; fi
     local name=bun-$1-aarch64
     fetch "https://github.com/oven-sh/bun/releases/download/bun-v$version/$name.zip" "$name.zip" "$2"
     unzip -q "$name.zip"
