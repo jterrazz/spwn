@@ -7,7 +7,7 @@ on:
         branches: [main]
 
 # invariant: every job calls one Makefile gesture; a job running anything `make` does not is a bug
-# value: the parts of one check stand side by side, dealt by measured seconds; each builds the door and installs for itself, seconds of work that a job before them all would make every part wait for
+# value: each part installs its own tools so the jobs can start together. The window and the report checks need only the script runtimes.
 
 # invariant: a new head of a pull request ends the run of the head before it, whatever its jobs were waiting for; the group of any other run is its own number, so a run of `main` or of the day always ends by itself
 concurrency:
@@ -109,7 +109,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
-            - run: bash .github/release/setup.sh
+            - run: bash .github/release/setup.sh scripts
             - run: pnpm install --frozen-lockfile
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
@@ -163,7 +163,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
-            - run: bash .github/release/setup.sh
+            - run: bash .github/release/setup.sh scripts
             - run: pnpm install --frozen-lockfile
             - working-directory: app/desktop
               run: pnpm exec playwright install --with-deps chromium webkit
@@ -200,7 +200,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
-            - run: bash .github/release/setup.sh
+            - run: bash .github/release/setup.sh scripts
             - run: pnpm install --frozen-lockfile
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
