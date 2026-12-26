@@ -67,6 +67,28 @@ describe('documents', () => {
         ]);
     });
 
+    test('a sign-in that waits at its page says the page and never its code', () => {
+        // Given - a sign-in the engine feeds, whose step shows a page and a code
+        const shown = { address: 'https://github.com/login/device', code: 'WDJB-MJHT' };
+        const told = {
+            by: 'window',
+            call: 'accounts.sign-in',
+            cancellable: true,
+            id: 'one',
+            label: 'accounts.sign-in dev',
+            started: 0,
+            state: 'running',
+            steps: [{ name: 'wait', shown, state: 'running' }],
+            target: { kind: 'machine', name: 'dev' },
+        } as const;
+
+        // Then - it waits while its step runs, and no more once it is done
+        const { address } = shown;
+        expect(operationOf(told).shown).toStrictEqual({ address });
+        const done = { ...told, steps: [{ name: 'wait', shown, state: 'done' } as const] };
+        expect(operationOf(done)).not.toHaveProperty('shown');
+    });
+
     test('bad and warn both need the owner, in the order of the engine; a fix is a confirmed act that carries the id of its need, a repair in words a place', () => {
         // Given - an engine with two needs and one cleared
         const engine = holding();

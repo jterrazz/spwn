@@ -94,11 +94,12 @@ export async function operate(run: Running, planned: Planned): Promise<Ran> {
         stepStarted: now(),
         steps: steps.map(([name, usual]) => ({ name, usual })),
         target,
+        ...(shown === undefined ? {} : { shown }),
     };
     const told = (): void => {
         changed();
         if (shown !== undefined) {
-            progress?.({ ...operation, ...(operation.step === 0 ? { shown } : {}) }, 0);
+            progress?.({ ...operation }, 0);
         }
     };
     state.operations.push(operation);
@@ -119,6 +120,7 @@ export async function operate(run: Running, planned: Planned): Promise<Ran> {
             }
             timer.after(steps[operation.step]?.[1] ?? 0, () => {
                 operation.step += 1;
+                Reflect.deleteProperty(operation, 'shown');
                 operation.stepStarted = now();
                 if (operation.step < steps.length && !operation.cancelled) {
                     told();

@@ -1,4 +1,4 @@
-import { component, heading } from '@jterrazz/test';
+import { button, component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Image, Storage } from '../../../../../../application/fleet/exposed.ts';
@@ -197,4 +197,34 @@ describe('storage', () => {
             expect(whole.content.text).not.toMatch(/could not be sized|Could not be read/u);
         },
     );
+
+    test('why a folder left behind cannot be moved draws its command apart, with its Copy', async () => {
+        // Given - a folder the engine refuses to move, with the command that frees it
+        const why = 'It is in use: run `spwn machines stop dev`, then read again.';
+        const fleet: Fleet = {
+            ...fixture('unserved'),
+            left: () => (told) => {
+                told({ at: 0, kept: false, kind: 'read', value: { plugin: 'npm', why } });
+                return () => undefined;
+            },
+            storage: () => (told) => {
+                told({ at: 0, kept: false, kind: 'read', value: disk });
+                return () => undefined;
+            },
+        };
+        const { Tab } = module;
+
+        // When - the tab is drawn
+        const full = await component.render(
+            drawn(<Tab machine={MAC} />, fleet, heard()),
+            async (visitor) => {
+                await visitor.see(heading('What a tool left behind'));
+                await visitor.see(button('Copy the command'));
+            },
+        );
+
+        // Then - the command is whole, and no mark of the engine's is left on the page
+        expect(full.content.text).toContain('spwn machines stop dev');
+        expect(full.content.text).not.toContain('`');
+    });
 });

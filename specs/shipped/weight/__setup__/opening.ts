@@ -15,6 +15,7 @@ import {
     tartOf,
 } from '../../../../app/engine/specs/whole/__setup__/life.ts';
 import type { System } from '../../__setup__/budgets.ts';
+import { paced } from '../../__setup__/paced.ts';
 import { socketOf, timer } from '../../__setup__/socket.ts';
 import { memory } from './memory.ts';
 
@@ -99,7 +100,7 @@ function lived(place: Place): readonly string[] {
 }
 
 function started(engine: string, place: Place): Bun.Subprocess<'pipe', 'ignore', 'ignore'> {
-    const adds = { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };
+    const adds = { ...paced(), PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };
     return Bun.spawn([engine, 'internal', 'engine'], {
         cwd: '/',
         env: variables(apart(place.home, adds)),

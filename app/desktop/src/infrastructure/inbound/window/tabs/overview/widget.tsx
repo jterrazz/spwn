@@ -6,6 +6,7 @@ import type { Acting } from '../../pages/machine/acting.ts';
 import { barStyle } from '../../parts/activity.ts';
 import { OVER } from '../../parts/given.ts';
 import { Reading } from '../../parts/number.tsx';
+import { spoken } from '../../parts/worded.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { isUnknown } from './body.ts';
 import type { Body, Widget } from './widgets.ts';
@@ -141,7 +142,7 @@ function BodyOf({
             <>
                 <div className="st" style={{ whiteSpace: 'normal' }}>
                     <Dot tone={body.tone} />
-                    {body.text}
+                    {spoken(body.text)}
                 </div>
                 <div className="mt">{body.line}</div>
             </>

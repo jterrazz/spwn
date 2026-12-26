@@ -14,6 +14,7 @@ import type {
 } from './model.ts';
 import type { Served } from './read.ts';
 import { servedOf, UNSERVED } from './read.ts';
+import { heldBy } from './rules.ts';
 import { checkNamed, gb } from './said.ts';
 
 // value: one line of what an act changes: what is kept, reset or erased, with its tone, and the verb that clears it
@@ -178,7 +179,7 @@ export const seatName = (view: Pick<View, 'devices'>, id: string): string => {
 };
 
 export const running = (view: View, id: string): Operation | undefined =>
-    view.operations.find((one) => one.target === id && one.ended === undefined);
+    heldBy(view.operations, id);
 
 export function size(view: View, id: string): string {
     const memory = servedOf(placed(view, id).machine?.memory);

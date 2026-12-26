@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import { aheadOf, foldedOf } from '../../../../application/fleet/foreseen.ts';
 import type { Foreseen } from '../../../../application/fleet/foreseen.ts';
+import { Worded } from '../parts/worded.tsx';
 
 // value: what a press agrees to beyond the list: what nobody can know yet, said plainly, and each step word for word.
 export function Foretold({ seen }: { readonly seen: Foreseen }): ReactElement {
@@ -15,7 +16,7 @@ export function Foretold({ seen }: { readonly seen: Foreseen }): ReactElement {
             ) : null}
             {aheadOf(seen).map((says) => (
                 <p className="hint" key={says}>
-                    {says}
+                    <Worded said={says} />
                 </p>
             ))}
             <details className="exact">
@@ -24,7 +25,7 @@ export function Foretold({ seen }: { readonly seen: Foreseen }): ReactElement {
                     {steps.map(({ does, root, run }) => (
                         <li key={`${does} ${run}`}>
                             <span>
-                                {does}
+                                <Worded said={does} />
                                 {root ? ' · administrator inside the new computer' : ''}
                                 <code>{run}</code>
                             </span>
@@ -44,7 +45,9 @@ export function Unknowns({ seen }: { readonly seen: Foreseen }): null | ReactEle
             <h3>Known only once it exists</h3>
             <ul>
                 {says.map((one) => (
-                    <li key={one}>{one}</li>
+                    <li key={one}>
+                        <Worded said={one} />
+                    </li>
                 ))}
             </ul>
         </div>

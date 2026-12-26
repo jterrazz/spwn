@@ -8,6 +8,7 @@ import { againOf, Stale } from '../shell/stale.tsx';
 import { DatingGiven } from './dated.tsx';
 import type { Aged } from './dated.tsx';
 import { Owning } from './unread.tsx';
+import { Worded } from './worded.tsx';
 
 function useWaiting(except?: readonly string[]): Pending | undefined {
     const { fleet } = usePage();
@@ -85,7 +86,9 @@ function asking(read: Pending, now: number): ReactElement {
     const dated = read.last === undefined ? '' : ` Last read at ${stamp(read.last, now)}.`;
     return (
         <>
-            <span role="status">{`${wordsOf(read)}${dated}`}</span>
+            <span role="status">
+                <Worded said={`${wordsOf(read)}${dated}`} />
+            </span>
             <button className="btn sm" onClick={read.retry} type="button">
                 {againOf(read.acting)}
             </button>

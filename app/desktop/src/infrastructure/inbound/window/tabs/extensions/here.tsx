@@ -4,6 +4,7 @@ import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { Worded } from '../../parts/worded.tsx';
 import type { Held } from './source.tsx';
 import type { Spot } from './spots.ts';
 
@@ -24,7 +25,9 @@ export function Unserved({ sentence }: { readonly sentence: string }): ReactElem
     return (
         <div className="empty quiet-answer">
             <Icon name="host" />
-            <span>{sentence}</span>
+            <span>
+                <Worded said={sentence} />
+            </span>
         </div>
     );
 }

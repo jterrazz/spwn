@@ -251,9 +251,11 @@ export function permissionsOf(answer: unknown): readonly Permission[] | undefine
 
 // value: an operation of the engine's feed, as the new window reads it: the step it is on is the first that runs, or
 // value: the count of those done; the engine says no usual length of a step, nor when the step started. It is said in
-// value: the words of the window, never the engine's label, which may be the name of its call.
+// value: the words of the window, never the engine's label, which may be the name of its call. One that waits at a page
+// value: says the page, never its code: only the window that asked draws it.
 export function operationOf(told: Told): Operation {
     const running = told.steps.findIndex((one) => one.state === 'running');
+    const page = told.steps[running]?.shown?.address;
     return {
         cancellable: told.cancellable,
         id: told.id,
@@ -267,6 +269,7 @@ export function operationOf(told: Told): Operation {
         target: told.target.name,
         ...(told.ended === undefined ? {} : { ended: told.ended }),
         ...(told.said === undefined ? {} : { said: told.said }),
+        ...(page === undefined ? {} : { shown: { address: page } }),
     };
 }
 

@@ -2,6 +2,7 @@ import { Ring } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import type { Call } from '../../../../../application/fleet/model.ts';
+import { Worded } from '../../parts/worded.tsx';
 import type { Pressed } from './pressed.ts';
 import type { Line, Seen } from './seen.ts';
 import { Act } from './verbs.tsx';
@@ -78,7 +79,9 @@ function LineFacts({ seen }: { readonly seen: Seen }): ReactElement {
             return (
                 <div className="tt" role="alert">
                     <i className="dot" data-tone="warn" />
-                    <span>{line.said}</span>
+                    <span>
+                        <Worded said={line.said} />
+                    </span>
                     {stamped}
                 </div>
             );
@@ -88,7 +91,9 @@ function LineFacts({ seen }: { readonly seen: Seen }): ReactElement {
                 <div className="tt">
                     <i className="dot" data-tone="off" />
                     <span className="mono">—</span>
-                    <span className="t3">{line.said}</span>
+                    <span className="t3">
+                        <Worded said={line.said} />
+                    </span>
                     {stamped}
                 </div>
             );
@@ -98,7 +103,11 @@ function LineFacts({ seen }: { readonly seen: Seen }): ReactElement {
                 <div className="tt">
                     <i className="dot" data-tone="off" />
                     <span className="mono">—</span>
-                    {line.said === undefined ? null : <span className="t3">{line.said}</span>}
+                    {line.said === undefined ? null : (
+                        <span className="t3">
+                            <Worded said={line.said} />
+                        </span>
+                    )}
                     {stamped}
                 </div>
             );

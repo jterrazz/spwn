@@ -14,6 +14,7 @@ import { Icon } from '../../parts/icons.tsx';
 import { Refusal } from '../../parts/refused.tsx';
 import { useSteady } from '../../parts/steady.ts';
 import { Bones } from '../../parts/wait.tsx';
+import { Worded } from '../../parts/worded.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { cardsOf, filtering } from './cards.ts';
@@ -223,7 +224,11 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
         return <Bones />;
     }
     if (devices.kind === 'unread') {
-        return <p role="alert">{devices.said}</p>;
+        return (
+            <p role="alert">
+                <Worded said={devices.said} />
+            </p>
+        );
     }
     const chosen = rows.filter((row) => selection.selected.has(row.id));
     return (

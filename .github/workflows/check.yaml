@@ -182,7 +182,7 @@ jobs:
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
             - working-directory: app/desktop
-              run: pnpm exec playwright install --with-deps --only-shell chromium webkit
+              run: pnpm exec playwright install --with-deps chromium webkit
             - run: make stories-played PART=${{ matrix.part }}/5
             - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
               if: always()

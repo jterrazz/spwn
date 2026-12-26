@@ -90,9 +90,11 @@ export const topmost = (layer: HTMLElement | null): layer is HTMLElement =>
     layer !== null && [...document.querySelectorAll('.over')].at(-1) === layer;
 
 // invariant: the focus never falls out of the layer on top: when what held it closed or went, its dialog takes it. A
-// invariant: button just closed still counts as focused until the page is painted, so it is told from an open one.
+// invariant: button just closed still counts as focused until the page is painted, so it is told from an open one. What
+// invariant: holds it is asked of the document: `:focus` matches nothing while another application is in front.
 export function heldIn(layer: HTMLElement | null): void {
-    if (topmost(layer) && layer.querySelector(':focus:not(:disabled)') === null) {
+    const active = document.activeElement;
+    if (topmost(layer) && (!layer.contains(active) || active?.matches(':disabled') === true)) {
         layer.querySelector<HTMLElement>('[aria-modal="true"]')?.focus({ preventScroll: true });
     }
 }

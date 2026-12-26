@@ -5,6 +5,7 @@ import {
     askedBy,
     askingTone,
     deviceState,
+    heldBy,
     machineState,
 } from '../../../../../application/fleet/rules.ts';
 import type { StateWord } from '../../../../../application/fleet/rules.ts';
@@ -203,9 +204,7 @@ function deviceRow(seen: Seen, device: Device): Row {
 }
 
 function machineRow(seen: Seen, device: Device, machine: Machine): Row {
-    const operation = seen.operations.find(
-        (one) => one.target === machine.id && one.ended === undefined,
-    );
+    const operation = heldBy(seen.operations, machine.id);
     const state = machineState(machine, device, operation);
     const on = state.key === 'running' || state.key === 'busy';
     const live = on && machine.power === 'running';

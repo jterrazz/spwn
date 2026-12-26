@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path';
 
 import { budgetsFile, budgetsOf, judged, systems } from '../../__setup__/budgets.ts';
 import type { System } from '../../__setup__/budgets.ts';
+import { paced } from '../../__setup__/paced.ts';
 import { kept, megabytes, memory } from './memory.ts';
 import { opening } from './opening.ts';
 
@@ -197,7 +198,7 @@ async function underLoad(
 }
 
 // invariant: the engine runs from `/` in a home of its own made for the run and removed after, with an environment of
-// that home, LANG and the system's PATH alone, as the app starts it, its stdin held open; it is ended however the
+// that home, LANG, the system's PATH and the collector's pace alone, as the app starts it, its stdin held open; it is ended however the
 // measure ends.
 async function weighEngine(on: System, measured: Map<string, number | undefined>): Promise<void> {
     const named = (when: string): string =>
@@ -209,7 +210,7 @@ async function weighEngine(on: System, measured: Map<string, number | undefined>
     const log = join(tree, '.artifacts', 'weight', `${system}-engine`);
     const started = Bun.spawn([engine, 'internal', 'engine'], {
         cwd: '/',
-        env: { HOME: home, LANG: 'en_US.UTF-8', PATH: paths },
+        env: { ...paced(), HOME: home, LANG: 'en_US.UTF-8', PATH: paths },
         stderr: Bun.file(`${log}.err`),
         stdin: 'pipe',
         stdout: Bun.file(`${log}.out`),

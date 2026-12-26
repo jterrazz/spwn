@@ -62,10 +62,13 @@ export function deleted(view: View, id: string, shown?: Shown): Said {
     const { doubt, end, name, why } = questioned(view, id, shown);
     const operation = running(view, id);
     const word = operation?.label.split(' ')[0] ?? '';
-    const lead = operation === undefined ? '' : `${word} is running; deleting stops it. `;
+    // value: a sign-in that waits at its page holds nothing: it only ends with the machine.
+    const waits = view.operations.some((one) => one.target === id && one.ended === undefined);
+    const ends = waits ? 'The sign-in under way ends with it. ' : '';
+    const lead = operation === undefined ? ends : `${word} is running; deleting stops it. `;
     const body =
         operation === undefined
-            ? ''
+            ? ends
             : `${word} is running (${elapsed(view.now - operation.started)} in); deleting stops it. `;
     const verb = operation === undefined ? 'Delete' : 'Stop and delete';
     return plain(

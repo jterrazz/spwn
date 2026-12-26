@@ -8,6 +8,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { capital, hm } from '../../../../../application/fleet/said.ts';
 import { InTerminal } from '../../parts/line.tsx';
 import { useSwitches } from '../../parts/switches.ts';
+import { Worded } from '../../parts/worded.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { Exposed } from './exposed.tsx';
 import { isLocal, notRead } from './here.tsx';
@@ -83,7 +84,9 @@ function Kept({
             <div className="row">
                 <Dot tone={keeps.tone} />
                 <div className="tx">
-                    <span className="val">{keeps.says}</span>
+                    <span className="val">
+                        <Worded said={keeps.says} />
+                    </span>
                 </div>
                 {keeps.waits === true ? (
                     <Offer

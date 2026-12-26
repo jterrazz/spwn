@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import type { Pending, Read } from '../../../../application/fleet/read.ts';
 import { stamp } from '../../../../application/fleet/said.ts';
+import { Worded } from '../parts/worded.tsx';
 
 const pendingOf = (read: Read<unknown>): Pending | undefined =>
     read.kind === 'read' ? read.refresh : read;
@@ -65,7 +66,9 @@ export function Stale({
     const said = why === CUT ? CUT_SAID : `The machines could not be read: ${why}`;
     return (
         <>
-            <span role="status">{`${said}.`}</span>
+            <span role="status">
+                <Worded said={`${said}.`} />
+            </span>
             {retry === undefined ? null : (
                 <button className="btn sm" onClick={retry} type="button">
                     {again}

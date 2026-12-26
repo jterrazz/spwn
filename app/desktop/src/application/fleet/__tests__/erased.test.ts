@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { actOf } from '../acts.ts';
+import type { Operation } from '../model.ts';
 import { servedOf, UNSERVED } from '../read.ts';
 import { gb } from '../said.ts';
 import type { View } from '../viewed.ts';
@@ -169,5 +170,35 @@ describe('erased', () => {
         );
         expect(act).not.toHaveProperty('diagram');
         expect(actOf(stopping, engine, every).body).toContain('It shuts down cleanly.');
+    });
+
+    test('the delete of a machine whose sign-in waits says that the sign-in ends with it', () => {
+        // Given - a sign-in that waits at its page on the machine, and another act that runs on it
+        const waits: Operation = {
+            cancellable: true,
+            id: 'o1',
+            label: 'Sign in',
+            shown: { address: 'https://example.test/device' },
+            spawn: false,
+            started: 0,
+            step: 0,
+            stepStarted: UNSERVED,
+            steps: [],
+            target: 'studio-web',
+        };
+        const { shown: _, ...runs } = { ...waits, label: 'Restart studio-web' };
+        const [waiting, running] = [waits, runs].map((one) =>
+            actOf(
+                call('machines.delete', { name: 'studio-web' }),
+                { ...engine, operations: [one] },
+                every,
+            ),
+        );
+
+        // Then - it is a plain delete that says so, and only what runs is stopped first
+        expect(waiting?.title).toBe('Delete studio-web?');
+        expect(waiting?.body).toContain('The sign-in under way ends with it.');
+        expect(waiting?.body).not.toContain('is running');
+        expect(running?.title).toBe('Stop and delete studio-web?');
     });
 });

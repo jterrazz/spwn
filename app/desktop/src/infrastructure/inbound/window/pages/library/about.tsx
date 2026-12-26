@@ -7,6 +7,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { Icon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
+import { Worded } from '../../parts/worded.tsx';
 import { areasOf, declaredOf } from './declared.ts';
 import type { Kind } from './declared.ts';
 import type { Opened } from './opened.ts';
@@ -102,7 +103,9 @@ function Line({
 // invariant: a section with nothing read says what is missing in words, never a lone dash.
 export const Unsaid = ({ said }: { readonly said: string }): ReactElement => (
     <div className="row">
-        <span className="t3">{said}</span>
+        <span className="t3">
+            <Worded said={said} />
+        </span>
     </div>
 );
 
