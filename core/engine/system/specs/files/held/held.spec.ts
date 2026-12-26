@@ -5,6 +5,71 @@ import { found, held, homed, modeOf, trusted } from './__setup__/held.ts';
 
 describe('held', () => {
     test.each(kernels(marked))(
+        '%s: a resumed read checks the file again and reads only the bytes past its mark',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a private file and a reader that counts the bytes its kernel hands back
+                const ground = await open(kernelName, machines);
+                const state = await ground.folder('held-');
+                const path = `${state}/logs/engine.log`;
+                await ground.mkdir(`${state}/logs`, 0o700);
+                await ground.write(path, 'old\nnew\n');
+                const { kernel } = ground;
+                let bytes = 0;
+                const counted: typeof kernel.boot.read = async (fd, count, into, at) => {
+                    const told = await kernel.boot.read(fd, Math.min(3, count), into, at);
+                    if ('value' in told) {
+                        bytes += told.value.length;
+                    }
+                    return told;
+                };
+                const boot = { ...kernel.boot, read: counted };
+                const folder = await held({ ...ground, kernel: { ...kernel, boot } }, state);
+                if (typeof folder === 'string') {
+                    throw new TypeError(folder);
+                }
+                const logs = await folder.within('logs', false);
+                if (typeof logs !== 'object') {
+                    throw new TypeError(logs);
+                }
+                const first = await logs.read('engine.log');
+                if (typeof first !== 'object') {
+                    throw new TypeError(first);
+                }
+                const { file } = first;
+                bytes = 0;
+                const read = async (offset: number) => {
+                    const part = await logs.read('engine.log', { file, offset });
+                    return typeof part === 'object'
+                        ? [part.offset, new TextDecoder().decode(part.bytes), bytes]
+                        : part;
+                };
+                const same = await read(8);
+                const tail = await read(4);
+                const shorter = await read(10);
+                await ground.rename(path, `${path}.old`);
+                await ground.write(path, 'replaced');
+                const rotated = await read(8);
+                await ground.chmod(path, 0o644);
+                const refused = await read(8);
+                await logs.close();
+                await folder.close();
+                return { evidence: [same, tail, shorter, rotated, refused, bytes], path };
+            });
+
+            // Then - no bytes when caught up, only the suffix, a fresh start for a shorter or different file, and no bytes after a refusal
+            expect(result.value.evidence).toStrictEqual([
+                [8, '', 0],
+                [4, 'new\n', 4],
+                [0, 'old\nnew\n', 12],
+                [0, 'replaced', 20],
+                `refused: ${result.value.path} is not a file of its own`,
+                20,
+            ]);
+        },
+    );
+
+    test.each(kernels(marked))(
         '%s: the folder of the state is made closed to others, under a home whose folders are its user alone',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

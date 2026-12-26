@@ -84,12 +84,16 @@ export type Appending = {
     readonly write: (bytes: Uint8Array) => Promise<void>;
 };
 
-// value: what a file of an inner folder holds, whole, and which file it is.
-export type Whole = { readonly bytes: Uint8Array; readonly file: Identity };
+// value: a place in a particular file, counted in bytes from its start.
+export type FileMark = { readonly file: Identity; readonly offset: number };
+
+// value: the bytes read and the place the first of them came from.
+export type Portion = FileMark & { readonly bytes: Uint8Array };
 
 // value: a folder inside the held one, opened through its descriptor with no link followed and its user's alone at
 // 0700, and held by its own descriptor: a file of it opened to be written at its end, made at 0600 when it is not
-// there, and moved aside under `older` first when it holds more than `past` bytes; a file of it read whole; each only
+// there, and moved aside under `older` first when it holds more than `past` bytes. A read starts at the mark given
+// when the file is the same and still reaches it, otherwise at the beginning. Either operation is allowed only
 // when it is a regular file of its user's with one name that neither the group nor the others may read, else the
 // sentence that refuses it; nothing read for a name with nothing at it.
 export type Inner = {
@@ -98,7 +102,7 @@ export type Inner = {
         aside: { readonly older: string; readonly past: number },
     ) => Promise<Appending | string>;
     readonly close: () => Promise<void>;
-    readonly read: (name: string) => Promise<string | undefined | Whole>;
+    readonly read: (name: string, from?: FileMark) => Promise<Portion | string | undefined>;
 };
 
 // value: the folder of the program's data in a home, and the bare name of a folder inside it the engine keeps alone.

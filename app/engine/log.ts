@@ -1,5 +1,5 @@
 import type { Line } from '@spwn/core/engine/engine';
-import type { Held, Local } from '@spwn/core/engine/system/contract';
+import type { FileMark, Held, Local, Portion } from '@spwn/core/engine/system/contract';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
@@ -87,12 +87,6 @@ export async function logged(folder: Held, given?: Writer): Promise<FailureError
     };
 }
 
-// value: how far a file of the log was read: which file it was, and the bytes of whole lines read in it.
-type Mark = {
-    readonly file?: { readonly dev: bigint; readonly ino: bigint };
-    readonly offset: number;
-};
-
 // value: the lines of the whole rows of a text, each its time, the part it is about and what it says, tab apart; a
 // row with no tab is none.
 function lines(text: string): readonly Line[] {
@@ -141,8 +135,8 @@ export class Log {
         follow: boolean,
         each: (lines: readonly Line[]) => void,
     ): Promise<void> {
-        const older = await this.from(logOlder, { offset: 0 });
-        const now = await this.from(logFile, { offset: 0 });
+        const older = await this.from(logOlder);
+        const now = await this.from(logFile);
         each([...older.lines, ...now.lines]);
         if (!follow) {
             return;
@@ -163,38 +157,31 @@ export class Log {
 
     private async from(
         name: string,
-        was: Mark,
-    ): Promise<{ readonly lines: readonly Line[]; readonly mark: Mark }> {
+        was?: FileMark,
+    ): Promise<{ readonly lines: readonly Line[]; readonly mark?: FileMark }> {
         const inner = await this.#folder.within(logFolder, false);
         if (inner === undefined) {
-            return { lines: [], mark: { offset: 0 } };
+            return { lines: [] };
         }
         if (typeof inner === 'string') {
             throw foreign.of(`${this.#folder.path}: ${inner}`);
         }
-        let whole: Awaited<ReturnType<typeof inner.read>>;
+        let part: Portion | string | undefined;
         try {
-            whole = await inner.read(name);
+            part = await inner.read(name, was);
         } finally {
             await inner.close();
         }
-        if (whole === undefined) {
-            return { lines: [], mark: { offset: 0 } };
+        if (part === undefined) {
+            return { lines: [] };
         }
-        if (typeof whole === 'string') {
+        if (typeof part === 'string') {
             throw foreign.of(`${join(this.#folder.path, logFolder, name)}: not a log of its own`);
         }
-        const same =
-            was.file !== undefined &&
-            was.file.dev === whole.file.dev &&
-            was.file.ino === whole.file.ino &&
-            whole.bytes.length >= was.offset;
-        const offset = same ? was.offset : 0;
-        const rest = whole.bytes.subarray(offset);
-        const end = rest.lastIndexOf(0x0a) + 1;
+        const end = part.bytes.lastIndexOf(0x0a) + 1;
         return {
-            lines: lines(new TextDecoder().decode(rest.subarray(0, end))),
-            mark: { file: whole.file, offset: offset + end },
+            lines: end === 0 ? [] : lines(new TextDecoder().decode(part.bytes.subarray(0, end))),
+            mark: { file: part.file, offset: part.offset + end },
         };
     }
 }

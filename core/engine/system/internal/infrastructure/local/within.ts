@@ -1,9 +1,11 @@
 import { failed } from '../../../contract/errors.ts';
 import type { Door, Kernel, Stat } from '../../../contract/kernel.ts';
-import type { Appending, Inner, Whole } from '../../../contract/local.ts';
+import type { Appending, FileMark, Inner, Portion } from '../../../contract/local.ts';
 
 // value: where a file of an inner folder is: the door, the inner folder's descriptor, and the path it is told by.
 type At = { readonly door: Door; readonly fd: number; readonly path: string };
+
+type Opened = { readonly fd: number; readonly stat: Stat };
 
 const chunk = 65_536;
 
@@ -24,7 +26,7 @@ async function judgedOpen(
     kernel: Kernel,
     at: At,
     opened: { readonly flags: number; readonly name: string },
-): Promise<string | undefined | { readonly fd: number; readonly size: number }> {
+): Promise<Opened | string | undefined> {
     const { door } = at;
     const told = await door.openat(at.fd, opened.name, opened.flags, 0o600);
     if ('errno' in told) {
@@ -40,7 +42,7 @@ async function judgedOpen(
         await door.close(told.value);
         return `refused: ${at.path}/${opened.name} is not a file of its own`;
     }
-    return { fd: told.value, size: stat.value.size };
+    return { fd: told.value, stat: stat.value };
 }
 
 // invariant: a file that holds more than `past` bytes is moved aside under `older` through the inner folder's
@@ -83,7 +85,7 @@ async function appended(
     if (typeof opened === 'string') {
         return opened;
     }
-    let place = opened.size;
+    let place = opened.stat.size;
     return {
         close: async () => {
             await door.close(opened.fd);
@@ -106,22 +108,34 @@ async function appended(
     };
 }
 
-// value: every byte a descriptor reads from where it stands to its end.
-async function drained(kernel: Kernel, fd: number): Promise<string | Uint8Array> {
+// invariant: read up to the size seen on the opened descriptor. Short reads advance by the bytes received.
+async function drained(
+    kernel: Kernel,
+    opened: Opened,
+    offset: number,
+): Promise<string | Uint8Array> {
     const parts: Uint8Array[] = [];
-    for (;;) {
-        const told = await kernel.boot.read(fd, chunk);
+    for (let at = offset; at < opened.stat.size;) {
+        const count = Math.min(chunk, opened.stat.size - at);
+        const told = await kernel.boot.read(opened.fd, count, undefined, at);
         if ('errno' in told) {
             return kernel.named(told.errno);
         }
         if (told.value.length === 0) {
-            return Buffer.concat(parts);
+            break;
         }
         parts.push(told.value);
+        at += told.value.length;
     }
+    return Buffer.concat(parts);
 }
 
-async function read(kernel: Kernel, at: At, name: string): Promise<string | undefined | Whole> {
+async function read(
+    kernel: Kernel,
+    at: At,
+    name: string,
+    from?: FileMark,
+): Promise<Portion | string | undefined> {
     const { door } = at;
     const numbers = door.constants;
     const opened = await judgedOpen(kernel, at, {
@@ -132,12 +146,16 @@ async function read(kernel: Kernel, at: At, name: string): Promise<string | unde
         return opened;
     }
     try {
-        const stat = await kernel.boot.fstat(opened.fd);
-        const bytes = await drained(kernel, opened.fd);
-        if ('errno' in stat || typeof bytes === 'string') {
+        const { dev, ino, size } = opened.stat;
+        const offset =
+            from?.file.dev === dev && from.file.ino === ino && size >= from.offset
+                ? from.offset
+                : 0;
+        const bytes = await drained(kernel, opened, offset);
+        if (typeof bytes === 'string') {
             return `refused: ${at.path}/${name} cannot be read`;
         }
-        return { bytes, file: { dev: stat.value.dev, ino: stat.value.ino } };
+        return { bytes, file: { dev, ino }, offset };
     } finally {
         await door.close(opened.fd);
     }
@@ -196,6 +214,6 @@ export async function within(
         close: async () => {
             await door.close(fd);
         },
-        read: async (file) => await read(kernel, at, file),
+        read: async (file, from) => await read(kernel, at, file, from),
     };
 }
