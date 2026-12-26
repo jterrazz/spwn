@@ -16,8 +16,8 @@ importers:
   .:
     devDependencies:
       '@jterrazz/documentation':
-        specifier: ^1.0.1
-        version: 1.0.1(@jterrazz/typescript@13.1.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2))(playwright@1.63.0)
+        specifier: ^1.2.0
+        version: 1.2.0(@jterrazz/typescript@13.1.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2))(playwright@1.63.0)
       '@jterrazz/test':
         specifier: ^19.4.0
         version: 19.4.0(@jterrazz/typescript@13.1.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2))(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(oxlint@1.98.0)(playwright@1.63.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))(vitest-browser-react@2.3.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2))(vitest@5.1.2)
@@ -775,8 +775,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@jterrazz/documentation@1.0.1':
-    resolution: {integrity: sha512-TveMr1wc3zY4rw1soEBO1g8NfRpd0+pdn4hmWQUuGC9QbFK+DpQwIhNbU6LupT+mr5OnfaOaDHZryex5KgkulA==}
+  '@jterrazz/documentation@1.2.0':
+    resolution: {integrity: sha512-xLKDneDMoYsCHPgFS8ZakPA+RX4VnpLJ0aMfWxdzRPlHKGP7+QvLtEBUJLWqoWlROdpIhvBejVA2l6GOGaJ2uQ==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -4240,7 +4240,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@jterrazz/documentation@1.0.1(@jterrazz/typescript@13.1.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2))(playwright@1.63.0)':
+  '@jterrazz/documentation@1.2.0(@jterrazz/typescript@13.1.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2))(playwright@1.63.0)':
     dependencies:
       '@jterrazz/typescript': 13.1.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2)
       github-markdown-css: 5.9.0

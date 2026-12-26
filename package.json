@@ -7,7 +7,7 @@
         "lint:fix": "typescript fix"
     },
     "devDependencies": {
-        "@jterrazz/documentation": "^1.0.1",
+        "@jterrazz/documentation": "^1.2.0",
         "@jterrazz/test": "^19.4.0",
         "@jterrazz/typescript": "^13.1.0",
         "@types/node": "^26.6.12",
