@@ -56,6 +56,5 @@ export async function failuresOf(
     const { errors, page } = await opened(await browserOf(engine), width);
     await builtAt(page, await originOf(site), state);
     const failures = await failing(page, { budget, errors });
-    await page.context().close();
     return failures;
 }

@@ -35,7 +35,6 @@ describe('layers', () => {
             await builtAt(page, await originOf(website), state);
             const drawn = await page.locator(counted?.inside ?? '').count();
             const count = await words(page, counted?.inside, counted?.skip);
-            await page.context().close();
 
             // Then - the layer is drawn, with no error and no more words than it allows
             expect(drawn).toBeGreaterThan(0);
