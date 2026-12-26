@@ -56,6 +56,10 @@ const UNNAMED: Readonly<Record<string, string>> = {
 // value: the word alone, said of nothing: without the preposition that waits for a name.
 const alone = (words: string): string => words.replace(/ (?:for|from|of|on|to)$/u, '');
 
+// value: the act as a row says it: its verb, without the thing the machine's own page names, so that no column cuts it.
+const brief = (words: string): string =>
+    `${alone(words).replace(/(?<! (?:off|on)) (?:a|an|the) .+$/u, '')}…`;
+
 // invariant: an act that runs is said in words from its call and what it is on, never under the name of its call: one
 // invariant: no table names, as an extension's, is said as work.
 export function underwayOf(name: string, on: string): string {
@@ -67,14 +71,14 @@ export function underwayOf(name: string, on: string): string {
     return target === '' ? alone(words) : `${words} ${target}`;
 }
 
-// value: the word a row says of its own machine while an act of the window runs on it ("Starting…").
-export const rowWordOf = (name: string): string => `${alone(DOING[name] ?? 'Working')}…`;
+// value: the word a row says of its own machine while an act of the window runs on it ("Starting…", "Applying…").
+export const rowWordOf = (name: string): string => brief(DOING[name] ?? 'Working');
 
 // value: the word of an act already said in words, in a row that names what it is on beside it.
 export function rowSaid(label: string, named: readonly string[]): string {
     const words = label.replace(/…$/u, '');
     const name = named.find((one) => one !== '' && words.endsWith(` ${one}`));
-    return `${alone(name === undefined ? words : words.slice(0, -name.length - 1))}…`;
+    return brief(name === undefined ? words : words.slice(0, -name.length - 1));
 }
 
 // value: an act already said in words, its last word being the id of what it is on, which has no space, said by name.

@@ -1,7 +1,7 @@
 import { button, clock, component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { returned } from '../focus.ts';
+import { returned } from '../../shell/holding.ts';
 
 // value: what holds the focus once an overlay opened from a button has closed, on a page whose title held it or not.
 async function heldAfter(titled: boolean): Promise<string> {

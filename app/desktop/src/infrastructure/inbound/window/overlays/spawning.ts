@@ -35,6 +35,15 @@ export function spawnable(view: View): readonly LibraryEntry[] {
     return view.library.filter((entry) => creationSource(entry) && servedOf(entry.icon) !== 'host');
 }
 
+// value: the name of the image an entry is, as the engine lists it.
+export const imageOf = (entry: LibraryEntry): string => entry.id.split('/').at(-1) ?? entry.id;
+
+// invariant: an image is on this Mac only when it was read there; one that was not read may be a download.
+export const isHere = (view: View, image: string | undefined): boolean =>
+    view.images?.some(
+        (one) => one.name === image && (one.state === 'here' || one.state === 'older'),
+    ) === true;
+
 // value: the devices a machine can be spawned on: those that answer.
 export const reachable = (view: View): readonly Device[] => view.devices.filter(spawnsOn);
 
@@ -195,9 +204,7 @@ export function sourceOf(entry: LibraryEntry, spawn: Spawn, source: 'engine' | '
     if (source === 'fixture') {
         return slugOf(entry);
     }
-    return entry.kind === 'image'
-        ? (spawn.options?.image ?? entry.id.split('/').at(-1) ?? entry.id)
-        : entry.id;
+    return entry.kind === 'image' ? (spawn.options?.image ?? imageOf(entry)) : entry.id;
 }
 
 // value: the call a spawn is, its command line formed from it by commandOf.

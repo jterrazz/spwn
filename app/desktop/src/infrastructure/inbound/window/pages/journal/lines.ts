@@ -2,7 +2,7 @@ import type { Device, JournalEntry, Rules } from '../../../../../application/fle
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { Query } from '../../../../../application/routes/route.ts';
-import { machineIn } from '../../parts/recorded.tsx';
+import { description, machineIn } from '../../parts/recorded.tsx';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -25,22 +25,71 @@ export function lastNight(now: number): (entry: JournalEntry) => boolean {
     return (entry) => entry.night ?? (entry.at >= end - 8 * HOUR && entry.at < end);
 }
 
-export function grouped(entries: readonly JournalEntry[], now: number): readonly Group[] {
+// value: the day a line is under, as its title says it.
+function dayOf(now: number): (entry: JournalEntry) => string {
     const today = new Date(now);
     const yesterday = new Date(now);
     yesterday.setDate(today.getDate() - 1);
-    function titleOf(entry: JournalEntry): string {
+    const [present, before] = [today.toDateString(), yesterday.toDateString()];
+    return (entry) => {
         const date = new Date(entry.at);
-        if (date.toDateString() === today.toDateString()) {
-            return 'Today';
+        const day = date.toDateString();
+        return day === present
+            ? 'Today'
+            : day === before
+              ? 'Yesterday'
+              : date.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+}
+
+const newestOf = (entries: readonly JournalEntry[]) => entries.toSorted((a, b) => b.at - a.at);
+
+export function grouped(entries: readonly JournalEntry[], now: number): readonly Group[] {
+    return Array.from(Map.groupBy(newestOf(entries), dayOf(now)), ([title, lines]) => ({
+        title,
+        lines,
+    }));
+}
+
+// value: an act and those just before it that say the same, newest first; a day of them under its title.
+export type Row = { readonly again: readonly JournalEntry[]; readonly entry: JournalEntry };
+export type Day = { readonly rows: readonly Row[]; readonly title: string };
+
+const repeats = (entry: JournalEntry, before: JournalEntry): boolean =>
+    entry.call !== undefined &&
+    before.call !== undefined &&
+    description(entry) === description(before);
+
+// invariant: only as many rows as the page shows are read from the lines, however long the journal; `more` says that
+// invariant: there are others.
+export function pagedOf(
+    entries: readonly JournalEntry[],
+    now: number,
+    most: number,
+): { readonly days: readonly Day[]; readonly more: boolean } {
+    const titleOf = dayOf(now);
+    const days: { rows: { again: JournalEntry[]; entry: JournalEntry }[]; title: string }[] = [];
+    let count = 0;
+    for (const entry of newestOf(entries)) {
+        const title = titleOf(entry);
+        const day = days.at(-1);
+        const last = day?.title === title ? day.rows.at(-1) : undefined;
+        if (last !== undefined && repeats(last.entry, entry)) {
+            last.again.push(entry);
+            continue;
         }
-        if (date.toDateString() === yesterday.toDateString()) {
-            return 'Yesterday';
+        if (count === most) {
+            return { days, more: true };
         }
-        return date.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
+        count += 1;
+        const row = { again: [], entry };
+        if (day?.title === title) {
+            day.rows.push(row);
+        } else {
+            days.push({ rows: [row], title });
+        }
     }
-    const newest = entries.toSorted((a, b) => b.at - a.at);
-    return Array.from(Map.groupBy(newest, titleOf), ([title, lines]) => ({ title, lines }));
+    return { days, more: false };
 }
 
 export function matching(query: Query, now: number): (line: JournalEntry) => boolean {

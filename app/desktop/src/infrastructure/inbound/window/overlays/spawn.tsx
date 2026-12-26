@@ -3,21 +3,31 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 
 import type { Command } from '../../../../application/fleet/commands.ts';
 import { commandOf } from '../../../../application/fleet/commands.ts';
-import type { Fleet, Job } from '../../../../application/fleet/gateway.ts';
+import type { CreationDefaults, Fleet, Job } from '../../../../application/fleet/gateway.ts';
 import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { CommandLine } from './command.tsx';
 import { CountField, NameFields, OnField } from './fields.tsx';
+import { enteredIn } from './focus.ts';
 import { spawnOf } from './held.ts';
 import { JobDetail, useJob } from './job.tsx';
 import { Listed } from './listing.tsx';
-import { Foot, Head, Notice } from './notice.tsx';
+import { Foot, Head, nothingOf, Notice, Refused, Waiting } from './notice.tsx';
 import { Over } from './over.tsx';
 import { Hardware, Resources, useDefaults } from './resources.tsx';
 import type { Spawn } from './spawning.ts';
-import { fitOf, freeOn, planOf, sourceOf, spawnable, spawnCall, weighed } from './spawning.ts';
+import {
+    fitOf,
+    freeOn,
+    isHere,
+    planOf,
+    sourceOf,
+    spawnable,
+    spawnCall,
+    weighed,
+} from './spawning.ts';
 
 export type Spawning = {
     readonly begin?: Begin;
@@ -116,28 +126,17 @@ function pickedOf(view: View, spawn: Spawn): Spawn {
         : { ...spawn, device: opened.device, machinefile: opened.machinefile };
 }
 
-// value: why nothing can be spawned yet, in words: the Library not read, no creation source, no device that
-// value: answers.
-export function nothingOf(view: View): string {
-    if (view.library.length === 0) {
-        return 'The Library is not read yet, so there is no Machinefile to spawn from. It is asked again now.';
-    }
-    if (spawnable(view).length === 0) {
-        return 'The Library has no image or available Machinefile to spawn from.';
-    }
-    return 'No device answers, so there is nowhere to spawn a machine.';
-}
-
 // invariant: the spawn sheet is its own confirmation (F8 A): "Spawn it" stays closed while the name exists, ends with a
-// invariant: dash, or the machines do not fit; Enter in Name spawns as the button does.
+// invariant: dash, or the machines do not fit; Enter in Name spawns as the button does. While the image is not known to
+// invariant: be on this Mac, Return only reaches the button, which is not focused on opening either.
 function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | null> {
     const { change } = sheet;
     const going = spawn.request !== undefined;
     const root = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        const button = root.current?.querySelector<HTMLElement>('[data-spawn]:not(:disabled)');
+        const button = root.current?.querySelector<HTMLElement>('[data-spawn=""]:not(:disabled)');
         const selected = root.current?.querySelector<HTMLElement>('.lst [aria-selected=true]');
-        (going ? root.current : (button ?? selected))?.focus();
+        (going ? root.current : (button ?? selected ?? root.current))?.focus();
     }, [going]);
     useEffect(() => {
         if (spawn.machinefile !== sheet.spawn.machinefile || spawn.device !== sheet.spawn.device) {
@@ -209,8 +208,15 @@ function Ready(props: ReadyProps): ReactElement {
             sheet.go(job ?? undefined);
         }
     };
+    const read = useDefaults(
+        { ...sheet, defaults: job === null ? sheet.defaults : undefined },
+        entry,
+    );
+    const known = job?.defaults ?? read;
+    const fetches = live && !isHere(view, spawn.options?.image ?? known.image);
+    const entered = enteredIn({ fetches, go, root });
     return (
-        <Over close={close} submit={go}>
+        <Over close={close} submit={entered}>
             <div
                 aria-labelledby="sh-t"
                 aria-modal="true"
@@ -222,23 +228,21 @@ function Ready(props: ReadyProps): ReactElement {
                 <div className="sheader">
                     <h2>Spawn a computer</h2>
                 </div>
-                <Entries {...props} closed={closed} go={go} job={job} solo={solo} />
-                {spawn.refusal !== undefined && spawn.refusal !== '' ? (
-                    <div className="spawn-refusal warnline">{spawn.refusal}</div>
-                ) : null}
-                {waiting === undefined ? null : (
-                    <div
-                        className={`spawn-refusal ${going || job === undefined ? 'spawn-wait' : 'warnline'}`}
-                        id="spawn-reason"
-                        role="status"
-                    >
-                        {waiting}
-                    </div>
-                )}
+                <Entries
+                    {...props}
+                    closed={closed}
+                    go={entered}
+                    job={job}
+                    known={known}
+                    solo={solo}
+                />
+                <Refused said={spawn.refusal} />
+                <Waiting said={waiting} wait={going || job === undefined} />
                 <Foot
                     close={close}
                     closed={closed}
                     createOnly={live && job === null}
+                    fetches={fetches}
                     go={go}
                     spawn={spawn}
                 />
@@ -252,16 +256,13 @@ function Entries(
         readonly closed: boolean;
         readonly go: () => void;
         readonly job: Job | null | undefined;
+        readonly known: CreationDefaults;
         readonly solo: boolean;
     },
 ): ReactElement {
-    const { sheet, command, device, entry, going, closed, go, job, solo } = props;
+    const { sheet, command, device, entry, going, closed, go, job, known, solo } = props;
     const { change, view, spawn } = sheet;
     const live = sheet.source === 'engine';
-    const known = useDefaults(
-        { ...sheet, defaults: job === null ? sheet.defaults : undefined },
-        entry,
-    );
     return (
         <div className="spw" data-solo={solo || undefined} inert={going}>
             {solo ? null : (
@@ -281,7 +282,7 @@ function Entries(
                     entry={entry}
                     go={go}
                     job={job}
-                    known={job?.defaults ?? known}
+                    known={known}
                     sheet={sheet}
                 />
             ) : (

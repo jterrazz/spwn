@@ -24,17 +24,22 @@ function sized(value: string | undefined, of: string): readonly string[] {
     return [`${whole === undefined ? value : gb(Number(whole))} ${of}`];
 }
 
-function download(name: string | undefined, image: Image | undefined): readonly Step[] {
+// invariant: a download says what it takes before it is asked for, or that nobody knows.
+export function sizeOf(image?: Image): string {
     const known = image && servedOf(image.size);
-    // invariant: a size nobody read is left out, never said unknown.
-    const detail = known === undefined ? {} : { detail: gb(known) };
+    return known === undefined ? 'size unknown' : gb(known);
+}
+
+function download(name: string | undefined, image: Image | undefined): readonly Step[] {
     if (image === undefined) {
-        return [{ does: `Download ${name ?? 'the system'} if it is missing` }];
+        return [{ detail: sizeOf(), does: `Download ${name ?? 'the system'} if it is missing` }];
     }
     if (image.state === 'fetching') {
         return [{ does: `Finish downloading ${image.name}` }];
     }
-    return image.state === 'absent' ? [{ does: `Download ${image.name}`, ...detail }] : [];
+    return image.state === 'absent'
+        ? [{ detail: sizeOf(image), does: `Download ${image.name}` }]
+        : [];
 }
 
 type Told = {

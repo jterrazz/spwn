@@ -1,26 +1,26 @@
-import { Chip, PageHead, Section } from '@spwn/components/graphite';
-import { memo, useId, useMemo, useState } from 'react';
+import { Chip, PageHead } from '@spwn/components/graphite';
+import { memo, useId, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Rule } from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
 import { hm, plural } from '../../../../../application/fleet/said.ts';
 import { alike } from '../../../../../application/fleet/same.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { machinesOf } from '../../overlays/read.ts';
-import { Choice } from '../../parts/choice.tsx';
 import { Cut } from '../../parts/dated.tsx';
 import { Refusal } from '../../parts/refused.tsx';
 import { useSteady } from '../../parts/steady.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, useView } from './acting.ts';
+import { Caveat, Guest, warned } from './guest.tsx';
 
-// value: a rule's last run as its row says it: off, not run yet, or when, on how many, and what was retried or failed.
-export function lastOf(rule: Rule): string {
+// value: a rule's last run as its row says it: not run yet, or when, on how many, and what was retried or failed. The
+// value: switch alone says that a rule is off.
+export function lastOf(rule: Rule): string | undefined {
     if (!rule.on) {
-        return 'Off';
+        return undefined;
     }
     if (rule.last === undefined) {
         return 'Has not run yet';
@@ -34,35 +34,38 @@ export function lastOf(rule: Rule): string {
 function RuleOf({
     act,
     at,
+    drawn,
     open,
     rule,
 }: {
     readonly act: ReturnType<typeof useAct>['act'];
     readonly at: number;
+    readonly drawn: boolean;
     readonly open: (route: Route) => void;
     readonly rule: Rule;
 }): ReactElement {
     const said = lastOf(rule);
-    const ran = rule.on && rule.last !== undefined;
     const description = useId();
     return (
         <div className="rrow">
             <span className="rs">{rule.sentence}</span>
-            <span className="rl">
-                {ran ? (
-                    <button
-                        className="lnk"
-                        onClick={() => {
-                            open({ page: 'journal', query: { rule: rule.id ?? String(at) } });
-                        }}
-                        type="button"
-                    >
-                        {said}
-                    </button>
-                ) : (
-                    said
-                )}
-            </span>
+            {said === undefined ? null : (
+                <span className="rl">
+                    {rule.last === undefined ? (
+                        said
+                    ) : (
+                        <button
+                            className="lnk"
+                            onClick={() => {
+                                open({ page: 'journal', query: { rule: rule.id ?? String(at) } });
+                            }}
+                            type="button"
+                        >
+                            {said}
+                        </button>
+                    )}
+                </span>
+            )}
             <Chip>{rule.kind}</Chip>
             <button
                 aria-checked={rule.on}
@@ -78,11 +81,7 @@ function RuleOf({
                 role="switch"
                 type="button"
             />
-            {rule.caveat === undefined ? null : (
-                <span className="caveat" id={description}>
-                    {rule.caveat}
-                </span>
-            )}
+            <Caveat drawn={drawn} id={description} said={rule.caveat} />
         </div>
     );
 }
@@ -176,69 +175,19 @@ function Global({
                 title="Rules"
             />
             {scope}
-            <Section title="Rules">
+            <div className="blk">
                 {rules.rules.map((rule, at) => (
-                    <RuleRow act={steady} at={at} key={rule.sentence} open={opened} rule={rule} />
+                    <RuleRow
+                        act={steady}
+                        at={at}
+                        drawn={warned(rules.rules, at)}
+                        key={rule.sentence}
+                        open={opened}
+                        rule={rule}
+                    />
                 ))}
-            </Section>
+            </div>
         </>
-    );
-}
-
-const CHOICES = [
-    ['inherit', 'Inherit'],
-    ['on', 'On'],
-    ['off', 'Off'],
-] as const;
-
-type GuestProps = {
-    readonly id: string;
-    readonly rulesFor: NonNullable<Fleet['rulesFor']>;
-    readonly act: ReturnType<typeof useAct>['act'];
-};
-function Guest({ id, rulesFor, act }: GuestProps): ReactElement {
-    const follow = useMemo(() => rulesFor(id), [id, rulesFor]);
-    const read = useRead(follow);
-    const rules = read.kind === 'read' && !read.kept ? servedOf(read.value) : undefined;
-    if (!rules) {
-        return <p>{read.kind === 'unread' ? read.said : `Waiting for the rules on ${id}.`}</p>;
-    }
-    return (
-        <Section
-            description="Inherited rules follow All machines. Disk space and automatic deletion are controlled on the Mac. Check All machines for any automatic deletion that can affect this guest."
-            title={`Rules for ${id}`}
-        >
-            {rules.rules.map((rule) => {
-                const choice = rule.inherited === true ? 'inherit' : rule.on ? 'on' : 'off';
-                const ruleId = rule.id;
-                return (
-                    <div className="rrow" key={rule.sentence}>
-                        <span className="rs">{rule.sentence}</span>
-                        {rule.inherited === undefined || ruleId === undefined ? (
-                            <span>Host only</span>
-                        ) : (
-                            <>
-                                <span className="rl">{rule.on ? 'On' : 'Off'}</span>
-                                <Choice
-                                    choose={(picked) => {
-                                        act({
-                                            name: 'rules.choose',
-                                            inputs: { choice: picked, machine: id, rule: ruleId },
-                                        });
-                                    }}
-                                    label={rule.sentence}
-                                    options={CHOICES}
-                                    value={choice}
-                                />
-                            </>
-                        )}
-                        {rule.caveat === undefined ? null : (
-                            <span className="caveat">{rule.caveat}</span>
-                        )}
-                    </div>
-                );
-            })}
-        </Section>
     );
 }
 
@@ -258,7 +207,7 @@ function selector({
     const selected = guest === '' || guests.some(({ machine }) => machine.id === guest);
     const scope =
         fleet.rulesFor === undefined ? null : (
-            <label className="row">
+            <label className="row" style={{ border: 0, padding: 0 }}>
                 Rules for
                 <select
                     aria-label="Rules for"

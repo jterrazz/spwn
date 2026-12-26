@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { JournalEntry } from '../../../../application/fleet/model.ts';
@@ -89,35 +90,58 @@ export function description(entry: JournalEntry): string {
     return `${action}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}${/[.!?]$/u.test(reason) ? '' : '.'}`;
 }
 
+const detailOf = (entry: JournalEntry): string => {
+    const facts = [
+        entry.who,
+        entry.result,
+        entry.what === entry.result ? undefined : entry.what,
+        entry.actor,
+        entry.rule,
+        entry.took === undefined ? undefined : dur(entry.took),
+    ];
+    return `${facts.filter(Boolean).join(' · ')}${entry.output === undefined ? '' : `\n${entry.output}`}`;
+};
+
+// invariant: what an act answered is drawn once its line is opened. An act done again right after the same one is on
+// invariant: its line, under the last one, each with its hour.
 export function Recorded({
+    again = [],
     entry,
     now,
 }: {
+    readonly again?: readonly JournalEntry[];
     readonly entry: JournalEntry;
     readonly now: number;
 }): ReactElement {
+    const [open, setOpen] = useState(false);
     return (
-        <details className="recorded">
+        <details
+            className="recorded"
+            onToggle={(event) => {
+                setOpen(event.currentTarget.open);
+            }}
+        >
             <summary>
                 <time dateTime={new Date(entry.at).toISOString()} title={stamp(entry.at, now)}>
                     {hm(entry.at)}
                 </time>
-                <span>{description(entry)}</span>
+                <span>
+                    {description(entry)}
+                    {again.length === 0 ? null : (
+                        <span className="t3">{` · ${String(again.length + 1)} times`}</span>
+                    )}
+                </span>
                 <span className="t3">Details</span>
             </summary>
-            <pre>
-                {[
-                    entry.who,
-                    entry.result,
-                    entry.what === entry.result ? undefined : entry.what,
-                    entry.actor,
-                    entry.rule,
-                    entry.took === undefined ? undefined : dur(entry.took),
-                ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                {entry.output === undefined ? '' : `\n${entry.output}`}
-            </pre>
+            {open ? (
+                <pre>
+                    {again.length === 0
+                        ? detailOf(entry)
+                        : [entry, ...again]
+                              .map((one) => `${hm(one.at)} · ${detailOf(one)}`)
+                              .join('\n')}
+                </pre>
+            ) : null}
         </details>
     );
 }

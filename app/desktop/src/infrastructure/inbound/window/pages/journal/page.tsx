@@ -1,6 +1,6 @@
 import { Button, Chip, PageHead } from '@spwn/components/graphite';
 import { program } from '@spwn/core/extension/display';
-import { Fragment } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
@@ -17,9 +17,9 @@ import type { PageModule } from '../../shell/modules.ts';
 import { Line } from './line.tsx';
 import {
     ENGINE_RESULTS,
-    grouped,
     knownOf,
     matching,
+    pagedOf,
     RESULTS,
     rulesOf,
     targetsOf,
@@ -125,6 +125,60 @@ function Bar({
     );
 }
 
+// value: how many rows are drawn at once, more than the tallest window shows.
+const PAGE = 40;
+
+// invariant: older acts are drawn as their end comes near the eye. The button does the same for who does not scroll.
+function Older({ more }: { readonly more: () => void }): ReactElement {
+    const end = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const seen = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((one) => one.isIntersecting)) {
+                    more();
+                }
+            },
+            { root: end.current?.closest('.pg') ?? null, rootMargin: '600px' },
+        );
+        if (end.current !== null) {
+            seen.observe(end.current);
+        }
+        return () => {
+            seen.disconnect();
+        };
+    }, [more]);
+    return (
+        <div className="older" ref={end}>
+            <Button press={more} small weight="quiet">
+                Older actions
+            </Button>
+        </div>
+    );
+}
+
+function Unmatched(): ReactElement {
+    const { announce, filter } = usePage();
+    return (
+        <EmptyState
+            command={`${program} journal`}
+            docs={() => {
+                announce('The docs open in your browser');
+            }}
+            sentence="No action matches these filters."
+            verb={
+                <Button
+                    press={() => {
+                        filter({ page: 'journal', query: {} });
+                    }}
+                    small
+                >
+                    Clear the filters
+                </Button>
+            }
+        />
+    );
+}
+
 function Lines({
     entries,
     known,
@@ -136,36 +190,25 @@ function Lines({
     readonly now: number;
     readonly query: Query;
 }): ReactElement {
-    const { announce, filter } = usePage();
-    const shown = entries.filter(matching(query, now));
-    if (shown.length === 0) {
-        return (
-            <EmptyState
-                command={`${program} journal`}
-                docs={() => {
-                    announce('The docs open in your browser');
-                }}
-                sentence="No action matches these filters."
-                verb={
-                    <Button
-                        press={() => {
-                            filter({ page: 'journal', query: {} });
-                        }}
-                        small
-                    >
-                        Clear the filters
-                    </Button>
-                }
-            />
-        );
+    const [most, setMost] = useState(PAGE);
+    const { days, more } = useMemo(
+        () => pagedOf(entries.filter(matching(query, now)), now, most),
+        [entries, most, now, query],
+    );
+    const further = useCallback(() => {
+        setMost(most + PAGE);
+    }, [most]);
+    if (days.length === 0) {
+        return <Unmatched />;
     }
     return (
         <>
-            {grouped(shown, now).map((group) => (
-                <Fragment key={group.title}>
-                    <div className="day">{group.title}</div>
-                    {group.lines.map((entry) => (
+            {days.map((day) => (
+                <Fragment key={day.title}>
+                    <div className="day">{day.title}</div>
+                    {day.rows.map(({ again, entry }) => (
                         <Line
+                            again={again}
                             entry={entry}
                             key={`${entry.at}${entry.what}`}
                             known={known}
@@ -174,6 +217,7 @@ function Lines({
                     ))}
                 </Fragment>
             ))}
+            {more ? <Older more={further} /> : null}
         </>
     );
 }
@@ -235,7 +279,13 @@ function Page({ route }: { readonly route: Route }): ReactElement {
                     />
                     <Bar entries={entries} known={known} query={query} />
                     <div className="blk">
-                        <Lines entries={entries} known={known} now={now} query={query} />
+                        <Lines
+                            entries={entries}
+                            key={JSON.stringify(query)}
+                            known={known}
+                            now={now}
+                            query={query}
+                        />
                     </div>
                 </>
             )}
