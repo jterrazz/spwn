@@ -16,8 +16,8 @@ importers:
   .:
     devDependencies:
       '@jterrazz/documentation':
-        specifier: ^1.2.0
-        version: 1.2.0(@jterrazz/typescript@13.2.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2))(playwright@1.63.0)
+        specifier: ^1.2.1
+        version: 1.2.1(@jterrazz/typescript@13.2.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2))(playwright@1.63.0)
       '@jterrazz/test':
         specifier: ^19.5.0
         version: 19.5.0(@jterrazz/typescript@13.2.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2))(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(oxlint@1.99.0)(playwright@1.63.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))(vitest-browser-react@2.3.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2))(vitest@5.1.2)
@@ -775,8 +775,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@jterrazz/documentation@1.2.0':
-    resolution: {integrity: sha512-xLKDneDMoYsCHPgFS8ZakPA+RX4VnpLJ0aMfWxdzRPlHKGP7+QvLtEBUJLWqoWlROdpIhvBejVA2l6GOGaJ2uQ==}
+  '@jterrazz/documentation@1.2.1':
+    resolution: {integrity: sha512-/fz7ThZqyhwm1UgUTzu7tWfMLhwoVfWe6oWcK+fPw0RaSH5f98lKkzMcJzYh/LHefII5Si2HpKLiDIhy04GtvQ==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -1706,50 +1706,50 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@rumdl/cli-darwin-arm64@0.3.0':
-    resolution: {integrity: sha512-AWInfkZw4WqbLc5jHkM4nBlC0J7+R24nfLeH2EKLyl4FOZCcSFaLUEDrFatRU+umK0aHf5FqH+SCFHaKvyAUWg==}
+  '@rumdl/cli-darwin-arm64@0.4.4':
+    resolution: {integrity: sha512-AG8P0p1V2zWYMT+iFDJJo6hKMaHKpCANP5g7K1hfDg7GJYl5wUnPtxyrCVCfAQCSp27X9M9x+aGaFi9jMTpEng==}
     engines: {node: '>=18.0.0'}
     cpu: [arm64]
     os: [darwin]
 
-  '@rumdl/cli-darwin-x64@0.3.0':
-    resolution: {integrity: sha512-UPpakIcsVbGAokd1CQyEaddnYuY34ZLwrRvc3UXyJAB239lNPX/RDxOyAb2zefbOJH1+8Yixa3NjbA+29fWRvQ==}
+  '@rumdl/cli-darwin-x64@0.4.4':
+    resolution: {integrity: sha512-8PxUBFLPh/1rb5t7h4bg7QeZOGxymVdc9HDbk7qHxtKOHxPmMVnNbUUijI1PrXbqmX3fOmBgBUz71CdpAYJNMQ==}
     engines: {node: '>=18.0.0'}
     cpu: [x64]
     os: [darwin]
 
-  '@rumdl/cli-linux-arm64-musl@0.3.0':
-    resolution: {integrity: sha512-P0TWYfiFPgJUubB4SEbUzZZ784MNzYDWjcgjQUYuNZZ+jFLYwunTUzCJeNzT4SvgCHHkFrykqx7Wh7WXRY3S+g==}
+  '@rumdl/cli-linux-arm64-musl@0.4.4':
+    resolution: {integrity: sha512-/Tvlivy1KoeX2q4hIYzPfChmUMExiWeYi57Ep9KEJ1+k86nFGIW3yZh5HmOwPTY1w/jHQtBojZwXgP50b3MP1Q==}
     engines: {node: '>=18.0.0'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@rumdl/cli-linux-arm64@0.3.0':
-    resolution: {integrity: sha512-vL/QIJuKBBawOxeNtJvYlDhOvlNx0Hix8XjQkjo1VkdGan4lG4fVATPL+o1ILxvzU2mkh0IFNjZ5DRqKlRepvw==}
+  '@rumdl/cli-linux-arm64@0.4.4':
+    resolution: {integrity: sha512-oA+omUC/S6l4YPQLIAIvFdx0xKlkKWM7o5FI/FszJ3pYXlQoCzztLclpwXRAI+WB7gHwa6T7QNp36CR6Z6qT6Q==}
     engines: {node: '>=18.0.0'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@rumdl/cli-linux-x64-musl@0.3.0':
-    resolution: {integrity: sha512-1zMrV3PttQreIjJduU0XBi5YOf2/2kgBn+67VBfV6676CybwH6qZPjTvYjH7FKZQ22SYpHLrAt05PQc0PuYHnQ==}
+  '@rumdl/cli-linux-x64-musl@0.4.4':
+    resolution: {integrity: sha512-EF41rmQU/W34nZMztHStVCy/6pbOsYwsuxyNz08cMIvKJZMAk7Iq2hUN7HwHtnIqqF5lcm0CVU9tLOLbZkfR7w==}
     engines: {node: '>=18.0.0'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@rumdl/cli-linux-x64@0.3.0':
-    resolution: {integrity: sha512-AEe/C4EWFrmxrHtUeNNszJQaobWMAQBG1NHQrhcMjINnW5Ay5RFjBsG6S1KrgTTi/4YXgXJDAe0yHJzRkb49xA==}
+  '@rumdl/cli-linux-x64@0.4.4':
+    resolution: {integrity: sha512-WlEdmbT2j2kmqOGFlsymgPSdExQt0n8bbSCri/8fOQhq6mATzAM52otttE0/NG4+DQEOWYmZplgVu4zqsJEUAw==}
     engines: {node: '>=18.0.0'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@rumdl/cli-win32-x64@0.3.0':
-    resolution: {integrity: sha512-5Q5kv5LA7APEl5LXTGVjCCJDd+x8I0uPBYlxxCP+K/ZUHfHtMY2A2cUkPr6aMnRv61s9iKiNlIBQcrEtphVAbA==}
+  '@rumdl/cli-win32-x64@0.4.4':
+    resolution: {integrity: sha512-5Bbuf+huz6eBwREK68DbjDsg2x5/KBEAtpErR7vg9USLj0MSxj0pXX6YVfWru4qvy2x3BIQouVVwXOOFSx0P7g==}
     engines: {node: '>=18.0.0'}
-    cpu: [x64]
+    cpu: [x64, arm64]
     os: [win32]
 
   '@sec-ant/readable-stream@0.4.1':
@@ -3131,8 +3131,8 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
-  rumdl@0.3.0:
-    resolution: {integrity: sha512-n/aZiDdzOSh2mfPhB6q28sbsZY6rKVCGObrblHLkyHDv4G80eP1utoW8Lx1F3A+UUgSEpzTxEvHScAYszwAHbg==}
+  rumdl@0.4.4:
+    resolution: {integrity: sha512-nnAcrFQfSP8j65haDCu0LWEJ3Y5MSHOJxkCkiUxbd6OtTxX9X2AYVoe6yVzbWIFYrm8Nicwr9qLNbrZY/zYQYg==}
     engines: {node: '>=18.0.0'}
     hasBin: true
 
@@ -4227,12 +4227,12 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@jterrazz/documentation@1.2.0(@jterrazz/typescript@13.2.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2))(playwright@1.63.0)':
+  '@jterrazz/documentation@1.2.1(@jterrazz/typescript@13.2.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2))(playwright@1.63.0)':
     dependencies:
       '@jterrazz/typescript': 13.2.0(@arethetypeswrong/core@0.18.5)(@astrojs/compiler-rs@0.5.2)(@types/node@26.6.12)(eslint@10.17.0(jiti@2.7.0))(vitest@5.1.2)
       github-markdown-css: 5.9.0
       marked: 18.4.4
-      rumdl: 0.3.0
+      rumdl: 0.4.4
       yaml: 2.9.1
     optionalDependencies:
       playwright: 1.63.0
@@ -4758,25 +4758,25 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@rumdl/cli-darwin-arm64@0.3.0':
+  '@rumdl/cli-darwin-arm64@0.4.4':
     optional: true
 
-  '@rumdl/cli-darwin-x64@0.3.0':
+  '@rumdl/cli-darwin-x64@0.4.4':
     optional: true
 
-  '@rumdl/cli-linux-arm64-musl@0.3.0':
+  '@rumdl/cli-linux-arm64-musl@0.4.4':
     optional: true
 
-  '@rumdl/cli-linux-arm64@0.3.0':
+  '@rumdl/cli-linux-arm64@0.4.4':
     optional: true
 
-  '@rumdl/cli-linux-x64-musl@0.3.0':
+  '@rumdl/cli-linux-x64-musl@0.4.4':
     optional: true
 
-  '@rumdl/cli-linux-x64@0.3.0':
+  '@rumdl/cli-linux-x64@0.4.4':
     optional: true
 
-  '@rumdl/cli-win32-x64@0.3.0':
+  '@rumdl/cli-win32-x64@0.4.4':
     optional: true
 
   '@sec-ant/readable-stream@0.4.1': {}
@@ -6175,15 +6175,15 @@ snapshots:
       '@rolldown/binding-win32-arm64-msvc': 1.6.0
       '@rolldown/binding-win32-x64-msvc': 1.6.0
 
-  rumdl@0.3.0:
+  rumdl@0.4.4:
     optionalDependencies:
-      '@rumdl/cli-darwin-arm64': 0.3.0
-      '@rumdl/cli-darwin-x64': 0.3.0
-      '@rumdl/cli-linux-arm64': 0.3.0
-      '@rumdl/cli-linux-arm64-musl': 0.3.0
-      '@rumdl/cli-linux-x64': 0.3.0
-      '@rumdl/cli-linux-x64-musl': 0.3.0
-      '@rumdl/cli-win32-x64': 0.3.0
+      '@rumdl/cli-darwin-arm64': 0.4.4
+      '@rumdl/cli-darwin-x64': 0.4.4
+      '@rumdl/cli-linux-arm64': 0.4.4
+      '@rumdl/cli-linux-arm64-musl': 0.4.4
+      '@rumdl/cli-linux-x64': 0.4.4
+      '@rumdl/cli-linux-x64-musl': 0.4.4
+      '@rumdl/cli-win32-x64': 0.4.4
 
   rxjs@7.8.2:
     dependencies:
