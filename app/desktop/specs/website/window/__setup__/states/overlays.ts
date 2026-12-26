@@ -109,6 +109,11 @@ export const STATES: readonly State[] = [
         machine: 'tmp-desktop7-build',
         row: 'Restart tmp-desktop7-build…',
     }),
+    confirmation({
+        id: 'rename',
+        machine: 'domekitchen-linux',
+        press: [more('domekitchen-linux'), 'Rename…'],
+    }),
     {
         decided: [],
         demo: '/machine/domekitchen-macos/overview',

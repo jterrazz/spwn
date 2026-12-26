@@ -71,7 +71,7 @@ describe('running', () => {
             ],
             'engine.cancelled-queued',
             [],
-            [['', 'queued', 'wait for machines.delete of b']],
+            [['', 'queued', 'wait for another act: Deleting b']],
             ['machines.create cancelled'],
         ]);
     });
@@ -144,7 +144,7 @@ describe('running', () => {
         ]).toStrictEqual([
             1,
             true,
-            [['', 'queued', 'wait for machines.delete of b']],
+            [['', 'queued', 'wait for another act: Deleting b']],
             1,
             ['queued ', 'queued ', 'failed '],
             [],

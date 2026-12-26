@@ -107,8 +107,10 @@ export type Standing = {
 };
 
 // value: one service a place is offered a sign-in to: its id, its name, whether it is signed in, and the sentence
-// value: that says so; whether its sign-in is opened in Terminal, and whether nobody could read it.
+// value: that says so; whether its sign-in is opened in Terminal, whether nobody could read it, and
+// value: whether that is only because its program is not there.
 export type Account = {
+    readonly absent?: true;
     readonly id: string;
     readonly name: string;
     readonly said: string;

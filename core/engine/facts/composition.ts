@@ -135,13 +135,60 @@ function seenBy(facts: Facts, wait: Time['after']): (act: string) => Promise<voi
     };
 }
 
+// invariant: what an act settled on one machine is read again before the act answers, for a bounded while: whoever reads
+// after it is told what is, not what it ended. `made` is what the key of each read of that machine ends with.
+function settling(facts: Facts, wait: Time['after']): (act: string, made: string) => Promise<void> {
+    return async (act, made) => {
+        const { promise, resolve } = Promise.withResolvers<undefined>();
+        const drop = wait(seen, () => {
+            resolve(undefined);
+        });
+        const read = facts.settle(
+            ({ raw, settledBy = [] }) => settledBy.includes(act) && raw.endsWith(made),
+            act,
+        );
+        await Promise.race([read, promise]);
+        drop();
+    };
+}
+
+// value: the reads begun behind an answer, which nobody who asked waits for, and the engine's end does.
+class Behind {
+    #work: Promise<unknown> = Promise.resolve();
+
+    add(work: Promise<void>): void {
+        this.#work = Promise.allSettled([this.#work, work]);
+    }
+
+    async end(facts: Facts): Promise<void> {
+        await facts.end();
+        await this.#work;
+    }
+}
+
+// invariant: what an act may change is stale when it begins and again when it ends, however it ends.
+function actingOn(facts: Facts, acts: string[], stale: (call: string) => void) {
+    return (act: string): ((settled?: boolean) => void) => {
+        acts.push(act);
+        stale(act);
+        return (settled) => {
+            acts.splice(acts.indexOf(act), 1);
+            facts.stale(
+                ({ fresh, settledBy = [] }) =>
+                    !(settled === true && settledBy.includes(act)) && touches(fresh, act),
+            );
+        };
+    };
+}
+
 // value: the calls of the program over one table: each read that declares how long it is worth showing answers from it,
 // and `facts.watch` tells what changes. `acting` is what the one place that wraps every act calls when it begins, and
 // what it answers when it ends; `end` ends each read under way with the engine. A call that names a secret is never
 // kept, whatever it declares. `last` keeps a read of the engine's own, `changed` is told each fact whose words changed,
 // and `aged` says the answers of one read are to be read again. `looking` has the reads that begin together share one
 // look at the machines, and `whose` tells the machine a read names from another made since under its name. `seen` ends
-// once whoever looks at the machines was handed what that act did to them, or waited long enough.
+// once whoever looks at the machines was handed what that act did to them, or waited long enough, and `settle` once what
+// that act settled on one machine was read again; what it settled is then not stale by its end.
 export function compose(given: {
     readonly after?: Time['after'];
     readonly calls: readonly Handler[];
@@ -153,24 +200,30 @@ export function compose(given: {
     readonly random?: ((count: number) => Uint8Array) | undefined;
     readonly whose?: (read: Meta) => Whose;
 }): {
-    readonly acting: (act: string) => () => void;
+    readonly acting: (act: string) => (settled?: boolean) => void;
     readonly aged: (read: string) => void;
     readonly calls: readonly Handler[];
     readonly end: () => Promise<void>;
     readonly last: Last;
     readonly seen: (act: string) => Promise<void>;
+    readonly settle: (act: string, made: string) => Promise<void>;
 } {
     const { late, now } = given;
     const look = new Look(given.looking ?? ((context) => context), now);
     const time = { after: given.after ?? after, late, look, now };
     // invariant: a read of the engine's own and a call never say two things of one state: what changed has the other
     // read again where one names the other. Two calls never do so, so no two of them turn for ever.
-    const facts: Facts = new Facts(time, (changed) => {
-        facts.stale(
-            ({ fresh, own }) => (own === true) !== changed.own && standsOn(fresh, changed.name),
-        );
+    // What a call found of one machine settles what a read of the engine's own says of that machine, as an act does.
+    const behind = new Behind();
+    const facts: Facts = new Facts(time, (changed, holder) => {
+        const { name } = changed;
+        facts.stale(({ fresh, own }) => (own === true) !== changed.own && standsOn(fresh, name));
+        if (!changed.own && holder !== undefined) {
+            behind.add(settle(name, holder));
+        }
         given.changed?.(changed);
     });
+    const settle = settling(facts, time.after);
     const acts: string[] = [];
     const drawn = given.random?.(16) ?? crypto.getRandomValues(new Uint8Array(16));
     const epoch = Buffer.from(drawn).toString('hex');
@@ -184,21 +237,14 @@ export function compose(given: {
         await telling({ carry, epoch, facts, kept, time }, context, asked, each);
     });
     return {
-        // invariant: what an act may change is stale when it begins and again when it ends, however it ends.
-        acting: (act) => {
-            acts.push(act);
-            stale(act);
-            return () => {
-                acts.splice(acts.indexOf(act), 1);
-                stale(act);
-            };
-        },
+        acting: actingOn(facts, acts, stale),
         aged: (read) => {
             facts.stale(({ handler }) => handler.meta().name === read);
         },
         calls: [...calls, watching],
-        end: facts.end.bind(facts),
+        end: behind.end.bind(behind, facts),
         last: lasting(facts, now, (context) => admittedFor(context) !== undefined),
         seen: seenBy(facts, time.after),
+        settle,
     };
 }

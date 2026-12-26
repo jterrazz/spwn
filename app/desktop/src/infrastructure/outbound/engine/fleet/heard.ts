@@ -35,6 +35,8 @@ export const claims =
 const CANCELLED = new Map([
     [refusals.cancelled, 'Cancelled, and what it had begun was taken back'],
     [refusals.cancelledQueued, 'Cancelled before it began'],
+    [refusals.cancelledMidway, 'Cancelled'],
+    [refusals.signInCancelled, 'Sign-in cancelled'],
 ]);
 
 // value: the end of an act the person who asked cancelled, which is no failure.

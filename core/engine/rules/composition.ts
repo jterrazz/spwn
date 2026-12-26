@@ -5,7 +5,7 @@ import type { Machine } from '../../extension/machine.ts';
 import { ask, bind, Router } from '../../kernel/call/call.ts';
 import type { Reads } from '../../kernel/call/call.ts';
 import { withheld } from '../../kernel/confirmation/confirmation.ts';
-import { exclusiveMaintenance } from '../../kernel/confirmation/context.ts';
+import { exclusiveMaintenance, machineTurn } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { System } from '../system/contract/local.ts';
@@ -171,7 +171,12 @@ export class Upkeep {
                 await reclaim.free(context, image);
             },
             remove: async (one) => {
-                await benches.remove(context, one, reclaim.claims);
+                const turned = machineTurn(context, one.id, `the removal of ${one.name ?? one.id}`);
+                try {
+                    await (turned && benches.remove(turned.context, one, reclaim.claims));
+                } finally {
+                    turned?.release();
+                }
             },
         });
     }
@@ -258,7 +263,7 @@ function upkeep(
                         at,
                         creation: async (given) => await creation(given, name),
                         host: name === thisMac,
-                        alone: () => exclusiveMaintenance(context),
+                        alone: (...images) => exclusiveMaintenance(context, images),
                         differs: async () => await differs(context, machine),
                         hour: async () => {
                             const [, raw] = await declared(context, name, 'update-at');

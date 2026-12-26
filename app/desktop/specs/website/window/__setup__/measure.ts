@@ -34,9 +34,7 @@ const DRAWN = {
     timezoneId: 'UTC',
 } as const;
 
-// value: how long a page is left to settle once its fonts are loaded, in milliseconds, and the most of one part
-// value: measured.
-const SETTLES = 400;
+// value: the most of one part measured.
 const MOST = 40;
 
 // value: the review strip of the demo, which is the owner's and no part of the window.
@@ -73,15 +71,38 @@ export async function opened(browser: Browser, width: Width): Promise<Opened> {
     return { errors, page };
 }
 
-// invariant: a page is measured filled: a part still being read says so itself (`aria-busy`), so none is left before the
-// invariant: page settles, however slow the machine that draws it.
-async function settled(page: Page): Promise<void> {
-    await page.locator(FRAME).first().waitFor();
-    await page.locator(`${FRAME}:not(:has([aria-busy=true]))`).first().waitFor();
+/** A paint of the page after the fonts arrive, including the effects of the last press. */
+export async function painted(page: Page): Promise<void> {
     await page.evaluate(async () => {
         await document.fonts.ready;
+        await new Promise<number>((resolve) => {
+            requestAnimationFrame(() => {
+                requestAnimationFrame(resolve);
+            });
+        });
     });
-    await page.waitForTimeout(SETTLES);
+}
+
+// invariant: a press can start another read. Check every frame until the reads and finite transitions have ended.
+// invariant: A looping indicator has no last frame.
+async function settled(page: Page): Promise<void> {
+    await page.locator(FRAME).first().waitFor();
+    await painted(page);
+    await page.waitForFunction((frame) => {
+        const drawn = document.querySelector(frame);
+        const moving = document
+            .getAnimations()
+            .some(
+                (animation) =>
+                    (animation.pending || animation.playState === 'running') &&
+                    animation.effect?.getTiming().iterations !== Infinity,
+            );
+        return (
+            drawn?.querySelector('[aria-busy=true]') === null &&
+            document.fonts.status === 'loaded' &&
+            !moving
+        );
+    }, FRAME);
 }
 
 // invariant: a press names a control by its accessible name: a button, a menu's item or a listed option, the first
@@ -98,7 +119,7 @@ export async function pressed(page: Page, state: State): Promise<void> {
             .click();
     }
     if ((state.press ?? []).length > 0) {
-        await page.waitForTimeout(SETTLES);
+        await settled(page);
     }
 }
 
@@ -117,10 +138,10 @@ export async function demoed(page: Page, demo: string, state: State): Promise<vo
 export async function builtAt(page: Page, origin: string, state: State): Promise<void> {
     await page.emulateMedia({ colorScheme: state.scheme ?? DRAWN.colorScheme });
     await page.goto(`${origin}/proof.html${state.route}`, { waitUntil: 'load' });
-    await settled(page);
     if (state.awaits !== undefined) {
         await page.locator(state.awaits).first().waitFor({ state: 'attached' });
     }
+    await settled(page);
     await pressed(page, state);
 }
 

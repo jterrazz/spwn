@@ -325,6 +325,7 @@ describe('engineFleet', () => {
         { inputs: { name: DEV, force: 'yes' }, name: 'machines.restart' },
         { inputs: { machine: FAR }, name: 'machines.rebuild' },
         { inputs: { machine: PAIRED }, name: 'machines.keep' },
+        { inputs: { machine: 'm1', name: 'Lab', cpus: '4' }, name: 'machines.edit' },
         { inputs: { machine: 'm1', extra: 'x' }, name: 'machines.keep' },
         { inputs: { name: DEV }, name: 'machines.rebuild' },
         { inputs: { name: DEV }, name: 'machines.keep' },

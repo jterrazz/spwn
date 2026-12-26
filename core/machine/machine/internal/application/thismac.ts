@@ -195,16 +195,17 @@ export function memoryOf(output: string): number | undefined {
     return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : undefined;
 }
 
-// invariant: This Mac's data volume is the last line `df -Pk` prints after its head: its size and what is used, the
-// second and third fields, in kibibytes; a size of zero, or a use past it, is not read.
+// invariant: This Mac's data volume is the last line `df -Pk` prints after its head: its size and what is free, the
+// second and fourth fields, in kibibytes; a size of zero, or more free than it, is not read. What is used is all that is
+// not free, as every other page says it, since volumes this one does not count share the disk.
 export function diskOf(output: string): Seen['disk'] {
     const lines = output.trim().split('\n');
-    const [, size = '', used = ''] = (lines.at(-1) ?? '').trim().split(/\s+/u);
-    if (lines.length < 2 || !digits.test(size) || !digits.test(used)) {
+    const [, size = '', , free = ''] = (lines.at(-1) ?? '').trim().split(/\s+/u);
+    if (lines.length < 2 || !digits.test(size) || !digits.test(free)) {
         return undefined;
     }
-    const kibibytes = { size: Number(size), used: Number(used) };
-    if (kibibytes.size < 1 || kibibytes.used > kibibytes.size) {
+    const kibibytes = { size: Number(size), used: Number(size) - Number(free) };
+    if (kibibytes.size < 1 || kibibytes.used < 0) {
         return undefined;
     }
     return { size: kibibytes.size * 1024, used: kibibytes.used * 1024 };

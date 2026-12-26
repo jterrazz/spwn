@@ -1,15 +1,16 @@
-import { afterAll, describe, expect, test } from 'vitest';
+import { afterAll, describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import { website } from '../website.specification.ts';
 import { failing, words } from './__setup__/checks.ts';
 import { differing } from './__setup__/compared.ts';
 import { confirmKeys } from './__setup__/confirmed.ts';
-import { browserOf, closed, originOf } from './__setup__/drawn.ts';
+import { browserOf, closed } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
-import { builtAt, measured, recorded } from './__setup__/measure.ts';
+import { builtAt, measured, pressed, recorded } from './__setup__/measure.ts';
 import { budgetAt } from './__setup__/state.ts';
 import type { State } from './__setup__/state.ts';
 import { STATES } from './__setup__/states.ts';
+import { staying } from './__setup__/stayed.ts';
 
 const SELF = STATES.find((state) => state.lot === 'harness' && state.id === 'self');
 
@@ -22,13 +23,29 @@ function self(): State {
 
 async function drawn(route: string): Promise<Awaited<ReturnType<typeof opened>>> {
     const shown = await opened(await browserOf('cr'), 1440);
-    await builtAt(shown.page, await originOf(website), { ...self(), route });
+    await builtAt(shown.page, website.origin, { ...self(), route });
     return shown;
 }
 
 afterAll(closed);
 
 describe('harness', () => {
+    test.each(['cr', 'wk'] as const)(
+        'a passing story in %s closes its page without a picture',
+        async (engine) => {
+            // Given - the last page of a story, left open for its verdict
+            onTestFinished(() => {
+                // Then - after the page's own cleanup the browser has closed it without a screenshot
+                expect(page.isClosed()).toBe(true);
+                expect(picture).not.toHaveBeenCalled();
+            });
+            const { page } = await opened(await browserOf(engine), 1440);
+            const picture = vi.spyOn(page, 'screenshot');
+            await page.setContent('<h1>Ready</h1>');
+            await expect(page.locator('h1').textContent()).resolves.toBe('Ready');
+        },
+    );
+
     test('a part moved off its reference turns the state red, by that part alone', async () => {
         // Given - the self-test page with its probe moved by 4 px
         const { page } = await drawn('?moved');
@@ -124,7 +141,7 @@ describe('harness', () => {
         await session.send('Emulation.setCPUThrottlingRate', { rate: 20 });
 
         // When - it is opened as every state is
-        await builtAt(page, await originOf(website), { ...self(), route: '#/extensions' });
+        await builtAt(page, website.origin, { ...self(), route: '#/extensions' });
         const [cards, reading] = [
             await page.locator('main .ecard').count(),
             await page.locator('main [aria-busy=true]').count(),
@@ -134,6 +151,58 @@ describe('harness', () => {
         // Then - the list is drawn and nothing of the page is still being read
         expect([cards > 0, reading]).toStrictEqual([true, 0]);
     });
+
+    test.each(['cr', 'wk'] as const)(
+        'a press waits for the last answer and its animation in %s',
+        async (engine) => {
+            // Given - a press whose answer arrives after the first frame and then moves into place
+            const { page } = await opened(await browserOf(engine), 1440);
+            await page.setContent('<div class="win"><button>Open</button><p>Closed</p></div>');
+            await page.evaluate(() => {
+                const button = document.querySelector('button');
+                const answer = document.querySelector('p');
+                if (button === null || answer === null) {
+                    throw new Error('the page needs a button and an answer');
+                }
+                button.addEventListener('click', () => {
+                    answer.setAttribute('aria-busy', 'true');
+                    const progress = button.animate({ opacity: [1, 0.6, 1] }, 600);
+                    progress.onfinish = () => {
+                        answer.removeAttribute('aria-busy');
+                        answer.textContent = 'Opening';
+                        const movement = answer.animate({ opacity: [0, 1] }, 150);
+                        movement.onfinish = () => {
+                            answer.textContent = 'Open';
+                        };
+                    };
+                });
+            });
+
+            // Then - the part is measured when its answer is in place
+            await pressed(page, { ...self(), press: ['Open'] });
+            const answer = await page.locator('p').textContent();
+            await page.context().close();
+            expect(answer).toBe('Open');
+        },
+    );
+
+    test.each(['cr', 'wk'] as const)(
+        'an error and a block too wide that come after the page is ready are seen in %s',
+        async (engine) => {
+            // Given - a page where both come 300 ms after it is loaded, announced by nothing
+            const { errors, page } = await opened(await browserOf(engine), 1440);
+            await builtAt(page, website.origin, { ...self(), route: '?late' });
+
+            // Then - the page that stays says each of them
+            const failures = await staying(page, { errors });
+            errors.length = 0;
+            expect(failures.map((failure) => failure.split(':')[0])).toStrictEqual([
+                'errors',
+                'overflow',
+                'late',
+            ]);
+        },
+    );
 
     test('the words counted are the ones a visitor sees', async () => {
         // Given - the self-test page, with words hidden for sight, transparent words and a select
@@ -162,6 +231,8 @@ describe('harness', () => {
             errors,
         });
         await page.context().close();
+        // value: the errors made on purpose are read, so the end of the story holds none against it.
+        errors.length = 0;
 
         // Then - the check of that rule, and that one alone, fails
         expect(failures.map((failure) => failure.split(':')[0])).toStrictEqual([...expected]);

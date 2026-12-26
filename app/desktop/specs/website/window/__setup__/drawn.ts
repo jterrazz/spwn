@@ -5,16 +5,6 @@ import { opened } from './kept.ts';
 import { started } from './measure.ts';
 import type { Engine } from './measure.ts';
 
-/** The specification that serves the proof build, as far as a measure asks it. */
-export type Site = { readonly visit: (path: string) => Promise<{ readonly url: string }> };
-
-// invariant: never kept: files share a worker's modules, and an earlier file's server is gone.
-/** Where the new window is served now, asked of its specification. */
-export async function originOf(site: Site): Promise<string> {
-    const { url } = await site.visit('/proof.html');
-    return new URL(url).origin;
-}
-
 const browsers = new Map<'whole' | Engine, Browser>();
 
 /** The browser of an engine, started once for the file that asks it. */
@@ -41,7 +31,7 @@ export async function visible(item: Locator): Promise<string> {
 const ALONE = 'real=none&linked=none';
 
 export async function preview(
-    site: Site,
+    site: URL,
     engine: Engine,
     route: string,
     scenario?: string,
@@ -58,21 +48,21 @@ export async function preview(
             : stall === undefined
               ? ALONE
               : `${ALONE}&stall=${stall}`;
-    await page.goto(`${await originOf(site)}/proof.html?${query}#/${route}`);
+    await page.goto(`${site.origin}/proof.html?${query}#/${route}`);
     await page.locator('main').waitFor();
     return page;
 }
 
 /** The new window on a query of the proof build, as wide as asked. */
 export async function windowOn(
-    site: Site,
+    site: URL,
     engine: Engine,
     asked: { readonly query: string; readonly route: string; readonly width: number },
 ): Promise<Page> {
     const window = await opened(await browserOf(engine), 1440);
     const page: Page = window.page;
     await page.setViewportSize({ height: 900, width: asked.width });
-    await page.goto(`${await originOf(site)}/proof.html?${asked.query}#/${asked.route}`);
+    await page.goto(`${site.origin}/proof.html?${asked.query}#/${asked.route}`);
     await page.locator('main h1').waitFor();
     return page;
 }
@@ -95,6 +85,21 @@ export async function textIn(
     state: 'hidden' | 'visible' = 'visible',
 ): Promise<void> {
     await page.locator(selector, { hasText: text }).first().waitFor({ state });
+}
+
+// invariant: React arms the timer of what it just drew in a task of its own, which a read of the page can overtake: a
+// invariant: clock moved before it would leave that timer unarmed. A message queued now is heard after that task.
+/** The page took one turn: what it just drew has armed its timers, and a stopped clock may be moved. */
+export async function turned(page: Page): Promise<void> {
+    await page.evaluate(async () => {
+        const { port1, port2 } = new MessageChannel();
+        await new Promise((resolve) => {
+            port1.addEventListener('message', resolve);
+            port1.start();
+            port2.postMessage(null);
+        });
+        port1.close();
+    });
 }
 
 export async function textOn(page: Page, text: RegExp | string): Promise<void> {
@@ -144,12 +149,12 @@ export const whole = async (item: Locator): Promise<boolean> =>
 // invariant: the light browser of the measures holds every page in front at all times: only the whole one can have a
 // invariant: page left for another. WebKit's own has no such switch, so its windows are left by hand on a Mac.
 /** A page of the window that can be left: Playwright's promise to hold it in front is taken back. */
-export async function leavable(site: Site, address: string): Promise<Page> {
+export async function leavable(site: URL, address: string): Promise<Page> {
     const browser = browsers.get('whole') ?? (await chromium.launch({ channel: 'chromium' }));
     browsers.set('whole', browser);
     const context = await browser.newContext();
     const page: Page = await context.newPage();
-    await page.goto(`${await originOf(site)}/proof.html?${address}`);
+    await page.goto(`${site.origin}/proof.html?${address}`);
     await page.locator('main h1').waitFor();
     const session = await context.newCDPSession(page);
     await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });

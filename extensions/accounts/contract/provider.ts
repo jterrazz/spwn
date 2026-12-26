@@ -24,13 +24,15 @@ const code = wire.document('', { after: wire.text(), shape: wire.text() });
 
 // value: what a sign-in asks of a person while its program waits, the only words of it they are ever shown. `pages` are
 // the addresses it may send them to, each with what is below it; with a `code`, the words said before it and its shape,
-// an `X` for each letter or digit, the page shown is the first of them, as written here. `besides` are addresses its
-// program names on its way that are no page to open. `lasts` is how many seconds a person has before it is over.
+// an `X` for each letter or digit, whatever the capitals of the words, the page shown is the first of them, as written here. `besides` are addresses its
+// program names on its way that are no page to open. `uncopied` is the flag that keeps its program from copying the
+// code to the clipboard of the machine, given where the program's own help names it. `lasts` is how many seconds a person has before it is over.
 export const asks = wire.document('', {
     besides: wire.sometimes(pages),
     code: wire.sometimes(code),
     lasts: wire.integer(),
     pages,
+    uncopied: wire.sometimes(wire.text()),
 });
 
 // value: one service a machine can be signed in to, as its entry declares it: the three commands of the provider's

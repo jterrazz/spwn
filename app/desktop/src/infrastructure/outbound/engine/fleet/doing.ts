@@ -8,6 +8,7 @@ import { seatOf } from './placed.ts';
 const SAID: ReadonlySet<string> = new Set([
     'machinefile.apply',
     'machines.delete',
+    'machines.edit',
     'machines.restart',
     'machines.start',
     'machines.stop',

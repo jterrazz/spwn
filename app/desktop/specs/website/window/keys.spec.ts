@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
 import { confirmKeys } from './__setup__/confirmed.ts';
-import { browserOf, closed, originOf } from './__setup__/drawn.ts';
+import { browserOf, closed } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import { builtAt, pressed } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
@@ -38,7 +38,7 @@ describe('keys', () => {
         async ({ engine, state, width }) => {
             // Given - the menu on a reachable machine
             const { page } = await opened(await browserOf(engine), width);
-            await builtAt(page, await originOf(website), state);
+            await builtAt(page, website.origin, state);
             const reason = 'Not available yet.';
             const item = page.getByRole('menuitem', { name: /Rebuild from its Machinefile/u });
             const disabled = await item.isDisabled();
@@ -81,7 +81,7 @@ describe('keys', () => {
         async ({ engine, keys, state, width }) => {
             // Given - the state's route drawn by the proof build, nothing pressed yet
             const { page } = await opened(await browserOf(engine), width);
-            await builtAt(page, await originOf(website), { ...state, press: [] });
+            await builtAt(page, website.origin, { ...state, press: [] });
             const named = { exact: true, name: state.press?.[0] ?? '' };
 
             // When - its confirmation is cancelled by Escape, then confirmed by Enter

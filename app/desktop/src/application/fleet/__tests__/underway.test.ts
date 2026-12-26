@@ -120,6 +120,7 @@ describe('underway', () => {
             labelSaid('machines.stop web'),
             labelSaid('Making web.dev'),
             stepSaid('wait for machines.start of web'),
+            stepSaid('wait for another act: Fetching macos'),
             stepSaid('wait for its disk'),
         ];
 
@@ -132,6 +133,7 @@ describe('underway', () => {
             'Stopping web',
             'Making web.dev',
             'Waiting for another act: Starting web',
+            'Waiting for another act: Fetching macos',
             'wait for its disk',
         ]);
     });

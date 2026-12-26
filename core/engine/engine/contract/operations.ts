@@ -203,6 +203,14 @@ export const cancelledRunning = new Mode({
     when: 'the operation was cancelled while it ran, and what it had begun was taken back',
 });
 
+// value: an operation cancelled once its work ran, whose work does not say what stays of it.
+export const cancelledMidway = new Mode({
+    code: 'engine.cancelled-running',
+    repair: 'ask the act again when you want it: what it had already done may have stayed',
+    type: refused,
+    when: 'the operation was cancelled while it ran',
+});
+
 const inputs = {} as const;
 const byId = { id: { help: 'the id of the operation', how: 'argument' } } as const;
 

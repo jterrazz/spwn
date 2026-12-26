@@ -2,7 +2,7 @@ import { changed, failed, Mode, notFound, refused, wire } from '@spwn/core/exten
 
 // value: one sign-in a machine is offered, who is signed in to it, when it is unread, why, and `terminal` when a
 // person can sign it in now at a terminal of the machine: its entry says so, and it is signed out or expired; the field
-// is absent for any other.
+// is left out for any other. `absent` when it is unread because the service's program is not on the machine.
 export const account = wire.document('', {
     provider: wire.text(),
     label: wire.text(),
@@ -10,6 +10,7 @@ export const account = wire.document('', {
     who: wire.text(),
     why: wire.sometimes(wire.text()),
     terminal: wire.sometimes(wire.bool()),
+    absent: wire.sometimes(wire.bool()),
 });
 
 // value: every sign-in a machine is offered, and when the reading began, by the engine's clock.
@@ -102,6 +103,14 @@ export const machineFailed = new Mode({
     when: "the provider's program did not answer as its entry says it does",
 });
 
+// value: a new version of a provider's program that says its code or its page in words of its own.
+export const wordsUnknown = new Mode({
+    code: 'accounts.words-unknown',
+    repair: 'run that command yourself in a terminal of the machine: `spwn machines ssh <machine>` opens one',
+    type: failed,
+    when: "the provider's program asked for something in words Spwn does not know, so there is nothing safe to show",
+});
+
 export const machineEnded = new Mode({
     code: 'accounts.machine-ended',
     repair: 'check with `spwn machines list` that the machine runs, start it with `spwn machines start <machine>` if it is stopped, then sign in again',
@@ -122,6 +131,14 @@ export const notEnded = new Mode({
     repair: 'do not use its code: wait until the code is over, then read who is signed in with `spwn accounts list --on <machine>`',
     type: failed,
     when: 'the sign-in stopped here, and nothing confirmed that its program ended',
+});
+
+// value: a sign-in its person ended, here or in the window, before anybody was signed in.
+export const signInCancelled = new Mode({
+    code: 'accounts.cancelled',
+    repair: 'run `spwn accounts sign-in <service> --on <machine>` again when you want it',
+    type: refused,
+    when: 'the sign-in was cancelled, its program ended on the machine and its code is of no use',
 });
 
 export const strayed = new Mode({
@@ -164,12 +181,16 @@ export const signIn = {
         codeExpired,
         strayed,
         notEnded,
+        signInCancelled,
+        wordsUnknown,
         machineEnded,
         machineOff,
         machineUnmade,
         machineFailed,
     ],
     example: 'accounts sign-in gh --on dev',
+    // value: the code is shown where the sign-in was asked, so it ends with the person there.
+    halts: true,
     inputs: signInInput,
     lasts: 'operation',
     mark: 'acts',

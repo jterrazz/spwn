@@ -14,7 +14,8 @@ import type { Judged, Row } from '../../contract/rows.ts';
 import { rowOf } from '../domain/item.ts';
 import { askedOf, firewall, givenBy, judge, refusalOf } from './check.ts';
 import { filledFor } from './fixing.ts';
-import type { Declared, Givers, Items, Needing, Shelf } from './gateway/checks.ts';
+import type { Declared, Giver, Givers, Items, Needing, Shelf } from './gateway/checks.ts';
+import { used } from './reads/disk.ts';
 import { disk, manual } from './reads/manual.ts';
 import type { Answered } from './reads/reading.ts';
 import { readTool } from './reads/tool.ts';
@@ -84,6 +85,48 @@ async function answersOf(
 // value: why a read failed, in the words it failed with, screened of any secret a tool wrote into them.
 function said(thrown: unknown): string {
     return kept(thrown instanceof Error ? thrown.message : String(thrown));
+}
+
+// value: the acts that change what a check reads on their machine, and no other check: a sign-in and a sign-out change
+// one that says who is signed in, as a list that found another state does, and what frees the disk the one of its room.
+const signing = ['accounts.list', 'accounts.sign-in', 'accounts.sign-out'];
+const freeing = ['storage.erase', 'storage.free', 'storage.move'];
+// value: a look at a machine beside its file, which reads what every check of it does: one that found it otherwise has
+// them read again, so the page, the needs and the checks count the same.
+const looking = 'machinefile.list';
+export const settling: readonly string[] = [...signing, ...freeing, looking];
+
+// value: the acts since the rows of a machine were last read, and those rows.
+export type Since = { readonly acts: readonly string[]; readonly rows: readonly Row[] };
+
+function settles(acts: readonly string[], givers: readonly Giver[]): boolean {
+    if (acts.includes(looking)) {
+        return true;
+    }
+    return givers.some(
+        ({ check: { name, 'sign-in': signin } }) =>
+            (signin !== undefined && acts.some((act) => signing.includes(act))) ||
+            (name === used && acts.some((act) => freeing.includes(act))),
+    );
+}
+
+// value: the row last read of a check, when its file still expects the same value of it and none of the acts since may
+// have changed it; none when it is to be read, as one whose plugin cannot be read is, which says so in its own row.
+async function standing(
+    since: Since | undefined,
+    [name, want]: readonly [string, string],
+    scan: Promise<Givers> | undefined,
+): Promise<Row | undefined> {
+    const last = since?.rows.find((row) => row.item === name && row.want === want);
+    if (since === undefined || last === undefined) {
+        return undefined;
+    }
+    try {
+        const givers = await scan;
+        return settles(since.acts, givers?.(name) ?? []) ? undefined : last;
+    } catch {
+        return undefined;
+    }
 }
 
 function builtIn(name: string): Check | undefined {
@@ -165,7 +208,12 @@ export class Judging {
         }
     }
 
-    async checks(context: Context, machine: Machine, only?: string): Promise<readonly Row[]> {
+    // value: the rows of the checks a file expects, each one read, or the one last read when it stands.
+    async checks(
+        context: Context,
+        machine: Machine,
+        { only, since }: { readonly only?: string; readonly since?: Since | undefined } = {},
+    ): Promise<readonly Row[]> {
         const { declared } = this.#given;
         if (declared === undefined) {
             return [];
@@ -178,7 +226,9 @@ export class Judging {
             if (builtIn(name) === undefined) {
                 scan ??= this.#given.shelf?.scan();
             }
-            rows.push(await this.#check(context, machine, [name, wanted.get(name) ?? ''], scan));
+            const want = wanted.get(name) ?? '';
+            const last = await standing(since, [name, want], scan);
+            rows.push(last ?? (await this.#check(context, machine, [name, want], scan)));
         }
         return rows;
     }
@@ -210,7 +260,7 @@ export class Judging {
                       ...(await this.#items(context, machine)),
                       ...(await this.checks(context, machine)),
                   ]
-                : await this.checks(context, machine, only);
+                : await this.checks(context, machine, { only });
         return { rows, verdict: verdictOf(rows) };
     }
 }

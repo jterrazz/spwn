@@ -56,7 +56,7 @@ function Offered({
         <>
             <div className="tx">
                 <b>{one.name}</b>
-                <span>{unknown ? unreadOf(one.name) : one.said}</span>
+                <span>{unknown && one.absent !== true ? unreadOf(one.name) : one.said}</span>
             </div>
             <Button disabled={unknown && again.busy} press={unknown ? again.run : ask}>
                 {unknown ? 'Check again' : 'Sign in…'}

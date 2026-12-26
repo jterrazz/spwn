@@ -49,9 +49,9 @@ export const alreadyRunning = new Mode({
 
 export const twoMacs = new Mode({
     code: 'machine.two-macs',
-    repair: 'save your work and stop one of the running macOS guests before starting another',
+    repair: 'save your work in a macOS guest that runs on this Mac, stop it in Spwn or in the app or account that started it, then start this one again',
     type: refused,
-    when: 'two machines running macOS already run on this Mac, and macOS runs two at most',
+    when: 'two macOS guests already run on this Mac, whoever started them, and macOS runs two at most',
 });
 
 export const running = new Mode({
@@ -149,7 +149,7 @@ export const unready = new Mode({
     code: 'machine.unready',
     repair: 'start it again with `spwn machines start <machine>`: its disk is as it was, and a slow boot alone can end this way. When it fails again, `spwn machines logs <machine>` says what it printed',
     type: failed,
-    when: 'the machine did not finish starting in the time its start waits for it, so it was stopped; nothing says that it is not locked down',
+    when: 'the machine did not finish starting in the time its start waits for it, so it was stopped',
 });
 
 export const interrupted = new Mode({
