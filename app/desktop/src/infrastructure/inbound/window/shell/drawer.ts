@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { RefObject } from 'react';
 
+import { titleHeld } from './skip.tsx';
+
 // value: the width under which the sidebar becomes a drawer.
 const PHONE = 720;
 
@@ -21,7 +23,7 @@ function focusAfter(open: boolean, nav: RefObject<HTMLElement | null>): void {
                 nav.current?.querySelector<HTMLElement>('[aria-current=page]') ??
                 nav.current?.querySelector<HTMLElement>('button');
             mark?.focus();
-        } else if (phone()) {
+        } else if (phone() && !titleHeld()) {
             document.querySelector<HTMLElement>('.ib.navt')?.focus();
         }
     }, 0);

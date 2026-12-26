@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
+import { titleHeld } from '../shell/skip.tsx';
+
 const FOCUSABLE = 'button:not([disabled]),input:not([disabled]),select,summary,[tabindex="0"]';
 
 function placeOf(stops: readonly HTMLElement[]): number {
@@ -135,10 +137,11 @@ function kept(): boolean {
     return true;
 }
 
-// invariant: a closed overlay gives the focus back to its opener; an opener gone or closed hands it to the page's h1.
+// invariant: a closed overlay gives the focus back to its opener; an opener gone or closed hands it to the page's h1,
+// invariant: which keeps it when the overlay opened that page.
 export function returned(opener: HTMLElement | null): void {
     globalThis.setTimeout(() => {
-        if (kept()) {
+        if (kept() || titleHeld()) {
             return;
         }
         const now = drawnNow(opener);
