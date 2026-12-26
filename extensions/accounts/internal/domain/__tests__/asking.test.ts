@@ -2,7 +2,7 @@ import { Asking, elsewhere } from '../asking.ts';
 import type { Asks } from '../asking.ts';
 
 const page = 'https://github.com/login/device';
-const github: Asks = { code: { after: 'one-time code:', shape: 'XXXX-XXXX' }, pages: [page] };
+const github: Asks = { code: { after: 'one-time code', shape: 'XXXX-XXXX' }, pages: [page] };
 const npm: Asks = {
     besides: ['https://registry.npmjs.org/'],
     pages: ['https://www.npmjs.com/login', 'https://www.npmjs.com/auth/cli'],
@@ -60,6 +60,35 @@ describe('asking', () => {
         expect(theirs).toStrictEqual(theirs.map(() => [elsewhere]));
     });
 
+    test.each([
+        ['copied', '! One-time code (1A2B-3C4D) copied to clipboard\n'],
+        ['copied, in bold', '! One-time code (\u001B[1m1A2B-3C4D\u001B[0m) copied to clipboard\n'],
+        [
+            'not copied',
+            `X Failed to copy one-time code to clipboard\n  No clipboard utilities available.\n${first}`,
+        ],
+    ])('a code %s to the clipboard is the code', (_, said) => {
+        // Given - what gh prints on a machine that has a clipboard, and on one that has none
+        const pieces = Array.from(said);
+
+        // Then - each shows the one code, whole or one letter at a time
+        const whole = [{ address: page, code: '1A2B-3C4D' }];
+        expect(shown(github, said, opens)).toStrictEqual(whole);
+        expect(shown(github, ...pieces, opens)).toStrictEqual(whole);
+    });
+
+    test('a page named with no code read yet says that the code is missing', () => {
+        // Given - words of another version around its code, and the page
+        const asking = new Asking(github);
+        const before = asking.lacksCode;
+        asking.told(`! Your code is 1A2B-3C4D\n${opens}`);
+        const lacks = asking.lacksCode;
+        asking.told(first);
+
+        // Then - it is missing from the page on, until the code is read
+        expect([before, lacks, asking.lacksCode]).toStrictEqual([false, true, false]);
+    });
+
     test('coloured words are read as their letters', () => {
         // Given - the code in bold, its colour cut in two
         const said = ['! First copy your one-time code: \u001B[1', 'm1A2B-3C4D\u001B[0m\n'];
@@ -74,6 +103,8 @@ describe('asking', () => {
             'WARN-2024\n',
             'your one-time code: gho_PLANTEDSECRET\n',
             'your one-time code: 1a2b-3c4d\n',
+            'your one-time code: 1A2B-3C4D-5E6F\n',
+            'your one-time code 11A2B-3C4D\n',
             'token gho_PLANTEDSECRET\n',
         ];
 

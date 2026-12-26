@@ -169,9 +169,9 @@ describe('again', () => {
         const at: { folder?: Disk } = {};
         const { folder, opening } = await mac({
             curl: {
-                answers: async (command) => {
+                answers: async (command, asked) => {
                     at.folder?.lay(mine, 'mine\n', 0o600);
-                    return await (fetching(archive).answers?.(command) ??
+                    return await (fetching(archive).answers?.(command, asked) ??
                         Promise.reject(new Error('no curl')));
                 },
             },
@@ -195,9 +195,9 @@ describe('again', () => {
         const at: { folder?: Disk } = {};
         const { folder, opening } = await mac({
             curl: {
-                answers: async (command) => {
+                answers: async (command, asked) => {
                     at.folder?.lay(program, 'theirs\n', 0o755);
-                    return await (fetching(archive).answers?.(command) ??
+                    return await (fetching(archive).answers?.(command, asked) ??
                         Promise.reject(new Error('no curl')));
                 },
             },

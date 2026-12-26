@@ -235,15 +235,15 @@ describe('planned', () => {
         const preview = fleet.preview?.(DEV, undefined, false);
         const failure = {
             code: 'machinefile.key-refused',
-            repair: 'correct the value using the reported reason, then run `spwn machinefile validate <file> --on <machine>`',
+            repair: 'read the reason it gives, put it right in the file or on the machine, then run `spwn machinefile validate <file> --on <machine>`',
             subject: 'plugins: @spwn/fzf is not in the Library, near names: fd',
-            when: 'the owner of the key did not accept what the file declares under it',
+            when: 'what the file asks under a key could not be planned',
         };
         engine.of('machinefile.plan')[0]?.tell(line({ failure }));
 
         // Then - all of it is said, no flag rewritten
         await expect(preview).rejects.toThrow(
-            `The owner of the key did not accept what the file declares under it: plugins: @spwn/fzf is not in the Library, near names: fd. Correct the value using the reported reason, then run \`spwn machinefile validate <file> --on ${DEV}\`.`,
+            `What the file asks under a key could not be planned: plugins: @spwn/fzf is not in the Library, near names: fd. Read the reason it gives, put it right in the file or on the machine, then run \`spwn machinefile validate <file> --on ${DEV}\`.`,
         );
     });
 });

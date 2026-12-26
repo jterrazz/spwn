@@ -11,6 +11,7 @@ import { keyRefused } from '../../contract/modes.ts';
 import { gone, inPhase, ordered, waiting } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import { remarked } from './remarks.ts';
+import { unplanned } from './unplanned.ts';
 
 // value: one step of a plan, with the key that asked for it, and whether it takes back what the key installed.
 export type Planned = { readonly key: string; readonly removes: boolean; readonly step: Step };
@@ -129,7 +130,7 @@ async function prepared(ask: Ask, k: Keyed, recorded: string | undefined): Promi
             items,
         );
     } catch (error) {
-        throw keyRefused.because(k.key, error);
+        throw unplanned(k.key, error);
     }
     const stranger = plan.removes.find((removal) => !items.includes(removal.item));
     if (stranger !== undefined) {
@@ -198,7 +199,7 @@ async function keyedOf(ask: Ask, k: Keyed, recorded: string | undefined): Promis
             ...(await remarked(ask, k.wanted, steps)),
         };
     } catch (error) {
-        throw keyRefused.because(k.key, error);
+        throw unplanned(k.key, error);
     }
 }
 

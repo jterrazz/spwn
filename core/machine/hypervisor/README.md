@@ -74,6 +74,10 @@ Lockdown on `nat` uses the same first boot. Only a request with shares
 needs a second boot there. A normal `nat` start with no lockdown can
 use the shares immediately.
 
+**macOS runs two macOS guests, whoever started them.** A third one's run says
+so in its own log, so its start stops waiting and answers `hypervisor.full`.
+The guests of another app or account are never counted or named.
+
 **A start that ends badly leaves nothing to repair.** The engine reserves a
 private boot in the guest's own folder, `vms/vms/<guest>/.spwn-pending`,
 before it asks for it. Whether the lockdown fails, the second boot fails

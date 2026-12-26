@@ -5,16 +5,35 @@ import { ending, startIn, starting } from '../../contract/bounded.ts';
 import { briefly, uncancelled } from './briefly.ts';
 import { modesOf, restingOf } from './unanswered.ts';
 
+const worded = (piece: string): boolean => /\S/u.test(piece);
+
 // value: which start of its machine a program began in, and its folder there, the first line that is heard of it.
 export class Began {
     #said = '';
+    #spoke = false;
+    #paired = false;
 
     // value: whether this is the first the machine says.
     heard(piece: string): boolean {
         const first = this.#said === '';
-        if (!this.#said.includes('\n')) {
+        if (this.#said.includes('\n')) {
+            this.#spoke ||= worded(piece);
+        } else {
             this.#said += piece;
+            this.#spoke = this.#said.split('\n').slice(1).some(worded);
         }
+        return first;
+    }
+
+    // value: whether its program said anything after that first line.
+    get spoke(): boolean {
+        return this.#spoke;
+    }
+
+    // value: whether this is the first time its page is named and its code is not.
+    pairs(lacksCode: boolean): boolean {
+        const first = lacksCode && !this.#paired;
+        this.#paired ||= lacksCode;
         return first;
     }
 
@@ -25,7 +44,7 @@ export class Began {
 
     // value: whether the machine left that start: it is stopped, says another one, or says none in its time, as one
     // between the two. One whose agent fell silent, that cannot be asked for another reason, or
-    // value: whose words name no start proves nothing.
+    // whose words name no start proves nothing.
     async left(context: Context, machine: Machine, why?: unknown): Promise<boolean> {
         const start = this.#start();
         const cut = context.signal.aborted || modesOf(why).includes(silent);
