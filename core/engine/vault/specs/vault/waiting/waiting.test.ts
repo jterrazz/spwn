@@ -7,6 +7,11 @@ import { ask, must, typed } from '../__setup__/mac.ts';
 const context = background();
 const here = given(context);
 
+async function done(asked: Promise<unknown>): Promise<string> {
+    await asked;
+    return 'done';
+}
+
 // invariant: what the vault does with one machine keeps no other machine waiting.
 describe('waiting', () => {
     test('a start waits for the guest of no other machine: not for the change that asks it, nor for its own hand-over', async () => {
@@ -75,5 +80,78 @@ describe('waiting', () => {
 
         // Then - its turn was lent while it waited
         expect(said).toBe('lent');
+    });
+
+    test.each([
+        ['vault.grant', { secret: 'other', to: 'web' }],
+        ['vault.revoke', { from: 'web', secret }],
+    ])(
+        '%s of one machine waits for no other that is being handed its secrets',
+        async (name, input) => {
+            // Given - build and web approved, and build a guest that answers nothing yet as it starts
+            const mac = await granted();
+            await must(mac, 'vault.add', { name: 'other' });
+            await must(mac, 'vault.grant', { secret, to: 'web' });
+            mac.guests.forget('build');
+            const answers = Promise.withResolvers<undefined>();
+            const reached = Promise.withResolvers<undefined>();
+            const run = mac.guests.run.bind(mac.guests);
+            mac.guests.run = async (own, machine, command, words) => {
+                if (machine === 'build') {
+                    reached.resolve(undefined);
+                    await answers.promise;
+                }
+                return await run(own, machine, command, words);
+            };
+            const starting = mac.vault.started(context, 'build');
+            await reached.promise;
+
+            // When - web is changed, then the secret itself is removed
+            const said = await Promise.race([
+                done(must(mac, name, input)),
+                Bun.sleep(1000).then(() => 'waited'),
+            ]);
+            const removing = done(must(mac, 'vault.remove', { secret }));
+            const removed = await Promise.race([removing, Bun.sleep(20).then(() => 'waited')]);
+            answers.resolve(undefined);
+
+            // Then - only the removal waited for what build is handed, and took it back after
+            expect([said, removed]).toStrictEqual(['done', 'waited']);
+            expect([await starting, await removing, holds(mac)]).toStrictEqual([
+                undefined,
+                'done',
+                undefined,
+            ]);
+        },
+    );
+
+    test('a grant to a machine waits for what that machine is being handed', async () => {
+        // Given - build started, and silent as it is handed its secret
+        const mac = await granted();
+        await must(mac, 'vault.add', { name: 'other' });
+        mac.guests.forget('build');
+        const answers = Promise.withResolvers<undefined>();
+        const reached = Promise.withResolvers<undefined>();
+        const run = mac.guests.run.bind(mac.guests);
+        const asked: string[] = [];
+        mac.guests.run = async (own, machine, command, words) => {
+            asked.push(machine);
+            reached.resolve(undefined);
+            await answers.promise;
+            return await run(own, machine, command, words);
+        };
+        const starting = mac.vault.started(context, 'build');
+        await reached.promise;
+
+        // When - it is granted another
+        const granting = must(mac, 'vault.grant', { secret: 'other', to: 'build' });
+        await Bun.sleep(20);
+        const before = [...asked];
+        answers.resolve(undefined);
+        await Promise.all([starting, granting]);
+
+        // Then - it was asked nothing for the grant until then
+        expect(before).toStrictEqual(['build']);
+        expect(holds(mac)).toStrictEqual(typed);
     });
 });

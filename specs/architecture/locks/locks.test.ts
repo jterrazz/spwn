@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { declared as composed } from '../../../app/engine/declared.ts';
 import { holds, keyed, turned } from '../../../app/engine/held.ts';
-import { steps, turn } from '../../../app/engine/keys.ts';
+import { steps, turn, vault } from '../../../app/engine/keys.ts';
 import type { Key } from '../../../app/engine/keys.ts';
 import { wholeTurn } from '../../../app/engine/naming.ts';
 import { declaredIn } from '../__setup__/declared/declared.ts';
@@ -182,6 +182,19 @@ describe('locks', () => {
         expect(acts).toContain('machines.ssh');
     });
 
+    // invariant: a change of the vault lends the turn while it asks, so its own key is all that keeps two apart.
+    test('every change of the vault waits for the one before it, by a key no other holds beside it', () => {
+        // Given - every act of the vault
+        const acts = keyed.filter((name) => name.startsWith('vault.'));
+
+        // Then - each holds the vault whole
+        expect(
+            acts.filter((name) =>
+                table(name, onDev).some((key) => key.name === vault && !key.shared),
+            ),
+        ).toStrictEqual(['vault.add', 'vault.grant', 'vault.remove', 'vault.revoke']);
+    });
+
     // invariant: an act that shares no steps lends its turn to nobody, so every other act waits for it to its end. Each is
     // of the engine itself, of This Mac or of every machine, or asks no guest: a new one is a choice, made here.
     test('the acts that keep the turn to their end are these, and no other', () => {
@@ -199,7 +212,6 @@ describe('locks', () => {
         );
         expect(kept.toSorted()).toStrictEqual([
             'devices.forget',
-            'engine.beat',
             'engine.open',
             'engine.quit',
             'engine.restart',

@@ -8,7 +8,7 @@ import type { Ran } from '../../../../hypervisor/contract/hypervisor.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { own } from '../../../composition.ts';
-import type { Program, Shell } from '../../../composition.ts';
+import type { Home, Program, Shell } from '../../../composition.ts';
 import { programPath } from '../../../internal/domain/program.ts';
 import { fingerprint } from '../../../internal/infrastructure/own/lockdown.ts';
 import { built, Guest } from './guest.ts';
@@ -89,6 +89,12 @@ export const guestHomes: Readonly<Record<string, string>> = {
 export class KeyedGuest {
     booting = 0;
     listening = 0;
+    // value: the context its machine is started with, what is asked with it next, the home of this Mac a copy reaches,
+    // and what is told each dial of it and each command over that login.
+    asked: Context = context;
+    next: readonly string[] = [];
+    home: Home | undefined;
+    heard: ((what: string) => void) | undefined;
     readonly refuses: string;
     readonly #trusted = new Map<string, string>();
 
@@ -125,6 +131,19 @@ export class KeyedGuest {
     }
 }
 
+// value: the shell of a guest whose every command is told as it begins.
+function overheard(guest: Guest, inside: KeyedGuest): Shell {
+    return {
+        close: async () => {
+            await guest.close();
+        },
+        run: async (...asked) => {
+            inside.heard?.('command');
+            return await guest.run(...asked);
+        },
+    };
+}
+
 // value: a start of the proofs: a fleet of the engine's own over a guest of that system that holds the program 0.1.0,
 // with this Mac's device key or none, the port of root of the proofs, and an sshd that refuses the connection for the
 // guest's first `listening` dials, as a socket-activated sshd does before it listens, then lets in only the key its
@@ -149,13 +168,16 @@ export async function started(
     const line = await device(context).catch(() => '');
     const key = line.split(' ').slice(0, 2).join(' ');
     let dialed = 0;
+    const { home } = inside;
     const fleet = own({
         clock: () => made,
         key: device,
         open: async () => await Promise.resolve(fake(technology)),
         programs,
+        ...(home && { home: async () => await Promise.resolve(home) }),
         reach: async (_context, _address, asked) => {
             dialed += 1;
+            inside.heard?.('dial');
             if (inside.listening > 0) {
                 inside.listening -= 1;
                 throw Object.assign(new Error('connect ECONNREFUSED 192.168.64.7:22'), {
@@ -168,14 +190,17 @@ export async function started(
             if (!inside.lets(guestHomes[system] ?? '', key)) {
                 throw new Error('admin@192.168.64.7: Permission denied (publickey)');
             }
-            return await Promise.resolve(guest);
+            return await Promise.resolve(overheard(guest, inside));
         },
         root: sudoer,
         shelf: inProcess(),
     });
     const words = new Words({ calls: fleet.calls, name: 'spwn' });
     await words.told(context, ['machines', 'create', 'dev', '--image', 'base']);
-    const told = await words.told(context, ['machines', 'start', 'dev']);
+    const told = await words.told(inside.asked, ['machines', 'start', 'dev']);
+    if (inside.next.length > 0) {
+        await words.told(inside.asked, inside.next);
+    }
     const [, listed] = await words.told(context, ['machines', 'list']);
     return {
         dialed,

@@ -1,5 +1,7 @@
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
+import { steppingOn } from '../../../../../kernel/call/stepping.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { onLoan } from '../../../internal/application/lent.ts';
 import { argsOf, listing, told } from '../__setup__/told.ts';
 
 const context = background();
@@ -93,5 +95,24 @@ describe('quiet', () => {
 
         // Then - the doubt stands for both
         expect(said).toStrictEqual([false, false]);
+    });
+
+    test('a guest is waited for until it is quiet with the turn of the act lent', async () => {
+        // Given - a guest that is up, and an act that says when its turn is lent
+        const { tart } = slow(1, { stops: true });
+        await tart.boot(context, 'dev', []);
+        const said: string[] = [];
+        const acting = steppingOn(context, async (part) => {
+            said.push('lent');
+            const ended = await part();
+            said.push('back');
+            return ended;
+        });
+
+        // When - it is asked
+        const quiet = await onLoan(tart).quiet?.(acting, 'dev');
+
+        // Then - the turn was lent once around it all
+        expect([quiet, said]).toStrictEqual([true, ['lent', 'back']]);
     });
 });

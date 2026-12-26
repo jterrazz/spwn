@@ -1,6 +1,5 @@
 import { Database } from 'bun:sqlite';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { homed, soon, unmade } from '../__setup__/homes.ts';
@@ -19,27 +18,12 @@ afterAll(async () => {
 // value: the long act that needs an image fetched before it, so its `tart` fetches one; no other pulls to its end.
 const every = 'update of every image';
 
-// value: what `work` opens, its home made where `df` tells of no disk, when the system has such a root.
-// invariant: an update is refused where the disk lacks room for a second copy, and the space of the computer a proof
-// runs on is no part of it.
-async function roomy<T>(work: () => Promise<T>): Promise<T> {
-    const memory = '/dev/shm';
-    vi.stubEnv('TMPDIR', existsSync(memory) ? memory : tmpdir());
-    try {
-        return await work();
-    } finally {
-        vi.unstubAllEnvs();
-    }
-}
-
 // value: an engine of the proof: `other` runs, and `long` too, unless its start is the long act.
 async function opening(act: string): Promise<Proof> {
     const folder = homed();
-    const open = async () =>
-        await openedOver('linux', (source) =>
-            gated(act === every ? pulling(source) : source, folder),
-        );
-    const { place } = act === every ? await roomy(open) : await open();
+    const { place } = await openedOver('linux', (source) =>
+        gated(act === every ? pulling(source) : source, folder),
+    );
     await started(place, 'other');
     await started(place, 'long');
     if (act === 'start') {
@@ -65,29 +49,19 @@ function applying(place: Place): string {
     return line('machinefile.apply', { machine: 'long', seen });
 }
 
-// value: an update of every image, where this Mac holds one fetched from another address than the one this build pins.
+// value: an update of every image, where an earlier engine left one between the two halves of its swap: its new copy is
+// whole, under the name it was made in, and the old one is gone.
+// invariant: it has that copy to rename and none to fetch, so the space of the computer a proof runs on is never asked.
 async function updating(place: Place): Promise<string> {
     await call(place, line('images.update', { image: 'macos' }));
+    const vms = join(place.machines, 'vms');
+    renameSync(join(vms, 'macos'), join(vms, 'next-macos'));
     const db = new Database(join(place.state, 'memory.db'));
-    try {
-        const held = db
-            .query<{ document: Uint8Array }, []>(
-                "SELECT document FROM row WHERE store = 'machine.images' AND key = 'macos'",
-            )
-            .get();
-        const older = new TextDecoder()
-            .decode(held?.document)
-            .replace(/"source":"[^"]*"/u, '"source":"ghcr.io/older/macos:1"');
-        db.run("UPDATE row SET document = ? WHERE store = 'machine.images' AND key = 'macos'", [
-            new TextEncoder().encode(older),
-        ]);
-    } finally {
-        db.close();
-    }
+    db.run("UPDATE row SET key = 'next-macos' WHERE store = 'machine.images' AND key = 'macos'");
+    db.close();
     return line('images.update', {});
 }
 
-// value: a copy of a file of the home into `long`.
 function copying({ home }: Place): string {
     const source = join(home, 'report.txt');
     writeFileSync(source, 'report');
@@ -106,9 +80,10 @@ const long: readonly (readonly [
     ['create', 'new', line('machines.create', { image: 'base', name: 'new' })],
     ['image update', 'fetch', line('images.update', { image: 'macos' })],
     ['image build', 'fetch', line('images.build', { machinefile: '@spwn/ubuntu-24.04' })],
-    [every, 'fetch', updating],
+    [every, 'macos', updating],
     ['copy', 'long-ip', copying],
     ['apply whose guest is silent', 'long', applying],
+    ['beat whose guest is silent', 'long', line('engine.beat', { machine: 'long' })],
     ['sign-in', 'long', line('accounts.sign-in', { machine: 'long', service: 'gh' })],
 ];
 

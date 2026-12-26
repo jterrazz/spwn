@@ -22,9 +22,7 @@ import { shared } from '../domain/source.ts';
 import { bearerOf } from './bearing.ts';
 import { beforeBoot, Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
-import type { Technology } from './gateway/technology.ts';
 import { guarded, settled, unsettled } from './guarded.ts';
-import { onLoan } from './lent.ts';
 import type { Lent } from './lent.ts';
 import { boots, checked, interfaceOf, withoutCancel } from './opened.ts';
 import { addressed, bootBuild, halt, made, removable, running } from './operations.ts';
@@ -44,8 +42,8 @@ export class Hypervisor implements Contract {
     readonly #proofs = new Map<string, Proof>();
     readonly #booted = new Booted();
 
-    constructor(technology: Technology) {
-        this.technology = onLoan(technology);
+    constructor(technology: Lent) {
+        this.technology = technology;
         this.pulls = technology.pulls;
         this.works = technology.works;
         this.nativeGuests = technology.nativeGuests !== false;

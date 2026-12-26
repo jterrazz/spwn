@@ -35,6 +35,7 @@ export const naming: Readonly<Record<string, Naming>> = {
     'automations.remove': machine,
     'awake.keep': machine,
     'awake.off': machine,
+    'engine.beat': machine,
     'extensions.off': chosen,
     'extensions.on': chosen,
     'extensions.unset': chosen,
@@ -81,7 +82,6 @@ export const naming: Readonly<Record<string, Naming>> = {
 export const wholeTurn: Readonly<Record<string, string>> = {
     'accounts.sign-in':
         'it waits minutes for a person at a page, so it holds the sign-in of its machine alone, which no other act takes',
-    'engine.beat': "it runs the jobs of every part, and what each writes is no one machine's",
     'machines.rebuild': 'it is not available yet: its keys are chosen with what it will do',
 };
 

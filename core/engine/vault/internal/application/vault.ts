@@ -196,7 +196,7 @@ export class Vault {
     // a machine that lives on this Mac: the grant is of its creation, so no machine made later under its id holds it. It is
     // written before the value goes, so no machine holds one the book does not say.
     async grant(context: Context, input: GrantInput): Promise<Granted> {
-        return await this.#changing.alone(context, async () => {
+        return await this.#changing.aloneAt(context, input.to, async () => {
             const { creation, next } = await this.#granting(context, input);
             await this.#changing.asking(context, async (inside) => {
                 await approved(this.#given, inside, input, creation);
@@ -227,7 +227,7 @@ export class Vault {
     // invariant: the copy goes before the book forgets who held it, so a revocation cut half way finds it when asked again.
     async revoke(context: Context, input: RevokeInput): Promise<Revoked> {
         here(context, 'a grant to revoke');
-        return await this.#changing.alone(context, async () => {
+        return await this.#changing.aloneAt(context, input.from, async () => {
             const book = await this.#read(context);
             const next = book.revoke(input.secret, input.from);
             noted(context, revoke.name, input.secret, input.from);
@@ -277,7 +277,7 @@ export class Vault {
     // start asked through the link hands nothing. It answers why a secret granted there was not handed, naming none.
     async started(context: Context, machine: string): Promise<string | undefined> {
         const far = presentedBy(context) !== undefined;
-        const handed = await this.#changing.handing(async () => {
+        const handed = await this.#changing.handing(machine, async () => {
             const own = background();
             const read = async (): Promise<Book> => await this.#read(own);
             return { why: await this.#handing.handAll(own, machine, read, far) };

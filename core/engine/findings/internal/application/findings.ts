@@ -1,6 +1,7 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import { reading } from '../../../../kernel/call/call.ts';
 import type { Plan } from '../../../../kernel/call/call.ts';
+import { steppingOf } from '../../../../kernel/call/stepping.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import type { Row } from '../../../device/contract/device.ts';
@@ -147,8 +148,12 @@ export class Findings {
         };
     }
 
+    // invariant: a need is found by reading every machine, a silent one to its limit, so an act that settles one lends the
+    // engine's turn while it reads, and takes it back before it asks this Mac or writes.
     async fix(context: Context, input: NeedInput): Promise<Fixed> {
-        const need = await this.#runnable(context, input);
+        const need = await steppingOf(context)(
+            async (inside) => await this.#runnable(inside, input),
+        );
         if (this.#mac === undefined) {
             throw new Error('the engine was handed no Mac to ask');
         }
@@ -159,7 +164,7 @@ export class Findings {
     // invariant: a need is cleared only at this Mac, by its id, and stays cleared while it says the same thing: a need
     // that changes has another id, and is listed again. A clear changes nothing on the machine or the Mac it is about.
     async clear(context: Context, input: NeedInput): Promise<ClearedNeed> {
-        const need = await this.show(context, input);
+        const need = await steppingOf(context)(async (inside) => await this.show(inside, input));
         await this.#cleared.add(context, need);
         return { need: need.id };
     }

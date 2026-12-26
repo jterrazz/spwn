@@ -1,10 +1,11 @@
+import { besideOf } from '@spwn/core/kernel/call/beside';
 import { steppingOf, steppingOn } from '@spwn/core/kernel/call/stepping';
 import { background } from '@spwn/core/kernel/confirmation/context';
 
 import { One } from '../guarded.ts';
-import { exclusive, turn } from '../keys.ts';
+import { exclusive, sources, turn } from '../keys.ts';
 import type { Key } from '../keys.ts';
-import { stepping } from '../lent.ts';
+import { lending, stepping } from '../lent.ts';
 import { lentOf } from '../loan.ts';
 
 const keys = [exclusive(turn), exclusive('guest:a')];
@@ -163,6 +164,25 @@ describe('loan', () => {
         // Then - the turn was asked within the wait of the act
         expect(said).toStrictEqual(['free turn', 'bounded take turn']);
     });
+
+    test.each(['sources.add', 'sources.update'])(
+        '%s takes the turn back within its wait once git answered, since it wrote nothing yet',
+        async (name) => {
+            // Given - an act on the shared sources
+            const { lend, said } = held();
+            const act = lending(background(), lend, {
+                input: {},
+                keys: [exclusive(turn), exclusive(sources)],
+                name,
+            });
+
+            // When - git reaches the network
+            await besideOf(act)(async () => await Promise.resolve(said.push('git')));
+
+            // Then - the turn was lent meanwhile, and asked again as an act that may still be refused
+            expect(said).toStrictEqual(['free turn', 'git', 'bounded take turn']);
+        },
+    );
 
     // invariant: an act in the middle of what it writes takes its turn back before the acts that wait to begin.
     test('an act takes the turn it lent back before an act that waited for it all along', async () => {

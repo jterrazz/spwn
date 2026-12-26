@@ -53,7 +53,8 @@ export function onLoan(technology: Technology): Lent {
         probe: away(() => technology.probe.bind(technology)),
         pulls: technology.pulls,
         get quiet() {
-            return technology.quiet?.bind(technology);
+            const { quiet } = technology;
+            return quiet && away(() => quiet.bind(technology));
         },
         rename: async (...asked) => {
             await technology.rename(...asked);

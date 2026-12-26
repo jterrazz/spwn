@@ -226,7 +226,6 @@ export const turned: readonly string[] = [
     'rules.enable',
     'rules.disable',
     'upkeep.set',
-    'engine.beat',
     'engine.open',
     'engine.quit',
     'engine.restart',
