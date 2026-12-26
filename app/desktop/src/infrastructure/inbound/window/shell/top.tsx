@@ -55,7 +55,8 @@ function Chip({ open, route, view }: Placed): null | ReactElement {
     const first = others[0];
     const waiting = useWaiting();
     if (first === undefined) {
-        return waiting?.calm === true ? (
+        // invariant: the bar speaks for the engine only when no act is said by name, here or on the page.
+        return waiting?.calm === true && view.running.length === 0 ? (
             <span className="opchip" role="status">
                 <Dot tone="busy" />
                 <span>{waiting.acting}</span>

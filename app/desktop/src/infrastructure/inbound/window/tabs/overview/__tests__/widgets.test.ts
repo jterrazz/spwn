@@ -59,7 +59,7 @@ describe('widgets', () => {
 
         // Then - a running machine
         expect(figures(id)).toStrictEqual([
-            'CPU: 21 (8 cores)',
+            'Load: 21 (8 cores)',
             'Memory: 7 (held for it on Mac mini)',
             'Disk: 49 (59% used)',
         ]);
@@ -91,7 +91,7 @@ describe('widgets', () => {
 
         // Then - the Mac mini
         expect(figures(id)).toStrictEqual([
-            'CPU: 28 (14 cores)',
+            'Load: 28 (14 cores)',
             'Memory: 50 (In use)',
             'Disk: 140',
             'Capacity: 36',
@@ -170,7 +170,7 @@ describe('widgets', () => {
         const id = 'mac-mini-old';
 
         // Then - the old Mac mini
-        expect(figures(id)).toStrictEqual(['Capacity: 8', 'CPU: —']);
+        expect(figures(id)).toStrictEqual(['Capacity: 8', 'Load: —']);
         expect(
             widgets(id).map(({ body }) => (body.kind === 'room' ? body.sum?.unit : '')),
         ).toContain(`GB given of ${gb(16)}`);

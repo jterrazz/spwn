@@ -256,7 +256,7 @@ export function WidgetBox({
                     acting={acting}
                     body={widget.body}
                     figure={widget.figure}
-                    load={widget.title === 'Load'}
+                    load={widget.key === 'cpu'}
                 />
             )}
         </section>

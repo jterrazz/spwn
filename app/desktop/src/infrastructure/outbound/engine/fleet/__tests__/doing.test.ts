@@ -139,6 +139,6 @@ describe('doing', () => {
             ?.tell(line({ answer: FLEET }));
 
         // Then - said at the press, and gone at the end
-        expect([pressed, row()]).toStrictEqual(['Applying the Machinefile…', undefined]);
+        expect([pressed, row()]).toStrictEqual(['Applying…', undefined]);
     });
 });

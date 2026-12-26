@@ -10,6 +10,7 @@ import {
 } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import { UNSERVED } from '../../../../../application/fleet/read.ts';
 import {
     changed,
     clock,
@@ -109,6 +110,22 @@ function choices(): void {
         { kind: 'spawn', machinefile: '@spwn/ubuntu-24.04' },
         { kind: 'spawn', machinefile: '@spwn/web' },
     ]);
+}
+
+const IMAGE = { size: UNSERVED, system: 'linux' as const, usedBy: [] };
+
+// value: the sheet with no entry asked, on a library whose first image is not on this Mac and whose second is.
+function hereFirst(): void {
+    const { view } = alone();
+    const library = view.library.flatMap((one) =>
+        one.kind === 'image' ? [{ ...one, id: '@spwn/macos', name: 'macos' }, one] : [one],
+    );
+    const images = [
+        { ...IMAGE, name: 'macos', state: 'absent' as const },
+        { ...IMAGE, name: 'ubuntu-24.04', state: 'here' as const },
+    ];
+    expect(spawnOf({ view: { ...view, images, library } }).machinefile).toBe('@spwn/ubuntu-24.04');
+    expect(spawnOf({ view: { ...view, library } }).machinefile).toBe('@spwn/macos');
 }
 
 async function retrySpawn(): Promise<void> {
@@ -279,6 +296,8 @@ describe('spawn', () => {
     ] as const)('the Create only button carries %s with no paired devices', submit);
 
     test('the empty-state default and palette offer only creation sources', choices);
+
+    test('the sheet opens on an image of this Mac when there is one', hereFirst);
 
     test('a name and the reviewed overrides go unchanged to the engine', async () => {
         // Given - an image override for a followed file

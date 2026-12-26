@@ -8,15 +8,16 @@ import type { Call, LibraryEntry } from '../../../../application/fleet/model.ts'
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import { usePerform } from '../parts/review.ts';
+import { returned } from '../shell/holding.ts';
 import type { Changing } from './change.tsx';
-import { opened, openerNow, pressing, returned } from './focus.ts';
+import { opened, openerNow, pressing } from './focus.ts';
 import type { Doing } from './items.ts';
 import { MENU_WIDTH } from './menu.tsx';
 import { useQuestions } from './questions.ts';
 import type { Around } from './read.ts';
 import type { SignInAt } from './signin.ts';
 import type { Spawn } from './spawning.ts';
-import { fitOf, reachable, spawnable } from './spawning.ts';
+import { fitOf, imageOf, isHere, reachable, spawnable } from './spawning.ts';
 import type { Upkeeping } from './upkeep.tsx';
 
 // value: what a page or the shell opens through the overlays: the ⋯ menu of a machine or a device under its trigger,
@@ -170,13 +171,16 @@ export function useActing(
     return { ask, begin, fleet: asking, opens, perform };
 }
 
-// value: the spawn sheet as it opens: on the Machinefile asked or the first that fits, on the device asked or the one
+// value: the spawn sheet as it opens: on the entry asked, else the first image on this Mac that fits, which downloads
+// value: nothing, else the first that fits; on the device asked or the one
 // value: it fits on; a Machinefile or a device left empty while nothing can be spawned or no device answers, which the
 // value: sheet says in words.
 function entryOf(view: Around['view'], asked: string | undefined): LibraryEntry | undefined {
     const files = spawnable(view);
+    const fitting = files.filter((one) => fitOf(view, one)?.fits !== false);
     return (
         files.find((one) => one.id === asked) ??
+        fitting.find((one) => one.kind === 'image' && isHere(view, imageOf(one))) ??
         files.find((one) => fitOf(view, one)?.fits === true) ??
         files[0]
     );

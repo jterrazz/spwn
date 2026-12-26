@@ -1,9 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
-import { titleHeld } from '../shell/skip.tsx';
-
-const FOCUSABLE = 'button:not([disabled]),input:not([disabled]),select,summary,[tabindex="0"]';
+import { FOCUSABLE } from '../shell/holding.ts';
 
 function placeOf(stops: readonly HTMLElement[]): number {
     const active = document.activeElement;
@@ -74,19 +72,6 @@ export function openerNow(pressed: HTMLElement | null): HTMLElement | null {
     return active instanceof HTMLElement && active !== document.body ? outside(active) : null;
 }
 
-// value: the opener as it is drawn now: a list drawn new since keeps its id.
-const drawnNow = (opener: HTMLElement | null): HTMLElement | null =>
-    opener === null || opener.isConnected || opener.id === ''
-        ? opener
-        : document.querySelector<HTMLElement>(`#${CSS.escape(opener.id)}`);
-
-function usable(opener: HTMLElement | null): opener is HTMLElement {
-    if (opener?.isConnected !== true || opener.offsetParent === null) {
-        return false;
-    }
-    return !(opener instanceof HTMLButtonElement && opener.disabled);
-}
-
 // value: whether a raised layer is the one on top, which alone hears the keys and holds the focus.
 export const topmost = (layer: HTMLElement | null): layer is HTMLElement =>
     layer !== null && [...document.querySelectorAll('.over')].at(-1) === layer;
@@ -125,38 +110,6 @@ export function useFallen(
     }, [first, root]);
 }
 
-// invariant: a layer still open, or opened by the answer to the last one, keeps the focus: the page behind never takes it.
-function kept(): boolean {
-    const layer = document.querySelector<HTMLElement>(':is(#ovl, #pal) [aria-modal="true"]');
-    if (layer === null) {
-        return false;
-    }
-    if (!layer.contains(document.activeElement)) {
-        layer.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-    }
-    return true;
-}
-
-// invariant: a closed overlay gives the focus back to its opener; an opener gone or closed hands it to the page's h1,
-// invariant: which keeps it when the overlay opened that page.
-export function returned(opener: HTMLElement | null): void {
-    globalThis.setTimeout(() => {
-        if (kept() || titleHeld()) {
-            return;
-        }
-        const now = drawnNow(opener);
-        if (usable(now)) {
-            now.focus({ preventScroll: true });
-            return;
-        }
-        const heading = document.querySelector<HTMLElement>('.in h1');
-        if (heading !== null) {
-            heading.tabIndex = -1;
-            heading.focus({ preventScroll: true });
-        }
-    }, 0);
-}
-
 // value: an overlay grows from the control that opened it (F12 A): its transform origin is that control's centre.
 export function grownFrom(opener: HTMLElement | null, layer: HTMLElement | null): void {
     if (opener === null || layer === null || !opener.isConnected) {
@@ -172,3 +125,20 @@ export function grownFrom(opener: HTMLElement | null, layer: HTMLElement | null)
 export function opened(route: string): void {
     globalThis.location.assign(`#/${route}`);
 }
+
+type Entered = {
+    readonly fetches: boolean;
+    readonly go: () => void;
+    readonly root: RefObject<HTMLElement | null>;
+};
+
+// invariant: Return in a field spawns only when nothing is to download: else it goes to the button that says so.
+export const enteredIn =
+    ({ fetches, go, root }: Entered) =>
+    (): void => {
+        if (fetches) {
+            root.current?.querySelector<HTMLElement>('[data-spawn]')?.focus();
+        } else {
+            go();
+        }
+    };
