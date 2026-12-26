@@ -2,6 +2,7 @@ import { decoded } from '../../../../kernel/call/awaited.ts';
 import { marshal } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { drained } from '../../../../kernel/confirmation/drained.ts';
+import { unlessEnded } from '../../../../kernel/confirmation/racing.ts';
 import { notFound } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { notKept } from '../../contract/facts.ts';
@@ -104,7 +105,7 @@ export async function telling(
     const lacks = new Set(
         wants.filter(([{ rev }, held]) => rev > (whole ? 0 : held)).map(([fact]) => fact),
     );
-    const gone = bell();
+    const { signal } = context;
     let woken = bell();
     let handed = bell();
     const reader = async (fact: Fact): Promise<unknown> => {
@@ -112,24 +113,29 @@ export async function telling(
         woken.ring();
         return await handed.rung;
     };
-    context.signal.addEventListener('abort', gone.ring);
     for (const [fact] of wants) {
         facts.look(fact, reader);
     }
     try {
         each({ ...taken(table, lacks), keys: wants.map(([{ key }]) => key), whole });
         facts.plan();
-        while (!context.signal.aborted) {
+        while (!signal.aborted) {
             const rested = bell();
             const drop = time.after(rest, rested.ring);
-            await Promise.race([rested.rung, gone.rung]);
+            await unlessEnded(signal, rested.rung);
             drop();
+            if (signal.aborted) {
+                break;
+            }
             if (lacks.size === 0) {
                 woken = bell();
-                await Promise.race([woken.rung, gone.rung]);
+                await unlessEnded(signal, woken.rung);
+                if (signal.aborted) {
+                    break;
+                }
             }
-            await Promise.race([drained(context), gone.rung]);
-            if (!context.signal.aborted) {
+            await unlessEnded(signal, drained(context));
+            if (!signal.aborted) {
                 each(taken(table, lacks));
                 handed.ring();
                 handed = bell();
