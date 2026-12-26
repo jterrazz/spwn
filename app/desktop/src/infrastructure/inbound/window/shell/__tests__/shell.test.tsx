@@ -95,6 +95,31 @@ describe('shell', () => {
         expect(result.errors.text).toBe('');
     });
 
+    test('a control reached as soon as its page is drawn keeps the focus, so the key pressed next is its own', async () => {
+        // Given - Machines opened, and its Stop reached in the very drawing that brought it
+        at('#/overview');
+        const reached = new MutationObserver(() => {
+            const stop = [...document.querySelectorAll('button')].find(
+                (one) => one.textContent === 'Stop',
+            );
+            if (stop !== undefined) {
+                reached.disconnect();
+                stop.focus();
+            }
+        });
+        const result = await component.render(shell(), async (visitor) => {
+            await visitor.see(heading('overview'));
+            reached.observe(document.body, { childList: true, subtree: true });
+            await visitor.click(button('Machines'));
+            await visitor.see(heading('machines'));
+            await visitor.press('Enter');
+            await visitor.see(content('Stopped domekitchen-linux in 2 s'));
+        });
+
+        // Then - the title did not take the key from it
+        expect(result.errors.text).toBe('');
+    });
+
     test('a filter replaces the address and fills no Back, and what a page says reaches the live region', async () => {
         // Given - Machines opened from the Command post, filtered, then a stop said
         at('#/overview');
