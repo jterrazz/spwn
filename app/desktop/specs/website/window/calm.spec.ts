@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { browserOf, closed, shown, textIn, windowOn } from './__setup__/drawn.ts';
+import { browserOf, closed, shown, textIn, turned, windowOn } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import { CLOCK } from './__setup__/state.ts';
 
@@ -137,9 +137,13 @@ describe('calm', () => {
             await page.locator(SHEET).getByRole('button', { name: 'Cancel' }).click();
             await page.clock.runFor(3000);
             await textIn(page, [SHEET, 'GitHub'], 'hidden');
+            await turned(page);
             await page.clock.runFor(1000);
-            const opener = page.locator('.sign-state', { hasText: 'GitHub' }).getByRole('button');
-            const back = await opener.evaluate((one) => one === document.activeElement);
+            const opener = page.locator('.sign-state', { hasText: 'GitHub' });
+            await opener.locator('button:focus').waitFor();
+            const back = await opener
+                .getByRole('button')
+                .evaluate((one) => one === document.activeElement);
             await page.context().close();
 
             // Then - the button has the focus
@@ -153,11 +157,17 @@ describe('calm', () => {
             // Given - a sign-in that ends well, on a clock the story moves
             const page = await waitingOn(engine);
             await page.clock.runFor(3000);
+            await textIn(page, [SHEET, /signed in to GitHub/u]);
+            await turned(page);
+            await page.clock.runFor(1000);
+            await textIn(page, ['#live', /signed in to GitHub/u]);
             const live = page.locator('#live');
             const said = await live.textContent();
 
             // When - there was time to read it
             await page.clock.runFor(30_000);
+            // value: the clock fires the timer that clears the line. React draws the change in its own task.
+            await turned(page);
             const after = await live.textContent();
             await page.context().close();
 
