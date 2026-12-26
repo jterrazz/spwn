@@ -41,8 +41,9 @@ describe('measure', () => {
         const drawn = await measured(page, state.parts, 'built', state.over);
         const reference = recorded(state, engine, width);
         const rows = differing(state, reference, drawn);
-        await outlined(page, rows, { drawn, reference });
-        await page.context().close();
+        if (rows.length > 0) {
+            await outlined(page, rows, { drawn, reference });
+        }
 
         // Then - no part of it differs from the reference but by a difference that was decided
         expect(rows).toStrictEqual([]);

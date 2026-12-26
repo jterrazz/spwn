@@ -82,7 +82,6 @@ describe('frame', () => {
             ...(await frameFailing(page, errors)),
             ...wordsFailing(state, engine, width, drawn.text),
         ];
-        await page.context().close();
 
         // Then - no error, no generic Mac, nothing sideways, and the frame's words are the demo's
         expect(failures).toStrictEqual([]);

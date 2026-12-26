@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from 'vitest';
+import { afterAll, describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import { website } from '../website.specification.ts';
 import { failing, words } from './__setup__/checks.ts';
@@ -29,6 +29,22 @@ async function drawn(route: string): Promise<Awaited<ReturnType<typeof opened>>>
 afterAll(closed);
 
 describe('harness', () => {
+    test.each(['cr', 'wk'] as const)(
+        'a passing story in %s closes its page without a picture',
+        async (engine) => {
+            // Given - the last page of a story, left open for its verdict
+            onTestFinished(() => {
+                // Then - after the page's own cleanup the browser has closed it without a screenshot
+                expect(page.isClosed()).toBe(true);
+                expect(picture).not.toHaveBeenCalled();
+            });
+            const { page } = await opened(await browserOf(engine), 1440);
+            const picture = vi.spyOn(page, 'screenshot');
+            await page.setContent('<h1>Ready</h1>');
+            await expect(page.locator('h1').textContent()).resolves.toBe('Ready');
+        },
+    );
+
     test('a part moved off its reference turns the state red, by that part alone', async () => {
         // Given - the self-test page with its probe moved by 4 px
         const { page } = await drawn('?moved');
