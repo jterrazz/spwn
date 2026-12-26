@@ -8,7 +8,7 @@ import { seatName } from '../../../../application/fleet/viewed.ts';
 import { AS_TYPED } from '../parts/typed.ts';
 import { CommandLine } from './command.tsx';
 import type { Around } from './layered.tsx';
-import { renamedOf } from './naming.ts';
+import { goneIn, renamedOf } from './naming.ts';
 import { Cancel, Reading, Refused, Sheet } from './sheet.tsx';
 
 type Given = { readonly around: Around; readonly machine: string };
@@ -67,23 +67,32 @@ const callOf = (machine: string, name: string): Call => ({
     name: 'machines.edit',
 });
 
+// invariant: until its person types, the field holds the name the machine has now, whoever gave it.
+function useTyped(shown: string) {
+    const [written, write] = useState<string>();
+    const field = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        if (written === undefined) {
+            field.current?.select();
+        }
+    }, [shown, written]);
+    return { field, typed: written ?? shown, write };
+}
+
 export function Renaming({ around, machine }: Given): ReactElement {
     const { close, copy, fleet, view } = around;
     const shown = seatName(view, machine);
-    const [typed, setTyped] = useState(shown);
+    const { field, typed, write } = useTyped(shown);
+    const isGone = goneIn(view, machine);
     const { busy, forget, refused, run } = useRename({ around, machine });
     const asked = renamedOf(view, machine, typed);
     const command = commandOf(callOf(machine, asked.name ?? '<name>'), fleet.built);
-    const field = useRef<HTMLInputElement>(null);
-    useEffect(() => {
-        field.current?.select();
-    }, []);
     useEffect(() => {
         if (refused !== undefined) {
             field.current?.focus();
         }
-    }, [refused]);
-    const { name } = asked;
+    }, [field, refused]);
+    const name = isGone ? undefined : asked.name;
     const next =
         busy || name === undefined || 'waits' in command
             ? undefined
@@ -110,17 +119,17 @@ export function Renaming({ around, machine }: Given): ReactElement {
                 <input
                     {...AS_TYPED}
                     onChange={(event) => {
-                        setTyped(event.target.value);
+                        write(event.target.value);
                         forget();
                     }}
-                    readOnly={busy}
+                    readOnly={busy || isGone}
                     ref={field}
                     value={typed}
                 />
             </label>
-            <CommandLine command={command} copy={copy} />
+            {isGone ? null : <CommandLine command={command} copy={copy} />}
             {busy ? <Reading>Renaming…</Reading> : null}
-            <Refused said={refused ?? asked.refused} />
+            <Refused said={isGone ? 'This machine is gone.' : (refused ?? asked.refused)} />
         </Sheet>
     );
 }

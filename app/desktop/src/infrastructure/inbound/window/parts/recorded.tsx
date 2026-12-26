@@ -62,6 +62,12 @@ const SERVICE = /^sign-(?:in to|out of) (?<service>.+?)(?: asked for on .*)?$/mu
 // value: what a cancel ended, and where, which the engine notes beside it; none for an old one.
 const ENDED = /^cancel of (?<ended>.+)$/mu;
 
+// value: a machine's two names, which the engine notes beside its rename; none for an old one or a resize.
+const RENAMED = /^rename of (?<names>.+)$/mu;
+
+const renamedBy = ({ output, who }: JournalEntry): string | undefined =>
+    who === 'machines.edit' ? RENAMED.exec(output ?? '')?.groups?.names : undefined;
+
 function endedBy({ output, who }: JournalEntry): string | undefined {
     return who === 'operations.cancel' ? ENDED.exec(output ?? '')?.groups?.ended : undefined;
 }
@@ -82,13 +88,12 @@ function subjectOf({ output, who }: JournalEntry, subject: string): string {
 }
 
 export function description(entry: JournalEntry): string {
-    const [past, verb, about, preposition] = ACTIONS[entry.who] ?? [
-        'Completed',
-        'complete',
-        'an action',
-        'on',
-    ];
-    const object = endedBy(entry) ?? objectOf(entry, about, preposition);
+    const names = renamedBy(entry);
+    const [past, verb, about, preposition] =
+        names === undefined
+            ? (ACTIONS[entry.who] ?? ['Completed', 'complete', 'an action', 'on'])
+            : ['Renamed', 'rename', names];
+    const object = names ?? endedBy(entry) ?? objectOf(entry, about, preposition);
     if (entry.result === 'done') {
         return `${past} ${object}`;
     }

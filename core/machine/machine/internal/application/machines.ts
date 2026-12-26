@@ -33,7 +33,7 @@ import { askedOf } from './known.ts';
 import { gone } from './leaving.ts';
 import { leftoverOf } from './leftover.ts';
 import { measured } from './measured.ts';
-import { Names } from './names.ts';
+import { Names, renamed } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
 import { booted, ended, restarted, unsaid } from './running.ts';
@@ -150,7 +150,7 @@ export class Machines {
             edited = size.disk === 0 ? edited : { ...edited, disk: size.disk };
         }
         if (name !== machine.name) {
-            await hosting(machine.name, this.host.rename(context, machine.id, name));
+            await renamed(context, this.host, { machine, name, resizes });
             edited = { ...edited, name };
         }
         return shown(edited);

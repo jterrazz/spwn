@@ -205,8 +205,11 @@ describe('page', () => {
             'Cancelled the sign-in on tour-h2',
         ],
         ['operations.cancel', undefined, 'Cancelled an action on tour-h2'],
+        ['machines.edit', 'rename of tour-h2 to Lab', 'Renamed tour-h2 to Lab'],
+        ['machines.edit', 'resize and rename of tour-h2 to Lab', 'Changed tour-h2'],
+        ['machines.edit', undefined, 'Changed tour-h2'],
     ])('%s recorded with %o says « %s »', (who, output, said) => {
-        // Given - an act on an account or on another act, with the note the engine kept beside it or none
+        // Given - an act on an account, a machine or another act, with the note the engine kept beside it or none
         const entry = {
             at: 0,
             duration: 0,
