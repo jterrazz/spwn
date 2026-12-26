@@ -107,7 +107,7 @@ describe('signin', () => {
             await asks.click();
             await textIn(page, [SHEET, CODE]);
             await page.keyboard.press('Escape');
-            await page.locator(SHEET).waitFor({ state: 'hidden' });
+            await textIn(page, [SHEET, CODE], 'hidden');
 
             // When - the machine is stopped from its menu
             await page.getByRole('button', { name: /^More/u }).first().click();

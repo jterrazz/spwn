@@ -17,26 +17,30 @@ import { stamped } from './stamped.ts';
 export type Log = { readonly write: (line: string) => void };
 
 // value: the lines the engine's log says for a connection it closed unanswered, one per cause: a peer of another user;
-// value: one whose user the kernel could not read, with its errno, which a peer that left before it was read is too;
+// value: one still there whose user the kernel could not read, with its errno;
 // value: and any, where the engine reads no peer.
 export const unanswered = "a connection of a user other than the engine's was closed unanswered";
 export function unreadable(errno: number): string {
-    return `a connection whose user the kernel could not read (errno ${String(errno)}), a peer gone before it was read among them, was closed unanswered`;
+    return `a connection whose user the kernel could not read (errno ${String(errno)}) was closed unanswered`;
 }
 export const unreadAll = 'a connection was closed unanswered: this engine reads no peer';
 
 // invariant: a connection is answered only when the kernel says its peer runs as `user`; any other is refused with
-// invariant: the one line of its cause, so an unreadable peer is never logged as another user. One answered is known by
-// invariant: its process, when the kernel still names it.
+// invariant: the one line of its cause, so an unreadable peer is never logged as another user. One that was over before
+// invariant: it was read is refused with no line, since a command that leaves early is ordinary. One answered is known
+// invariant: by its process, when the kernel still names it.
 export async function peerOf(
     peer: Peer | undefined,
     connection: object,
     user: number,
-): Promise<{ readonly pid?: number | undefined } | { readonly refused: string }> {
+): Promise<{ readonly pid?: number | undefined } | { readonly refused: string | undefined }> {
     if (peer === undefined) {
         return { refused: unreadAll };
     }
     const told = await peer(connection);
+    if ('gone' in told) {
+        return { refused: undefined };
+    }
     if ('errno' in told) {
         return { refused: unreadable(told.errno) };
     }
@@ -157,7 +161,7 @@ export async function leaving(
 
 // invariant: beside the socket's mode, a connection is answered only when the kernel says its peer runs as the
 // engine's own user: a peer of another user, one whose user cannot be read, or any peer when no reader of a peer is
-// handed, is closed unanswered, and the log says so in one line. Each connection answers one call of those handed, as
+// handed, is closed unanswered, and the log says so in one line, but for one over before it was read. Each connection answers one call of those handed, as
 // `guarded` guards them, within the share of the program that asks (`shares.ts`), and is closed when it has answered or when the engine ends; this ends once the socket is let
 // go and every connection taken answered, or once the grace it is handed has passed since.
 export async function serve(
@@ -191,7 +195,9 @@ export async function serve(
         const peer = await peerOf(asked.peer, connection.raw, asked.user);
         if ('refused' in peer) {
             connection.close();
-            write(asked.log, asked.now(), { about: 'engine', says: peer.refused });
+            if (peer.refused !== undefined) {
+                write(asked.log, asked.now(), { about: 'engine', says: peer.refused });
+            }
             continue;
         }
         const one = shares.let(peer.pid, connection);

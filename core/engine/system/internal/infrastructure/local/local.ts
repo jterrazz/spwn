@@ -91,7 +91,10 @@ async function composed(kernel: Kernel, told: Loaded): Promise<Opened> {
             peer: async (connection) => {
                 const user = await door.peercred(connection);
                 if ('errno' in user) {
-                    return user;
+                    // invariant: EINVAL says the connection is over, and nothing else of a socket the runtime handed:
+                    // the runtime closed it, so it holds no descriptor, or macOS found no one at its other end. A
+                    // peer still there that cannot be read is any other number.
+                    return user.errno === door.constants.EINVAL ? { gone: true } : user;
                 }
                 const pid = await door.peerpid(connection);
                 return 'errno' in pid || pid.value === 0

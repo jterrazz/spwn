@@ -255,6 +255,7 @@ face core/extension/index.ts
     shapesIcon  core/extension/page.ts
     share  core/kernel/page/facts.ts
     shares  core/kernel/page/facts.ts
+    silent  core/kernel/failure/mode.ts
     sketch  core/kernel/page/cards.ts
     sought  core/kernel/page/tree.ts
     spark  core/kernel/page/cells.ts
@@ -1628,6 +1629,7 @@ export declare class Mode {
     asking(subject: string, seen: string): FailureError;
     because(subject: string, cause: unknown): FailureError;
 }
+export declare const silent: Mode;
 
 file core/kernel/page/block.ts
 export declare function split(given?: Init<Split>): Split;

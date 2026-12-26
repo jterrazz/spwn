@@ -150,6 +150,14 @@ describe('agent', () => {
         expect(told).toStrictEqual(['', 0, unreadable(1)]);
     });
 
+    test('the agent closes a peer that left before it was read unanswered, with no line', async () => {
+        // Given - a connection that was over before its peer was read
+        const told = await answered(async () => await Promise.resolve({ gone: true }));
+
+        // Then - it reads nothing, the agent never served, and the log says nothing of it
+        expect(told).toStrictEqual(['', 0, '']);
+    });
+
     test('the agent socket is bound for its owner alone, at mode 0600', async () => {
         // Given - an agent bound in the folder of the state
         const g = await grounded();

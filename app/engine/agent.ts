@@ -57,8 +57,10 @@ async function agented(
     ) {
         const peer = await peerOf(asked.peer, connection.raw, asked.user);
         if ('refused' in peer) {
-            say(peer.refused);
             connection.close();
+            if (peer.refused !== undefined) {
+                say(peer.refused);
+            }
             continue;
         }
         const one = shares.let(peer.pid, connection, (refused) => {

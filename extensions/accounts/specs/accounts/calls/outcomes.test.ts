@@ -296,10 +296,10 @@ function machines(): Readonly<Record<On, Machine>> {
         cut: newMachine('cut', accounts())
             .hosted()
             .answer('', 4, 'gh', 'api', 'user', '--jq', '.login')
-            .answer('two\n', 0, ...starting)
+            .answer('start two\n', 0, ...starting)
             .lasts(
                 async (say) => {
-                    say('one\n');
+                    say('start one\n');
                     return await Promise.resolve({ exit: 1, output: '' });
                 },
                 ...gh,
