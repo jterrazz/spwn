@@ -218,7 +218,7 @@ describe('pages', () => {
 
     test('testAPageItsPatternDoesNotHoldReachesNoFace: a document its pattern does not hold fails the read by its declared code, and answers nothing', async () => {
         // Given - the specimen whose page laid out as a table draws a row of tiles
-        const on = await fleet(devAndLab, { extensions: [astray()] });
+        const on = await fleet(devAndLab, { extensions: [astray()], guests: welcoming });
 
         // When - its page of dev is read
         const [exit, stdout, stderr] = await on.run('pages', 'read', 'machine/dev/example');

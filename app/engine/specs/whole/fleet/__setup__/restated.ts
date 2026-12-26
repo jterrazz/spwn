@@ -2,7 +2,7 @@ import type { Said } from './fleet.ts';
 
 const unknown =
     'nothing in this build owns that key, so the whole file is refused and nothing was planned';
-const rejected = 'the owner of the key did not accept what the file declares under it';
+const rejected = 'what the file asks under a key could not be planned';
 
 function diagnostic(ran: Said): string {
     return `${ran.stderr}${ran.stdout}`.split('\n')[0]?.trim() ?? '';

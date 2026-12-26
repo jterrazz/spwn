@@ -1,6 +1,7 @@
 import { button, component, content, focused, heading, main, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
 import {
     clock,
     heard,
@@ -21,7 +22,7 @@ import { fixture, flat, hosted, NOW } from './hosted.tsx';
 
 const sentences = () =>
     Array.from(
-        document.querySelectorAll('main .recorded summary span:first-of-type'),
+        document.querySelectorAll('main .recorded summary > span:first-of-type'),
         (one) => one.textContent,
     );
 
@@ -86,24 +87,29 @@ function bounded() {
     });
 }
 
+// value: the Journal on an engine that keeps these acts.
+const kept = (entries: readonly JournalEntry[], query = '') =>
+    hosted(module, `#/journal${query}`, {
+        fleet: {
+            ...fixture('drawn'),
+            source: 'engine',
+            journal: (read) => {
+                read({ kind: 'read', at: NOW, kept: false, value: entries });
+                return () => undefined;
+            },
+        },
+    });
+
 async function filtered({ result, words }: { result: string; words: string[] }) {
     const entries = historyOf();
-    const fleet = fixture('drawn');
-    const page = await component.render(
-        hosted(module, `#/journal?result=${result}`, {
-            fleet: {
-                ...fleet,
-                source: 'engine',
-                journal: (read) => {
-                    read({ kind: 'read', at: NOW, kept: false, value: entries });
-                    return () => undefined;
-                },
-            },
-        }),
-        async (visitor) => {
-            await visitor.see(heading('Journal'));
-        },
-    );
+    const first = entries.find(matching({ result }, NOW));
+    const page = await component.render(kept(entries, `?result=${result}`), async (visitor) => {
+        await visitor.see(heading('Journal'));
+        for (const one of document.querySelectorAll<HTMLElement>('.recorded summary')) {
+            one.click();
+        }
+        await visitor.see(content(`${first?.who ?? ''} · ${result}`, { exact: false }));
+    });
     expect(entries.filter(matching({ result }, NOW)).map((row) => row.what)).toStrictEqual(words);
     expect(page.html.text).toContain('Result: Failed');
     expect(page.html.text).toContain('Result: Refused');
@@ -193,8 +199,14 @@ describe('page', () => {
         ],
         ['accounts.sign-in', undefined, 'Signed in to an account on tour-h2'],
         ['accounts.sign-out', 'sign-out of npm', 'Signed out of npm on tour-h2'],
+        [
+            'operations.cancel',
+            'cancel of the sign-in on tour-h2',
+            'Cancelled the sign-in on tour-h2',
+        ],
+        ['operations.cancel', undefined, 'Cancelled an action on tour-h2'],
     ])('%s recorded with %o says « %s »', (who, output, said) => {
-        // Given - an act on an account, with the note the engine kept beside it or none
+        // Given - an act on an account or on another act, with the note the engine kept beside it or none
         const entry = {
             at: 0,
             duration: 0,
@@ -205,7 +217,7 @@ describe('page', () => {
             who,
         } as const;
 
-        // Then - its service, when the record has it
+        // Then - what it was of, when the record has it
         expect(description({ ...entry, ...(output === undefined ? {} : { output }) })).toBe(said);
     });
 
@@ -271,12 +283,48 @@ describe('page', () => {
                 await visitor.see(content('No action matches these filters.'));
                 await visitor.see(content('spwn-next journal'));
                 await visitor.click(button('Clear the filters'));
+                await visitor.see(focused(heading('Journal')));
             },
         );
 
-        // Then - clearing emptied the address
+        // Then - clearing emptied the address, and the title has the focus
         expect(result.errors.text).toBe('');
         expect(globalThis.location.hash).toBe('#/journal');
+    });
+
+    test('a journal of nothing says so, with no filter to clear', async () => {
+        // Given - an engine on which nothing was done yet
+        const result = await component.render(kept([]), async (visitor) => {
+            await visitor.see(content('No action yet.'));
+        });
+
+        // Then - its command, and no filter blamed
+        expect(result.content.text).toContain('spwn-next journal');
+        expect(result.content.text).not.toContain('filters');
+    });
+
+    test('the last older acts take the focus of the button that goes with them', async () => {
+        // Given - more acts than the page draws at once, each of its own
+        const [one] = historyOf();
+        if (one === undefined) {
+            throw new Error('No line');
+        }
+        const entries = Array.from({ length: 45 }, (_, at) => ({
+            ...one,
+            at: NOW - at * 1000,
+            where: `tmp-${String(at)}`,
+        }));
+        let row = '';
+        await component.render(kept(entries), async (visitor) => {
+            await visitor.see(button('Older actions'));
+            document.querySelector<HTMLElement>('.older button')?.focus();
+            document.querySelector<HTMLElement>('.older button')?.click();
+            await visitor.gone(button('Older actions'));
+            row = document.activeElement?.textContent ?? '';
+        });
+
+        // Then - the first act that was not drawn yet
+        expect(row).toContain('tmp-40');
     });
 
     test('on the engine source it draws its empty state and no line of the fixture', async () => {

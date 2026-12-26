@@ -8,15 +8,16 @@ import type { Call, LibraryEntry } from '../../../../application/fleet/model.ts'
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import { usePerform } from '../parts/review.ts';
+import { returned } from '../shell/holding.ts';
 import type { Changing } from './change.tsx';
-import { opened, openerNow, pressing, returned } from './focus.ts';
+import { opened, openerNow, pressing } from './focus.ts';
 import type { Doing } from './items.ts';
 import { MENU_WIDTH } from './menu.tsx';
 import { useQuestions } from './questions.ts';
 import type { Around } from './read.ts';
 import type { SignInAt } from './signin.ts';
 import type { Spawn } from './spawning.ts';
-import { fitOf, reachable, spawnable } from './spawning.ts';
+import { fitOf, hereIn, reachable, spawnable } from './spawning.ts';
 import type { Upkeeping } from './upkeep.tsx';
 
 // value: what a page or the shell opens through the overlays: the ⋯ menu of a machine or a device under its trigger,
@@ -50,6 +51,7 @@ export type Layer =
     | { readonly changing: Changing; readonly kind: 'machinefile' }
     | { readonly kind: 'pair' }
     | { readonly kind: 'quit'; readonly running: readonly string[] }
+    | { readonly kind: 'rename'; readonly machine: string }
     | { readonly kind: 'spawn'; readonly spawn: Spawn }
     | { readonly kind: 'upkeep'; readonly upkeep: Upkeeping };
 
@@ -95,7 +97,9 @@ export function useLayering(): Layering {
                 return;
             }
             const from = trigger ?? openerNow(pressed.current);
-            if (from !== null) {
+            // invariant: opened from nowhere, it owes the focus to the title, not to what opened the last one.
+            const nowhere = showing.current === null && document.activeElement === document.body;
+            if (from !== null || nowhere) {
                 opener.current = from;
             }
         },
@@ -170,13 +174,15 @@ export function useActing(
     return { ask, begin, fleet: asking, opens, perform };
 }
 
-// value: the spawn sheet as it opens: on the Machinefile asked or the first that fits, on the device asked or the one
+// value: the spawn sheet as it opens: on the entry asked, else the first image on this Mac that fits, which downloads
+// value: nothing, else the first that fits; on the device asked or the one
 // value: it fits on; a Machinefile or a device left empty while nothing can be spawned or no device answers, which the
 // value: sheet says in words.
 function entryOf(view: Around['view'], asked: string | undefined): LibraryEntry | undefined {
     const files = spawnable(view);
     return (
         files.find((one) => one.id === asked) ??
+        hereIn(view) ??
         files.find((one) => fitOf(view, one)?.fits === true) ??
         files[0]
     );
@@ -206,6 +212,7 @@ export function spawnOf(around: Pick<Around, 'view'>, from?: Opening): Spawn {
         request: undefined,
         machinefile: entry?.id ?? '',
         name: '',
+        ...(from?.machinefile === undefined ? { proposed: true } : {}),
     };
 }
 
@@ -262,17 +269,16 @@ export function useOpener(
         (what: Doing): void => {
             if (what.kind === 'act') {
                 acting.perform(what.call);
-            } else if (what.kind === 'go') {
-                if (shown(null)) {
-                    opened(what.route);
-                }
-            } else if (what.kind === 'pair') {
-                overlays.pair();
+            } else if (what.kind === 'go' && shown(null)) {
+                opened(what.route);
+            } else if (what.kind === 'pair' || what.kind === 'rename') {
+                remember();
+                shown(what);
             } else if (what.kind === 'spawn') {
                 overlays.spawn(what);
             }
         },
-        [acting, overlays, shown],
+        [acting, overlays, remember, shown],
     );
     return { doing, overlays };
 }

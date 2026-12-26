@@ -1,3 +1,4 @@
+import { isWritten, takenSaid } from './naming.ts';
 import type { Spawn } from './spawning.ts';
 
 export function gib(value: string): number {
@@ -12,19 +13,12 @@ export function blocked(
     over: boolean,
 ): string | undefined {
     if (clash !== undefined) {
-        return `${clash} is taken. Choose a different name.`;
+        return takenSaid(clash);
     }
     if (spawn.name.endsWith('-')) {
         return 'Remove the dash at the end of the name.';
     }
-    if (
-        names.some(
-            (name) =>
-                !name.trim() ||
-                Array.from(name.normalize('NFC')).length > 64 ||
-                /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name),
-        )
-    ) {
+    if (!names.every(isWritten)) {
         return 'Use 1 to 64 visible characters for each name.';
     }
     if (new Set(names).size !== names.length) {

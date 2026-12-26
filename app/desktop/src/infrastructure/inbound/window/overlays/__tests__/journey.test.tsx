@@ -24,6 +24,7 @@ describe('journey', () => {
     test('the engine sheet explains a blocked name and omits the unsent owner', async () => {
         // Given - a sheet on this device
         let described: null | string | undefined;
+        let early: number | undefined;
         const { engine, fleet } = libraryEngine('web');
         globalThis.history.replaceState(null, '', '#/library/gallery');
         await component.render(
@@ -59,9 +60,14 @@ describe('journey', () => {
                 await visitor.fill(field('Name', { exact: false }), 'Étude');
                 await stood();
                 await visitor.press('Enter');
+
+                // Then - its image may be a download: Return goes to the button, which starts it
+                early = engine.of('machines.create').length;
+                await visitor.press('Enter');
                 await visitor.see(content('Waiting for the engine to accept this request.'));
             },
         );
+        expect(early).toBe(0);
         expect(described).toBe('spawn-reason');
     });
 

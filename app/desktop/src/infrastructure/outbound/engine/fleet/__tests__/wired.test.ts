@@ -5,6 +5,7 @@ import { CALLS, engine as fleetView } from '../../../../../application/fleet/__t
 import { TERMS } from '../../../../../application/fleet/held.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { wiredOf } from '../wired.ts';
+import { line } from './bench.ts';
 import { told } from './told.ts';
 
 const NATIVE = readFileSync(
@@ -104,6 +105,23 @@ describe('wired', () => {
         expect(engine.of('machines.keep').map(({ word }) => word)).toStrictEqual([
             { confirmed: true, target: 'm2' },
         ]);
+    });
+
+    test('a rename sends the name alone, on the id of the machine', async () => {
+        // Given - a local machine and the name chosen for it
+        const { engine, fleet } = told();
+        const ran = fleet.run(
+            { name: 'machines.edit', inputs: { machine: 'm2', name: 'Lab bench' } },
+            { kind: 'yes' },
+        );
+        await Promise.resolve();
+        engine.of('machines.edit')[0]?.tell(line({ answer: {} }));
+
+        // Then - one edit with no size, said by the new name
+        expect(engine.of('machines.edit').map(({ input, word }) => [input, word])).toStrictEqual([
+            [{ name: 'Lab bench' }, { confirmed: true, target: 'm2' }],
+        ]);
+        await expect(ran).resolves.toStrictEqual({ kind: 'done', said: 'Renamed to Lab bench' });
     });
 
     test('keep sends a yes but even an exactly typed rebuild never reaches the engine', async () => {

@@ -77,7 +77,7 @@ describe('open', () => {
     });
 
     test('a port still owed a removal is read as open, to whom it is, and one that cannot be read hides nothing', () => {
-        // Given - one the internet still reaches, one the tailnet does through a Mac, and one with no word for whom
+        // Given - one the internet still reaches, one the private network does through a Mac, and one with no word for whom
         const owed = [
             { port: 3000, served: 443, to: 'public' },
             { port: 8080, served: 8080, through: 'mini', to: 'private' },
@@ -92,7 +92,7 @@ describe('open', () => {
         expect(read).toStrictEqual({
             owed: [
                 { port: 3000, reach: 'the internet' },
-                { port: 8080, reach: 'the tailnet', through: 'mini' },
+                { port: 8080, reach: 'the private network', through: 'mini' },
             ],
             ports: [],
             signIn: UNSERVED,

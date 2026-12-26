@@ -23,6 +23,7 @@ import { launch } from './launch.ts';
 import { Pairing } from './pairing.tsx';
 import type { Quit } from './quitting.tsx';
 import { Quitting } from './quitting.tsx';
+import { Renaming } from './renaming.tsx';
 import type { SignInAt, SignIns } from './signin.ts';
 import { SpawnSheet } from './spawn.tsx';
 import type { Spawn } from './spawning.ts';
@@ -230,6 +231,9 @@ function Raised({ around, layer }: { readonly around: Around; readonly layer: La
     }
     if (layer.kind === 'upkeep') {
         return <Upkept around={around} upkeep={layer.upkeep} />;
+    }
+    if (layer.kind === 'rename') {
+        return <Renaming around={around} machine={layer.machine} />;
     }
     if (layer.kind === 'signin') {
         return <Signed around={around} at={layer.at} />;

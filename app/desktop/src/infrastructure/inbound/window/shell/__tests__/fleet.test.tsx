@@ -365,4 +365,22 @@ describe('fleet', () => {
         // Then - neither a ready announcement nor a sleeping ghost
         expect([view.engine.said, view.engine.pose]).toStrictEqual(['Reading machines', 'breath']);
     });
+
+    test('the top bar says an act a row says, before the engine lists it', () => {
+        // Given - a machine whose apply was just pressed in this window, and no operation listed
+        const readings = heardOf(fixture('calm'));
+        const devices = valued(readings.devices).map((device) => ({
+            ...device,
+            machines: (servedOf(device.machines) ?? []).map((one) =>
+                one.id === 'domekitchen-linux'
+                    ? { ...one, doing: 'Applying…', name: 'Kitchen' }
+                    : one,
+            ),
+        }));
+
+        // Then - the bar says it, as the row does
+        expect(
+            shellOf({ ...readings, devices: told(devices), operations: told([]) }, 0).running,
+        ).toStrictEqual([{ label: 'Kitchen · Applying…', target: 'domekitchen-linux' }]);
+    });
 });

@@ -127,6 +127,7 @@ export const CALLS: readonly Call[] = [
     call('machinefile.apply', { keep: 'htop', machines: ['domekitchen-linux'] }),
     call('machinefile.apply', { machines: ['domekitchen-linux'], remove: 'htop' }),
     call('machines.delete', { name: 'domekitchen-linux' }),
+    call('machines.edit', { machine: 'domekitchen-linux', name: 'Kitchen' }),
     call('machines.keep', { machine: 'domekitchen-linux' }),
     call('machines.rebuild', { machine: 'domekitchen-linux' }),
     call('machines.restart', { name: 'domekitchen-linux' }),

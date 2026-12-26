@@ -31,40 +31,32 @@ const SPANS: readonly (readonly [Span, string])[] = [
     ['24h', '24 h'],
 ];
 
-function axisName(load: boolean, cpu: boolean): string {
-    return load ? 'Load' : cpu ? 'CPU' : 'Memory';
-}
-
 function UsageChart({
     served,
     metric,
-    load = false,
     span,
 }: {
     readonly served: Series;
     readonly metric: Metric;
-    readonly load?: boolean;
     readonly span: Span;
 }): ReactElement {
     const { clock } = usePage();
     const said = SPANS.find((one) => one[0] === span)?.[1] ?? span;
     const cpu = metric === 'cpu';
     const gaps = new Set(served.gaps);
-    const middle = load
-        ? `Peak ${percent(Math.max(...served.bars))}`
-        : `max ${cpu ? percent(served.max) : gb(served.max)}`;
+    const middle = cpu ? `Peak ${percent(Math.max(...served.bars))}` : `max ${gb(served.max)}`;
     const graph = (
         <Chart
             axis={[said.replace(' ', NB), middle, through(served, clock())]}
-            label={`${axisName(load, cpu)} over ${said}`}
-            line={load && served.cores !== undefined ? 100 : undefined}
+            label={`${cpu ? 'Load' : 'Memory'} over ${said}`}
+            line={cpu && served.cores !== undefined ? 100 : undefined}
             max={served.max}
             say={(value) => (cpu ? percent(value) : gb(value))}
             threshold={cpu ? (served.high ?? []) : served.max * 0.9}
             values={served.bars.map((bar, at) => (gaps.has(at) ? null : bar))}
         />
     );
-    return load ? (
+    return cpu ? (
         <div className="load-history">
             {graph}
             {served.cores === undefined ? null : <span className="capacity-line">100%</span>}
@@ -135,7 +127,6 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     if (cpu.bars.length === 0 && (memory?.bars.length ?? 0) === 0) {
         return <Unserved sentence={`No measurements available for ${here.spot.name}.`} />;
     }
-    const load = here.extension.id === 'activity';
     const strain = strainOf(
         cpu,
         needs.kind === 'read' && overloadNeeded(needs.value, here.spot.id),
@@ -143,7 +134,6 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     return (
         <Charts
             cpu={cpu}
-            load={load}
             machine={here.within === true ? undefined : here.spot}
             memory={memory}
             setSpan={setSpan}
@@ -208,7 +198,6 @@ function Current({
 
 function Charts({
     cpu,
-    load,
     machine,
     memory,
     span,
@@ -222,27 +211,24 @@ function Charts({
     readonly memory: Series | undefined;
     readonly span: Span;
     readonly setSpan: (span: Span) => void;
-    readonly load: boolean;
     readonly whose: string;
 }): ReactElement {
     const lasted =
         (cpu.high?.length ?? 0) > 0 ? ' Solid colour marks an overload that lasted.' : '';
     return (
         <>
-            {load ? <Current cpu={cpu} machine={machine} strain={strain} whose={whose} /> : null}
+            <Current cpu={cpu} machine={machine} strain={strain} whose={whose} />
             <Section
                 action={<Spans setSpan={setSpan} span={span} />}
                 description={
-                    load && cpu.cores !== undefined
-                        ? `Above 100% means more work than ${whose} can handle at once.${lasted}`
-                        : undefined
+                    cpu.cores === undefined
+                        ? undefined
+                        : `Above 100% means more work than ${whose} can handle at once.${lasted}`
                 }
                 pad
-                title={load ? 'Load' : 'CPU'}
+                title="Load"
             >
-                {cpu.bars.length ? (
-                    <UsageChart load={load} metric="cpu" served={cpu} span={span} />
-                ) : null}
+                {cpu.bars.length ? <UsageChart metric="cpu" served={cpu} span={span} /> : null}
             </Section>
             <Section pad title="Memory">
                 {memory && memory.bars.length > 0 && memory.max > 0 ? (

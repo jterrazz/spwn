@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { JournalEntry } from '../../../../application/fleet/model.ts';
@@ -22,6 +23,7 @@ export const ACTIONS: Readonly<Record<string, readonly [string, string, string, 
     'machines.cleanup': ['Cleaned up', 'finish cleaning up', 'the throwaway machines', ''],
     'machines.create': ['Created', 'create', 'a machine'],
     'machines.delete': ['Deleted', 'delete', 'a machine'],
+    'machines.edit': ['Changed', 'change', 'a machine'],
     'machines.rebuild': ['Rebuilt', 'rebuild', 'a machine'],
     'machines.restart': ['Restarted', 'restart', 'a machine'],
     'machines.start': ['Started', 'start', 'a machine'],
@@ -57,6 +59,21 @@ export const machineIn = ({ where, who }: JournalEntry): string =>
 // value: the service a sign-in or a sign-out was of, which the engine notes beside the act; none for an old one.
 const SERVICE = /^sign-(?:in to|out of) (?<service>.+?)(?: asked for on .*)?$/mu;
 
+// value: what a cancel ended, and where, which the engine notes beside it; none for an old one.
+const ENDED = /^cancel of (?<ended>.+)$/mu;
+
+function endedBy({ output, who }: JournalEntry): string | undefined {
+    return who === 'operations.cancel' ? ENDED.exec(output ?? '')?.groups?.ended : undefined;
+}
+
+function objectOf(entry: JournalEntry, about: string, preposition: string | undefined): string {
+    const subject = subjectOf(entry, about);
+    if (entry.where === '' || preposition === '') {
+        return subject;
+    }
+    return preposition === undefined ? entry.where : `${subject} ${preposition} ${entry.where}`;
+}
+
 function subjectOf({ output, who }: JournalEntry, subject: string): string {
     const service = who.startsWith('accounts.')
         ? SERVICE.exec(output ?? '')?.groups?.service
@@ -71,13 +88,7 @@ export function description(entry: JournalEntry): string {
         'an action',
         'on',
     ];
-    const subject = subjectOf(entry, about);
-    const object =
-        entry.where === '' || preposition === ''
-            ? subject
-            : preposition === undefined
-              ? entry.where
-              : `${subject} ${preposition} ${entry.where}`;
+    const object = endedBy(entry) ?? objectOf(entry, about, preposition);
     if (entry.result === 'done') {
         return `${past} ${object}`;
     }
@@ -89,35 +100,58 @@ export function description(entry: JournalEntry): string {
     return `${action}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}${/[.!?]$/u.test(reason) ? '' : '.'}`;
 }
 
+const detailOf = (entry: JournalEntry): string => {
+    const facts = [
+        entry.who,
+        entry.result,
+        entry.what === entry.result ? undefined : entry.what,
+        entry.actor,
+        entry.rule,
+        entry.took === undefined ? undefined : dur(entry.took),
+    ];
+    return `${facts.filter(Boolean).join(' · ')}${entry.output === undefined ? '' : `\n${entry.output}`}`;
+};
+
+// invariant: what an act answered is drawn once its line is opened. An act done again right after the same one is on
+// invariant: its line, under the last one, each with its hour.
 export function Recorded({
+    again = [],
     entry,
     now,
 }: {
+    readonly again?: readonly JournalEntry[];
     readonly entry: JournalEntry;
     readonly now: number;
 }): ReactElement {
+    const [open, setOpen] = useState(false);
     return (
-        <details className="recorded">
+        <details
+            className="recorded"
+            onToggle={(event) => {
+                setOpen(event.currentTarget.open);
+            }}
+        >
             <summary>
                 <time dateTime={new Date(entry.at).toISOString()} title={stamp(entry.at, now)}>
                     {hm(entry.at)}
                 </time>
-                <span>{description(entry)}</span>
+                <span>
+                    {description(entry)}
+                    {again.length === 0 ? null : (
+                        <span className="t3">{` · ${String(again.length + 1)} times`}</span>
+                    )}
+                </span>
                 <span className="t3">Details</span>
             </summary>
-            <pre>
-                {[
-                    entry.who,
-                    entry.result,
-                    entry.what === entry.result ? undefined : entry.what,
-                    entry.actor,
-                    entry.rule,
-                    entry.took === undefined ? undefined : dur(entry.took),
-                ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                {entry.output === undefined ? '' : `\n${entry.output}`}
-            </pre>
+            {open ? (
+                <pre>
+                    {again.length === 0
+                        ? detailOf(entry)
+                        : [entry, ...again]
+                              .map((one) => `${hm(one.at)} · ${detailOf(one)}`)
+                              .join('\n')}
+                </pre>
+            ) : null}
         </details>
     );
 }

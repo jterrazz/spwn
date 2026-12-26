@@ -22,23 +22,39 @@ class Answers {
         }
     }
 
-    said(): string {
+    late(call: string, ms: number): string {
+        const time = `${String(Math.round(ms / 1000))} seconds`;
         const first = [...this.#of].find(([, at]) => at.waited.length > 0);
         if (first === undefined) {
-            return '';
+            return `${call} took more than ${time}`;
         }
         const [machine, { count, waited }] = first;
-        return `${machine} had answered ${String(count)} command${count === 1 ? '' : 's'}, and not \`${waited[0] ?? ''}\` yet`;
+        const [program = ''] = waited;
+        // value: a shell says nothing to a person: it is what carries the words of a read.
+        const running = program.endsWith('sh') ? '' : ` \`${program}\``;
+        if (count === 0) {
+            return `${machine} did not answer${running} within ${time}`;
+        }
+        const still = running === '' ? '' : `, and was still running${running}`;
+        return `${machine} answered only ${String(count)} command${count === 1 ? '' : 's'} within ${time}${still}`;
     }
 }
 
-// value: a context whose commands on machines are counted, the sentence that says which one it still waits for, empty
-// when it waits for none, and why the call could not finish in its time, when a part of it said so.
+// value: a context whose commands on machines are counted, the sentence a call cut at its bound ends with, which says
+// the machine it still waits for, or the call itself when it waits for none, and why the call could not finish in its time, when a part of it said so.
 export function counting(
     context: Context,
-): readonly [Context, waits: () => string, unfinished: () => Error | undefined] {
+): readonly [
+    Context,
+    late: (call: string, ms: number) => string,
+    unfinished: () => Error | undefined,
+] {
     const kept = new Answers();
-    return [withValue(context, answers, kept), () => kept.said(), () => kept.unfinished];
+    return [
+        withValue(context, answers, kept),
+        (call, ms) => kept.late(call, ms),
+        () => kept.unfinished,
+    ];
 }
 
 // value: tells a call that must answer in time that work it needs goes on without it, and whether the call is one: any
