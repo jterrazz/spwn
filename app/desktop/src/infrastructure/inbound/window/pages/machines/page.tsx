@@ -16,6 +16,7 @@ import { useSteady } from '../../parts/steady.ts';
 import { Bones } from '../../parts/wait.tsx';
 import { Worded } from '../../parts/worded.tsx';
 import { usePage } from '../../shell/context.tsx';
+import { focusHeading } from '../../shell/holding.ts';
 import type { PageModule } from '../../shell/modules.ts';
 import { cardsOf, filtering } from './cards.ts';
 import type { Card } from './cards.ts';
@@ -140,6 +141,7 @@ function Empty({ set }: { readonly set: Setter }): ReactElement {
                     <Button
                         press={() => {
                             set('', undefined);
+                            focusHeading();
                         }}
                         small
                     >

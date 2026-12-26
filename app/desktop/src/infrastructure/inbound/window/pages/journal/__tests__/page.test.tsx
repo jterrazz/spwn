@@ -1,6 +1,7 @@
 import { button, component, content, focused, heading, main, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
 import {
     clock,
     heard,
@@ -86,29 +87,29 @@ function bounded() {
     });
 }
 
+// value: the Journal on an engine that keeps these acts.
+const kept = (entries: readonly JournalEntry[], query = '') =>
+    hosted(module, `#/journal${query}`, {
+        fleet: {
+            ...fixture('drawn'),
+            source: 'engine',
+            journal: (read) => {
+                read({ kind: 'read', at: NOW, kept: false, value: entries });
+                return () => undefined;
+            },
+        },
+    });
+
 async function filtered({ result, words }: { result: string; words: string[] }) {
     const entries = historyOf();
     const first = entries.find(matching({ result }, NOW));
-    const fleet = fixture('drawn');
-    const page = await component.render(
-        hosted(module, `#/journal?result=${result}`, {
-            fleet: {
-                ...fleet,
-                source: 'engine',
-                journal: (read) => {
-                    read({ kind: 'read', at: NOW, kept: false, value: entries });
-                    return () => undefined;
-                },
-            },
-        }),
-        async (visitor) => {
-            await visitor.see(heading('Journal'));
-            for (const one of document.querySelectorAll<HTMLElement>('.recorded summary')) {
-                one.click();
-            }
-            await visitor.see(content(`${first?.who ?? ''} · ${result}`, { exact: false }));
-        },
-    );
+    const page = await component.render(kept(entries, `?result=${result}`), async (visitor) => {
+        await visitor.see(heading('Journal'));
+        for (const one of document.querySelectorAll<HTMLElement>('.recorded summary')) {
+            one.click();
+        }
+        await visitor.see(content(`${first?.who ?? ''} · ${result}`, { exact: false }));
+    });
     expect(entries.filter(matching({ result }, NOW)).map((row) => row.what)).toStrictEqual(words);
     expect(page.html.text).toContain('Result: Failed');
     expect(page.html.text).toContain('Result: Refused');
@@ -282,12 +283,48 @@ describe('page', () => {
                 await visitor.see(content('No action matches these filters.'));
                 await visitor.see(content('spwn-next journal'));
                 await visitor.click(button('Clear the filters'));
+                await visitor.see(focused(heading('Journal')));
             },
         );
 
-        // Then - clearing emptied the address
+        // Then - clearing emptied the address, and the title has the focus
         expect(result.errors.text).toBe('');
         expect(globalThis.location.hash).toBe('#/journal');
+    });
+
+    test('a journal of nothing says so, with no filter to clear', async () => {
+        // Given - an engine on which nothing was done yet
+        const result = await component.render(kept([]), async (visitor) => {
+            await visitor.see(content('No action yet.'));
+        });
+
+        // Then - its command, and no filter blamed
+        expect(result.content.text).toContain('spwn-next journal');
+        expect(result.content.text).not.toContain('filters');
+    });
+
+    test('the last older acts take the focus of the button that goes with them', async () => {
+        // Given - more acts than the page draws at once, each of its own
+        const [one] = historyOf();
+        if (one === undefined) {
+            throw new Error('No line');
+        }
+        const entries = Array.from({ length: 45 }, (_, at) => ({
+            ...one,
+            at: NOW - at * 1000,
+            where: `tmp-${String(at)}`,
+        }));
+        let row = '';
+        await component.render(kept(entries), async (visitor) => {
+            await visitor.see(button('Older actions'));
+            document.querySelector<HTMLElement>('.older button')?.focus();
+            document.querySelector<HTMLElement>('.older button')?.click();
+            await visitor.gone(button('Older actions'));
+            row = document.activeElement?.textContent ?? '';
+        });
+
+        // Then - the first act that was not drawn yet
+        expect(row).toContain('tmp-40');
     });
 
     test('on the engine source it draws its empty state and no line of the fixture', async () => {

@@ -34,7 +34,12 @@ export const titleKept = (): boolean => titleHeld() || isTitleOwed();
 const wordsOf = (one: HTMLElement): string =>
     (one.getAttribute('aria-label') ?? one.textContent).trim();
 
-// value: the opener as it is drawn now: drawn new since, it is the one with its id, or the only one with its words.
+// value: the name beside a control, which tells the "Sign in" of one row from that of the next.
+const besideOf = (one: HTMLElement): string | undefined =>
+    one.parentElement?.querySelector('b')?.textContent;
+
+// value: the opener as it is drawn now: drawn new since, it is the one with its id, or the only one with its words,
+// value: beside the same name.
 function drawnNow(opener: HTMLElement): HTMLElement | undefined {
     if (opener.isConnected) {
         return opener;
@@ -43,7 +48,9 @@ function drawnNow(opener: HTMLElement): HTMLElement | undefined {
         return document.querySelector<HTMLElement>(`#${CSS.escape(opener.id)}`) ?? undefined;
     }
     const alike = [...document.querySelectorAll<HTMLElement>(opener.tagName)].filter(
-        (one) => wordsOf(one) === wordsOf(opener),
+        (one) =>
+            wordsOf(one) === wordsOf(opener) &&
+            (opener.parentElement === null || besideOf(one) === besideOf(opener)),
     );
     return alike.length === 1 ? alike[0] : undefined;
 }

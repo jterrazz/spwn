@@ -1,6 +1,5 @@
 import { Button, Chip, PageHead } from '@spwn/components/graphite';
 import { program } from '@spwn/core/extension/display';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
@@ -14,17 +13,8 @@ import { Icon } from '../../parts/icons.tsx';
 import { Again } from '../../parts/unread.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { Line } from './line.tsx';
-import {
-    ENGINE_RESULTS,
-    knownOf,
-    matching,
-    pagedOf,
-    RESULTS,
-    rulesOf,
-    targetsOf,
-    without,
-} from './lines.ts';
+import { ENGINE_RESULTS, knownOf, RESULTS, rulesOf, targetsOf, without } from './lines.ts';
+import { Lines, useFiltered } from './listed.tsx';
 
 import sheet from './journal.css?inline';
 
@@ -76,7 +66,8 @@ function Bar({
     readonly known: ReadonlySet<string>;
     readonly query: Query;
 }): ReactElement {
-    const { filter, fleet } = usePage();
+    const { fleet } = usePage();
+    const filtered = useFiltered();
     const rules = useRead(fleet.rules);
     const machines = targetsOf(entries, known, fleet.source === 'engine');
     return (
@@ -101,7 +92,7 @@ function Bar({
             {query.night === undefined ? null : (
                 <Chip
                     press={() => {
-                        filter({ page: 'journal', query: without(query, 'night') });
+                        filtered(without(query, 'night'));
                     }}
                     solid
                 >
@@ -113,7 +104,7 @@ function Bar({
             {KEYS.some((key) => query[key] !== undefined) ? (
                 <Button
                     press={() => {
-                        filter({ page: 'journal', query: {} });
+                        filtered({});
                     }}
                     small
                     weight="quiet"
@@ -122,103 +113,6 @@ function Bar({
                 </Button>
             ) : null}
         </div>
-    );
-}
-
-// value: how many rows are drawn at once, more than the tallest window shows.
-const PAGE = 40;
-
-// invariant: older acts are drawn as their end comes near the eye. The button does the same for who does not scroll.
-function Older({ more }: { readonly more: () => void }): ReactElement {
-    const end = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        const seen = new IntersectionObserver(
-            (entries) => {
-                if (entries.some((one) => one.isIntersecting)) {
-                    more();
-                }
-            },
-            { root: end.current?.closest('.pg') ?? null, rootMargin: '600px' },
-        );
-        if (end.current !== null) {
-            seen.observe(end.current);
-        }
-        return () => {
-            seen.disconnect();
-        };
-    }, [more]);
-    return (
-        <div className="older" ref={end}>
-            <Button press={more} small weight="quiet">
-                Older actions
-            </Button>
-        </div>
-    );
-}
-
-function Unmatched(): ReactElement {
-    const { announce, filter } = usePage();
-    return (
-        <EmptyState
-            command={`${program} journal`}
-            docs={() => {
-                announce('The docs open in your browser');
-            }}
-            sentence="No action matches these filters."
-            verb={
-                <Button
-                    press={() => {
-                        filter({ page: 'journal', query: {} });
-                    }}
-                    small
-                >
-                    Clear the filters
-                </Button>
-            }
-        />
-    );
-}
-
-function Lines({
-    entries,
-    known,
-    now,
-    query,
-}: {
-    readonly entries: readonly JournalEntry[];
-    readonly known: ReadonlySet<string>;
-    readonly now: number;
-    readonly query: Query;
-}): ReactElement {
-    const [most, setMost] = useState(PAGE);
-    const { days, more } = useMemo(
-        () => pagedOf(entries.filter(matching(query, now)), now, most),
-        [entries, most, now, query],
-    );
-    const further = useCallback(() => {
-        setMost(most + PAGE);
-    }, [most]);
-    if (days.length === 0) {
-        return <Unmatched />;
-    }
-    return (
-        <>
-            {days.map((day) => (
-                <Fragment key={day.title}>
-                    <div className="day">{day.title}</div>
-                    {day.rows.map(({ again, entry }) => (
-                        <Line
-                            again={again}
-                            entry={entry}
-                            key={`${entry.at}${entry.what}`}
-                            known={known}
-                            now={now}
-                        />
-                    ))}
-                </Fragment>
-            ))}
-            {more ? <Older more={further} /> : null}
-        </>
     );
 }
 

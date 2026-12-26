@@ -5,29 +5,19 @@ import type { Command } from '../../../../application/fleet/commands.ts';
 import { commandOf } from '../../../../application/fleet/commands.ts';
 import type { CreationDefaults, Fleet, Job } from '../../../../application/fleet/gateway.ts';
 import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../application/fleet/read.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { CommandLine } from './command.tsx';
 import { CountField, NameFields, OnField } from './fields.tsx';
 import { enteredIn } from './focus.ts';
-import { spawnOf } from './held.ts';
 import { JobDetail, useJob } from './job.tsx';
 import { Listed } from './listing.tsx';
 import { Foot, Head, nothingOf, Notice, Refused, Waiting } from './notice.tsx';
 import { Over } from './over.tsx';
+import { picked, pickedOf } from './picking.ts';
 import { Hardware, Resources, useDefaults } from './resources.tsx';
 import type { Spawn } from './spawning.ts';
-import {
-    fitOf,
-    freeOn,
-    isHere,
-    planOf,
-    sourceOf,
-    spawnable,
-    spawnCall,
-    weighed,
-} from './spawning.ts';
+import { isHere, isMissing, planOf, sourceOf, spawnable, spawnCall, weighed } from './spawning.ts';
 
 export type Spawning = {
     readonly begin?: Begin;
@@ -43,17 +33,6 @@ export type Spawning = {
     readonly spawn: Spawn;
     readonly view: View;
 };
-
-// value: picking another Machinefile clears the name, and moves to the device it fits on when it does not fit here.
-function picked(view: View, spawn: Spawn, device: Device, machinefile: string): Spawn {
-    const entry = spawnable(view).find((one) => one.id === machinefile);
-    const memory = entry === undefined ? undefined : servedOf(entry.memory);
-    const free = freeOn(view, device);
-    const fit = entry === undefined ? undefined : fitOf(view, entry);
-    const short = memory !== undefined && free !== undefined && free < memory * spawn.count;
-    const moved = short && fit?.fits === true ? fit.device : spawn.device;
-    return { ...spawn, device: moved, machinefile, name: '', options: undefined };
-}
 
 function Detail(
     props: Pick<ReadyProps, 'command' | 'device' | 'entry' | 'sheet'> & { readonly go: () => void },
@@ -105,27 +84,6 @@ function Detail(
     );
 }
 
-// value: the spawn the sheet draws: the one opened, its Machinefile and its device picked again when the Library or
-// value: the devices were not read as it opened.
-function pickedOf(view: View, spawn: Spawn): Spawn {
-    const known =
-        spawnable(view).some((one) => one.id === spawn.machinefile) &&
-        view.devices.some((one) => one.id === spawn.device);
-    if (known || spawn.batch !== undefined) {
-        return spawn;
-    }
-    const opened = spawnOf(
-        { view },
-        {
-            ...(spawn.machinefile === '' ? {} : { machinefile: spawn.machinefile }),
-            ...(spawn.device === '' ? {} : { on: spawn.device }),
-        },
-    );
-    return opened.machinefile === spawn.machinefile && opened.device === spawn.device
-        ? spawn
-        : { ...spawn, device: opened.device, machinefile: opened.machinefile };
-}
-
 // invariant: the spawn sheet is its own confirmation (F8 A): "Spawn it" stays closed while the name exists, ends with a
 // invariant: dash, or the machines do not fit; Enter in Name spawns as the button does. While the image is not known to
 // invariant: be on this Mac, Return only reaches the button, which is not focused on opening either.
@@ -163,6 +121,9 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
     }
     const command = commandOf(spawnCall(view, entry, spawn, sheet.source), built);
     const going = spawn.request !== undefined;
+    const chosen = (next: Spawn): void => {
+        sheet.change({ ...next, proposed: false });
+    };
     const reason = going
         ? 'Waiting for the engine to accept this request.'
         : (weighed(view, entry, spawn).reason ??
@@ -180,7 +141,7 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
             key={entry.id}
             reason={reason}
             root={root}
-            sheet={{ ...sheet, spawn }}
+            sheet={{ ...sheet, change: chosen, spawn }}
         />
     );
 }
@@ -195,6 +156,13 @@ type ReadyProps = {
     readonly root: RefObject<HTMLDivElement | null>;
     readonly sheet: Spawning;
 };
+
+// value: whether the image is to download, and whether it may be, as while this Mac's images are not read.
+function fetchingOf({ source, view }: Spawning, image: string | undefined) {
+    const live = source === 'engine';
+    return { downloads: live && isMissing(view, image), fetches: live && !isHere(view, image) };
+}
+
 function Ready(props: ReadyProps): ReactElement {
     const { close, entry, going, reason, root, sheet } = props;
     const { view, spawn } = sheet;
@@ -213,7 +181,7 @@ function Ready(props: ReadyProps): ReactElement {
         entry,
     );
     const known = job?.defaults ?? read;
-    const fetches = live && !isHere(view, spawn.options?.image ?? known.image);
+    const { downloads, fetches } = fetchingOf(sheet, spawn.options?.image ?? known.image);
     const entered = enteredIn({ fetches, go, root });
     return (
         <Over close={close} submit={entered}>
@@ -242,6 +210,7 @@ function Ready(props: ReadyProps): ReactElement {
                     close={close}
                     closed={closed}
                     createOnly={live && job === null}
+                    downloads={downloads}
                     fetches={fetches}
                     go={go}
                     spawn={spawn}
