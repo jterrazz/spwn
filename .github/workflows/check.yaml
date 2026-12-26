@@ -219,10 +219,13 @@ jobs:
                   persist-credentials: false
             - id: touched
               run: bash .github/release/touched.sh
-            - run: bash .github/release/setup.sh
+            - run: bash .github/release/setup.sh scripts
+              if: steps.touched.outputs.systems != 'skip'
             - run: pnpm install --frozen-lockfile
+              if: steps.touched.outputs.systems != 'skip'
             - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
               id: ubuntu
+              if: steps.touched.outputs.systems != 'skip'
               with:
                   path: .artifacts/real-ubuntu
                   key: real-ubuntu-${{ runner.arch }}-${{ hashFiles('packages/test/specs/oracle/attest/__fixtures__/ubuntu/**') }}
