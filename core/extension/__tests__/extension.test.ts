@@ -69,6 +69,7 @@ describe('extension', () => {
             'strict.ts',
             'values.ts',
             'vocabulary.ts',
+            'worded.ts',
         ]);
     });
 
