@@ -1,5 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { homed, soon, unmade } from '../__setup__/homes.ts';
@@ -18,12 +19,27 @@ afterAll(async () => {
 // value: the long act that needs an image fetched before it, so its `tart` fetches one; no other pulls to its end.
 const every = 'update of every image';
 
+// value: what `work` opens, its home made where `df` tells of no disk, when the system has such a root.
+// invariant: an update is refused where the disk lacks room for a second copy, and the space of the computer a proof
+// runs on is no part of it.
+async function roomy<T>(work: () => Promise<T>): Promise<T> {
+    const memory = '/dev/shm';
+    vi.stubEnv('TMPDIR', existsSync(memory) ? memory : tmpdir());
+    try {
+        return await work();
+    } finally {
+        vi.unstubAllEnvs();
+    }
+}
+
 // value: an engine of the proof: `other` runs, and `long` too, unless its start is the long act.
 async function opening(act: string): Promise<Proof> {
     const folder = homed();
-    const { place } = await openedOver('linux', (source) =>
-        gated(act === every ? pulling(source) : source, folder),
-    );
+    const open = async () =>
+        await openedOver('linux', (source) =>
+            gated(act === every ? pulling(source) : source, folder),
+        );
+    const { place } = act === every ? await roomy(open) : await open();
     await started(place, 'other');
     await started(place, 'long');
     if (act === 'start') {
