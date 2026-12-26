@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import { appNamed } from '../../../../../application/fleet/apps.ts';
 import type { App } from '../../../../../application/fleet/apps.ts';
+import { failedOf } from '../../../../../application/fleet/gateway.ts';
 import { leftOnRow } from '../../../../../application/fleet/leftalone.ts';
 import type {
     Call,
@@ -163,7 +164,11 @@ export function useUpdates(
                 say('Updating…');
                 const ran = await fleet.run(act.call, answer);
                 if (ran.kind === 'refused') {
-                    stop(ran.offer === undefined ? ran.said : undefined, ran.unanswered);
+                    const own = failedOf(ran) && ran.offer === undefined;
+                    stop(own ? ran.said : undefined, ran.unanswered);
+                    if (!failedOf(ran)) {
+                        announce(ran.said);
+                    }
                     return;
                 }
                 say('Updated', named(ran.moved ?? []));

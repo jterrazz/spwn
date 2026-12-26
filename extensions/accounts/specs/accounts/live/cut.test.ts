@@ -111,7 +111,7 @@ describe('cut', () => {
 
         // Then - the words name the machine
         await expect(refusal(dev)).resolves.toBe(
-            'accounts.machine-failed: dev: the machine did not answer in its time',
+            'accounts.machine-failed: dev: it did not answer in its time',
         );
     });
 });

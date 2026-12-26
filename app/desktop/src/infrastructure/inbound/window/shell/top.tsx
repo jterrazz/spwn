@@ -41,6 +41,14 @@ function Crumbs({ open, route, view }: Placed): ReactElement {
     );
 }
 
+// value: where an act that runs is followed: its machine, the images, or the machines while one has no name yet.
+function whereOf({ image, target }: ShellView['running'][number]): Route {
+    if (target !== '') {
+        return { machine: target, page: 'machine', tab: 'overview' };
+    }
+    return image === true ? { page: 'images' } : { page: 'machines', query: {} };
+}
+
 function Chip({ open, route, view }: Placed): null | ReactElement {
     const here = route.page === 'machine' ? route.machine : null;
     const others = view.running.filter((each) => each.target !== here);
@@ -58,7 +66,7 @@ function Chip({ open, route, view }: Placed): null | ReactElement {
         <button
             className="opchip"
             onClick={() => {
-                open({ machine: first.target, page: 'machine', tab: 'overview' });
+                open(whereOf(first));
             }}
             type="button"
         >

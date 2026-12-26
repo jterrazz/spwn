@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
+import { failedOf } from '../../../../../application/fleet/gateway.ts';
 import { named } from '../../../../../application/gateway/shell.ts';
 import { Icon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
@@ -237,10 +238,10 @@ export function Answered({ drawn, step }: Pick<Stepped, 'drawn' | 'step'>): Reac
     if (ran === undefined) {
         return null;
     }
-    const refused = ran.kind === 'refused';
-    const said = step === 'reach' ? walked.network.found === 'untried' : refused;
+    const failed = failedOf(ran);
+    const said = step === 'reach' ? walked.network.found === 'untried' : ran.kind === 'refused';
     return said ? (
-        <p className="gd-fall" {...(refused ? { 'data-tone': 'bad' } : {})} role="status">
+        <p className="gd-fall" {...(failed ? { 'data-tone': 'bad' } : {})} role="status">
             <Worded said={ran.said} />
         </p>
     ) : null;

@@ -184,7 +184,7 @@ describe('signin', () => {
     });
 
     test.each(['before', 'after'])(
-        'a cancel pressed %s the engine named the sign-in ends it on the machine, with no notice',
+        'a cancel pressed %s the engine named the sign-in ends it on the machine, and says so as no failure',
         async (when) => {
             // Given - a sign-in that runs
             const { asked, cancelled, fleet } = held();
@@ -201,14 +201,15 @@ describe('signin', () => {
                 await visitor.see(content('Cancelling…'));
                 seen.push(sheet().includes(CODE));
                 asked[0]?.tell(page);
-                asked[0]?.end({ kind: 'refused', said: 'cancelled' });
+                asked[0]?.end({ cancelled: true, kind: 'refused', said: 'cancelled' });
                 await visitor.gone(content(TITLE));
-                seen.push(notice());
+                const alert = document.querySelector('[role="alert"]');
+                seen.push(notice()?.includes('Sign-in cancelled'), alert);
             });
 
-            // Then - the engine was asked once, and the window is as it was
+            // Then - the engine was asked once, and the end is said with nothing to read as a refusal
             expect(cancelled).toStrictEqual(['op-0']);
-            expect(seen).toStrictEqual([false, undefined]);
+            expect(seen).toStrictEqual([false, true, null]);
         },
     );
 

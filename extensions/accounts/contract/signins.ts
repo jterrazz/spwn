@@ -64,14 +64,14 @@ export const alreadySignedIn = new Mode({
     code: 'accounts.already-signed-in',
     repair: 'nothing to do, or sign out first with `spwn accounts sign-out`',
     type: refused,
-    when: 'the machine is signed in to this provider already',
+    when: 'somebody is signed in to this provider already',
 });
 
 export const notSignedIn = new Mode({
     code: 'accounts.not-signed-in',
     repair: 'nothing to do: `spwn accounts list --on <machine>` shows it signed out',
     type: refused,
-    when: 'nobody is signed in to this provider on the machine',
+    when: 'nobody is signed in to this provider',
 });
 
 export const needsTerminal = new Mode({
@@ -97,9 +97,9 @@ export const machineUnmade = new Mode({
 
 export const machineFailed = new Mode({
     code: 'accounts.machine-failed',
-    repair: 'check that the machine is running and holds the program, then run it again',
+    repair: 'check that the program of the service is installed there and answers, then run it again',
     type: failed,
-    when: "the provider's program did not answer on the machine as its entry says it does",
+    when: "the provider's program did not answer as its entry says it does",
 });
 
 export const machineEnded = new Mode({
@@ -119,14 +119,14 @@ export const codeExpired = new Mode({
 // value: a sign-in ended here whose program is not known to have ended: a code it showed may still sign the machine in.
 export const notEnded = new Mode({
     code: 'accounts.not-ended',
-    repair: 'do not use its code: restart the machine, or wait until the code is over, then read who is signed in with `spwn accounts list --on <machine>`',
+    repair: 'do not use its code: wait until the code is over, then read who is signed in with `spwn accounts list --on <machine>`',
     type: failed,
-    when: 'the sign-in stopped here, and the machine did not confirm that its program ended',
+    when: 'the sign-in stopped here, and nothing confirmed that its program ended',
 });
 
 export const strayed = new Mode({
     code: 'accounts.page-refused',
-    repair: 'check the program of the service on the machine, and which service it is set to use',
+    repair: 'check the program of the service there, and which service it is set to use',
     type: failed,
     when: "the provider's program named a page its entry does not allow, so the sign-in was stopped and the page is not shown",
 });

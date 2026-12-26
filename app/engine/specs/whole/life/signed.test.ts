@@ -67,8 +67,26 @@ describe('signed', () => {
         // Then - the act failed, and no word of the program is in what is kept or told of its end
         expect(exit).toBe(1);
         expect(refused).toContain('accounts.');
+        expect(recordedOutput(act)).toBe('sign-in to GitHub');
         expect([recordedOutput(act), answered, refused].join('\n')).not.toMatch(
             /1A2B|PLANTEDSECRET|one-time/u,
         );
+    });
+
+    // invariant: the journal names the service of a sign-out, never the account that was signed in.
+    test('the journal names the service signed out of, and not its account', async () => {
+        // Given - an act the journal records, on a machine signed in to GitHub as ada
+        const dev = newMachine('dev', accounts())
+            .hosted()
+            .answer('ada\n', 0, 'gh', 'api', 'user', '--jq', '.login')
+            .answer('', 0, 'gh', 'auth', 'logout');
+        const act = recording(background(), 'accounts.sign-out');
+        dev.commandContext = act;
+
+        // When - a person signs it out
+        const [exit] = await dev.command('accounts', 'sign-out', 'gh', '--on', 'dev', '--yes');
+
+        // Then - its one sentence is the service
+        expect([exit, recordedOutput(act)]).toStrictEqual([0, 'sign-out of GitHub']);
     });
 });

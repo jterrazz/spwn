@@ -225,6 +225,22 @@ describe('shell', () => {
         expect(there.html.text).not.toContain('class="opchip"');
     });
 
+    test('the chip of an act on an image leads to the images', async () => {
+        // Given - an image that updates, named like a machine
+        const label = 'Updating domekitchen-linux…';
+        at('#/overview');
+        await component.render(
+            shell(undefined, { ...SHOWN, running: [{ image: true, label, target: '' }] }),
+            async (visitor) => {
+                // When - its chip is pressed
+                await visitor.click(button(label));
+            },
+        );
+
+        // Then - no machine is opened
+        expect(globalThis.location.hash).toBe('#/library/images');
+    });
+
     test('draws a spawn in flight as its line of steps under its name', async () => {
         // Given - domekitchen-linux spawning, at its second step
         const spawning: ShellView = {

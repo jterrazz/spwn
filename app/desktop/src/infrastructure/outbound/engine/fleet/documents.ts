@@ -164,6 +164,7 @@ export function permissionsOf(answer: unknown): readonly Permission[] | undefine
 // value: the count of those done; the engine says no usual length of a step, nor when the step started. It is said in
 // value: the words of the window, never the engine's label, which may be the name of its call. One that waits at a page
 // value: says the page, never its code: only the window that asked draws it.
+// invariant: an image may have the name of a machine: an act on one holds no machine's row.
 export function operationOf(told: Told): Operation {
     const running = told.steps.findIndex((one) => one.state === 'running');
     const page = told.steps[running]?.shown?.address;
@@ -177,7 +178,7 @@ export function operationOf(told: Told): Operation {
         step: running === -1 ? told.steps.filter((one) => one.state === 'done').length : running,
         stepStarted: UNSERVED,
         steps: told.steps.map((one) => ({ name: stepSaid(one.name), usual: UNSERVED })),
-        target: told.target.name,
+        target: told.target.kind === 'image' ? '' : told.target.name,
         ...(told.ended === undefined ? {} : { ended: told.ended }),
         ...(told.said === undefined ? {} : { said: told.said }),
         ...(page === undefined ? {} : { shown: { address: page } }),

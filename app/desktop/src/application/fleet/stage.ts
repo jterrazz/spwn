@@ -47,11 +47,14 @@ const STOPPED: Readonly<Record<string, string>> = {
     'checks.run': 'The checks did not end',
 };
 
-// value: a setup an act stopped. An act never sent, on an old list, failed at nothing.
-export function failedSetup(act: string, { old, said }: Extract<Ran, { kind: 'refused' }>): Setup {
+// value: a setup an act stopped. One never sent, on an old list, or cancelled, failed at nothing.
+export function failedSetup(
+    act: string,
+    { cancelled, old, said }: Extract<Ran, { kind: 'refused' }>,
+): Setup {
     const label = STOPPED[act];
     const check = act === 'checks.run' ? { check: true as const } : {};
-    return old === true || label === undefined
+    return old === true || cancelled === true || label === undefined
         ? { label: said, ...check }
         : { label, failed: { act, said }, ...check };
 }

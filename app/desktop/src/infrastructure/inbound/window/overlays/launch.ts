@@ -1,4 +1,5 @@
 import { pressWord } from '../../../../application/fleet/foreseen.ts';
+import { failedOf } from '../../../../application/fleet/gateway.ts';
 import type { Guest, Job, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Operation } from '../../../../application/fleet/model.ts';
 import { finishSetup, imaged } from '../../../../application/fleet/setup.ts';
@@ -101,12 +102,17 @@ const broken = (error: unknown): Ran => ({
     said: error instanceof Error ? error.message : String(error),
 });
 
-function settle(around: Around, active: Creation, retry: ReturnType<typeof refusedSpawn>): void {
+function settle(
+    around: Around,
+    active: Creation,
+    retry: ReturnType<typeof refusedSpawn>,
+    failed: boolean,
+): void {
     around.record({ ...active, retry, done: true });
     around.announce(retry.refusal);
     const id = encodeURIComponent(active.operation.target);
     if (globalThis.location.hash !== `#/machine/${id}/overview`) {
-        around.report(retry.refusal);
+        around.report(retry.refusal, failed);
     }
 }
 
@@ -217,7 +223,7 @@ async function create(
         } else {
             submission.release();
             const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
-            settle(around, active, retry);
+            settle(around, active, retry, failedOf(ran));
         }
         return;
     }

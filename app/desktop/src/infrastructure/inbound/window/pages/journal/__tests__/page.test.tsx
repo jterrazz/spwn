@@ -184,6 +184,31 @@ describe('page', () => {
         ).toBe('Could not create a machine. Its Machinefile is not valid.');
     });
 
+    test.each([
+        ['accounts.sign-in', 'sign-in to GitHub', 'Signed in to GitHub on tour-h2'],
+        [
+            'accounts.sign-in',
+            'sign-in to claude asked for on tour-h2',
+            'Signed in to claude on tour-h2',
+        ],
+        ['accounts.sign-in', undefined, 'Signed in to an account on tour-h2'],
+        ['accounts.sign-out', 'sign-out of npm', 'Signed out of npm on tour-h2'],
+    ])('%s recorded with %o says « %s »', (who, output, said) => {
+        // Given - an act on an account, with the note the engine kept beside it or none
+        const entry = {
+            at: 0,
+            duration: 0,
+            night: false,
+            result: 'done',
+            what: 'done',
+            where: 'tour-h2',
+            who,
+        } as const;
+
+        // Then - its service, when the record has it
+        expect(description({ ...entry, ...(output === undefined ? {} : { output }) })).toBe(said);
+    });
+
     test('only the last night in retained history groups, filters and counts', bounded);
 
     test.each([

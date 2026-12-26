@@ -871,7 +871,7 @@
                         {
                             "kind": "notice",
                             "detail": "list what needs you again, and report the check if it stays unread",
-                            "title": "lab · this check could not be read: the provider's program did not answer on the machine as its entry says it does",
+                            "title": "lab · this check could not be read: the provider's program did not answer as its entry says it does",
                             "tone": "warn"
                         },
                         {

@@ -251,6 +251,15 @@ describe('acts', () => {
         );
     });
 
+    test('a sign-in on this Mac speaks of this Mac', () => {
+        // Given - the device itself as the place
+        const on = view.devices.find((one) => one.local)?.id ?? '';
+        const act = actOf(call('accounts.sign-in', { account: 'gh', on }), view, every);
+
+        // Then - no machine
+        expect(act.body).toContain('for this Mac only.');
+    });
+
     test('a service the engine names is said by that name, never by its id', () => {
         // Given - a service of the store this window knows nothing of
         const act = actOf(
