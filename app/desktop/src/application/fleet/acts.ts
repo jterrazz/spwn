@@ -160,13 +160,17 @@ function simple(target: string, [title, verb, body]: readonly [string, string, s
     return plain(target, { body, title, verb });
 }
 
+// value: the place an act is on, once its name was said: this Mac, or a machine of it.
+const thatOf = (view: View, id: string): string =>
+    placed(view, id).device?.id === id ? 'this Mac' : 'that machine';
+
 // value: each act's words, as the demo's confirmations say them.
 const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'accounts.sign-in': (call, view) =>
         simple(text(call, 'on'), [
             `Sign ${seatName(view, text(call, 'on'))} in to ${serviceName(text(call, 'account'), call.windowService)}?`,
             'Sign in',
-            `${serviceName(text(call, 'account'), call.windowService)}'s own sign-in starts on ${seatName(view, text(call, 'on'))}, for that machine only. Spwn shows the code to use.`,
+            `${serviceName(text(call, 'account'), call.windowService)}'s own sign-in starts on ${seatName(view, text(call, 'on'))}, for ${thatOf(view, text(call, 'on'))} only. Spwn shows the code to use.`,
         ]),
     'accounts.sign-out': signedOut,
     'automations.remove': forgottenJob,

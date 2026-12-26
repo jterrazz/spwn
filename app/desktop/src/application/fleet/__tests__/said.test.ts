@@ -239,12 +239,25 @@ describe('said', () => {
         if (gh === undefined || claude === undefined) {
             throw new Error('two needs');
         }
-        const needs = [gh.need, claude.need, { ...gh.need, machine: 'other' }];
+        const { machine: _here, ...elsewhere } = gh.need;
+        const needs = [
+            gh.need,
+            claude.need,
+            { ...gh.need, machine: 'other' },
+            { ...elsewhere, from: { mac: 'studio', machine: 'dev' } },
+            { ...gh.need, machine: 'signed' },
+        ];
         const health = [
             {
                 checks: [gh.check, claude.check],
                 device: 'mac-mini',
                 machine: 'dev',
+                machinefile: 'web',
+            },
+            {
+                checks: [{ ...gh.check, state: 'pass' as const }],
+                device: 'mac-mini',
+                machine: 'signed',
                 machinefile: 'web',
             },
         ];
@@ -257,6 +270,8 @@ describe('said', () => {
                 otherwise: where,
                 verb: 'Sign in…',
             },
+            { kind: 'place', where },
+            { kind: 'place', where },
             { kind: 'place', where },
             { kind: 'place', where },
         ]);

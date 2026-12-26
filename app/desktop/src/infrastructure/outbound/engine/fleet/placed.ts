@@ -1,6 +1,7 @@
 import type { Call, Device } from '../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../application/fleet/read.ts';
 import { list, text } from '../../../../application/fleet/viewed.ts';
+import type { Failure, Told } from '../watched.ts';
 
 // value: the devices last read through this fleet, by which a place is found.
 export type Known = { devices: readonly Device[] | undefined };
@@ -39,6 +40,8 @@ export function placedOf(known: Known, place: string): Placed | undefined {
         : { machine: machine.id, names: [machine.id, machine.name] };
 }
 
+type Named = { readonly said: string; readonly target: string };
+
 // value: the name a place of this device is shown by, for the id an act is made on.
 export function shownAs(known: Known, target: string): string | undefined {
     const here = known.devices?.find((one) => one.local);
@@ -46,6 +49,25 @@ export function shownAs(known: Known, target: string): string | undefined {
         ? here?.name
         : (servedOf(here?.machines) ?? []).find((one) => one.id === target)?.name;
 }
+
+// value: the failure of an act on this Mac, which the engine names `This Mac`, under the name its person gave it.
+function namedHere(failure: Failure, { said, target }: Named): Failure {
+    if (target !== 'This Mac') {
+        return failure;
+    }
+    const called = (words: string): string => words.replaceAll('This Mac', () => said);
+    return {
+        ...failure,
+        ...(failure.holds === undefined
+            ? {}
+            : { holds: namedHere(failure.holds, { said, target }) }),
+        ...(failure.said === undefined ? {} : { said: called(failure.said) }),
+        ...(failure.subject === undefined ? {} : { subject: called(failure.subject) }),
+    };
+}
+
+export const toldHere = <T extends Told>(told: T, named: Named): T =>
+    told.kind === 'failure' ? { ...told, failure: namedHere(told.failure, named) } : told;
 
 // value: the power of a machine of this device, by its id or its name.
 export const powerOf = (known: Known, target: string): string | undefined =>
@@ -131,6 +153,10 @@ export function targetsOf(known: Known) {
         }
         if (call.name === 'machinefile.apply') {
             return local;
+        }
+        // invariant: a sign-in is made on this Mac too (extensions/accounts/internal/application/signins.ts, `offers`).
+        if (call.name === 'accounts.sign-in') {
+            return (id) => guest(id) || local(id);
         }
         return ['machinefile.follow', 'machines.keep', 'rules.choose'].includes(call.name)
             ? follower

@@ -17,6 +17,7 @@ const NEEDS = {
     needs: [
         {
             check: 'job',
+            from: 'This Mac',
             id: 'job-browser',
             machine: 'dev',
             repair: 'Apply the job again. If the browser stays broken, on the Mac run `spwn-next plugins remove @spwn/browser-sandbox --on dev --confirm "@spwn/browser-sandbox"`, then apply the job again.',
@@ -25,6 +26,7 @@ const NEEDS = {
         },
         {
             check: 'job',
+            from: 'This Mac',
             id: 'job-claude',
             machine: 'dev',
             repair: 'In the machine run `claude auth login`. If Claude does not start, in the machine run `mkdir -p ~/set-aside && mv ~/.claude ~/set-aside/claude-of-the-first-try`, then sign in again.',

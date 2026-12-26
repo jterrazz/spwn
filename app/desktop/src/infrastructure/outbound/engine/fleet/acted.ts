@@ -9,13 +9,13 @@ import { questioned, reasonOf, worded } from '../worded.ts';
 import { everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
 import type { Asking } from './asking.ts';
 import create from './create.generated.json' with { type: 'json' };
-import { claims, cutOf } from './heard.ts';
+import { cancelledOf, claims, cutOf } from './heard.ts';
 import type { Heard } from './heard.ts';
 import { evidence } from './installed.ts';
 import { objection } from './leftovers.ts';
 import { movedOf, stoppedOf } from './moved.ts';
 import { nextOf, wayOutOf } from './offered.ts';
-import { placedOf, shownAs } from './placed.ts';
+import { shownAs, toldHere } from './placed.ts';
 import type { Known } from './placed.ts';
 import { reaskedOf } from './reasked.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
@@ -31,7 +31,7 @@ function keptMachine(asking: Asking, code: string): boolean {
 function askingsOf(call: Call, known: Known): readonly Asking[] | undefined {
     return wiredOf(call, known)?.map((one) => ({
         ...one,
-        said: placedOf(known, one.said)?.names[1] ?? one.said,
+        said: shownAs(known, one.said) ?? one.said,
     }));
 }
 
@@ -84,7 +84,11 @@ export async function run(
             const hears = claims(asking, done.length, heard, progress);
             const told = await once(link, asked, attempt, hears);
             if (told.kind !== 'answer') {
-                return refusedOf(call, asking, { completed: done.length, heard, told });
+                return refusedOf(call, asking, {
+                    completed: done.length,
+                    heard,
+                    told: toldHere(told, asking),
+                });
             }
             proof = evidence(asking.call, told.answer, guests, progress);
             const result = endedOf(known, call, asking, told.answer);
@@ -128,12 +132,14 @@ type Refused = {
 };
 
 function refusedOf(call: Call, asking: Asking, { completed, heard, told }: Refused): Ran {
-    if (told.kind === 'lost' && told.cut === true) {
-        return { ...cutOf(asking, heard), ...(completed > 0 ? { completed } : {}) };
+    const cut = cutOf(asking, heard, told);
+    if (cut !== undefined) {
+        return { ...cut, ...(completed > 0 ? { completed } : {}) };
     }
     const way =
         told.kind === 'failure'
-            ? (reaskedOf(call, told.failure) ??
+            ? (cancelledOf(told.failure) ??
+              reaskedOf(call, told.failure) ??
               stoppedOf(call, told.failure) ??
               wayOutOf(call, told.failure, asking))
             : undefined;

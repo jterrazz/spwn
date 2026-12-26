@@ -2,10 +2,11 @@ import { useCallback, useMemo } from 'react';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Act } from '../../../../../application/fleet/acts.ts';
+import { failedOf } from '../../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
-import { onceRead, useRefused } from '../../parts/refused.tsx';
+import { onceRead, passed, useRefused } from '../../parts/refused.tsx';
 import type { Refused } from '../../parts/refused.tsx';
 import { usePage } from '../../shell/context.tsx';
 
@@ -48,7 +49,7 @@ export function useActing(
                     return;
                 }
                 const ran = await fleet.run(act.call, answer);
-                if (ran.kind === 'refused') {
+                if (failedOf(ran)) {
                     // invariant: a refusal with a way out is the notice that holds its button, and is said there alone.
                     refuse(
                         ran.offer === undefined ? ran.said : undefined,
@@ -56,8 +57,7 @@ export function useActing(
                         ran.unanswered,
                     );
                 } else {
-                    refuse();
-                    announce(ran.said);
+                    passed(ran, { announce, refuse });
                 }
             });
         },

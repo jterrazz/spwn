@@ -12,7 +12,7 @@ const NEEDS = {
             check: 'agent',
             cleared: false,
             fix: { arguments: { name: 'tmp-desktop7-build' }, call: 'machines.restart' },
-            from: 'mini',
+            from: 'This Mac',
             id: 'n1',
             machine: 'tmp-desktop7-build',
             repair: 'restart it',
@@ -23,7 +23,7 @@ const NEEDS = {
         {
             check: 'updates',
             cleared: false,
-            from: 'mini',
+            from: 'This Mac',
             id: 'n2',
             machine: 'macbook-pro',
             repair: 'In System Settings › General › Software Update',
@@ -34,7 +34,7 @@ const NEEDS = {
         {
             check: 'x',
             cleared: true,
-            from: 'mini',
+            from: 'This Mac',
             id: 'n3',
             machine: 'dev',
             repair: 'r',
@@ -65,6 +65,27 @@ describe('documents', () => {
             'Starting web',
             'Waiting for another act: Stopping web',
         ]);
+    });
+
+    test.each([
+        ['image', ''],
+        ['machine', 'web'],
+    ] as const)('an act on the %s web holds the row %o', (kind, target) => {
+        // Given - an image named like a machine
+        const told = {
+            by: 'window',
+            call: 'images.update',
+            cancellable: true,
+            id: 'one',
+            label: 'images.update web',
+            started: 0,
+            state: 'running',
+            steps: [],
+            target: { kind, name: 'web' },
+        } as const;
+
+        // Then - an act on it is on no machine
+        expect(operationOf(told).target).toBe(target);
     });
 
     test('a sign-in that waits at its page says the page and never its code', () => {
@@ -128,6 +149,35 @@ describe('documents', () => {
         ]);
         expect(engine.of('needs.list').map(({ input, word }) => [input, word])).toStrictEqual([
             [{}, {}],
+        ]);
+    });
+
+    test('a need another Mac reported keeps that Mac and never an act, though a machine here has its name', () => {
+        // Given - the need of a machine here, the same of another Mac's machine of that name, and one of that Mac itself
+        const [here] = NEEDS.needs;
+        const there = { ...here, from: 'studio', id: 'there' };
+        const engine = holding();
+        const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).needs);
+
+        // When - the engine answers them
+        engine.of('needs.list')[0]?.tell(
+            line({
+                answer: { counts: [], needs: [here, there, { ...there, machine: 'studio' }] },
+            }),
+        );
+
+        // Then - an act on this Mac's own alone, and no machine of here in the others
+        const place = { kind: 'place', where: 'restart it' };
+        expect(
+            valueOf(last(reads)).map(({ from, machine, resolution }) => [
+                from,
+                machine,
+                resolution.kind === 'act' ? resolution.call.name : resolution,
+            ]),
+        ).toStrictEqual([
+            [undefined, 'tmp-desktop7-build', 'machines.restart'],
+            [{ mac: 'studio', machine: 'tmp-desktop7-build' }, undefined, place],
+            [{ mac: 'studio' }, undefined, place],
         ]);
     });
 

@@ -1,10 +1,7 @@
-import { verbOf } from '../../../../application/fleet/commands.ts';
 import type {
-    Call,
     Extension,
     LibraryEntry,
     MachineMachinefile,
-    Need,
     Operation,
     Permission,
     Plan,
@@ -13,92 +10,6 @@ import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { stepSaid, underwayOf } from '../../../../application/fleet/underway.ts';
 import type { Operation as Told } from '../../../../application/operations/state.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
-
-// invariant: a need's tone is `bad` for what stops a part of the work now and `warn` for the rest, and never another
-// word (core/engine/findings/contract/findings.ts, `Need`); both need the owner.
-const TONES = new Set(['bad', 'warn']);
-
-function argumentsOf(value: unknown): Readonly<Record<string, string>> | undefined {
-    if (!isObject(value)) {
-        return undefined;
-    }
-    const entries = Object.entries(value);
-    return entries.every(([, one]) => typeof one === 'string')
-        ? Object.fromEntries(
-              entries.filter((one): one is [string, string] => typeof one[1] === 'string'),
-          )
-        : undefined;
-}
-
-// value: the inputs the window's words read for an act a need carries, from the machine the need is about and the
-// value: arguments of its fix; an act this table does not name keeps the engine's arguments.
-const WINDOWED: Readonly<
-    Record<string, (machine: string, held: Readonly<Record<string, string>>) => Call['inputs']>
-> = {
-    'accounts.sign-in': (machine, held) => ({ account: held.service ?? '', on: machine }),
-    'machinefile.apply': (machine) => ({ machines: [machine] }),
-    'machines.restart': (machine) => ({ name: machine }),
-    'machines.start': (machine) => ({ name: machine }),
-    'storage.free': (machine) => ({ device: machine }),
-};
-
-// invariant: a need this Mac read is met by its own id: the act it carries is said in the window's words, and asked
-// as `needs.fix` of that id, so the engine runs the call the need holds and never one the window wrote. A need read on
-// another device carries no fix (core/engine/findings/contract/findings.ts, `Need`), and is a place, never an act.
-function resolutionOf(
-    fix: unknown,
-    need: { readonly id: string; readonly machine: string; readonly repair: string },
-): Need['resolution'] | undefined {
-    if (fix === undefined) {
-        return { kind: 'place', where: need.repair };
-    }
-    const name = textOf(fix, 'call');
-    const held = isObject(fix) ? argumentsOf(fix.arguments) : undefined;
-    if (name === undefined || held === undefined) {
-        return undefined;
-    }
-    const inputs = Object.hasOwn(WINDOWED, name)
-        ? (WINDOWED[name]?.(need.machine, held) ?? held)
-        : held;
-    const call: Call = { inputs: { ...inputs, need: need.id }, name };
-    return { call, kind: 'act', verb: verbOf(call) ?? UNSERVED };
-}
-
-const foundOverloaded = (need: Readonly<Record<string, unknown>>) =>
-    need.check === 'overloaded' && need.unread !== true ? { overloaded: true as const } : {};
-
-// value: one need of needs.list, or none when it cannot be read; a cleared one is read as cleared.
-function needOf(value: unknown): 'cleared' | Need | undefined {
-    const [id, machine, says, repair, tone] = ['id', 'machine', 'says', 'repair', 'tone'].map(
-        (key) => textOf(value, key),
-    );
-    const known =
-        id !== undefined && machine !== undefined && says !== undefined && repair !== undefined;
-    if (!isObject(value) || !known || !TONES.has(tone ?? '')) {
-        return undefined;
-    }
-    if (value.cleared === true) {
-        return 'cleared';
-    }
-    const resolution = resolutionOf(value.fix, { id, machine, repair });
-    if (resolution === undefined) {
-        return undefined;
-    }
-    return {
-        id,
-        ...(machine === '' ? {} : { machine }),
-        ...foundOverloaded(value),
-        resolution,
-        sentence: repair,
-        text: says,
-        ...(value.unread === true ? { unread: true as const } : {}),
-    };
-}
-
-export function needsOf(answer: unknown): readonly Need[] | undefined {
-    const listed = everyOf(isObject(answer) ? answer.needs : undefined, needOf);
-    return listed?.filter((one): one is Need => one !== 'cleared');
-}
 
 // value: the Library's tree as library.list answers it (primitives/library/contract/documents.ts, `Tree`): each file
 // value: of each kind of each source an entry. A job may leave its metadata out.
@@ -253,6 +164,7 @@ export function permissionsOf(answer: unknown): readonly Permission[] | undefine
 // value: the count of those done; the engine says no usual length of a step, nor when the step started. It is said in
 // value: the words of the window, never the engine's label, which may be the name of its call. One that waits at a page
 // value: says the page, never its code: only the window that asked draws it.
+// invariant: an image may have the name of a machine: an act on one holds no machine's row.
 export function operationOf(told: Told): Operation {
     const running = told.steps.findIndex((one) => one.state === 'running');
     const page = told.steps[running]?.shown?.address;
@@ -266,7 +178,7 @@ export function operationOf(told: Told): Operation {
         step: running === -1 ? told.steps.filter((one) => one.state === 'done').length : running,
         stepStarted: UNSERVED,
         steps: told.steps.map((one) => ({ name: stepSaid(one.name), usual: UNSERVED })),
-        target: told.target.name,
+        target: told.target.kind === 'image' ? '' : told.target.name,
         ...(told.ended === undefined ? {} : { ended: told.ended }),
         ...(told.said === undefined ? {} : { said: told.said }),
         ...(page === undefined ? {} : { shown: { address: page } }),

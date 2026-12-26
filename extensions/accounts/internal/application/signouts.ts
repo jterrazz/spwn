@@ -1,4 +1,4 @@
-import { marked, unchanged } from '@spwn/core/extension';
+import { marked, noted, unchanged } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
 import { notSignedIn } from '../../contract/signins.ts';
@@ -58,6 +58,7 @@ export async function signOut(
     input: { readonly service: string },
 ): Promise<{ machine: string; provider: string }> {
     const found = await leaving(context, machine, input.service);
+    noted(context, `sign-out of ${found.provider.label}`);
     const whose = found.who === '' ? '' : `, signed in as ${found.who} now`;
     unchanged(
         context,

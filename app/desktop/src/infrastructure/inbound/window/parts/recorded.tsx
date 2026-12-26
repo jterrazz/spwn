@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 
 import type { JournalEntry } from '../../../../application/fleet/model.ts';
-import { dur, hm, stamp } from '../../../../application/fleet/said.ts';
+import { dur, hm, serviceName, stamp } from '../../../../application/fleet/said.ts';
 
 // value: each call the journal keeps, in words: done, not done, on what, and how its machine is said after it. With no
 // value: such word the machine is the object, and with an empty one no machine is said.
@@ -50,13 +50,28 @@ export const ACTIONS: Readonly<Record<string, readonly [string, string, string, 
     'vault.revoke': ['Took back', 'take back', 'a secret', 'from'],
 };
 
+// invariant: a device or an image may have the name of a machine: a call made on one is no line of that machine.
+export const machineIn = ({ where, who }: JournalEntry): string =>
+    ACTIONS[who]?.[3] === '' ? '' : where;
+
+// value: the service a sign-in or a sign-out was of, which the engine notes beside the act; none for an old one.
+const SERVICE = /^sign-(?:in to|out of) (?<service>.+?)(?: asked for on .*)?$/mu;
+
+function subjectOf({ output, who }: JournalEntry, subject: string): string {
+    const service = who.startsWith('accounts.')
+        ? SERVICE.exec(output ?? '')?.groups?.service
+        : undefined;
+    return service === undefined ? subject : serviceName(service);
+}
+
 export function description(entry: JournalEntry): string {
-    const [past, verb, subject, preposition] = ACTIONS[entry.who] ?? [
+    const [past, verb, about, preposition] = ACTIONS[entry.who] ?? [
         'Completed',
         'complete',
         'an action',
         'on',
     ];
+    const subject = subjectOf(entry, about);
     const object =
         entry.where === '' || preposition === ''
             ? subject

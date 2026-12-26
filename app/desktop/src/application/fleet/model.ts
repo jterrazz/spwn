@@ -103,7 +103,10 @@ export type Resolution =
 
 // value: one thing that needs the owner: the machine it is about (none for the fleet), its verdict and its
 // value: sentence, how it is met; `unread` when its check could not be read at all.
+// invariant: `machine` is one the window lists. A need another Mac reported has `from` in its place, that Mac and its
+// invariant: machine by name: it is never matched to a machine here, whatever its name, and it is met on that Mac.
 export type Need = {
+    readonly from?: { readonly mac: string; readonly machine?: string };
     readonly id: string;
     readonly machine?: string;
     readonly overloaded?: true;

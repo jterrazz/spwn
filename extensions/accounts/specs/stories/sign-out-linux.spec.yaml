@@ -34,5 +34,5 @@ runs:
     - command: accounts sign-out gh --on dev --yes
       exit: 2
       stderr: |
-          nobody is signed in to this provider on the machine: gh
+          nobody is signed in to this provider: gh
             repair: nothing to do: `spwn-next accounts list --on <machine>` shows it signed out

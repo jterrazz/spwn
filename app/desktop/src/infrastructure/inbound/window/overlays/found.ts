@@ -1,7 +1,7 @@
 import type { Machine, Need } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { machineState } from '../../../../application/fleet/rules.ts';
-import { needLine, plural } from '../../../../application/fleet/said.ts';
+import { aboutOf, needLine, plural } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { driftOf, placed, seatName } from '../../../../application/fleet/viewed.ts';
 import type { Doing } from './items.ts';
@@ -116,8 +116,10 @@ function needSaid(need: Need): string | undefined {
     return resolution.kind === 'go' ? resolution.verb : undefined;
 }
 
-const lineOf = (view: View, { machine, text }: Need): string =>
-    machine === undefined ? text : needLine([seatName(view, machine), machine], text);
+function lineOf(view: View, need: Need): string {
+    const names = aboutOf(need, (id) => seatName(view, id));
+    return names === undefined ? need.text : needLine(names, need.text);
+}
 
 // invariant: a need is listed when the window can meet it, by an act or a page; one met in a place outside Spwn (a
 // invariant: system update) is not. Its subject is the name of its machine or device.

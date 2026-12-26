@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 import { actOf } from '../../../../application/fleet/acts.ts';
+import { failedOf } from '../../../../application/fleet/gateway.ts';
 import type { Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt, Pending } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import type { PageContext } from '../shell/context.tsx';
-import { onceRead } from './refused.tsx';
+import { onceRead, passed } from './refused.tsx';
 import type { Refuse } from './refused.tsx';
 
 // invariant: only the current request can lead to a question. Confirmation ends the read.
@@ -98,9 +99,8 @@ function tell(
         refuse?.();
         return;
     }
-    if (refuse === undefined || ran.kind !== 'refused') {
-        refuse?.();
-        announce(ran.said);
+    if (refuse === undefined || !failedOf(ran)) {
+        passed(ran, { announce, refuse });
         return;
     }
     // invariant: a way out that is another act is a button of the notice, which says it alone.

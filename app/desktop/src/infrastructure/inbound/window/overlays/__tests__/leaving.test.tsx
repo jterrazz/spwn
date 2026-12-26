@@ -54,6 +54,12 @@ const wait = (ms: number) => async (): Promise<void> => {
     await clock.advance(ms);
 };
 
+// value: the window covered by another, or seen again.
+const covered = (now: boolean) => (): void => {
+    document.documentElement.classList.toggle('window-paused', now);
+    document.dispatchEvent(new Event('spwn-window-change'));
+};
+
 const DONE = { kind: 'done', said: 'Deleted tour-h3' } as const;
 
 // value: whether the notice of a result is there after each of these, from the moment it is drawn.
@@ -120,5 +126,29 @@ describe('leaving', () => {
         // Then - never from under either
         await expect(stays(DONE, pointed)).resolves.toStrictEqual([true, true, true, false]);
         await expect(stays(DONE, focused)).resolves.toStrictEqual([true, true, true, false]);
+    });
+
+    test('a success that still offers an act stays', async () => {
+        // Given - an act done that leads on to another
+        const offer = { call: CALL, verb: 'Delete the other' };
+
+        // Then - it is there until it is answered
+        await expect(stays({ ...DONE, offer }, [wait(LEAVES_MS * 10)])).resolves.toStrictEqual([
+            true,
+        ]);
+    });
+
+    test('a success waits while nobody sees the window, then leaves in its own time', async () => {
+        // Given - a window covered, then seen again
+        const looks = [
+            covered(true),
+            wait(LEAVES_MS * 10),
+            covered(false),
+            wait(LEAVES_MS - 1),
+            wait(1),
+        ];
+
+        // Then - it is still there to be read
+        await expect(stays(DONE, looks)).resolves.toStrictEqual([true, true, true, true, false]);
     });
 });

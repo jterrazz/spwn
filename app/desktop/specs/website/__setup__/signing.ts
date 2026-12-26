@@ -35,8 +35,8 @@ const NEWS = {
 
 const FAILURE = {
     code: 'accounts.machine-failed',
-    repair: 'check that the machine is running and holds the program, then run it again',
-    when: "the provider's program did not answer on the machine as its entry says it does",
+    repair: 'check that the program of the service is installed there and answers, then run it again',
+    when: "the provider's program did not answer as its entry says it does",
 };
 
 type Said = (heard: Heard) => void;
@@ -66,6 +66,12 @@ function signing(transport: Transport): Transport {
     globalThis.addEventListener('engine-news', () => {
         told(NEWS);
     });
+    globalThis.addEventListener('engine-dies', () => {
+        for (const one of asked) {
+            one({ kind: 'ended' });
+        }
+        asked.clear();
+    });
     const kept = (among: Set<Said>, heard: Said) => {
         among.add(heard);
         return () => {
@@ -84,6 +90,7 @@ function signing(transport: Transport): Transport {
             told({ ...ENDED, ended: Date.now() });
             return {};
         },
+        'operations.cancel': () => ({}),
         'operations.list': () => ({ operations: asked.size > 0 ? [WAITING] : [] }),
     };
     return (call, input, heard, word) => {

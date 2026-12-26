@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { commandOf } from '../../../../application/fleet/commands.ts';
+import { failedOf } from '../../../../application/fleet/gateway.ts';
 import type { Fleet, Job } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { stoodOf } from '../../../../application/fleet/stood.ts';
-import { machineName } from '../../../../application/fleet/viewed.ts';
+import { seatName } from '../../../../application/fleet/viewed.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
@@ -148,7 +149,7 @@ function Upkept({
         setBusy(true);
         const ran = await fleet.run(call, { kind: 'yes' });
         if (!open.current) {
-            around.report(ran.said, ran.kind === 'refused');
+            around.report(ran.said, failedOf(ran));
             return;
         }
         setBusy(false);
@@ -185,7 +186,7 @@ function Signed({ around, at }: { readonly around: Around; readonly at: SignInAt
             at={at}
             begin={around.begin}
             close={around.close}
-            named={machineName(around.view, at.machine)}
+            named={seatName(around.view, at.machine)}
             open={around.page}
             signIns={around.signIns}
         />

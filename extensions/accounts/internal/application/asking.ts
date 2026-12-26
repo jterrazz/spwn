@@ -1,4 +1,4 @@
-import { hearingOn, progressOf, withCancel } from '@spwn/core/extension';
+import { hearingOn, noted, progressOf, withCancel } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
 import { bounded, ended } from '../../contract/bounded.ts';
@@ -27,12 +27,13 @@ const waking = 330_000;
 // command and its exit, never a word it printed.
 export async function signedAt(context: Context, machine: Machine, one: Provider): Promise<void> {
     const { asks = { lasts: 0, pages: [] }, label, name, 'sign-in': command } = one;
+    noted(context, `sign-in to ${label}`);
     const said = `${machine.name()}: \`${command.join(' ')}\``;
     const [own, end] = withCancel(context);
     const asking = new Asking(asks);
     const began = new Began();
     const over: { late: Error; why?: Error } = {
-        late: machineFailed.of(`${machine.name()}: the machine did not answer in its time`),
+        late: machineFailed.of(`${machine.name()}: it did not answer in its time`),
     };
     const stop = (why: Error): void => {
         over.why ??= why;
@@ -42,9 +43,8 @@ export async function signedAt(context: Context, machine: Machine, one: Provider
         const found = over.why === undefined ? asking.told(piece) : undefined;
         if (found === elsewhere) {
             stop(strayed.of(name));
-            return undefined;
         }
-        if (found === undefined) {
+        if (found === undefined || found === elsewhere) {
             return undefined;
         }
         progressOf(context).step(`sign in at ${label}`);

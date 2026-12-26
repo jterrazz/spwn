@@ -68,4 +68,14 @@ describe('parts', () => {
             whole,
         ]);
     });
+
+    test('a long list cut short says that there is more', () => {
+        // Given - a step that names more than a line holds
+        const does = `install ${['ripgrep', 'postgresql', 'imagemagick', 'shellcheck', 'kubernetes', 'terraform', 'graphviz', 'sqlite'].join(', ')}`;
+
+        // Then - the list never reads as whole
+        expect(of(does)?.says).toBe(
+            'install ripgrep, postgresql, imagemagick, shellcheck, kubernetes, terraform, and more',
+        );
+    });
 });

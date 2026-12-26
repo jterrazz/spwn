@@ -4,6 +4,19 @@ import { windowed } from '../../__tests__/windowed.ts';
 import { changed, FLEET, heard, line } from './bench.ts';
 import { told } from './told.ts';
 
+// value: this Mac by the id its engine gives it, shown as Mac mini, and an act on it the engine refused.
+async function refusedHere(name: string, failure: object) {
+    const { engine, fleet } = told();
+    const [here] = FLEET.machines;
+    await changed(engine, 'machines.list', {
+        answer: { machines: [{ ...here, id: 'This Mac' }] },
+    });
+    const ran = fleet.run({ inputs: { account: 'gh', on: 'This Mac' }, name }, { kind: 'yes' });
+    await Promise.resolve();
+    engine.of(name)[0]?.tell(line({ failure }));
+    return await ran;
+}
+
 describe('placed', () => {
     test.each([
         [
@@ -117,6 +130,26 @@ describe('placed', () => {
         },
     );
 
+    test('a sign-in on this Mac is offered and asked on it', async () => {
+        // Given - this Mac by the id its engine gives it
+        const { engine, fleet } = told();
+        const [here] = FLEET.machines;
+        await changed(engine, 'machines.list', {
+            answer: { machines: [{ ...here, id: 'This Mac' }] },
+        });
+        const call = { inputs: { account: 'gh', on: 'This Mac' }, name: 'accounts.sign-in' };
+
+        // When - its question is answered
+        void fleet.run(call, { kind: 'yes' });
+        await Promise.resolve();
+
+        // Then - the button is no dead one, and the engine is asked for this Mac
+        expect(fleet.built(call.name, call)).toBe(true);
+        expect(engine.of(call.name).map(({ input, word }) => [input, word])).toStrictEqual([
+            [{ service: 'gh' }, { confirmed: true, target: 'This Mac' }],
+        ]);
+    });
+
     test('a machine renamed or deleted under an open question is said, and nothing is sent', async () => {
         // Given - an engine whose fleet does not hold the machine any more
         const { engine, fleet } = told();
@@ -134,5 +167,30 @@ describe('placed', () => {
             said: 'This Mac does not list old-name. It may have been renamed or deleted. Nothing was sent.',
         });
         expect(engine.asked.slice(before)).toStrictEqual([]);
+    });
+
+    test('a refusal on this Mac names it as its question does', async () => {
+        // Given - the engine, which names this Mac by its id
+        const ran = await refusedHere('accounts.sign-in', {
+            code: 'accounts.machine-failed',
+            repair: 'check that this Mac holds the program',
+            subject: 'This Mac: it did not answer in its time',
+            when: 'the program did not answer',
+        });
+
+        // Then - one Mac, one name
+        expect(ran.said).toContain('Mac mini');
+        expect(ran.said).not.toContain('This Mac');
+    });
+
+    test.each([
+        ['engine.cancelled', 'Cancelled, and what it had begun was taken back'],
+        ['engine.cancelled-queued', 'Cancelled before it began'],
+    ])('%s is the end the person asked for, and no failure', async (code, said) => {
+        // Given - an act its person cancelled
+        const ran = await refusedHere('accounts.sign-in', { code, when: 'it was cancelled' });
+
+        // Then - it is said so
+        expect(ran).toStrictEqual({ cancelled: true, kind: 'refused', said });
     });
 });
