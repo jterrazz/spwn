@@ -1,4 +1,5 @@
 0.14 *.ts
+168.8 specs/shipped/energy/minute.test.ts
 69.7 app/engine/specs/whole/fleet/consent.test.ts
 59.0 app/engine/specs/whole/fleet/followed.test.ts
 37.2 store/specs/machinefiles/jobs/installers.test.ts
