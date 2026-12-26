@@ -64,10 +64,9 @@ describe('frame', () => {
 
             // Then - this browser reaches that exact address and draws the frame
             const response = await page.goto(address.href);
-            await page.locator('.win').first().waitFor();
-            const drawn = page.url();
+            const drawn = [response?.status(), page.url(), await page.locator('.win').isVisible()];
             await page.context().close();
-            expect([response?.status(), drawn]).toStrictEqual([200, address.href]);
+            expect(drawn).toStrictEqual([200, address.href, true]);
         },
     );
 
