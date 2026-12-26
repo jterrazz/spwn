@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import { AS_TYPED } from '../parts/typed.ts';
 import type { Found } from './found.ts';
 import { Over } from './over.tsx';
 import type { Key } from './over.tsx';
@@ -139,7 +140,7 @@ export function Palette({
                     aria-activedescendant={rows.length > 0 ? `pi${String(on)}` : undefined}
                     aria-controls="pl"
                     aria-expanded="true"
-                    autoComplete="off"
+                    {...AS_TYPED}
                     data-in="pal"
                     onChange={(event) => {
                         setQuery(event.target.value);
@@ -148,7 +149,6 @@ export function Palette({
                     placeholder="Find a machine, a page or an action…"
                     ref={field}
                     role="combobox"
-                    spellCheck={false}
                     value={query}
                 />
                 <div className="pl" id="pl" role="listbox">

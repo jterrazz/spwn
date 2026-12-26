@@ -13,7 +13,7 @@ import {
 } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
 import { call, fetching, heldInside, ownTart, staying, tartOf } from '../__setup__/life.ts';
-import { heldPast, holding, operationsIn, pullHeld, pulls } from './__setup__/pulled.ts';
+import { heldPast, holding, operationsIn, pullHeld, pulls } from '../__setup__/pulled.ts';
 
 const env = { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };
 const bench = 'build-ubuntu-24-04';

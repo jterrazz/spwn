@@ -4,7 +4,7 @@ import type {
     OperationStep,
     Page,
 } from '../../../application/operations/state.ts';
-import { refusedOf } from './refused.ts';
+import { inWords } from './refused.ts';
 
 function text(value: object, key: string): string | undefined {
     const held: unknown = Reflect.get(value, key);
@@ -138,6 +138,6 @@ export function operationOf(value: unknown): Operation | undefined {
         target,
         ...(ended === undefined ? {} : { ended }),
         ...(failure === undefined ? {} : { failure }),
-        ...(said === undefined ? {} : { said: refusedOf({ when: said }).why }),
+        ...(said === undefined ? {} : { said: inWords(said) }),
     };
 }

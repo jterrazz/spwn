@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { answers, endedWithin, homed, opened, placed, soon, unmade } from '../__setup__/homes.ts';
 import { call, fetching, ownTart } from '../__setup__/life.ts';
-import { codeOf, field, holding, operationsIn } from './__setup__/pulled.ts';
+import { codeOf, field, holding, operationsIn } from '../__setup__/pulled.ts';
 
 afterAll(async () => {
     await unmade();

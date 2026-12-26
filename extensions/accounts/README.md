@@ -73,9 +73,13 @@ many seconds you have. Everything else the program prints is dropped.
 
 - A page the entry does not name is never shown, and ends the sign-in.
 - A code nobody used in time ends it too. Ask for a new one.
-- Cancel in the window ends the program on the machine. Closing the sheet, or
-  leaving the command, lets it go on until the code is used or over.
-- The program ends by itself with its code, even if Spwn was killed meanwhile.
+- Cancel in the window ends the program on the machine, and Spwn asks the
+  machine whether it is over. If the machine does not confirm it, you are told:
+  do not use the code, and restart the machine. If you used the code just before
+  you cancelled, you read that the machine is signed in.
+- Closing the sheet, or leaving the command, lets it go on until the code is
+  used or over.
+- The program ends when Spwn does, even killed, and with its code at the latest.
 - You can stop, restart or delete the machine while it waits. The sign-in ends
   with it.
 

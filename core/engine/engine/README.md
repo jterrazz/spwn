@@ -215,7 +215,8 @@ has no `engine.upgrade`.
 
 The [process timer](../../../app/engine/beating.ts) supplies ticks.
 Busy machines can miss a beat. The explicit `engine.beat` call gives
-active jobs the same time and can run them before they are due. It can
+active jobs the same time and can run them before they are due. It holds
+its machine alone, so a silent guest keeps no other machine waiting. It can
 report the first job failure after other jobs have run.
 
 The [timer for an act](../../../app/engine/ended.ts)

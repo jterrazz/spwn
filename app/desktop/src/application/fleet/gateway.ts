@@ -103,6 +103,8 @@ export type Ran =
           readonly unanswered?: true;
           // value: the code of a sign-in was not used while it lasted: only a new one goes on.
           readonly expired?: true;
+          // value: what was cancelled is not known to have ended, which its person is told.
+          readonly lasting?: true;
           // value: the sheet it ran in, or its notice, said it: whoever asked for it says nothing more.
           readonly told?: true;
           readonly kind: 'refused';

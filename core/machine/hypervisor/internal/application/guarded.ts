@@ -1,11 +1,11 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { interrupted, unstopped } from '../../contract/modes.ts';
-import type { Technology } from './gateway/technology.ts';
+import type { Lent } from './lent.ts';
 import { withoutCancel } from './opened.ts';
 import { halt, running } from './operations.ts';
 
 // value: whether the guest runs no more and nothing this engine started can bring it up; it is stopped if it runs.
-async function quieted(technology: Technology, context: Context, name: string): Promise<boolean> {
+async function quieted(technology: Lent, context: Context, name: string): Promise<boolean> {
     try {
         if (technology.quiet !== undefined) {
             return await technology.quiet(context, name);
@@ -19,11 +19,7 @@ async function quieted(technology: Technology, context: Context, name: string): 
     }
 }
 
-export async function unsettled(
-    technology: Technology,
-    context: Context,
-    name: string,
-): Promise<void> {
+export async function unsettled(technology: Lent, context: Context, name: string): Promise<void> {
     if ((await technology.pending?.held(context, name)) === true) {
         throw interrupted.of(name);
     }
@@ -35,7 +31,7 @@ export async function unsettled(
 // fails a machine that started: the next start names the command that settles it.
 export async function guarded(
     context: Context,
-    technology: Technology,
+    technology: Lent,
     name: string,
     act: (booting: () => void) => Promise<void>,
 ): Promise<void> {
@@ -58,11 +54,7 @@ export async function guarded(
 }
 
 // invariant: the doubt an engine left is settled by its owner's stop alone, once the guest is seen stopped.
-export async function settled(
-    technology: Technology,
-    context: Context,
-    name: string,
-): Promise<void> {
+export async function settled(technology: Lent, context: Context, name: string): Promise<void> {
     if ((await technology.pending?.held(context, name)) !== true) {
         return;
     }

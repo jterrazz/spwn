@@ -3,8 +3,9 @@ import { realKernel } from '@spwn/core/engine/system';
 import { join } from 'node:path';
 
 import { declared as composed } from '../../../app/engine/declared.ts';
-import { holds, keyed, steps, turn, turned } from '../../../app/engine/held.ts';
-import type { Key } from '../../../app/engine/held.ts';
+import { holds, keyed, turned } from '../../../app/engine/held.ts';
+import { steps, turn, vault } from '../../../app/engine/keys.ts';
+import type { Key } from '../../../app/engine/keys.ts';
 import { wholeTurn } from '../../../app/engine/naming.ts';
 import { declaredIn } from '../__setup__/declared/declared.ts';
 
@@ -69,7 +70,14 @@ function covers(keys: readonly Key[], row: Resource, image: string): boolean {
 }
 
 // value: a line that names dev in every word an act could name a machine by.
-const onDev = { destination: 'dev:/tmp/a', machine: 'dev', name: 'dev', source: './a' };
+const onDev = {
+    destination: 'dev:/tmp/a',
+    from: 'dev',
+    machine: 'dev',
+    name: 'dev',
+    source: './a',
+    to: 'dev',
+};
 
 // invariant: an act holds by machine when, of a machine it names, it takes that machine alone and shares the steps.
 function byMachine(name: string): boolean {
@@ -151,6 +159,7 @@ describe('locks', () => {
                 narrow: [
                     'accounts.sign-in',
                     'devices.key',
+                    'images.build',
                     'images.update',
                     'operations.cancel',
                     'permissions.tell',
@@ -171,6 +180,57 @@ describe('locks', () => {
         // Then - each held otherwise has its reason, and no reason is kept for another
         expect(whole.toSorted()).toStrictEqual(Object.keys(wholeTurn).toSorted());
         expect(acts).toContain('machines.ssh');
+    });
+
+    // invariant: a change of the vault lends the turn while it asks, so its own key is all that keeps two apart.
+    test('every change of the vault waits for the one before it, by a key no other holds beside it', () => {
+        // Given - every act of the vault
+        const acts = keyed.filter((name) => name.startsWith('vault.'));
+
+        // Then - each holds the vault whole
+        expect(
+            acts.filter((name) =>
+                table(name, onDev).some((key) => key.name === vault && !key.shared),
+            ),
+        ).toStrictEqual(['vault.add', 'vault.grant', 'vault.remove', 'vault.revoke']);
+    });
+
+    // invariant: an act that shares no steps lends its turn to nobody, so every other act waits for it to its end. Each is
+    // of the engine itself, of This Mac or of every machine, or asks no guest: a new one is a choice, made here.
+    test('the acts that keep the turn to their end are these, and no other', () => {
+        // Given - every act of the table, each read on one machine and image, then on none
+
+        // Then - what holds the turn and lends none of it is listed
+        const kept = [...turned, ...keyed].filter((name) =>
+            ['dev', ''].some((image) => {
+                const keys = table(name, { ...onDev, image });
+                return (
+                    keys.some((key) => key.name === turn) &&
+                    !keys.some((key) => key.name === steps && key.shared)
+                );
+            }),
+        );
+        expect(kept.toSorted()).toStrictEqual([
+            'devices.forget',
+            'engine.open',
+            'engine.quit',
+            'engine.restart',
+            'engine.uninstall',
+            'engine.use',
+            'library.copy',
+            'library.new',
+            'machines.rebuild',
+            'machines.wake',
+            'memory.reset',
+            'preferences.edit',
+            'rules.disable',
+            'rules.enable',
+            'setup.init',
+            'sources.add',
+            'sources.remove',
+            'sources.update',
+            'upkeep.set',
+        ]);
     });
 
     // invariant: a make derives `<id>-2` and on when its id is held, so no pinned image may be named as such an id, or a

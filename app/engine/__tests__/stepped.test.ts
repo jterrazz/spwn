@@ -10,6 +10,7 @@ import { progressOf } from '@spwn/core/kernel/call/progress';
 import { unexpected } from '@spwn/core/kernel/failure/mode';
 import { describe as described, wire } from '@spwn/core/kernel/schema/schema';
 import { cancelledCopy } from '@spwn/core/machine/machine/contract/cancelled';
+import { notEnded } from '@spwn/extensions/accounts/contract/signins';
 
 import { Operations } from '../registry.ts';
 import { runningIn } from '../running.ts';
@@ -316,13 +317,14 @@ describe('stepped', () => {
     });
 
     // invariant: an operation is never said cancelled on the word of a far Mac that may have gone on, or that failed by
-    // itself, however deep its handler holds that word.
+    // itself, nor of a machine that did not confirm the end, however deep its handler holds that word.
     test.each([
         [unanswered.of('mini'), 'failed'],
         [unexpected.because('making', unanswered.of('mini')), 'failed'],
         [new Error('making', { cause: unanswered.of('mini') }), 'failed'],
         [unexpected.because('making', answered.of('mini')), 'failed'],
         [unexpected.because('making', stopped.of('mini')), 'cancelled'],
+        [notEnded.because('gh on dev', stopped.of('mini')), 'failed'],
         [new Error('cancelled'), 'cancelled'],
     ])('a cancelled operation that ended with %s is %s', (error, state) => {
         // Given - an operation whose cancel was asked

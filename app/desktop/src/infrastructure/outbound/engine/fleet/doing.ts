@@ -6,6 +6,7 @@ import { seatOf } from './placed.ts';
 
 // value: the acts whose word a machine carries from their press until the machines say what it became.
 const SAID: ReadonlySet<string> = new Set([
+    'machinefile.apply',
     'machines.delete',
     'machines.restart',
     'machines.start',

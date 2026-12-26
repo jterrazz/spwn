@@ -8,6 +8,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { over } from '../../../composition.ts';
 import { bounded } from '../../../internal/application/bounded.ts';
+import { onLoan } from '../../../internal/application/lent.ts';
 import type { Pace } from '../../../internal/infrastructure/tart/limits.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import { Runner } from '../../__setup__/runner.adapter.ts';
@@ -308,7 +309,7 @@ describe('limits', () => {
         // When - a command that says nothing is run in it
         const run = { command: ['make'], name: 'dev' };
         const asking = { every: 2, most: 3, within: 2 };
-        const ended = await said(bounded(context, technology, run, asking));
+        const ended = await said(bounded(context, onLoan(technology), run, asking));
 
         // Then - it lasted while the guest answered, and ended after three in a row
         expect([ended, asked]).toStrictEqual([
@@ -329,7 +330,9 @@ describe('limits', () => {
 
         // When - the command is run in it, and looked at past the three waits between the asks alone
         const run = { command: ['make'], name: 'dev' };
-        const ended = said(bounded(context, technology, run, { every: 5, most: 3, within: 95 }));
+        const ended = said(
+            bounded(context, onLoan(technology), run, { every: 5, most: 3, within: 95 }),
+        );
         const early = await Promise.race([ended, Bun.sleep(150)]);
 
         // Then - it still ran then, and ended at the time said

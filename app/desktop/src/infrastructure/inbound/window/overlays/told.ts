@@ -39,7 +39,7 @@ const isOn = (told: Told, call: Call): boolean => {
 };
 
 // invariant: a refusal stays until it is dismissed, its way out is taken, or the same act answers anew; a success leaves
-// invariant: with the next result, or once another act begins on its machine.
+// invariant: by itself, with the next result, or once another act begins on its machine.
 export function useTold() {
     const [{ all }, setTold] = useState<{ all: readonly Told[]; count: number }>({
         all: [],

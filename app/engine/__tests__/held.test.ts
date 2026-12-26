@@ -1,8 +1,9 @@
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
 
-import { beat, guarded, One } from '../guarded.ts';
+import { guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
+import { beat } from '../maintained.ts';
 import { kept } from './__setup__/ground.ts';
 import { names, naming, settled } from './__setup__/specimens.ts';
 

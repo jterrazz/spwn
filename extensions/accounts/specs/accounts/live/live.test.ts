@@ -4,7 +4,7 @@ import { withCancel } from '@spwn/core/extension';
 import type { Context } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
-import { bounded } from '../../../contract/bounded.ts';
+import { bounded, ending } from '../../../contract/bounded.ts';
 import { signIn } from '../../../internal/application/signins.ts';
 
 const who = ['gh', 'api', 'user', '--jq', '.login'] as const;
@@ -33,6 +33,7 @@ function signing(program: Lasting): {
     });
     const dev = newMachine('dev', accounts())
         .answer('', 4, ...who)
+        .answer('', 0, ...ending('/held'))
         .lasts(program, ...login);
     return { context, dev, told };
 }
@@ -62,7 +63,7 @@ function waiting(
     return {
         ended: () => ended,
         program: async (say, signal, pass) => {
-            for (const one of said) {
+            for (const one of ['start one /held\n', ...said]) {
                 say(one);
             }
             shows.resolve(undefined);
@@ -234,6 +235,43 @@ describe('live', () => {
         // Then - the program ended, and the act with it
         await expect(over).resolves.toMatch(/^accounts\.machine-failed/u);
         expect(ended()).toBe(0);
+    });
+
+    test('a cancelled sign-in that was used all the same answers who is signed in', async () => {
+        // Given - a code shown, used as the act is cancelled
+        const { program, shown } = waiting([asked]);
+        const { context, dev } = signing(program);
+        const [cancellable, cancel] = withCancel(context);
+        const over = signIn(cancellable, dev, input);
+        await shown;
+        dev.answer('ada\n', 0, ...who);
+
+        // When - it is cancelled
+        cancel();
+
+        // Then - the person is told the machine is signed in
+        await expect(over).resolves.toMatchObject({ machine: 'dev', who: 'ada' });
+    });
+
+    test.each([
+        { asks: true, said: [asked], when: 'a cancel' },
+        { asks: false, said: ['Open https://evil.example/login/device\n'], when: 'a page refused' },
+    ])('$when the machine does not confirm is never said to have ended', async ({ asks, said }) => {
+        // Given - a machine whose program is still there once it is asked
+        const { program, shown } = waiting(said);
+        const { context, dev } = signing(program);
+        dev.answer('', 1, ...ending('/held'));
+        const [cancellable, cancel] = withCancel(context);
+
+        // When - the sign-in is cut
+        const over = refusal(signIn(cancellable, dev, input));
+        await shown;
+        if (asks) {
+            cancel();
+        }
+
+        // Then - it says so
+        await expect(over).resolves.toMatch(/^accounts\.not-ended: gh on dev/u);
     });
 
     test('a program that fails says its command and its exit alone', async () => {

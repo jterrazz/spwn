@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 import type { Act } from '../../../../application/fleet/acts.ts';
 import { usually } from '../../../../application/fleet/said.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
+import { AS_TYPED } from '../parts/typed.ts';
 import { Worded } from '../parts/worded.tsx';
 import { CommandLine } from './command.tsx';
 import type { Copy } from './copy.ts';
@@ -77,14 +78,13 @@ function Typed({
             </span>
             <input
                 aria-label={`Type ${name} to confirm`}
-                autoComplete="off"
+                {...AS_TYPED}
                 data-in="typed"
                 disabled={act.blocked}
                 onChange={(event) => {
                     setTyped(event.target.value);
                 }}
                 ref={field}
-                spellCheck={false}
                 value={typed}
             />
         </label>

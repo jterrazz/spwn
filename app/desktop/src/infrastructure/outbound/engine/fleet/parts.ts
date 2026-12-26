@@ -9,12 +9,23 @@ const INSTALLS = [
     /^(?<plugin>@spwn\/[a-z0-9][a-z0-9._-]*): /u,
 ];
 const VERSION = /^install [^ ]+ \((?<version>[^)]+)\) /u;
+// value: past this, a sentence is said up to an end of its own; the whole stands with the exact steps. A list cut short
+// value: says so, for it would read as whole.
 const LONGEST = 80;
+const ENDS = /; |: |, /gu;
 
 function headOf(does: string): string {
     const [first = ''] = does.split('\n');
     const head = first.replace(/:$/u, '');
-    return head.length > LONGEST ? `${head.slice(0, LONGEST)}…` : head;
+    if (head.length <= LONGEST) {
+        return head;
+    }
+    const end = [...head.matchAll(ENDS)].findLast(({ index }) => index <= LONGEST);
+    if (end === undefined) {
+        return head;
+    }
+    const cut = head.slice(0, end.index);
+    return end[0] === ', ' && cut.includes(', ') ? `${cut}, and more` : cut;
 }
 
 const rootOf = (step: unknown): Pick<Part, 'root'> =>

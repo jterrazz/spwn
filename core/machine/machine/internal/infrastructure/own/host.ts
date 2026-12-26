@@ -42,7 +42,7 @@ import { document, lockedFor, store, systemOf, verified } from './record.ts';
 import type { Record } from './record.ts';
 import { is } from './said.ts';
 import { shares, still } from './shares.ts';
-import { edited, spelled } from './ssh.ts';
+import { SSHFiles } from './ssh.ts';
 import type { Home, SSH } from './ssh.ts';
 import { observing, recorded, sampled } from './watch.ts';
 import { unseen, Window } from './window.ts';
@@ -78,6 +78,7 @@ export class Host {
     readonly shelf: Shelf;
     ssh: SSH | undefined;
     readonly changes = observing(this);
+    readonly #files = new SSHFiles();
     readonly moves = new Moves();
     readonly watchSignal = this.changes.signal;
     readonly watch = this.changes.watch;
@@ -282,15 +283,15 @@ export class Host {
     }
 
     async spell(context: Context): Promise<void> {
-        await spelled(context, this.ssh, this.book, this.home);
+        await this.#files.spelled(context, this.ssh, this.book, this.home);
     }
 
     async led(context: Context): Promise<void> {
-        await edited(context, this.ssh, this.home, true);
+        await this.#files.edited(context, this.ssh, this.home, true);
     }
 
     async unled(context: Context): Promise<void> {
-        await edited(context, this.ssh, this.home, false);
+        await this.#files.edited(context, this.ssh, this.home, false);
     }
 
     async pinnedKey(context: Context, line: string): Promise<boolean> {

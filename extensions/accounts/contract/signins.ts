@@ -116,11 +116,19 @@ export const codeExpired = new Mode({
     when: 'nobody finished the sign-in at the page of the service while its code lasted',
 });
 
+// value: a sign-in ended here whose program is not known to have ended: a code it showed may still sign the machine in.
+export const notEnded = new Mode({
+    code: 'accounts.not-ended',
+    repair: 'do not use its code: restart the machine, or wait until the code is over, then read who is signed in with `spwn accounts list --on <machine>`',
+    type: failed,
+    when: 'the sign-in stopped here, and the machine did not confirm that its program ended',
+});
+
 export const strayed = new Mode({
     code: 'accounts.page-refused',
     repair: 'check the program of the service on the machine, and which service it is set to use',
     type: failed,
-    when: "the provider's program named a page its entry does not allow, so it was ended and the page is not shown",
+    when: "the provider's program named a page its entry does not allow, so the sign-in was stopped and the page is not shown",
 });
 
 export const list = {
@@ -155,6 +163,7 @@ export const signIn = {
         needsTerminal,
         codeExpired,
         strayed,
+        notEnded,
         machineEnded,
         machineOff,
         machineUnmade,

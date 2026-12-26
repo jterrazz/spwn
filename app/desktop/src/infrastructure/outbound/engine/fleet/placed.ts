@@ -132,6 +132,10 @@ export function targetsOf(known: Known) {
         if (call.name === 'machinefile.apply') {
             return local;
         }
+        // invariant: a sign-in is made on this Mac too (extensions/accounts/internal/application/signins.ts, `offers`).
+        if (call.name === 'accounts.sign-in') {
+            return (id) => guest(id) || local(id);
+        }
         return ['machinefile.follow', 'machines.keep', 'rules.choose'].includes(call.name)
             ? follower
             : guest;

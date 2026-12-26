@@ -91,13 +91,22 @@ export type Call = {
 
 // value: the confirmed act, page or place where the owner can meet a need.
 export type Resolution =
-    | { readonly call: Call; readonly kind: 'act'; readonly verb: Served<string> }
+    | {
+          readonly call: Call;
+          readonly kind: 'act';
+          // value: what the engine says to do by hand, when the act is one the window found for it.
+          readonly otherwise?: string;
+          readonly verb: Served<string>;
+      }
     | { readonly kind: 'go'; readonly route: string; readonly verb: string }
     | { readonly kind: 'place'; readonly where: string };
 
 // value: one thing that needs the owner: the machine it is about (none for the fleet), its verdict and its
 // value: sentence, how it is met; `unread` when its check could not be read at all.
+// invariant: `machine` is one the window lists. A need another Mac reported has `from` in its place, that Mac and its
+// invariant: machine by name: it is never matched to a machine here, whatever its name, and it is met on that Mac.
 export type Need = {
+    readonly from?: { readonly mac: string; readonly machine?: string };
     readonly id: string;
     readonly machine?: string;
     readonly overloaded?: true;
@@ -111,7 +120,7 @@ export type CheckState = 'checking' | 'fail' | 'pass' | 'unread';
 
 // value: how a failing setting is fixed: a verb Spwn runs, or a place where the owner fixes it.
 export type Fix =
-    | { readonly account?: string; readonly verb: string }
+    | { readonly account?: string; readonly otherwise?: string; readonly verb: string }
     | { readonly tab?: string; readonly where: string };
 
 export type Check = {

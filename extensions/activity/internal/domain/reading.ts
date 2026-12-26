@@ -115,24 +115,17 @@ export function paged(said: string): Size {
     return { total, used: total - available };
 }
 
-// invariant: the disk is read from the last line `df -Pk` prints: its size and what is used, the second and third
-// fields, in kibibytes; a size of zero, or a use past it, is not read.
+// invariant: the disk is read from the last line `df -Pk` prints: its size and what is free, the second and fourth
+// fields, in kibibytes. What is used is all that is not free, since the disk of a Mac is shared by volumes this one does
+// not count. A size of zero, or a use past it, is not read.
 export function disk(said: string): Size {
     const refused = new Error('the machine did not say its disk');
     const lines = said.trim().split('\n');
     const found = fields(lines.at(-1) ?? '');
-    const size = integer(found[1] ?? '');
-    const used = integer(found[2] ?? '');
-    if (
-        lines.length < 2 ||
-        found.length < 3 ||
-        size === undefined ||
-        used === undefined ||
-        size < 1 ||
-        used < 0 ||
-        used > size
-    ) {
+    const [size = -1, taken = -1, free = -1] = found.slice(1, 4).map((one) => integer(one));
+    const held = [taken, free].every((one) => one >= 0 && one <= size);
+    if (lines.length < 2 || size < 1 || !held) {
         throw refused;
     }
-    return { total: size * 1024, used: used * 1024 };
+    return { total: size * 1024, used: (size - free) * 1024 };
 }

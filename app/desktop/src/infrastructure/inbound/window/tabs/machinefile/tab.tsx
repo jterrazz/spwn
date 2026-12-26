@@ -9,6 +9,7 @@ import type {
     Device,
     Extension,
     LibraryEntry,
+    MachineChecks,
     MachineMachinefile,
     Need,
     Operation,
@@ -167,20 +168,25 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
     );
 }
 
+// invariant: of the checks read beside the apps and the last ones run, by anyone, the newest are shown: a check the
+// invariant: command makes is here as soon as it ends, while the file is still read again.
+function newest(file: MachineMachinefile, at: number, last?: MachineChecks): MachineMachinefile {
+    const ran = last?.at ?? 0;
+    if (!isUnserved(file.checks) && ran <= at) {
+        return { ...file, checked: at };
+    }
+    return last === undefined ? file : { ...file, checks: last.checks, checked: ran };
+}
+
 function useChecked(machine: string, file: Read<MachineMachinefile>): Read<MachineMachinefile> {
     const { fleet } = usePage();
     const health = useRead(fleet.health);
-    // invariant: checks read live beside the apps are newer than the last ones a background run observed.
-    if (file.kind === 'read' && fleet.source === 'engine' && !isUnserved(file.value.checks)) {
-        return { ...file, value: { ...file.value, checked: file.at } };
+    if (file.kind !== 'read' || fleet.source !== 'engine') {
+        return file;
     }
-    const last =
-        health.kind === 'read'
-            ? servedOf(health.value)?.find((one) => one.machine === machine)
-            : undefined;
-    return file.kind === 'read' && last !== undefined && fleet.source === 'engine'
-        ? { ...file, value: { ...file.value, checks: last.checks, checked: last.at ?? 0 } }
-        : file;
+    const all = health.kind === 'read' ? servedOf(health.value) : undefined;
+    const last = all?.find((one) => one.machine === machine);
+    return { ...file, value: newest(file.value, file.at, last) };
 }
 
 type Drawn = {

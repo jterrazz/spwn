@@ -77,7 +77,7 @@ function waited(registry: Operations): readonly string[] {
     return make?.steps.map((one) => one.name) ?? [];
 }
 
-describe('lending', () => {
+describe('lent', () => {
     test('a machine is made from the old image while its new copy is, and the swap waits for that make', async () => {
         // Given - an update whose copy is held at its gate
         const { copy, create, make, ran, update } = ground();

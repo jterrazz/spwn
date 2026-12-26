@@ -10,7 +10,7 @@ import type { Aged } from './dated.tsx';
 import { Owning } from './unread.tsx';
 import { Worded } from './worded.tsx';
 
-function useWaiting(except?: readonly string[]): Pending | undefined {
+export function useWaiting(except?: readonly string[]): Pending | undefined {
     const { fleet } = usePage();
     const [waiting, setWaiting] = useState<Pending>();
     useEffect(() => fleet.waiting?.(setWaiting, except), [fleet, except]);
@@ -60,11 +60,14 @@ function Line({ said }: { readonly said: readonly Notice[] }): null | ReactEleme
     );
 }
 
+// invariant: an act that only takes its time is said by the top bar, so that no line of its own moves the page.
 // invariant: an act that waits and a read to ask again are two notices: no button that says to try again stands beside
 // invariant: the words of an act that must not be repeated.
 function noticesOf(read: Pending | undefined, now: number): readonly Notice[] {
     return [
-        ...(read?.acting === undefined ? [] : [{ key: 'act', said: acting(read) }]),
+        ...(read?.acting === undefined || read.calm === true
+            ? []
+            : [{ key: 'act', said: acting(read) }]),
         ...(read?.retry === undefined ? [] : [{ key: 'read', said: asking(read, now) }]),
     ];
 }

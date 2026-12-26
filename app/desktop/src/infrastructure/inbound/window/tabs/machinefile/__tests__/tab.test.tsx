@@ -8,6 +8,8 @@ import type { MachineMachinefile } from '../../../../../../application/fleet/mod
 import type { Follow } from '../../../../../../application/fleet/read.ts';
 import { working } from '../../../../../../application/gateway/work.ts';
 import type { Route } from '../../../../../../application/routes/route.ts';
+import { line } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { check } from '../../../../../outbound/engine/fleet/__tests__/drift.ts';
 import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { module as machinePage } from '../../../pages/machine/page.tsx';
 import { Composed } from '../../../shell/composed.tsx';
@@ -15,6 +17,7 @@ import { PageGiven } from '../../../shell/context.tsx';
 import type { PageContext } from '../../../shell/context.tsx';
 import { module } from '../tab.tsx';
 import { fixture, NOW } from './joined.ts';
+import { opened as openedOn } from './opened.tsx';
 
 const silent: Follow<MachineMachinefile> = () => () => undefined;
 
@@ -65,6 +68,42 @@ function drawn(
         </Overlaying>
     );
     return { page, seen };
+}
+
+const clock = (state: string, have: string) => check('clock-synced', state, { have, want: 'on' });
+
+// value: what the engine says of the checks of the machine, made at an instant.
+const ran = (at: string) =>
+    line({
+        answer: {
+            at,
+            machines: [
+                {
+                    at,
+                    device: 'This Mac',
+                    machine: 'm1',
+                    machinefile: 'web',
+                    observed: { 'clock-synced': at },
+                    rows: [clock('as expected', 'on')],
+                },
+            ],
+        },
+    });
+
+const FAILED = 'Failed · off';
+
+// value: the tab on a file read now whose check fails, once checks made at that instant came, and what it says at the end.
+async function saidAfter(at: string, said: string): Promise<string> {
+    const { text } = await openedOn(
+        { rows: [clock('needs a look', 'off')] },
+        async (visitor, engine) => {
+            await visitor.see(content(FAILED, { exact: false }));
+            await engine.came('checks.list', 0);
+            engine.of('checks.list')[0]?.tell(ran(at));
+            await visitor.see(content(said, { exact: false }));
+        },
+    );
+    return text;
 }
 
 describe('tab', () => {
@@ -239,5 +278,13 @@ describe('tab', () => {
         // Then - the header's Apply says none and is closed, as the demo's
         expect(result.html.text).toMatch(/<button[^>]*disabled=""[^>]*>[^<]*Apply 0 changes…/u);
         expect(result.content.text).toContain('2 differences · 0 chosen');
+    });
+
+    test('checks made after the file was read are shown as they come, and older ones never', async () => {
+        // Given - a file whose check fails, and checks of the command after it, then before it
+
+        // Then - the newest of the two is what the tab says
+        await expect(saidAfter('2036-01-01T00:00:00Z', '1/1')).resolves.not.toContain(FAILED);
+        await expect(saidAfter('2016-01-01T00:00:00Z', '0/1')).resolves.toContain(FAILED);
     });
 });

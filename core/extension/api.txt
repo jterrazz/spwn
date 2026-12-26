@@ -1415,6 +1415,7 @@ file core/kernel/call/hearing.ts
 export declare function hearingOn(context: Context, hearing: Hearing): Context;
 export type Hearing = {
     readonly hear: (said: string) => number | undefined;
+    readonly holds?: true;
     readonly spent: () => void;
     readonly within: number;
 };

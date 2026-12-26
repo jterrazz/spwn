@@ -79,7 +79,7 @@ export function waitsOf() {
         const same = all.filter((one) => one.key === first.key);
         return {
             ...first.read,
-            ...(act && { acting: act.acting, leave: act.leave }),
+            ...(act && { acting: act.acting, calm: act.calm, leave: act.leave }),
             retry: () => {
                 for (const one of same) {
                     one.read.retry?.();

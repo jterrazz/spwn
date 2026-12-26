@@ -95,7 +95,7 @@ describe('signin', () => {
     );
 
     test.each(DRAWN)(
-        'while its code waits, a sheet left leaves Stop, Restart and Delete offered, and a stop ends the sign-in, in $engine at $width',
+        'while its code waits, a sheet left leaves Stop and Restart offered, Delete closed while it runs, and a stop ends the sign-in, in $engine at $width',
         async ({ engine, width }) => {
             // Given - a sign-in of dev that waits at its page, its sheet left
             const { errors, page } = await opened(await browserOf(engine), width);
@@ -121,7 +121,8 @@ describe('signin', () => {
             await page.context().close();
 
             // Then - each act was offered, the machine is stopped, and no code is left
-            expect(offered).toStrictEqual(expect.arrayContaining(['Restart…', 'Stop…', 'Delete…']));
+            expect(offered).toStrictEqual(expect.arrayContaining(['Restart…', 'Stop…']));
+            expect(offered).not.toContain('Delete…');
             expect(after).not.toContain(CODE);
             expect(errors).toStrictEqual([]);
         },

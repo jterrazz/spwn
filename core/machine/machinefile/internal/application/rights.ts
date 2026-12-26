@@ -54,7 +54,7 @@ export function rights(
         const ran = await aside(
             context,
             machine,
-            async () => await authorized.run(context, command(admin)),
+            async (inside) => await authorized.run(inside, command(admin)),
         );
         return {
             exit: ran.exit,

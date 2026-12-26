@@ -4,7 +4,7 @@ import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { behind, bridged } from '../../contract/hypervisor.ts';
 import type { Lockdown, Stopped } from '../../contract/hypervisor.ts';
 import { unbooted, unbridged } from '../../contract/modes.ts';
-import type { Technology } from './gateway/technology.ts';
+import type { Lent } from './lent.ts';
 
 // value: how long a run an engine finds is given on each network, in seconds.
 const foundWait = 5;
@@ -29,7 +29,7 @@ export async function boots(name: string, act: Promise<void>): Promise<void> {
 
 // value: the Mac's default interface a guest is bridged onto; a Mac with none, or that cannot say, is `unbridged`.
 export async function interfaceOf(
-    technology: Technology,
+    technology: Lent,
     context: Context,
     name: string,
 ): Promise<string> {
@@ -45,7 +45,7 @@ export async function interfaceOf(
     return onto;
 }
 
-async function found(technology: Technology, context: Context, name: string): Promise<string> {
+async function found(technology: Lent, context: Context, name: string): Promise<string> {
     for (const network of [bridged, behind]) {
         try {
             const address = await technology.address(context, name, network, foundWait);
@@ -63,7 +63,7 @@ const notRead = "it runs asked onto the network, and its lockdown's marker was n
 
 // value: why a run an engine found is not read locked down, empty when its lockdown's marker was read on it.
 export async function unread(
-    technology: Technology,
+    technology: Lent,
     context: Context,
     name: string,
     lockdown: Lockdown | undefined,
@@ -92,7 +92,7 @@ export async function checked(
     onNetwork: readonly string[],
     lockdown: Lockdown | undefined,
     host: {
-        readonly technology: Technology;
+        readonly technology: Lent;
         readonly found: (name: string) => void;
         readonly settle: (asked: Context, name: string) => Promise<void>;
         readonly stop: (asked: Context, name: string) => Promise<void>;

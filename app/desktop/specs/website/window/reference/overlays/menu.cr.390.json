@@ -3,7 +3,7 @@
         "menu01.x": 8,
         "menu01.y": 184,
         "menu01.w": 240,
-        "menu01.h": 201,
+        "menu01.h": 225,
         "item01.x": 12,
         "item01.y": 188,
         "item01.w": 232,
@@ -23,11 +23,11 @@
         "item05.x": 12,
         "item05.y": 349,
         "item05.w": 232,
-        "item05.h": 32
+        "item05.h": 56
     },
     "size": {
         "height": 844,
         "width": 390
     },
-    "text": "Restart… Stop… Rebuild from its Machinefile… Not available yet. Its history Delete…"
+    "text": "Restart… Stop… Rebuild from its Machinefile… Not available yet. Its history Delete… It is running. Stop it first."
 }

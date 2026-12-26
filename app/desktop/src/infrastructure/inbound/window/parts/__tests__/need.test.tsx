@@ -188,4 +188,40 @@ describe('need', () => {
             /^<div aria-hidden="true" class="row need gone"><span class="okc"><svg/u,
         );
     });
+
+    test('a need met by a button keeps what to do by hand behind it, closed', async () => {
+        // Given - a sign-in Spwn can do, with the command the engine gives for it
+        const folded: unknown[] = [];
+        const result = await component.render(
+            hosted(
+                {
+                    Page: () => (
+                        <NeedRow
+                            sentence="The check of its sign-in fails."
+                            subject="dev: the GitHub sign-in fails"
+                            verb={{
+                                label: 'Sign in…',
+                                otherwise: 'Sign in on the machine with `gh auth login`.',
+                                press: () => undefined,
+                            }}
+                            why="Why: signed out"
+                        />
+                    ),
+                    routes: ['overview'],
+                },
+                '#/overview',
+            ),
+            async (visitor) => {
+                await visitor.see(button('Sign in…'));
+                await visitor.see(content('If that is not enough'));
+                folded.push(document.querySelector('details')?.open);
+                await visitor.click(content('If that is not enough'));
+                await visitor.see(content('gh auth login'));
+            },
+        );
+
+        // Then - it was closed first, and no mark of the command is drawn
+        expect(folded).toStrictEqual([false]);
+        expect(result.content.text).not.toContain('`');
+    });
 });

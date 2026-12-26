@@ -177,7 +177,7 @@ describe('machine', () => {
             linux,
         ];
 
-        // When - the third macOS and the Linux machine ask for room, then the third once one macOS stopped
+        // When - the third macOS and the Linux machine ask for room, then the third as one macOS starts, then stops
         const refusal = said(() => {
             room(fleet, third);
         });
@@ -185,14 +185,18 @@ describe('machine', () => {
             room(fleet, linux);
         });
         fleet[1] = { id: 'two', name: 'Two', state: 'stopped', system: macOS };
+        const starting = said(() => {
+            room(fleet, third, (id) => id === 'two');
+        });
         const second = code(() => {
             room(fleet, third);
         });
 
         // Then - the third macOS is refused naming the two that run, and every other has room
-        expect([refusal, beside, second]).toStrictEqual([
+        expect([refusal, beside, starting, second]).toStrictEqual([
             `${twoMacs.code}: Three: One and Two run`,
             '',
+            `${twoMacs.code}: Three: One and Two run`,
             '',
         ]);
     });

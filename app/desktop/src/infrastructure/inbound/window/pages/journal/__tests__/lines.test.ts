@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
-import { grouped, lastNight, matching, nightOf } from '../lines.ts';
+import { grouped, lastNight, matching, nightOf, targetsOf } from '../lines.ts';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z');
 const NIGHT = Date.parse('2026-12-13T03:00:00Z');
@@ -73,5 +73,20 @@ describe('lines', () => {
         expect(kept({ rule: '0' })).toStrictEqual(['d']);
         expect(kept({ night: '1', result: 'retried' })).toStrictEqual(['c']);
         expect(kept({ result: 'done' })).toStrictEqual(['a', 'b', 'd']);
+    });
+
+    test('the filter of a machine leaves out another Mac linked under its name, and offers no such Mac', () => {
+        // Given - a machine restarted, a Mac of its name linked, and a Mac of another name
+        const lines = [
+            entry(1, { what: 'a', where: 'dev', who: 'machines.restart' }),
+            entry(2, { what: 'b', where: 'dev', who: 'devices.link' }),
+            entry(3, { what: 'c', where: 'studio', who: 'devices.link' }),
+        ];
+
+        // Then - the machine's own line, and the machine alone to choose
+        expect(
+            lines.filter(matching({ machine: 'dev' }, NOW)).map((one) => one.what),
+        ).toStrictEqual(['a']);
+        expect([...targetsOf(lines, new Set(), true)]).toStrictEqual(['dev']);
     });
 });

@@ -50,6 +50,8 @@ export type Pending = (
     readonly last?: number;
     readonly call?: string;
     readonly acting?: string | undefined;
+    // value: the act only takes its time, and asks nothing of anyone: the top bar says it, never the page.
+    readonly calm?: true | undefined;
     readonly leave?: (() => void) | undefined;
 };
 

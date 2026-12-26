@@ -3,8 +3,11 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 
 import type { Bound } from '../bounded.ts';
-import { beat, guarded, One } from '../guarded.ts';
+import { guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
+import { exclusive, shared as together } from '../keys.ts';
+import type { Key } from '../keys.ts';
+import { beat } from '../maintained.ts';
 import { kept } from './__setup__/ground.ts';
 import { names, naming, read, settled } from './__setup__/specimens.ts';
 
@@ -287,6 +290,46 @@ describe('locks', () => {
         // Then - the later shared taker waited behind the exclusive
         expect([before, ran]).toStrictEqual([[], ['first', 'sole', 'later']]);
     });
+
+    test.each([
+        ['the steps of every machine', [exclusive('turn'), exclusive('steps')], together('steps')],
+        [
+            'an image',
+            [exclusive('turn'), exclusive('images'), exclusive('steps')],
+            exclusive('images'),
+        ],
+        [
+            'its own machine',
+            [exclusive('turn'), exclusive('guest:a'), together('steps')],
+            exclusive('guest:a'),
+        ],
+    ])(
+        'an act that waits for %s holds the turn back from no other machine',
+        async (_name, waits, long) => {
+            // Given - a long act that lent the turn, and one that waits for what it kept
+            const one = new One();
+            const letGo = Promise.withResolvers<undefined>();
+            const ran: string[] = [];
+            const taking = async (name: string, keys: readonly Key[], until?: Promise<unknown>) => {
+                await one.under(keys, async () => {
+                    await until;
+                    ran.push(name);
+                });
+            };
+            const held = taking('long', [long], letGo.promise);
+            const waiting = taking('waiting', waits);
+
+            // When - an act on another machine is asked, then the long one ends
+            const other = [exclusive('turn'), exclusive('guest:b'), together('steps')];
+            await Promise.race([taking('other', other), Bun.sleep(1000)]);
+            const during = [...ran];
+            letGo.resolve(undefined);
+            await Promise.all([held, waiting]);
+
+            // Then - the other machine was served meanwhile, and the one that waited ran after
+            expect([during, ran]).toStrictEqual([['other'], ['other', 'long', 'waiting']]);
+        },
+    );
 
     test('an act refused after its wait lets the next one pass, while the one it waited for still holds', async () => {
         // Given - an act that holds a key, one that waits 50 ms for that key and another, and a third behind it

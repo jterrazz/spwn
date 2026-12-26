@@ -228,4 +228,22 @@ describe('planned', () => {
         expect(last(reads)).toMatchObject({ value: { plan: { digest: '6f5fd6b874e3a3ad' } } });
         expect(shared.filter(Boolean)).toStrictEqual([]);
     });
+
+    test('a preview refused for what the file says gives the reason, and the command as it is typed', async () => {
+        // Given - a Machinefile that names a plugin the Library does not have
+        const { fleet, engine } = told();
+        const preview = fleet.preview?.(DEV, undefined, false);
+        const failure = {
+            code: 'machinefile.key-refused',
+            repair: 'correct the value using the reported reason, then run `spwn machinefile validate <file> --on <machine>`',
+            subject: 'plugins: @spwn/fzf is not in the Library, near names: fd',
+            when: 'the owner of the key did not accept what the file declares under it',
+        };
+        engine.of('machinefile.plan')[0]?.tell(line({ failure }));
+
+        // Then - all of it is said, no flag rewritten
+        await expect(preview).rejects.toThrow(
+            `The owner of the key did not accept what the file declares under it: plugins: @spwn/fzf is not in the Library, near names: fd. Correct the value using the reported reason, then run \`spwn machinefile validate <file> --on ${DEV}\`.`,
+        );
+    });
 });

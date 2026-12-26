@@ -1,10 +1,12 @@
 import { value, withValue } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
+import type { Beside } from './beside.ts';
 
 // value: the three phases a make runs in, as the engine that runs it hands them: the claim of its name and its record,
 // which answers the id it took, the fetch of its absent image, followed and never held, which answers why that fetch
-// failed, none when it did not, and the make of its guest from the image; then the token its claim writes in the
-// record, and the claim's keys taken again to take that record back, whatever cancelled the make.
+// failed, none when it did not, and the make of its guest from the image, handed what runs its copy beside the others;
+// then the token its claim writes in the record, and the claim's keys taken again to take that record back, whatever
+// cancelled the make.
 // invariant: no phase holds what another takes: a make's intent between two phases lives in its record alone, and the
 // record is the make's only while it holds the make's token.
 // invariant: the id a claim answers is the one its operation is told by: an engine acks the make only once its claim
@@ -14,7 +16,7 @@ export type Phases = {
     readonly fetched: (image: string) => Promise<unknown>;
     readonly made: <T>(
         guests: { readonly id: string; readonly image: string },
-        work: () => Promise<T>,
+        work: (beside: Beside) => Promise<T>,
     ) => Promise<T>;
     readonly token: string;
     readonly undone: <T>(work: () => Promise<T>) => Promise<T>;
@@ -26,7 +28,7 @@ function unstaged(): Phases {
     return {
         claimed: async (work) => await work(),
         fetched: async () => await Promise.resolve<unknown>(undefined),
-        made: async (_guests, work) => await work(),
+        made: async (_guests, work) => await work(async (part) => await part()),
         token: '',
         undone: async (work) => await work(),
     };

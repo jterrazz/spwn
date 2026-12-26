@@ -1,3 +1,4 @@
+import { feedingOf } from '../../../../../engine/system/contract/feeding.ts';
 import { untexted } from '../../../../../engine/system/contract/printed.ts';
 import { hearerOf } from '../../../../../kernel/call/hearing.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -19,15 +20,16 @@ export async function execIn(
     name: string,
     { command, input }: { readonly command: readonly string[]; readonly input?: undefined | Value },
 ): Promise<Ran> {
-    const fed = input === undefined ? [] : ['-i'];
     const overheard = hearerOf(context);
+    const feeding = feedingOf(overheard, input);
+    const fed = Object.keys(feeding).length > 0;
     const ran = await runs.run(context, {
-        ...runs.command(['exec', ...fed, name, ...command]),
+        ...runs.command(['exec', ...(fed ? ['-i'] : []), name, ...command]),
         bytes: true,
         ...(overheard === undefined ? {} : { overheard }),
-        ...(input === undefined ? {} : { input }),
+        ...feeding,
     });
-    if (input !== undefined && ran.errors.startsWith("Error: Unknown option '-i'")) {
+    if (fed && ran.errors.startsWith("Error: Unknown option '-i'")) {
         throw noInput.of(`${name}: this tart hands a command no input`);
     }
     if (ran.exit !== 0 && ran.errors.includes(`VM ${quoted(name)} does not exist`)) {

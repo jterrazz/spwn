@@ -3,18 +3,56 @@ import type { ReactElement } from 'react';
 import type { JournalEntry } from '../../../../application/fleet/model.ts';
 import { dur, hm, stamp } from '../../../../application/fleet/said.ts';
 
-const ACTIONS: Readonly<Record<string, readonly [string, string, string, string?]>> = {
+// value: each call the journal keeps, in words: done, not done, on what, and how its machine is said after it. With no
+// value: such word the machine is the object, and with an empty one no machine is said.
+export const ACTIONS: Readonly<Record<string, readonly [string, string, string, string?]>> = {
+    'accounts.sign-in': ['Signed in to', 'sign in to', 'an account', 'on'],
+    'accounts.sign-out': ['Signed out of', 'sign out of', 'an account', 'on'],
+    'automations.remove': ['Removed', 'remove', 'a job', 'from'],
+    'devices.forget': ['Forgot', 'forget', 'a device', ''],
+    'devices.link': ['Linked', 'link', 'a device', ''],
+    'engine.quit': ['Stopped', 'stop', 'the engine', 'on'],
+    'engine.uninstall': ['Uninstalled', 'uninstall', 'Spwn', 'from'],
+    'images.build': ['Built', 'build', 'a system image', ''],
+    'images.delete': ['Deleted', 'delete', 'a system image', ''],
+    'images.update': ['Updated', 'update', 'a system image', ''],
+    'machinefile.apply': ['Applied', 'apply', 'a Machinefile', 'on'],
+    'machinefile.unfollow': ['Stopped following', 'stop following', 'a Machinefile', 'on'],
+    'machinefile.update': ['Updated', 'update', 'a Machinefile', 'on'],
+    'machines.cleanup': ['Cleaned up', 'finish cleaning up', 'the throwaway machines', ''],
     'machines.create': ['Created', 'create', 'a machine'],
+    'machines.delete': ['Deleted', 'delete', 'a machine'],
+    'machines.rebuild': ['Rebuilt', 'rebuild', 'a machine'],
+    'machines.restart': ['Restarted', 'restart', 'a machine'],
     'machines.start': ['Started', 'start', 'a machine'],
     'machines.stop': ['Stopped', 'stop', 'a machine'],
-    'machines.delete': ['Deleted', 'delete', 'a machine'],
-    'machines.cleanup': ['Cleaned up', 'finish cleaning up', 'the throwaway machines', ''],
-    'machines.restart': ['Restarted', 'restart', 'a machine'],
-    'machinefile.apply': ['Applied', 'apply', 'a Machinefile', 'on'],
+    'memory.reset': ['Emptied', 'empty', 'what Spwn can fill again', 'on'],
+    'needs.fix': ['Fixed', 'fix', 'what needed you', 'on'],
+    'operations.cancel': ['Cancelled', 'cancel', 'an action', 'on'],
     'plugins.install': ['Installed', 'install', 'a plugin', 'on'],
     'plugins.remove': ['Removed', 'remove', 'a plugin', 'from'],
-    'engine.quit': ['Stopped', 'stop', 'the engine', 'on'],
+    'plugins.update': ['Updated', 'update', 'the plugins', 'on'],
+    'ports.share': ['Shared', 'share', 'a port', 'of'],
+    'rules.choose': ['Changed', 'change', 'a rule', 'for'],
+    'rules.disable': ['Turned off', 'turn off', 'a rule', 'for'],
+    'rules.enable': ['Turned on', 'turn on', 'a rule', 'for'],
+    'servers.disable': ['Stopped keeping', 'stop keeping', 'a server', 'on'],
+    'servers.enable': ['Made', 'make', 'a server', 'of'],
+    'settings.unset': ['Took back', 'take back', 'a setting', 'from'],
+    'sources.remove': ['Stopped following', 'stop following', 'a shared source', ''],
+    'storage.erase': ['Erased', 'erase', 'what a plugin kept', 'on'],
+    'storage.free': ['Freed', 'free', 'disk space', 'on'],
+    'storage.move': ['Moved', 'move', 'the folder of a plugin', 'on'],
+    'upkeep.set': ['Set', 'set', 'the hour of the nightly upkeep', ''],
+    'vault.add': ['Kept', 'keep', 'a secret', ''],
+    'vault.grant': ['Approved', 'approve', 'a secret', 'for'],
+    'vault.remove': ['Removed', 'remove', 'a secret', ''],
+    'vault.revoke': ['Took back', 'take back', 'a secret', 'from'],
 };
+
+// invariant: a device or an image may have the name of a machine: a call made on one is no line of that machine.
+export const machineIn = ({ where, who }: JournalEntry): string =>
+    ACTIONS[who]?.[3] === '' ? '' : where;
 
 export function description(entry: JournalEntry): string {
     const [past, verb, subject, preposition] = ACTIONS[entry.who] ?? [

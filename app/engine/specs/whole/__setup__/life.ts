@@ -84,7 +84,7 @@ export function ownTart(
 // run is written down, word by word, in the file given.
 export function guests(runs: string): string {
     return [
-        "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';",
+        "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';",
         "import { basename, join } from 'node:path';",
         "const home = process.env['TART_HOME'] ?? '';",
         'const args = process.argv.slice(2);',
@@ -104,6 +104,7 @@ export function guests(runs: string): string {
         "case 'stop': { halt(last); break; }",
         "case 'delete': { const name = args[1] ?? ''; if (running(name)) { refuse('VM \"' + name + '\" is running'); } rmSync(at(name), { force: true, recursive: true }); break; }",
         "case 'exec': { const fed = args[1] === '-i'; if (fed) { args.splice(1, 1); } const name = args[1] ?? ''; if (!there(name)) { refuse('VM \"' + name + '\" does not exist'); } if (!running(name)) { refuse('VM \"' + name + '\" is not running'); } const said = args.slice(2).join(' '); if (said.includes('poweroff') || said.includes('shutdown')) { halt(name); } if (said.includes('/etc/ssh/ssh_host_ed25519_key.pub')) { process.stdout.write('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest' + nl); break; } const shelled = args[2] === '/bin/sh' && args[3] === '-c' && (args[4] ?? '').includes('PATH=\"$HOME/.local/bin'); const asked = shelled ? args.slice(5) : args.slice(2); const script = join(home, 'programs', basename(asked[0] ?? '.')); if (asked.length > 0 && existsSync(script)) { const opens = shelled && (args[4] ?? '').includes('spwn-input') ? 'IFS= read -r opened; ' : ''; const ran = Bun.spawnSync(['/bin/sh', '-c', opens + 'exec /bin/sh \"$0\" \"$@\"', script, ...asked.slice(1)], { cwd: '/', stdio: [fed ? 'inherit' : 'ignore', 'inherit', 'inherit'] }); process.exit(ran.exitCode ?? 1); } if (asked.length > 0 && existsSync(join(home, 'programs')) && !said.includes('shutdown') && !said.includes('poweroff')) { process.stderr.write(asked[0] + ': command not found' + nl); process.exit(127); } break; }",
+        "case 'rename': { renameSync(at(args[1] ?? ''), at(last)); break; }",
         "case 'set': { break; }",
         "case 'ip': { process.stdout.write('192.0.2.1' + nl); break; }",
         'default: { process.exit(9); }',
@@ -124,12 +125,28 @@ function changed(source: string, line: string, into: string): string {
 
 // value: the emulated `tart` of a proof, whose clone of a base from the registry makes its guest at once.
 export function fetching(runs: string): string {
+    return pulling(guests(runs));
+}
+
+// value: the source of an emulated `tart` whose clone of a base from the registry makes its guest at once.
+export function pulling(source: string): string {
     const to = "at(args[2] ?? '')";
     return changed(
-        guests(runs),
+        source,
         "case 'clone': {",
         `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), (args[1] ?? '').includes('macos') ? '{"os":"darwin"}' : '{"os":"linux"}', { mode: 0o600 }); break; }`,
     );
+}
+
+// value: the source of an emulated `tart` whose clone, rename, run, stop or program inside a guest waits, its reach written
+// beside, while the folder given holds a file of that guest's name, of its name and `-ip` for the question of its
+// address, or `fetch` for a clone from a registry.
+export function gated(source: string, folder: string): string {
+    const line = 'switch (args[0]) {';
+    const named =
+        "args[0] === 'clone' ? ((args[1] ?? '').startsWith('ghcr.io/') ? 'fetch' : last) : args[0] === 'exec' ? (args[1] === '-i' ? args[2] : args[1]) : args[0] === 'ip' ? args[1] + '-ip' : last";
+    const gate = `if (['clone', 'exec', 'ip', 'rename', 'run', 'stop'].includes(args[0] ?? '')) { const gate = join(${JSON.stringify(folder)}, ${named}); if (existsSync(gate)) { writeFileSync(gate + '.reached', ''); while (existsSync(gate)) { Bun.sleepSync(20); } } }`;
+    return changed(source, line, `${gate}\n${line}`);
 }
 
 // value: an emulated `tart` whose guests stay up without their engine, until a stop or the end of their home.

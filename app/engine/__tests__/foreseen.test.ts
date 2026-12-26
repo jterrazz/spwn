@@ -4,8 +4,9 @@ import { steppingOf } from '@spwn/core/kernel/call/stepping';
 import { background, exclusiveMaintenance } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
 
-import { beat, guarded, maintenance, One } from '../guarded.ts';
+import { guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
+import { beat, maintenance } from '../maintained.ts';
 import { spelled } from '../spelled.ts';
 import type { Identified } from '../spelled.ts';
 import { names, settled } from './__setup__/specimens.ts';
@@ -60,7 +61,7 @@ function ground(gates: Readonly<Record<string, Gate>>, identified?: Identified) 
             'machines.exec',
             'machines.ssh',
             'machines.stop',
-            'needs.clear',
+            'machines.wake',
             'plugins.install',
         ].map((name) => filing(name, gates, ran)),
         keyed: holds(names),
@@ -88,7 +89,8 @@ function busyOf(machine: string, name = 'machinefile.apply'): string {
 }
 
 // value: what an act that needs the whole engine is refused with while an apply runs, whichever machine it is of.
-const busyWhole = busyOf('the engine');
+const underWay = (machine: string): string =>
+    `engine.busy: machinefile.apply of ${machine} is under way since 1970-01-01T00:00:00Z, and this call waited 50 ms for it`;
 
 // invariant: a second machine waits for none of the commands an apply runs inside the first, and everything else an
 // act of a Machinefile does it does alone, as every act that takes the turn.
@@ -182,7 +184,7 @@ describe('foreseen', () => {
     });
 
     test.each([
-        ['needs.clear', 'b'],
+        ['machines.wake', 'b'],
         ['machines.stop', 'This Mac'],
         ['plugins.install', 'This Mac'],
         ['machines.exec', ''],
@@ -203,16 +205,16 @@ describe('foreseen', () => {
             await applying;
 
             // Then - it was refused by the apply, and did nothing
-            expect([refused, ran]).toStrictEqual([busyWhole, ['read a', 'step a', 'record a']]);
+            expect([refused, ran]).toStrictEqual([underWay('a'), ['read a', 'step a', 'record a']]);
         },
     );
 
     test.each([
-        ['needs.clear', 'b', 'the engine'],
-        ['machines.stop', 'a', 'a'],
+        ['machines.wake', 'b', underWay('a')],
+        ['machines.stop', 'a', busyOf('a')],
     ])(
         '%s of « %s » refused after its wait holds back no act that follows, and never runs, even once the apply ended',
-        async (name, machine, held) => {
+        async (name, machine, said) => {
             // Given - an act refused after its whole wait for an apply of a, held in its step
             const gates = { a: gate() };
             const { ask, ran } = ground(gates);
@@ -228,7 +230,7 @@ describe('foreseen', () => {
 
             // Then - the act of b answered at once, and the refused one had no effect
             expect([refused, next, ran]).toStrictEqual([
-                busyOf(held),
+                said,
                 'b',
                 ['read a', 'step a', 'read b', 'step b', 'record b', 'record a'],
             ]);
@@ -241,7 +243,7 @@ describe('foreseen', () => {
         const { ask } = ground({ a: held });
         const applying = ask('machinefile.apply', 'a');
         await held.reached;
-        const stopping = ask('needs.clear', 'c');
+        const stopping = ask('machines.wake', 'c');
 
         // When - a plan of b is asked behind an act that waits
         const planned = await ask('machinefile.update', 'b', planning(background()));
@@ -261,7 +263,7 @@ describe('foreseen', () => {
         const { ask, one, ran } = ground(gates);
         const applying = ask('machinefile.apply', 'broken');
         await gates.broken.reached;
-        const turned = one.tried([{ name: 'turn', shared: false }], 'machinefile.follow');
+        const turned = one.tried([{ name: 'turn', shared: false }], 'machinefile.follow')?.release;
 
         // When - the step fails while the turn is held for longer than a wait
         gates.broken.letGo();
@@ -328,7 +330,7 @@ describe('foreseen', () => {
         const { ask, one, ran } = ground(gates, fleetOf(fleet));
         const applying = ask('machinefile.apply', 'held');
         await gates.held.reached;
-        const letGo = one.tried([{ name: 'turn', shared: false }], 'machines.edit');
+        const letGo = one.tried([{ name: 'turn', shared: false }], 'machines.edit')?.release;
         const following = ask('machinefile.follow', 'moving');
         await Bun.sleep(10);
 
@@ -363,6 +365,6 @@ describe('foreseen', () => {
         await applying;
 
         // Then - it waited for the whole apply
-        expect(refused).toBe(busyWhole);
+        expect(refused).toBe(underWay('dev-1'));
     });
 });

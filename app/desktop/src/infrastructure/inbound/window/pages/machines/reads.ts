@@ -99,7 +99,7 @@ export function useFleetwide(): Fleetwide {
             devices: known,
             health: valueOf(health),
             library: valueOf(library) ?? [],
-            needs: needsNamed(valueOf(needs) ?? [], valueOf(library) ?? []),
+            needs: needsNamed(valueOf(needs) ?? [], valueOf(library) ?? [], valueOf(health)),
             now,
             operations: valueOf(operations) ?? [],
             // invariant: freshness is judged each time the page is drawn, never once at the answer.

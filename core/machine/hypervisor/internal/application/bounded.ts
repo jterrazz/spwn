@@ -3,7 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import type { Ran } from '../../contract/hypervisor.ts';
 import { cut, silent } from '../../contract/modes.ts';
-import type { Technology } from './gateway/technology.ts';
+import type { Lent } from './lent.ts';
 
 // value: a command in a guest: its words, what it is handed, and the time it is given, none for one that lasts.
 type Run = {
@@ -29,7 +29,7 @@ function timed(
 // value: whether the guest's agent answers one `true` within the time handed.
 async function answers(
     context: Context,
-    technology: Pick<Technology, 'exec'>,
+    technology: Lent,
     name: string,
     within: number,
 ): Promise<boolean> {
@@ -71,7 +71,7 @@ const usual: Asking = { every: 30_000, most: 3, within: 30_000 };
 // the row lasts what its refusal says.
 async function living(
     context: Context,
-    technology: Pick<Technology, 'exec'>,
+    technology: Lent,
     run: Run,
     { every, most, within }: Asking,
 ): Promise<Ran> {
@@ -115,7 +115,7 @@ async function living(
 // its time, or whose caller ended it first, answers as its run said, and the `true` not yet asked is not.
 export async function bounded(
     context: Context,
-    technology: Pick<Technology, 'exec'>,
+    technology: Lent,
     run: Run,
     asking = usual,
 ): Promise<Ran> {

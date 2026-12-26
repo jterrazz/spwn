@@ -1,3 +1,4 @@
+import { steppingOn } from '../../../../../kernel/call/stepping.ts';
 import { given, nameNeeded } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
@@ -38,6 +39,27 @@ import { Presence } from '../__setup__/presence.ts';
 const context = background();
 
 describe('pairing', () => {
+    test('a pairing lends the turn of its act for as long as the owner is asked, and writes once it is back', async () => {
+        // Given - a Mac whose owner is asked, and an act that says when its turn is lent
+        const mac = newMac();
+        const said: string[] = [];
+        const acting = steppingOn(given(background()), async (part) => {
+            const before = await mac.shelf.all(context);
+            const ended = await part();
+            const after = await mac.shelf.all(context);
+            said.push(`lent ${String(before.length)}`, `back ${String(after.length)}`);
+            return ended;
+        });
+
+        // When - a phone is paired
+        const input = { channels: '', key: device(), name: 'phone' };
+        const { error } = await ask(mac.brick.calls, acting, 'devices.pair', input);
+
+        // Then - it is in the book, which held nothing while the turn was lent
+        expect([error, said]).toStrictEqual([undefined, ['lent 0', 'back 0']]);
+        expect(brief(await list(mac))).toStrictEqual([1, 0, false, false]);
+    });
+
     test('testADeviceIsPairedByItsKeyAndKnownByItsFingerprintAlone', async () => {
         // Given - a Mac, and a phone's key
         const mac = newMac();

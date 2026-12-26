@@ -143,14 +143,42 @@ closes the turn, even an ordinary read can get `engine.busy`.
 An act that names a machine, such as `machines ssh`, holds that machine to
 its end, and one that waits for it holds back that machine only. Each machine
 has one key, [its id](spelled.ts), whether you name it by its id or by its
-name. An apply and an install [lend the turn](lent.ts) while a step runs
-inside their guest, so acts on two machines wait only for each other's
-writes. The creation of a machine holds its own name the same way, so it
-never waits for the commands of an apply on another guest. An operation that
-has to wait shows it as a step at once, `wait for machinefile.apply of dev`.
-A creation waits for its name as long as any turn, then ends in `engine.busy`
+name. It [lends the turn](lent.ts) to the other machines whenever it waits for
+its guest: a start, a stop, a restart, the image copy of a creation, a step
+inside the guest, and a reading of it alike. It takes the turn back before it
+goes on, ahead of the acts that wait to begin. An apply checks its file again
+then, and ends in `machinefile.plan-changed` if the file moved. Acts on two
+machines wait only for each other's writes, a moment each, however long a
+guest takes to answer. The start of a machine [kept running](maintained.ts)
+does the same. The creation of a machine holds its own name that way too.
+
+A change of the vault, of the devices linked, of the needs or of an image
+deleted also lends the turn while a guest, another Mac or a person answers
+it. Each kind holds [a key of its own](keys.ts), so two changes of one kind
+wait for each other. A sign-in holds only the sign-in of its machine. An
+update of the shared sources lets every other act run while git reaches the
+network.
+
+An operation that has to wait shows it as a step at once,
+`wait for machinefile.apply of dev`. A creation waits for its name as long as any turn, then ends in `engine.busy`
 with nothing made. The turn protects the engine's memory, the files of the
 project and of the Library, and this Mac.
+
+Some work stays shared by every machine on purpose:
+
+- An act that takes the whole turn waits for each start, stop, step and reading
+  in progress, up to its 60 seconds, then names the act under way. It never
+  holds back the machines meanwhile.
+- An image that is built, or an update of every image, holds the image store:
+  creating a machine and deleting an image wait for it. Work in a machine
+  does not.
+- The nightly tidy of the images holds everything, and begins only when
+  nothing else runs.
+- A Mac runs two macOS machines at most. One that is starting counts, and one
+  that restarts keeps its place from its stop to its start.
+- What changes the engine itself, This Mac or a rule of every machine keeps the
+  turn to its end. The [list](../../specs/architecture/locks/locks.test.ts) is
+  exact, so adding to it is a choice.
 
 A [copy](held.ts) holds the machines it names and the one place of this Mac
 [it lands at or reads](placing.ts), and never the turn, so work on other

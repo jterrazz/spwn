@@ -3,6 +3,7 @@ import type { Files, Seen } from '../../../../../engine/system/contract/files.ts
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
+import { Ordered } from '../../application/ordered.ts';
 import { configFile, deviceFile, includedFile, knownFile, spell } from '../../application/ssh.ts';
 import { include } from '../../domain/ssh.ts';
 import type { Places } from '../../domain/ssh.ts';
@@ -104,7 +105,7 @@ export async function his(
 // Spwn's own configuration holds a block for every machine pinned, so `machines ssh` and `machines exec` always dial
 // under the pin; the one his `Include` reads holds none for a name his own file declares. With no state folder,
 // nothing is written.
-export async function spelled(
+async function spelled(
     context: Context,
     s: SSH | undefined,
     book: Book<Record>,
@@ -131,7 +132,7 @@ export async function spelled(
 
 // invariant: the block is led first, or taken back, in the owner's file, a file made when he has none, in a folder
 // closed to others; every byte of his stays, and a file the edit leaves as it is is never written.
-export async function edited(
+async function edited(
     context: Context,
     s: SSH | undefined,
     home: ((context: Context) => Promise<Home>) | undefined,
@@ -156,4 +157,21 @@ export async function edited(
         mode: 0o600,
         seen,
     });
+}
+
+// invariant: two starts write the ssh files one after the other, so none writes over what the other did.
+export class SSHFiles {
+    readonly #ordered = new Ordered();
+
+    async spelled(...given: Parameters<typeof spelled>): Promise<void> {
+        await this.#ordered.one(async () => {
+            await spelled(...given);
+        });
+    }
+
+    async edited(...given: Parameters<typeof edited>): Promise<void> {
+        await this.#ordered.one(async () => {
+            await edited(...given);
+        });
+    }
 }

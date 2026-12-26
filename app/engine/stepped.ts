@@ -62,12 +62,21 @@ function cancels(code: string): boolean {
     return code === stopped.code || code === unbegun.code || /[.-]cancelled(?:-|$)/u.test(code);
 }
 
-// value: whether an error holds, however deep, the word of a far Mac that did not end the work by the cancel.
+// value: whether a code says that what a cancel had to end may still run: `accounts.not-ended`.
+function outlives(code: string): boolean {
+    return /[.-]not-ended$/u.test(code);
+}
+
+// value: whether an error holds, however deep, the word of a far Mac that did not end the work by the cancel, or of a
+// machine that did not confirm it.
 function beyond(error: unknown): boolean {
     for (let at = error; at instanceof Error;) {
         if (!(at instanceof FailureError)) {
             at = at.cause;
-        } else if (at.mode.code === unanswered.code || at.mode.code === answered.code) {
+        } else if (
+            [unanswered.code, answered.code].includes(at.mode.code) ||
+            outlives(at.mode.code)
+        ) {
             return true;
         } else {
             at = at.unwrap();
@@ -77,7 +86,7 @@ function beyond(error: unknown): boolean {
 }
 
 // invariant: the state an operation ends in: `done` when its work returned; `cancelled` only when it threw once its
-// cancel was asked, and never when a far Mac may have gone on with it or failed by itself; `interrupted` when it threw
+// cancel was asked, and never when a far Mac or a machine may have gone on with it, or the far Mac failed by itself; `interrupted` when it threw
 // because the engine ended; `failed` otherwise, with its code. An act that halts ended by its cancel only when it says
 // so: one that failed past the point where it can be undone reads `failed`. A cancel asked of a work that then
 // returned changes nothing: what was made reads `done`. A failure keeps its words beside its code, as the engine tells

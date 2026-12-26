@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Answer, Fleet, Ran } from '../../../../application/fleet/gateway.ts';
@@ -6,6 +6,7 @@ import type { Call, Image } from '../../../../application/fleet/model.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import { Worded } from '../parts/worded.tsx';
 import { Beginning } from '../shell/context.tsx';
+import { Leaving } from './leaving.tsx';
 import { Offered } from './offered.tsx';
 import { useRoom } from './room.ts';
 import { useTold } from './told.ts';
@@ -62,7 +63,7 @@ function Notice({
     perform,
     show,
     source,
-    told: { count, offer, said },
+    told: { count, failed, offer, said },
     withdraw,
 }: Leading & {
     readonly show: Report;
@@ -70,8 +71,11 @@ function Notice({
     readonly told: Told;
     readonly withdraw: (count: number) => void;
 }): ReactElement {
+    const leave = useCallback(() => {
+        withdraw(count);
+    }, [count, withdraw]);
     return (
-        <aside aria-label="Action result" className="act-result">
+        <Leaving leave={leave} leaves={failed !== true && offer === undefined}>
             <span>
                 <Worded said={said} />
             </span>
@@ -87,16 +91,10 @@ function Notice({
                     source={source}
                 />
             )}
-            <button
-                className="btn sm"
-                onClick={() => {
-                    withdraw(count);
-                }}
-                type="button"
-            >
+            <button className="btn sm" onClick={leave} type="button">
                 Dismiss
             </button>
-        </aside>
+        </Leaving>
     );
 }
 

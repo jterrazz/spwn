@@ -39,6 +39,21 @@ describe('history', () => {
         ]);
     });
 
+    test('a Mac linked under the name of a machine leaves nothing in its history', () => {
+        // Given - a restart of the machine, and another Mac of its name linked then forgotten
+        const journal = ['machines.restart', 'devices.link', 'devices.forget'].map((who) => ({
+            ...entry(NOW, who),
+            who,
+        }));
+
+        // Then - the restart alone
+        expect(
+            historyOf(journal, 'domekitchen-linux', NOW).flatMap((group) =>
+                group.entries.map((one) => one.what),
+            ),
+        ).toStrictEqual(['machines.restart']);
+    });
+
     test('takes the night before when 03:00 is under two hours ago', () => {
         // Given - an hour after 03:00
         const early = NIGHT + 3_600_000;

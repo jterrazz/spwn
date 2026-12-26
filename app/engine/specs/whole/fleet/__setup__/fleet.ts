@@ -88,8 +88,12 @@ export function cloned(home: string, from: string = fleet): string {
 
 // value: an engine of the proof opened as the app opens it, in the root of the computer, in a home of its own, its
 // `tart` holding the image `base` of the system given and every program of a guest emulated; the place, the file of
-// the guest's state, the one of every run of `tart` with its words, and the engine, its stdin held.
-export async function openedOver(system: 'linux' | 'macos'): Promise<{
+// the guest's state, the one of every run of `tart` with its words, and the engine, its stdin held. The source of its
+// `tart` is the one `tart` answers of the plain one.
+export async function openedOver(
+    system: 'linux' | 'macos',
+    tart: (source: string) => string = (source) => source,
+): Promise<{
     readonly engine: ReturnType<typeof opened>;
     readonly place: Place;
     readonly runs: string;
@@ -97,7 +101,7 @@ export async function openedOver(system: 'linux' | 'macos'): Promise<{
 }> {
     const place = placed();
     const runs = join(homed(), 'tart-runs');
-    ownTart(place, guests(runs));
+    ownTart(place, tart(guests(runs)));
     const base = join(place.machines, 'vms', 'base');
     mkdirSync(base, { mode: 0o700, recursive: true });
     const os = system === 'linux' ? 'linux' : 'darwin';

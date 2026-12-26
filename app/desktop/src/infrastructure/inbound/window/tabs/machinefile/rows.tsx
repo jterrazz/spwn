@@ -66,6 +66,23 @@ function ValueOf({ value }: { readonly value: Value }): ReactElement {
     return <span className="v">{value.text}</span>;
 }
 
+function Told({
+    name,
+    said,
+}: {
+    readonly name: string;
+    readonly said: string | undefined;
+}): null | ReactElement {
+    return said === undefined ? null : (
+        <>
+            <dt>{name}</dt>
+            <dd>
+                <Worded said={said} />
+            </dd>
+        </>
+    );
+}
+
 function DetailOf({
     detail,
     pressed,
@@ -87,14 +104,7 @@ function DetailOf({
     }
     return (
         <dl className="sdet">
-            {detail.why === undefined ? null : (
-                <>
-                    <dt>Why</dt>
-                    <dd>
-                        <Worded said={detail.why} />
-                    </dd>
-                </>
-            )}
+            <Told name="Why" said={detail.why} />
             <dt>Expected</dt>
             <dd>{detail.expected}</dd>
             <dt>Read</dt>
@@ -109,6 +119,7 @@ function DetailOf({
             )}
             <dt>Declared at</dt>
             <dd className="mono">{detail.declared}</dd>
+            <Told name="If that is not enough" said={detail.otherwise} />
             <div className="acts">
                 {detail.againOff ? (
                     <button className="btn sm" disabled type="button">

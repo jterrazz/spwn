@@ -1,5 +1,6 @@
-import type { LibraryEntry, Need } from './model.ts';
-import type { Read } from './read.ts';
+import type { LibraryEntry, MachineChecks, Need } from './model.ts';
+import { servedOf } from './read.ts';
+import type { Read, Served } from './read.ts';
 import { failing, TITLES } from './titled.ts';
 
 // value: the narrow no-break space between a number and its unit.
@@ -34,21 +35,72 @@ export function checkNamed(name: string, library: readonly LibraryEntry[]): stri
 // value: how the engine says a check that needs its owner: its short name, what it reads and what is expected of it.
 const CHECKED = /^(?<name>[a-z0-9][a-z0-9-]*) is .*, and its Machinefile expects .*$/su;
 
+// value: the services that ask their questions in a terminal, which no sheet can answer: their needs keep the command
+// value: (extensions/accounts/store/sign-in, `terminal: true`).
+export const AT_TERMINAL: ReadonlySet<string> = new Set(['claude']);
+
+type Health = Served<readonly MachineChecks[]> | undefined;
+
+// value: the account whose sign-in makes the check of a need pass, when that check fails and says one.
+function accountOf({ machine, text }: Need, health: Health): string | undefined {
+    const name = CHECKED.exec(text)?.groups?.name;
+    const checks = servedOf(health ?? [])?.find((one) => one.machine === machine)?.checks;
+    const fix = checks?.find((one) => one.id === name && one.state === 'fail')?.fix;
+    return fix !== undefined && 'account' in fix ? fix.account : undefined;
+}
+
+// invariant: a need carries no sign-in, and the check it is about says which one meets it. Such a need is met by that
+// invariant: sign-in, and what the engine says to do by hand stays behind it.
+function signing(need: Need, health: Health): Need['resolution'] {
+    const { machine, resolution } = need;
+    const account = accountOf(need, health);
+    if (
+        resolution.kind !== 'place' ||
+        machine === undefined ||
+        account === undefined ||
+        AT_TERMINAL.has(account)
+    ) {
+        return resolution;
+    }
+    return {
+        call: { inputs: { account, on: machine }, name: 'accounts.sign-in' },
+        kind: 'act',
+        otherwise: resolution.where,
+        verb: 'Sign in…',
+    };
+}
+
 // value: the needs as a person reads them: a check that fails, by its title. What it reads and what is expected of it
 // value: are in its Machinefile. Every other sentence is the engine's own.
 export const needsNamed = (
     needs: readonly Need[],
     library: readonly LibraryEntry[],
+    health?: Health,
 ): readonly Need[] =>
     needs.map((need) => ({
         ...need,
+        resolution: signing(need, health),
         text: need.text.replace(CHECKED, (_, name: string) =>
-            failing(checkNamed(name, library), need.machine !== undefined),
+            failing(checkNamed(name, library), (need.machine ?? need.from) !== undefined),
         ),
     }));
 
 // value: a name as a pattern takes it, letter for letter.
 const literal = (name: string): string => name.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+
+// value: what a need is about, by the name a person reads, then as its own sentence may say it: none for the fleet. One
+// value: of another Mac says that Mac too, for a machine here may have its name.
+export function aboutOf(
+    { from, machine }: Need,
+    named: (id: string) => string,
+): readonly [string, ...string[]] | undefined {
+    if (from !== undefined) {
+        return from.machine === undefined
+            ? [from.mac]
+            : [`${from.machine} on ${from.mac}`, from.machine];
+    }
+    return machine === undefined ? undefined : [named(machine), machine];
+}
 
 type Around = { readonly after: string; readonly before: string };
 

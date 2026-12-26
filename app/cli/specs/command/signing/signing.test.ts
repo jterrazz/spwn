@@ -3,12 +3,13 @@ import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { unpinned } from '@spwn/core/machine/machine/contract/modes';
 import { declared, standing } from '@spwn/engine/declared';
+import { codeExpired } from '@spwn/extensions/accounts/contract/signins';
 import { describe, expect, test } from 'vitest';
 
 import { Run } from '../../../application/command/run.ts';
 import type { Engine } from '../../../application/gateway/engine.ts';
 import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
-import { drawn, sayings } from '../__setup__/run.ts';
+import { drawn, refusing, sayings } from '../__setup__/run.ts';
 import { Person } from '../__setup__/seat.adapter.ts';
 
 // value: the calls the program declares, and the refusal of a sign-in that a person being there answers.
@@ -73,7 +74,9 @@ async function signIn(
         readonly document?: unknown;
         readonly exits?: number;
         readonly here: boolean;
+        readonly on?: true;
         readonly reaches?: boolean;
+        readonly refusal?: Error;
     },
     ...args: readonly string[]
 ): Promise<Ended> {
@@ -84,11 +87,15 @@ async function signIn(
     const run = new Run({
         data,
         drawn: out,
-        engine: engine(asked, given.document ?? opens, given.reaches),
+        engine:
+            given.refusal === undefined
+                ? engine(asked, given.document ?? opens, given.reaches)
+                : refusing(given.refusal),
         name: 'spwn-next',
         inputs: (name) =>
             program.calls.find((call) => call.meta().name === name)?.meta().inputs ?? [],
         named: (words) => program.named(words),
+        ...(given.on === undefined ? {} : { on: () => [true, true] as const }),
         needsTerminal: said['needs-terminal'],
         questions: standing,
         seat: person,
@@ -124,6 +131,18 @@ describe('signing', () => {
             'The sign-in to Lamp is over. To know how it ended, go back to the window or run: spwn-next accounts list --service lamp --on build',
         ]);
         expect([ended.exit, ended.out, ended.err]).toStrictEqual([7, '', '']);
+    });
+
+    test('a code that ran out says the command to type again, with the service and the machine of this one', async () => {
+        // Given - a refusal whose words hold a place for each
+        const ended = await signIn(
+            { here: false, on: true, refusal: codeExpired.of('GitHub') },
+            ...typed,
+        );
+
+        // Then - the command is whole
+        expect(ended.err).toContain('accounts sign-in lamp --on build');
+        expect(ended.err).not.toMatch(/<service>|<machine>/u);
     });
 
     test('a sign-in is never opened with nobody there', async () => {

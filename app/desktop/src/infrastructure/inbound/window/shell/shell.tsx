@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement, RefObject } from 'react';
 
 import type { Ask, Opens } from '../../../../application/fleet/acts.ts';
@@ -91,9 +91,10 @@ function usePageContext(
     );
 }
 
+// invariant: a page is drawn with its title focused: no key pressed on it can come before.
 function useArrival(address: Addressed, page: RefObject<HTMLDivElement | null>): void {
     const { moved, trail } = address;
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (moved === 'filtered') {
             return;
         }

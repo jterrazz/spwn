@@ -117,6 +117,26 @@ describe('placed', () => {
         },
     );
 
+    test('a sign-in on this Mac is offered and asked on it', async () => {
+        // Given - this Mac by the id its engine gives it
+        const { engine, fleet } = told();
+        const [here] = FLEET.machines;
+        await changed(engine, 'machines.list', {
+            answer: { machines: [{ ...here, id: 'This Mac' }] },
+        });
+        const call = { inputs: { account: 'gh', on: 'This Mac' }, name: 'accounts.sign-in' };
+
+        // When - its question is answered
+        void fleet.run(call, { kind: 'yes' });
+        await Promise.resolve();
+
+        // Then - the button is no dead one, and the engine is asked for this Mac
+        expect(fleet.built(call.name, call)).toBe(true);
+        expect(engine.of(call.name).map(({ input, word }) => [input, word])).toStrictEqual([
+            [{ service: 'gh' }, { confirmed: true, target: 'This Mac' }],
+        ]);
+    });
+
     test('a machine renamed or deleted under an open question is said, and nothing is sent', async () => {
         // Given - an engine whose fleet does not hold the machine any more
         const { engine, fleet } = told();

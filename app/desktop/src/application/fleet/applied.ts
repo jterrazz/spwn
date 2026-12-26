@@ -2,6 +2,7 @@ import type { Call, Plan } from './model.ts';
 import { plainly } from './plainly.ts';
 import { servedOf } from './read.ts';
 import { plural } from './said.ts';
+import { endsWith } from './underway.ts';
 import type { Consequence, Said, View } from './viewed.ts';
 import {
     changeOf,
@@ -22,6 +23,26 @@ import {
 const hostOf = (view: View, id: string): string =>
     deviceName(view, placed(view, id).device?.id ?? id);
 
+export function restarted(view: View, id: string): Said {
+    const silent = placed(view, id).machine?.agent === 'silent';
+    const body = silent
+        ? 'It has stopped answering. A restart asks it to shut down, then starts it again; nothing on its disk is lost.'
+        : 'It shuts down cleanly and starts again; nothing on its disk is lost.';
+    const sentence = silent
+        ? 'It stopped answering. Nothing on its disk is lost.'
+        : 'Nothing on its disk is lost.';
+    const ends = endsWith(view.operations, id);
+    return plain(
+        id,
+        {
+            body: `${body} ${ends}`.trim(),
+            title: `Restart ${machineName(view, id)}?`,
+            verb: 'Restart',
+        },
+        { sentence: `${sentence} ${ends}`.trim(), ...drawn(view, id, 'on') },
+    );
+}
+
 // value: a stop, of one machine with its drawing, or of several, each with the memory its device gets back.
 export function stopped(call: Call, view: View): Said {
     const names = list(call, 'names');
@@ -34,10 +55,11 @@ export function stopped(call: Call, view: View): Said {
             return plain(only, { ...words, body });
         }
         const body = `It shuts down cleanly. Its disk stays; ${hostOf(view, only)} gets ${size(view, only)} back while it is stopped.`;
+        const ends = endsWith(view.operations, only);
         return plain(
             only,
-            { ...words, body },
-            { sentence: 'Its disk stays.', ...drawn(view, only, 'off') },
+            { ...words, body: `${body} ${ends}`.trim() },
+            { sentence: `Its disk stays. ${ends}`.trim(), ...drawn(view, only, 'off') },
         );
     }
     return plain(

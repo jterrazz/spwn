@@ -3,8 +3,8 @@ import { dirname, join } from 'node:path';
 
 import { soon, told, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
+import { watched } from '../__setup__/watched.ts';
 import { machine } from './__setup__/machine.ts';
-import { watched } from './__setup__/watched.ts';
 
 afterAll(async () => {
     await unmade();

@@ -209,4 +209,71 @@ describe('said', () => {
             'Studio: Claude is signed out',
         );
     });
+
+    test('a need whose failing check says a sign-in is met by that sign-in, and one asked in a terminal keeps its place', () => {
+        // Given - two needs of a machine, whose checks say the service each is signed in to
+        const where = 'Sign in on the machine with `gh auth login`.';
+        const [gh, claude] = [
+            ['github-auth', 'gh'],
+            ['claude-auth', 'claude'],
+        ].map(([name = '', account = '']) => ({
+            check: {
+                area: 'Settings',
+                at: 0,
+                check: name,
+                fix: { account, verb: 'Sign in' },
+                have: 'signed out',
+                id: name,
+                name,
+                state: 'fail' as const,
+                want: 'signed in',
+            },
+            need: {
+                id: name,
+                machine: 'dev',
+                resolution: { kind: 'place' as const, where },
+                sentence: '',
+                text: `${name} is signed out, and its Machinefile expects signed in`,
+            },
+        }));
+        if (gh === undefined || claude === undefined) {
+            throw new Error('two needs');
+        }
+        const { machine: _here, ...elsewhere } = gh.need;
+        const needs = [
+            gh.need,
+            claude.need,
+            { ...gh.need, machine: 'other' },
+            { ...elsewhere, from: { mac: 'studio', machine: 'dev' } },
+            { ...gh.need, machine: 'signed' },
+        ];
+        const health = [
+            {
+                checks: [gh.check, claude.check],
+                device: 'mac-mini',
+                machine: 'dev',
+                machinefile: 'web',
+            },
+            {
+                checks: [{ ...gh.check, state: 'pass' as const }],
+                device: 'mac-mini',
+                machine: 'signed',
+                machinefile: 'web',
+            },
+        ];
+
+        // Then - the sheet of that service, its command behind it, and no other need changed
+        expect(needsNamed(needs, [], health).map((one) => one.resolution)).toStrictEqual([
+            {
+                call: { inputs: { account: 'gh', on: 'dev' }, name: 'accounts.sign-in' },
+                kind: 'act',
+                otherwise: where,
+                verb: 'Sign in…',
+            },
+            { kind: 'place', where },
+            { kind: 'place', where },
+            { kind: 'place', where },
+            { kind: 'place', where },
+        ]);
+    });
 });

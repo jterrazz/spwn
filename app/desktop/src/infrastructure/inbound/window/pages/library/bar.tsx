@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import type { Query } from '../../../../../application/routes/route.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { AS_TYPED } from '../../parts/typed.ts';
 import type { Shown } from './galleried.ts';
 import { filterOf, SECTORS } from './shelved.ts';
 
@@ -34,12 +35,11 @@ export function Bar({
                 <Icon name="search" />
                 <input
                     aria-label="Search the Library"
-                    autoComplete="off"
+                    {...AS_TYPED}
                     onChange={(event) => {
                         filter({ ...query, q: event.target.value });
                     }}
                     placeholder="Search the Library"
-                    spellCheck={false}
                     value={q}
                 />
             </label>

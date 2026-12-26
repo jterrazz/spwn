@@ -1,7 +1,7 @@
 import type { Upheld } from '../../../../extension/machine.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import {
-    exclusiveTurn,
+    machineTurn,
     managerOutput,
     recording,
     recordTarget,
@@ -38,7 +38,7 @@ function whyOf(error: unknown): string {
 
 // invariant: a machine an extension keeps is started when its record says its owner last asked it to run, it is
 // stopped, and its try is due: as the engine opens, and after it stopped by itself. One start is made at a time, each
-// under the engine's own turn, as a person's act is: inside it the record, the switch, the machines, the power and the
+// under its machine's own turn, as a person's act is: inside it the record, the switch, the machines, the power and the
 // memory are all read again, so a stop, a delete or a switch turned off since the look is obeyed. A turn that is not
 // free is no try, and nothing waits for it. A start applies nothing else to the machine.
 export class Upholding {
@@ -112,22 +112,22 @@ export class Upholding {
         return kept;
     }
 
-    // value: one machine started under the engine's turn, or left; false when the turn was not free, so the next look, a
+    // value: one machine started under its own turn, or left; false when the turn was not free, so the next look, a
     // minute later, asks for it again.
     async #turned(
         context: Context,
         one: Asked,
         given: { readonly asks: Asks; readonly tell: Tell },
     ): Promise<boolean> {
-        const release = exclusiveTurn(context, `the start of ${one.name}, kept running,`);
-        if (release === undefined) {
+        const turned = machineTurn(context, one.id, `the start of ${one.name}, kept running,`);
+        if (turned === undefined) {
             return false;
         }
         try {
-            await this.#started(context, one, given);
+            await this.#started(turned.context, one, given);
             return true;
         } finally {
-            release();
+            turned.release();
         }
     }
 

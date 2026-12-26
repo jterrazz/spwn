@@ -17,7 +17,7 @@ import type { Again } from './questions.ts';
 import { reached } from './reach.ts';
 import { nothing, reading } from './reading.ts';
 import { answered, attempted, interrupted, left, refuse, say } from './refused.ts';
-import { signing } from './signing.ts';
+import { signing, spelling } from './signing.ts';
 import { telling } from './telling.ts';
 import { heldBack } from './unnamed.ts';
 import { unopened } from './unopened.ts';
@@ -178,7 +178,7 @@ export class Run {
         }
         return context.signal.aborted
             ? left(out, late, { goesOn: this.composed.goesOn, words: typed })
-            : await this.ended(context, out, error);
+            : await this.ended(context, spelling(this, out, sent, machine), error);
     }
 
     async ended(context: Context, out: Output, error: unknown): Promise<number> {

@@ -25,8 +25,16 @@ function Steps({ steps }: { readonly steps: readonly Step[] }): ReactElement {
 }
 
 // invariant: what to do first is whole under its need, each command on a line of its own; the rest is one press away.
-export function Fixes({ text }: { readonly text: string }): ReactElement {
-    const { first, rest } = repairOf(text);
+export function Fixes({
+    behind = false,
+    text,
+}: {
+    // value: whether a button already does what comes first, so all of it stands behind the press.
+    readonly behind?: boolean;
+    readonly text: string;
+}): ReactElement {
+    const told = repairOf(text);
+    const { first, rest } = behind ? { first: [], rest: [...told.first, ...told.rest] } : told;
     return (
         <div className="fixes">
             <style href="window-repair" precedence="parts">

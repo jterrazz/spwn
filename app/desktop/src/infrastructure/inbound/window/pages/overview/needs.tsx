@@ -6,7 +6,7 @@ import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, Need, Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { heldBy } from '../../../../../application/fleet/rules.ts';
-import { needAround, needLine } from '../../../../../application/fleet/said.ts';
+import { aboutOf, needAround, needLine } from '../../../../../application/fleet/said.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { heldOf, NeedRow, ResolvedNeed } from '../../parts/need.tsx';
@@ -42,6 +42,7 @@ function verbOfNeed(need: Need, around: Around, fleet: Fleet): Verb {
         disabled: busy,
         held: heldOf(fleet, resolution.call),
         label: servedOf(resolution.verb) ?? verbOf(resolution.call) ?? resolution.call.name,
+        otherwise: resolution.otherwise,
         press: () => {
             around.act(resolution.call);
         },
@@ -50,12 +51,19 @@ function verbOfNeed(need: Need, around: Around, fleet: Fleet): Verb {
 
 function Subject({ around, need }: { readonly around: Around; readonly need: Need }): ReactNode {
     const { machine } = need;
-    if (machine === undefined) {
+    const names = aboutOf(need, around.named);
+    if (names === undefined) {
         return need.text;
     }
-    const name = around.named(machine);
-    const { after, before } = needAround([name, machine], need.text);
-    return (
+    const { after, before } = needAround(names, need.text);
+    const name = <span className="nm">{names[0]}</span>;
+    return machine === undefined ? (
+        <>
+            {before}
+            {name}
+            {after}
+        </>
+    ) : (
         <>
             {before}
             <button
@@ -66,7 +74,7 @@ function Subject({ around, need }: { readonly around: Around; readonly need: Nee
                 style={{ display: 'inline-flex', height: 'auto' }}
                 type="button"
             >
-                <span className="nm">{name}</span>
+                {name}
             </button>
             {after}
         </>
@@ -132,9 +140,7 @@ export function GoneLine({
     readonly around: Around;
     readonly need: Need;
 }): ReactElement {
-    const subject =
-        need.machine === undefined
-            ? need.text
-            : needLine([around.named(need.machine), need.machine], need.text);
+    const names = aboutOf(need, around.named);
+    const subject = names === undefined ? need.text : needLine(names, need.text);
     return <ResolvedNeed subject={subject} />;
 }
