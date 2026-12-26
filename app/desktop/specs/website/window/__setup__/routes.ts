@@ -6,6 +6,7 @@ import type { Engine } from './measure.ts';
 import { budgetAt } from './state.ts';
 import type { State, Width } from './state.ts';
 import { STATES } from './states.ts';
+import { staying } from './stayed.ts';
 
 // value: each route a states file lists, once, under the smallest budget any of its states gives it at a width.
 function budgetOf(route: string, width: Width): number | undefined {
@@ -41,6 +42,8 @@ export function checkedIn(engine: Engine) {
                     engine,
                     name: `${state.route === '' ? '(home)' : state.route}${said} ${engine} ${String(width)}`,
                     state: asked === '' ? state : unserved(state, asked),
+                    // value: one story of each page in each browser watches it once it is ready.
+                    stays: asked === '' && width === 1440,
                     width,
                 })),
         ),
@@ -50,10 +53,9 @@ export function checkedIn(engine: Engine) {
 // value: the v9 checks a route fails, drawn in its browser at its width.
 export async function failuresOf(
     site: URL,
-    { budget, engine, state, width }: ReturnType<typeof checkedIn>[number],
+    { budget, engine, state, stays, width }: ReturnType<typeof checkedIn>[number],
 ): Promise<readonly string[]> {
     const { errors, page } = await opened(await browserOf(engine), width);
     await builtAt(page, site.origin, state);
-    const failures = await failing(page, { budget, errors });
-    return failures;
+    return await (stays ? staying : failing)(page, { budget, errors });
 }

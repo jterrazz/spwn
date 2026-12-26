@@ -10,6 +10,7 @@ import { builtAt, measured, pressed, recorded } from './__setup__/measure.ts';
 import { budgetAt } from './__setup__/state.ts';
 import type { State } from './__setup__/state.ts';
 import { STATES } from './__setup__/states.ts';
+import { staying } from './__setup__/stayed.ts';
 
 const SELF = STATES.find((state) => state.lot === 'harness' && state.id === 'self');
 
@@ -185,6 +186,24 @@ describe('harness', () => {
         },
     );
 
+    test.each(['cr', 'wk'] as const)(
+        'an error and a block too wide that come after the page is ready are seen in %s',
+        async (engine) => {
+            // Given - a page where both come 300 ms after it is loaded, announced by nothing
+            const { errors, page } = await opened(await browserOf(engine), 1440);
+            await builtAt(page, website.origin, { ...self(), route: '?late' });
+
+            // Then - the page that stays says each of them
+            const failures = await staying(page, { errors });
+            errors.length = 0;
+            expect(failures.map((failure) => failure.split(':')[0])).toStrictEqual([
+                'errors',
+                'overflow',
+                'late',
+            ]);
+        },
+    );
+
     test('the words counted are the ones a visitor sees', async () => {
         // Given - the self-test page, with words hidden for sight, transparent words and a select
         const { page } = await drawn('');
@@ -212,6 +231,8 @@ describe('harness', () => {
             errors,
         });
         await page.context().close();
+        // value: the errors made on purpose are read, so the end of the story holds none against it.
+        errors.length = 0;
 
         // Then - the check of that rule, and that one alone, fails
         expect(failures.map((failure) => failure.split(':')[0])).toStrictEqual([...expected]);

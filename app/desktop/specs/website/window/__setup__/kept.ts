@@ -41,13 +41,16 @@ export async function opened(browser: Browser, width: Width): Promise<Opened> {
         await close(options);
     };
     onTestFinished(async ({ task }) => {
-        if (window.page.isClosed()) {
-            return;
+        if (!window.page.isClosed()) {
+            if (task.result?.state !== 'pass' || window.errors.length > 0) {
+                await picture();
+            }
+            await close();
         }
-        if (task.result?.state !== 'pass') {
-            await picture();
+        // invariant: an error is heard until the page is closed, whatever its story read before.
+        if (task.result?.state === 'pass' && window.errors.length > 0) {
+            throw new Error(`errors: ${window.errors.join(' / ')}`);
         }
-        await close();
     });
     onTestFailed(async ({ task }) => {
         await picture();

@@ -185,6 +185,12 @@ export function harness(page: Document, asked: URLSearchParams): void {
             throw new Error('the harness throws on purpose');
         }, 0);
     }
+    if (asked.has('late')) {
+        setTimeout(() => {
+            main.append(made(page, 'div', { class: 'wide' }));
+            throw new Error('the harness throws late on purpose');
+        }, 300);
+    }
 }
 
 const PAGES = import.meta.glob<PageModule>(

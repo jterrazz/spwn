@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { browserOf, closed, originOf, shown, textIn, windowOn } from './__setup__/drawn.ts';
+import { browserOf, closed, shown, textIn, windowOn } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import { CLOCK } from './__setup__/state.ts';
 
@@ -63,8 +63,7 @@ const focusOf = async (page: Page): Promise<string> =>
 async function waitingOn(engine: 'cr' | 'wk'): Promise<Page> {
     const { page } = await opened(await browserOf(engine), 1440);
     await page.clock.install({ time: CLOCK });
-    const origin = await originOf(website);
-    await page.goto(`${origin}/proof.html#/machine/domekitchen-linux/accounts`);
+    await page.goto(`${website.origin}/proof.html#/machine/domekitchen-linux/accounts`);
     await textIn(page, ['.sign-state', 'GitHub']);
     await page.clock.pauseAt(new Date(CLOCK.getTime() + 60_000));
     await page.locator('.sign-state', { hasText: 'GitHub' }).getByRole('button').click();
