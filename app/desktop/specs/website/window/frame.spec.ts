@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
 import { noGenericMac, overflows } from './__setup__/checks.ts';
-import { browserOf, closed, originOf } from './__setup__/drawn.ts';
+import { browserOf, closed } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import { builtAt, measured, recorded } from './__setup__/measure.ts';
 import type { Engine, Opened } from './__setup__/measure.ts';
@@ -55,6 +55,22 @@ const CASES = STATES.filter((state) => state.lot === 'shell').flatMap((state) =>
 afterAll(closed);
 
 describe('frame', () => {
+    test.each(['cr', 'wk'] as const)(
+        'the server gives %s its proof address before a page opens',
+        async (engine) => {
+            // Given - the address of this file's running server
+            const address = new URL('/proof.html?foundation', website.origin);
+            const { page } = await opened(await browserOf(engine), 1440);
+
+            // Then - this browser reaches that exact address and draws the frame
+            const response = await page.goto(address.href);
+            await page.locator('.win').first().waitFor();
+            const drawn = page.url();
+            await page.context().close();
+            expect([response?.status(), drawn]).toStrictEqual([200, address.href]);
+        },
+    );
+
     test('every shell state is checked at both widths but the drawer, which a phone opens alone', () => {
         // Given - the cases formed from the shell's states
 
@@ -76,7 +92,7 @@ describe('frame', () => {
     test.each(CASES)('$name holds the frame checks', async ({ engine, state, width }) => {
         // Given - the shell state drawn by the proof build
         const { errors, page } = await opened(await browserOf(engine), width);
-        await builtAt(page, await originOf(website), state);
+        await builtAt(page, website.origin, state);
         const drawn = await measured(page, [], 'built');
         const failures = [
             ...(await frameFailing(page, errors)),

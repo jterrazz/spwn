@@ -1,7 +1,6 @@
 import tauri from '../../../../native/tauri.conf.json' with { type: 'json' };
 import { cut, overflows, unreached, unseen } from './checks.ts';
-import { browserOf, originOf } from './drawn.ts';
-import type { Site } from './drawn.ts';
+import { browserOf } from './drawn.ts';
 import { builtAt, opened } from './measure.ts';
 import type { Engine } from './measure.ts';
 import type { State } from './state.ts';
@@ -26,10 +25,10 @@ export const FLOORS = [
 ];
 
 // value: what the smallest window does to a state, gone through by Tab before anything scrolls it.
-export async function squeezed(site: Site, engine: Engine, state: State) {
+export async function squeezed(site: URL, engine: Engine, state: State) {
     const { errors, page } = await opened(await browserOf(engine), 1440);
     await page.setViewportSize({ height, width });
-    await builtAt(page, await originOf(site), state);
+    await builtAt(page, site.origin, state);
     const tabbed = await unseen(page);
     const found = {
         cut: await cut(page),

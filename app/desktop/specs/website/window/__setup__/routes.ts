@@ -1,6 +1,5 @@
 import { failing } from './checks.ts';
-import { browserOf, originOf } from './drawn.ts';
-import type { Site } from './drawn.ts';
+import { browserOf } from './drawn.ts';
 import { opened } from './kept.ts';
 import { builtAt } from './measure.ts';
 import type { Engine } from './measure.ts';
@@ -50,11 +49,11 @@ export function checkedIn(engine: Engine) {
 
 // value: the v9 checks a route fails, drawn in its browser at its width.
 export async function failuresOf(
-    site: Site,
+    site: URL,
     { budget, engine, state, width }: ReturnType<typeof checkedIn>[number],
 ): Promise<readonly string[]> {
     const { errors, page } = await opened(await browserOf(engine), width);
-    await builtAt(page, await originOf(site), state);
+    await builtAt(page, site.origin, state);
     const failures = await failing(page, { budget, errors });
     await page.context().close();
     return failures;
