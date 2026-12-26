@@ -6,7 +6,8 @@ signed-out: { exit: 4 }
 expired: { exit: 1, says: 'HTTP 401' }
 sign-in: [gh, auth, login, --web]
 asks:
-    code: { after: 'one-time code:', shape: XXXX-XXXX }
+    code: { after: 'one-time code', shape: XXXX-XXXX }
     pages: ['https://github.com/login/device']
     lasts: 870
+    uncopied: --clipboard=false
 sign-out: [gh, auth, logout]

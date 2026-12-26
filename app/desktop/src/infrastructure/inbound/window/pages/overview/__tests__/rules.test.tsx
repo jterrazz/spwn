@@ -46,15 +46,16 @@ describe('rules', () => {
             // Given - the engine in a different order with a third rule that takes action
             const { page, show } = opened(on);
             const descriptions: (null | string | undefined)[] = [];
+            const drawn: boolean[] = [];
 
-            // When - each switch and the visible description on its own row are read
+            // When - each switch and the description on its own row are read
             await component.render(page, async (visitor) => {
                 show();
                 await visitor.see(content('Update nightly.'));
-                await visitor.see(content(choices[0].caveat));
-                await visitor.see(content(choices[1].caveat));
                 for (const control of document.querySelectorAll('.rrow [role="switch"]')) {
                     const id = control.getAttribute('aria-describedby');
+                    const said = id === null ? null : document.querySelector(`[id="${id}"]`);
+                    drawn.push(said !== null && !said.classList.contains('vh-only'));
                     descriptions.push(
                         id === null
                             ? null
@@ -65,6 +66,9 @@ describe('rules', () => {
 
             // Then - each sentence comes from the matching engine row, including while switched off
             expect(descriptions).toStrictEqual([choices[0].caveat, choices[1].caveat, null]);
+
+            // Then - and it is drawn only for a rule that is on
+            expect(drawn).toStrictEqual([on, on, false]);
         },
     );
 
@@ -129,7 +133,7 @@ describe('rules', () => {
             /Last ran 03:12 on 6 machines · 1 retried[\s\S]*Last ran 09:12 on 1 spawn/u,
         );
         expect(text).toMatch(
-            /never receives an account from the vault\. Has not run yet Blocks[\s\S]*freed every Sunday\. Off Takes action/u,
+            /never receives an account from the vault\. Has not run yet Blocks[\s\S]*freed every Sunday\. Takes action/u,
         );
         expect(result.html.text).toContain('aria-checked="false"');
     });

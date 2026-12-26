@@ -6,7 +6,7 @@ import { applied, ruled, spawned, turned } from './changes.ts';
 import type { Running } from './operate.ts';
 import { check, operate, said, text } from './operate.ts';
 import { deleted, followed, forgotten, restarted, started, stopped } from './powered.ts';
-import { nameOf } from './state.ts';
+import { everyOne, nameOf } from './state.ts';
 import type { Mutable } from './state.ts';
 
 function signedIn(run: Running): () => void {
@@ -39,6 +39,20 @@ function kept(run: Running): Ran {
     }
     run.changed();
     return said(`${id} is kept`);
+}
+
+function renamed(run: Running): Ran {
+    const [id, name] = [text(run.call, 'machine'), text(run.call, 'name')];
+    const isHeld = everyOne(run.state)
+        .filter((one) => one !== id)
+        .some((one) => [one, nameOf(run.state, one).toLowerCase()].includes(name.toLowerCase()));
+    const raw = run.state.machines[id];
+    if (raw === undefined || isHeld) {
+        return { kind: 'refused', said: `${name} is taken. Choose a different name.` };
+    }
+    raw.name = name;
+    run.changed();
+    return said(`Renamed to ${name}`);
 }
 
 function upkept(run: Running): Ran {
@@ -128,6 +142,7 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'machinefile.follow': followed,
     'machines.create': spawned,
     'machines.delete': deleted,
+    'machines.edit': renamed,
     'machines.keep': kept,
     'machines.restart': restarted,
     'machines.start': started,

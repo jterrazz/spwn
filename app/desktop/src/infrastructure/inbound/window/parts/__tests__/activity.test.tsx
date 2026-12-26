@@ -284,7 +284,7 @@ describe('activity', () => {
             strainOf(run(busy), true),
             strainOf(run(busy)),
             strainOf(run([120, 130, 140])),
-        ]).toStrictEqual(['Overloaded', 'Busy', 'Overloaded', 'Busy', 'Overloaded']);
+        ]).toStrictEqual(['Overloaded', 'Peak', 'Overloaded', 'Busy', 'Overloaded']);
     });
 
     test.each([

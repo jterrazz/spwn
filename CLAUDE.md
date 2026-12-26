@@ -13,6 +13,8 @@ Start at [the manual](docs/README.md) and read the README of the unit you will c
 ## Before editing
 
 - Keep ownership in one place. Read the unit's declaration, public contract and nearest spec.
+- For a test fixture, check the installed runner's schema and the suite's own restrictions
+  before trying a setup copied from another suite. See [stories](docs/guides/test.md#prove-a-command-with-a-story).
 - Begin each unit README with its declared purpose. Name what a living brick owns and what it never does.
 - Keep the core independent of particular extensions, including in its tests. Use the example extension for proof.
 - Use only `core/extension` for a feature and only `core/plugin` for a store effect. Register each with its owner.
@@ -27,4 +29,6 @@ Start at [the manual](docs/README.md) and read the README of the unit you will c
 
 - Regenerate the reference from its owners with `make generate`. Review the diff, including the examples.
 - Run the relevant proofs and `make lint`. Say which environments you exercised and what remains unproved.
+- Check outputs in this run's directory. When no files may match, enumerate the directory
+  before filtering. The shell can reject a wildcard before the command starts.
 - Route the reader to the page that owns the fact. Keep decision records intact.

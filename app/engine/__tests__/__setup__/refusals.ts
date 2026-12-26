@@ -2,7 +2,11 @@ import { cleanupLeft, listDownloading, noSuchPackage, notOurs, stepFailed } from
 import { changed as deviceChanged } from '@spwn/core/engine/device/contract/modes';
 import { interrupted as closedOver, readTimeout } from '@spwn/core/engine/engine/contract';
 import { notHere } from '@spwn/core/engine/engine/contract/facts';
-import { cancelledOperation, cancelledRunning } from '@spwn/core/engine/engine/contract/operations';
+import {
+    cancelledMidway,
+    cancelledOperation,
+    cancelledRunning,
+} from '@spwn/core/engine/engine/contract/operations';
 import { unknown } from '@spwn/core/kernel/call/call';
 import { mismatch, needed } from '@spwn/core/kernel/confirmation/confirmation';
 import { changed } from '@spwn/core/kernel/confirmation/known';
@@ -11,7 +15,7 @@ import { buildLeft, noRoom, unproved } from '@spwn/core/machine/image/contract/m
 import { unproved as doubtful, strange } from '@spwn/core/machine/machine/contract/guests';
 import { badMachinefile, interrupted } from '@spwn/core/machine/machine/contract/modes';
 import { planChanged, unseen } from '@spwn/core/machine/machinefile/contract/modes';
-import { codeExpired, notEnded } from '@spwn/extensions/accounts/contract/signins';
+import { codeExpired, notEnded, signInCancelled } from '@spwn/extensions/accounts/contract/signins';
 import { notLeft } from '@spwn/extensions/storage/contract/storage';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +35,7 @@ export function emitRefusals(): string {
         badMachinefile: badMachinefile.code,
         buildLeft: buildLeft.code,
         cancelled: cancelledRunning.code,
+        cancelledMidway: cancelledMidway.code,
         cancelledQueued: cancelledOperation.code,
         changed: changed.code,
         closedOver: closedOver.code,
@@ -42,6 +47,7 @@ export function emitRefusals(): string {
         interrupted: interrupted.code,
         left: cleanupLeft.code,
         notEnded: notEnded.code,
+        signInCancelled: signInCancelled.code,
         leftStrange: notOurs.code,
         listDownloading: listDownloading.code,
         mismatch: mismatch.code,

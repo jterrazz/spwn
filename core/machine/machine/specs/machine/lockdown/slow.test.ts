@@ -1,7 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { full } from '../../../../hypervisor/contract/modes.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { unlocked, unready } from '../../../contract/modes.ts';
+import { twoMacs, unlocked, unready } from '../../../contract/modes.ts';
 import { code, owned } from '../__setup__/owned.ts';
 import { bridged, lockable, lockedDown, order } from './__setup__/lockable.ts';
 
@@ -75,5 +76,28 @@ describe('slow', () => {
             '',
         ]);
         expect(`${unready.repair} ${unlocked.repair}`).not.toContain('delete');
+    });
+
+    test('a machine macOS refuses beside the two it runs says so, in its private boot and while its key is waited for', async () => {
+        // Given - a machine locked down whose address never comes since macOS ended its run, and one behind the Mac whose agent says the same
+        const l = lockable();
+        await l.host.create(context, order);
+        l.technology.address = async () => await Promise.reject(full.of('mac-1'));
+        const plain = new Technology({ disk: 256, name: 'macos' }).mac('macos');
+        plain.exec = async () => await Promise.reject(full.of('mac-1'));
+        const behind = owned(plain, inProcess());
+        await behind.create(context, { ...order, network: 'nat' });
+
+        // When - each is started
+        const locked = await code(l.host.start(context, 'mac-1'));
+        const unkeyed = await code(behind.start(context, 'mac-1'));
+
+        // Then - both say that two macOS guests run already, and neither is left running
+        expect([locked, unkeyed, l.technology.where('mac-1'), plain.where('mac-1')]).toStrictEqual([
+            twoMacs.code,
+            twoMacs.code,
+            '',
+            '',
+        ]);
     });
 });

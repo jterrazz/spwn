@@ -152,6 +152,7 @@
 59.4 app/desktop/specs/website/window/kept.spec.ts
 41.7 app/desktop/specs/website/window/keys.spec.ts
 39.5 app/desktop/specs/website/window/signin.spec.ts
+38.0 app/desktop/specs/website/window/calm.spec.ts
 33.0 app/desktop/specs/website/window/room.spec.ts
 22.5 app/desktop/specs/website/window/held.spec.ts
 18.3 app/desktop/specs/website/window/legible.spec.ts

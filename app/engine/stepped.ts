@@ -58,7 +58,7 @@ export function stepsEnded(steps: readonly Step[], state: string): readonly Step
 }
 
 // value: whether a code says that a cancel ended the work, here or on a far Mac: `image.cancelled`, `link.stopped`.
-function cancels(code: string): boolean {
+export function cancels(code: string): boolean {
     return code === stopped.code || code === unbegun.code || /[.-]cancelled(?:-|$)/u.test(code);
 }
 

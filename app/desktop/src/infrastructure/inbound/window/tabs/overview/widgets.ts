@@ -55,7 +55,7 @@ const KINDS: Readonly<Record<string, Kind>> = {
         extension: 'usage',
         figure: true,
         sizes: ['s', 'm'],
-        title: 'CPU',
+        title: 'Load',
         vital: true,
     },
     disk: {
@@ -234,7 +234,7 @@ export function widgetsOf(around: Around): readonly Widget[] {
               }),
         figure: kind.figure,
         key,
-        title: extension?.id === 'activity' && key === 'cpu' ? 'Load' : kind.title,
+        title: kind.title,
         ...(spans[at] ?? { w: 12, wm: 12, wp: 12 }),
     }));
 }

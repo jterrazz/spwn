@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import type { Command, Installed, Ran } from '../../../../../engine/system/contract/local.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { lister } from '../../../internal/infrastructure/tart/home.ts';
 import { createTart, own } from '../../../internal/infrastructure/tart/own.ts';
 import type { Hosting } from '../../../internal/infrastructure/tart/own.ts';
@@ -43,7 +44,7 @@ export function none(command: Command): Ran {
 
 // value: the adapter of `tart` over a runner whose `tart` answers what the proof says, and the runner.
 export function told(
-    answers: (command: Command) => Promise<Ran> | Ran,
+    answers: (command: Command, context: Context) => Promise<Ran> | Ran,
     root = data,
 ): readonly [Tart, Runner] {
     const runner = new Runner({ [binary]: { answers } });

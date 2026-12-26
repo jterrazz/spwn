@@ -96,7 +96,7 @@ export type Plans<I extends Inputs, Out> = Lasting &
     };
 export type Acts<I extends Inputs, Out> = Lasting &
     NoWord &
-    Stated<I, Out> & { readonly mark: 'acts' };
+    Stated<I, Out> & { readonly halts?: true; readonly mark: 'acts' };
 
 export type Declaration<I extends Inputs, Out> =
     | Acts<I, Out>

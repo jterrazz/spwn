@@ -1,13 +1,15 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { browserOf, closed, originOf, textIn } from './__setup__/drawn.ts';
+import { browserOf, closed, textIn, turned } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import type { Engine } from './__setup__/measure.ts';
 import { CLOCK } from './__setup__/state.ts';
 import type { Width } from './__setup__/state.ts';
 
 const SHEET = '#ovl .sheet';
+
+const NOTICE = 'aside[aria-label="Action result"]';
 
 const CODE = 'WDJB-MJHT';
 
@@ -21,7 +23,7 @@ afterAll(closed);
 async function asked({ engine, width }: { readonly engine: Engine; readonly width: Width }) {
     const { errors, page } = await opened(await browserOf(engine), width);
     await page.clock.install({ time: CLOCK });
-    await page.goto(`${await originOf(website)}/proof.html#/machine/domekitchen-linux/accounts`);
+    await page.goto(`${website.origin}/proof.html#/machine/domekitchen-linux/accounts`);
     await textIn(page, ['.sign-state', 'GitHub']);
     await page.clock.pauseAt(new Date(CLOCK.getTime() + 60_000));
     await page.locator('.sign-state', { hasText: 'GitHub' }).getByRole('button').click();
@@ -82,11 +84,15 @@ describe('signin', () => {
             await page.locator(SHEET).getByRole('button', { name: 'Cancel' }).click();
             await page.clock.runFor(3000);
             await textIn(page, [SHEET, 'GitHub'], 'hidden');
-            const notices = page.locator('aside[aria-label="Action result"]');
+            const notices = page.locator(NOTICE);
             const said = await notices.textContent();
             const alerts = await page.getByRole('alert').count();
             const after = await page.locator('body').textContent();
+            await turned(page);
             await page.clock.runFor(7000);
+            // invariant: its clock stands still from here, so what is waited for is the redraw of a notice whose time is
+            // invariant: over, a task later: one that something held would never leave.
+            await textIn(page, [NOTICE, 'Sign-in cancelled'], 'hidden');
             const left = await notices.count();
             await page.context().close();
 
@@ -103,9 +109,7 @@ describe('signin', () => {
         async ({ engine, width }) => {
             // Given - a sign-in of dev that waits at its page, its cancel asked
             const { errors, page } = await opened(await browserOf(engine), width);
-            await page.goto(
-                `${await originOf(website)}/proof.html?real&signs#/machine/dev/accounts`,
-            );
+            await page.goto(`${website.origin}/proof.html?real&signs#/machine/dev/accounts`);
             await page.locator('.sign-state', { hasText: 'GitHub' }).getByRole('button').click();
             await page
                 .locator(SHEET)
@@ -139,9 +143,7 @@ describe('signin', () => {
         async ({ engine, width }) => {
             // Given - a sign-in of dev that waits at its page, its sheet left
             const { errors, page } = await opened(await browserOf(engine), width);
-            await page.goto(
-                `${await originOf(website)}/proof.html?real&signs#/machine/dev/accounts`,
-            );
+            await page.goto(`${website.origin}/proof.html?real&signs#/machine/dev/accounts`);
             await page.locator('.sign-state', { hasText: 'GitHub' }).getByRole('button').click();
             const asks = page.locator(SHEET).getByRole('button', { name: /^Sign in/u });
             await asks.click();

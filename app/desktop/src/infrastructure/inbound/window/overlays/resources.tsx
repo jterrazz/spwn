@@ -8,6 +8,8 @@ import { AS_TYPED } from '../parts/typed.ts';
 import { Plan } from './listing.tsx';
 import type { Spawning } from './spawn.tsx';
 import type { PlanLine } from './spawning.ts';
+import { imageOf } from './spawning.ts';
+import { sizeOf } from './steps.tsx';
 
 const fields = [
     ['image', 'Image'],
@@ -62,7 +64,7 @@ export function useDefaults(sheet: Spawning, entry: LibraryEntry) {
         known.disk = `${String(disk)}G`;
     }
     if (entry.kind === 'image') {
-        known.image = entry.id.split('/').at(-1) ?? entry.id;
+        known.image = imageOf(entry);
     }
 
     return known;
@@ -85,7 +87,7 @@ export function preview(sheet: Spawning, values: CreationDefaults): PlanLine {
         image === undefined
             ? 'Download unknown'
             : image.state === 'absent'
-              ? 'Download needed · size unknown'
+              ? `Download needed · ${sizeOf(image)}`
               : image.state === 'fetching'
                 ? 'Downloading'
                 : 'On this Mac';

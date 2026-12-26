@@ -10,11 +10,12 @@ import { hostFailed } from '../../../contract/modes.ts';
 
 const context = background();
 
-// value: what This Mac answers to the two reads its place asks, as a Mac of 32 GB with a data volume of 994 GB, 412 used.
+// value: what This Mac answers to the two reads its place asks, as a Mac of 32 GB with a data volume of 994 GB, 412 of it
+// not free, a part of which other volumes take.
 const memorySaid = '34359738368\n16384\n100000\n2000\n300000\n1000\n';
 const diskSaid =
     'Filesystem 1024-blocks Used Available Capacity Mounted on\n' +
-    '/dev/disk3s5 1042284544 432013312 600000000 42% /System/Volumes/Data\n';
+    '/dev/disk3s5 1042284544 301989888 610271232 34% /System/Volumes/Data\n';
 
 // value: the reads This Mac's place asks of it, each by its words: its memory and its data volume.
 const memoryRead = [

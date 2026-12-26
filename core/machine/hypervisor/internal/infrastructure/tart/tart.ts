@@ -15,7 +15,7 @@ import type {
 } from '../../../contract/hypervisor.ts';
 import { missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
 import { pinned } from '../../../contract/pinned.ts';
-import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
+import type { Bridged, Technology } from '../../application/gateway/technology.ts';
 import type { Neighbour } from '../../domain/fresh.ts';
 import { keptIn, recalledIn } from './boots.ts';
 import { beforeDispatch, cloned, owned, rolledBack } from './cloning.ts';
@@ -129,7 +129,9 @@ export class Tart implements Technology {
         if (network === bridged) {
             args.push('--resolver', 'arp');
         }
-        const ran = await this.#runs.run(context, this.#runs.command(args));
+        const command = this.#runs.command(args);
+        const ask = async (asked: Context) => await this.#runs.run(asked, command);
+        const ran = await this.#live.during(context, name, ask);
         if (ran.exit === 0) {
             return ran.output.trim();
         }
@@ -202,9 +204,8 @@ export class Tart implements Technology {
         }
     }
 
-    async console(context: Context, name: string): Promise<Console> {
-        return await this.#consoles.read(context, name);
-    }
+    readonly console: Technology['console'] = async (context, name) =>
+        await this.#consoles.read(context, name);
 
     // invariant: a guest is renamed by one `tart rename`, which refuses a guest that runs and a name a guest holds; its
     // console goes with it.
@@ -275,7 +276,11 @@ export class Tart implements Technology {
         command: readonly string[],
         input?: Value,
     ): Promise<Ran> {
-        return await execIn(context, this.#runs, name, { command, input });
+        try {
+            return await execIn(context, this.#runs, name, { command, input });
+        } catch (error) {
+            throw this.#live.unrun(name, error);
+        }
     }
 
     async neighbours(context: Context, name: string, onto: string): Promise<readonly Neighbour[]> {
@@ -287,11 +292,9 @@ export class Tart implements Technology {
         await probed(context, this.#runs, onto, address);
     }
 
-    async interface(context: Context): Promise<string> {
-        return await routedOnto(context, this.#runs);
-    }
+    readonly interface: Technology['interface'] = async (context) =>
+        await routedOnto(context, this.#runs);
 
-    async wireless(context: Context, onto: string): Promise<boolean> {
-        return await wirelessOnto(context, this.#runs, onto);
-    }
+    readonly wireless: Technology['wireless'] = async (context, onto) =>
+        await wirelessOnto(context, this.#runs, onto);
 }

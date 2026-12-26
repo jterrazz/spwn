@@ -34,11 +34,16 @@ export type Kept = {
     readonly handler: Reading;
     // value: a read of the engine's own, which no watch names.
     readonly own?: true;
+    // value: what reads again only what those acts may have changed of the last answer, and the acts that do so.
+    readonly partly?: (context: Context, raw: string, acts: readonly string[]) => Promise<unknown>;
+    readonly settledBy?: readonly string[] | undefined;
     readonly whose?: undefined | Whose;
 };
 
 // value: a kept read that is a call of the program, which a watch may name.
-export type Call = Omit<Kept, 'handler' | 'own'> & { readonly handler: Handler };
+export type Call = Omit<Kept, 'handler' | 'own' | 'partly' | 'settledBy'> & {
+    readonly handler: Handler;
+};
 
 // value: what a read found: its answer, or how it failed.
 export type Found = { readonly answer?: unknown; readonly failure?: FailureError };
@@ -53,8 +58,10 @@ export type Failed = { readonly failure: Error };
 // in, so it is stale while the two differ; `at` is when that read began, `ended` when it ended, `crossed` whether an act
 // crossed it, `good` the last answer that was one, `holder` whose answer it is, and `rev` when its words last changed.
 // `handed` ends once every reader was handed its last change, `beside` counts the calls answered without the table, and
-// `told` those its words are later than.
+// `told` those its words are later than. `acts` are those that changed a part of the last answer since it was read, none
+// when the whole of it is to be read again.
 export type Fact = Kept & {
+    acts?: readonly string[] | undefined;
     at: number;
     beside: number;
     crossed: boolean;
@@ -85,9 +92,9 @@ export type Reader = (fact: Fact) => Promise<unknown>;
 // value: what the table holds of a fact before it is read.
 export function unread(): Pick<
     Fact,
-    'at' | 'crossed' | 'ended' | 'found' | 'good' | 'read' | 'rev' | 'said'
+    'acts' | 'at' | 'crossed' | 'ended' | 'found' | 'good' | 'read' | 'rev' | 'said'
 > {
-    const never = { at: 0, crossed: false, ended: 0, read: -1, rev: 0, said: '' };
+    const never = { acts: undefined, at: 0, crossed: false, ended: 0, read: -1, rev: 0, said: '' };
     return { ...never, found: {}, good: undefined };
 }
 
@@ -119,6 +126,20 @@ const least = 240;
 export function worthOf({ fresh, good }: Fact, now: number): Good | undefined {
     const age = now - (good?.at ?? Number.NaN);
     return age >= 0 && age <= times * Math.max(least, fresh.most) * 1000 ? good : undefined;
+}
+
+// value: how long what is shown may stay so, in milliseconds.
+export function leftOf(fact: Fact, now: number): number {
+    const age = now - datedOf(fact);
+    return fact.read !== fact.turn || age < 0 ? 0 : lastingOf(fact) - age;
+}
+
+// value: the acts a read asks again for alone, none for one of the whole: what acts changed a part of, unless it grew
+// too old meanwhile.
+export function partOf(fact: Fact, now: number): readonly string[] | undefined {
+    const { acts = [], at } = fact;
+    const age = now - at;
+    return acts.length > 0 && age >= 0 && age < lastingOf(fact) ? acts : undefined;
 }
 
 // value: a fact nobody read, looked at nor changed yet.

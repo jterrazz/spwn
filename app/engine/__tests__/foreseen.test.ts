@@ -7,6 +7,7 @@ import { wire } from '@spwn/core/kernel/schema/schema';
 import { guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
 import { beat, maintenance } from '../maintained.ts';
+import { signing } from '../signing.ts';
 import { spelled } from '../spelled.ts';
 import type { Identified } from '../spelled.ts';
 import { names, settled } from './__setup__/specimens.ts';
@@ -50,11 +51,12 @@ function filing(name: string, gates: Readonly<Record<string, Gate>>, ran: string
 }
 
 // value: an engine over one lock table with the acts of a Machinefile and one other act, waits bounded to 50 ms.
-function ground(gates: Readonly<Record<string, Gate>>, identified?: Identified) {
+function ground(gates: Readonly<Record<string, Gate>>, ...[identified, creation]: Identified[]) {
     const one = new One();
     const ran: string[] = [];
     const calls = guarded(one, background(), {
         calls: [
+            'accounts.sign-in',
             'machinefile.apply',
             'machinefile.follow',
             'machinefile.update',
@@ -67,7 +69,7 @@ function ground(gates: Readonly<Record<string, Gate>>, identified?: Identified) 
         keyed: holds(names),
         log: { write: () => undefined },
         now: () => 0,
-        spelled: spelled({ identified, idOf: names.idOf }),
+        spelled: spelled({ creation, identified, idOf: names.idOf }),
         turn: {
             grace: 50,
             wait: async (ms) => {
@@ -348,6 +350,34 @@ describe('foreseen', () => {
             ['read held', 'step held', 'record held'],
         ]);
     });
+
+    test.each([
+        ['accounts.sign-in', 'dev-1@2', 'engine.machine-changed: Dev Box', []],
+        ['machines.stop', 'dev-1@2', 'engine.machine-changed: Dev Box', []],
+        ['accounts.sign-in', 'dev-1@1', 'Dev Box', ['read Dev Box']],
+        ['accounts.sign-in', '', 'Dev Box', ['read Dev Box']],
+    ])(
+        '%s that waited for a machine made as dev-1@1 and finds « %s » there answers « %s »',
+        async (name, now, said, does) => {
+            // Given - an act held on a machine, and another asked of it by its name, which waits behind it
+            const fleet = { 'Dev Box': 'dev-1@1' };
+            const { ask, one, ran } = ground({}, fleetOf(boxed), async (context, word) => {
+                const read = await fleetOf(fleet)(context, word);
+                return read === '' ? await unread(context, word) : read;
+            });
+            const keys = ['turn', signing('dev-1')].map((key) => ({ name: key, shared: false }));
+            const letGo = one.tried(keys, 'machines.edit')?.release;
+            const waiting = ask(name, 'Dev Box');
+            await Bun.sleep(10);
+
+            // When - the machine is what the fleet says now, and its turn is let go
+            fleet['Dev Box'] = now;
+            letGo?.();
+
+            // Then - it acts on the machine it was asked for alone, or on one nobody can read
+            expect([await waiting, ran.slice(0, 1)]).toStrictEqual([said, does]);
+        },
+    );
 
     test.each([
         ['a fleet that cannot be read', 'b', unread],

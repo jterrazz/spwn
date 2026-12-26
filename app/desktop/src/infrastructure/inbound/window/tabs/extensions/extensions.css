@@ -298,6 +298,8 @@
 
 .load-history {
     position: relative;
+}
+.load-history:has(.capacity-line) {
     padding-left: 52px;
 }
 .load-history .bars {
@@ -449,7 +451,6 @@
 .xtab > .empty,
 .xtab > .vault-access {
     width: 100%;
-    max-width: 820px;
 }
 .xtab > .sx > .blk:has(.fig) {
     padding: 28px;

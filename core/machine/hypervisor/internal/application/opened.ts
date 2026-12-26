@@ -3,7 +3,7 @@ import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { behind, bridged } from '../../contract/hypervisor.ts';
 import type { Lockdown, Stopped } from '../../contract/hypervisor.ts';
-import { unbooted, unbridged } from '../../contract/modes.ts';
+import { unaddressed, unbooted, unbridged } from '../../contract/modes.ts';
 import type { Lent } from './lent.ts';
 
 // value: how long a run an engine finds is given on each network, in seconds.
@@ -25,6 +25,11 @@ export async function boots(name: string, act: Promise<void>): Promise<void> {
     } catch (error) {
         throw booted(name, error);
     }
+}
+
+// value: a private boot that leased no address, in the declared words of the run that ended it when it has any.
+export function unleased(name: string, why: unknown): FailureError {
+    return held(why) ?? (why === undefined ? unaddressed.of(name) : unaddressed.because(name, why));
 }
 
 // value: the Mac's default interface a guest is bridged onto; a Mac with none, or that cannot say, is `unbridged`.

@@ -10,16 +10,7 @@ import {
 } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import {
-    changed,
-    clock,
-    heard,
-    holding,
-    last,
-    line,
-    valueOf,
-} from '../../../../outbound/engine/fleet/__tests__/bench.ts';
-import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
+import { changed, line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { module as libraryPage } from '../../pages/library/page.tsx';
 import { module as machinesPage } from '../../pages/machines/page.tsx';
 import { foundIn } from '../found.ts';
@@ -27,36 +18,8 @@ import { spawnOf } from '../held.ts';
 import { Overlaid } from '../overlaid.tsx';
 import { SpawnSheet } from '../spawn.tsx';
 import { spawnable, spawnCall } from '../spawning.ts';
+import { alone } from './alone.ts';
 import { libraryEngine } from './creating.ts';
-
-function alone() {
-    const engine = holding();
-    const fleet = engineFleet({ timer: clock(), transport: engine.transport });
-    const devices = heard(fleet.devices);
-    const library = heard(fleet.library);
-    const mac = {
-        id: 'This Mac',
-        kind: 'this-mac',
-        name: 'This Mac',
-        state: 'running',
-        title: 'Mac mini',
-    };
-    engine.of('machines.list')[0]?.tell(line({ answer: { machines: [mac] } }));
-    engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
-    const kinds = [
-        { files: [{ name: '@spwn/ubuntu-24.04', summary: 'Ubuntu' }], kind: 'image' },
-        { files: [{ name: '@spwn/web', summary: 'Web' }], kind: 'machinefile' },
-        { files: [{ name: '@spwn/git', summary: 'Git' }], kind: 'plugin' },
-    ];
-    engine.of('library.list')[0]?.tell(line({ answer: { sources: [{ kinds, source: 'spwn' }] } }));
-    const view = {
-        devices: valueOf(last(devices)),
-        library: valueOf(last(library)),
-        now: 0,
-        operations: [],
-    };
-    return { engine, fleet, view };
-}
 
 const idle = (): void => undefined;
 

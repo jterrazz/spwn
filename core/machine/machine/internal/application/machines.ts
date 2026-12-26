@@ -21,7 +21,7 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
-import { cleanup, create, restart, stop } from '../../contract/machines.ts';
+import { cleanup, create, restart, start as startCall, stop } from '../../contract/machines.ts';
 import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, start } from '../domain/machine.ts';
@@ -33,7 +33,7 @@ import { askedOf } from './known.ts';
 import { gone } from './leaving.ts';
 import { leftoverOf } from './leftover.ts';
 import { measured } from './measured.ts';
-import { Names } from './names.ts';
+import { Names, renamed } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
 import { booted, ended, restarted, unsaid } from './running.ts';
@@ -150,7 +150,7 @@ export class Machines {
             edited = size.disk === 0 ? edited : { ...edited, disk: size.disk };
         }
         if (name !== machine.name) {
-            await hosting(machine.name, this.host.rename(context, machine.id, name));
+            await renamed(context, this.host, { machine, name, resizes });
             edited = { ...edited, name };
         }
         return shown(edited);
@@ -192,6 +192,7 @@ export class Machines {
         const wanted = called(input.name);
         const fleet = await hosting(wanted, this.host.machines(context));
         const machine = acted(fleet, wanted);
+        recordTarget(context, startCall.name, machine.name);
         const started = start(machine);
         room(fleet, machine, (id) => this.host.moves?.has(id) === true);
         return started;

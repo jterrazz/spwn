@@ -109,12 +109,13 @@ describe('found', () => {
 
     test('an admission and a route of the same name both block unlink', ambiguous);
 
-    test('a running machine offers Restart, Stop, Rebuild, its history and Delete', () => {
+    test('a running machine offers Restart, Stop, Rename, Rebuild, its history and Delete', () => {
         // Given - the fleet of the demo
         // Then - it holds
         expect(labels('domekitchen-linux')).toStrictEqual([
             'Restart…',
             'Stop…',
+            'Rename…',
             'Rebuild from its Machinefile…',
             'Its history',
             'Delete…',
@@ -130,6 +131,7 @@ describe('found', () => {
         });
         expect(labels('tmp-bench9')).toStrictEqual([
             'Keep it…',
+            'Rename…',
             'Rebuild from its Machinefile…',
             'Its history',
             'Delete…',
@@ -141,6 +143,7 @@ describe('found', () => {
         // Then - it holds
         expect(labels('tmp-desktop7-build')).toStrictEqual([
             'Keep it…',
+            'Rename…',
             'Rebuild from its Machinefile…',
             'Its history',
             'Delete…',
