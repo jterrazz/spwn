@@ -243,7 +243,7 @@ export async function unreached(page: Page): Promise<string[]> {
     const asked = (await layers.count()) === 0 ? page.locator('body') : layers.last();
     const controls = asked.locator(CONTROLS).filter({ visible: true });
     // value: check every control in one browser call. A covered control needs the live locators as the page moves.
-    if (!(await controls.evaluateAll(covered, 'pointer'))) {
+    if (!(await controls.evaluateAll(covered, 'pointer' as const))) {
         return [];
     }
     const found: string[] = [];
