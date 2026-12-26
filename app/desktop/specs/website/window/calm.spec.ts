@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { browserOf, closed, shown, textIn, windowOn } from './__setup__/drawn.ts';
+import { browserOf, closed, shown, textIn, turned, windowOn } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import { CLOCK } from './__setup__/state.ts';
 
@@ -158,6 +158,8 @@ describe('calm', () => {
 
             // When - there was time to read it
             await page.clock.runFor(30_000);
+            // value: the clock fires the timer that clears the line. React draws the change in its own task.
+            await turned(page);
             const after = await live.textContent();
             await page.context().close();
 
