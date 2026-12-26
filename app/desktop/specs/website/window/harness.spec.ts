@@ -6,7 +6,7 @@ import { differing } from './__setup__/compared.ts';
 import { confirmKeys } from './__setup__/confirmed.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
-import { builtAt, measured, recorded } from './__setup__/measure.ts';
+import { builtAt, measured, pressed, recorded } from './__setup__/measure.ts';
 import { budgetAt } from './__setup__/state.ts';
 import type { State } from './__setup__/state.ts';
 import { STATES } from './__setup__/states.ts';
@@ -134,6 +134,40 @@ describe('harness', () => {
         // Then - the list is drawn and nothing of the page is still being read
         expect([cards > 0, reading]).toStrictEqual([true, 0]);
     });
+
+    test.each(['cr', 'wk'] as const)(
+        'a press waits for the last answer and its animation in %s',
+        async (engine) => {
+            // Given - a press whose answer arrives after the first frame and then moves into place
+            const { page } = await opened(await browserOf(engine), 1440);
+            await page.setContent('<div class="win"><button>Open</button><p>Closed</p></div>');
+            await page.evaluate(() => {
+                const button = document.querySelector('button');
+                const answer = document.querySelector('p');
+                if (button === null || answer === null) {
+                    throw new Error('the page needs a button and an answer');
+                }
+                button.addEventListener('click', () => {
+                    answer.setAttribute('aria-busy', 'true');
+                    const progress = button.animate({ opacity: [1, 0.6, 1] }, 600);
+                    progress.onfinish = () => {
+                        answer.removeAttribute('aria-busy');
+                        answer.textContent = 'Opening';
+                        const movement = answer.animate({ opacity: [0, 1] }, 150);
+                        movement.onfinish = () => {
+                            answer.textContent = 'Open';
+                        };
+                    };
+                });
+            });
+
+            // Then - the part is measured when its answer is in place
+            await pressed(page, { ...self(), press: ['Open'] });
+            const answer = await page.locator('p').textContent();
+            await page.context().close();
+            expect(answer).toBe('Open');
+        },
+    );
 
     test('the words counted are the ones a visitor sees', async () => {
         // Given - the self-test page, with words hidden for sight, transparent words and a select
