@@ -6,8 +6,8 @@ import { held as failure } from '../../../../../../kernel/failure/failure.ts';
 import { damaged } from '../../../../../../kernel/record/record.ts';
 import type { Place } from '../../../../contract/memory.ts';
 import type { Rows } from '../../../domain/releases.ts';
-import { rowsOf } from '../rows.ts';
-import { file, open } from '../sqlite.ts';
+import { rowsOf, shapeOf, statements } from '../rows.ts';
+import { file, open, Shelf } from '../sqlite.ts';
 import { held, ours, outside } from './__setup__/held.ts';
 
 const context = background();
@@ -46,6 +46,23 @@ function duplicated(rows: Rows): void {
 }
 
 describe('rows', () => {
+    test('a damaged key names the stored bytes even when SQLite ignores case', async () => {
+        // Given - a store that matches a different spelling of its name
+        const database = new Database(':memory:');
+        database.run(statements.table.replace('store TEXT', 'store TEXT COLLATE NOCASE'));
+        database.run("INSERT INTO row VALUES ('Probe.one', CAST(x'ff' AS TEXT), x'aa')");
+        const shelf = new Shelf(database);
+        const shape = shapeOf(database);
+
+        // Then - both readings report the uppercase P of the stored name
+        const listed = await answered(async () => await shelf.list(context, 'probe.one'));
+        const keys = await answered(async () => await shelf.keys(context, 'probe.one'));
+        await shelf.close();
+        expect(shape.formed).toBe(true);
+        expect(listed).toBe(refused.replace('7072', '5072'));
+        expect(keys).toBe(listed);
+    });
+
     test('keys keep byte order and a leading BOM without reading documents', async () => {
         // Given - a view that raises an integer overflow if SQLite reads the document column
         const shelf = await open(held().place, ours);
