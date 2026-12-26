@@ -1,5 +1,6 @@
 import type { Locator, Page } from 'playwright';
 
+import { painted } from './measure.ts';
 import { stood } from './raised.ts';
 
 /**
@@ -56,6 +57,8 @@ export async function confirmKeys(page: Page, asked: Confirmation): Promise<stri
     if (await asked.done()) {
         failures.push('escape: the act was carried out');
     }
+    // value: the sheet hands focus back after the page behind it is redrawn.
+    await painted(page);
     if (!(await focused(asked.opener))) {
         failures.push('escape: the focus did not return to the opener');
     }

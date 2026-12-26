@@ -71,10 +71,8 @@ export async function opened(browser: Browser, width: Width): Promise<Opened> {
     return { errors, page };
 }
 
-// invariant: a press can start another read. Give the browser a paint after the fonts arrive, then check every
-// invariant: frame until the reads and finite transitions have ended. A looping indicator has no last frame.
-async function settled(page: Page): Promise<void> {
-    await page.locator(FRAME).first().waitFor();
+/** A paint of the page after the fonts arrive, including the effects of the last press. */
+export async function painted(page: Page): Promise<void> {
     await page.evaluate(async () => {
         await document.fonts.ready;
         await new Promise<number>((resolve) => {
@@ -83,6 +81,13 @@ async function settled(page: Page): Promise<void> {
             });
         });
     });
+}
+
+// invariant: a press can start another read. Check every frame until the reads and finite transitions have ended.
+// invariant: A looping indicator has no last frame.
+async function settled(page: Page): Promise<void> {
+    await page.locator(FRAME).first().waitFor();
+    await painted(page);
     await page.waitForFunction((frame) => {
         const drawn = document.querySelector(frame);
         const moving = document
