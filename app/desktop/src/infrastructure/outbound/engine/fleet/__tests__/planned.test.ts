@@ -3,11 +3,12 @@ import { describe, expect, test } from 'vitest';
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { MachineMachinefile } from '../../../../../application/fleet/model.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { storeOf } from '../../store.ts';
 import { waitsOf } from '../../transport.ts';
 import { engineFleet } from '../fleet.ts';
 import { machinefileFollowed } from '../planned.ts';
 import refusals from '../refusals.generated.json' with { type: 'json' };
-import { ABSENT, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
+import { ABSENT, changed, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
 const DEV = 'm1';
@@ -36,13 +37,12 @@ const viewOf = (file: MachineMachinefile): View => ({
     operations: [],
 });
 
-function disappeared(stage: string) {
+async function disappeared(stage: string) {
     const engine = holding();
     const timer = clock();
     const fleet = engineFleet({ timer, transport: engine.transport });
     heard(fleet.devices);
-    const watch = engine.of('machines.watch')[0];
-    watch?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     const reads = heard(fleet.machinefile(DEV));
     const list = engine.of('machinefile.list')[0];
     if (stage === 'plan') {
@@ -50,9 +50,9 @@ function disappeared(stage: string) {
         engine.of('machinefile.plan')[0]?.tell(ABSENT);
     }
     if (stage === 'list') {
-        list?.tell(ABSENT);
+        list?.tell({ kind: 'lost', said: 'the engine stopped' });
     }
-    watch?.tell(line({ each: { machines: [FLEET.machines[0]] } }));
+    await changed(engine, 'machines.list', { answer: { machines: [FLEET.machines[0]] } });
     if (stage === 'between') {
         list?.tell(LISTED);
     }
@@ -175,7 +175,7 @@ describe('planned', () => {
         // Given - an engine whose plan fails for domekitchen-linux and has no digest for tmp-bench9
         const { engine, fleet } = told();
         const machines = FLEET.machines.map((one) => ({ ...one, state: 'running' }));
-        engine.of('machines.watch')[0]?.tell(line({ each: { machines } }));
+        await changed(engine, 'machines.list', { answer: { machines } });
         const dev = heard(fleet.machinefile(DEV));
         const bench = heard(fleet.machinefile('m2'));
 
@@ -213,7 +213,7 @@ describe('planned', () => {
             shared.push(read);
         });
         const link = { timer, transport: engine.transport, waits };
-        const reads = heard(machinefileFollowed(link, DEV, () => true));
+        const reads = heard(machinefileFollowed({ link, store: storeOf(link) }, DEV));
         engine.of('machinefile.list')[0]?.tell(LISTED);
         timer.pass(1500);
         const failure = { code: refusals.listDownloading, type: 'failed', when: 'not yet' };

@@ -1,17 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Answer, Fleet, Offer, Ran } from '../../../../application/fleet/gateway.ts';
+import type { Answer, Fleet, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Image } from '../../../../application/fleet/model.ts';
 import { working } from '../../../../application/gateway/work.ts';
+import { Worded } from '../parts/worded.tsx';
+import { Beginning } from '../shell/context.tsx';
 import { Offered } from './offered.tsx';
 import { useRoom } from './room.ts';
+import { useTold } from './told.ts';
+import type { Failing, Report, Told } from './told.ts';
 
-// value: what leads on from a result: an act of the window, or a line to run in a terminal.
-type Next = { readonly offer?: Offer | undefined };
-type Report = (said: string, next?: Next) => void;
-// value: `count` tells one result from the next, though both say the same.
-type Told = Next & { readonly count: number; readonly said: string };
 type Leading = {
     readonly images: readonly Image[] | undefined;
     readonly perform: (call: Call) => void;
@@ -22,7 +21,7 @@ type Asked = { readonly answer: Answer; readonly call: Call };
 // invariant: answers whoever pressed first, and the retry of one that got no answer leaves with its page.
 function checksOf(source: Fleet, begin: (work: () => Promise<void>) => void) {
     const over = new Set<AbortController>();
-    async function run({ answer, call }: Asked, show: (said: string) => void): Promise<Ran> {
+    async function run({ answer, call }: Asked, show: Report): Promise<Ran> {
         const { promise, reject, resolve } = Promise.withResolvers<Ran>();
         let current: AbortController | undefined;
         function ask() {
@@ -37,7 +36,7 @@ function checksOf(source: Fleet, begin: (work: () => Promise<void>) => void) {
                     });
                     if (!mine.signal.aborted) {
                         over.add(mine);
-                        show(ran.said);
+                        show(ran.said, { call, failed: ran.kind === 'refused' });
                         resolve(ran);
                     }
                 } catch (error) {
@@ -64,29 +63,34 @@ function Notice({
     show,
     source,
     told: { count, offer, said },
+    withdraw,
 }: Leading & {
     readonly show: Report;
     readonly source: Fleet;
     readonly told: Told;
-}): null | ReactElement {
-    const room = useRoom();
-    return said === '' ? null : (
-        <aside aria-label="Action result" className="act-result" ref={room}>
-            <span>{said}</span>
+    readonly withdraw: (count: number) => void;
+}): ReactElement {
+    return (
+        <aside aria-label="Action result" className="act-result">
+            <span>
+                <Worded said={said} />
+            </span>
             {offer === undefined ? null : (
                 <Offered
                     images={images}
-                    key={count}
                     offer={offer}
                     perform={perform}
-                    show={show}
+                    show={(next) => {
+                        withdraw(count);
+                        show(next, { failed: true });
+                    }}
                     source={source}
                 />
             )}
             <button
                 className="btn sm"
                 onClick={() => {
-                    show('');
+                    withdraw(count);
                 }}
                 type="button"
             >
@@ -96,24 +100,38 @@ function Notice({
     );
 }
 
+// invariant: what is still to be read stands in one column, the newest first, and none covers another.
+function Notices({
+    all,
+    ...given
+}: Leading & {
+    readonly all: readonly Told[];
+    readonly show: Report;
+    readonly source: Fleet;
+    readonly withdraw: (count: number) => void;
+}): null | ReactElement {
+    const room = useRoom();
+    return all.length === 0 ? null : (
+        <section aria-label="Results" className="act-results" ref={room}>
+            {all.map((told) => (
+                <Notice {...given} key={told.count} told={told} />
+            ))}
+        </section>
+    );
+}
+
 // invariant: a renewed read or navigation cannot remove the latest answer. A digest challenge
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
 export function useResults(
     source: Fleet,
-): readonly [Fleet, (leading: Leading) => ReactElement, Report, (message: string) => void] {
-    const [told, setTold] = useState<Told>({ count: 0, said: '' });
-    const show = useCallback<Report>((said, next) => {
-        setTold(({ count }) => ({ ...next, count: count + 1, said }));
-    }, []);
-    const withdraw = useCallback((message: string) => {
-        setTold((now) => (now.said === message ? { count: now.count, said: '' } : now));
-    }, []);
+): readonly [Fleet, (leading: Leading) => ReactElement, Failing, (message: string) => void] {
+    const { all, begun, report, show, withdraw } = useTold();
     const { begin } = useMemo(
         () =>
             working((error) => {
-                show(error instanceof Error ? error.message : String(error));
+                report(error instanceof Error ? error.message : String(error));
             }),
-        [show],
+        [report],
     );
     const checks = useMemo(() => checksOf(source, begin), [begin, source]);
     useEffect(() => {
@@ -126,6 +144,7 @@ export function useResults(
         () => ({
             ...source,
             run: async (call, answer, given, progress) => {
+                begun(call);
                 if (progress) {
                     return await source.run(call, answer, given, progress);
                 }
@@ -140,18 +159,24 @@ export function useResults(
                         call.name !== 'machines.create')
                 ) {
                     show(ran.said, {
+                        call,
+                        failed: ran.kind === 'refused',
                         offer: ran.offer,
                     });
                 }
                 return ran;
             },
         }),
-        [checks, show, source],
+        [begun, checks, show, source],
     );
     return [
         fleet,
-        (leading) => <Notice {...leading} show={show} source={source} told={told} />,
-        show,
+        (leading) => (
+            <Beginning.Provider value={begin}>
+                <Notices {...leading} all={all} show={show} source={source} withdraw={withdraw} />
+            </Beginning.Provider>
+        ),
+        report,
         withdraw,
     ];
 }

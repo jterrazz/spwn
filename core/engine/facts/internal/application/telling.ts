@@ -106,9 +106,11 @@ export async function telling(
     );
     const gone = bell();
     let woken = bell();
-    const reader = (fact: Fact): void => {
+    let handed = bell();
+    const reader = async (fact: Fact): Promise<unknown> => {
         lacks.add(fact);
         woken.ring();
+        return await handed.rung;
     };
     context.signal.addEventListener('abort', gone.ring);
     for (const [fact] of wants) {
@@ -129,9 +131,12 @@ export async function telling(
             await Promise.race([drained(context), gone.rung]);
             if (!context.signal.aborted) {
                 each(taken(table, lacks));
+                handed.ring();
+                handed = bell();
             }
         }
     } finally {
         facts.leave(reader);
+        handed.ring();
     }
 }

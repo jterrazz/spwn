@@ -61,7 +61,7 @@ impl Calls {
     // invariant: reserve the handle before returning it to the page. A close can then win even during connect.
     pub fn reserve(&self, call: &str) -> Result<u32, String> {
         let mut window = self.0.lock().map_err(|_| "the window is closing")?;
-        let watch = matches!(call, "machines.watch" | "operations.watch");
+        let watch = matches!(call, "facts.watch" | "operations.watch");
         let poll = matches!(call, "engine.status" | "engine.judge" | "activity.show");
         if !window.visible && (watch || poll) {
             trace(format_args!("blocked serial={}", window.serial));

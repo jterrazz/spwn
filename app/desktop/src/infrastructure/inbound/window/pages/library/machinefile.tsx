@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { creationSource } from '../../../../../application/fleet/rules.ts';
+import { Cut } from '../../parts/dated.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { iconNamed } from '../../parts/machine-icon.ts';
 import { Checks, Meta, Plan, What } from './about.tsx';
@@ -39,7 +40,7 @@ export function Machinefile(
                         </button>
                     )
                 }
-                sub={entry.sentence}
+                sub={<Cut date={every.date}>{entry.sentence}</Cut>}
                 tile={<Icon name={iconNamed(servedOf(entry.icon), entry.kind)} />}
                 title={entry.name}
             />

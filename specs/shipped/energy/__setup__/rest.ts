@@ -11,20 +11,30 @@ import {
     holding,
     ownTart,
 } from '../../../../app/engine/specs/whole/__setup__/life.ts';
+import { paced } from '../../__setup__/paced.ts';
 import { windowOf } from '../../__setup__/window.ts';
+import type { Page } from '../../__setup__/window.ts';
 
 const counting = fileURLToPath(new URL('counting.ts', import.meta.url));
 
 // value: the states Spwn is at rest in, as a person meets them: the window closed with no machine, closed with one
-// machine that runs, and the page of machines open with that machine.
-export const states = ['closed-no-machine', 'closed-one-machine', 'page-one-machine'] as const;
+// machine that runs, the page of machines open with that machine, and the page of this computer open with that machine
+// and a clone of its owner's followed.
+export const states = [
+    'closed-no-machine',
+    'closed-one-machine',
+    'page-one-machine',
+    'page-this-computer',
+] as const;
 export type State = (typeof states)[number];
 
 // value: what one minute of a state took: what the engine's kernel counted, by reason; the programs the stand-in for
 // `tart` saw started; the bytes the engine handed the system, those of its memory and of its sockets with them; the
 // seconds of processor of the engine and of what it ran; the times one of its threads slept and woke.
-// `loaded` says the machine was too loaded for the minute to be judged.
+// `loaded` says the machine was too loaded for the minute to be judged; `busy` is the share of its processors that
+// anything but the engine and what it ran kept meanwhile.
 export type Minute = {
+    readonly busy: number;
     readonly counted: Tally;
     readonly handed: number;
     readonly launched: number;
@@ -59,6 +69,34 @@ async function started(place: Place): Promise<void> {
     await asked(place, 'machines.start', { name: 'dev' });
 }
 
+// value: a clone its owner keeps, one plugin in it, which the Library follows.
+async function followed(place: Place, clone: string): Promise<void> {
+    mkdirSync(join(clone, 'plugins'), { mode: 0o755, recursive: true });
+    writeFileSync(join(clone, 'plugins', 'lint.yaml'), "kind: plugin\nsummary: 'Lint.'\n");
+    const git = (...args: readonly string[]): void => {
+        const ran = Bun.spawnSync(['git', '-C', clone, ...args], {
+            env: {
+                GIT_CONFIG_GLOBAL: '/dev/null',
+                GIT_CONFIG_NOSYSTEM: '1',
+                PATH: '/usr/bin:/bin',
+            },
+        });
+        if (ran.exitCode !== 0) {
+            throw new Error(`git ${args.join(' ')}: ${ran.stderr.toString()}`);
+        }
+    };
+    const who = ['-c', 'user.name=a', '-c', 'user.email=a@example.com'];
+    git('init', '-q', '-b', 'main');
+    git('remote', 'add', 'origin', 'https://example.com/fleet.git');
+    git('add', '.');
+    git(...who, 'commit', '-q', '-m', 'one');
+    const alone = Bun.spawnSync(['/bin/chmod', '-R', 'go-w', clone]);
+    if (alone.exitCode !== 0) {
+        throw new Error('the clone was left to others');
+    }
+    await asked(place, 'sources.add', { clone, name: 'fleet' });
+}
+
 // value: the programs started until now, as the stand-in for `tart` wrote each one down; a script handed to a guest
 // takes several lines of that file, and only its first is a start.
 function launched(runs: string): readonly string[] {
@@ -89,6 +127,8 @@ async function tallied(pid: number, file: string): Promise<Tally> {
 }
 
 type Said = {
+    readonly all: number;
+    readonly busy: number;
     readonly bytes: number;
     readonly ran: number;
     readonly ticks: number;
@@ -97,8 +137,8 @@ type Said = {
 };
 
 // value: what Linux says of the process and of each of its threads: the times one slept and woke, the hundredths of a
-// second of processor it and the programs it waited for took, the bytes it handed the system to write, and how long its
-// first thread ran and waited for a processor.
+// second of processor it and the programs it waited for took, the bytes it handed the system to write, how long its first
+// thread ran and waited for a processor, and the hundredths of a second every processor had and spent.
 function said(pid: number): Said {
     const folder = `/proc/${String(pid)}`;
     const text = (file: string): string => readFileSync(join(folder, file), 'utf8');
@@ -108,8 +148,13 @@ function said(pid: number): Said {
     const spent = text('stat')
         .replace(/^.*\) /su, '')
         .split(' ');
+    const [every = ''] = readFileSync('/proc/stat', 'utf8').split('\n');
+    const [, ...had] = every.split(/\s+/u).map(Number);
+    const all = had.slice(0, 8).reduce((sum, one) => sum + one, 0);
     const [ran = 0, waited = 0] = text('schedstat').split(' ').map(Number);
     return {
+        all,
+        busy: all - (had[3] ?? 0) - (had[4] ?? 0),
         bytes: figure('io', /^wchar: (?<many>\d+)$/mu),
         ran,
         ticks: spent.slice(11, 15).reduce((sum, one) => sum + Number(one), 0),
@@ -164,15 +209,29 @@ async function watched({ counts, pid, runs }: Watched): Promise<Minute> {
     const before = [await tallied(pid, counts), said(pid)] as const;
     await Bun.sleep(60_000);
     const after = [said(pid), await tallied(pid, counts)] as const;
+    const ticks = after[0].ticks - before[1].ticks;
     return {
+        busy: (after[0].busy - before[1].busy - ticks) / (after[0].all - before[1].all),
         counted: less(after[1], before[0]),
         handed: after[0].bytes - before[1].bytes,
         launched: launched(runs).length - starts,
         loaded: after[0].waited - before[1].waited > after[0].ran - before[1].ran,
-        processor: (after[0].ticks - before[1].ticks) / 100,
+        processor: ticks / 100,
         woken: wokenSince(before[1], after[0]),
     };
 }
+
+// value: a process is at rest once its runtime has collected twice at the pace it is handed; a state with a machine is
+// past the first by its first beat, and the one without waits for both.
+const collecting = 100_000;
+
+// value: the page each state has open, none with the window closed.
+const pages: Readonly<Record<State, Page | undefined>> = {
+    'closed-no-machine': undefined,
+    'closed-one-machine': undefined,
+    'page-one-machine': 'machines',
+    'page-this-computer': 'this-computer',
+};
 
 // value: a minute of a state, and the one after it when the machine was too loaded during the first.
 export async function minute(state: State): Promise<Minute> {
@@ -185,6 +244,7 @@ export async function minute(state: State): Promise<Minute> {
     mkdirSync(base, { mode: 0o700, recursive: true });
     writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
     const engine = opened(place.home, {
+        ...paced(),
         BUN_OPTIONS: `--preload ${counting}`,
         PATH: '/usr/bin:/bin',
         SPWN_MACHINES_HYPERVISOR: 'tart',
@@ -193,13 +253,23 @@ export async function minute(state: State): Promise<Minute> {
     if (!(await soon(async () => await holding(place, engine)))) {
         throw new Error('the engine did not answer');
     }
-    const window = state === 'page-one-machine' ? windowOf(place, []) : undefined;
-    if (state !== 'closed-no-machine') {
+    if (state === 'closed-no-machine') {
+        await Bun.sleep(collecting);
+    } else {
         await started(place);
+        if (state === 'page-this-computer') {
+            await followed(place, join(work, 'fleet'));
+        }
         const most = Date.now() + 90_000;
         while (!sampled(runs) && Date.now() < most) {
             await Bun.sleep(100);
         }
+    }
+    // invariant: the page opens on a machine that runs, so its charts are watched all through the minute.
+    const page = pages[state];
+    const window = page === undefined ? undefined : windowOf(place, [], page);
+    if (window !== undefined && !(await soon(() => window.listed().every((read) => read > 0)))) {
+        throw new Error('the page drew no machine');
     }
     const watching = { counts, pid: engine.pid, runs };
     const first = await watched(watching);

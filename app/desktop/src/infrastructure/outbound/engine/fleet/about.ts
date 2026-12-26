@@ -1,7 +1,7 @@
 import type { About } from '../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../application/fleet/read.ts';
-import type { Link } from '../watched.ts';
-import { askedOnce, everyOf, isObject, textOf } from './asked.ts';
+import type { Store } from '../store.ts';
+import { everyOf, isObject, textOf } from './asked.ts';
 
 const word = (one: unknown): string | undefined => (typeof one === 'string' ? one : undefined);
 
@@ -29,8 +29,8 @@ function shownOf(answer: unknown): About | undefined {
     );
 }
 
-export function aboutOf(link: Link, file: string): Follow<About> {
-    return askedOnce(link, {
+export function aboutOf(store: Store, file: string): Follow<About> {
+    return store.follow({
         call: 'library.show',
         input: { name: file },
         read: shownOf,

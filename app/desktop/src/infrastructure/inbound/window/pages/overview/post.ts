@@ -117,13 +117,22 @@ export function everyOne(devices: readonly Device[]): number {
     return devices.reduce((sum, device) => sum + 1 + (servedOf(device.machines)?.length ?? 0), 0);
 }
 
-// value: when the fleet's checks were last read: the latest instant any check was read at.
-export function lastCheck(health: readonly MachineChecks[] | undefined): number | undefined {
-    const instants = (health ?? []).flatMap(
-        (one) => one.at ?? one.checks.map((check) => check.at).filter((at) => at > 0),
-    );
-    return instants.length === 0 ? undefined : Math.max(...instants);
+const oldest = (instants: readonly number[]): number | undefined =>
+    instants.length === 0 ? undefined : Math.min(...instants);
+
+// value: when the results of one computer were read: the instant it says, else the oldest of its results.
+// invariant: a computer of which no check could be read shows no result, so it dates nothing.
+export function checkedAt({ at, checks }: MachineChecks): number | undefined {
+    const read = checks.filter((check) => check.state !== 'unread');
+    if (read.length === 0 && checks.length > 0) {
+        return undefined;
+    }
+    return at ?? oldest(read.map((check) => check.at).filter((one) => one > 0));
 }
+
+// invariant: a page over several computers is as old as the oldest result it shows, never as young as the newest.
+export const lastCheck = (health: readonly MachineChecks[] | undefined): number | undefined =>
+    oldest((health ?? []).map(checkedAt).filter((at) => at !== undefined));
 
 // invariant: the calm verdict rests on the checks and on an empty list of needs: it is as old as the older of them. The
 // invariant: time of the list is when it was read, never when a fact of it was checked, so it is said in its own words.

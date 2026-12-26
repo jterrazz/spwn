@@ -2,6 +2,7 @@ import { button, component, content, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
+import { module as automations } from '../../automations/tab.tsx';
 import { module as awake } from '../../awake/tab.tsx';
 import { module as network } from '../../network/tab.tsx';
 import { module as servers } from '../../servers/tab.tsx';
@@ -59,6 +60,25 @@ describe('extension', () => {
             [true, false],
             [true, true],
         ]);
+    });
+
+    test('the Automations tab is offered on Macs, and on no Linux machine', () => {
+        // Given - a Linux machine, a macOS one, one whose system is not known yet, and a device
+        const places = [
+            { ...MACHINE, system: 'linux' },
+            { ...MACHINE, system: 'macos' },
+            MACHINE,
+            DEVICE,
+        ] as const;
+
+        // Then - only the first has no such tab, and the tab says whom it is for
+        expect(places.map((place) => automations.applies(place))).toStrictEqual([
+            false,
+            true,
+            true,
+            true,
+        ]);
+        expect([automations.only, awake.only]).toStrictEqual(['Macs', 'the Mac itself']);
     });
 
     test('the Activity tab draws its CPU and memory over the span picked, 6 min, 1 h or 24 h', async () => {

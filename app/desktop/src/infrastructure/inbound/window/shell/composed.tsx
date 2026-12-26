@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-import type { Ask } from '../../../../application/fleet/acts.ts';
+import type { Ask, Opens } from '../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Shell as App } from '../../../../application/gateway/shell.ts';
 import type { Work } from '../../../../application/gateway/work.ts';
@@ -18,6 +18,7 @@ export function Composed({
     fleet,
     making,
     moved,
+    opens,
     pages,
     shell,
     tabs,
@@ -30,6 +31,7 @@ export function Composed({
     readonly fleet: Fleet;
     readonly making?: Making;
     readonly moved?: (at: string) => void;
+    readonly opens?: Opens;
     readonly pages: readonly PageModule[];
     readonly shell?: App;
     readonly tabs: readonly TabModule[];
@@ -44,6 +46,7 @@ export function Composed({
             find={find}
             fleet={fleet}
             {...(moved === undefined ? {} : { moved })}
+            {...(opens === undefined ? {} : { opens })}
             pages={pages}
             {...(shell === undefined ? {} : { shell })}
             tabs={tabs}

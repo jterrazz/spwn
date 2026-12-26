@@ -6,6 +6,7 @@
     "type": "module",
     "exports": {
         "./accounts": "./accounts/extension.ts",
+        "./accounts/contract/bounded": "./accounts/contract/bounded.ts",
         "./accounts/contract/signins": "./accounts/contract/signins.ts",
         "./activity": "./activity/extension.ts",
         "./automations": "./automations/extension.ts",

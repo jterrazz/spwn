@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 
 import { unreadAgain } from '../../../../application/fleet/read.ts';
 import type { PageContext } from '../shell/context.tsx';
+import { Worded } from './worded.tsx';
 
 // value: why the last act was refused, and how to ask it again when the list it was judged on was old.
 // value: `idle` is an act that had nothing left to do, which is no failure.
@@ -13,9 +14,11 @@ export type Refused = {
     readonly carried?: boolean;
     readonly idle?: boolean;
     readonly said: string;
+    // value: what the way out is called, when it is more than the same act again.
+    readonly verb?: string | undefined;
 };
 
-export type Refuse = (said?: string, again?: () => void, carried?: boolean) => void;
+export type Refuse = (said?: string, again?: () => void, carried?: boolean, verb?: string) => void;
 
 // invariant: a refusal belongs to the place it was asked from, and the next act that passes takes it away.
 export function useRefused(place = ''): {
@@ -24,8 +27,12 @@ export function useRefused(place = ''): {
 } {
     const [last, setLast] = useState<Refused & { readonly place: string }>();
     const refuse = useCallback<Refuse>(
-        (said, again, carried = false) => {
-            setLast(said === undefined ? undefined : { again, carried, place, said });
+        (said, again, carried, verb) => {
+            setLast(
+                said === undefined
+                    ? undefined
+                    : { again, carried: carried === true, place, said, verb },
+            );
         },
         [place],
     );
@@ -71,11 +78,13 @@ export function Refusal({
         <p className="refusal" role="alert">
             <span className="told">
                 <Dot tone={refused.idle === true ? 'off' : 'bad'} />
-                <span>{refused.said}</span>
+                <span className="said">
+                    <Worded said={refused.said} />
+                </span>
             </span>
             {refused.again === undefined ? null : (
                 <Button press={refused.again} small>
-                    Try again
+                    {refused.verb ?? 'Try again'}
                 </Button>
             )}
         </p>

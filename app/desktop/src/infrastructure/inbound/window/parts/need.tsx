@@ -7,6 +7,8 @@ import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { OLDER_SAID } from '../../../../application/fleet/read.ts';
 import { Icon } from './icons.tsx';
+import { Fixes, isBrief } from './repair.tsx';
+import { spoken } from './worded.tsx';
 
 export type Verb =
     | {
@@ -61,6 +63,17 @@ export function NeedRow({
 }): ReactElement {
     const said = useId();
     const [pinned, pin] = useState(false);
+    if ('place' in verb && !isBrief(verb.place)) {
+        return (
+            <div className="row need">
+                <Dot tone="warn" />
+                <div className="tx">
+                    <b>{subject}</b>
+                </div>
+                <Fixes text={verb.place} />
+            </div>
+        );
+    }
     const held = 'held' in verb ? verb.held : undefined;
     const toggle = (): void => {
         pin((was) => !was);
@@ -74,7 +87,7 @@ export function NeedRow({
             <Dot tone="warn" />
             <div className="tx">
                 <b>{subject}</b>
-                {held === undefined ? null : <span>{held}</span>}
+                {held === undefined ? null : <span>{spoken(held)}</span>}
             </div>
             <div className="acts">
                 <button
@@ -90,7 +103,7 @@ export function NeedRow({
                 <VerbOf verb={verb} />
             </div>
             <span className="tip" id={said} role="tooltip">
-                {sentence}
+                {spoken(sentence)}
             </span>
         </div>
     );

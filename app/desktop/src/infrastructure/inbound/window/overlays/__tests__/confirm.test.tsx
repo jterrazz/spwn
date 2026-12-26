@@ -65,17 +65,17 @@ function deleting(proof?: string) {
     const engine = holding();
     const fleet = engineFleet({ acts: actsOf(), timer: clock(), transport: engine.transport });
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     const tell = (call: string, said: ReturnType<typeof line>) => {
         engine.of(call).at(-1)?.tell(said);
     };
-    const watches = () => engine.of('machines.watch').length;
+    const watches = () => engine.of('machines.list').length;
     for (const one of engine.of('machines.show')) {
         one.tell(shown(MADE, 'tmp-bench9', proof));
     }
     // value: the machines read again after an act the engine answered.
     const again = () => {
-        tell('machines.watch', line({ each: FLEET }));
+        tell('machines.list', line({ answer: FLEET }));
     };
     const words = () => engine.of('machines.delete').map(({ word }) => word);
     const open = async (visitor: Visitor, seen?: string, now = proof, reads?: () => void) => {

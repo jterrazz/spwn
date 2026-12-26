@@ -1,7 +1,9 @@
 import type { Fleet } from '../../../application/fleet/gateway.ts';
+import type { Picture } from '../../../application/gateway/shell.ts';
 import { sealed } from '../engine/deadline.ts';
 import { engineFleet } from '../engine/fleet/fleet.ts';
 import refusals from '../engine/fleet/refusals.generated.json' with { type: 'json' };
+import { actsOf } from '../engine/watched.ts';
 import type { Timer, Transport } from '../engine/watched.ts';
 import { catalogue, IMAGES } from './catalogued.ts';
 import { CAUSED } from './caused.ts';
@@ -151,6 +153,18 @@ function extensions(machine: string) {
     };
 }
 
+// value: the rules of this Mac, all off, or those a machine on it inherits.
+const ruled = (more: { readonly inherited?: true } = {}) => ({
+    upkeep: '03:00',
+    rules: RULES.map((rule, i) => ({
+        id: String(i),
+        sentence: rule.s,
+        kind: rule.k === 'Reports' ? 'reports' : rule.k === 'Blocks' ? 'blocks' : 'acts',
+        on: false,
+        ...more,
+    })),
+});
+
 function answers(at: number, uncounted: boolean): Readonly<Record<string, unknown>> {
     const machine = 'This Mac';
     return {
@@ -179,15 +193,7 @@ function answers(at: number, uncounted: boolean): Readonly<Record<string, unknow
                 state: name.startsWith('mac') ? 'absent' : 'here',
             })),
         },
-        'rules.list': {
-            upkeep: '03:00',
-            rules: RULES.map((rule, i) => ({
-                id: String(i),
-                sentence: rule.s,
-                kind: rule.k === 'Reports' ? 'reports' : rule.k === 'Blocks' ? 'blocks' : 'acts',
-                on: false,
-            })),
-        },
+        'rules.list': ruled(),
         'upkeep.show': { at: '03:00' },
         ...extensions(machine),
     };
@@ -199,11 +205,14 @@ export function realFleet(
     {
         uncounted = false,
         macs = {},
+        picture,
         wrap,
     }: {
         // value: whether the Mac says no count of its processors, nor what it is made of.
         readonly uncounted?: boolean;
         readonly macs?: Macs;
+        // value: the list kept at the last opening, which has the preview's own engine answer the acts too.
+        readonly picture?: Picture;
         readonly wrap?: (transport: Transport) => Transport;
     } = {},
 ): Fleet {
@@ -214,6 +223,9 @@ export function realFleet(
         const answer =
             plannedOf(call, input, word) ??
             asked(call, input) ??
+            (call === 'rules.list' && input.machine !== undefined
+                ? ruled({ inherited: true })
+                : undefined) ??
             (call === 'activity.show'
                 ? activity(now(), input.span, uncounted, roomOf(macs.held, input.machine))
                 : docs[call]);
@@ -224,7 +236,15 @@ export function realFleet(
         }
         return () => undefined;
     };
-    const fleet = engineFleet({ timer, transport: sealed(wrap?.(transport) ?? transport) });
+    const fleet = engineFleet({
+        acts: actsOf(),
+        ...(picture === undefined ? {} : { picture }),
+        timer,
+        transport: sealed(wrap?.(transport) ?? transport),
+    });
+    if (picture !== undefined) {
+        return fleet;
+    }
     return {
         ...fleet,
         run: async () => ({ kind: 'refused', said: 'This preview is read-only.' }),

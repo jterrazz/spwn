@@ -12,8 +12,6 @@ type Guest = { asked: boolean; id: string; memory: number; runs: boolean; word?:
 class Bench {
     at = Date.parse('2026-12-22T12:00:00Z');
     busy = false;
-    // value: how many times the machines were read, by a look or by a question.
-    looks = 0;
     memory = 16_384;
     percent = 100;
     fails = false;
@@ -51,17 +49,15 @@ class Bench {
                 this.events.push(`${actor} ${name}${ended === undefined ? '' : ' failed'}`);
                 await Promise.resolve();
             },
-            machines: async () => {
-                this.looks += 1;
-                return await Promise.resolve(
+            machines: async () =>
+                await Promise.resolve(
                     this.guests.map(({ id, runs }) => ({
                         ephemeral: false,
                         id,
                         name: id,
                         state: runs ? 'running' : 'stopped',
                     })),
-                );
-            },
+                ),
             say: async (_context, id, word) => {
                 this.guest(id).word = word;
                 await Promise.resolve();
@@ -175,7 +171,7 @@ describe('upholding', () => {
         expect(got).toStrictEqual(['turn true', 'turn over']);
     });
 
-    test('testATurnHeldIsNoTry: it is looked at again a minute later, not at each tick, and no try is spent', async () => {
+    test('testATurnHeldIsNoTry: it is looked at again at the next beat, never said in the past, and no try is spent', async () => {
         // Given - a machine whose first start failed, due again while an act holds the engine
         const bench = new Bench({ id: 'web' });
         bench.fails = true;
@@ -183,22 +179,19 @@ describe('upholding', () => {
         bench.fails = false;
         bench.busy = true;
         await bench.tick(1);
-        const looked = bench.looks;
 
-        // When - half a minute of ticks passes, then the act ends and the minute too
+        // When - half a minute passes, asked about each second, then the act ends and the next beat comes
         const said: string[] = [];
         for (let second = 0; second < 30; second += 1) {
-            await bench.tick(1 / 60);
+            bench.at += 1000;
             const { next } = await bench.upholding.upheld(background(), 'web', false);
             said.push(next);
         }
-        const asked = bench.looks - looked - said.length;
         const now = new Date(bench.at).toISOString();
         bench.busy = false;
-        const got = await bench.tick(1);
+        const got = await bench.tick(0.5);
 
-        // Then - no look was made meanwhile, the next try was never said in the past, and it is started then
-        expect(asked).toBe(0);
+        // Then - the next try was never said in the past, and it is started then
         expect(said.filter((next) => next <= now)).toStrictEqual([]);
         expect(got).toStrictEqual(started('web'));
     });

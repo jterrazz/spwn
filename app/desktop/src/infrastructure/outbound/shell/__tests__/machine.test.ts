@@ -13,6 +13,7 @@ describe('machine', () => {
         // When - a terminal is opened and a command is run on a machine
         const said = [await reach.terminal('dev'), await reach.exec('dev', ['true'])];
         const signing = await reach.signIn('dev', 'claude');
+        const page = await reach.page('https://github.com/login/device');
 
         // Then - each is refused in that app's name
         expect(said).toStrictEqual([
@@ -20,6 +21,7 @@ describe('machine', () => {
             { state: 'refused', why: 'Spwn Next did not answer: it may be closing' },
         ]);
         expect(signing).toStrictEqual(said[0]);
+        expect(page).toStrictEqual(said[0]);
     });
 
     test('a sign-in asked again before it is answered opens one Terminal, and can be asked anew after', async () => {

@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import type { Image } from '../../../../../../application/fleet/model.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import {
+    changed,
     clock,
     FLEET,
     heard,
@@ -39,8 +40,10 @@ const BUILT = {
     way: { act: 'delete', image: 'build-dev' },
 };
 
-const listed = (...images: Row[]) =>
-    line({ answer: { images: images.map((one) => ({ system: '', ...one })) } });
+const imagesOf = (...images: Row[]) => ({
+    answer: { images: images.map((one) => ({ system: '', ...one })) },
+});
+const listed = (...images: Row[]) => line(imagesOf(...images));
 
 const copied = (act: string, image: string) =>
     listed({ name: 'next-macos', state: 'interrupted', way: { act, image } });
@@ -51,7 +54,7 @@ function windowAt(hash: string) {
     const engine = holding();
     const fleet = engineFleet({ acts: actsOf(), timer: clock(), transport: engine.transport });
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
     const drawn = <Overlaid clock={() => NOW} fleet={fleet} pages={[machines, module]} tabs={[]} />;
     function tell(call: string, said: ReturnType<typeof line>) {
@@ -90,7 +93,7 @@ describe('images', () => {
             await visitor.click(button('Delete', { exact: true }));
             tell('images.delete', line({ answer: { name: 'build-dev' } }));
             await visitor.see(within(complementary('Action result'), content('Deleted build-dev')));
-            tell('images.list', listed({ name: 'dev', state: 'here' }));
+            await changed(engine, 'images.list', imagesOf({ name: 'dev', state: 'here' }));
             await visitor.see(content('On this device'));
             seen.push(page());
         });
@@ -184,18 +187,18 @@ describe('images', () => {
             again('images.list', line({ failure: { code: 'image.host-failed', when: 'no' } }));
             await visitor.see(content('The images could not be read again. Nothing was deleted.'));
             old();
-            title = document.querySelector('.sxh')?.textContent;
+            title = document.querySelector('.ph')?.textContent;
             await visitor.click(button('Try again'));
             old();
-            dated = document.querySelector('.sxh')?.textContent;
+            dated = document.querySelector('.ph')?.textContent;
             again('images.list', left);
-            await visitor.gone(content('Last read', { exact: false }));
+            await visitor.gone(content('As of', { exact: false }));
             old();
         });
 
-        // Then - old and dated on the line of its title while unread and while asked again, and fresh once read
-        expect(title).toMatch(/^System imagesLast read \d+\ss ago$/u);
-        expect(dated).toMatch(/^System imagesLast read/u);
+        // Then - old and dated under the title while unread and while asked again, and fresh once read
+        expect(title).toMatch(/^LibraryAs of \d\d:\d\d$/u);
+        expect(dated).toMatch(/^LibraryAs of \d\d:\d\d$/u);
         expect(dimmed).toStrictEqual([true, true, false]);
         expect(engine.of('images.delete')).toHaveLength(0);
     });

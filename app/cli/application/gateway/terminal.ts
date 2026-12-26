@@ -45,7 +45,7 @@ export type Question = { readonly call: string; readonly input: string; readonly
 
 // value: what is said before the answer of a command `use` redirected: the machine it runs on, and the hour it was
 // chosen; that the machine it chose was renamed; that the one it chooses could not be checked; that it has no name to
-// keep one by; what there is to say of the editor that opens, and of the file it saved; or that a program the folder
+// keep one by; the page a step waits for a person at, and the code it takes; what there is to say of the editor that opens, and of the file it saved; or that a program the folder
 // names is not run.
 export type Header = {
     readonly editing: (opening: Opening) => void;
@@ -54,6 +54,7 @@ export type Header = {
         file: string,
         how: { readonly emptied: boolean; readonly failed: boolean },
     ) => void;
+    readonly shown: (address: string, code: string) => void;
     readonly step: (name: string, began: Date) => void;
     readonly strayed: (key: string) => void;
     readonly unchecked: (machine: string) => void;

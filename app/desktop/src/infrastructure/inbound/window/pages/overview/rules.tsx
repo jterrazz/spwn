@@ -1,15 +1,19 @@
 import { Chip, PageHead, Section } from '@spwn/components/graphite';
-import { useId, useMemo, useState } from 'react';
+import { memo, useId, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Rule } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { hm, plural } from '../../../../../application/fleet/said.ts';
+import { alike } from '../../../../../application/fleet/same.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { machinesOf } from '../../overlays/read.ts';
+import { Choice } from '../../parts/choice.tsx';
+import { Cut } from '../../parts/dated.tsx';
 import { Refusal } from '../../parts/refused.tsx';
+import { useSteady } from '../../parts/steady.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, useView } from './acting.ts';
 
@@ -27,13 +31,13 @@ export function lastOf(rule: Rule): string {
     return `Last ran ${hm(at)} on ${on}${more}`;
 }
 
-function RuleRow({
+function RuleOf({
     act,
     at,
     open,
     rule,
 }: {
-    readonly act: () => void;
+    readonly act: ReturnType<typeof useAct>['act'];
     readonly at: number;
     readonly open: (route: Route) => void;
     readonly rule: Rule;
@@ -65,7 +69,12 @@ function RuleRow({
                 aria-describedby={rule.caveat === undefined ? undefined : description}
                 aria-label={rule.sentence}
                 className="swt"
-                onClick={act}
+                onClick={() => {
+                    act({
+                        inputs: { rule: String(at + 1) },
+                        name: rule.on ? 'rules.disable' : 'rules.enable',
+                    });
+                }}
                 role="switch"
                 type="button"
             />
@@ -77,6 +86,9 @@ function RuleRow({
         </div>
     );
 }
+
+// invariant: a rule is drawn again only when what it says changed, whatever became of the others.
+const RuleRow = memo(RuleOf, alike);
 
 const noHour = () => () => undefined;
 const CHANGE = { color: 'var(--t2)' } as const;
@@ -101,7 +113,7 @@ export function Rules(): ReactElement {
     if (guest !== '' && fleet.rulesFor !== undefined) {
         return (
             <>
-                <PageHead title="Rules" />
+                <PageHead sub={<Cut />} title="Rules" />
                 {scope}
                 {selected ? (
                     <Guest act={act} id={guest} key={guest} rulesFor={fleet.rulesFor} />
@@ -114,7 +126,7 @@ export function Rules(): ReactElement {
     if (rules === undefined) {
         return (
             <>
-                <PageHead title="Rules" />
+                <PageHead sub={<Cut />} title="Rules" />
                 {scope}
                 <div className="row">
                     <span className="t3">
@@ -141,12 +153,13 @@ function Global({
     readonly act: ReturnType<typeof useAct>['act'];
 }): ReactElement {
     const overlays = useOverlays();
+    const [steady, opened] = [useSteady(act), useSteady(open)];
     const on = rules.rules.filter((rule) => rule.on).length;
     return (
         <>
             <PageHead
                 sub={
-                    <>
+                    <Cut>
                         {`${String(on)} of ${String(rules.rules.length)} on · Nightly upkeep runs at ${hour.kind === 'read' ? hour.value : rules.upkeep} · `}
                         <button
                             className="lnk"
@@ -158,30 +171,25 @@ function Global({
                         >
                             Change…
                         </button>
-                    </>
+                    </Cut>
                 }
                 title="Rules"
             />
             {scope}
             <Section title="Rules">
                 {rules.rules.map((rule, at) => (
-                    <RuleRow
-                        act={() => {
-                            act({
-                                inputs: { rule: String(at + 1) },
-                                name: rule.on ? 'rules.disable' : 'rules.enable',
-                            });
-                        }}
-                        at={at}
-                        key={rule.sentence}
-                        open={open}
-                        rule={rule}
-                    />
+                    <RuleRow act={steady} at={at} key={rule.sentence} open={opened} rule={rule} />
                 ))}
             </Section>
         </>
     );
 }
+
+const CHOICES = [
+    ['inherit', 'Inherit'],
+    ['on', 'On'],
+    ['off', 'Off'],
+] as const;
 
 type GuestProps = {
     readonly id: string;
@@ -211,24 +219,17 @@ function Guest({ id, rulesFor, act }: GuestProps): ReactElement {
                         ) : (
                             <>
                                 <span className="rl">{rule.on ? 'On' : 'Off'}</span>
-                                <select
-                                    aria-label={rule.sentence}
-                                    onChange={(event) => {
+                                <Choice
+                                    choose={(picked) => {
                                         act({
                                             name: 'rules.choose',
-                                            inputs: {
-                                                machine: id,
-                                                rule: ruleId,
-                                                choice: event.target.value,
-                                            },
+                                            inputs: { choice: picked, machine: id, rule: ruleId },
                                         });
                                     }}
+                                    label={rule.sentence}
+                                    options={CHOICES}
                                     value={choice}
-                                >
-                                    <option value="inherit">Inherit</option>
-                                    <option value="on">On</option>
-                                    <option value="off">Off</option>
-                                </select>
+                                />
                             </>
                         )}
                         {rule.caveat === undefined ? null : (
@@ -270,7 +271,7 @@ function selector({
                     {selected ? null : <option value={guest}>{guest} · unavailable</option>}
                     {guests.map(({ machine }) => (
                         <option key={machine.id} value={machine.id}>
-                            {machine.name} ({machine.id})
+                            {machine.name}
                         </option>
                     ))}
                 </select>

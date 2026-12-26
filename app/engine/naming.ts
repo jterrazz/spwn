@@ -30,6 +30,7 @@ const ends: Naming = (words) =>
 // value: every act that changes the machines it names and nothing another machine's act reads, by the words that name
 // them: each holds those machines, and waits for no act of another.
 export const naming: Readonly<Record<string, Naming>> = {
+    'accounts.sign-in': machine,
     'accounts.sign-out': machine,
     'automations.remove': machine,
     'awake.keep': machine,
@@ -73,10 +74,11 @@ export const naming: Readonly<Record<string, Naming>> = {
     'storage.move': machine,
 };
 
-// value: every act that names a machine and still takes the whole turn, with the reason a reader is given for it.
+// value: every act that names a machine and is held otherwise than by it and the steps, the whole turn but for the first,
+// with the reason a reader is given for it.
 export const wholeTurn: Readonly<Record<string, string>> = {
     'accounts.sign-in':
-        'it waits for a person at a page, and an apply of the same machine would wait as long',
+        'it waits minutes for a person at a page, so it holds the sign-in of its machine alone, which no other act takes',
     'engine.beat': "it runs the jobs of every part, and what each writes is no one machine's",
     'machines.rebuild': 'it is not available yet: its keys are chosen with what it will do',
     'vault.grant': 'the vault is one book for every machine, written whole',

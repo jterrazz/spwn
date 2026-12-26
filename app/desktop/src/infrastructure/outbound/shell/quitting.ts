@@ -1,17 +1,18 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
+import { labelSaid } from '../../../application/fleet/underway.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 
 // value: the event the process tells when Quit Spwn waits on the operations that run (`next.rs`, `QUIT_ASKED`).
 const QUIT_ASKED = 'spwn-quit-asked';
 
-/** The labels a quit that waits names, as the process tells them; none of a payload that is no list of labels. */
+/** The labels a quit that waits names, in words whatever the engine wrote; none of a payload that is no list of labels. */
 export function runningOf(payload: unknown): readonly string[] {
     return Array.isArray(payload) &&
         payload.every((one: unknown): one is string => typeof one === 'string')
-        ? payload
+        ? payload.map(labelSaid)
         : [];
 }
 

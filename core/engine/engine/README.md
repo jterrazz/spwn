@@ -223,9 +223,10 @@ excludes time in the queue. Only inputs covered by confirmation trigger
 these end notices. At 30 seconds or longer the notice can name the call,
 duration, outcome and failure code. It omits input, answer and error text.
 
-[Beats](internal/application/beats.ts) refresh machine names once a minute
-or earlier when a page names an unknown machine. A stalled list still has
-a ten-second deadline. Scheduled samples continue when the window is hidden.
+[Beats](internal/application/beats.ts) list the machines once a minute and
+share that look with every job. Nothing wakes the engine between two beats. A
+stalled list has a ten-second deadline of its own. Scheduled samples continue
+when the window is hidden.
 
 [Notices](internal/application/notices.ts) check needs when watched,
 after any act and every five minutes. The first successful read per

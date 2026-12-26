@@ -9,13 +9,20 @@ function reasoned(error: unknown): error is Reasoned {
     return error instanceof Error && 'unwrap' in error && typeof error.unwrap === 'function';
 }
 
-// value: what the machine was when the engine refused in place of asking it; none when it was asked, or refused for
-// another reason.
-function restingOf(error: unknown): Mode['resting'] {
-    const reason = reasoned(error) ? error.unwrap() : undefined;
-    return reason instanceof Error && 'mode' in reason && reason.mode instanceof Mode
-        ? reason.mode.resting
-        : undefined;
+// value: the declared ways a call failed, the last said first, down to what began it.
+export function modesOf(error: unknown): readonly Mode[] {
+    const found: Mode[] = [];
+    for (let at = error; at instanceof Error; at = reasoned(at) ? at.unwrap() : undefined) {
+        if ('mode' in at && at.mode instanceof Mode) {
+            found.push(at.mode);
+        }
+    }
+    return found;
+}
+
+// value: what the machine was when the engine refused in place of asking it, if it did.
+export function restingOf(error: unknown): Mode['resting'] {
+    return modesOf(error).find((one) => one.resting !== undefined)?.resting;
 }
 
 // value: why a command had no answer on a machine: it is stopped, not made yet, or it could not be asked.

@@ -7,6 +7,7 @@ import { STAGES } from '../../../../application/fleet/stage.ts';
 import type { Failed, Setup } from '../../../../application/fleet/stage.ts';
 import { Ahead } from '../pages/library/offer.tsx';
 import { identity } from '../pages/library/title.ts';
+import { Worded } from '../parts/worded.tsx';
 
 // value: a plugin by the title it has in the Library, and any other thing in its own words.
 function titled(library: readonly LibraryEntry[], about: string): string {
@@ -42,7 +43,9 @@ function Differs({
                 <summary className="lnk">What changed, word for word</summary>
                 <ul>
                     {changes.map(({ says }) => (
-                        <li key={says}>{says}</li>
+                        <li key={says}>
+                            <Worded said={says} />
+                        </li>
                     ))}
                 </ul>
             </details>
@@ -63,7 +66,9 @@ function Stopped({ failed: { act, said } }: { readonly failed: Failed }): ReactN
     return (
         <section className="differs">
             <p>{NEXT[act]}</p>
-            <p className="t3">Spwn’s engine said: {said}</p>
+            <p className="t3">
+                Spwn’s engine said: <Worded said={said} />
+            </p>
         </section>
     );
 }

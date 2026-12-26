@@ -53,7 +53,7 @@ function refusing() {
     const engine = holding();
     const fleet = engineFleet({ acts: actsOf(), timer: clock(), transport: engine.transport });
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
     const tell = (call: string, said: ReturnType<typeof line>) => {
         for (const one of engine.of(call)) {

@@ -6,6 +6,7 @@ import type { Metric, Series, Span } from '../../../../../application/fleet/mode
 import { gb, NB, percent } from '../../../../../application/fleet/said.ts';
 import {
     historyOf,
+    knownOf,
     lastReadOf,
     latest,
     observed,
@@ -167,6 +168,7 @@ function Current({
 }): ReactElement {
     const { clock } = usePage();
     const value = latest(cpu);
+    const known = knownOf(cpu);
     const under =
         strain === 'Overloaded'
             ? sinceOf(cpu, clock())
@@ -177,7 +179,11 @@ function Current({
         <div>
             <span className="current-load">
                 {value === undefined || strain === undefined ? (
-                    'No reading'
+                    known === undefined ? (
+                        'No reading'
+                    ) : (
+                        <span className="t3">{percent(known.value)}</span>
+                    )
                 ) : (
                     <>
                         <span className="strained" data-strain={strain}>

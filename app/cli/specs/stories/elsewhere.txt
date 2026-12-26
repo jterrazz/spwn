@@ -1,4 +1,4 @@
-accounts sign-in | extensions/accounts/specs/accounts/calls/outcomes.test.ts | the tool asks at a terminal: the row done signs npm in by the code it prints
+accounts sign-in | extensions/accounts/specs/accounts/calls/outcomes.test.ts | the tool asks at a terminal: the row done signs npm in at the page it prints
 automations remove | extensions/automations/specs/automations/remove/confirmed.test.ts | a job of launchd, on a Mac alone: it is booted out, then its file goes
 awake keep | extensions/awake/specs/awake/keep/keep.test.ts | caffeinate, on a Mac alone: the hold keeps its term and says what is left
 awake off | extensions/awake/specs/awake/off/off.test.ts | caffeinate, on a Mac alone: the hold ends, and is refused when none holds

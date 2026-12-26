@@ -5,6 +5,7 @@ import {
     askedBy,
     askingTone,
     deviceState,
+    heldBy,
     machineState,
 } from '../../../../../application/fleet/rules.ts';
 import type { StateWord } from '../../../../../application/fleet/rules.ts';
@@ -160,7 +161,7 @@ function verbOf(machine: Machine, state: StateWord, busy: boolean): undefined | 
         busy,
         call: { inputs: { names: [machine.id] }, name: 'machines.stop' },
         icon: 'stop',
-        label: `Stop ${machine.id}`,
+        label: `Stop ${machine.name}`,
         word: 'Stop',
     };
 }
@@ -203,14 +204,14 @@ function deviceRow(seen: Seen, device: Device): Row {
 }
 
 function machineRow(seen: Seen, device: Device, machine: Machine): Row {
-    const operation = seen.operations.find(
-        (one) => one.target === machine.id && one.ended === undefined,
-    );
+    const operation = heldBy(seen.operations, machine.id);
     const state = machineState(machine, device, operation);
     const on = state.key === 'running' || state.key === 'busy';
     const live = on && machine.power === 'running';
     const spawn = spawnOf(operation, seen.now);
-    const verb = verbOf(machine, state, operation !== undefined);
+    // invariant: a row whose act was pressed offers none until its word leaves, so nothing is pressed twice.
+    const verb =
+        machine.doing === undefined ? verbOf(machine, state, operation !== undefined) : undefined;
     return {
         checks: checkedOf(seen, machine.id),
         device: device.id,

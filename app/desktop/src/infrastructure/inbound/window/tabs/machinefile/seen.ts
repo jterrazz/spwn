@@ -13,7 +13,7 @@ import { ago, day, hm, stampOf } from '../../../../../application/fleet/said.ts'
 import { placedOf } from './fixes.ts';
 import type { Placed } from './fixes.ts';
 import type { Chosen } from './picked.ts';
-import { lastChecked } from './said.ts';
+import { noneChecked, uncheckedOf } from './said.ts';
 import { areasOf } from './settings.ts';
 import type { Formed } from './settings.ts';
 import { yamlOf } from './yaml.ts';
@@ -63,7 +63,7 @@ export type Detail = {
     readonly how: string;
     readonly read: string;
     readonly verb?: Verb;
-    readonly when: string;
+    readonly when?: string;
     readonly why?: string;
 };
 
@@ -132,6 +132,14 @@ export type Joined = {
 
 const NONE = { at: 0, changed: 0, unread: 0 };
 
+// invariant: a reason and a date the line above says for every row are said by no row again.
+const saidOnce = (rows: readonly Setting[], line: Line): readonly Setting[] =>
+    rows.map((row) =>
+        line.kind === 'off' && row.check.kind === 'unread' && line.said.startsWith(row.check.said)
+            ? { ...row, check: { ...row.check, said: uncheckedOf(0, 0) } }
+            : row,
+    );
+
 // value: when the oldest of what was read was read, or, with nothing read, the last time it was tried.
 const readAt = (read: readonly Check[], tried: readonly number[]): number =>
     read.length > 0 ? Math.min(...read.map((one) => one.at)) : Math.max(...tried);
@@ -160,7 +168,8 @@ function lineOf(
     const { at, changed: others, unread: unknown } = apart;
     const last = runAt ?? readAt(read, [at, ...checks.map((one) => one.at)]);
     if (read.length + others === 0) {
-        return { kind: 'off', said: `Can't check · ${lastChecked(last, now)}` };
+        const whys = checks.map((one) => one.why);
+        return { kind: 'off', said: noneChecked(whys, last, now) };
     }
     return {
         at: ago(now - last, now),
@@ -210,7 +219,11 @@ function checked(
     const line = lineOf(listed, checks, now);
     const checking = checks.some((one) => one.state === 'checking');
     return {
-        areas: areasOf(checks, servedOf(listed.extras) ?? [], formed),
+        areas: areasOf(checks, servedOf(listed.extras) ?? [], formed).map((area) => ({
+            ...area,
+            folded: saidOnce(area.folded, line),
+            open: saidOnce(area.open, line),
+        })),
         change: !place.isDevice,
         checkNow: {
             label: checking ? 'Checking…' : 'Check now',

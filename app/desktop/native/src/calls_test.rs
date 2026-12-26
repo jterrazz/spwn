@@ -7,7 +7,7 @@ fn hiding_ends_a_live_watch_and_a_late_watch_but_keeps_an_act() {
     // Given - two watches, one still connecting, and an action that can finish while hidden
     let calls = Calls::default();
     let (version, _) = calls.visibility(true);
-    let watch = calls.reserve("machines.watch").unwrap();
+    let watch = calls.reserve("facts.watch").unwrap();
     let late = calls.reserve("operations.watch").unwrap();
     let act = calls.reserve("machines.start").unwrap();
     let (first, mut read) = UnixStream::pair().unwrap();
@@ -19,7 +19,7 @@ fn hiding_ends_a_live_watch_and_a_late_watch_but_keeps_an_act() {
     // Then - native suspension precedes a webview acknowledgement
     calls.visibility(false);
     assert!(!calls.current(version));
-    assert!(calls.reserve("machines.watch").is_err());
+    assert!(calls.reserve("facts.watch").is_err());
     assert!(calls.reserve("engine.status").is_err());
     calls.visibility(true);
     calls.hold(late, &last);
@@ -37,7 +37,7 @@ fn an_early_hang_cannot_leave_a_reader_behind() {
     // Given - a watch hung up before its socket connects
     let calls = Calls::default();
     calls.visibility(true);
-    let handle = calls.reserve("machines.watch").unwrap();
+    let handle = calls.reserve("facts.watch").unwrap();
     calls.hang(handle);
     let (stream, mut reader) = UnixStream::pair().unwrap();
     calls.hold(handle, &stream);

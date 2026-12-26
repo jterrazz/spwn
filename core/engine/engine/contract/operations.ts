@@ -1,5 +1,5 @@
 import type { Confirms, Reads } from '../../../kernel/call/call.ts';
-import type { Measure } from '../../../kernel/call/progress.ts';
+import type { Measure, Shown } from '../../../kernel/call/progress.ts';
 import { notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { declare, refillable } from '../../../kernel/record/record.ts';
@@ -21,10 +21,12 @@ import {
 export type Target = { readonly kind: string; readonly name: string };
 
 // value: one step of an operation, by its name and where it stands (`waits`, `running`, `done`, `failed`, `skipped`),
-// and its last measure when its source gave one: told on the wire, never kept by the memory.
+// its last measure when its source gave one, and what it shows a person while it waits for them: both told on the wire,
+// never kept by the memory.
 export type Step = {
     readonly measure?: Measure | undefined;
     readonly name: string;
+    readonly shown?: Shown | undefined;
     readonly state: string;
 };
 
@@ -55,9 +57,14 @@ const measure = wire.document('Measure', {
     size: wire.sometimes(wire.number()),
     value: wire.number(),
 });
+const shown = wire.document('Shown', {
+    address: wire.text(),
+    code: wire.sometimes(wire.text()),
+});
 const step = wire.document('Step', {
     measure: wire.sometimes(measure),
     name: wire.text(),
+    shown: wire.sometimes(shown),
     state: wire.text(),
 });
 const target = wire.document('Target', { kind: wire.text(), name: wire.text() });
@@ -130,7 +137,7 @@ export const storedOperation = new Document<Stored>({
 // fills it again as acts last.
 export const operationsStore = declare('engine.operations', refillable, storedOperation);
 
-// value: an operation as the memory may keep it: its steps by their name and state alone, no measure.
+// value: an operation as the memory may keep it: its steps by their name and state alone, no measure and nothing shown.
 export function unmeasured(one: Operation): Operation {
     return { ...one, steps: one.steps.map((each) => ({ name: each.name, state: each.state })) };
 }

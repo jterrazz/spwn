@@ -5,6 +5,7 @@ import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Extension, Need, Operation } from '../../../../../application/fleet/model.ts';
 import { isOlder, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
+import { heldBy } from '../../../../../application/fleet/rules.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { useActivity } from '../../parts/readings.ts';
 import { useRead } from '../../shell/context.tsx';
@@ -12,7 +13,7 @@ import { Overview } from '../../tabs/overview/overview.tsx';
 import { widgetsOf } from '../../tabs/overview/widgets.ts';
 import type { Acting } from './acting.ts';
 import { valueOf } from './acting.ts';
-import { idOf, runningOn, stateOf } from './machine.ts';
+import { idOf, stateOf } from './machine.ts';
 import type { Seat } from './machine.ts';
 
 function seriesOf<T>(read: Read<Served<T>>): T | undefined {
@@ -34,6 +35,9 @@ function useExposed(fleet: Fleet, seat: Seat) {
     return { accounts, awake, network };
 }
 
+const awaitedOf = (awaited: Readonly<Record<string, boolean>>): ReadonlySet<string> =>
+    new Set(Object.keys(awaited).filter((key) => awaited[key] === true));
+
 // value: what the page of a place reads to draw its overview, and the overview from it.
 export function OverviewOf({
     acting,
@@ -51,10 +55,10 @@ export function OverviewOf({
     readonly seat: Seat;
 }): ReactElement {
     const id = idOf(seat);
-    const { cpu, memory, older } = useActivity(id);
+    const { cpu, memory, older, waiting } = useActivity(id);
     const { accounts, awake, network } = useExposed(fleet, seat);
     const journal = useRead(fleet.journal);
-    const state = stateOf(seat, runningOn(operations, id));
+    const state = stateOf(seat, heldBy(operations, id));
     const now = useNow();
     const aged = {
         accounts: agedOf(accounts, now),
@@ -74,6 +78,13 @@ export function OverviewOf({
         operations,
         seat,
         state,
+        waiting: awaitedOf({
+            accounts: accounts.kind === 'waiting',
+            awake: awake.kind === 'waiting',
+            ...waiting,
+            disk: waiting.cpu,
+            ports: network.kind === 'waiting',
+        }),
     });
     return (
         <Overview

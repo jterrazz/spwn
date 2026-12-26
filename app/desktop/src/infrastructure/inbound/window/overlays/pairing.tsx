@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
-import { Cancel, Refused, Sheet } from './sheet.tsx';
+import { Cancel, Reading, Refused, Sheet } from './sheet.tsx';
 
 type Given = {
     readonly aimed: Fleet['aimed'];
@@ -56,6 +56,18 @@ export function Pairing(given: Given): ReactElement {
     const { close } = given;
     const [name, setName] = useState('');
     const { ask, forget, reading, said } = useAim(given);
+    const field = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        if (said !== undefined) {
+            field.current?.focus();
+        }
+    }, [said]);
+    const closed = reading || !name.trim();
+    const next = closed
+        ? undefined
+        : () => {
+              ask(name.trim());
+          };
     return (
         <Sheet
             close={close}
@@ -63,18 +75,12 @@ export function Pairing(given: Given): ReactElement {
             foot={
                 <>
                     <Cancel close={close} />
-                    <button
-                        className="btn pri"
-                        disabled={reading || !name.trim()}
-                        onClick={() => {
-                            ask(name.trim());
-                        }}
-                        type="button"
-                    >
+                    <button className="btn pri" disabled={closed} onClick={next} type="button">
                         Continue →
                     </button>
                 </>
             }
+            submit={next}
         >
             <h2 id="sh-t">Add a device</h2>
             <p>
@@ -85,14 +91,16 @@ export function Pairing(given: Given): ReactElement {
                 Device name{' '}
                 <input
                     className="inp"
-                    disabled={reading}
                     onChange={(event) => {
                         setName(event.target.value);
                         forget();
                     }}
+                    readOnly={reading}
+                    ref={field}
                     value={name}
                 />
             </label>
+            {reading ? <Reading>Reading where it is…</Reading> : null}
             <Refused said={said} />
         </Sheet>
     );

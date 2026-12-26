@@ -5,7 +5,16 @@ import { servedOf } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
 import { DEADLINE, PLAN_DEADLINE } from '../deadline.ts';
 import { nextEngine } from '../engine.ts';
-import { clock, FLEET, heard, holding, last, line, valueOf } from '../fleet/__tests__/bench.ts';
+import {
+    changed,
+    clock,
+    FLEET,
+    heard,
+    holding,
+    last,
+    line,
+    valueOf,
+} from '../fleet/__tests__/bench.ts';
 import { told } from '../fleet/__tests__/told.ts';
 import { engineFleet } from '../fleet/fleet.ts';
 import { seriesOf } from '../fleet/series.ts';
@@ -19,7 +28,7 @@ function press(read: Read<unknown> | undefined) {
     }
 }
 const single = { machines: FLEET.machines.slice(0, 2) };
-const watch = line({ each: single });
+const watch = line({ answer: single });
 const empty = line({ answer: { devices: [] } });
 const lab = line({ answer: { devices: [], linked: [{ name: 'lab' }] } });
 const detail = line({ answer: { cpus: 4, memory: 8192 } });
@@ -35,14 +44,14 @@ describe('watch', () => {
         // Given - the successful unlink reopens the watch and the list
         const { timer, engine, fleet, devices } = bench();
         const unlink = { name: 'devices.forget', inputs: { device: 'lab' } };
-        engine.of('machines.watch')[0]?.tell(watch);
+        engine.of('machines.list')[0]?.tell(watch);
         engine.of('machines.show')[0]?.tell(detail);
         engine.of('devices.list')[0]?.tell(lab);
         expect(valueOf(last(devices))[1]?.id).toBe('linked:lab');
         const result = fleet.run(unlink, { kind: 'typed', name: 'lab' });
         engine.of('devices.forget')[0]?.tell(line({ answer: {} }));
         await result;
-        engine.of('machines.watch')[1]?.tell(watch);
+        engine.of('machines.list')[1]?.tell(watch);
         timer.pass(60_000);
         // Then - no stale link or second unlink, even after a late answer
         const read = last(devices);
@@ -53,7 +62,7 @@ describe('watch', () => {
         engine.of('devices.list')[1]?.tell(lab);
         expect(valueOf(last(devices))).toHaveLength(1);
         expect(
-            ['devices.list', 'machines.watch', 'devices.forget'].map(
+            ['devices.list', 'machines.list', 'devices.forget'].map(
                 (name) => engine.of(name).length,
             ),
         ).toStrictEqual([3, 2, 1]);
@@ -63,7 +72,7 @@ describe('watch', () => {
         // Given - this device read, and its list of the others refused
         const { engine, devices } = bench();
         const lists = () => engine.of('devices.list');
-        engine.of('machines.watch')[0]?.tell(watch);
+        engine.of('machines.list')[0]?.tell(watch);
         lists()[0]?.tell(line({ failure: { code: 'device.broken', when: 'the list is locked' } }));
         const failed = last(devices);
         press(failed);
@@ -76,7 +85,7 @@ describe('watch', () => {
             kind: 'read',
             refresh: { call: 'devices.list', kind: 'unread', said: 'the list is locked' },
         });
-        expect([asked, engine.of('machines.watch').length]).toStrictEqual([2, 1]);
+        expect([asked, engine.of('machines.list').length]).toStrictEqual([2, 1]);
         expect(valueOf(last(devices))[1]?.id).toBe('linked:lab');
         expect(last(devices)).not.toHaveProperty('refresh');
     });
@@ -84,7 +93,7 @@ describe('watch', () => {
     test('an act says nothing of its wait once its operation is heard', async () => {
         // Given - an apply whose operation starts after the slow notice
         const { timer, engine, fleet } = bench();
-        engine.of('machines.watch')[0]?.tell(watch);
+        engine.of('machines.list')[0]?.tell(watch);
         engine.of('devices.list')[0]?.tell(empty);
         engine.of('machines.show')[0]?.tell(detail);
         const waits: unknown[] = [];
@@ -107,11 +116,10 @@ describe('watch', () => {
         await expect(applied).resolves.toMatchObject({ kind: 'done' });
     });
 
-    test('a silent changed guest loses its old detail until machines.show recovers', () => {
+    test('a silent changed guest loses its old detail until machines.show recovers', async () => {
         // Given - the same guest now has a different power state
         const { timer, engine, devices } = bench();
-        const stream = engine.of('machines.watch')[0];
-        stream?.tell(watch);
+        engine.of('machines.list')[0]?.tell(watch);
         engine.of('devices.list')[0]?.tell(empty);
         engine.of('machines.show')[0]?.tell(detail);
         const cores = () => {
@@ -119,13 +127,11 @@ describe('watch', () => {
             return servedOf(servedOf(host?.machines)?.[0]?.cpus);
         };
         expect(cores()).toBe(4);
-        stream?.tell(
-            line({
-                each: {
-                    machines: [single.machines[0], { ...single.machines[1], state: 'stopped' }],
-                },
-            }),
-        );
+        await changed(engine, 'machines.list', {
+            answer: {
+                machines: [single.machines[0], { ...single.machines[1], state: 'stopped' }],
+            },
+        });
         timer.pass(32_000);
         // Then - only this detail retries
         expect(cores()).toBeUndefined();
@@ -134,7 +140,7 @@ describe('watch', () => {
         engine.of('machines.show')[2]?.tell(line({ answer: { cpus: 8 } }));
         engine.of('machines.show')[1]?.tell(detail);
         expect(cores()).toBe(8);
-        expect(engine.of('machines.watch')).toHaveLength(1);
+        expect(engine.of('machines.list')).toHaveLength(1);
     });
 
     test('silent engine status and verdict withdraw ready and resume polling after expiry', () => {
@@ -236,7 +242,7 @@ describe('watch', () => {
     test('a confirmed apply has its own wait and is never offered for replay', async () => {
         // Given - only the approved act is still pending
         const { timer, engine, fleet } = bench();
-        engine.of('machines.watch')[0]?.tell(watch);
+        engine.of('machines.list')[0]?.tell(watch);
         engine.of('devices.list')[0]?.tell(empty);
         engine.of('machines.show')[0]?.tell(detail);
         const waits: unknown[] = [];

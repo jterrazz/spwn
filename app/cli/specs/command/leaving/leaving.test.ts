@@ -97,7 +97,7 @@ describe('leaving', () => {
         // Given - an act the journal keeps, a start, one that closes the engine, one nothing keeps, and a lookup
         const said = await Promise.all([
             left(goes('machines.delete'), ['machines', 'delete', 'web', '--yes']),
-            left(goes('machines.start', false), ['machines', 'start', 'web']),
+            left(goes('machines.start'), ['machines', 'start', 'web']),
             left(goes('engine.quit'), ['quit', '--yes']),
             left(goes('settings.set', false), ['settings', 'set', 'theme', 'dark']),
             left(goes('machines.delete'), ['--yes', 'machines', 'delete', 'web']),

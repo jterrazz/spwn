@@ -32,26 +32,26 @@ describe('settling', () => {
         const { asked, tick, told } = beating(async () => await Promise.resolve(false));
 
         // When - the engine ticks
-        for (const at of [1000, 2000, 3000, 90_000]) {
+        for (const at of [1000, 61_000, 121_000, 181_000]) {
             await tick(at);
         }
 
         // Then - it was asked until it was done
-        expect([asked, told]).toStrictEqual([[1000, 2000], []]);
+        expect([asked, told]).toStrictEqual([[1000, 61_000], []]);
     });
 
-    test('a settling that fails is told, and asked again a minute later', async () => {
+    test('a settling that fails is told, and asked again at the next beat', async () => {
         // Given - a settling that fails once
         const { asked, tick, told } = beating(
             async () => await Promise.reject(new Error('no list')),
         );
 
-        // When - the engine ticks
-        for (const at of [1000, 2000, 60_999, 61_000, 62_000]) {
+        // When - the engine beats three times
+        for (const at of [1000, 61_000, 121_000]) {
             await tick(at);
         }
 
-        // Then - the ticks between asked nothing
+        // Then - the second beat asked it, and the third did not
         expect([asked, told]).toStrictEqual([
             [1000, 61_000],
             ['what an earlier engine left could not be settled: no list'],

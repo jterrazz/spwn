@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import type { Cause } from '../../../../../application/fleet/gateway.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
 import { capital, hm, percent } from '../../../../../application/fleet/said.ts';
+import { Worded } from '../../parts/worded.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { Spot } from './spots.ts';
 
@@ -63,13 +64,14 @@ export function becauseOf(
     sampled: number,
     whose: string,
 ): 'older' | Because | undefined {
-    if (read.kind === 'waiting') {
+    const asked = read.kind === 'read' ? read.refresh : read;
+    if (asked?.kind === 'waiting') {
         return { said: 'Looking for what overloads it…' };
     }
-    if (read.kind === 'unread') {
-        return { engine: read.said, said: 'What overloads it could not be read.' };
+    if (asked?.kind === 'unread') {
+        return { engine: asked.said, said: 'What overloads it could not be read.' };
     }
-    if (read.at < sampled) {
+    if (read.kind !== 'read' || read.at < sampled) {
         return 'older';
     }
     const { programs, unknown, why } = read.value;
@@ -89,15 +91,17 @@ export function becauseOf(
 function Said({
     again,
     follow,
+    look,
     sampled,
     whose,
 }: {
     readonly again: () => void;
     readonly follow: Follow<Cause>;
+    readonly look: number;
     readonly sampled: number;
     readonly whose: string;
 }): null | ReactElement {
-    const because = becauseOf(useRead(follow), sampled, whose);
+    const because = becauseOf(useRead(follow, look), sampled, whose);
     if (because === undefined) {
         return null;
     }
@@ -110,8 +114,14 @@ function Said({
     }
     return (
         <div className="because">
-            <p>{because.said}</p>
-            {because.engine === undefined ? null : <p className="t3 small">{because.engine}</p>}
+            <p>
+                <Worded said={because.said} />
+            </p>
+            {because.engine === undefined ? null : (
+                <p className="t3 small">
+                    <Worded said={because.engine} />
+                </p>
+            )}
             {because.figures === undefined ? null : (
                 <details>
                     <summary className="disc">Exact figures</summary>
@@ -141,7 +151,7 @@ export function Why({
                 setLook((was) => was + 1);
             }}
             follow={follow}
-            key={look}
+            look={look}
             sampled={sampled}
             whose={whose}
         />

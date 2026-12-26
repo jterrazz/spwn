@@ -3,7 +3,8 @@ import { inProcess } from '../../../../../../kernel/record/process.ts';
 import type { Ran } from '../../../../../hypervisor/contract/hypervisor.ts';
 import { Technology } from '../../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Order } from '../../../../internal/domain/machine.ts';
-import type { Host, Keys } from '../../../../internal/infrastructure/own/host.ts';
+import type { Host } from '../../../../internal/infrastructure/own/host.ts';
+import type { Keys } from '../../../../internal/infrastructure/own/lockdown.ts';
 import { owned, pinned, printed, sudoer } from '../../__setup__/owned.ts';
 
 // value: the lockdown as it runs in the guest, every step as root, and the login by this Mac's key between the key

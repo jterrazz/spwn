@@ -132,13 +132,18 @@ describe('rules', () => {
         const home = device({});
         const away = device({ id: 'old', lastSeen: NOW - 3 * DAY, reach: 'away' });
 
-        // When - each machine is read on its device, one with an operation running on it
+        // When - each machine is read on its device, one with an operation running on it, one with a sign-in waiting
         const words = [
             machineState(machine({}), home),
             machineState(machine({ power: 'stopped' }), home),
             machineState(machine({ agent: 'silent' }), home),
             machineState(machine({}), away),
             machineState(machine({}), home, operation({})),
+            machineState(
+                machine({}),
+                home,
+                operation({ shown: { address: 'https://github.com/login/device' } }),
+            ),
             machineState(machine({ power: 'suspended' }), home),
         ];
 
@@ -150,7 +155,8 @@ describe('rules', () => {
             ['stopped', 'Stopped', 'off', false],
             ['silent', 'Not answering', 'warn', false],
             ['away', 'Away since Dec 10', 'off', false],
-            ['busy', 'Stopping dev…', 'busy', false],
+            ['busy', 'Stopping…', 'busy', false],
+            ['running', 'Running', 'ok', true],
             ['other', 'Suspended', 'off', false],
         ]);
         expect(machineState(machine({}), away).sub).toContain(

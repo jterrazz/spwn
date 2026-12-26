@@ -8,7 +8,7 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { beating, tickEvery } from '../beating.ts';
+import { beating, firstBeat } from '../beating.ts';
 
 // value: what a Linux guest answers the one script Activity's meter runs in it, each part closed by its mark: four processors with eight things to run, half
 // of its memory free, its disk nearly full, and constant counts written and received.
@@ -115,13 +115,16 @@ async function sampling(): Promise<{
 function clocked(until: number): {
     readonly clock: Parameters<typeof beating>[2];
     readonly context: ReturnType<typeof background>;
+    readonly waits: readonly number[];
 } {
     const [context, end] = withCancel(background());
+    const waits: number[] = [];
     let now = 0;
     return {
         clock: {
             now: () => now,
             wait: async (ms) => {
+                waits.push(ms);
                 now += ms;
                 if (now >= until) {
                     end();
@@ -130,17 +133,19 @@ function clocked(until: number): {
             },
         },
         context,
+        waits,
     };
 }
 
 describe('beating', () => {
-    test('the engine ticks its beats every second while it runs, each told the moment of its clock', async () => {
-        // Given - a clock that ends the run once it reached 5 s
-        const { clock, context } = clocked(5000);
+    test('the engine sleeps a minute from one beat to the next, and wakes for nothing between', async () => {
+        // Given - a clock that ends the run once four waits passed, each wait counted
+        const { clock, context, waits } = clocked(firstBeat + 180_000);
         const ticks: number[] = [];
 
         // When - the engine beats until it ends
         const beats = {
+            every: 60_000,
             tick: async (_context: unknown, at: number) => {
                 ticks.push(at);
                 await Promise.resolve();
@@ -148,19 +153,21 @@ describe('beating', () => {
         };
         await beating(context, beats, clock);
 
-        // Then - one tick each second, the one at the end not given
-        expect([tickEvery, ticks]).toStrictEqual([1000, [1000, 2000, 3000, 4000]]);
+        // Then - one tick a wake, the first soon after the engine opened, the one at the end not given
+        expect(waits).toStrictEqual([1000, 60_000, 60_000, 60_000]);
+        expect(ticks).toStrictEqual([1000, 61_000, 121_000]);
     });
 
     test('a tick that does not end holds no other back, and the end waits for it', async () => {
-        // Given - a first tick that ends only once let go, then quick ones, until 4 s
-        const { clock, context } = clocked(4000);
+        // Given - a first tick that ends only once let go, then quick ones, until the fourth
+        const { clock, context } = clocked(firstBeat + 180_000);
         const ticks: number[] = [];
         const slow = Promise.withResolvers<undefined>();
 
         // When - the engine beats, the slow tick let go once the run ended
         let ended = false;
         const beats = {
+            every: 60_000,
             tick: async (_context: unknown, at: number) => {
                 ticks.push(at);
                 if (at === 1000) {
@@ -180,7 +187,7 @@ describe('beating', () => {
         await running;
 
         // Then - every tick was given while the first hung, and the run ended only after it
-        expect([before, ended]).toStrictEqual([[false, [1000, 2000, 3000]], true]);
+        expect([before, ended]).toStrictEqual([[false, [1000, 61_000, 121_000]], true]);
     });
 
     test('what a beat tells of a job that failed is a line of the engine’s log', async () => {
@@ -190,6 +197,7 @@ describe('beating', () => {
 
         // When - the engine beats until it ends, its log held by the proof
         const beats = {
+            every: 60_000,
             tick: async (_context: unknown, _at: number, told: (said: string) => void) => {
                 told('example.greet on dev failed: dev could not be beaten');
                 await Promise.resolve();

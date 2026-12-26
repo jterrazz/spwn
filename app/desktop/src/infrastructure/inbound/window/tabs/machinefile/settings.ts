@@ -10,7 +10,7 @@ import { checkNamed, plural, stamp } from '../../../../../application/fleet/said
 import { factsOfApp, isApp, repairOf, saidOfApp, valueOfApp } from './apps.ts';
 import { rowVerb } from './fixes.ts';
 import { appliedOf } from './picked.ts';
-import { lastChecked } from './said.ts';
+import { uncheckedOf } from './said.ts';
 import type { Area, Joined, Origin, Said, Setting, Value } from './seen.ts';
 import { updateAll } from './updates.ts';
 import { declaredAt } from './yaml.ts';
@@ -36,7 +36,7 @@ function saidOf(row: Check, now: number): Said {
             return { kind: 'pass', title: `Passed · checked ${stamp(row.at, now)}` };
         }
         default: {
-            return { kind: 'unread', said: `Can't check · ${lastChecked(row.at, now)}` };
+            return { kind: 'unread', said: uncheckedOf(row.at, now, row.why) };
         }
     }
 }
@@ -77,6 +77,15 @@ function verbUnder(row: Check, verb: ReturnType<typeof rowVerb>): ReturnType<typ
     return row.state === 'fail' && row.area !== 'Programs' ? verb : undefined;
 }
 
+// invariant: a check that was not read says why in its row, so its detail holds the date alone, and none without a why.
+function datedOf(row: Check, now: number): Pick<Setting['detail'], 'when' | 'why'> {
+    const unread = row.state === 'unread';
+    return {
+        ...(row.why === undefined || unread ? {} : { why: row.why }),
+        ...(row.at === 0 || (unread && row.why === undefined) ? {} : { when: stamp(row.at, now) }),
+    };
+}
+
 const DECLARED: Origin = { glyph: 'file', label: 'From its Machinefile' };
 
 function settingOf(row: Check, formed: Formed): Setting {
@@ -97,8 +106,7 @@ function settingOf(row: Check, formed: Formed): Setting {
             how: row.check,
             read: unread ? '—' : row.have,
             ...(under === undefined ? {} : { verb: under }),
-            ...(row.why === undefined ? {} : { why: row.why }),
-            when: unread ? lastChecked(row.at, now) : stamp(row.at, now),
+            ...datedOf(row, now),
         },
         id: row.id,
         key: `${machine}:${row.id}`,

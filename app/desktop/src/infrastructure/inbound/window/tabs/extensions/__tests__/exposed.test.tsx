@@ -63,6 +63,21 @@ const dropping = {
     tone: 'ok' as const,
 };
 
+// value: the accounts tab over an engine whose answer was read at an instant.
+async function accountsAt(at: number) {
+    const { Tab } = accounts;
+    return await component.render(
+        drawn(
+            <Tab machine="domekitchen-linux" />,
+            engine({ accounts: () => answered([], at) }),
+            heard(),
+        ),
+        async () => {
+            await Promise.resolve();
+        },
+    );
+}
+
 describe('exposed', () => {
     test("the Storage tab draws what the machine's disk holds, part by part, and what is free", async () => {
         // Given - domekitchen-linux on the fixture
@@ -128,14 +143,14 @@ describe('exposed', () => {
             },
         );
 
-        // Then - bones and no figure; the sentence beside a red dot; the figures under their stamp
+        // Then - bones and no figure; the sentence beside a red dot; the figures over their stamp
         expect(waiting.html.text).toContain('aria-busy="true"');
         expect(waiting.content.text).not.toContain('GB');
         expect(refused.html.text).toMatch(
             /data-tone="bad"[\s\S]*the disk of the machine could not be read/u,
         );
         expect(refused.html.text).not.toContain('aria-busy');
-        expect(stale.content.text).toMatch(/as of[\s\S]*Everything else\s*67\sGB/u);
+        expect(stale.content.text).toMatch(/Everything else\s*67\sGB[\s\S]*as of/u);
     });
 
     test('ports omits columns with no program or description', async () => {
@@ -352,5 +367,17 @@ describe('exposed', () => {
         // Then - two charts, each with one gap
         expect(result.html.text.match(/class="gap"/gu)?.length).toBe(2);
         expect(result.html.text.match(/role="img"/gu)?.length).toBe(2);
+    });
+
+    test('the accounts read before the tab was opened say as of when, and those read since say nothing', async () => {
+        // Given - the engine answering with what it read a minute before, then with what it reads now
+        const opened = Date.parse('2026-12-13T10:00:00Z');
+
+        // When - each is drawn
+        const [before, now] = [await accountsAt(opened - 60_000), await accountsAt(opened)];
+
+        // Then - only the first is dated
+        expect(before.content.text).toMatch(/as of .*\d\d:\d\d/u);
+        expect(now.content.text).not.toContain('as of');
     });
 });

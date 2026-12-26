@@ -144,8 +144,9 @@ export function awake(): Extension {
         ],
         jobs: [
             {
-                every: 30,
+                every: 60,
                 name: 'guard',
+                why: 'a keep-awake is let go when the battery runs low, whoever looks',
                 run: async (context, machine, at) => {
                     await a.guard(context, machine, at);
                 },

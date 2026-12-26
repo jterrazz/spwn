@@ -6,30 +6,32 @@ import { text } from '../../../../application/fleet/viewed.ts';
 import { engineLine } from '../engine.ts';
 import { imagesIn } from '../images.ts';
 import { fedOf } from '../operations.ts';
+import { storeOf } from '../store.ts';
+import type { Store } from '../store.ts';
 import { waitsOf } from '../transport.ts';
 import { shared } from '../visible.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { aimedAt } from './aimed.ts';
-import { askedOnce, heardAt, textOf } from './asked.ts';
+import { heardAt, textOf } from './asked.ts';
 import { causeRead } from './cause.ts';
 import { choicesOf } from './choices.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, permissionsOf } from './documents.ts';
+import { doingOf } from './doing.ts';
+import type { Doing } from './doing.ts';
 import { plansOf } from './foreseen.ts';
 import { gateOf } from './gate.ts';
 import { knownNow } from './identified.ts';
 import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
-import { lingering } from './lingering.ts';
 import { machinefilesOf } from './machinefiles.ts';
 import { healthOf, rulesOf } from './observed.ts';
-import { goneOf, targetsOf } from './placed.ts';
-import type { Known } from './placed.ts';
+import { targetsOf } from './placed.ts';
 import { exposed } from './places.ts';
 import { reachingOf } from './reached.ts';
 import type { Reaching } from './reached.ts';
-import { keeping, renewed } from './renewed.ts';
+import { renewed } from './renewed.ts';
 import { journalOf } from './reports.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { planOf } from './steps.ts';
@@ -96,52 +98,48 @@ function operationsFollowed(link: Link, own: Own): Follow<readonly Operation[]> 
     };
 }
 
-const OLD = {
-    kind: 'refused',
-    old: true,
-    said: 'Refresh the machines before acting on one.',
-} as const;
-
-// invariant: an act on a list not read again, or on a machine no device lists, is refused in words and never sent.
+// invariant: an act says its word on its machine from the press to the first list read after its answer. On a list not
+// invariant: read again it waits for it, and one that cannot be done there any more is refused in words, never sent.
 function running(
     link: Link,
     {
-        away,
+        doing,
         gate,
-        known,
         own,
         reaching,
     }: {
-        readonly away: () => void;
+        readonly doing: Doing;
         readonly gate: ReturnType<typeof gateOf>;
-        readonly known: Known;
         readonly own: Own;
         readonly reaching: Reaching;
     },
 ): Fleet['run'] {
     return async (call, answer, attempt, progress) => {
-        if (gate.held(call)) {
-            return OLD;
-        }
-        const gone = goneOf(call, known);
-        if (gone !== undefined) {
-            return {
-                kind: 'refused',
-                said: `This Mac does not list ${gone}. It may have been renamed or deleted. Nothing was sent.`,
-            };
+        const word = doing.begin(call);
+        const refused = gate.held(call) ? await gate.ready(call) : gate.gone(call);
+        if (refused !== undefined) {
+            word.over();
+            return refused;
         }
         const sent = gate.built(call.name, call);
         const mine = call.name === UPDATE ? 1 : 0;
         own.updates += mine;
         try {
-            const ran = await run(link, gate.acting(), call, { answer, attempt, away, progress });
+            const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
             if (call.name === 'devices.reach' && (ran.kind === 'done' || ran.unanswered === true)) {
                 reaching.tried(text(call, 'device'), ran.kind === 'done');
             }
+            if (ran.kind === 'refused' && ran.unanswered !== true) {
+                word.over();
+            }
+            word.answered();
             if (sent) {
                 link.acts?.answered(call.name);
             }
             return ran;
+        } catch (error) {
+            word.over();
+            throw error;
         } finally {
             own.updates -= mine;
         }
@@ -149,41 +147,42 @@ function running(
 }
 
 // invariant: the fleet as the engine of this tree serves it, through the transport the window already holds: the
-// machines and the operations are followed, needs.list, machinefile.list and machinefile.plan are asked once per
-// subscription and never in a loop, the other reads (hypervisor.show and devices.show among them) once each, and every field no
-// engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
+// reads the engine keeps are watched and the operations followed, the others are asked once per subscription and never in a
+// loop, and every field no engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(source: Link): Fleet {
     const waits = waitsOf();
     const own: Own = { updates: 0 };
     const link = { ...source, waits };
     const known = { devices: undefined, peers: false, pending: false };
+    const doing = doingOf();
     const reaching = reachingOf(link);
-    const devices = observed(link, known, reaching);
-    const gate = gateOf(link, known, devices);
+    const store = storeOf(link);
+    const devices = observed({ link, store }, known, { doing, reaching });
+    const gate = gateOf(link, known, { devices, doing });
     const { local } = targetsOf(known);
-    const left = lingering(link);
-    const timed = timedBy(journalOf(link), known);
+    const timed = timedBy(journalOf(store), known);
     return {
         aimed: async (name) => await aimedAt(link, name),
         waiting: waits.waiting,
-        ...exposed(link, known, left.acts),
-        ...reports(link),
-        cause: causeRead(link, known),
-        choices: renewed(
-            link,
-            askedOnce(link, { call: 'settings.levels', what: 'plugin settings', read: choicesOf }),
-        ),
+        ...exposed({ link, store }, known, devices),
+        ...reports(store),
+        cause: causeRead(store, known),
+        choices: store.follow({
+            call: 'settings.levels',
+            what: 'plugin settings',
+            read: choicesOf,
+        }),
         canReview: local,
         ...plansOf(link, (id) => targetsOf(gate.acting()).local(id)),
         built: gate.built,
         fresh: gate.fresh,
-        device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
-        ...jobs(link, gate.acting),
+        device: store.follow({ call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
+        ...jobs({ link, store }, gate.acting),
         devices,
         leftovers: leftoversOf(devices),
         engine: shared(engineLine(link)),
-        ...listed(link),
-        hypervisor: askedOnce(link, {
+        ...listed(store),
+        hypervisor: store.follow({
             call: 'hypervisor.show',
             read: hypervisorOf,
             what: 'the hypervisor',
@@ -191,25 +190,27 @@ export function engineFleet(source: Link): Fleet {
         journal: renewed(link, timed.journal),
         known: async (call) => await knownNow(link, known, call),
         look: reaching.look,
-        library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
-        machinefile: machinefilesOf(link, known, { devices, local }),
-        needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
+        library: store.follow({ call: 'library.list', read: libraryOf, what: 'a Library' }),
+        machinefile: machinefilesOf({ link, store }, known, { devices, local }),
+        needs: store.follow({ call: 'needs.list', read: needsOf, what: 'needs' }),
         plan: planOf(link, gate.acting),
         operations: shared(operationsFollowed(link, own), link.visibility),
-        run: running(link, { away: left.away, gate, known, own, reaching }),
+        ready: gate.ready,
+        held: gate.held,
+        run: running(link, { doing, gate, own, reaching }),
         source: 'engine',
         usual: timed.usual,
     };
 }
 // value: the extensions the engine has, and what each may do.
-function listed(link: Link): Pick<Fleet, 'extensions' | 'permissions'> {
+function listed(store: Store): Pick<Fleet, 'extensions' | 'permissions'> {
     return {
-        extensions: askedOnce(link, {
+        extensions: store.follow({
             call: 'extensions.list',
             read: extensionsOf,
             what: 'extensions',
         }),
-        permissions: askedOnce(link, {
+        permissions: store.follow({
             call: 'permissions.list',
             read: permissionsOf,
             what: 'permissions',
@@ -217,39 +218,30 @@ function listed(link: Link): Pick<Fleet, 'extensions' | 'permissions'> {
     };
 }
 
-function reports(link: Link): Pick<Fleet, 'health' | 'images' | 'rules' | 'rulesFor' | 'upkeep'> {
+function reports(store: Store): Pick<Fleet, 'health' | 'images' | 'rules' | 'rulesFor' | 'upkeep'> {
     return {
-        health: renewed(
-            link,
-            askedOnce(link, {
-                call: 'checks.list',
-                what: 'checks',
-                read: healthOf,
-                at: (answer) => Date.parse(textOf(answer, 'at') ?? ''),
-            }),
-        ),
-        images: renewed(
-            link,
-            keeping(askedOnce(link, { call: 'images.list', read: imagesIn, what: 'images' })),
-        ),
+        health: store.follow({
+            call: 'checks.list',
+            what: 'checks',
+            read: healthOf,
+        }),
+        images: store.follow({
+            call: 'images.list',
+            read: imagesIn,
+            what: 'images',
+        }),
         rulesFor: (machine) =>
-            renewed(
-                link,
-                askedOnce(link, {
-                    call: 'rules.list',
-                    input: { machine },
-                    what: 'guest rules',
-                    read: rulesOf,
-                }),
-            ),
-        rules: renewed(link, askedOnce(link, { call: 'rules.list', what: 'rules', read: rulesOf })),
-        upkeep: renewed(
-            link,
-            askedOnce(link, {
-                call: 'upkeep.show',
-                what: 'upkeep',
-                read: (answer) => textOf(answer, 'at'),
+            store.follow({
+                call: 'rules.list',
+                input: { machine },
+                what: 'guest rules',
+                read: rulesOf,
             }),
-        ),
+        rules: store.follow({ call: 'rules.list', what: 'rules', read: rulesOf }),
+        upkeep: store.follow({
+            call: 'upkeep.show',
+            what: 'upkeep',
+            read: (answer) => textOf(answer, 'at'),
+        }),
     };
 }

@@ -1,7 +1,7 @@
 import { button, content, field } from '@jterrazz/test';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { changed } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { mac } from '../../parts/__tests__/mac.ts';
 import { ended, faulty, signedIn, slow } from './accounts.ts';
 import { spawn } from './pressed.tsx';
@@ -37,9 +37,7 @@ async function elsewhere(visitor: Visitor): Promise<void> {
 
 // value: the same name spawned again, once the computer that had it is gone.
 async function remade(visitor: Visitor, engine: Simulated['engine']): Promise<void> {
-    for (const one of engine.of('machines.watch')) {
-        one.tell(line({ each: { machines: [] } }));
-    }
+    await changed(engine, 'machines.list', { answer: { machines: [] } });
     await visitor.hover(content('Build software.'));
     await visitor.click(button('Spawn'));
     await visitor.fill(field('Name', { exact: false }), 'Lab');

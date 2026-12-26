@@ -311,18 +311,17 @@ describe('switches', () => {
         expect(greeted.length).toBeGreaterThan(1);
     });
 
-    test('the engine’s own clock beats a machine whose page was read every 2 s, and not one whose extension is off', async () => {
-        // Given - the engine over the specimen, dev's page of example read, then example turned off for dev
+    test('the engine’s own clock runs a job of an extension that is on, and none of one that is off', async () => {
+        // Given - the engine over the specimen, dev beaten once, then example turned off for dev
         const { beats, run } = await composed(none());
         await beats.tick(background(), 0);
-        await run('pages', 'read', exampleOnDev);
-        await beats.tick(background(), 2000);
+        await beats.tick(background(), 60_000);
         const once = keysOf(await dumped(run));
         await run('extensions', 'off', 'example', '--machine', 'dev');
         const turned = keysOf(await dumped(run));
 
-        // When - the clock ticks again 2 s later
-        await beats.tick(background(), 4000);
+        // When - the clock ticks again a minute later
+        await beats.tick(background(), 120_000);
         const after = keysOf(await dumped(run));
 
         // Then - the first tick greeted dev once, and once off, the next kept nothing more
@@ -331,20 +330,18 @@ describe('switches', () => {
     });
 
     test('a switch off is absent and idle: its check is not read, its job not run by the clock, and what it holds is let go once', async () => {
-        // Given - the engine over a part that watches dev, its page read, dev beaten once and what needs the owner listed
+        // Given - the engine over a part that watches dev, dev beaten once and what needs the owner listed
         const { beats, run } = await composed(none());
         await beats.tick(background(), 0);
-        await run('pages', 'read', exampleOnDev);
-        await beats.tick(background(), 2000);
+        await beats.tick(background(), 60_000);
         await run('needs', 'list');
         const on = [...watched];
 
         // When - the part is turned off for DEV, then the clock ticks twice and the needs are listed again
         watched.splice(0);
         const off = await toldOf(run, 'extensions', 'off', 'watcher', '--machine', 'DEV');
-        await run('pages', 'read', exampleOnDev);
-        await beats.tick(background(), 4000);
-        await beats.tick(background(), 6000);
+        await beats.tick(background(), 120_000);
+        await beats.tick(background(), 180_000);
         await run('needs', 'list');
 
         // Then - on, its job ran and its check was read; off, it let go what it held once, and nothing of it ran since

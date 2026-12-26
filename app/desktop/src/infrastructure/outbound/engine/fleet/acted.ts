@@ -4,8 +4,10 @@ import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
 import { operationOf as readOperation } from '../operation.ts';
-import type { Failure, Link, Told } from '../watched.ts';
-import { everyOf, isObject, listOf, numberOf, textOf, unreadOf } from './asked.ts';
+import { why } from '../unread.ts';
+import type { Link, Told } from '../watched.ts';
+import { questioned, worded } from '../worded.ts';
+import { everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
 import type { Asking } from './asking.ts';
 import create from './create.generated.json' with { type: 'json' };
 import { operationOf } from './documents.ts';
@@ -18,6 +20,7 @@ import type { Known } from './placed.ts';
 import { reaskedOf } from './reasked.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { requestOf, serviceOf } from './requested.ts';
+import { signInOf } from './signed.ts';
 import { wiredOf } from './wired.ts';
 
 function keptMachine(asking: Asking, code: string): boolean {
@@ -26,12 +29,16 @@ function keptMachine(asking: Asking, code: string): boolean {
 
 function claimed(raw: unknown, call: string): ReturnType<typeof operationOf> | undefined {
     const operation = readOperation(raw);
-    return operation?.call === call &&
-        operation.target.kind === 'machine' &&
-        operation.id !== '' &&
-        operation.target.name !== ''
-        ? operationOf(operation)
-        : undefined;
+    if (
+        operation?.call !== call ||
+        operation.target.kind !== 'machine' ||
+        operation.id === '' ||
+        operation.target.name === ''
+    ) {
+        return undefined;
+    }
+    const shown = operation.steps.find((step) => step.shown !== undefined)?.shown;
+    return { ...operationOf(operation), ...(shown === undefined ? {} : { shown }) };
 }
 
 type Unanswered = Exclude<Told, { kind: 'answer' }>;
@@ -54,7 +61,6 @@ const claims = (asking: Asking, index: number, progress?: Progress) => (raw: unk
 type Running = {
     readonly answer: Answer;
     readonly attempt?: Attempt | undefined;
-    readonly away?: () => void;
     readonly progress?: Progress | undefined;
 };
 
@@ -70,7 +76,7 @@ export async function run(
     link: Link,
     known: Known,
     call: Call,
-    { answer, attempt, away, progress }: Running,
+    { answer, attempt, progress }: Running,
 ): Promise<Ran> {
     if (call.name === 'machines.rebuild') {
         return { kind: 'refused', said: unavailable };
@@ -89,14 +95,14 @@ export async function run(
     });
     for (const asking of askings) {
         try {
-            const why =
+            const objected =
                 call.reviewedDisk &&
                 (await objection(link, known, call, { answer, target: asking.target }));
-            if (why !== undefined) {
-                return refused(why);
+            if (objected !== undefined) {
+                return refused(objected);
             }
             const shown = shownAs(known, asking.target);
-            const asked = requestOf(call, asking, { answer, away, shown });
+            const asked = requestOf(call, asking, { answer, shown });
             const told = await once(link, asked, attempt, claims(asking, done.length, progress));
             if (told.kind !== 'answer') {
                 return refusedOf(call, asking, told, done.length);
@@ -127,25 +133,12 @@ function notedOf(asking: Asking, answer: unknown): string {
 }
 
 function resultOf(asking: Asking, name: string): string {
-    return asking.whole ?? `${PAST[name] ?? 'Done:'} ${asking.said}`.trim();
+    const past = PAST[name];
+    return asking.whole ?? (past === undefined ? 'Done' : `${past} ${asking.said}`.trim());
 }
 
-function reason(failure: Failure): string {
-    if (
-        [failure.when, failure.subject, failure.said].some(
-            (value) => value?.includes('Virtualization is not available on this hardware') === true,
-        )
-    ) {
-        return 'Virtualization is not available on this hardware. Choose a Mac with virtualization support.';
-    }
-    const cause = failure.holds;
-    if (cause) {
-        return reason(cause);
-    }
-    const detail = failure.said ?? failure.subject ?? '';
-    const words = detail ? [failure.when, detail].join(' · ') : failure.when;
-    return failure.repair === undefined ? words : [words, failure.repair].join(' · ');
-}
+// value: what an act names already, its machine as the engine knows it first: no refusal says it twice.
+const namedBy = ({ said, target }: Asking): readonly string[] => [target, said];
 
 function refusedOf(call: Call, asking: Asking, told: Unanswered, completed: number): Ran {
     const way =
@@ -159,6 +152,15 @@ function refusedOf(call: Call, asking: Asking, told: Unanswered, completed: numb
         : (way ?? failureOf(asking, told, completed));
 }
 
+// value: the acts whose refusal is said whole, as the command says it: what happened, how it ended, and the next step.
+const TOLD_WHOLE = new Set([
+    'accounts.sign-in',
+    'checks.run',
+    'machinefile.apply',
+    'machines.create',
+    'machines.start',
+]);
+
 function failureOf(asking: Asking, told: Unanswered, completed: number): Ran {
     if (told.kind === 'failure' && keptMachine(asking, told.failure.code)) {
         return {
@@ -171,40 +173,39 @@ function failureOf(asking: Asking, told: Unanswered, completed: number): Ran {
     if (
         told.kind === 'failure' &&
         told.failure.code !== refusals.needed &&
-        ['machines.create', 'machines.start', 'machinefile.apply', 'checks.run'].includes(
-            asking.call,
-        )
+        TOLD_WHOLE.has(asking.call)
     ) {
         return {
             kind: 'refused',
-            said: reason(told.failure),
+            said: worded(told.failure, namedBy(asking)),
             ...(told.failure.code === create.unread ? { stale: true as const } : {}),
+            ...(told.failure.code === refusals.codeExpired ? { expired: true as const } : {}),
             ...(completed > 0 ? { completed } : {}),
         };
     }
-    const failure = refusalOf(told);
+    const failure = refusalOf(told, namedBy(asking));
     return asking.call === 'machines.create' && completed > 0
         ? { kind: 'refused', said: failure.said, completed }
         : failure;
 }
 
-function refusalOf(told: Unanswered): Ran {
+function refusalOf(told: Unanswered, known: readonly string[]): Ran {
     if (told.kind !== 'failure') {
-        return { kind: 'refused', said: unreadOf(told, 'an answer') };
+        return {
+            kind: 'refused',
+            said: told.kind === 'absent' ? 'no engine answers' : why(told, 'an answer'),
+        };
     }
-    const { code, subject, when } = told.failure;
+    const { code, subject } = told.failure;
     const seen =
         code === refusals.needed
             ? subject?.match(/ Confirm with --seen (?<digest>[a-f0-9]{16}) --yes\.$/u)?.groups
                   ?.digest
             : undefined;
     if (seen !== undefined && subject !== undefined) {
-        return { kind: 'refused', said: subject, seen };
+        return { kind: 'refused', said: questioned(subject), seen };
     }
-    return {
-        kind: 'refused',
-        said: code.startsWith('device.') ? `${code}: ${when}` : when,
-    };
+    return { kind: 'refused', said: worded(told.failure, known) };
 }
 
 function changeOf(row: unknown) {
@@ -215,7 +216,7 @@ function changeOf(row: unknown) {
         return;
     }
     if (code !== undefined || status === 'failed') {
-        return { ok: false, said: `${machine} failed${code === undefined ? '' : ` (${code})`}` };
+        return { ok: false, said: `${machine} failed` };
     }
     if (status === 'set' || status === 'unchanged') {
         return { ok: true, said: `${machine} ${status === 'set' ? 'applied' : 'unchanged'}` };
@@ -241,14 +242,6 @@ function settingResult(asking: Asking, answer: unknown): Ran {
     };
 }
 
-// invariant: a sign-in that ran proves no session (extensions/accounts/README.md): what the service printed is shown,
-// invariant: for it can hold the code the owner is asked for.
-function signInOf(service: string, said: string, answer: unknown): string {
-    const printed = textOf(answer, 'code')?.replaceAll(/\s+/gu, ' ').trim() ?? '';
-    const ran = `The sign-in to ${service} ran on ${said}`;
-    return printed === '' ? `${ran}. Check Accounts for the result.` : `${ran}: ${printed}`;
-}
-
 // invariant: a share the private network did not take back yet is never said to be over.
 function owedOf(asking: Asking, answer: unknown): Ran | undefined {
     const owed = everyOf(listOf(answer, 'owed') ?? [], (one) => numberOf(one, 'port'));
@@ -260,9 +253,33 @@ function owedOf(asking: Asking, answer: unknown): Ran | undefined {
         : undefined;
 }
 
+const counted = (count: number, one: string, many: string): string =>
+    `${count === 1 ? '1 check' : `${String(count)} checks`} ${count === 1 ? one : many}`;
+
+// invariant: a look at the checks tells of the checks alone: an app still missing is none of them, so nothing here says
+// invariant: that a machine is in order. A verdict this window cannot count keeps the engine's words.
+function verdictOf(answer: Readonly<Record<string, unknown>>): string | undefined {
+    const says = textOf(answer.verdict, 'says');
+    const [differ, unread] = [
+        numberOf(answer.verdict, 'differ'),
+        numberOf(answer.verdict, 'unread'),
+    ];
+    if (says === undefined || differ === undefined || unread === undefined) {
+        return says;
+    }
+    const wrong = [
+        ...(differ === 0 ? [] : [counted(differ, 'fails', 'fail')]),
+        ...(unread === 0 ? [] : [counted(unread, 'not read', 'not read')]),
+    ];
+    if (wrong.length > 0) {
+        return wrong.join(', ');
+    }
+    return says === 'In order' ? 'Every check passes' : 'No checks';
+}
+
 function answerOf(call: Call, asking: Asking, answer: unknown): Ran | undefined {
     if (asking.call === 'checks.run' && isObject(answer)) {
-        const verdict = textOf(answer.verdict, 'says');
+        const verdict = verdictOf(answer);
         if (verdict !== undefined) {
             return { kind: 'done', said: `${asking.said} · ${verdict}` };
         }
@@ -275,7 +292,7 @@ function answerOf(call: Call, asking: Asking, answer: unknown): Ran | undefined 
         };
     }
     if (asking.call === 'accounts.sign-in') {
-        return { kind: 'done', said: signInOf(serviceOf(call), asking.said, answer) };
+        return signInOf(serviceOf(call), asking.said, answer);
     }
     return asking.call.startsWith('settings.')
         ? settingResult(asking, answer)

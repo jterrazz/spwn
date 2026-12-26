@@ -17,6 +17,7 @@ import { linesCheck } from './entries.ts';
 import type { Known } from './facts.ts';
 import type { Sections } from './gateway/configuration.ts';
 import { guestsOf } from './handed.ts';
+import { jobsOf } from './jobs.ts';
 import { keepingOf } from './keeping.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
@@ -27,15 +28,7 @@ import { openers, reachedOf } from './opened.ts';
 import type { Opening, Settled } from './opened.ts';
 import { briefsOf, toldOf } from './pages.ts';
 import { homedOver } from './placed.ts';
-import {
-    checksOf,
-    endsOf,
-    heldEffects,
-    heldKeys,
-    jobsOf,
-    opensOf,
-    spelledFirst,
-} from './planned.ts';
+import { checksOf, endsOf, heldEffects, heldKeys, opensOf, spelledFirst } from './planned.ts';
 import { readsOf } from './reads.ts';
 import { openSwitches } from './rows.ts';
 import type { Given, Pinned, Reach, Settle, Sized, Spaces } from './spaces.ts';
@@ -53,6 +46,7 @@ export type Parts = ReturnType<typeof namedOf> & {
     readonly guests: ReturnType<typeof guestsOf>;
     readonly looking?: Looking | undefined;
     readonly wake?: (() => void) | undefined;
+    readonly folders?: Settled['fleet']['folders'];
     // value: the creation of the machine a word names (`Fleet.creation`).
     readonly creation: (context: Context, machine: string) => Promise<string>;
     // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
@@ -63,6 +57,7 @@ export type Parts = ReturnType<typeof namedOf> & {
     // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the spaces' first.
     readonly jobs: readonly Job[];
     readonly keeping: ReturnType<typeof keepingOf>;
+    readonly moving: (machine: string) => boolean;
     // value: one machine the space gives found, and stopped, its disk kept.
     readonly reached: Pick<Machines, 'broken' | 'left' | 'locate' | 'preparing' | 'stop'>;
     // value: the id of the machine a word names, by one read of the fleet.
@@ -212,17 +207,14 @@ export function composeParts(given: Holding): Parts {
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, { configuration, parts });
     const fans = fansOf(() => settled.fleet);
+    const gate = gateOf(known, switches);
+    const { looking } = settled.fleet;
     return {
         calls: [
             ...(settled.fleet.calls ?? []),
-            ...turningOf(given.peers, settled, {
-                gate: gateOf(known, switches),
-                opened,
-                parts,
-                switches,
-            }),
+            ...turningOf(given.peers, settled, { gate, opened, parts, switches }),
             ...shownCalls(held, {
-                gate: gateOf(known, switches),
+                gate,
                 locate: reachedOf(() => settled.fleet).locate,
                 stopped: keys.stopped,
                 switches,
@@ -231,14 +223,15 @@ export function composeParts(given: Holding): Parts {
             ...parts.flatMap((part) => calls(part, open(part), settled.here, fans)),
         ],
         checks: [
-            ...checksOf(parts, opened, gateOf(known, switches)),
+            ...checksOf(parts, opened, gate),
             linesCheck(async (context, machine) => await switches.declared(context, machine)),
         ],
         configuration,
         creation: keys.creation,
         ends: endsOf(parts),
-        jobs: jobsOf(parts, opened, gateOf(known, switches), given.releasing),
+        jobs: jobsOf(parts, opened, gate, { looking, releasing: given.releasing }),
         keeping: keepingOf(held, switches, () => settled.fleet.upholding),
+        moving: (machine) => settled.fleet.moving?.(machine) === true,
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, { known, switches }),
@@ -263,9 +256,9 @@ function judged(parts: readonly Extension[]): readonly Extension[] {
 
 function ledOf(
     fleet: Settled['fleet'],
-): Pick<Parts, 'guests' | 'looking' | 'settle' | 'unled' | 'wake'> {
-    const { looking, settle: act, unled, wake } = fleet;
-    return { guests: guestsOf(fleet), looking, settle: act, unled, wake };
+): Pick<Parts, 'folders' | 'guests' | 'looking' | 'settle' | 'unled' | 'wake'> {
+    const { folders, looking, settle: act, unled, wake } = fleet;
+    return { folders, guests: guestsOf(fleet), looking, settle: act, unled, wake };
 }
 
 function targets(

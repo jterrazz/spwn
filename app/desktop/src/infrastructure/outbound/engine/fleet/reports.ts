@@ -1,7 +1,7 @@
 import type { BackgroundJob } from '../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
-import type { Link } from '../watched.ts';
-import { askedOnce, everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
+import type { Store } from '../store.ts';
+import { everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 
 // value: why a clean-up of throwaways stopped at a machine: nothing proves its guest, or it is another's.
@@ -37,8 +37,9 @@ function details(item: Record<string, unknown>) {
     };
 }
 
-export function journalOf(link: Link): Fleet['journal'] {
-    return askedOnce(link, {
+export function journalOf(store: Store): Fleet['journal'] {
+    return store.follow({
+        loose: true,
         call: 'journal.show',
         what: 'the journal',
         read: (answer) =>

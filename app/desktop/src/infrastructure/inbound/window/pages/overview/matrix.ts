@@ -8,9 +8,12 @@ import { checkRows } from '../../../../../application/fleet/rules.ts';
 import { checkNamed } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { machineIcon } from '../../parts/machine-icon.ts';
+import { checkedAt } from './post.ts';
 
-// value: a column of the matrix: a computer, its icon and the name of its kind, which its head's tooltip says.
+// value: a column of the matrix: a computer, its icon, the name of its kind, which its head's tooltip says, and when its
+// value: own checks were read.
 export type Column = {
+    readonly at?: number;
     readonly icon: IconName;
     readonly id: string;
     readonly kind: string;
@@ -38,11 +41,27 @@ const KINDS: Readonly<Record<string, string>> = {
     macos: 'macOS virtual machine',
 };
 
-function groupOf(device: Device, library: readonly LibraryEntry[]): Group {
+function groupOf(
+    device: Device,
+    health: readonly MachineChecks[],
+    library: readonly LibraryEntry[],
+): Group {
+    const datedOf = (id: string): Pick<Column, 'at'> => {
+        const row = health.find((one) => one.machine === id);
+        const at = row === undefined ? undefined : checkedAt(row);
+        return at === undefined ? {} : { at };
+    };
     return {
         columns: [
-            { icon: 'host', id: device.id, kind: 'Device', name: device.name },
+            {
+                ...datedOf(device.id),
+                icon: 'host',
+                id: device.id,
+                kind: 'Device',
+                name: device.name,
+            },
             ...(servedOf(device.machines) ?? []).map((machine) => ({
+                ...datedOf(machine.id),
                 icon: machineIcon(machine, library),
                 id: machine.id,
                 kind: KINDS[servedOf(machine.system) ?? ''] ?? 'Virtual machine',
@@ -60,7 +79,7 @@ export function matrixOf(
     health: readonly MachineChecks[],
     library: readonly LibraryEntry[],
 ): Matrix {
-    const groups = devices.map((device) => groupOf(device, library));
+    const groups = devices.map((device) => groupOf(device, health, library));
     const columns = groups.flatMap((group) => group.columns);
     const rows = checkRows(health).map((row) => ({
         cells: columns.map((column): Mark => {

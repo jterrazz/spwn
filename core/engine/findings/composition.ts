@@ -44,7 +44,7 @@ export type Machines = (context: Context) => Promise<readonly string[]>;
 // that reads none, the other Macs that report, as the link lists them at each reading: none with no link, and the
 // shelf of the memory, read at each use, which keeps what each device tried and what the owner cleared: with none,
 // nothing is kept of what was tried, and a clear lasts the process alone; the engine's clock, which dates a listing;
-// and whether a machine is stopped now, none saying none is.
+// and whether a machine is stopped now, or is being started or stopped, none saying none is.
 export type Given = {
     readonly checks?: readonly Check[];
     readonly clock?: { readonly now: () => Date };
@@ -53,6 +53,7 @@ export type Given = {
     // value: what keeps the last word of each check, for the needs to be judged from; none reads each at each listing.
     readonly lasting?: Lasting;
     readonly machines?: Machines;
+    readonly moving?: (machine: string) => boolean;
     readonly peers?: Router;
     readonly reporters?: () => readonly Reporter[];
     readonly shelf?: () => Shelf;
@@ -107,6 +108,7 @@ export function compose(given: Given): Findings {
         down: given.down,
         lasting: given.lasting,
         machines: given.machines,
+        moving: given.moving,
         reporters: given.reporters,
         shelf: given.shelf,
         stopped: given.stopped,

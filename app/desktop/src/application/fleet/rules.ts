@@ -2,6 +2,7 @@ import type { EngineLine } from '../gateway/engine.ts';
 import type { Device, LibraryEntry, Machine, MachineChecks, Need, Operation } from './model.ts';
 import { isUnserved, servedOf } from './read.ts';
 import { day, plural } from './said.ts';
+import { rowSaid } from './underway.ts';
 
 export const creationSource = (entry: LibraryEntry): boolean =>
     entry.kind === 'machinefile' || entry.kind === 'image';
@@ -62,8 +63,15 @@ export function deviceState(device: Device): StateWord {
           };
 }
 
+// invariant: an operation holds a machine while it runs, but one that waits for a person at a page: nothing is being done
+// invariant: to the machine then, so every act on it stays offered.
+export const heldBy = (operations: readonly Operation[], id: string): Operation | undefined =>
+    operations.find(
+        (one) => one.target === id && one.ended === undefined && one.shown === undefined,
+    );
+
 // invariant: a machine reads its device first: on a device that does not answer it is away, whatever it was;
-// then an operation running on it names it; then its power, then its agent.
+// then an operation running on it names it, but one that waits for a person at a page; then what was asked of it; then its power, then its agent.
 export function machineState(machine: Machine, device: Device, operation?: Operation): StateWord {
     if (device.reach === 'away') {
         return {
@@ -74,8 +82,13 @@ export function machineState(machine: Machine, device: Device, operation?: Opera
             tone: 'off',
         };
     }
-    if (operation !== undefined && operation.ended === undefined) {
-        return { key: 'busy', label: operation.label, silent: false, tone: 'busy' };
+    const waits = operation?.shown !== undefined;
+    if (operation !== undefined && operation.ended === undefined && !waits) {
+        const label = rowSaid(operation.label, [machine.name, machine.id, operation.target]);
+        return { key: 'busy', label, silent: false, tone: 'busy' };
+    }
+    if (machine.doing !== undefined) {
+        return { key: 'busy', label: machine.doing, silent: false, tone: 'busy' };
     }
     if (machine.power === 'stopped') {
         return { key: 'stopped', label: 'Stopped', silent: false, tone: 'off' };
@@ -246,12 +259,12 @@ export function engineName(line: EngineLine, now: number): string {
 /** The line of an engine nobody answers. */
 export type Absent = Extract<EngineLine, { readonly state: 'absent' }>;
 
-// invariant: an engine nobody answers is said with where and why, in the words its line carries; only a line that
-// invariant: carries none says to reopen the app, which alone starts its engine.
+// invariant: an engine nobody answers is said with why, in the words its line carries, and never with where its socket
+// invariant: lies; only a line that carries none says to reopen the app, which alone starts its engine.
 export function absentSaid(line: Absent, app: string): string {
     return line.at === undefined
         ? `No engine is installed on this Mac. Open ${app} to install it.`
-        : `No engine answers at ${line.at}. ${line.unplaced ?? `Quit and reopen ${app} to start it.`}`;
+        : (line.unplaced ?? `${app}'s engine does not start. Quit and reopen ${app}.`);
 }
 
 // value: the free memory of a device in GB: its memory, less what is kept for macOS and what its running machines

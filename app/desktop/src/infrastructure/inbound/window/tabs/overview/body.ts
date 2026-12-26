@@ -44,6 +44,8 @@ export type Body =
           // value: none while the memory of a machine that runs is not read: what is known is drawn, and no sum said.
           readonly sum?: Sum;
       }
+    // value: its first read has not come: the card holds the room of its figure.
+    | { readonly kind: 'held' }
     | { readonly kind: 'said'; readonly line: string; readonly text: string; readonly tone: Tone };
 
 // value: a body with nothing known: its card is its title and a dash on one line, never an empty card.
@@ -65,4 +67,6 @@ export type Around = {
     readonly operations: readonly Operation[];
     readonly seat: Seat;
     readonly state: StateWord;
+    // value: the widgets whose first read has not come.
+    readonly waiting?: ReadonlySet<string>;
 };

@@ -1,35 +1,54 @@
 # What Spwn takes in an hour at rest, one `<state>-<measure> <system> <limit> <unit>` a line. Read and held as the
 # weights are (`specs/shipped/weight`): a budget only falls. `minute.test.ts` runs the engine of this tree for a minute in
-# each state, the three side by side, on a stand-in for `tart`, and counts that minute 60 times.
+# each state, the four side by side, on a stand-in for `tart`, and counts that minute 60 times.
 #
-# programs are exact, no slack: every one the engine starts. bytes, those it writes to files, are exact but for the
-# digits of the milliseconds its log says a call took: 14 a minute of slack on the page.
-# handed is all it hands the system, the memory's file with it: 10 % of slack, and with no machine three writes of 8
-# bytes a minute, since one thread that wakes another once more is one such write, and 10 % of 75 bytes is less than it.
+# programs are exact, no slack: every one the engine starts. So are waits, those the engine's kernel ends: one a beat. The
+# core's own timers are not among them: while a page shows the machines, one look at their files each 2 s, which starts
+# no program and shows in wakeups; at rest there is none.
+# bytes, those it writes to files, are exact but for the digits of the milliseconds its log says a call took: 14 a minute
+# of slack on the page.
+# handed is all it hands the system, the memory's file with it: 10 % of slack.
 # processor is the engine's and that of what it started, 100 % of slack; wakeups are its threads', 50 %: both follow the
 # machine that measures. No figure is the app's window, the guest's or a battery's. The home is new: a sample rewrites
 # its page of the machine's history, 32 samples at most, so handed grows by that page and no longer with the day.
 #
-# Measured on a Linux bench (arm64), three runs after this lot; before it, as the lot before measured.
+# Measured on a Linux bench (arm64), three runs after this lot, and three of the tree before it, on the same bench the
+# same hour.
 #
-# closed-no-machine: programs 60 (before 60); bytes 0; handed 4,500 to 4,980 (4,500); processor 9 to 10.8 s (10.2 to 10.8);
-# wakeups 29,700 to 36,180 (36,420 to 38,880), which this lot does not touch: the beat of a second wakes 3,600 times, the runtime the rest
+# closed-no-machine: programs 60 (before 60); waits 60 (3,600); bytes 0; handed 3,540 to 4,500 (4,500); processor 4.2
+# to 7.8 s (5.4 to 7.2); wakeups 5,100 to 7,440 (19,680 to 22,740). What is left is the runtime's, which collects twice
+# a minute: the app hands it that pace, since left to itself it collects once a second for half a minute or more each
+# time its memory moved, some hundred wakeups a second, at any moment of the minute. The minute opens once it has
+# collected twice.
 closed-no-machine-programs linux 60 programs
+closed-no-machine-waits linux 60 waits
 closed-no-machine-bytes linux 0 bytes
-closed-no-machine-handed linux 5940 bytes
-closed-no-machine-processor linux 22 s
-closed-no-machine-wakeups linux 58000 wakeups
-# closed-one-machine: programs 300 (before 660); bytes 5,160 (5,160); handed 319,080 (347,520); processor 21.6 to
-# 31.8 s (52.8 to 54.6); wakeups 33,000 to 37,860 (102,060 to 111,480)
-closed-one-machine-programs linux 300 programs
+closed-no-machine-handed linux 4950 bytes
+closed-no-machine-processor linux 11 s
+closed-no-machine-wakeups linux 9400 wakeups
+# closed-one-machine: programs 120 (before 300); waits 60 (3,600); bytes 5,160 (5,160); handed 310,860 to 311,340
+# (321,480); processor 9.6 to 13.2 s (19.8); wakeups 26,760 to 28,680 (41,160 to 46,380)
+closed-one-machine-programs linux 120 programs
+closed-one-machine-waits linux 60 waits
 closed-one-machine-bytes linux 5160 bytes
-closed-one-machine-handed linux 351000 bytes
-closed-one-machine-processor linux 64 s
-closed-one-machine-wakeups linux 57000 wakeups
-# page-one-machine: programs 480 (before 840); bytes 24,540 (24,540 to 24,660); handed 347,640 (378,960 to 379,080);
-# processor 29.4 to 46.2 s (67.8 to 71.4); wakeups 51,420 to 66,840 (134,400 to 137,220)
-page-one-machine-programs linux 480 programs
-page-one-machine-bytes linux 25500 bytes
-page-one-machine-handed linux 382000 bytes
-page-one-machine-processor linux 92 s
-page-one-machine-wakeups linux 100000 wakeups
+closed-one-machine-handed linux 342000 bytes
+closed-one-machine-processor linux 20 s
+closed-one-machine-wakeups linux 47000 wakeups
+# page-one-machine: programs 180 (before 480); waits 60 (3,600); bytes 19,200 (24,540); handed 342,360 to 343,320
+# (351,480); processor 19.8 to 22.8 s (29.4 to 30.6); wakeups 53,400 to 69,180 (55,080 to 58,080)
+page-one-machine-programs linux 180 programs
+page-one-machine-waits linux 60 waits
+page-one-machine-bytes linux 20100 bytes
+page-one-machine-handed linux 375000 bytes
+page-one-machine-processor linux 51 s
+page-one-machine-wakeups linux 90000 wakeups
+# page-this-computer, a clone of its owner's followed: programs 180 (before 420, git asked each half minute for a commit
+# that had not moved); waits 60 (60); bytes 19,200 (19,200); handed 345,720 (391,200); processor 18 to 24 s (22.8);
+# wakeups 58,380 to 87,900 at the pace the app hands the collector (at its own: 63,000 to 237,120). On a Mac the page
+# also reads the Mac itself, its ports and its power, which no figure here counts.
+page-this-computer-programs linux 180 programs
+page-this-computer-waits linux 60 waits
+page-this-computer-bytes linux 20100 bytes
+page-this-computer-handed linux 380000 bytes
+page-this-computer-processor linux 48 s
+page-this-computer-wakeups linux 132000 wakeups

@@ -12,25 +12,28 @@ import { isGiven, isNamed } from '@spwn/core/kernel/confirmation/confirmation';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { aborted } from './bounded.ts';
+import type { Kept } from './deferred.ts';
 import { given } from './held.ts';
 import type { Given, Key } from './held.ts';
+import { guestOf } from './holder.ts';
+import type { Random } from './numbered.ts';
 import { Operations, toldTo, unended } from './registry.ts';
-import type { Kept, Operation, Random } from './registry.ts';
+import type { Operation } from './registry.ts';
 import { runningIn } from './running.ts';
 import { write } from './serve.ts';
 import type { Log } from './serve.ts';
 import { cancelling, endedBy } from './stoppable.ts';
 
 export { Operations } from './registry.ts';
-export type { Kept } from './registry.ts';
+export type { Kept } from './deferred.ts';
 
 // invariant: the target of an operation is the guest its call holds exclusive, as the lock table names it, never a
-// word of its input: a machine for a call of `machines` or `plugins`, an image for one of `images`, and the host for
+// word of its input: a machine for a call of `accounts`, `machines` or `plugins`, an image for one of `images`, and the
+// host for
 // any other.
 export function targetOf(call: string, keys: readonly Key[]): Target {
-    const held = keys.find((key) => !key.shared && key.name.startsWith('guest:'));
-    const name = held === undefined ? '' : held.name.slice('guest:'.length);
-    if (name !== '' && (call.startsWith('machines.') || call.startsWith('plugins.'))) {
+    const name = keys.flatMap((key) => (key.shared ? [] : (guestOf(key.name) ?? [])))[0] ?? '';
+    if (name !== '' && /^(?:accounts|machines|plugins)\./u.test(call)) {
         return { kind: 'machine', name };
     }
     return call.startsWith('images.') ? { kind: 'image', name } : { kind: 'host', name };

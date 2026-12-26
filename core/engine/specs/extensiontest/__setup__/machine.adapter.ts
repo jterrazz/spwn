@@ -1,6 +1,7 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Entry, Machine as Handle, Home, Ran, Rooted } from '../../../../extension/machine.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
+import { hearerOf } from '../../../../kernel/call/hearing.ts';
 import { Program } from '../../../../kernel/command/command.ts';
 import { resolve } from '../../../../kernel/configuration/configuration.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
@@ -10,34 +11,13 @@ import type { Exit } from '../../../../kernel/failure/failure.ts';
 import { calls, entries, homeless, noMachine, scoped, section } from '../../../host/host.ts';
 import type { RootPort } from '../../../system/contract/root.ts';
 import { doorOf, heldAt, laid, mark, roleOnly } from './home.ts';
-import type { Laid } from './home.ts';
 import { Remembered } from './remembered.ts';
 import { admitting, reaching } from './root.ts';
 import { servedLine } from './served.ts';
 import { spoken, writtenDown } from './spoken.ts';
+import { lastingOn } from './system.ts';
+import type { Lasting, System } from './system.ts';
 import { Turning } from './turning.ts';
-
-// value: what a run of a system's machine answers: its exit status and what it printed on its two streams.
-export interface Answered {
-    readonly exit: number;
-    readonly stderr: string;
-    readonly stdout: string;
-}
-
-// value: a home a machine boots with: the folder its user has as home and runs in, and the files laid there, each by
-// its path below it, with the mode and the owner the disk gave it.
-export interface Ground {
-    readonly files: Readonly<Record<string, Laid>>;
-    readonly home: string;
-    readonly workdir: string;
-}
-
-// value: a system a machine of the harness runs on: its name, and a fresh machine of it booted with a ground, or with
-// the system's own home when none is given; a booted machine answers each run by the models of its programs.
-export interface System {
-    readonly boot: (ground?: Ground) => { readonly run: (argv: readonly string[]) => Answered };
-    readonly name: string;
-}
 
 // value: a machine in memory answers as told or by its system's models, shelves entries and records each command.
 export class Machine implements Handle {
@@ -46,6 +26,7 @@ export class Machine implements Handle {
     readonly #name: string;
     readonly #of: Extension;
     readonly #answers = new Map<string, Ran>();
+    readonly #lasting = new Map<string, Lasting>();
     readonly #configured = new Map<string, string>();
     readonly #remembered = new Remembered();
     #unplugged: Error | undefined;
@@ -77,6 +58,12 @@ export class Machine implements Handle {
     answer(said: Omit<Ran, 'exit'> | string, exit: number, ...command: readonly string[]): this {
         const ran = typeof said === 'string' ? { output: said } : said;
         this.#answers.set(command.join(' '), { exit, ...ran });
+        return this;
+    }
+
+    // value: a command answered by a program that lasts, whose words the asker hears as they come when it listens.
+    lasts(program: Lasting, ...command: readonly string[]): this {
+        this.#lasting.set(command.join(' '), program);
         return this;
     }
 
@@ -215,13 +202,17 @@ export class Machine implements Handle {
         return resolved.get(declared.name) ?? new Map();
     };
 
-    readonly run = async (_context: Context, ...given: readonly string[]): Promise<Ran> => {
+    readonly run = async (context: Context, ...given: readonly string[]): Promise<Ran> => {
         const command = spoken(given).argv;
         if (this.#unplugged !== undefined) {
             throw this.#unplugged;
         }
         const line = command.join(' ');
         this.ran.push(line);
+        const lasting = this.#lasting.get(line);
+        if (lasting !== undefined) {
+            return await lastingOn(lasting, context.signal, hearerOf(context));
+        }
         const system = this.#booted();
         if (system !== undefined) {
             const { exit, stderr, stdout } = system.run(command);

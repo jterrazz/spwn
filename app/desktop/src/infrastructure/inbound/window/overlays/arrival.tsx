@@ -10,6 +10,7 @@ import { Sign } from '../pages/library/sign.tsx';
 import { useOpeners } from '../pages/machine/openers.tsx';
 import { Computer, Vitals } from '../parts/computer.tsx';
 import { Icon } from '../parts/icons.tsx';
+import { Worded } from '../parts/worded.tsx';
 import { usePage } from '../shell/context.tsx';
 import { useAgain } from './again.ts';
 import type { Looking } from './again.ts';
@@ -37,7 +38,9 @@ function Other({
     const { open } = usePage();
     return (
         <p className="t3">
-            <span role="status">{says}</span>{' '}
+            <span role="status">
+                <Worded said={says} />
+            </span>{' '}
             <button
                 className="lnk"
                 onClick={() => {

@@ -99,16 +99,22 @@ function joining(say: () => void): () => void {
 
 // invariant: a need is said again once a word it is judged from changed: one of a check, which the first time whoever
 // asked for it already has, or the answer of a call the needs or a check name.
-function moves(parts: Parts['parts'], { first, name, own: engines }: Changed): boolean {
-    const stands = [
-        needsList.fresh,
-        ...parts.flatMap((part) => part.checks ?? []).map((one) => one.fresh),
-    ];
-    return engines ? !first : stands.some((fresh) => fresh !== undefined && standsOn(fresh, name));
+function moving(parts: Parts['parts'], again: () => void): (changed: Changed) => void {
+    return ({ first, name, own: engines }) => {
+        const stands = [
+            needsList.fresh,
+            ...parts.flatMap((part) => part.checks ?? []).map((one) => one.fresh),
+        ];
+        const isMoved = engines
+            ? !first
+            : stands.some((fresh) => fresh !== undefined && standsOn(fresh, name));
+        if (isMoved) {
+            again();
+        }
+    };
 }
 
-// value: the calls of the program, each read of a page telling the engine's own beat which machine a window watches,
-// and that beat, which the process that holds the engine ticks on its clock.
+// value: the calls of the program, each act telling that it begins and ends, and the engine's own beat, which the process that holds the engine ticks on its clock.
 export function beaten(
     world: Listing,
     bricks: Bricks,
@@ -131,21 +137,19 @@ export function beaten(
         calls: listed(world, bricks).map((call) =>
             standing(looked(call, bricks.held.looking), bricks.held),
         ),
-        changed: (changed) => {
-            if (moves(bricks.held.parts, changed)) {
-                again();
-            }
-        },
+        changed: moving(bricks.held.parts, again),
+        folders: bricks.held.folders,
         late: (about) => readTimeout.of(about),
         looking: bricks.held.looking,
         now: () => world.life.clock.now().getTime(),
         random: world.random,
         whose: holderOf(bricks.held.creation),
     });
-    const { acting, calls, end: readsEnded, last } = facts;
+    const { acting, calls, end: readsEnded, last, seen } = facts;
     // invariant: every act has the needs read again once: one whose end the process tells is read again there.
     const told: Told = {
         acting,
+        seen,
         wake: (saidThere) => {
             bricks.held.wake?.();
             if (!saidThere) {
@@ -164,7 +168,7 @@ export function beaten(
         last,
         program: {
             beats,
-            calls: watching(calls, beats, told),
+            calls: watching(calls, told),
             logSources: bricks.held.parts.map((part) => part.name),
         },
     };

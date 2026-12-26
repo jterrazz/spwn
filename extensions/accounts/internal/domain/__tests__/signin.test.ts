@@ -1,18 +1,21 @@
 import { expired, read, signedIn, signedOut, unread, unreadWhy } from '../signin.ts';
-import type { Mark } from '../signin.ts';
+import type { Mark, Proof } from '../signin.ts';
 
 const out: Mark = { exit: 1, says: 'ENEEDAUTH' };
 const gone: Mark = { exit: 1, says: 'E401' };
+const inside: Proof = { account: true, exit: 0, says: '' };
+const marks = { gone, inside, out };
 
 // invariant: a sign-in left unread says why, from the program and its exit, never what it printed.
 function unreadExit(): void {
     const command = ['gh', 'auth', 'status'];
 
-    const said = [unreadWhy(command, 127), unreadWhy(command, 4)];
+    const said = [unreadWhy(command, 127), unreadWhy(command, 4), unreadWhy(command, 0)];
 
     expect(said).toStrictEqual([
         '`gh` is not on this machine, so nobody can be read as signed in',
         '`gh auth status` answered exit 4, which its entry reads as neither signed in nor out',
+        '`gh auth status` answered exit 0 without the words that say who is signed in',
     ]);
 }
 
@@ -29,7 +32,7 @@ describe('signin', () => {
         ] as const;
 
         // When - each is read by the marks of its entry
-        const states = answers.map(([exit, printed]) => read(exit, printed, out, gone));
+        const states = answers.map(([exit, printed]) => read(exit, { output: printed }, marks));
 
         // Then - each is the state its program said, with the account kept only for a sign-in
         expect(states).toStrictEqual([
@@ -59,10 +62,28 @@ describe('signin', () => {
         ];
 
         // When - each is read as a program that exited 0
-        const states = printed.map((one) => read(0, one, out, gone));
+        const states = printed.map((one) => read(0, { output: one }, marks));
 
         // Then - each is signed in, and its account withheld whole
         expect(states).toStrictEqual(printed.map(() => [signedIn, '']));
+    });
+
+    test('an exit 0 without the account, or without the words its entry names, is unread', () => {
+        // Given - an entry marked by the account, one marked by words, and one whose mark names neither
+        const worded = { ...marks, inside: { account: false, exit: 0, says: 'signed in' } };
+        const bare = { ...marks, inside: { account: false, exit: 0, says: '' } };
+
+        // When - each program exits 0, with no words, then with some
+        const states = [marks, worded, bare].map((one) =>
+            ['', '\n', 'signed in\n'].map((output) => read(0, { output }, one)[0]),
+        );
+
+        // Then - a proof is what the entry names alone, and a mark of nothing proves nothing
+        expect(states).toStrictEqual([
+            [unread, unread, signedIn],
+            [unread, unread, signedIn],
+            [unread, unread, unread],
+        ]);
     });
 
     test(

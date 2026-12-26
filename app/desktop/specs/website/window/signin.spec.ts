@@ -1,0 +1,129 @@
+import { afterAll, describe, expect, test } from 'vitest';
+
+import { website } from '../website.specification.ts';
+import { browserOf, closed, originOf, textIn } from './__setup__/drawn.ts';
+import { opened } from './__setup__/kept.ts';
+import type { Engine } from './__setup__/measure.ts';
+import { CLOCK } from './__setup__/state.ts';
+import type { Width } from './__setup__/state.ts';
+
+const SHEET = '#ovl .sheet';
+
+const CODE = 'WDJB-MJHT';
+
+const DRAWN = (['cr', 'wk'] as const).flatMap((engine) =>
+    ([1440, 390] as const).map((width) => ({ engine, width })),
+);
+
+afterAll(closed);
+
+// value: the accounts of a machine signed out of GitHub, its sign-in asked for and accepted, on a clock the story moves.
+async function asked({ engine, width }: { readonly engine: Engine; readonly width: Width }) {
+    const { errors, page } = await opened(await browserOf(engine), width);
+    await page.clock.install({ time: CLOCK });
+    await page.goto(`${await originOf(website)}/proof.html#/machine/domekitchen-linux/accounts`);
+    await textIn(page, ['.sign-state', 'GitHub']);
+    await page.clock.pauseAt(new Date(CLOCK.getTime() + 60_000));
+    await page.locator('.sign-state', { hasText: 'GitHub' }).getByRole('button').click();
+    await page
+        .locator(SHEET)
+        .getByRole('button', { name: /^Sign in/u })
+        .click();
+    await textIn(page, [SHEET, 'Waiting for GitHub']);
+    return { errors, page };
+}
+
+describe('signin', () => {
+    test.each(DRAWN)(
+        'the code is large, whole and first on the sheet, and gone once it is used, in $engine at $width',
+        async (at) => {
+            // Given - a sign-in whose code waits for its owner
+            const { errors, page } = await asked(at);
+            const code = page.locator(`${SHEET} .signin-code code`);
+            const said = await code.textContent();
+            const size = await code.evaluate((one) =>
+                Number.parseFloat(getComputedStyle(one).fontSize),
+            );
+            const fits = await page
+                .locator(SHEET)
+                .evaluate((one) => one.scrollWidth <= one.clientWidth);
+            const link = await page
+                .locator(SHEET)
+                .getByRole('link', { name: 'Open' })
+                .getAttribute('href');
+            const focused = await page.evaluate(() => document.activeElement?.textContent);
+
+            // When - the provider goes on
+            await page.clock.runFor(3000);
+            await textIn(page, [SHEET, /signed in to GitHub/u]);
+            const after = await page.locator('body').textContent();
+            await page.context().close();
+
+            // Then - what was drawn is the code and its page, and the end keeps neither
+            expect([said, fits, link, focused]).toStrictEqual([
+                CODE,
+                true,
+                'https://github.com/login/device',
+                'Copy',
+            ]);
+            expect(size).toBeGreaterThanOrEqual(24);
+            expect(after).not.toContain(CODE);
+            expect(errors).toStrictEqual([]);
+        },
+    );
+
+    test.each(DRAWN)(
+        'a cancel ends the sign-in and leaves the page as it was, in $engine at $width',
+        async (at) => {
+            // Given - a sign-in whose code waits for its owner
+            const { errors, page } = await asked(at);
+
+            // When - it is cancelled
+            await page.locator(SHEET).getByRole('button', { name: 'Cancel' }).click();
+            await page.clock.runFor(3000);
+            await textIn(page, [SHEET, 'GitHub'], 'hidden');
+            const after = await page.locator('body').textContent();
+            const notices = await page.locator('aside[aria-label="Action result"]').count();
+            await page.context().close();
+
+            // Then - no code, no notice, no refusal
+            expect(after).not.toContain(CODE);
+            expect(after).not.toContain('Sign-in cancelled');
+            expect(notices).toBe(0);
+            expect(errors).toStrictEqual([]);
+        },
+    );
+
+    test.each(DRAWN)(
+        'while its code waits, a sheet left leaves Stop, Restart and Delete offered, and a stop ends the sign-in, in $engine at $width',
+        async ({ engine, width }) => {
+            // Given - a sign-in of dev that waits at its page, its sheet left
+            const { errors, page } = await opened(await browserOf(engine), width);
+            await page.goto(
+                `${await originOf(website)}/proof.html?real&signs#/machine/dev/accounts`,
+            );
+            await page.locator('.sign-state', { hasText: 'GitHub' }).getByRole('button').click();
+            const asks = page.locator(SHEET).getByRole('button', { name: /^Sign in/u });
+            await asks.click();
+            await textIn(page, [SHEET, CODE]);
+            await page.keyboard.press('Escape');
+            await textIn(page, [SHEET, CODE], 'hidden');
+
+            // When - the machine is stopped from its menu
+            await page.getByRole('button', { name: /^More/u }).first().click();
+            const offered = await page
+                .locator('[role="menuitem"]:not(:disabled)')
+                .allTextContents();
+            await page.getByRole('menuitem', { name: 'Stop…' }).click();
+            await page.locator('[aria-modal="true"]').getByRole('button', { name: 'Stop' }).click();
+            await textIn(page, ['.headwrap', 'Stopped']);
+            const after = await page.locator('body').textContent();
+            await page.context().close();
+
+            // Then - each act was offered, the machine is stopped, and no code is left
+            expect(offered).toStrictEqual(expect.arrayContaining(['Restart…', 'Stop…', 'Delete…']));
+            expect(after).not.toContain(CODE);
+            expect(errors).toStrictEqual([]);
+        },
+    );
+});

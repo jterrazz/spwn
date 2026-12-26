@@ -7,6 +7,7 @@ import {
     preview,
     shown,
     stalled,
+    textIn,
     textOn,
     visible,
     waitingFor,
@@ -56,7 +57,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
     });
 
     test.each(['overview', 'machines', `${MAC}overview`])(
-        'an unread sample with an old disk clears the current disk on %s until recovery',
+        'an unread sample with an old disk dates the disk on %s until recovery',
         async (route) => {
             // Given - the last good disk remains in the engine's next document
             const page = await preview(website, engine, route, 'disk.gap');
@@ -72,12 +73,12 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
             await expect(figure()).resolves.toMatch(amount);
             await page.clock.fastForward(60_000);
             // Then - one missing minute, then a good measurement
-            await diskShown(page, meter, 'hidden');
-            if (meter) {
-                await shown(page, '.load[title="Load, memory and disk: unknown"]');
-            }
-            await expect(visible(main)).resolves.not.toMatch(amount);
+            const old = meter
+                ? (['main .bm.old[title*="last read"]', ''] as const)
+                : (['main', /Last read \d\d:\d\d/u] as const);
+            await textIn(page, old);
             await page.clock.fastForward(60_000);
+            await textIn(page, old, 'hidden');
             await diskShown(page, meter, 'visible');
             await expect(figure()).resolves.toMatch(amount);
             await page.context().close();
@@ -210,7 +211,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
     test.each([
         ['engine.status', 'settings', 'Engine ready'],
         ['engine.judge', 'settings', 'Engine ready'],
-        ['machines.watch', `${MAC}overview`, 'Mac Mini'],
+        ['machines.list', `${MAC}overview`, 'Mac Mini'],
         ['activity.show', `${MAC}usage`, 'more work than'],
         ['accounts.list', `${MAC}overview`, 'GitHub'],
         ['settings.levels', 'extensions', 'Extensions'],
@@ -228,7 +229,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await page.clock.fastForward(6000);
         await waitingFor(page, 'visible');
         // Then - a retry replaces the subscription and the page recovers
-        expect(name !== 'machines.watch' || bones > 0).toBe(true);
+        expect(name !== 'machines.list' || bones > 0).toBe(true);
         await expect(visible(page.locator('main'))).resolves.toContain('taking longer');
         await page.locator('main').getByRole('button', { name: 'Try again' }).click();
         await waitingFor(page, 'hidden');
@@ -257,43 +258,42 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await page.context().close();
     });
 
-    test('a silent refresh dates the last answer and retires both charts', async () => {
-        // Given - the first activity request answers and the next never does
+    test('a reading that failed dates the last answer, and the next one comes back alone', async () => {
+        // Given - the load is read, and the engine cannot measure it a minute later
         const page = await preview(website, engine, `${MAC}usage`, 'activity.refresh');
         const main = page.locator('main');
         await main.getByRole('button', { name: '6 min' }).click();
         await shown(page, 'main .chart', 1);
+        const read = await visible(main.locator('.current-load'));
         await page.clock.fastForward(60_000);
-        await stalled(page);
-        await page.clock.fastForward(4000);
-        await waitingFor(page, 'visible');
 
-        // Then - one dated wait, a hard stop, and fresh readings after one retry
-        await expect(main.locator('.chart').count()).resolves.toBe(0);
-        await expect(visible(main)).resolves.toContain('Last read at');
-        await page.clock.fastForward(28_000);
-        await textOn(page, 'No response.');
-        await expect(main.locator('[aria-busy=true]').count()).resolves.toBe(0);
-        await main.getByRole('button', { name: 'Read again' }).click();
-        await shown(page, 'main .chart', 1);
+        // Then - the last figure without a verdict, its hour, and nothing to press
+        await textOn(page, /Last read \d\d:\d\d/u);
+        const old = await visible(main.locator('.current-load'));
+        expect(old).toMatch(/\d+\s*%/u);
+        expect(old).not.toMatch(/No reading|—|Calm|Overloaded/u);
         await waitingFor(page, 'hidden');
+
+        // Then - the reading after it is drawn with nobody asking
+        await page.clock.fastForward(60_000);
+        await textIn(page, ['main', /Last read \d\d:\d\d/u], 'hidden');
+        expect(read).toMatch(/\d+\s*%/u);
+        await expect(visible(main.locator('.current-load'))).resolves.toMatch(/\d+\s*%/u);
         await page.context().close();
     });
 
-    test('a silent refresh clears the Machines load and both meters', async () => {
+    test('a reading that failed dates the Machines load and both meters', async () => {
         // Given - Load, Memory and Disk were all read
         const page = await preview(website, engine, 'machines', 'activity.refresh');
         await textOn(page, /113\s*%/u);
         await page.clock.fastForward(60_000);
-        await stalled(page);
-        await page.clock.fastForward(32_000);
 
-        // Then - no stale values remain, and polling resumes
-        await shown(page, 'main .load[title="Load, memory and disk: unknown"]');
-        await expect(page.getByRole('button', { name: 'Try again' }).count()).resolves.toBe(1);
-        await expect(visible(page.locator('main'))).resolves.toContain('Last read at');
-        await expect(visible(page.locator('main tbody'))).resolves.not.toMatch(/113\s*%/u);
+        // Then - each value says when it was read, never a dash, and the next reading comes back alone
+        await shown(page, 'main .cpus.old[title*="last read"]');
+        await expect(page.locator('main .bm.old[title*="last read"]').count()).resolves.toBe(2);
+        await expect(visible(page.locator('main tbody'))).resolves.not.toMatch(/—/u);
         await page.clock.fastForward(60_000);
+        await textIn(page, ['main .cpus.old', ''], 'hidden');
         await textOn(page, /113\s*%/u);
         await page.context().close();
     });

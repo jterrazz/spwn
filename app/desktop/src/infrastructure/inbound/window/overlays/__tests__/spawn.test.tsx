@@ -11,6 +11,7 @@ import {
 import { describe, expect, test } from 'vitest';
 
 import {
+    changed,
     clock,
     heard,
     holding,
@@ -40,7 +41,7 @@ function alone() {
         state: 'running',
         title: 'Mac mini',
     };
-    engine.of('machines.watch')[0]?.tell(line({ each: { machines: [mac] } }));
+    engine.of('machines.list')[0]?.tell(line({ answer: { machines: [mac] } }));
     engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
     const kinds = [
         { files: [{ name: '@spwn/ubuntu-24.04', summary: 'Ubuntu' }], kind: 'image' },
@@ -116,6 +117,7 @@ async function retrySpawn(): Promise<void> {
     let duplicate = false;
     const when =
         'the new disk would leave less than 15% free on the host or its capacity is unreadable';
+    const told = `T${when.slice(1)}.`;
     const create = () => engine.of('machines.create');
     globalThis.history.replaceState(null, '', '#/library/gallery');
     const result = await component.render(
@@ -132,7 +134,7 @@ async function retrySpawn(): Promise<void> {
             await visitor.press('Escape');
             await visitor.see(disabled(button('Spawning…', { exact: false })));
             create()[0]?.tell(line({ failure: { code: 'machine.low-space', when } }));
-            await visitor.see(within(sheet, content(when)));
+            await visitor.see(within(sheet, content(told)));
             refusedAt = globalThis.location.hash;
             duplicate = document.querySelector('.act-result') !== null;
             await visitor.see(enabled(spawnButton));
@@ -147,7 +149,7 @@ async function retrySpawn(): Promise<void> {
         { from: 'webdev', name: 'first' },
         { from: 'webdev', name: 'retry' },
     ]);
-    expect(result.html.text).toContain(`id="live" role="status">${when}`);
+    expect(result.html.text).toContain(`id="live" role="status">${told}`);
     expect(globalThis.location.hash).toBe('#/machines');
 }
 
@@ -156,6 +158,7 @@ async function retryBatch(): Promise<void> {
     const create = () => engine.of('machines.create');
     const when =
         'the new disk would leave less than 15% free on the host or its capacity is unreadable';
+    const told = `T${when.slice(1)}.`;
     globalThis.history.replaceState(null, '', '#/library/gallery');
     await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
@@ -168,13 +171,11 @@ async function retryBatch(): Promise<void> {
             await visitor.click(button('Spawn 2 machines', { exact: false }));
             const made = { id: 'web-1', name: 'web-1', state: 'stopped' };
             create()[0]?.tell(line({ answer: made }));
-            for (const watch of engine.of('machines.watch')) {
-                watch.tell(line({ each: { machines: [made] } }));
-            }
+            await changed(engine, 'machines.list', { answer: { machines: [made] } });
             await visitor.see(disabled(button('Spawning…', { exact: false })));
             await second;
             create()[1]?.tell(line({ failure: { code: 'machine.low-space', when } }));
-            await visitor.see(within(sheet, content(`Created web-1. ${when}`)));
+            await visitor.see(within(sheet, content(`Created web-1. ${told}`)));
             await visitor.click(content('Details'));
             await visitor.see(content('spwn-next machines create web-2 --from web'));
             await visitor.click(button('Retry web-2', { exact: false }));
@@ -215,9 +216,7 @@ async function continueBatch(): Promise<void> {
             await visitor.see(disabled(button('Spawning…', { exact: false })));
             await second;
             create()[1]?.tell(line({ failure: unfollowed }));
-            for (const watch of engine.of('machines.watch')) {
-                watch.tell(line({ each: { machines } }));
-            }
+            await changed(engine, 'machines.list', { answer: { machines } });
             const words = `Created web-1, web-2. ${unfollowed.when}. To make web-2 follow its Machinefile, run spwn-next machinefile follow web --on web-2`;
             await visitor.see(within(dialog('Web'), content(words)));
             await visitor.click(content('Details'));

@@ -6,10 +6,13 @@ import type { Choice } from '../../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import type { SettingLevel } from '../../../../../application/fleet/scope.ts';
 import { looksSecret, settingNamed } from '../../../../../application/fleet/titled.ts';
-import { usePage } from '../../shell/context.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
+import { useNamed } from '../../shell/named.ts';
 
 export function useChange(): (formed: Call) => void {
     const { ask, announce, begin, clock, fleet } = usePage();
+    const read = useRead(fleet.devices);
+    const devices = read.kind === 'read' ? read.value : [];
     return (formed) => {
         begin(async () => {
             let call = formed;
@@ -17,7 +20,7 @@ export function useChange(): (formed: Call) => void {
             for (;;) {
                 const act = actOf(
                     call,
-                    { devices: [], library: [], operations: [], now: clock() },
+                    { devices, library: [], operations: [], now: clock() },
                     fleet.built,
                 );
                 const answer = await ask(question === undefined ? act : { ...act, body: question });
@@ -59,6 +62,7 @@ function Level({
     readonly level: SettingLevel;
     readonly pick: (level: SettingLevel) => void;
 }): ReactElement {
+    const named = useNamed();
     return (
         <select
             aria-label="Level"
@@ -71,7 +75,7 @@ function Level({
             <option value="shared">This Mac and its machines</option>
             {choice.machines.map((row) => (
                 <option key={row.machine} value={`machine:${row.machine}`}>
-                    {row.machine}
+                    {named(row.machine)}
                 </option>
             ))}
         </select>

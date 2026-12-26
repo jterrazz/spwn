@@ -15,6 +15,7 @@ import type {
 } from '../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../application/fleet/read.ts';
 import type { Follow, Read, Served } from '../../../../application/fleet/read.ts';
+import { heldBy } from '../../../../application/fleet/rules.ts';
 import { needsNamed } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { useRead } from '../shell/context.tsx';
@@ -147,4 +148,4 @@ export function machinesOf(
 }
 
 export const runningOn = (view: View, id: string): Operation | undefined =>
-    view.operations.find((one) => one.target === id && one.ended === undefined);
+    heldBy(view.operations, id);

@@ -1,5 +1,12 @@
 import type { Context } from '../../kernel/confirmation/context.ts';
-import type { Clone as Cloning, Copies, Judge, Standing, Git as Typed } from './contract/git.ts';
+import type {
+    Clone as Cloning,
+    Copies,
+    Judge,
+    Marked,
+    Standing,
+    Git as Typed,
+} from './contract/git.ts';
 import type { Door, Kernel, Signal } from './contract/kernel.ts';
 import type { Runner as Runs, System } from './contract/local.ts';
 import type { Guard, GuestRun, Pipes, Root, RootPort } from './contract/root.ts';
@@ -30,6 +37,7 @@ import { typing } from './internal/application/typing.ts';
 import { booted } from './internal/infrastructure/local/booted.ts';
 import { looked } from './internal/infrastructure/local/housed.ts';
 import { aside, opened, standing } from './internal/infrastructure/local/local.ts';
+import { markOf as marked, settledOf, textOf } from './internal/infrastructure/local/marked.ts';
 import { guardDigest } from './internal/infrastructure/local/sums.ts';
 
 export { counts, realKernel } from './internal/infrastructure/local/kernel.ts';
@@ -171,9 +179,15 @@ export function git(runner: Runs, path: string, home: string, copies: Copies): T
 }
 
 // value: the programs of this computer with git chosen on a Mac as every script of Spwn chooses it, so Apple's stand-in
-// is never run; on any other system, the programs as they are.
-export function chosen(runner: Runs, platform: NodeJS.Platform): Runs {
-    return platform === 'darwin' ? new Chosen(runner) : runner;
+// is never run; on any other system, the programs as they are. The choice is kept while the marks it is handed stand,
+// and made before each run with none.
+export function chosen(runner: Runs, platform: NodeJS.Platform, mark?: Marked): Runs {
+    return platform === 'darwin' ? new Chosen(runner, mark) : runner;
+}
+
+// value: the mark of a path of this computer over a kernel, read with no program.
+export function markOf(kernel: Pick<Kernel, 'boot'>): Marked {
+    return marked(kernel.boot);
 }
 
 // value: git in a clone the owner keeps, run by the runner it is handed as a read-only typed program of three verbs,
@@ -184,19 +198,24 @@ export function clone(runner: Runs, path: string, home: string, judge: Judge): C
 
 // value: the judge of a clone over a kernel: what stands at a path read with no link followed, the real path of a
 // path, and the user the kernel runs as; no clone lies under one of the folders refused.
-export function judgeOf(kernel: Pick<Kernel, 'boot' | 'self'>, refused: readonly string[]): Judge {
+export function judgeOf(
+    kernel: Pick<Kernel, 'boot' | 'clock' | 'self'>,
+    refused: readonly string[],
+): Judge {
     return {
         real: async (path): Promise<string | undefined> => {
             const told = await kernel.boot.realpath(path);
             return 'value' in told ? told.value : undefined;
         },
         refused,
+        settled: settledOf(kernel.boot, kernel.clock),
         stand: async (path): Promise<Standing | undefined> => {
             const told = await kernel.boot.lstat(path);
             return 'value' in told
                 ? { kind: told.value.kind, mode: told.value.mode, uid: told.value.uid }
                 : undefined;
         },
+        text: textOf(kernel.boot),
         uid: kernel.self.uid,
     };
 }

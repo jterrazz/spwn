@@ -9,13 +9,12 @@ import type { Fresh } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { Effect, said } from '../../../../plugin/plugin.ts';
 import type { Check } from '../../../findings/composition.ts';
-import { refused } from '../../../host/host.ts';
+import { lent, refused } from '../../../host/host.ts';
 import { escalates } from '../../../system/composition.ts';
 import { escalates as escalating, notAdmin } from '../../../system/contract/errors.ts';
-import { here, working } from './active.ts';
+import { working } from './active.ts';
 import type { Gate } from './active.ts';
 import { stoppedBy } from './entries.ts';
-import type { Job } from './life.ts';
 
 // value: the handle of a part on the machine of that name, scoped by what the part declared.
 export type Opened = (part: Extension) => (context: Context, machine: string) => Promise<Machine>;
@@ -41,38 +40,12 @@ export function checksOf(parts: readonly Extension[], open: Opened, gate: Gate):
             name,
             read: async (context, machine) =>
                 (await working(gate, context, part, machine))
-                    ? await read(context, await open(part)(context, machine))
+                    ? await lent(
+                          part.name,
+                          await open(part)(context, machine),
+                          async (own) => await read(context, own),
+                      )
                     : [],
-        })),
-    );
-}
-
-// invariant: a job reaches its machine through the handle of the part that gave it, scoped by what that part declared,
-// and is due every `every` seconds it says. It applies to a machine where its part is active by the one gate, as the
-// tree lists its pages (a switch off stops its extension's work). One the program itself lists as releasing runs
-// wherever its part applies, whatever its switch says or fails to say: a hold never outlives what ends it. An extension
-// cannot ask it for its own job.
-export function jobsOf(
-    parts: readonly Extension[],
-    open: Opened,
-    gate: Gate,
-    releasing: readonly string[],
-): readonly Job[] {
-    return parts.flatMap((part) =>
-        (part.jobs ?? []).map((job): Job => ({
-            ...(job.acts === undefined ? {} : { acts: { bound: job.acts.bound } }),
-            applies: async (context, machine) =>
-                await (releasing.includes(`${part.name}.${job.name}`) ? here : working)(
-                    gate,
-                    context,
-                    part,
-                    machine,
-                ),
-            ...(job.every === undefined ? {} : { every: job.every }),
-            name: `${part.name}.${job.name}`,
-            run: async (context, machine, at) => {
-                await job.run(context, await open(part)(context, machine), at);
-            },
         })),
     );
 }
@@ -175,8 +148,11 @@ export function heldEffects(given: readonly Effect[]): readonly Effect[] {
 // value: a plan of a key, asked through the handle of the part that gave it, whose steps all run as the user.
 function owned(opened: Opened, part: Extension, planned: Planned): Planned {
     return async (context, machine, wanted) => {
-        const own = await opened(part)(context, machine.name());
-        const steps = await planned(context, own, wanted);
+        const steps = await lent(
+            part.name,
+            await opened(part)(context, machine.name()),
+            async (own) => await planned(context, own, wanted),
+        );
         asUser(steps);
         return steps;
     };
@@ -189,8 +165,11 @@ function removing(
     remove: NonNullable<Key['remove']>,
 ): NonNullable<Key['remove']> {
     return async (context, machine, items): Promise<readonly Removal[]> => {
-        const own = await opened(part)(context, machine.name());
-        const removals = await remove(context, own, items);
+        const removals = await lent(
+            part.name,
+            await opened(part)(context, machine.name()),
+            async (own) => await remove(context, own, items),
+        );
         for (const removal of removals) {
             asUser(removal.steps);
         }
@@ -243,7 +222,9 @@ export function opensOf(
                 continue;
             }
             try {
-                await opens(context, mac);
+                await lent(part.name, mac, async (own) => {
+                    await opens(context, own);
+                });
             } catch (error) {
                 failed ??= refused.because(`${part.name}: as the engine opens`, error);
             }

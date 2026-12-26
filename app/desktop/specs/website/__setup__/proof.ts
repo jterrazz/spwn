@@ -1,14 +1,13 @@
-// invariant: the page of the proof build: on an address that names a route (`#/overview`) the shell of the new window,
-// invariant: composed on the fixture with its overlays and every page and tab built, and on `?unserved#/overview` on the
-// invariant: fixture answering as the engine does today, every field no call serves unserved, on `?crowd#/overview` on
-// invariant: the fixture with twenty machines, on `?handmade=gone#/machine/mac-mini/machinefile` on a plugin whose file was deleted or changed by hand, on `?real&store#/library` on the Library of this tree's store, and on `?guide#/overview`
-// invariant: with the Guide of the first launch over it, staged by the other words of the address (`guided.ts`); on any other address the harness's
-// invariant: self-test page, which the harness measures against itself and runs its checks on. Each word of its
-// invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px,
-// invariant: `?mac` says a generic "Mac" glued to the word before it in the markup, `?wide` scrolls sideways, `?lone`
-// invariant: leaves a card alone on its row, `?error` throws, `?styled` draws a style sheet in its column, `?bare` draws no h1, `?wordy` passes the word budget, and
-// invariant: `?careless` loses the focus when a confirmation is cancelled. `?foundation` draws instead the specimen of
-// invariant: the components of the design system (`foundation.ts`).
+// invariant: the page of the proof build: on an address that names a route (`#/overview`) the shell of the new window, composed on the fixture with its overlays
+// invariant: and every page and tab built, and on `?unserved#/overview` on the fixture answering as the engine does today, every field no call serves unserved, on
+// invariant: `?crowd#/overview` on the fixture with twenty machines, on `?handmade=gone#/machine/mac-mini/machinefile` on a plugin whose file was deleted or
+// invariant: changed by hand, on `?real&store#/library` on the Library of this tree's store, on `?real&kept#/machines` on the list kept at the last opening, which
+// invariant: an engine then answers (`watched.ts`), on `?real&signs#/machine/dev/accounts` on sign-ins that wait at their page (`signing.ts`), and on `?guide#/overview` with the Guide of the first launch over it, staged by the other words of the address
+// invariant: (`guided.ts`); on any other address the harness's self-test page, which the harness measures against itself and runs its checks on. Each word of its
+// invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px, `?mac` says a generic "Mac" glued to the
+// invariant: word before it in the markup, `?wide` scrolls sideways, `?lone` leaves a card alone on its row, `?error` throws, `?styled` draws a style sheet in its
+// invariant: column, `?bare` draws no h1, `?wordy` passes the word budget, and `?careless` loses the focus when a confirmation is cancelled. `?foundation` draws
+// invariant: instead the specimen of the components of the design system (`foundation.ts`).
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -20,14 +19,17 @@ import type {
     PageModule,
     TabModule,
 } from '../../../src/infrastructure/inbound/window/shell/modules.ts';
-import type { Timer, Transport } from '../../../src/infrastructure/outbound/engine/watched.ts';
+import type { Timer } from '../../../src/infrastructure/outbound/engine/watched.ts';
 import { fixtureFleet } from '../../../src/infrastructure/outbound/fixture/fleet.ts';
 import { realFleet } from '../../../src/infrastructure/outbound/fixture/real.ts';
 import { crowded } from './crowd.ts';
 import { foundation } from './foundation.ts';
 import { guided } from './guided.ts';
 import { handmade } from './handmade.ts';
+import { signingBy } from './signing.ts';
+import { stalledBy } from './stalled.ts';
 import { stored } from './stored.ts';
+import { keptBy } from './watched.ts';
 
 // value: the style of the self-test page, on the 4 px scale.
 const STYLE = `
@@ -191,52 +193,6 @@ const TABS = import.meta.glob<TabModule>(
     },
 );
 
-// invariant: stall at the transport, below the shell and page's shared subscription.
-// invariant: recovery requires the reader to hang up the silent call.
-function held(transport: Transport): Transport {
-    const stall = ASKED.get('stall');
-    let samples = 0;
-    let ready = false;
-    const activity = stall === 'activity.refresh' || stall === 'activity.show';
-    const target = activity
-        ? 'activity.show'
-        : stall === 'status.refresh'
-          ? 'engine.status'
-          : stall;
-    let skip = stall === 'activity.refresh' || stall === 'status.refresh';
-    return (call, input, tell, word) => {
-        if (stall === 'disk.gap' && call === 'activity.show' && input.span === '1h') {
-            samples += 1;
-            const disk = { total: 100 * 1024 ** 3, used: 60 * 1024 ** 3 };
-            const at = new Date().toISOString();
-            const sample = {
-                at,
-                busy: 20,
-                memory: { used: 4 * 1024 ** 3, total: 16 * 1024 ** 3 },
-                disk,
-            };
-            const latest = samples === 2 ? { at, unread: 'not running' } : sample;
-            tell({
-                kind: 'line',
-                line: JSON.stringify({ answer: { disk, samples: [sample, latest] } }),
-            });
-            return () => undefined;
-        }
-        const span = location.hash === '#/machines' ? '1h' : '6m';
-        if (ready || call !== target || (activity && input.span !== span)) {
-            return transport(call, input, tell, word);
-        }
-        if (skip) {
-            skip = false;
-            return transport(call, input, tell, word);
-        }
-        document.documentElement.dataset.stalled = call;
-        return () => {
-            ready = true;
-        };
-    };
-}
-
 async function shell(page: Document): Promise<void> {
     const root = page.createElement('div');
     // value: the mount draws no box, so the frame fills the page as the demo's `.root` fills its body.
@@ -262,7 +218,9 @@ async function shell(page: Document): Promise<void> {
                   linked: ASKED.get('linked') ?? undefined,
               },
               uncounted: ASKED.has('uncounted'),
-              wrap: ASKED.has('store') ? stored : held,
+              wrap: ASKED.has('store') ? stored : stalledBy(ASKED.get('stall'), timer),
+              ...keptBy(ASKED.get('kept')),
+              ...signingBy(ASKED.has('signs')),
           })
         : fixtureFleet({
               timer,

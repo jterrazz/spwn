@@ -11,7 +11,9 @@ Sign a machine in to the services its tools need.
 
 ## Never
 
-- Treats a sign-in request as proof that the provider has signed the user in.
+- Treats a sign-in request, or an exit alone, as proof that someone is signed in.
+- Shows, keeps or logs what a sign-in program prints. A person sees the code
+  and the page its entry names, while it waits, and nothing else.
 - Offers a paired Mac the sign-in or sign-out calls.
 
 ## Who performs a sign-in?
@@ -29,8 +31,10 @@ for the core to plan and run. It does not apply its own plan.
 - A secret that a file refers to, or that a job was granted, belongs to
   another part of Spwn. This extension neither reads nor checks it.
 - `signed-in` in `spwn accounts list` is the one proof here. The provider's own
-  program answered on that machine, at that moment. A sign-in step that ended
-  well is not that proof, so list the accounts again after it.
+  program answered on that machine, at that moment. A sign-in asks it once its
+  program has ended, and says you are signed in only on that answer.
+- `signed-in` in an entry names what the program prints then: the account, or
+  words of its own. An entry that gives an exit alone is refused.
 
 ## What can a provider reveal?
 
@@ -57,10 +61,23 @@ For npm, exit 1 alone leaves the state `unread`. The provider checks
 both output streams on failure. `ENEEDAUTH` means `signed-out` and
 `E401` means `expired`. The reply omits the diagnostic text.
 
-Sign-in is different. The provider's successful output can appear as the
-sign-in code. Treat it as private, check the provider's instructions and
-list the accounts again to confirm the result. A provider waiting for input
-may never return a code through this call.
+## What do you see while you sign in?
+
+`spwn accounts sign-in gh --on dev` shows the code and the page to use it at
+while `gh` still waits, and the window opens a sheet with both. Use the code,
+and the sign-in ends by itself.
+
+The [entry](store/sign-in/gh.yaml) says under `asks` what may be shown: the
+words before the code and its shape, the pages it may send you to, and how
+many seconds you have. Everything else the program prints is dropped.
+
+- A page the entry does not name is never shown, and ends the sign-in.
+- A code nobody used in time ends it too. Ask for a new one.
+- Cancel in the window ends the program on the machine. Closing the sheet, or
+  leaving the command, lets it go on until the code is used or over.
+- The program ends by itself with its code, even if Spwn was killed meanwhile.
+- You can stop, restart or delete the machine while it waits. The sign-in ends
+  with it.
 
 ## Which service asks its questions at a terminal?
 
@@ -78,7 +95,7 @@ for, never that it opened or succeeded. Read the account again to know.
 - `spwn accounts list` says `terminal: true` on its row only when it is signed out or expired.
 - When `ssh` ends without reaching the machine, the last line says so.
 
-GitHub and npm keep the call above. A plugin's check can name an entry under
+GitHub and npm sign in through the call above. A plugin's check can name an entry under
 [`sign-in`](../../core/plugin/check.ts), so its row serves the entry's key.
 
 ## What should a test check?

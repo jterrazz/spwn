@@ -1,6 +1,6 @@
 import ts from 'typescript';
 
-import { formOf, inType, metaNames } from '../globals.ts';
+import { formOf, metaNames } from '../globals.ts';
 import { factsOf } from '../graph.ts';
 import type { Facts } from '../graph.ts';
 import { literal } from '../member.ts';
@@ -12,12 +12,12 @@ import {
     loading,
     nodesOf,
     productFiles,
-    shadowed,
     sourceOf,
     systemModule,
 } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 import { doorFace } from './doors.ts';
+import { besides, referred, signal, worldly } from './worldly.ts';
 
 // value: the folder of the system brick's real adapter, and the file of its real kernel.
 const adapterFolder = doorFace.slice(0, doorFace.lastIndexOf('/'));
@@ -132,42 +132,8 @@ const chance = new Set([
     'webcrypto',
 ]);
 
-// value: the globals of time, chance and the world; `Intl`'s formatters and `Temporal.Now` read the wall clock, and
-// `Function` and `eval` run text no rule reads.
-const timed = new Set([
-    'Date',
-    'Function',
-    'Intl',
-    'Math.random',
-    'Temporal',
-    'WebSocket',
-    'Worker',
-    'clearImmediate',
-    'clearInterval',
-    'clearTimeout',
-    'crypto',
-    'eval',
-    'fetch',
-    'navigator',
-    'performance',
-    'setImmediate',
-    'setInterval',
-    'setTimeout',
-]);
-
 const kernelled =
     'what a simulated world composes reaches time, chance, the process and the system through the kernel it is handed alone';
-
-function worldly(global: string): boolean {
-    return timed.has(global) || /^(?:Bun|process|global|globalThis|module|self)\b/u.test(global);
-}
-
-// value: whether an identifier names a value where it stands, neither a name it gives nor a type.
-function referred(node: ts.Identifier): boolean {
-    const named =
-        !ts.isShorthandPropertyAssignment(node.parent) && Reflect.get(node.parent, 'name') === node;
-    return !named && !inType(node) && !shadowed(node);
-}
 
 // value: the names a file holds `node:crypto` whole by, its namespace or its default.
 function wholeCrypto(source: ts.SourceFile): ReadonlySet<string> {
@@ -196,16 +162,6 @@ function meta(node: ts.MetaProperty): string {
         return '';
     }
     return `says import.meta${name === '' ? formOf(node) : `.${name}`}`;
-}
-
-function signal(node: ts.Identifier, form: string): string {
-    if (form.startsWith('.') && form !== '.timeout') {
-        return '';
-    }
-    const checked =
-        ts.isBinaryExpression(node.parent) &&
-        node.parent.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword;
-    return checked ? '' : `says AbortSignal${form}`;
 }
 
 function escaped(node: ts.Node, crypto: ReadonlySet<string>, own: ReadonlySet<string>): string {
@@ -256,14 +212,19 @@ export function worldOf(tree: Tree, file: string): readonly string[] {
 // imports `node:path` and `node:crypto` alone, the second never held whole but by a dotted name; it says no global of
 // time or the world (`Intl` and `Temporal` among them) nor `Function` or `eval`, nor reaches one through `globalThis`,
 // `global` or `self`; and it says neither `AbortSignal.timeout` nor `import.meta` but for a name of the module itself.
+// No file of an extension says such a global either, but `Date` and `Intl`: it works when the engine's beat calls it. It
+// may bound a run by `AbortSignal.timeout`, never listen to it, which would be a timer of its own.
 // The exemption is by file: a file of the adapter imported by a file it does not own is exempt all the same.
 export const kernelOnly: Rule = {
     check(tree) {
         const own = adapter(tree);
         const product = new Set(productFiles(tree));
-        return [...reach(tree, simulated)]
-            .filter((file) => product.has(file) && !own.has(file))
-            .flatMap((file) => worldOf(tree, file));
+        return [
+            ...[...reach(tree, simulated)]
+                .filter((file) => product.has(file) && !own.has(file))
+                .flatMap((file) => worldOf(tree, file)),
+            ...besides(tree),
+        ];
     },
     id: 'I-26',
     name: 'a simulated world reaches the system through its kernel',

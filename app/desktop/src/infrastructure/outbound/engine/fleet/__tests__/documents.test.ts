@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { isUnserved } from '../../../../../application/fleet/read.ts';
+import { operationOf } from '../documents.ts';
 import { engineFleet } from '../fleet.ts';
 import { clock, heard, holding, last, line, valueOf } from './bench.ts';
 
@@ -45,6 +46,49 @@ const NEEDS = {
 };
 
 describe('documents', () => {
+    test('a step that waits for another act says that act in words', () => {
+        // Given - an operation the engine feeds, whose step names the call it waits for
+        const { label, steps } = operationOf({
+            by: 'window',
+            call: 'machines.start',
+            cancellable: true,
+            id: 'one',
+            label: 'machines.start web',
+            started: 0,
+            state: 'running',
+            steps: [{ name: 'wait for machines.stop of web', state: 'running' }],
+            target: { kind: 'machine', name: 'web' },
+        });
+
+        // Then - neither says the name of a call
+        expect([label, steps[0]?.name]).toStrictEqual([
+            'Starting web',
+            'Waiting for another act: Stopping web',
+        ]);
+    });
+
+    test('a sign-in that waits at its page says the page and never its code', () => {
+        // Given - a sign-in the engine feeds, whose step shows a page and a code
+        const shown = { address: 'https://github.com/login/device', code: 'WDJB-MJHT' };
+        const told = {
+            by: 'window',
+            call: 'accounts.sign-in',
+            cancellable: true,
+            id: 'one',
+            label: 'accounts.sign-in dev',
+            started: 0,
+            state: 'running',
+            steps: [{ name: 'wait', shown, state: 'running' }],
+            target: { kind: 'machine', name: 'dev' },
+        } as const;
+
+        // Then - it waits while its step runs, and no more once it is done
+        const { address } = shown;
+        expect(operationOf(told).shown).toStrictEqual({ address });
+        const done = { ...told, steps: [{ name: 'wait', shown, state: 'done' } as const] };
+        expect(operationOf(done)).not.toHaveProperty('shown');
+    });
+
     test('bad and warn both need the owner, in the order of the engine; a fix is a confirmed act that carries the id of its need, a repair in words a place', () => {
         // Given - an engine with two needs and one cleared
         const engine = holding();
@@ -151,8 +195,8 @@ describe('documents', () => {
         const fleet = engineFleet({ timer: time, transport: engine.transport });
         heard(fleet.devices);
         engine
-            .of('machines.watch')[0]
-            ?.tell(line({ each: { machines: [{ id: 'dev', name: 'dev', state: 'running' }] } }));
+            .of('machines.list')[0]
+            ?.tell(line({ answer: { machines: [{ id: 'dev', name: 'dev', state: 'running' }] } }));
         const reads = heard(fleet.machinefile('dev'));
 
         // When - it answers, and time passes

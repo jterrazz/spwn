@@ -206,7 +206,9 @@ export function example(): Extension {
                 name: greetings,
             },
         ],
-        jobs: [{ name: 'greet', run: greet }],
+        jobs: [
+            { every: 60, name: 'greet', run: greet, why: 'the specimen says its greeting again' },
+        ],
         keys: [defineKey({ name: 'example', wanted: wire.text(), plan })],
         kinds: [defineKind({ name: 'greeting', document: greeting, shipped })],
         name: 'example',

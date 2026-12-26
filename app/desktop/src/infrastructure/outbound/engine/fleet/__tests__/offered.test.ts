@@ -3,8 +3,8 @@ import { describe, expect, test } from 'vitest';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { actsOf } from '../../watched.ts';
 import { engineFleet } from '../fleet.ts';
-import { clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
-import { told } from './told.ts';
+import { changed, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
+import { passed, told } from './told.ts';
 
 const yes = { kind: 'yes' } as const;
 
@@ -22,7 +22,7 @@ function listing(...names: string[]) {
     const engine = holding();
     const fleet = engineFleet({ acts: actsOf(), timer: clock(), transport: engine.transport });
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     const reads = heard(fleet.images);
     engine.of('images.list')[0]?.tell(line({ answer: { images: names.map(image) } }));
     return { engine, fleet, reads };
@@ -172,6 +172,67 @@ describe('offered', () => {
         },
     );
 
+    test('a plan that changed is read again', async () => {
+        // Given - an apply whose plan changed since it was read
+        const { engine, fleet } = told();
+        const run = fleet.run(
+            { inputs: { machines: ['m1'], seen: ['6f5f'] }, name: 'machinefile.apply' },
+            yes,
+        );
+        engine.of('machinefile.apply')[0]?.tell(
+            line({
+                failure: {
+                    code: 'machinefile.plan-changed',
+                    repair: 'read it with `spwn machinefile plan`',
+                    subject: '6f5f',
+                    when: 'the plan changed since it was read',
+                },
+            }),
+        );
+
+        // Then - no digest, and one press reads it again
+        await expect(run).resolves.toStrictEqual({
+            kind: 'refused',
+            offer: {
+                call: { inputs: { machines: ['m1'] }, name: 'machinefile.apply' },
+                verb: 'Plan again',
+            },
+            said: 'The plan for domekitchen-linux changed since you read it. Nothing ran.',
+        });
+    });
+
+    test('a plan that changed after a machine was done is read again for the machines left alone', async () => {
+        // Given - an apply on two machines, the first of them done, and the plan of the second changed
+        const { engine, fleet } = told();
+        const run = fleet.run(
+            {
+                inputs: { machines: ['m1', 'm2'], seen: ['6f5f', '0a1b'] },
+                name: 'machinefile.apply',
+            },
+            yes,
+        );
+        engine.of('machinefile.apply')[0]?.tell(line({ answer: {} }));
+        await passed();
+        engine.of('machinefile.apply')[1]?.tell(
+            line({
+                failure: {
+                    code: 'machinefile.plan-changed',
+                    subject: '0a1b',
+                    when: 'the plan changed since it was read',
+                },
+            }),
+        );
+
+        // Then - the one done is not asked again
+        await expect(run).resolves.toMatchObject({
+            completed: 1,
+            offer: {
+                call: { inputs: { machines: ['m2'] }, name: 'machinefile.apply' },
+                verb: 'Plan again',
+            },
+        });
+    });
+
     test('any other refusal offers nothing', async () => {
         // Given - an image a machine is being made from
         const ran = await refused(
@@ -180,7 +241,7 @@ describe('offered', () => {
         );
 
         // Then - the engine's reason alone
-        expect(ran).toStrictEqual({ kind: 'refused', said: 'a machine is made from it now' });
+        expect(ran).toStrictEqual({ kind: 'refused', said: 'A machine is made from it now.' });
     });
 
     test('an image deleted by its typed name leaves the list, and can be fetched again', async () => {
@@ -191,9 +252,9 @@ describe('offered', () => {
         const [asked] = engine.of('images.delete');
         asked?.tell(line({ answer: { name: 'macos' } }));
         const ran = await run;
-        engine.of('images.list')[1]?.tell(line({ answer: { images: [image('dev')] } }));
+        await changed(engine, 'images.list', { answer: { images: [image('dev')] } });
 
-        // Then - the engine is given the name typed, and the list is read again
+        // Then - the engine is given the name typed, and the list it tells is drawn
         expect(asked).toMatchObject({ word: { target: 'macos', typed: 'macos' } });
         expect(valueOf(last(reads)).map((one) => one.name)).toStrictEqual(['dev']);
         expect(ran).toStrictEqual({

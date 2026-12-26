@@ -16,7 +16,7 @@ afterEach(settled);
 describe('servers', () => {
     afterEach(released);
 
-    test('servers list names the servers of every machine, and with --on the ones of that machine alone', async () => {
+    test('servers list names the servers of every machine, and with --on the ones of that machine alone, and starts none', async () => {
         // Given - dev running and lab stopped, both servers
         const on = await fleet(devAndLab, {
             extensions: [servers()],
@@ -29,12 +29,14 @@ describe('servers', () => {
         }
 
         // When - they are listed with no machine named, then of lab
+        const before = on.asked.length;
         const [, all] = await on.run('servers', 'list');
         const [, one] = await on.run('servers', 'list', '--on', 'lab');
 
-        // Then - the first names both, the second lab alone
+        // Then - the first names both, the second lab alone, and lab was not started for it
         expect(enabled).toStrictEqual([0, 0]);
         expect(namesIn(all)).toStrictEqual(['dev', 'lab']);
         expect(namesIn(one)).toStrictEqual(['lab']);
+        expect(on.asked.slice(before).filter(([verb]) => verb === 'run')).toStrictEqual([]);
     });
 });

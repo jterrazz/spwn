@@ -3,6 +3,8 @@ import type { Machine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/core/engine/extensiontest/systems';
 import { accounts } from '@spwn/extensions/accounts';
 
+import { bounded } from '../../../contract/bounded.ts';
+
 const gh = ['gh', 'api', 'user', '--jq', '.login'] as const;
 const npm = ['npm', 'whoami', '--logs-max=0'] as const;
 const minute = 60_000;
@@ -20,7 +22,7 @@ function clocked(): {
     const machine = newMachine('dev', held)
         .answer('ada\n', 0, ...gh)
         .answer('ada\n', 0, ...npm)
-        .answer('', 0, 'gh', 'auth', 'login', '--web');
+        .answer('', 0, ...bounded(870, ['gh', 'auth', 'login', '--web']));
     Object.assign(machine, { now: () => new Date(at.now).toISOString() });
     const readings = async (count: number): Promise<readonly string[]> => {
         let said: readonly string[] = [];

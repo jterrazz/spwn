@@ -2,7 +2,7 @@ import { packageData } from '@spwn/test/data';
 import { composeMachine, defineSeed, defineSystem, macos, ubuntu } from '@spwn/test/double';
 import type { SystemDefinition } from '@spwn/test/double';
 
-import type { Ground, System } from '../../__setup__/machine.adapter.ts';
+import type { Ground, System } from '../../__setup__/system.ts';
 
 function accountsOf(definition: SystemDefinition, ground: Ground): Record<string, unknown> {
     return {

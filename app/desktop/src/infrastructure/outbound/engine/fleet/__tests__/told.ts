@@ -17,6 +17,13 @@ export function told(visibility?: Visibility): {
         ...(visibility === undefined ? {} : { visibility }),
     });
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     return { engine, fleet, timer };
+}
+
+/** What an answer of the engine leads to, done: the ask of the machine after it included. */
+export async function passed(): Promise<void> {
+    for (let turn = 0; turn < 20; turn += 1) {
+        await Promise.resolve();
+    }
 }

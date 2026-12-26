@@ -29,12 +29,13 @@ export function watcher(): Extension {
         ],
         jobs: [
             {
-                every: 2,
+                every: 60,
                 name: 'watch',
                 run: async (_context, machine) => {
                     watched.push(`job ${machine.name()}`);
                     await Promise.resolve();
                 },
+                why: 'a job of the proofs',
             },
         ],
         leaves: async (_context, machine) => {

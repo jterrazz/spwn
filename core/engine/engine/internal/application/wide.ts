@@ -3,6 +3,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Plan } from '../../../../kernel/call/meta.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
+import { lent } from '../../../host/host.ts';
 import { noExtension } from '../../contract/extensions.ts';
 import type { Reached, Widely } from '../../contract/switches.ts';
 import type { Gate } from './active.ts';
@@ -146,7 +147,14 @@ export class Widening {
             return one;
         }
         try {
-            await part.leaves(context, await this.#given.opened(part)(context, one.machine));
+            const { leaves } = part;
+            await lent(
+                part.name,
+                await this.#given.opened(part)(context, one.machine),
+                async (own) => {
+                    await leaves(context, own);
+                },
+            );
             return one;
         } catch (error) {
             return { ...one, held: whyOf(error) };

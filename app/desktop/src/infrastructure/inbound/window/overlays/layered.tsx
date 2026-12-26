@@ -1,14 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { commandOf } from '../../../../application/fleet/commands.ts';
 import type { Fleet, Job } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { stoodOf } from '../../../../application/fleet/stood.ts';
+import { machineName } from '../../../../application/fleet/viewed.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
+import type { Shell } from '../../../../application/gateway/shell.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
+import { Beginning } from '../shell/context.tsx';
 import type { Changing } from './change.tsx';
 import { MachinefileChange } from './change.tsx';
+import { SignInSheet } from './coded.tsx';
 import { Confirmation } from './confirm.tsx';
 import type { Copy } from './copy.ts';
 import { opened } from './focus.ts';
@@ -18,6 +22,7 @@ import { launch } from './launch.ts';
 import { Pairing } from './pairing.tsx';
 import type { Quit } from './quitting.tsx';
 import { Quitting } from './quitting.tsx';
+import type { SignInAt, SignIns } from './signin.ts';
 import { SpawnSheet } from './spawn.tsx';
 import type { Spawn } from './spawning.ts';
 import { editedSpawn, spawnable, spawnCall, submitting } from './spawning.ts';
@@ -28,14 +33,16 @@ export type Around = {
     readonly alive: () => boolean;
     readonly record: (creation: Creation) => void;
     readonly announce: (said: string) => void;
-    readonly report: (said: string) => void;
+    readonly report: (said: string, failed?: boolean) => void;
     readonly begin: Begin;
     readonly close: () => void;
     readonly copy: Copy;
     readonly fleet: Fleet;
+    readonly page: Shell['page'];
     readonly perform: (call: Call) => void;
     readonly quit: Quit | undefined;
     readonly shown: Layering['shown'];
+    readonly signIns: SignIns;
     readonly toast: (said: string) => void;
     readonly view: View;
 };
@@ -128,8 +135,23 @@ function Upkept({
         inputs: upkeep.at === undefined ? {} : { at: upkeep.at },
         name: 'upkeep.set',
     };
+    const [busy, setBusy] = useState(false);
+    const open = useRef(true);
+    useEffect(() => {
+        open.current = true;
+        return () => {
+            open.current = false;
+        };
+    }, []);
+    // invariant: what a sheet left meanwhile became is said beside the page, and opens nothing.
     const run = async (): Promise<void> => {
+        setBusy(true);
         const ran = await fleet.run(call, { kind: 'yes' });
+        if (!open.current) {
+            around.report(ran.said, ran.kind === 'refused');
+            return;
+        }
+        setBusy(false);
         if (ran.kind === 'refused') {
             shown({ kind: 'upkeep', upkeep: { ...upkeep, refused: ran.said } });
             return;
@@ -139,6 +161,7 @@ function Upkept({
     };
     return (
         <Upkeep
+            busy={busy}
             close={close}
             command={commandOf(call, fleet.built)}
             copy={copy}
@@ -156,15 +179,22 @@ function Upkept({
     );
 }
 
+function Signed({ around, at }: { readonly around: Around; readonly at: SignInAt }): ReactElement {
+    return (
+        <SignInSheet
+            at={at}
+            begin={around.begin}
+            close={around.close}
+            named={machineName(around.view, at.machine)}
+            open={around.page}
+            signIns={around.signIns}
+        />
+    );
+}
+
 // invariant: a confirmation answered settles its promise before it closes, so its asker hears the owner's answer and
 // invariant: never the cancel that closing would say.
-export function Layered({
-    around,
-    layer,
-}: {
-    readonly around: Around;
-    readonly layer: Layer;
-}): ReactNode {
+function Raised({ around, layer }: { readonly around: Around; readonly layer: Layer }): ReactNode {
     const { close, copy, perform, shown, view } = around;
     if (layer.kind === 'confirm') {
         const meet = (consequence: Consequence): void => {
@@ -184,8 +214,9 @@ export function Layered({
                     close();
                 }}
                 copy={copy}
-                key={layer.act.title}
+                key={layer.turn ?? layer.act.title}
                 meet={meet}
+                reading={layer.reading === true}
                 view={view}
             />
         );
@@ -199,12 +230,23 @@ export function Layered({
     if (layer.kind === 'upkeep') {
         return <Upkept around={around} upkeep={layer.upkeep} />;
     }
+    if (layer.kind === 'signin') {
+        return <Signed around={around} at={layer.at} />;
+    }
     if (layer.kind === 'quit') {
         return around.quit === undefined ? null : (
-            <Quitting close={close} quit={around.quit} running={layer.running} />
+            <Quitting close={close} quit={around.quit} running={layer.running} view={view} />
         );
     }
     return (
         <Pairing aimed={around.fleet.aimed} begin={around.begin} close={close} perform={perform} />
+    );
+}
+
+export function Layered(raised: { readonly around: Around; readonly layer: Layer }): ReactElement {
+    return (
+        <Beginning.Provider value={raised.around.begin}>
+            <Raised {...raised} />
+        </Beginning.Provider>
     );
 }

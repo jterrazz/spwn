@@ -5,7 +5,6 @@ import {
     defineCall,
     defineExtension,
     defineKey,
-    defineKind,
     keyIcon,
     listing,
     machineSpace,
@@ -17,7 +16,7 @@ import {
 } from '@spwn/core/extension';
 import type { Call, Extension, Input, Key } from '@spwn/core/extension';
 
-import { kind, provider } from './contract/provider.ts';
+import { providersOf } from './contract/provider.ts';
 import { list, signIn, signOut } from './contract/signins.ts';
 import { Asked } from './internal/application/asked.ts';
 import {
@@ -76,6 +75,9 @@ function signInCall(asked: Asked): Call {
                 'accounts.no-provider',
                 'accounts.already-signed-in',
                 'accounts.needs-terminal',
+                'accounts.code-expired',
+                'accounts.page-refused',
+                'accounts.machine-ended',
                 'accounts.machine-off',
                 'accounts.machine-unmade',
                 'accounts.machine-failed',
@@ -85,7 +87,11 @@ function signInCall(asked: Asked): Call {
         declaration: signIn,
         run: async (context, machine, input) => {
             asked.again(machine, input.service);
-            return await signingIn(context, machine, input);
+            try {
+                return await signingIn(context, machine, input);
+            } finally {
+                asked.again(machine, input.service);
+            }
         },
     });
 }
@@ -142,7 +148,7 @@ export function accounts(): Extension {
         ],
         grants: [runOnMachine],
         keys: [signinsKey()],
-        kinds: [defineKind({ document: provider, name: kind, shipped })],
+        kinds: [providersOf(shipped)],
         name: 'accounts',
         pages: [
             {

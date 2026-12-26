@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
+import { Cut } from '../../parts/dated.tsx';
 import { extensionIcon, Icon } from '../../parts/icons.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { usePage } from '../../shell/context.tsx';
@@ -157,7 +158,10 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
     const { fleet } = usePage();
     return (
         <>
-            <PageHead sub={`${countOf(held.extensions)} installed`} title="Extensions" />
+            <PageHead
+                sub={<Cut>{`${countOf(held.extensions)} installed`}</Cut>}
+                title="Extensions"
+            />
             {held.standing.kind === 'waiting' ? <div aria-busy="true" className="bones" /> : null}
             {held.standing.kind === 'unread' ? (
                 <Unread read={held.standing} said={held.standing.said} />

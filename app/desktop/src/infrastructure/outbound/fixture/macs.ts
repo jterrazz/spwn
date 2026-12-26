@@ -140,7 +140,7 @@ export function macsOf(
                     ? undefined
                     : { cpus: one.cpus, id: one.id, memory: one.memory * 1024, state: one.state };
             }
-            case 'machines.watch': {
+            case 'machines.list': {
                 return listOf(guests);
             }
             default: {

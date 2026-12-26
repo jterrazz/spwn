@@ -11,7 +11,7 @@ describe('leftovers', () => {
         const fleet = engineFleet({ timer, transport: engine.transport });
         heard(fleet.devices);
         const machine = { id: 'check', name: 'Check', state: 'stopped', ephemeral: true };
-        engine.of('machines.watch')[0]?.tell(line({ each: { machines: [machine] } }));
+        engine.of('machines.list')[0]?.tell(line({ answer: { machines: [machine] } }));
         const disk = { origin: 'ubuntu', creation: 'check@2', disk: 64 };
         const answer = line({ answer: { ...machine, leftover: disk } });
         engine.of('machines.show')[0]?.tell(answer);
@@ -36,7 +36,7 @@ describe('leftovers', () => {
         heard(fleet.devices);
         const disks = heard(fleet.leftovers);
         const machine = { id: 'test', name: 'Test', state: 'stopped', ephemeral: true };
-        engine.of('machines.watch')[0]?.tell(line({ each: { machines: [machine] } }));
+        engine.of('machines.list')[0]?.tell(line({ answer: { machines: [machine] } }));
         const disk = { origin: 'ubuntu', creation: 'test@2', disk: 64 };
         engine.of('machines.show')[0]?.tell(line({ answer: { ...machine, leftover: disk } }));
         expect(valueOf(last(disks))).toStrictEqual([

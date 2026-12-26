@@ -2,7 +2,6 @@ import { bind, planning } from '../../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
-import { Beats, unheld } from '../beats.ts';
 import { telling } from '../telling.ts';
 import { watching } from '../watching.ts';
 
@@ -48,13 +47,7 @@ function acting(heard: string[]): (act: string) => () => void {
 }
 
 function watched(heard: string[], handler: Handler): Handler {
-    const beats = new Beats({
-        jobs: [],
-        lane: unheld,
-        names: async () => await Promise.resolve([]),
-        stopped: async () => await Promise.resolve(false),
-    });
-    const [found] = watching([handler], beats, {
+    const [found] = watching([handler], {
         acting: acting(heard),
         wake: () => {
             heard.push('wake');

@@ -1,8 +1,9 @@
 import type { Choice, Fleet } from '../../../../application/fleet/gateway.ts';
 import { once } from '../deadline.ts';
 import { refusedOf } from '../refused.ts';
+import { unreadOf } from '../unread.ts';
 import type { Link, Told } from '../watched.ts';
-import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
+import { everyOf, isObject, textOf } from './asked.ts';
 import { planOf } from './documents.ts';
 import { installsOf } from './installed.ts';
 import { aloneOf, partsOf } from './parts.ts';

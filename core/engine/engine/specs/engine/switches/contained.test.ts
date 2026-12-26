@@ -52,18 +52,20 @@ function holder(): Extension {
         ],
         jobs: [
             {
-                every: 2,
+                every: 60,
                 name: 'guard',
                 run: async (_context, machine) => {
                     await Promise.resolve(told('lets go', machine.name()));
                 },
+                why: 'a job of the proofs',
             },
             {
-                every: 2,
+                every: 60,
                 name: 'begin',
                 run: async (_context, machine) => {
                     await Promise.resolve(told('begins', machine.name()));
                 },
+                why: 'a job of the proofs',
             },
         ],
         name: 'holder',

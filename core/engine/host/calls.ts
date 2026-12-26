@@ -16,6 +16,7 @@ import { held as failureOf } from '../../kernel/failure/failure.ts';
 import type { FailureError } from '../../kernel/failure/failure.ts';
 import { fanning } from './fanned.ts';
 import type { Fans } from './fanned.ts';
+import { lent } from './lent.ts';
 import { badSwitches, noMachine, unreachable } from './modes.ts';
 import { asksMachine, namedHere, thisMacNamed } from './named.ts';
 import type { Here } from './named.ts';
@@ -197,24 +198,22 @@ function onMachine(
             const judges = namesMachine(e, own) || asksMachine(own, rest);
             const request = { call: own.name, here, judges, open, written };
             const [asked, opened] = await reaching(context, request);
-            const call = bound(scoped(e, opened));
-            const ask = async (): Promise<unknown> => {
+            const ask = async (call: Handler): Promise<unknown> => {
                 try {
                     return await call.invoke(onTarget(asked, own, opened, raw), rest, each);
                 } catch (error) {
                     const waits = failureOf(error);
-                    throw waits === undefined
-                        ? error
-                        : await questionOf(
-                              own,
-                              asked,
-                              waits,
-                              async (on) => await call.invoke(on, rest),
-                          );
+                    const plan = async (on: Context): Promise<unknown> =>
+                        await call.invoke(on, rest);
+                    throw waits === undefined ? error : await questionOf(own, asked, waits, plan);
                 }
             };
             try {
-                const answer = await ask();
+                const answer = await lent(
+                    e.name,
+                    scoped(e, opened),
+                    async (on) => await ask(bound(on)),
+                );
                 return isPlanning(asked) && namesMachine(e, own)
                     ? ofMachine(answer, opened)
                     : answer;

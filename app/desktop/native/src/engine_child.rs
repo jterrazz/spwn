@@ -193,8 +193,13 @@ pub const FOLDER: &str = "/";
 // value: the names of the app's environment the engine is handed as the app was handed them.
 const PASSED: [&str; 2] = ["HOME", "LANG"];
 
-// invariant: the engine is handed the app's HOME and LANG, where the app has them, and the fixed PATH, and nothing
-// invariant: else of the app's environment: no `SPWN_` variable, no XDG root, nothing a shell exported reaches it.
+// value: how often the runtime of the engine collects its memory on its own, in milliseconds. Left to itself it does so
+// value: once a second for half a minute each time its memory moved, which wakes the computer some hundred times a second.
+pub const COLLECTS: (&str, &str) = ("BUN_GC_TIMER_INTERVAL", "30000");
+
+// invariant: the engine is handed the app's HOME and LANG, where the app has them, the fixed PATH and the pace at which
+// invariant: its runtime collects, and nothing else of the app's environment: no `SPWN_` variable, no XDG root, nothing
+// invariant: a shell exported reaches it.
 pub fn handed<I>(app: I) -> Vec<(OsString, OsString)>
 where
     I: IntoIterator<Item = (OsString, OsString)>,
@@ -206,6 +211,7 @@ where
     env.sort();
     env.dedup_by(|one, other| one.0 == other.0);
     env.push((OsString::from("PATH"), OsString::from(PATH)));
+    env.push((OsString::from(COLLECTS.0), OsString::from(COLLECTS.1)));
     env
 }
 

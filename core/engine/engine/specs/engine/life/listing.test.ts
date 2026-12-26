@@ -1,27 +1,24 @@
 import { background, value, withValue } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { Beats, idleEvery } from '../../../internal/application/beats.ts';
+import { Beats, listBound } from '../../../internal/application/beats.ts';
+import { minute, settledTurns, timers } from './__setup__/beating.ts';
 
 const look = Symbol('the look of the proof');
 
-async function settledTurns(): Promise<void> {
-    for (let turn = 0; turn < 20; turn += 1) {
-        await Promise.resolve();
-    }
-}
-
 describe('listing', () => {
-    test('a list of the machines that answers after its cut changes nothing: the names a later list gave are kept', async () => {
-        // Given - a fleet whose first list answers only once let go, after its cut, and every later one at once
+    test('a list cut at its bound keeps the names of the one before, and says nothing when it answers late', async () => {
+        // Given - a fleet whose second list answers only once let go, after its cut, and every other one at once
         const late = Promise.withResolvers<readonly string[]>();
         let lists = 0;
         const asked: string[] = [];
+        const { after, pass } = timers();
         const beats = new Beats({
+            after,
             jobs: [],
             lane: { busy: () => false },
             names: async () => {
                 lists += 1;
-                return lists === 1 ? await late.promise : await Promise.resolve(['dev']);
+                return lists === 2 ? await late.promise : await Promise.resolve(['dev']);
             },
             stopped: async (_context, machine) => {
                 asked.push(machine);
@@ -29,54 +26,21 @@ describe('listing', () => {
             },
         });
 
-        // When - the first list is cut at 10 s, a second answers at 20 s, the first answers late, dev watched after
-        const first = beats.tick(background(), 0);
+        // When - dev is seen, the second list is cut at its bound, answers late, and a third beat comes
+        await beats.tick(background(), 0);
+        const second = beats.tick(background(), minute);
         await settledTurns();
-        await beats.tick(background(), 10_000);
-        await first;
-        beats.seen('machine/dev/activity', '');
-        await beats.tick(background(), 20_000);
-        await settledTurns();
+        await pass(listBound);
+        await second;
         late.resolve(['ghost']);
         await settledTurns();
-        for (const at of [22_000, 24_000]) {
-            beats.seen('machine/dev/activity', '');
-            await beats.tick(background(), at);
-            await settledTurns();
-        }
+        await beats.tick(background(), 2 * minute);
 
-        // Then - dev, as the second list said, is beaten at 24 s
-        expect(asked).toStrictEqual(['dev']);
+        // Then - dev was beaten at both beats, and the ghost never was
+        expect(asked).toStrictEqual(['dev', 'dev']);
     });
 
-    test('a list cut while a newer one is asked never lets a third run beside the newer one', async () => {
-        // Given - a fleet whose lists never answer, each counted
-        let lists = 0;
-        const beats = new Beats({
-            jobs: [],
-            lane: { busy: () => false },
-            names: async () => {
-                lists += 1;
-                return await Promise.withResolvers<readonly string[]>().promise;
-            },
-            stopped: async () => await Promise.resolve(false),
-        });
-
-        // When - the first list is cut at 10 s by a tick that asks a newer one for a page read meanwhile, then 1 s passes
-        const first = beats.tick(background(), 0);
-        await settledTurns();
-        beats.seen('machine/dev/activity', '');
-        await beats.tick(background(), 10_000);
-        await first;
-        await settledTurns();
-        await beats.tick(background(), 11_000);
-        await settledTurns();
-
-        // Then - two lists were asked, never a third beside the second
-        expect(lists).toBe(2);
-    });
-
-    test('a tick shares one look with the names, each machine and each reading, and a job that acts has its own', async () => {
+    test('a tick shares one look with the names, each machine and each reading, and a job that acts opens its machine on it too', async () => {
         // Given - three machines, a reading and an act, and the look each question was asked with
         const looks: string[] = [];
         const tell = (what: string, context: Context): void => {
@@ -93,6 +57,7 @@ describe('listing', () => {
                         tell('gate', context);
                         return await Promise.resolve(true);
                     },
+                    every: 60,
                     name: 'reads',
                     run: async (context) => {
                         tell('reads', context);
@@ -101,6 +66,7 @@ describe('listing', () => {
                 },
                 {
                     acts: { bound: 60 },
+                    every: 60,
                     name: 'acts',
                     run: async (context) => {
                         tell('acts', context);
@@ -125,11 +91,11 @@ describe('listing', () => {
         let taken = 0;
         await beats.tick(background(), 0);
         looks.splice(0);
-        await beats.tick(background(), idleEvery);
+        await beats.tick(background(), minute);
 
-        // Then - that minute's tick has one look of its own, and only what is done first and the act stand outside it
+        // Then - that minute's tick has one look of its own, and only what is done first stands outside it
         expect([...new Set(looks)].toSorted()).toStrictEqual([
-            'acts own',
+            'acts shared 2',
             'first undefined',
             'gate shared 2',
             'names shared 2',

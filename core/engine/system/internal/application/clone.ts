@@ -8,6 +8,7 @@ import { whole } from '../domain/objects.ts';
 import { trimmed } from '../domain/spaces.ts';
 import { Blobs } from './blobs.ts';
 import { Descent, errForged, nameOf, stepsOf } from './descent.ts';
+import { Heads } from './headed.ts';
 
 // value: the three verbs the typed program of a clone runs, and no other: none of them reaches an address, writes, or
 // runs a filter the clone's own configuration names; `status` is none of them, since it runs those filters and may
@@ -48,6 +49,9 @@ const sealed = [
     'GIT_OPTIONAL_LOCKS=0',
     'GIT_NO_REPLACE_OBJECTS=1',
 ] as const;
+
+// value: the most trees kept, a clone's or another's: past it, all are let go and read again.
+const trees = 16;
 
 // value: the most bytes a run of git in a clone says, one object whole.
 const most = 16 * 1_048_576;
@@ -95,30 +99,41 @@ function ownedIfAny(stand: Standing | undefined, uid: number): void {
 // process: before each run the clone is judged, and git never climbs above it to find a repository.
 export class Clone implements Typed {
     readonly #blobs = new Map<string, Blobs>();
+    readonly #entries = new Map<string, readonly Entry[]>();
+    readonly #heads: Heads;
     readonly #home: string;
     readonly #judge: Judge;
     readonly #path: string;
     readonly #runner: Runner;
 
     constructor(runner: Runner, path: string, home: string, judge: Judge) {
+        this.#heads = new Heads(judge);
         this.#home = home;
         this.#judge = judge;
         this.#path = path;
         this.#runner = runner;
     }
 
+    // invariant: the clone is judged as before a run each time, a commit kept for a look included (`headed.ts`).
     async head(context: Context, clone: string): Promise<string> {
-        const ran = await this.#run(context, clone, [
-            'rev-parse',
-            '--verify',
-            '--end-of-options',
-            'HEAD^{commit}',
-        ]);
-        const said = trimmed(ran.output);
-        if (!whole.test(said)) {
-            throw failed.of(`git named no commit: ${said}`);
+        await this.#judged(clone);
+        const { commit, moved } = await this.#heads.of(context, clone, async () => {
+            const ran = await this.#run(context, clone, [
+                'rev-parse',
+                '--verify',
+                '--end-of-options',
+                'HEAD^{commit}',
+            ]);
+            const said = trimmed(ran.output);
+            if (!whole.test(said)) {
+                throw failed.of(`git named no commit: ${said}`);
+            }
+            return said;
+        });
+        if (moved) {
+            this.#entries.clear();
         }
-        return said;
+        return commit;
     }
 
     // invariant: the origin is read from the clone's own configuration file alone, never a file it includes nor one of
@@ -149,7 +164,8 @@ export class Clone implements Typed {
 
     // invariant: a commit's tree is read below a folder, from the commit down, in one run of `git cat-file --batch`
     // talked with, each object by its own name and checked against it, so no entry is answered that the commit's name
-    // does not seal and no tree beside the folder is read; a commit that names no tree is refused.
+    // does not seal and no tree beside the folder is read; a commit that names no tree is refused. The entries read
+    // are kept until a HEAD is seen to move, since a commit's name seals them, and the clone is judged before each answer.
     async entries(
         context: Context,
         clone: string,
@@ -160,8 +176,19 @@ export class Clone implements Typed {
             throw failed.of(`an object is named by its whole hash: ${at}`);
         }
         const descent = new Descent(at, stepsOf(folder));
+        const named = [clone, at, folder].join('\0');
+        const kept = this.#entries.get(named);
+        if (kept !== undefined) {
+            await this.#judged(clone);
+            return kept;
+        }
         await this.#run(context, clone, ['cat-file', '--batch'], descent.talk());
-        return descent.entries();
+        const entries = descent.entries();
+        if (this.#entries.size >= trees) {
+            this.#entries.clear();
+        }
+        this.#entries.set(named, entries);
+        return entries;
     }
 
     // invariant: an object is answered only as the bytes whose sum, by the algorithm its name's length says, with its

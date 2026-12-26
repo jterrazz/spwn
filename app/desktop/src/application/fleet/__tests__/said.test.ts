@@ -7,6 +7,7 @@ import {
     capital,
     checkNamed,
     NB,
+    needLine,
     needsNamed,
     stamp,
     stampOf,
@@ -105,10 +106,10 @@ describe('said', () => {
         ]).toStrictEqual(['09:54', '14:00', 'Dec 12, 10:00']);
     });
 
-    test('a value kept says when it was read: seconds under a minute, the hour today, the day before', () => {
+    test('a value kept says when it was read: the hour today, the day before', () => {
         // Given - the values this proof names
         // Then - the stamps, the day alone at a device's scale
-        expect(asOf(NOW - 12_000, NOW, 'block')).toBe(`12${NB}s ago`);
+        expect(asOf(NOW - 12_000, NOW, 'block')).toBe('as of 09:59');
         expect(asOf(NOW - 78 * MINUTE, NOW, 'block')).toBe('as of 08:42');
         expect(asOf(Date.parse('2026-12-09T10:02:00Z'), NOW, 'block')).toBe('as of Dec 9, 10:02');
         expect(asOf(NOW - 3 * DAY, NOW, 'device')).toBe('as of Dec 10');
@@ -182,5 +183,30 @@ describe('said', () => {
         expect(
             ['clock-synced', 'clock-drift', 'disk-used'].map((name) => checkNamed(name, library)),
         ).toStrictEqual(['Clock check (clock-synced)', 'Clock check (clock-drift)', 'Disk check']);
+    });
+
+    test('a need names its machine once, the name first unless its sentence has it', () => {
+        // Given - needs as the engine words them, on a machine called dev
+        const said = [
+            'Claude is signed out on dev',
+            'The browser of dev does not open',
+            'dev has no disk left',
+            'Start dev again',
+            'Claude is signed out',
+            'dev-two is not reached',
+        ];
+
+        // Then - each names it once
+        expect(said.map((one) => needLine(['dev', 'dev'], one))).toStrictEqual([
+            'dev: Claude is signed out',
+            'dev: The browser does not open',
+            'dev has no disk left',
+            'Start dev again',
+            'dev: Claude is signed out',
+            'dev: dev-two is not reached',
+        ]);
+        expect(needLine(['Studio', 'studio-1'], 'Claude is signed out on studio-1')).toBe(
+            'Studio: Claude is signed out',
+        );
     });
 });

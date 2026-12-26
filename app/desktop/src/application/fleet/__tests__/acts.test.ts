@@ -247,7 +247,7 @@ describe('acts', () => {
         // Then - its own name, and no browser, vault or service it does not use
         expect(act.title).toBe(`Sign domekitchen-linux in to ${service}?`);
         expect(act.body).toBe(
-            `${service}'s own sign-in starts on domekitchen-linux, for that machine only. Spwn shows what it prints.`,
+            `${service}'s own sign-in starts on domekitchen-linux, for that machine only. Spwn shows the code to use.`,
         );
     });
 

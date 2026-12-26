@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 
 import { unmade } from '../../../app/engine/specs/whole/__setup__/homes.ts';
 import { budgetsOf, judged } from '../__setup__/budgets.ts';
-import { budgetsFile, hourly, measures } from './__setup__/budgets.ts';
+import { budgetsFile, hourly, measures, weighed } from './__setup__/budgets.ts';
 import { minute, states } from './__setup__/rest.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -34,8 +34,9 @@ onLinux('minute', () => {
         // Then - none is above its budget, and the programs counted are those the stand-in saw
         const measured = new Map(minutes.flatMap(([state, one]) => [...hourly(state, one)]));
         const verdict = judged(budgets, 'linux', measured, measures);
+        const red = weighed(verdict.red, Math.max(...minutes.map(([, one]) => one.busy)));
         const why = minutes.map(([state, one]) => `${state} ${JSON.stringify(one)}`);
-        expect(verdict.red.length === 0 ? [] : [...verdict.red, ...why]).toStrictEqual([]);
+        expect(red.length === 0 ? [] : [...red, ...why]).toStrictEqual([]);
         const counted = minutes.map(
             ([state, one]) => (hourly(state, one).get(`${state}-programs`) ?? 0) / 60,
         );

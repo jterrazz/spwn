@@ -21,14 +21,14 @@ export const signIns = wire.document('', {
 
 const words = wire.list(wire.text());
 
-// value: a sign-in that has started: what the provider printed, which is the code it asks to be pasted when it asks
-// for one. A sign-in held at a terminal has printed nothing yet: it answers the service's name and the words of its
-// entry, which the command line opens on the machine at the terminal of the person who asked.
+// value: a sign-in that is over: the service, and who it reads as signed in, when it says so. One held at a terminal has
+// not begun yet: it answers the words of its entry, which the command line opens on the machine at the terminal of the
+// person who asked. Nothing a provider's program printed is ever in it.
 export const started = wire.document('', {
     machine: wire.text(),
     provider: wire.text(),
-    code: wire.text(),
-    label: wire.sometimes(wire.text()),
+    label: wire.text(),
+    who: wire.sometimes(wire.text()),
     session: wire.sometimes(words),
 });
 
@@ -102,6 +102,27 @@ export const machineFailed = new Mode({
     when: "the provider's program did not answer on the machine as its entry says it does",
 });
 
+export const machineEnded = new Mode({
+    code: 'accounts.machine-ended',
+    repair: 'check with `spwn machines list` that the machine runs, start it with `spwn machines start <machine>` if it is stopped, then sign in again',
+    type: failed,
+    when: 'the machine was stopped or restarted, and the sign-in under way ended with it',
+});
+
+export const codeExpired = new Mode({
+    code: 'accounts.code-expired',
+    repair: 'ask for a new code: run `spwn accounts sign-in <service> --on <machine>` again',
+    type: failed,
+    when: 'nobody finished the sign-in at the page of the service while its code lasted',
+});
+
+export const strayed = new Mode({
+    code: 'accounts.page-refused',
+    repair: 'check the program of the service on the machine, and which service it is set to use',
+    type: failed,
+    when: "the provider's program named a page its entry does not allow, so it was ended and the page is not shown",
+});
+
 export const list = {
     answers: signIns,
     errors: [noProvider, machineOff, machineUnmade, machineFailed],
@@ -128,13 +149,24 @@ export const list = {
 
 export const signIn = {
     answers: started,
-    errors: [noProvider, alreadySignedIn, needsTerminal, machineOff, machineUnmade, machineFailed],
+    errors: [
+        noProvider,
+        alreadySignedIn,
+        needsTerminal,
+        codeExpired,
+        strayed,
+        machineEnded,
+        machineOff,
+        machineUnmade,
+        machineFailed,
+    ],
     example: 'accounts sign-in gh --on dev',
     inputs: signInInput,
+    lasts: 'operation',
     mark: 'acts',
     name: 'accounts.sign-in',
     summary:
-        'Start a sign-in on a machine: answer the code its provider asks to be pasted, or open its questions at this terminal.',
+        'Sign a machine in to a service: show the page to open and the code to give it, then wait until it is done, or open its questions at this terminal.',
 } as const;
 
 export const signOut = {

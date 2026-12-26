@@ -17,10 +17,10 @@ export function goingOn(meta: Meta, lined: boolean): string {
     if (elsewhere.has(meta.name)) {
         return '';
     }
-    if (lined && !unanswering.has(meta.name)) {
-        return 'goes-on-journal';
+    if (meta.name === 'machines.start') {
+        return 'goes-on-machine';
     }
-    return meta.name === 'machines.start' ? 'goes-on-machine' : 'goes-on';
+    return lined && !unanswering.has(meta.name) ? 'goes-on-journal' : 'goes-on';
 }
 
 // value: the words a shell reads as they are, with no quote around them; a `~` after `=` or `:` is a home to one.

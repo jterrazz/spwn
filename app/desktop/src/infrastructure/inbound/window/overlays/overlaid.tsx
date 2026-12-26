@@ -35,6 +35,7 @@ import { runningIn, useQuitting } from './quitting.tsx';
 import type { Around } from './read.ts';
 import { useAround } from './read.ts';
 import { useResults } from './results.tsx';
+import { useSignIns } from './signin.ts';
 import { useOpeners } from './terminal.tsx';
 import { Toasts, useToasts } from './toasts.tsx';
 import { useTries } from './tries.ts';
@@ -180,17 +181,25 @@ type Drawn = {
     readonly tabs: readonly TabModule[];
 };
 
+// value: the acts of the window: what is raised over it, the tries and the results of its acts, and its sign-ins.
+function useActs(fleet: Fleet, clock: () => number) {
+    const [tried, tries] = useTries(fleet, clock);
+    const layering = useLayering();
+    const [told, result, report, withdraw] = useResults(tried);
+    const [source, signIns] = useSignIns(told, layering, { report, withdraw });
+    return { layering, report, result, signIns, source, tries, withdraw };
+}
+
 // invariant: the overlays hold the window: they are its Ask and its Find, and every page reaches them through
 // invariant: useOverlays(). A raised layer is drawn beside the window, and its scrim, `.over.high` for the palette,
 // invariant: shares no class with the top bar's `.top`, so it covers the whole window. One voice says what they say.
 function useWindow(props: Drawn) {
     const { children, clock, ...app } = props;
-    const [tried, tries] = useTries(props.fleet, clock);
-    const [source, result, report, withdraw] = useResults(tried);
+    const acts = useActs(props.fleet, clock);
+    const { layering, report, result, signIns, source } = acts;
     const [asked, again] = useReducer((count: number) => count + 1, 0);
     const around = useAround(source, clock, useHere(), asked);
     const latest = useLatest(around);
-    const layering = useLayering();
     const [toasts, toast] = useToasts();
     const voice = useVoice();
     const acting = useActing(source, latest, layering, { announce: voice.announce, report });
@@ -210,13 +219,16 @@ function useWindow(props: Drawn) {
         close,
         copy: useCopy(toast, acting.begin),
         fleet,
+        page: app.shell?.page,
         perform: acting.perform,
         quit: useQuitting(app.shell, runningIn(around.view), layering),
         shown,
+        signIns,
         toast,
         view: around.view,
     };
     return {
+        ...acts,
         children,
         app: { ...app, pages },
         clock,
@@ -234,22 +246,18 @@ function useWindow(props: Drawn) {
         menued,
         around,
         doing,
-        layering,
         paletted,
         opener,
         shut,
         toasts,
-        tries,
-        withdraw,
     };
 }
 
 export function Overlaid(props: Drawn): ReactElement {
     const drawn = useWindow(props);
-    const { app, clock, fleet, voice, acting, palette } = drawn;
+    const { app, clock, fleet, voice, acting, palette, tries } = drawn;
     const { children, overlays, openers, journey, ovl, layer, layered, menued } = drawn;
-    const { around, doing, layering, paletted, opener, shut, result, toasts, tries, withdraw } =
-        drawn;
+    const { around, doing, layering, paletted, opener, shut, result, toasts, withdraw } = drawn;
     return (
         <OverlaysGiven.Provider value={overlays}>
             <Opening.Provider value={openers}>
@@ -263,6 +271,7 @@ export function Overlaid(props: Drawn): ReactElement {
                                 find={palette}
                                 fleet={fleet}
                                 making={makingIn(journey)}
+                                opens={acting.opens}
                                 voice={voice}
                             />
                         </TriesGiven.Provider>

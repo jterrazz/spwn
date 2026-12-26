@@ -24,10 +24,10 @@ describe('terminal', () => {
         // When - the command line says a person is at its terminal
         const answered = await dev.command(...asked, '--attended');
 
-        // Then - the words to open are the entry's, no code is given, and the sign-in itself was never run
+        // Then - the words to open are the entry's, and the sign-in itself was never run
         expect(answered).toStrictEqual([
             0,
-            '{"machine":"dev","provider":"claude","code":"","label":"Claude","session":["claude","auth","login"]}\n',
+            '{"machine":"dev","provider":"claude","label":"Claude","session":["claude","auth","login"]}\n',
             '',
         ]);
         expect(dev.ran).toStrictEqual([status.join(' ')]);
@@ -74,7 +74,7 @@ describe('terminal', () => {
             [
                 1,
                 '',
-                'accounts.machine-failed: dev: `claude auth status` answered exit 0, which its entry reads as neither signed in nor out',
+                'accounts.machine-failed: dev: `claude auth status` answered exit 0 without the words that say who is signed in',
             ],
         ]);
     });

@@ -3,23 +3,6 @@ import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Meta } from '../../../../kernel/call/meta.ts';
 import { withBegins } from '../../../../kernel/confirmation/doing.ts';
 import type { Begins } from '../../../../kernel/confirmation/doing.ts';
-import { page as pageOf } from '../../../navigation/contract/navigation.ts';
-import type { Beats } from './beats.ts';
-
-function asked(raw: string): { readonly page: string; readonly scope: string } {
-    try {
-        const said: unknown = JSON.parse(raw);
-        if (typeof said !== 'object' || said === null) {
-            return { page: '', scope: '' };
-        }
-        return {
-            page: 'page' in said && typeof said.page === 'string' ? said.page : '',
-            scope: 'scope' in said && typeof said.scope === 'string' ? said.scope : '',
-        };
-    } catch {
-        return { page: '', scope: '' };
-    }
-}
 
 // value: whether the process that serves this call tells its end itself, as it does for an act that asks the yes.
 function endTold(meta: Meta, raw: string): boolean {
@@ -34,14 +17,15 @@ function endTold(meta: Meta, raw: string): boolean {
 export type Acting = (act: string) => () => void;
 
 // value: what every act tells: that it begins, that it ended; then that the needs are to be
-// read again, whether or not the process tells its end itself.
+// read again, whether or not the process tells its end itself. `seen` ends once whoever looks was handed what it did.
 export type Told = {
     readonly acting: Acting;
+    readonly seen?: (act: string) => Promise<void>;
     readonly wake: (told: boolean) => void;
 };
 
 // invariant: an act the engine does by itself, in a beat, tells what an act somebody called does.
-export function begun({ acting, wake }: Told): Begins {
+export function begun({ acting, wake }: Pick<Told, 'acting' | 'wake'>): Begins {
     return (acts) => {
         const ends = acts.map((act) => acting(act));
         return () => {
@@ -53,43 +37,32 @@ export function begun({ acting, wake }: Told): Begins {
     };
 }
 
-// invariant: a page read tells the beats which machine is visible before the page is answered.
-export function watching(
-    program: readonly Handler[],
-    beats: Beats,
-    told?: Told,
-): readonly Handler[] {
+// invariant: every act tells that it begins and that it ended; a read or a plan tells nothing, so no page a window
+// reads makes the engine beat sooner. An act answers once who looks at the machines was handed what it did to them, so
+// no page says that an act ended beside a list that does not know it.
+export function watching(program: readonly Handler[], told: Told): readonly Handler[] {
     return program.map((handler): Handler => {
         const meta = handler.meta();
-
-        // invariant: even a failed act may have changed the fleet. A plan or a read never wakes it.
-        if (told !== undefined && (meta.acts || meta.confirms || meta.plans)) {
-            return {
-                invoke: async (context, raw, each) => {
-                    if (isPlanning(context)) {
-                        return await handler.invoke(context, raw, each);
-                    }
-                    const ended = told.acting(meta.name);
-                    try {
-                        return await handler.invoke(withBegins(context, begun(told)), raw, each);
-                    } finally {
-                        ended();
-                        told.wake(endTold(meta, raw));
-                    }
-                },
-                meta: () => meta,
-            };
-        }
-        if (meta.name !== pageOf.name) {
+        if (!(meta.acts || meta.confirms || meta.plans)) {
             return handler;
         }
+
+        // invariant: even a failed act may have changed the fleet. A plan or a read never wakes it.
         return {
             invoke: async (context, raw, each) => {
-                const { page, scope } = asked(raw);
-                beats.seen(page, scope);
-                return await handler.invoke(context, raw, each);
+                if (isPlanning(context)) {
+                    return await handler.invoke(context, raw, each);
+                }
+                const ended = told.acting(meta.name);
+                try {
+                    return await handler.invoke(withBegins(context, begun(told)), raw, each);
+                } finally {
+                    ended();
+                    told.wake(endTold(meta, raw));
+                    await told.seen?.(meta.name);
+                }
             },
-            meta: () => handler.meta(),
+            meta: () => meta,
         };
     });
 }

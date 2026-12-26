@@ -10,7 +10,7 @@ export const refused = new Mode({
 
 export const notGranted = new Mode({
     code: 'extension.not-granted',
-    repair: 'write what the message names in `extensions/<name>/extension.ts`, where <name> is the extension it names first: a grant under `grants`, a folder under `home`, a history under `histories`, a kind under `kinds`, a plan under `admin`; or take that reach out of the extension',
+    repair: 'write what the message names in `extensions/<name>/extension.ts`, where <name> is the extension it names first: a grant under `grants`, a folder under `home`, a history under `histories`, a kind under `kinds`, a plan under `admin`; or take that reach out of the extension. What has to come back to a machine is a job, under `jobs`, with its `every` and its `why`',
     type: failed,
     when: 'an extension reached for what its grants do not declare',
 });

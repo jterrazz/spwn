@@ -78,7 +78,9 @@ import {
 } from './__fixtures__/sandbox.ts';
 import { fixturesI37 } from './__fixtures__/specifications.ts';
 import { fixturesE03 } from './__fixtures__/specified.ts';
+import { fixturesD09 } from './__fixtures__/still.ts';
 import { fixturesS01, fixturesS02, fixturesS07, fixturesV04 } from './__fixtures__/store.ts';
+import { fixturesTicking } from './__fixtures__/ticking.ts';
 import { fixturesP04 } from './__fixtures__/treed.ts';
 import { fixturesF01 } from './__fixtures__/unproved.ts';
 import { fixturesI33, wordsKept } from './__fixtures__/words.ts';
@@ -107,6 +109,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI24,
     ...fixturesI25,
     ...fixturesI26,
+    ...fixturesTicking,
     ...fixturesI28,
     ...fixturesI29,
     ...fixturesI30,
@@ -129,6 +132,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesW01,
     ...fixturesW04,
     ...fixturesW06,
+    ...fixturesD09,
     ...fixturesV04,
     ...fixturesS07,
     ...fixturesS01,

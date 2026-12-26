@@ -110,6 +110,11 @@ export class Header implements Said {
         this.line(`${this.hour(began)} ${name}`);
     }
 
+    // invariant: the page a person opens is said in one line, with the code to give it when it takes one.
+    shown(address: string, code: string): void {
+        this.line(code === '' ? `open ${address}` : `open ${address} and enter the code ${code}`);
+    }
+
     private line(said: string): void {
         this.told(`${accent}${said}${reset}\n`, `${said}\n`);
     }

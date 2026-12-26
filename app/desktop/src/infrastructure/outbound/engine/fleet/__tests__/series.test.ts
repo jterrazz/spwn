@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { isUnserved } from '../../../../../application/fleet/read.ts';
-import { heard, last, line, valueOf } from './bench.ts';
+import { changed, eyes, heard, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
 const GB = 1024 ** 3;
@@ -45,7 +45,7 @@ describe('series', () => {
             { busy: [50, 140, 150, 154], limit: 200 },
         ];
         const reads = answers.map(({ busy, limit }, index) => {
-            const all = heard(fleet.usage(index === 0 ? 'm1' : 'm2', 'cpu', '6m'));
+            const all = heard(fleet.usage('m1', 'cpu', index === 0 ? '6m' : '1h'));
             engine.of('activity.show')[index]?.tell(
                 line({
                     answer: {
@@ -99,7 +99,7 @@ describe('series', () => {
         expect([series.bars.length, new Set(series.bars)]).toStrictEqual([60, new Set([90])]);
     });
 
-    test('one activity read serves both graphs, repeats once a minute and stops with its last subscriber', () => {
+    test('one activity read serves both graphs, and what the engine tells next redraws both', async () => {
         // Given - concurrent charts of the same machine
         const { engine, fleet, timer } = told();
         const cpu = heard(fleet.usage('m1', 'cpu', '1h'));
@@ -119,32 +119,30 @@ describe('series', () => {
             disk: { free: 12, total: 16 },
         });
         expect(valueOf(last(memory))).toMatchObject({ bars: [4] });
-        timer.pass(60_000);
-        expect(engine.of('activity.show')).toHaveLength(2);
+        timer.pass(600_000);
+        await changed(engine, 'activity.show', {
+            answer: { cores: 18, samples: [{ busy: 90, memory: { ...size, used: 0 } }] },
+        });
+        expect(engine.of('activity.show')).toHaveLength(1);
+        expect([valueOf(last(cpu)), valueOf(last(memory))]).toMatchObject([
+            { bars: [90] },
+            { bars: [0] },
+        ]);
     });
 
-    test('a sleeping window pauses the shared Load and Memory clock', () => {
+    test('a hidden window reads neither Load nor Memory, and once for both when it is shown', () => {
         // Given - the same linked reader feeding both graphs
-        let change: ((on: boolean) => void) | undefined;
-        const visibility = {
-            current: () => true,
-            listen: (listener: (on: boolean) => void) => {
-                change = listener;
-                return () => {
-                    change = undefined;
-                };
-            },
-        };
+        const { see, visibility } = eyes();
         const { engine, fleet, timer } = told(visibility);
         const stopCpu = fleet.usage('m1', 'cpu', '1h')(() => undefined);
         const stopMemory = fleet.usage('m1', 'memory', '1h')(() => undefined);
         const answer = line({ answer: { samples: [{ busy: 101, cores: 18 }] } });
         engine.of('activity.show')[0]?.tell(answer);
-        change?.(false);
+        see(false);
         timer.pass(120_000);
         // Then - no reads in the background, one on wake, none after release
         expect(engine.of('activity.show')).toHaveLength(1);
-        change?.(true);
+        see(true);
         expect(engine.of('activity.show')).toHaveLength(2);
         engine.of('activity.show')[1]?.tell(answer);
         stopCpu();

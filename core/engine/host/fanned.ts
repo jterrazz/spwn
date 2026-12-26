@@ -5,6 +5,7 @@ import { asReading, withCancel } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held } from '../../kernel/failure/failure.ts';
 import type { Open } from './calls.ts';
+import { lent } from './lent.ts';
 import { noMachine } from './modes.ts';
 import { scoped } from './scoped.ts';
 import { split, unnamed } from './selector.ts';
@@ -54,7 +55,12 @@ export function everyOf(e: Extension, open: Open, { after, names }: Fans): Each 
                     const answer = await within(
                         context,
                         after,
-                        async (on) => await read(on, scoped(e, await open(on, machine))),
+                        async (on) =>
+                            await lent(
+                                e.name,
+                                scoped(e, await open(on, machine)),
+                                async (own) => await read(on, own),
+                            ),
                     );
                     return [{ answer, machine }];
                 } catch (error) {

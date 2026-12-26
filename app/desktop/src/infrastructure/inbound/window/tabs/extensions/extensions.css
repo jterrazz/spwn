@@ -287,7 +287,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
     .bones {
-        animation: bones 1.2s ease-in-out infinite alternate;
+        animation: bones 1s steps(4) 2 alternate;
     }
 }
 @keyframes bones {

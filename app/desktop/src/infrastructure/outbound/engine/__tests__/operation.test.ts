@@ -6,6 +6,20 @@ import { operationOf } from '../operation.ts';
 const WIRED =
     '{"by":"owner","call":"images.update","cancellable":true,"id":"0f","label":"Fetching ubuntu","started":5,"state":"running","steps":[{"measure":{"kind":"percent","size":3100000000,"value":4},"name":"fetch ubuntu","state":"running"}],"target":{"kind":"image","name":"ubuntu"},"extra":1}';
 
+// value: the steps of a sign-in that shows a page, as the window reads them, by the address it holds.
+const shownAt = (address: string) =>
+    operationOf({
+        by: 'owner',
+        call: 'accounts.sign-in',
+        cancellable: true,
+        id: '0d',
+        label: 'Signing in on dev',
+        started: 5,
+        state: 'running',
+        steps: [{ name: 'wait', shown: { address, code: 'WDJB-MJHT' }, state: 'running' }],
+        target: { kind: 'machine', name: 'dev' },
+    })?.steps;
+
 describe('operation', () => {
     test('an operation is read from the wire field by field, a field it does not know passed over', () => {
         // Given - the engine's line of a fetch at 4 %
@@ -29,6 +43,23 @@ describe('operation', () => {
             ],
             target: { kind: 'image', name: 'ubuntu' },
         });
+    });
+
+    test('what a step shows is read with its code, and an address that is not of the web over https is dropped', () => {
+        // Given - the step of a sign-in that shows a page, by the address it holds
+        const [page, code] = ['https://github.com/login/device', 'WDJB-MJHT'];
+
+        // Then - the page and its code, or neither
+        expect(shownAt(page)).toStrictEqual([
+            {
+                name: 'wait',
+                shown: { address: page, code },
+                state: 'running',
+            },
+        ]);
+        expect(
+            ['http://github.com/login/device', 'file:///etc/passwd', 'no address'].map(shownAt),
+        ).toStrictEqual(Array.from({ length: 3 }, () => [{ name: 'wait', state: 'running' }]));
     });
 
     test("a failed operation is read with the engine's words of its failure, in the window's words", () => {

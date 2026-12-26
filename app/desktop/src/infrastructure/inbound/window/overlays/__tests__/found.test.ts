@@ -51,6 +51,25 @@ function ambiguous() {
 }
 
 describe('found', () => {
+    test('a stop chosen in the palette is sent with the id of its machine, and said with its name', () => {
+        // Given - a running machine whose name is not its id
+        const first = view.devices.find((one) => one.local);
+        const machine = (servedOf(first?.machines) ?? []).find(
+            (one) => one.id === 'domekitchen-linux',
+        );
+        if (first === undefined || machine === undefined) {
+            throw new Error('The demo has no running machine.');
+        }
+        const named = { ...first, machines: [{ ...machine, id: 'vm-1', name: 'renamed' }] };
+
+        // Then - its name in the row, its id in the call
+        expect(
+            foundIn({ ...view, devices: [named], operations: [] }, [], 'stop renamed').map(
+                ({ doing, label }) => [label, doing.kind === 'act' ? doing.call : undefined],
+            ),
+        ).toContainEqual(['Stop renamed…', { inputs: { names: ['vm-1'] }, name: 'machines.stop' }]);
+    });
+
     test.each([
         ['its host cannot read', { power: 'unread' }],
         ['another made', { proof: 'other' as const }],
@@ -70,6 +89,22 @@ describe('found', () => {
 
         // Then - each says why instead
         expect(doings).toStrictEqual(['unavailable', 'unavailable']);
+    });
+
+    test('the palette names a renamed machine by its name, and finds it by its id too', () => {
+        // Given - a running guest with another name than its id
+        const devices = view.devices.map((device) => ({
+            ...device,
+            machines: (servedOf(device.machines) ?? []).map((one) =>
+                one.id === 'domekitchen-linux' ? { ...one, name: 'Kitchen' } : one,
+            ),
+        }));
+        const rows = foundIn({ ...view, devices }, [], 'stop kitchen');
+
+        // Then - what it offers is said with the name
+        expect(rows.length).toBeGreaterThan(0);
+        expect(JSON.stringify(rows.map((one) => one.label))).toContain('Kitchen');
+        expect(JSON.stringify(rows.map((one) => one.label))).not.toContain('domekitchen-linux');
     });
 
     test('an admission and a route of the same name both block unlink', ambiguous);
@@ -149,6 +184,26 @@ describe('found', () => {
         // Then - the menu holds the row's rules
         expect(items.find((one) => one.label.startsWith('Rebuild'))?.disabled).toBe(true);
         expect(items.at(-1)?.label).toBe('Stop and delete…');
+    });
+
+    test('a sign-in that waits at its page closes no act on its machine', async () => {
+        // Given - a sign-in on domekitchen-linux whose code waits for its owner
+        const asked = fleetOf();
+        const running = asked.run(
+            {
+                inputs: { machine: 'domekitchen-linux', provider: 'gh' },
+                name: 'accounts.sign-in',
+            },
+            { kind: 'yes' },
+        );
+        const { view: seen } = aroundIn(asked);
+        const items = menuOf(seen, 'domekitchen-linux');
+        await running;
+
+        // Then - it is under way, and the machine can be stopped, restarted and deleted
+        expect(seen.operations.some((one) => one.shown !== undefined)).toBe(true);
+        const open = items.filter((one) => one.disabled !== true).map((one) => one.label);
+        expect(open).toStrictEqual(expect.arrayContaining(['Restart…', 'Stop…', 'Delete…']));
     });
 
     test('an empty query lists the needs first, then the pages', () => {

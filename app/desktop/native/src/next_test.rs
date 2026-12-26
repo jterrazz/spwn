@@ -144,6 +144,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "extensions.on",
             "extensions.state",
             "extensions.unset",
+            "facts.watch",
             "hypervisor.show",
             "images.delete",
             "images.list",
@@ -161,11 +162,11 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "machines.create",
             "machines.delete",
             "machines.keep",
+            "machines.list",
             "machines.restart",
             "machines.show",
             "machines.start",
             "machines.stop",
-            "machines.watch",
             "navigation.read",
             "needs.fix",
             "needs.list",
@@ -388,7 +389,7 @@ fn of_the_acts_the_program_declares_only_those_the_window_forms_leave() {
 fn the_calls_the_window_never_asks_never_leave() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")), seen: None };
     for call in [
-        "machines.list",
+        "machines.watch",
         "operations.follow",
         "pages.list",
         "pages.read",
@@ -432,7 +433,7 @@ fn no_account_is_set_up_and_the_machines_are_read_with_no_word() {
         refusal("setup.own", &json!({}), &yes),
         Some(String::from("setup.own is no call this desktop asks the engine"))
     );
-    assert_eq!(refusal("machines.watch", &json!({}), &Word::default()), None);
+    assert_eq!(refusal("machines.list", &json!({}), &Word::default()), None);
     assert_eq!(
         refusal("machines.wake", &json!({}), &Word::default()),
         Some(String::from("machines.wake is no call this desktop asks the engine"))
@@ -667,7 +668,7 @@ fn an_act_carries_its_word_to_the_engine() {
 }
 
 // value: the reads of the fleet the window asks, each of which carries no word.
-const FLEET_READS: [&str; 17] = [
+const FLEET_READS: [&str; 18] = [
     "checks.list",
     "checks.run",
     "devices.reach",
@@ -677,7 +678,8 @@ const FLEET_READS: [&str; 17] = [
     "upkeep.show",
 
     "machines.show",
-    "machines.watch",
+    "machines.list",
+    "facts.watch",
     "needs.list",
     "devices.list",
     "devices.show",

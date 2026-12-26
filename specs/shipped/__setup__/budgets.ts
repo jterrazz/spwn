@@ -9,7 +9,7 @@ export const systems: readonly System[] = ['linux', 'macos'];
 
 // value: what a budget is counted in: megabytes of 1,000,000 bytes or milliseconds for a weight, and what an hour
 // takes for the energy (`specs/shipped/energy`).
-export type Unit = 'bytes' | 'MB' | 'ms' | 'programs' | 's' | 'wakeups';
+export type Unit = 'bytes' | 'MB' | 'ms' | 'programs' | 's' | 'waits' | 'wakeups';
 
 // value: the measures a gate takes, by name; `none` marks one that may read 0, and whose budget may then be 0.
 export type Measures = ReadonlyMap<

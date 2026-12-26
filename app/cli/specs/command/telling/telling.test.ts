@@ -14,7 +14,7 @@ const making = [{ name: room }, { name: 'replace lab' }];
 // value: what a command of the images leaves on its two streams, its engine telling the whole operation again at each
 // step it begins, as the engine does.
 async function built(
-    steps: readonly { readonly name: string; readonly state?: string }[],
+    steps: readonly { readonly name: string; readonly shown?: unknown; readonly state?: string }[],
     ...args: readonly string[]
 ): Promise<{ errors: string; out: string }> {
     const { data, drawn: output, errors, out } = drawn(sayings(), pipe);
@@ -39,7 +39,7 @@ async function built(
         header: new Header({ err: errors, hour, reader: pipe, said: sayings() }),
         named: (words) => [words.slice(0, 2).join('.'), true],
         now: () => new Date(2026, 10, 30, 14, 2),
-        told: ['images.build'],
+        told: ['accounts.sign-in', 'images.build'],
     });
     await run.do(background(), [...args]);
     return { errors: errors.said, out: out.said };
@@ -52,6 +52,28 @@ describe('telling', () => {
 
         // Then - the room and the swap are said on the stream of refusals, and the answer stays what it is
         expect(said).toStrictEqual({ errors: `14:02 ${room}\n14:02 replace lab\n`, out: 'made\n' });
+    });
+
+    test('a sign-in says the page and the code its step shows, once, and nothing of it to a program', async () => {
+        // Given - a sign-in whose step shows a code, told again at each line of its operation
+        const shown = { address: 'https://github.com/login/device', code: '1A2B-3C4D' };
+        const steps = [{ name: 'sign in at GitHub', shown, state: 'running' }];
+
+        // When - it is typed for its words, for a page alone, then for its data
+        const said = await built(steps, 'accounts', 'sign-in');
+        const page = await built(
+            [{ name: 'sign in at npm', shown: { address: shown.address }, state: 'running' }],
+            'accounts',
+            'sign-in',
+        );
+        const data = await built(steps, 'accounts', 'sign-in', '--json');
+
+        // Then - the page stands under its step, with the code when there is one
+        expect([said.errors, page.errors, data.errors]).toStrictEqual([
+            '14:02 sign in at GitHub\nopen https://github.com/login/device and enter the code 1A2B-3C4D\n',
+            '14:02 sign in at npm\nopen https://github.com/login/device\n',
+            '',
+        ]);
     });
 
     test('a program that reads data and a call outside those told are said no step', async () => {

@@ -21,11 +21,17 @@ import { Networks } from './networks.ts';
 import { Plans } from './plans.ts';
 import { Runner } from './runner.ts';
 import type { Bound } from './runner.ts';
+import { carrier, servingOf, through } from './serving.ts';
 import { asClosed, asShown, markOf, unreadOf } from './shown.ts';
 import { answer, others, save, tableOf } from './table.ts';
 import { still } from './tailscale.ts';
 
 type Served = Share & { readonly entry: Entry };
+
+// value: what a command of the ports answers of a machine.
+function answered(machine: Machine, table: Table): Answered {
+    return answer(machine.name(), table, through);
+}
 
 // value: the use cases of the ports of every machine, and how long each program they run may take. A change of a
 // machine's table reads it, asks the private network and writes it back whole, one change at a time.
@@ -43,11 +49,6 @@ export class Ports {
         this.plans = new Plans(this.#asking, this.#queue);
     }
 
-    async opens(_context: Context, machine: Machine): Promise<void> {
-        this.#networks.opened(machine);
-        await Promise.resolve();
-    }
-
     // invariant: label a listener without changing the reach of its widest address.
     async list(
         context: Context,
@@ -59,7 +60,7 @@ export class Ports {
         const heard = await this.#runner.listeners(context, machine);
         const widest = (await this.#networks.behind(context, machine)) ? onTailnet : onNetwork;
         const listening = others(heard, table, { all: input.all === 'true', widest });
-        return { ...this.#answer(machine, table), listening, at };
+        return { ...answered(machine, table), listening, at };
     }
 
     async share(
@@ -121,7 +122,7 @@ export class Ports {
                 table = await this.#moved(context, machine, { one, plain, table });
                 moved.push(one.port);
             }
-            return this.#answer(machine, table);
+            return answered(machine, table);
         });
     }
 
@@ -148,10 +149,10 @@ export class Ports {
                 (await this.#networks.removed(context, machine, current.entry))
             ) {
                 await save(context, machine, left);
-                return this.#answer(machine, left);
+                return answered(machine, left);
             }
             await save(context, machine, left.owing(current.entry));
-            throw still(name, current, this.#networks.through(current.entry));
+            throw still(name, current, through(current.entry));
         });
     }
 
@@ -172,7 +173,7 @@ export class Ports {
             const before = await tableOf(context, machine);
             const table = before.declaring({ port: declared, via: input.via, ...url });
             await save(context, machine, table);
-            return this.#answer(machine, table);
+            return answered(machine, table);
         });
     }
 
@@ -189,7 +190,7 @@ export class Ports {
             }
             const left = table.undeclaring(declared);
             await save(context, machine, left);
-            return this.#answer(machine, left);
+            return answered(machine, left);
         });
     }
 
@@ -201,7 +202,7 @@ export class Ports {
     // own beat takes back what it carries for a guest that is gone (`release`).
     async tick(context: Context, machine: Machine, _at: Date): Promise<void> {
         await this.#alone(async () => {
-            if (this.#networks.carrier(machine)) {
+            if (carrier(machine)) {
                 await this.#networks.release(context, machine);
             }
             const table = await tableOf(context, machine);
@@ -226,7 +227,7 @@ export class Ports {
         let table = await tableOf(context, machine);
         const current = table.share(shared);
         if (current?.to === to) {
-            return this.#answer(machine, table);
+            return answered(machine, table);
         }
         const server = await serverOf(this.#asking, context, machine, asked);
         if (to === audience.public) {
@@ -234,7 +235,7 @@ export class Ports {
         }
         if (current?.entry !== undefined) {
             if (!(await this.#networks.removed(context, machine, current.entry))) {
-                throw still(name, current, this.#networks.through(current.entry));
+                throw still(name, current, through(current.entry));
             }
             table = table.without(shared);
             await save(context, machine, table);
@@ -242,13 +243,13 @@ export class Ports {
         if (to === audience.local) {
             table = table.with({ link: `http://localhost:${String(shared)}`, port: shared, to });
             await save(context, machine, table);
-            return this.#answer(machine, table);
+            return answered(machine, table);
         }
         const sharing = { shared, table, to };
         const { entry, said } = await this.#networks.place(context, machine, server, sharing);
         table = table.with({ entry, link: said, port: shared, to });
         await save(context, machine, table);
-        return this.#answer(machine, table);
+        return answered(machine, table);
     }
 
     // invariant: asked of every link before the switch changes anything, and of each again just before it moves, so a
@@ -259,7 +260,7 @@ export class Ports {
         { entry, port }: Served,
         moved: readonly number[] = [],
     ): Promise<void> {
-        const serving = this.#networks.at(machine, entry) ?? machine;
+        const serving = (await servingOf(context, machine, entry)) ?? machine;
         if ((await this.#runner.found(context, serving, entry)) === 'other') {
             const before = moved.length === 0 ? '' : `, once ${moved.join(', ')} had moved`;
             throw taken.of(`${machine.name()}: ${String(port)}${before}`);
@@ -275,7 +276,7 @@ export class Ports {
         const aimed = await this.#networks.aimedAgain(context, machine, one.entry);
         const at = await this.#networks.takenBack(context, machine, one.entry);
         if (at === undefined) {
-            throw still(machine.name(), one, this.#networks.through(one.entry));
+            throw still(machine.name(), one, through(one.entry));
         }
         const left = table.without(one.port);
         await save(context, machine, left);
@@ -285,10 +286,6 @@ export class Ports {
         const next = left.with({ entry, link: said, port: one.port, to: one.to });
         await save(context, machine, next);
         return next;
-    }
-
-    #answer(machine: Machine, table: Table): Answered {
-        return answer(machine.name(), table, this.#networks.through);
     }
 
     async #alone<T>(change: () => Promise<T>): Promise<T> {

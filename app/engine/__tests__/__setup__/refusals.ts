@@ -1,6 +1,7 @@
 import { cleanupLeft, listDownloading, noSuchPackage, notOurs, stepFailed } from '@spwn/core';
 import { changed as deviceChanged } from '@spwn/core/engine/device/contract/modes';
 import { readTimeout } from '@spwn/core/engine/engine/contract';
+import { notHere } from '@spwn/core/engine/engine/contract/facts';
 import { unknown } from '@spwn/core/kernel/call/call';
 import { mismatch, needed } from '@spwn/core/kernel/confirmation/confirmation';
 import { changed } from '@spwn/core/kernel/confirmation/known';
@@ -8,7 +9,8 @@ import type { Doubt } from '@spwn/core/machine/image/contract/documents';
 import { buildLeft, noRoom, unproved } from '@spwn/core/machine/image/contract/modes';
 import { unproved as doubtful, strange } from '@spwn/core/machine/machine/contract/guests';
 import { badMachinefile, interrupted } from '@spwn/core/machine/machine/contract/modes';
-import { unseen } from '@spwn/core/machine/machinefile/contract/modes';
+import { planChanged, unseen } from '@spwn/core/machine/machinefile/contract/modes';
+import { codeExpired } from '@spwn/extensions/accounts/contract/signins';
 import { notLeft } from '@spwn/extensions/storage/contract/storage';
 import { fileURLToPath } from 'node:url';
 
@@ -28,9 +30,11 @@ export function emitRefusals(): string {
         badMachinefile: badMachinefile.code,
         buildLeft: buildLeft.code,
         changed: changed.code,
+        codeExpired: codeExpired.code,
         deviceChanged: deviceChanged.code,
         doubtful: doubtful.code,
         doubts,
+        elsewhere: notHere.code,
         interrupted: interrupted.code,
         left: cleanupLeft.code,
         leftStrange: notOurs.code,
@@ -40,6 +44,7 @@ export function emitRefusals(): string {
         noRoom: noRoom.code,
         noSuchPackage: noSuchPackage.code,
         notLeft: notLeft.code,
+        planChanged: planChanged.code,
         readTimeout: readTimeout.code,
         stepFailed: stepFailed.code,
         strange: strange.code,

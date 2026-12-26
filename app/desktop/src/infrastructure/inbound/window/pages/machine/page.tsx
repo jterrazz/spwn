@@ -9,15 +9,17 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Follow, Served } from '../../../../../application/fleet/read.ts';
-import { askedBy } from '../../../../../application/fleet/rules.ts';
+import { askedBy, heldBy } from '../../../../../application/fleet/rules.ts';
 import { needsNamed } from '../../../../../application/fleet/said.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useNow } from '../../parts/aged.ts';
+import { Cut } from '../../parts/dated.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
 import { identified } from '../../parts/readings.ts';
 import { Refusal } from '../../parts/refused.tsx';
 import { Bones } from '../../parts/wait.tsx';
+import { Worded } from '../../parts/worded.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
@@ -29,7 +31,7 @@ import { OperationCard } from './card.tsx';
 import { Head } from './head.tsx';
 import { failingOf, runningOn, seatOf, stateOf } from './machine.ts';
 import { OverviewOf } from './overview.tsx';
-import { tabItemsOf } from './tabs.ts';
+import { keptFrom, tabItemsOf } from './tabs.ts';
 
 import sheet from './machine.css?inline';
 
@@ -40,6 +42,9 @@ function Gone(): ReactElement {
             <header className="ph">
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <h1>This machine is gone</h1>
+                    <p>
+                        <Cut />
+                    </p>
                 </div>
             </header>
             <EmptyState
@@ -165,6 +170,16 @@ function Shown({
     return generic ? <ExtensionTab id={tab} machine={machine} /> : null;
 }
 
+function useSeat(devices: readonly Device[], machine: string) {
+    const { fleet } = usePage();
+    const info = useRead(fleet.device);
+    const now = useNow();
+    return seatOf(
+        devices.map((one) => identified(one, info, now)),
+        machine,
+    );
+}
+
 function Placed({
     devices,
     machine,
@@ -178,19 +193,15 @@ function Placed({
     const { chosen } = usePicks();
     const around = useAround(devices, machine);
     const { acting, extensions, health, library, needs, operations } = around;
-    const info = useRead(fleet.device);
-    const now = useNow();
-    const seat = seatOf(
-        devices.map((one) => identified(one, info, now)),
-        machine,
-    );
+    const seat = useSeat(devices, machine);
     if (seat === undefined) {
         return <Gone />;
     }
-    const operation = runningOn(operations, machine);
+    const [operation, running] = [heldBy(operations, machine), runningOn(operations, machine)];
     const items = tabItemsOf(tabs, seat, extensions, around.failing);
     const item = items.find((one) => one.id === tab);
     const listed = item !== undefined && item.id !== 'overview';
+    const kept = item === undefined ? keptFrom(tabs, seat, extensions, tab) : undefined;
     return (
         <>
             <div className="headwrap">
@@ -203,13 +214,17 @@ function Placed({
                     seat={seat}
                     state={stateOf(seat, operation)}
                 />
-                <Bar items={items} machine={machine} open={listed ? tab : 'overview'} />
+                <Bar
+                    items={items}
+                    machine={machine}
+                    open={listed || kept !== undefined ? tab : 'overview'}
+                />
             </div>
             <Refusal refused={around.refused} />
-            {operation && <OperationCard acting={acting} clock={clock} operation={operation} />}
+            {running && <OperationCard acting={acting} clock={clock} operation={running} />}
             {listed ? (
                 <Shown generic={item.extension} machine={machine} tab={tab} />
-            ) : (
+            ) : kept === undefined ? (
                 <OverviewOf
                     acting={acting}
                     extensions={extensions}
@@ -218,6 +233,8 @@ function Placed({
                     operations={operations}
                     seat={seat}
                 />
+            ) : (
+                <p className="empty">{kept}</p>
             )}
         </>
     );
@@ -237,7 +254,9 @@ function MachinePage({ route }: { readonly route: Route }): null | ReactElement 
                 {sheet}
             </style>
             {devices.kind === 'unread' ? (
-                <p className="t3">{devices.said}</p>
+                <p className="t3">
+                    <Worded said={devices.said} />
+                </p>
             ) : (
                 <Picking>
                     <Placed

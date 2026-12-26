@@ -101,9 +101,9 @@ measure the shipped programs against [their budgets](../../specs/shipped/weight/
 
 ### What does Spwn cost at rest?
 
-Each `make test` on Linux runs the engine for a minute in three states: window closed with no machine, closed with one, and
-the page of machines open with one. It holds what an hour would take to [budgets](../../specs/shipped/energy/budgets.txt)
-that only fall: programs started, bytes written, processor time, wakeups. Tart is a stand-in, so nothing is said of the
+Each `make test` on Linux runs the engine for a minute in four states: window closed with no machine, closed with one, the
+page of machines open with one, and the page of this computer open with one and a clone of yours followed. It holds what an hour would take to [budgets](../../specs/shipped/energy/budgets.txt)
+that only fall: programs started, bytes written, processor time, waits ended, wakeups. Tart is a stand-in, so nothing is said of the
 machine itself, of the app's window or of a battery.
 
 ### Does a hidden window stay quiet?

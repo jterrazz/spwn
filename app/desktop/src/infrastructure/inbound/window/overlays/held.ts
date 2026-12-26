@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
-import type { Act, Ask } from '../../../../application/fleet/acts.ts';
+import type { Act, Ask, Opens } from '../../../../application/fleet/acts.ts';
 import type { Answer, Fleet } from '../../../../application/fleet/gateway.ts';
 import { knowing } from '../../../../application/fleet/known.ts';
 import type { Call, LibraryEntry } from '../../../../application/fleet/model.ts';
@@ -9,10 +9,12 @@ import type { Begin } from '../../../../application/gateway/work.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import { usePerform } from '../parts/review.ts';
 import type { Changing } from './change.tsx';
-import { opened, openerNow, returned } from './focus.ts';
+import { opened, openerNow, pressing, returned } from './focus.ts';
 import type { Doing } from './items.ts';
 import { MENU_WIDTH } from './menu.tsx';
+import { useQuestions } from './questions.ts';
 import type { Around } from './read.ts';
+import type { SignInAt } from './signin.ts';
 import type { Spawn } from './spawning.ts';
 import { fitOf, reachable, spawnable } from './spawning.ts';
 import type { Upkeeping } from './upkeep.tsx';
@@ -38,8 +40,13 @@ export type Layer =
     | {
           readonly act: Act;
           readonly kind: 'confirm';
+          // value: what it asks is still read, and cannot be answered yet.
+          readonly reading?: boolean;
           readonly settle: (answer: Answer | undefined) => void;
+          // value: the question it is, kept from its reading to its answer.
+          readonly turn?: number;
       }
+    | { readonly at: SignInAt; readonly kind: 'signin' }
     | { readonly changing: Changing; readonly kind: 'machinefile' }
     | { readonly kind: 'pair' }
     | { readonly kind: 'quit'; readonly running: readonly string[] }
@@ -53,6 +60,7 @@ export type Layering = {
     readonly close: () => void;
     readonly layer: Layer | null;
     readonly menued: MenuAt | null;
+    readonly now: () => Layer | null;
     readonly opener: RefObject<HTMLElement | null>;
     readonly remember: (trigger?: HTMLElement) => void;
     readonly setMenued: (menued: MenuAt | null) => void;
@@ -65,10 +73,13 @@ function ownerOf(layer: Layer | null): symbol | undefined {
 
 // invariant: the pending request alone may replace or close its sheet, even before React renders the change.
 export function useLayering(): Layering {
+    const pressed = useRef<HTMLElement | null>(null);
+    useEffect(() => pressing(pressed), []);
     const [layer, setLayer] = useState<Layer | null>(null);
     const [menued, setMenu] = useState<MenuAt | null>(null);
     const opener = useRef<HTMLElement | null>(null);
     const showing = useRef<Layer | null>(null);
+    const now = useCallback(() => showing.current, []);
     const blocked = useCallback(() => ownerOf(showing.current) !== undefined, []);
     const setMenued = useCallback(
         (menu: MenuAt | null) => {
@@ -83,9 +94,9 @@ export function useLayering(): Layering {
             if (blocked()) {
                 return;
             }
-            const now = trigger ?? openerNow();
-            if (now !== null) {
-                opener.current = now;
+            const from = trigger ?? openerNow(pressed.current);
+            if (from !== null) {
+                opener.current = from;
             }
         },
         [blocked],
@@ -111,12 +122,13 @@ export function useLayering(): Layering {
             returned(opener.current);
         }
     }, [shown]);
-    return { blocked, close, layer, menued, opener, remember, setMenued, shown };
+    return { blocked, close, layer, menued, now, opener, remember, setMenued, shown };
 }
 
 export type Acting = {
     readonly ask: Ask;
     readonly begin: Begin;
+    readonly opens: Opens;
     readonly perform: (call: Call) => void;
 };
 
@@ -134,20 +146,17 @@ export function useActing(
     layering: Layering,
     { announce, report }: Saying,
 ): Acting & { readonly fleet: Fleet } {
-    const { remember, shown } = layering;
-    const shows = useCallback<Ask>(
-        async (act) =>
-            act.asks === false
-                ? { kind: 'yes' }
-                : await new Promise<Answer | undefined>((resolve) => {
-                      remember();
-                      shown({ act, kind: 'confirm', settle: resolve });
-                  }),
-        [remember, shown],
-    );
+    const { opens, shows } = useQuestions(layering);
     const { ask, run } = useMemo(
-        () => knowing({ ask: shows, source: fleet, tell: report, view: () => around.current.view }),
-        [around, fleet, report, shows],
+        () =>
+            knowing({
+                ask: shows,
+                opens,
+                source: fleet,
+                tell: report,
+                view: () => around.current.view,
+            }),
+        [around, fleet, opens, report, shows],
     );
     const { begin } = useMemo(
         () =>
@@ -157,8 +166,8 @@ export function useActing(
         [announce],
     );
     const asking = useMemo(() => ({ ...fleet, run }), [fleet, run]);
-    const perform = usePerform({ announce, ask, begin, fleet: asking }, around);
-    return { ask, begin, fleet: asking, perform };
+    const perform = usePerform({ announce, ask, begin, fleet: asking, opens }, around);
+    return { ask, begin, fleet: asking, opens, perform };
 }
 
 // value: the spawn sheet as it opens: on the Machinefile asked or the first that fits, on the device asked or the one

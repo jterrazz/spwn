@@ -3,11 +3,13 @@ import { describe, expect, test } from 'vitest';
 import type { Pending } from '../../../../../application/fleet/read.ts';
 import { actsOf } from '../../watched.ts';
 import { engineFleet } from '../fleet.ts';
-import { clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
+import { changed, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
-const signins = (state: string) =>
-    line({ answer: { signins: [{ label: 'npm', provider: 'npm', state, who: '' }] } });
+const npm = (state: string) => ({
+    answer: { signins: [{ label: 'npm', provider: 'npm', state, who: '' }] },
+});
+const signins = (state: string) => line(npm(state));
 
 const DEV = 'domekitchen-linux';
 const SIGN_IN = { name: 'accounts.sign-in', inputs: { account: 'npm', on: 'm1' } };
@@ -18,7 +20,7 @@ function signed() {
     const timer = clock();
     const fleet = engineFleet({ acts: actsOf(), timer, transport: engine.transport });
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     return { engine, fleet, timer };
 }
 
@@ -60,7 +62,7 @@ async function mixed(name: string) {
     );
     await expect(run).resolves.toStrictEqual({
         kind: 'refused',
-        said: `Shared timezone choice ${set ? 'saved' : 'removed'} · dev applied · lab unchanged · off pending (stopped) · busy failed · bad failed (plugin.failed)`,
+        said: `Shared timezone choice ${set ? 'saved' : 'removed'} · dev applied · lab unchanged · off pending (stopped) · busy failed · bad failed`,
     });
 }
 
@@ -128,36 +130,88 @@ describe('acted', () => {
     );
 
     test.each([
+        [{ label: 'npm', who: 'ada' }, 'done', `${DEV} is signed in to npm as ada`],
+        [{ label: 'npm' }, 'done', `${DEV} is signed in to npm`],
+        [{}, 'refused', `Who is signed in to npm on ${DEV} could not be read.`],
+        [{ code: '' }, 'refused', `Who is signed in to npm on ${DEV} could not be read.`],
         [
-            '! One-time code: SYNTH-CODE\nOpen the page',
-            ': ! One-time code: SYNTH-CODE Open the page',
+            { label: 'npm', session: ['npm', 'login'] },
+            'refused',
+            `Sign in to npm from a terminal on ${DEV}.`,
         ],
-        ['', '. Check Accounts for the result.'],
     ])(
-        'a sign-in that ran is never said signed in, and shows what %j printed',
-        async (code, tail) => {
-            // Given - the sign-in of npm, answered with what it printed
+        'a sign-in answered %j is said signed in only when the engine read it there',
+        async (answer, kind, said) => {
+            // Given - the sign-in of npm, answered
             const { engine, fleet } = told();
-            const inputs = { account: 'npm', on: 'm1' };
-            const run = fleet.run({ name: 'accounts.sign-in', inputs }, { kind: 'yes' });
+            const run = fleet.run(SIGN_IN, { kind: 'yes' });
             engine
                 .of('accounts.sign-in')[0]
-                ?.tell(line({ answer: { code, machine: 'm1', provider: 'npm' } }));
+                ?.tell(line({ answer: { machine: 'm1', provider: 'npm', ...answer } }));
 
-            // Then - the owner reads it, and can go on
-            await expect(run).resolves.toStrictEqual({
-                kind: 'done',
-                said: `The sign-in to npm ran on domekitchen-linux${tail}`,
-            });
+            // Then - the owner reads what is proved, and no more
+            await expect(run).resolves.toStrictEqual({ kind, said });
         },
     );
 
-    test('the accounts of a machine are read again once a sign-in ran', async () => {
+    test('a sign-in that failed is said whole as the command says it, and one whose code expired is marked', async () => {
+        // Given - two sign-ins of npm, one refused by its program, one whose code nobody used
+        const { engine, fleet } = told();
+        const when = 'npm could not sign in on dev: it ended with exit 1';
+        const failed = fleet.run(SIGN_IN, { kind: 'yes' });
+        const late = fleet.run(SIGN_IN, { kind: 'yes' });
+        const asked = engine.of('accounts.sign-in');
+        asked[0]?.tell(
+            line({ failure: { code: 'accounts.failed', repair: 'sign in again', when } }),
+        );
+        asked[1]?.tell(line({ failure: { code: 'accounts.code-expired', when: 'expired' } }));
+
+        // Then - the exit and the next step are kept, and the expiry is told apart
+        const [one, other] = [await failed, await late];
+        expect(one.said).toContain('exit 1');
+        expect(one.said.toLowerCase()).toContain('sign in again');
+        expect(one).not.toHaveProperty('expired');
+        expect(other).toMatchObject({ expired: true, kind: 'refused' });
+    });
+
+    test('the page a sign-in shows reaches the one who asked, and no operation of the window', async () => {
+        // Given - a sign-in whose engine tells a step that shows a page
+        const { engine, fleet } = signed();
+        const read = heard(fleet.operations);
+        const heardOf: unknown[] = [];
+        const shown = { address: 'https://www.npmjs.com/login', code: 'WDJB-MJHT' };
+        const operation = {
+            by: 'owner',
+            call: 'accounts.sign-in',
+            cancellable: true,
+            id: '0d',
+            label: 'Signing in on dev',
+            started: 5,
+            state: 'running',
+            steps: [{ name: 'wait', shown, state: 'running' }],
+            target: { kind: 'machine', name: DEV },
+        };
+        const run = fleet.run(SIGN_IN, { kind: 'yes' }, undefined, (one) => {
+            heardOf.push(one.shown);
+        });
+
+        // When - the step is told on the answer of the call and on the feed of the fleet
+        engine.of('accounts.sign-in')[0]?.tell(line({ operation }));
+        engine.of('operations.list')[0]?.tell(line({ answer: { operations: [operation] } }));
+        engine.of('accounts.sign-in')[0]?.tell(line({ answer: { label: 'npm' } }));
+        await run;
+
+        // Then - the asker alone holds it
+        expect(heardOf).toContainEqual(shown);
+        expect(JSON.stringify(read)).not.toContain('WDJB-MJHT');
+    });
+
+    test('the accounts of a machine are told by the engine once a sign-in ran, and asked for by no act', async () => {
         // Given - npm signed out, on a window whose acts are wired
         const engine = holding();
         const fleet = engineFleet({ acts: actsOf(), timer: clock(), transport: engine.transport });
         heard(fleet.devices);
-        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
         const reads = heard(fleet.accounts('m1'));
         const lists = () => engine.of('accounts.list');
         lists()[0]?.tell(signins('signed-out'));
@@ -165,12 +219,11 @@ describe('acted', () => {
         const run = fleet.run({ name: 'accounts.sign-in', inputs }, { kind: 'yes' });
         engine.of('accounts.sign-in')[0]?.tell(line({ answer: { code: '' } }));
         await run;
-        lists()[1]?.tell(signins('signed-in'));
+        await changed(engine, 'accounts.list', npm('signed-in'));
 
-        // Then - the page says what became of it, and kept the last list, as old as it is, meanwhile
-        expect(lists()).toHaveLength(2);
-        expect(reads.map((read) => read.kind)).toStrictEqual(['waiting', 'read', 'read', 'read']);
-        expect(reads[2]).toMatchObject({ kept: true, value: [{ signedIn: false }] });
+        // Then - the page says what became of it, from one question
+        expect(lists()).toHaveLength(1);
+        expect(reads.map((read) => read.kind)).toStrictEqual(['waiting', 'read', 'read']);
         expect(valueOf(last(reads))).toMatchObject([{ id: 'npm', signedIn: true }]);
     });
 
@@ -188,18 +241,19 @@ describe('acted', () => {
         expect(last(reads)).toMatchObject({ kind: 'read', kept: false });
     });
 
-    test('a list that cannot be read again says so, and never passes for the last one', async () => {
+    test('accounts that cannot be read again say so, and never pass for the last ones', async () => {
         // Given - npm signed out, then a sign-in after which the guest does not answer
-        const { engine, fleet, timer } = signed();
+        const { engine, fleet } = signed();
         const reads = heard(fleet.accounts('m1'));
         engine.of('accounts.list')[0]?.tell(signins('signed-out'));
         const run = fleet.run(SIGN_IN, { kind: 'yes' });
         engine.of('accounts.sign-in')[0]?.tell(line({ answer: { code: '' } }));
         await run;
-        timer.pass(32_000);
+        const failure = { code: 'accounts.unread', when: 'the guest does not answer' };
+        await changed(engine, 'accounts.list', { failure });
 
         // Then - unread, with a way to ask again
-        expect(last(reads)).toMatchObject({ kind: 'unread', said: 'No response.' });
+        expect(last(reads)).toMatchObject({ kind: 'unread', said: 'the guest does not answer' });
     });
 
     test('a sign-in that waits for a person says where to go, and can be left', async () => {
@@ -255,10 +309,44 @@ describe('acted', () => {
             { kind: 'yes' },
         );
         const [ask] = engine.of('checks.run');
-        ask?.tell(line({ answer: { machine: 'm1', rows: [], verdict: { says: '1 differs' } } }));
+        ask?.tell(
+            line({
+                answer: {
+                    machine: 'm1',
+                    rows: [],
+                    verdict: { differ: 1, says: '1 differs', unread: 0 },
+                },
+            }),
+        );
 
         // Then - no short name in what is said
         expect(ask?.input).toStrictEqual({ machine: 'm1', only: 'clock-synced' });
-        await expect(run).resolves.toMatchObject({ said: 'm1 Clock check · 1 differs' });
+        await expect(run).resolves.toMatchObject({ said: 'm1 Clock check · 1 check fails' });
     });
+
+    test.each([
+        ['In order', 0, 0, 'Every check passes'],
+        ['2 differ', 2, 1, '2 checks fail, 1 check not read'],
+        ['Nothing declared', 0, 0, 'No checks'],
+    ] as const)(
+        'a look that ends « %s » is told by its checks alone',
+        async (says, differ, unread, said) => {
+            // Given - a machine whose checks were asked again
+            const { engine, fleet } = signed();
+            const run = fleet.run(
+                { inputs: { machine: 'm1' }, name: 'checks.run' },
+                { kind: 'yes' },
+            );
+            engine.of('checks.run')[0]?.tell(
+                line({
+                    answer: { machine: 'm1', rows: [], verdict: { differ, says, unread } },
+                }),
+            );
+
+            // Then - no word of the machine as a whole
+            await expect(run).resolves.toMatchObject({
+                said: `domekitchen-linux · ${said}`,
+            });
+        },
+    );
 });

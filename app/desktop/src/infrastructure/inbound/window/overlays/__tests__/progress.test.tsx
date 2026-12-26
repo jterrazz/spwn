@@ -63,9 +63,9 @@ describe('progress', () => {
             time.pass(1000);
             const guest = { id: 'lab-2', name: 'Lab', state: 'running' };
             one.engine
-                .of('machines.watch')
+                .of('machines.list')
                 .at(-1)
-                ?.tell(line({ each: { machines: [guest] } }));
+                ?.tell(line({ answer: { machines: [guest] } }));
             await visitor.see(button('Continue'));
         });
 
@@ -74,5 +74,26 @@ describe('progress', () => {
         expect(header).toContain('Paused · The list of computers is backContinue');
         expect(engine.of('machinefile.apply')).toHaveLength(0);
         expect(engine.of('checks.run')).toHaveLength(0);
+    });
+
+    test('a computer between two powers is drawn asleep: nothing says it will leave them', async () => {
+        // Given - a setup whose computer the engine then lists as starting, with no act of the window on it
+        let life: null | string | undefined;
+        await spawn('silent', async (visitor, { time, ...one }) => {
+            await visitor.see(content('Preparing the installation'));
+            time.pass(32_000);
+            await visitor.see(content('Paused', { exact: true }));
+            time.pass(1000);
+            const guest = { id: 'lab-2', name: 'Lab', state: 'starting' };
+            one.engine
+                .of('machines.list')
+                .at(-1)
+                ?.tell(line({ answer: { machines: [guest] } }));
+            await visitor.see(content('Waiting for the computer to start or stop'));
+            life = document.querySelector<HTMLElement>('main .computer')?.dataset.life;
+        });
+
+        // Then - its card does not move
+        expect(life).toBe('asleep');
     });
 });

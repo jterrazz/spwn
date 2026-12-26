@@ -187,8 +187,8 @@ export const read = {
     answers: activity,
     errors: [unreadable, unknownSpan],
     example: 'activity show --on dev --span 1h',
-    // value: a machine a window shows has a new sample every two seconds, read from the memory.
-    fresh: { after, most: 2 },
+    // value: a machine is sampled once a minute, and naming it costs a look at the machines, so no more is asked of it.
+    fresh: { after, most: 60 },
     inputs: {
         span: {
             help: 'the span read back from the newest sample: 6m, 1h or 24h',
@@ -208,7 +208,7 @@ export const cause = {
     errors: [unreadable],
     example: 'activity cause --on dev',
     // value: the machine itself is read once per sample at most.
-    fresh: { after, most: 10 },
+    fresh: { after, most: 60 },
     inputs: {},
     mark: 'reads',
     name: 'activity.cause',

@@ -4,10 +4,12 @@
 // given or withheld, and what a call refused. A machine on a system of the kit is `./systems.ts`'s, apart, so a proof that composes
 // none is not judged as one that does (I-31). The proofs of the API's border and of each extension stand on these
 // alone.
+export { progressingOn } from '../../../../kernel/call/progress.ts';
 export { given, withheld } from '../../../../kernel/confirmation/confirmation.ts';
 export { background } from '../../../../kernel/confirmation/context.ts';
 export { calls, manifest, reads, scoped } from '../../../host/host.ts';
 export { conformances } from './conforms.ts';
 export { newMachine } from './machine.adapter.ts';
-export type { Machine, System } from './machine.adapter.ts';
+export type { Machine } from './machine.adapter.ts';
 export { refusal } from './refusal.ts';
+export type { Lasting, System } from './system.ts';

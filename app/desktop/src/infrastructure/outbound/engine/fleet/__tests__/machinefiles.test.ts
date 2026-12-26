@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { FLEET, heard, last, line, valueOf } from './bench.ts';
+import { changed, FLEET, heard, last, line, valueOf } from './bench.ts';
 import { app, installs, listing, SETTING } from './drift.ts';
 import { told } from './told.ts';
 
@@ -8,8 +8,9 @@ const [DEV, ASLEEP] = ['m1', 'm2'];
 const LISTED = line({ answer: listing([app('bun', 'absent')]) });
 const planned = (...steps: readonly object[]) =>
     line({ answer: { digest: 'aaaaaaaaaaaaaaaa', steps } });
-const powered = (state: string) =>
-    line({ each: { machines: FLEET.machines.map((one) => ({ ...one, state })) } });
+const powered = (state: string) => ({
+    answer: { machines: FLEET.machines.map((one) => ({ ...one, state })) },
+});
 
 const aloneOf = (...steps: readonly object[]) => {
     const { engine, fleet } = told();
@@ -36,7 +37,7 @@ describe('machinefiles', () => {
         ]);
     });
 
-    test('a machine at rest is asked nothing, and is read once it runs', () => {
+    test('a machine at rest is asked nothing, and is read once it runs', async () => {
         // Given - a machine that is not running
         const { engine, fleet } = told();
         const reads = heard(fleet.machinefile(ASLEEP));
@@ -44,13 +45,13 @@ describe('machinefiles', () => {
         expect(engine.of('machinefile.list')).toHaveLength(0);
 
         // When - it runs
-        engine.of('machines.watch')[0]?.tell(powered('running'));
+        await changed(engine, 'machines.list', powered('running'));
 
         // Then - it is read
         expect(engine.of('machinefile.list')).toHaveLength(1);
     });
 
-    test('a machine that goes to rest keeps its last answer, with its age and no plan to apply', () => {
+    test('a machine that goes to rest keeps its last answer, with its age and no plan to apply', async () => {
         // Given - a machine read with a plan
         const { engine, fleet, timer } = told();
         const reads = heard(fleet.machinefile(DEV));
@@ -60,7 +61,7 @@ describe('machinefiles', () => {
 
         // When - it stops, a minute later
         timer.pass(60_000);
-        engine.of('machines.watch')[0]?.tell(powered('stopped'));
+        await changed(engine, 'machines.list', powered('stopped'));
 
         // Then - the same answer stays, dated when it was read
         const after = last(reads);
@@ -76,15 +77,15 @@ describe('machinefiles', () => {
         ]);
     });
 
-    test('while a machine is read again its last answer stays and says so', () => {
+    test('while a machine is read again its last answer stays and says so', async () => {
         // Given - a machine read, that stopped
         const { engine, fleet } = told();
         const reads = heard(fleet.machinefile(DEV));
         engine.of('machinefile.list')[0]?.tell(LISTED);
-        engine.of('machines.watch')[0]?.tell(powered('stopped'));
+        await changed(engine, 'machines.list', powered('stopped'));
 
         // When - it runs again and has not answered yet
-        engine.of('machines.watch')[0]?.tell(powered('running'));
+        await changed(engine, 'machines.list', powered('running'));
 
         // Then - its last answer is drawn, being read again
         expect(engine.of('machinefile.list')).toHaveLength(2);

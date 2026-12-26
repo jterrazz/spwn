@@ -1,3 +1,4 @@
+import type { Hearing } from '../../../kernel/call/hearing.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../kernel/secret/value.ts';
 import type { Asked, EnclaveDoor } from './enclave.ts';
@@ -17,9 +18,10 @@ export type Identity = { readonly dev: bigint; readonly ino: bigint };
 export type FolderIdentity = Identity & { readonly born: bigint };
 
 // value: what the kernel says of the user the peer of a connection runs as: the user, and the process while the
-// system names it, or the system's number for why it says none.
+// system names it; that the connection was over before it was read; or the system's number for why it says none.
 export type Peered =
     | { readonly errno: number }
+    | { readonly gone: true }
     | { readonly pid?: number | undefined; readonly value: number };
 
 // value: the user the peer of a connection runs as, asked of the connection the runtime handed: a connection over a
@@ -144,8 +146,10 @@ export type Opened = { readonly local: Local } | { readonly refused: string };
 // together, none or zero a mebibyte; `input` is what it reads on its standard input, held as a secret so that no print
 // of the command shows it, none or an empty one nothing to read. A secret a program is told travels in `input`, never
 // in `args`, where any process of the computer reads it. `heard` is told what the program says on its output as each
-// chunk is read, decoded, before the run answers, its errors never: a hearer that throws is passed over. `bytes` asks
-// for its output as the bytes it said too, for a program whose output is no text. `talk` asks a program as it runs,
+// chunk is read, decoded, before the run answers, its errors never: a hearer that throws is passed over. `overheard` is
+// told its output and its errors alike, for a program that says on either what a person must read while it waits, and
+// says how long it may wait. `bytes`
+// asks for its output as the bytes it said too, for a program whose output is no text. `talk` asks a program as it runs,
 // in place of an `input`. `started` is told the pid of the program as soon as it runs, which leads a group of its own.
 export type Command = {
     readonly args?: readonly string[];
@@ -155,6 +159,7 @@ export type Command = {
     readonly heard?: (said: string) => void;
     readonly input?: Value;
     readonly most?: number;
+    readonly overheard?: Hearing;
     readonly program: string;
     readonly started?: (pid: number) => void;
     readonly talk?: Talk;

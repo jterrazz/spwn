@@ -12,7 +12,7 @@ function steady() {
     const { engine, fleet, timer } = window;
     const lines = heard(fleet.engine);
     heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
     const polls = () => engine.asked.filter(({ call }) => call.startsWith('engine.'));
     let told = 0;
     const answer = (heardAs = GOOD): void => {
@@ -35,6 +35,8 @@ function steady() {
     seconds(60, answer);
     return { ...window, answer, polls, ready, seconds };
 }
+
+const AWAKE = { machines: FLEET.machines.map((one) => ({ ...one, state: 'running' })) };
 
 describe('visible', () => {
     test('a window probe counts its own timers and never counts a cancelled tick', () => {
@@ -71,7 +73,7 @@ describe('visible', () => {
 
         // Then - one attempt per feed at 0, 1 and 3 seconds, then every four
         expect(
-            ['machines.watch', 'operations.list'].map((name) => engine.of(name).length),
+            ['machines.list', 'operations.list'].map((name) => engine.of(name).length),
         ).toStrictEqual([17, 17]);
     });
 
@@ -82,7 +84,7 @@ describe('visible', () => {
         heard(fleet.operations);
         heard(fleet.engine);
         heard(fleet.needs);
-        const names = ['machines.watch', 'operations.list', 'engine.status', 'needs.list'];
+        const names = ['machines.list', 'operations.list', 'engine.status', 'needs.list'];
         let answered = 0;
         const away = (seconds: number): void => {
             for (let second = 0; second < seconds; second += 1) {
@@ -110,18 +112,18 @@ describe('visible', () => {
         // Given - one healthy fleet watch
         const { engine, fleet, acts } = windowed();
         heard(fleet.devices);
-        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
         acts.answered();
 
         // Then - only the fresh watch remains
-        expect(engine.of('machines.watch').map((one) => one.hung())).toStrictEqual([true, false]);
+        expect(engine.of('machines.list').map((one) => one.hung())).toStrictEqual([true, false]);
     });
 
-    test('three readers share one connection per feed, including the last answer', () => {
+    test('three readers share one connection per feed, including the last answer', async () => {
         // Given - the shell, overlay and page in a single window
         const { engine, fleet } = windowed();
         const stops = Array.from({ length: 2 }, () => fleet.devices(() => undefined));
-        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
         const late = heard(fleet.devices);
         for (let reader = 0; reader < 3; reader += 1) {
             heard(fleet.operations);
@@ -133,11 +135,12 @@ describe('visible', () => {
 
         // Then - one watch stays up and the late reader already has the fleet
         expect(
-            ['machines.watch', 'operations.list', 'engine.status', 'engine.judge'].map(
+            ['machines.list', 'operations.list', 'engine.status', 'engine.judge'].map(
                 (call) => engine.of(call).length,
             ),
         ).toStrictEqual([1, 1, 1, 1]);
-        expect(engine.of('machines.watch')[0]?.hung()).toBe(false);
+        await Promise.resolve();
+        expect(engine.of('facts.watch').map((one) => one.hung())).toStrictEqual([false]);
         expect(last(late)?.kind).toBe('read');
     });
 
@@ -155,13 +158,12 @@ describe('visible', () => {
         timer.pass(60_000);
 
         // Then - no new asks, and fresh subscriptions on reveal
-        expect([
-            engine.asked.length - before,
-            engine.of('machines.watch')[0]?.hung(),
-        ]).toStrictEqual([0, true]);
+        expect([engine.asked.length - before, engine.of('machines.list')[0]?.hung()]).toStrictEqual(
+            [0, true],
+        );
         show(true);
         expect(
-            ['machines.watch', 'operations.list', 'needs.list', 'engine.status'].map(
+            ['machines.list', 'operations.list', 'needs.list', 'engine.status'].map(
                 (call) => engine.of(call).length,
             ),
         ).toStrictEqual([2, 1, 2, 2]);
@@ -198,12 +200,13 @@ describe('visible', () => {
         expect(new Set(minutes)).toStrictEqual(new Set([4]));
     });
 
-    test('a killed engine withdraws ready in one round trip, and its absence starts no storm', () => {
+    test('a killed engine withdraws ready in one round trip, and its absence starts no storm', async () => {
         // Given - a steady window, then its open stream lost between two polls
         const { answer, engine, polls, ready, timer } = steady();
+        await Promise.resolve();
         timer.pass(1000);
         const before = polls().length;
-        engine.of('machines.watch')[0]?.tell({ kind: 'lost', said: 'the engine closed' });
+        engine.of('facts.watch')[0]?.tell({ kind: 'lost', said: 'the engine closed' });
         const woken = polls().length;
         answer(ABSENT);
 
@@ -217,12 +220,12 @@ describe('visible', () => {
         // Given - a steady window whose machine list ends after each document, for a minute
         const { answer, engine, polls, timer } = steady();
         const quiet = polls().length;
-        engine.of('machines.watch').at(-1)?.tell({ kind: 'line', line: 'not json' });
+        engine.of('machines.list').at(-1)?.tell({ kind: 'line', line: 'not json' });
         const unreadable = polls().length - quiet;
         const before = polls().length;
         for (let second = 0; second < 60; second += 1) {
-            const watch = engine.of('machines.watch').at(-1);
-            watch?.tell(line({ each: FLEET }));
+            const watch = engine.of('machines.list').at(-1);
+            watch?.tell(line({ answer: FLEET }));
             watch?.tell({ kind: 'ended' });
             answer();
             timer.pass(1000);
@@ -237,7 +240,7 @@ describe('visible', () => {
         // Given - two losses a second apart, each answered well
         const { answer, engine, polls, timer } = steady();
         const lost = () => {
-            engine.of('machines.watch').at(-1)?.tell({ kind: 'lost', said: 'the engine closed' });
+            engine.of('machines.list').at(-1)?.tell({ kind: 'lost', said: 'the engine closed' });
         };
         lost();
         answer();
@@ -272,7 +275,7 @@ describe('visible', () => {
         // Given - a healthy fleet and a guest it does not hold
         const { engine, fleet } = windowed();
         const devices = heard(fleet.devices);
-        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
         const asked = engine.asked.length;
         const act = { inputs: { name: 'nobody' }, name: 'machines.stop' };
         await expect(fleet.run(act, { kind: 'yes' })).resolves.toMatchObject({ kind: 'refused' });
@@ -282,25 +285,23 @@ describe('visible', () => {
         expect(last(devices)).toMatchObject({ kept: false, kind: 'read' });
     });
 
-    test('a machine shares its activity read across charts for one minute', () => {
+    test('a machine shares its activity across charts, and nothing asks for it by the clock', () => {
         // Given - two metrics of the same span and one other machine
         const { engine, fleet, timer, show } = windowed();
         heard(fleet.devices);
-        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: AWAKE }));
         heard(fleet.usage('m1', 'cpu', '6m'));
         heard(fleet.usage('m1', 'memory', '6m'));
         heard(fleet.usage('m2', 'cpu', '6m'));
         for (const one of engine.of('activity.show')) {
             one.tell(line({ answer: { samples: [], rates: [] } }));
         }
-        timer.pass(59_999);
+        timer.pass(600_000);
 
-        // Then - two calls now, two at expiry and none while hidden
+        // Then - one call for each machine, whatever time passes, seen or hidden
         expect(engine.of('activity.show')).toHaveLength(2);
-        timer.pass(1);
-        expect(engine.of('activity.show')).toHaveLength(4);
         show(false);
-        timer.pass(60_000);
-        expect(engine.of('activity.show')).toHaveLength(4);
+        timer.pass(600_000);
+        expect(engine.of('activity.show')).toHaveLength(2);
     });
 });

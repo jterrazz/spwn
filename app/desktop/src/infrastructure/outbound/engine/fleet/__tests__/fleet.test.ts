@@ -69,7 +69,7 @@ describe('engineFleet', () => {
             call: 'machines.create',
             cancellable: true,
             id: 'op1',
-            label: 'Spawning dev-2…',
+            label: 'machines.create dev-2',
             started: 1000,
             state: 'running',
             steps: [
@@ -91,7 +91,7 @@ describe('engineFleet', () => {
             one?.step,
             one?.spawn,
             one?.cancellable,
-        ]).toStrictEqual(['op1', 'Spawning dev-2…', 'dev-2', 1, true, true]);
+        ]).toStrictEqual(['op1', 'Making dev-2', 'dev-2', 1, true, true]);
         expect(one?.steps.every((step) => isUnserved(step.usual))).toBe(true);
         expect(isUnserved(one?.stepStarted)).toBe(true);
     });
@@ -131,7 +131,7 @@ describe('engineFleet', () => {
         });
         await expect(deleted).resolves.toStrictEqual({
             kind: 'refused',
-            said: 'no machine is named tmp-bench9',
+            said: 'No machine is named tmp-bench9.',
         });
     });
 
@@ -259,7 +259,7 @@ describe('engineFleet', () => {
             line({
                 answer: call.name.startsWith('settings.')
                     ? { machines: [{ machine: DEV, status: 'set' }] }
-                    : {},
+                    : { label: 'GitHub' },
             }),
         );
 

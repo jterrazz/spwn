@@ -21,6 +21,19 @@ function direct(
     return [{ call: call.name, input, target: '', said: Object.values(input).join(' '), word }];
 }
 
+// value: the same askings, each with the sentence it ends in: what changed is said, never the inputs of its call.
+const ending = (
+    askings: readonly Asking[] | undefined,
+    ends: string,
+): readonly Asking[] | undefined => askings?.map((one) => ({ ...one, whole: ends }));
+
+function chosen(call: Call): string {
+    const [choice, machine] = [text(call, 'choice'), text(call, 'machine')];
+    return choice === 'inherit'
+        ? `${machine} follows the fleet default for this rule`
+        : `Rule turned ${choice} for ${machine}`;
+}
+
 // value: one check asked by its id, and said by the name its owner reads.
 function looking(call: Call): readonly Asking[] | undefined {
     if (call.inputs.only === undefined) {
@@ -130,7 +143,7 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                       call: 'operations.cancel',
                       input: { id: text(call, 'id') },
                       said: text(call, 'id'),
-                      whole: 'Creation cancelled',
+                      whole: 'Cancelled',
                       target: '',
                       word: 'yes',
                   },
@@ -141,7 +154,10 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
     'settings.refresh': (call, mine) =>
         given(call, ['machine', 'name']) &&
         (mine(text(call, 'machine')) || text(call, 'machine') === 'This Mac')
-            ? on(call.name, text(call, 'machine'), 'yes', { name: text(call, 'name') })
+            ? ending(
+                  on(call.name, text(call, 'machine'), 'yes', { name: text(call, 'name') }),
+                  `Refreshed ${text(call, 'name')} on ${text(call, 'machine')}`,
+              )
             : undefined,
     'checks.run': (call, mine) =>
         text(call, 'machine') === 'this-mac'
@@ -155,15 +171,18 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
         mine(text(call, 'machine')) &&
         ['difference', 'security', 'accounts'].includes(text(call, 'rule')) &&
         ['on', 'off', 'inherit'].includes(text(call, 'choice'))
-            ? direct(call, ['rule', 'machine', 'choice'], 'yes')
+            ? ending(direct(call, ['rule', 'machine', 'choice'], 'yes'), chosen(call))
             : undefined,
     'rules.enable': (call) =>
         /^[a-z][a-z-]*$/u.test(text(call, 'rule'))
-            ? direct(call, ['rule'], call.ruleNeedsYes ? 'yes' : 'none')
+            ? ending(direct(call, ['rule'], call.ruleNeedsYes ? 'yes' : 'none'), 'Rule turned on')
             : undefined,
     'rules.disable': (call) =>
-        /^[a-z][a-z-]*$/u.test(text(call, 'rule')) ? direct(call, ['rule'], 'yes') : undefined,
-    'upkeep.set': (call) => direct(call, ['at']),
+        /^[a-z][a-z-]*$/u.test(text(call, 'rule'))
+            ? ending(direct(call, ['rule'], 'yes'), 'Rule turned off')
+            : undefined,
+    'upkeep.set': (call) =>
+        ending(direct(call, ['at']), `Nightly upkeep runs at ${text(call, 'at')}`),
 };
 
 // value: what a need's own call names, for the live line: its machine, its device, or its id.

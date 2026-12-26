@@ -51,18 +51,18 @@ export class Said {
 
     // invariant: a chunk is kept whole or not at all, so what is kept never passes the bound; the first chunk past it
     // ends the group before the next is read, and every stream is read to its end, so no pipe is left full. What is
-    // kept is told to the hearer as it is read, a letter cut between two chunks once whole, and to `told` as the bytes
+    // kept is told to each hearer as it is read, a letter cut between two chunks once whole, and to `told` as the bytes
     // read; a hearer that throws is passed over.
     async drain(
         next: () => Promise<Uint8Array | undefined>,
         into: 'errors' | 'output',
         asked: {
             readonly end: () => Promise<void>;
-            readonly heard?: (said: string) => void;
+            readonly heard?: readonly (((said: string) => void) | undefined)[];
             readonly told?: (chunk: Uint8Array) => void;
         },
     ): Promise<void> {
-        const { end, heard, told } = asked;
+        const { end, heard = [], told } = asked;
         for (let chunk = await next(); chunk !== undefined; chunk = await next()) {
             if (this.over || this.closed) {
                 continue;
@@ -78,16 +78,16 @@ export class Said {
                 told?.(chunk.slice());
             }
             const piece = this.#streams[into].add(chunk);
-            if (heard !== undefined && piece !== '') {
-                toldTo(heard, piece);
+            for (const hear of piece === '' ? [] : heard) {
+                toldTo(hear, piece);
             }
         }
     }
 }
 
-function toldTo(heard: (said: string) => void, piece: string): void {
+function toldTo(heard: ((said: string) => void) | undefined, piece: string): void {
     try {
-        heard(piece);
+        heard?.(piece);
     } catch {
         return;
     }

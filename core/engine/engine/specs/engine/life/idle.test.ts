@@ -1,11 +1,14 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { Beats } from '../../../internal/application/beats.ts';
+import { minute, timers } from './__setup__/beating.ts';
 
 describe('idle', () => {
-    test('one idle minute asks the hypervisor for names once', async () => {
-        // Given - a stable fleet and the normal one-second tick
+    test('a beat asks the names of the machines once, and leaves no timer behind', async () => {
+        // Given - a fleet whose one machine is stopped, its lists counted
         let lists = 0;
+        const { after, waiting } = timers();
         const beats = new Beats({
+            after,
             jobs: [],
             lane: { busy: () => false },
             names: async () => {
@@ -14,14 +17,13 @@ describe('idle', () => {
             },
             stopped: async () => await Promise.resolve(true),
         });
-        for (let at = 0; at < 60_000; at += 1000) {
-            await beats.tick(background(), at);
+
+        // When - ten beats pass
+        for (let at = 1; at <= 10; at += 1) {
+            await beats.tick(background(), at * minute);
         }
 
-        // Then - one child for discovery, with an early refresh for a new page
-        expect(lists).toBe(1);
-        beats.seen('machine/lab/activity', '');
-        await beats.tick(background(), 59_999);
-        expect(lists).toBe(2);
+        // Then - one list a beat, and nothing left that would wake the engine between two
+        expect([lists, waiting()]).toStrictEqual([10, 0]);
     });
 });

@@ -7,10 +7,17 @@ export type Measure =
     | { readonly done: number; readonly kind: 'count'; readonly total: number }
     | { readonly kind: 'percent'; readonly size?: number; readonly value: number };
 
-/** One step of an operation, by its name and where it stands, with its last measure when its source gave one. */
+/** The page a service asks a person to open while its sign-in waits for them, and the code to give it when it has one. */
+export type Page = { readonly address: string; readonly code?: string };
+
+/**
+ * One step of an operation, by its name and where it stands, with its last measure when its source gave one, and what
+ * it shows the person it waits for, told while it waits, on the engine's own socket alone.
+ */
 export type OperationStep = {
     readonly measure?: Measure;
     readonly name: string;
+    readonly shown?: Page;
     readonly state: string;
 };
 

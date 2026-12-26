@@ -1,7 +1,7 @@
 import { interrupted } from '@spwn/core/engine/engine/contract';
 import type { Operation, Step, Target } from '@spwn/core/engine/engine/contract/operations';
 import { answered, stopped, unanswered, unbegun } from '@spwn/core/engine/link/contract';
-import type { Measure } from '@spwn/core/kernel/call/progress';
+import type { Measure, Shown } from '@spwn/core/kernel/call/progress';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { from } from '@spwn/core/kernel/failure/mode';
 
@@ -16,10 +16,20 @@ export type End =
       }
     | { readonly kind: 'returned' };
 
+// value: the calls whose operation can be cancelled while it runs: a build and a fetch, whose child is killed and its
+// guest removed, a make, which takes its record back, and a sign-in, whose program is ended in its machine.
+export const cancellable = new Set([
+    'accounts.sign-in',
+    'images.build',
+    'images.update',
+    'machines.create',
+]);
+
 // value: what an operation is called in the window, from its call and its target alone: a make whose claim has not
 // named its machine yet makes "a new machine".
 export function labelOf(call: string, target: Target): string {
     const doing: Readonly<Record<string, string>> = {
+        'accounts.sign-in': 'Signing in on',
         'images.build': 'Building',
         'images.update': 'Fetching',
         'machines.create': 'Making',
@@ -32,9 +42,19 @@ export function labelOf(call: string, target: Target): string {
     return `${doing[call] ?? call} ${named}`;
 }
 
+// invariant: what a step shows a person is theirs while it waits for them: nothing it showed stays once it ended.
+export function unshown({ shown: _shown, ...step }: Step): Step {
+    return step;
+}
+
+// value: an operation whose cancel is asked: what it showed is gone at once.
+export function cancellingOf(one: Operation): Operation {
+    return { ...one, state: 'cancelling', steps: one.steps.map(unshown) };
+}
+
 // value: the steps of an operation once the step that runs ended as said, the others as they stood.
 export function stepsEnded(steps: readonly Step[], state: string): readonly Step[] {
-    return steps.map((one) => (one.state === 'running' ? { ...one, state } : one));
+    return steps.map((one) => (one.state === 'running' ? { ...unshown(one), state } : one));
 }
 
 // value: whether a code says that a cancel ended the work, here or on a far Mac: `image.cancelled`, `link.stopped`.
@@ -85,6 +105,16 @@ export function endedAs(one: Operation, end: End, ended: number): Operation {
 // invariant: a step begun ends the one that ran before it, done, and runs until the next begins or its operation ends.
 export function withStep(one: Operation, name: string): Operation {
     return { ...one, steps: [...stepsEnded(one.steps, 'done'), { name, state: 'running' }] };
+}
+
+// value: an operation whose running step shows a person what is handed, none when no step runs or its cancel is asked.
+export function showing(one: Operation, shown: Shown): Operation | undefined {
+    if (one.state === 'cancelling') {
+        return undefined;
+    }
+    const at = one.steps.findLastIndex((step) => step.state === 'running');
+    const step = one.steps[at];
+    return step && { ...one, steps: one.steps.with(at, { ...step, shown }) };
 }
 
 // invariant: a measure is the running step's alone: none when no step runs, or when it says what that step's measure

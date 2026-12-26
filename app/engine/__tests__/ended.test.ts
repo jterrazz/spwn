@@ -235,10 +235,10 @@ describe('ended', () => {
         expect(seen).toStrictEqual([false]);
     });
 
-    // invariant: the journal keeps the calls that ask their word, an image built and a machine made; the engine's beat,
-    // any other call that asks no word and a read are never a line.
-    test('an image built and a machine made are journaled as they ended; the beat, another act and a read are not', async () => {
-        // Given - a build that ends, a create that fails, the beat, an exec and a read
+    // invariant: the journal keeps the calls that ask their word, an image built, a machine made and one started; the
+    // engine's beat, any other call that asks no word and a read are never a line.
+    test('an image built, a machine made and one started are each journaled once, as they ended; the beat, another act and a read are not', async () => {
+        // Given - a build that ends, a create that fails, a start, the beat, an exec and a read
         const seen: string[] = [];
         const calls = guarded(new One(), background(), {
             ...logged,
@@ -247,8 +247,9 @@ describe('ended', () => {
                 change('machines.create', async () => await Promise.reject(stalled.of('')), [
                     stalled,
                 ]),
-                change('engine.beat', async () => await Promise.resolve({})),
-                change('machines.exec', async () => await Promise.resolve({})),
+                ...['machines.start', 'engine.beat', 'machines.exec'].map((name) =>
+                    change(name, async () => await Promise.resolve({})),
+                ),
                 read('read', async () => await Promise.resolve({})),
             ],
             keep: async (_context, name, error) => {
@@ -260,8 +261,9 @@ describe('ended', () => {
             await settled(each.invoke(background(), '{}'));
         }
 
-        // Then - the build and the create are lines, as they ended; the beat, the exec and the read are none
-        expect(seen).toStrictEqual(['images.build done', `machines.create ${stalled.code}`]);
+        // Then - the build, the create and the start are lines, as they ended; the beat, the exec and the read are none
+        const failed = `machines.create ${stalled.code}`;
+        expect(seen).toStrictEqual(['images.build done', failed, 'machines.start done']);
     });
 
     test('an act that slips is handed nothing and journaled nothing, and what it threw passes on as it is', async () => {

@@ -1,7 +1,12 @@
 kind: sign-in
 label: npm
 who: [npm, whoami, --logs-max=0]
+signed-in: { exit: 0, account: true }
 signed-out: { exit: 1, says: ENEEDAUTH }
 expired: { exit: 1, says: E401 }
 sign-in: [npm, login]
+asks:
+    pages: ['https://www.npmjs.com/login', 'https://www.npmjs.com/auth/cli']
+    besides: ['https://registry.npmjs.org/']
+    lasts: 600
 sign-out: [npm, logout]

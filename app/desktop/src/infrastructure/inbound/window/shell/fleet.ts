@@ -18,8 +18,11 @@ import {
     awayOf,
     engineName,
     ghostPose,
+    heldBy,
     machineState,
 } from '../../../../application/fleet/rules.ts';
+import { actNamed } from '../../../../application/fleet/underway.ts';
+import { seatName } from '../../../../application/fleet/viewed.ts';
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import { headingOf } from '../pages/library/title.ts';
 import type { Pose } from '../parts/ghost.tsx';
@@ -87,7 +90,7 @@ type Around = {
 };
 
 function machineOf(machine: Machine, device: Device, around: Around): TreeMachine {
-    const operation = around.running.find((one) => one.target === machine.id);
+    const operation = heldBy(around.running, machine.id);
     const state = machineState(machine, device, operation);
     const asks = askedBy(valueOf(around.heard.needs), machine.id, around.failing.has(machine.id));
     const spawning = spawningOf(operation, around.now);
@@ -184,7 +187,12 @@ export function shellOf(heard: Heard, now: number): ShellView {
         ),
         // value: needs not yet read are unmeasured: the badge says a dash and the ghost's name claims no count.
         now: heard.needs.kind === 'read' ? needs.length : null,
-        running: running.map((one) => ({ label: one.label, target: one.target })),
+        running: running.map((one) => ({
+            label: actNamed(one.label, (id) =>
+                seatName({ devices: valueOf(heard.devices) ?? [] }, id),
+            ),
+            target: one.target,
+        })),
     };
 }
 

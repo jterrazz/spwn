@@ -50,7 +50,7 @@ export const acts: readonly Act[] = [
             running: { code: 'machine.already-running' },
             stopped: { to: 'running' },
         },
-        kept: false,
+        kept: true,
         line: (name) => line('machines.start', { name }),
     },
     {

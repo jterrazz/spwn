@@ -1,7 +1,7 @@
 import { calledOf } from '../../../../application/fleet/erased.ts';
 import type { Offer, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
-import { text } from '../../../../application/fleet/viewed.ts';
+import { list, text } from '../../../../application/fleet/viewed.ts';
 import type { Failure } from '../watched.ts';
 import type { Asking } from './asking.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
@@ -76,6 +76,22 @@ function skillOf(call: Call, failure: Failure, { said, target }: Asking): Ran | 
     );
 }
 
+// invariant: a plan that changed is read again, for the machines the act had not reached, and asked again before it runs.
+function replanned(call: Call, { said, target }: Asking): Ran {
+    const machines = list(call, 'machines');
+    return {
+        kind: 'refused',
+        offer: {
+            call: {
+                inputs: { machines: machines.slice(Math.max(0, machines.indexOf(target))) },
+                name: 'machinefile.apply',
+            },
+            verb: 'Plan again',
+        },
+        said: `The plan for ${said} changed since you read it. Nothing ran.`,
+    };
+}
+
 // value: a refusal one act of the window gets out of, said with that act beside it; every other keeps its own words.
 export function wayOutOf(call: Call, failure: Failure, asking: Asking): Ran | undefined {
     const { code, subject } = failure;
@@ -103,6 +119,9 @@ export function wayOutOf(call: Call, failure: Failure, asking: Asking): Ran | un
             offer: deletion(image),
             said: roomOf(image, failure),
         };
+    }
+    if (code === refusals.planChanged && call.name === 'machinefile.apply') {
+        return replanned(call, asking);
     }
     return skillOf(call, failure, asking);
 }

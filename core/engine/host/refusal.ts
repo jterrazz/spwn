@@ -14,6 +14,7 @@ import { holds } from '../../kernel/page/pattern.ts';
 import { commandsOf } from './calls.ts';
 import { shelved } from './entries.ts';
 import { nowhere } from './nowhere.ts';
+import { pacedRefusal } from './paced.ts';
 import { admin, homeFolders } from './root.ts';
 
 // value: a name a concept of an extension carries: lowercase letters, digits and dashes, a letter first.
@@ -241,7 +242,7 @@ function namedRefusal(e: Extension): string {
     }
     const job = (e.jobs ?? []).find((one) => !noun.test(one.name));
     return job === undefined
-        ? ''
+        ? pacedRefusal(e)
         : `the job ${JSON.stringify(job.name)} has no name or nothing to run`;
 }
 

@@ -55,14 +55,25 @@ The [Linux entry](src/linux.ts) is an outline. No Linux desktop ships.
 
 ### When does the window ask again?
 
-The window suspends its watches when hidden, covered, minimized, closed
-or locked. On return the page stays open with its last readings and Keep
-choices. **Refreshing machines…** means the window is waiting for a fresh
-fleet before it accepts an action on a guest. If the list keeps failing, the
-window says when the machines were last read and why, with **Try again**.
-Until a list arrives it refuses actions that name a guest. This Mac,
-operations, needs, rules, upkeep and settings stay available. An action
-already sent can still finish.
+Machines, ports and needs come from one watch, [`facts.watch`](../../core/engine/facts/README.md).
+The engine tells each one when it changes, and only its row is drawn
+again. A read that is not a fact yet is asked as before, through the
+[same store](src/infrastructure/outbound/engine/store.ts).
+
+A machine stopped outside Spwn shows within three seconds.
+
+The window hangs up when hidden, covered, minimized, closed or locked. On
+return the page is as you left it, dated, and only what changed is sent.
+
+The first picture is the last list of machines you saw. It is written when
+the window hides or closes, for the build that wrote it, and holds names,
+states and sizes. Needs and ports may hold private words, so they are not
+kept.
+
+You can press an action on a dated picture. The window waits for a true
+list, then sends the action if that machine still offers it. Otherwise it
+says why, and sends nothing. A question that wants your yes or a name you
+type waits for that list first. An action already sent can still finish.
 
 Every read has one [bounded reader](src/infrastructure/outbound/engine/deadline.ts).
 It says it is slow after four seconds and stops after thirty. The machine
@@ -74,8 +85,9 @@ seconds. A list that fails on a running engine backs off to a minute.
 Readers share the fleet, operations and engine watches. The status check
 settles at half a minute, and asks at once when any call loses the engine.
 A hung engine leaves **Engine ready** within 34 seconds. CPU and memory charts for one
-machine and span share an Activity read and refresh once a minute. Their
-figures stay through a normal refresh and leave when it is slow.
+machine and span share an Activity read and refresh once a minute.
+A stopped machine is asked for none. Their
+figures stay when it is slow or fails, dated from when they were read.
 The engine keeps collecting history independently of the window. A seen
 window also reads its own clock, so a wake with no event counts as a return.
 
@@ -86,8 +98,10 @@ can send and the native check together. The native host accepts only listed
 calls and input forms, as [two lists](native/src/next.rs) name them.
 A generated action alone grants no permission.
 Before it asks, the window reads the plan of the nine actions in `PLANNED`.
-A plan carries no approval and changes nothing. If the engine refuses the plan,
-the page says why and asks no question.
+A plan carries no approval and changes nothing. The question opens with your press
+and says it is reading. If the engine refuses the plan, it closes and the page says why.
+A refusal stays in the window until you dismiss it, you take the way out it offers or the
+same act succeeds.
 Keep is available for a known local guest.
 Rebuild stays disabled. [ADR-042](../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
 explains the required guarantees.

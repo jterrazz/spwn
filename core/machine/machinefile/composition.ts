@@ -150,7 +150,9 @@ export function composed(given: Composed): Extension {
         jobs: [
             {
                 acts: { bound: nightBound },
+                every: 60,
                 name: 'nightly',
+                why: 'the file of a machine is applied in the night, at the hour its owner chose',
                 run: async (context, machine, at) => {
                     await machinefiles.nightly(withheld(context), machine, at, telling(journal));
                 },

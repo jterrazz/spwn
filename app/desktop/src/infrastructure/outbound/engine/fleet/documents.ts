@@ -10,6 +10,7 @@ import type {
     Plan,
 } from '../../../../application/fleet/model.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
+import { stepSaid, underwayOf } from '../../../../application/fleet/underway.ts';
 import type { Operation as Told } from '../../../../application/operations/state.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
@@ -249,22 +250,26 @@ export function permissionsOf(answer: unknown): readonly Permission[] | undefine
 }
 
 // value: an operation of the engine's feed, as the new window reads it: the step it is on is the first that runs, or
-// value: the count of those done; the engine says no usual length of a step, nor when the step started.
+// value: the count of those done; the engine says no usual length of a step, nor when the step started. It is said in
+// value: the words of the window, never the engine's label, which may be the name of its call. One that waits at a page
+// value: says the page, never its code: only the window that asked draws it.
 export function operationOf(told: Told): Operation {
     const running = told.steps.findIndex((one) => one.state === 'running');
+    const page = told.steps[running]?.shown?.address;
     return {
         cancellable: told.cancellable,
         id: told.id,
-        label: told.label,
+        label: underwayOf(told.call, told.target.name),
         spawn: told.call === 'machines.create',
         state: told.state,
         started: told.started,
         step: running === -1 ? told.steps.filter((one) => one.state === 'done').length : running,
         stepStarted: UNSERVED,
-        steps: told.steps.map((one) => ({ name: one.name, usual: UNSERVED })),
+        steps: told.steps.map((one) => ({ name: stepSaid(one.name), usual: UNSERVED })),
         target: told.target.name,
         ...(told.ended === undefined ? {} : { ended: told.ended }),
         ...(told.said === undefined ? {} : { said: told.said }),
+        ...(page === undefined ? {} : { shown: { address: page } }),
     };
 }
 

@@ -1,0 +1,207 @@
+import type { Pending, Read } from '../../../application/fleet/read.ts';
+import type { Change } from './changed.ts';
+import { settledBy } from './fleet/asked.ts';
+import { unreadOf } from './unread.ts';
+import { breaking } from './watched.ts';
+import type { Told } from './watched.ts';
+
+type Stop = () => void;
+type Input = Readonly<Record<string, unknown>>;
+
+/**
+ * A read the engine keeps: its call, its input and what it reads. `acted`, every act of this window waits for it to be
+ * read again; `loose`, it is private, and nothing holds it once no page shows it; `quiet`, the page says no wait of it.
+ */
+export type Wanted = {
+    readonly acted?: true;
+    readonly call: string;
+    readonly input: Input;
+    readonly loose?: true;
+    readonly quiet?: true;
+    readonly what: string;
+};
+
+type Held = { readonly answer: unknown; readonly at: number };
+
+// value: one fact as the window holds it: its last answer, the revision told with it, whether that answer is true now,
+// value: from which instant a telling makes it so, and what its readers were last told. `asking` is when it was last
+// value: asked by its call, `answered` the same of the answer held, and `own` whether it is only read again after an act
+// value: of this window. `loud`, how many of its readers have its waits said.
+export type Fact = {
+    answered: number | undefined;
+    asking: number;
+    readonly breaks: ReturnType<typeof breaking>;
+    readonly readers: Set<(read: Read<unknown>) => void>;
+    readonly wanted: Wanted;
+    ask: Stop;
+    failed: boolean;
+    held: Held | undefined;
+    loud: number;
+    now: Read<unknown>;
+    own: boolean;
+    rev: number;
+    settled: boolean;
+    since: number;
+};
+
+const nothing = (): undefined => undefined;
+
+export function factOf(wanted: Wanted, held?: Held): Fact {
+    return {
+        answered: undefined,
+        ask: nothing,
+        asking: 0,
+        breaks: breaking(),
+        failed: false,
+        held,
+        loud: 0,
+        now: { kind: 'waiting' },
+        own: false,
+        readers: new Set(),
+        rev: 0,
+        settled: false,
+        since: 0,
+        wanted,
+    };
+}
+
+function say(fact: Fact, read: Read<unknown>): void {
+    fact.now = read;
+    for (const reader of fact.readers) {
+        reader(read);
+    }
+}
+
+// invariant: a value held stays, as old as it is, with why it is not read now; only a fact never read says that alone.
+export function doubt(fact: Fact, refresh?: Pending, own = false): void {
+    fact.settled = false;
+    fact.own = own;
+    if (fact.held !== undefined) {
+        say(fact, {
+            ...fact.held,
+            kept: true,
+            kind: 'read',
+            value: fact.held.answer,
+            ...(own && { own }),
+            ...(refresh && { refresh }),
+        });
+    } else if (refresh !== undefined) {
+        say(fact, refresh);
+    }
+}
+
+export function learn(fact: Fact, held: Held, settled: boolean): void {
+    fact.held = held;
+    fact.failed = false;
+    fact.settled ||= settled;
+    fact.own &&= !fact.settled;
+    say(fact, {
+        at: held.at,
+        kept: !fact.settled,
+        kind: 'read',
+        value: held.answer,
+        ...(fact.own && { own: true }),
+    });
+}
+
+export const isUnread = ({ now }: Fact): boolean =>
+    now.kind === 'unread' || (now.kind === 'read' && now.refresh?.kind === 'unread');
+
+// value: a press that asks again once, however often it is pressed.
+export function pressed(again: () => void): () => void {
+    let over = false;
+    return () => {
+        if (!over) {
+            over = true;
+            again();
+        }
+    };
+}
+
+// value: what one asking of a fact became, for all who read it.
+export function told(fact: Fact, one: Told, at: number, retry: Stop): void {
+    if (one.kind === 'answer') {
+        fact.breaks.clear();
+        learn(fact, { answer: one.answer, at }, true);
+    } else if (one.kind === 'failure') {
+        // invariant: a failure is what this fact says now: what it said before stays old, and is asked for whole again. A
+        // invariant: private one is not kept.
+        fact.failed = true;
+        fact.held = fact.wanted.loose === true ? undefined : fact.held;
+        const said = unreadOf(one, fact.wanted.what);
+        doubt(fact, settledBy(one.failure.code) ?? { kind: 'unread', retry, said });
+    } else {
+        doubt(fact, { kind: 'unread', retry, said: unreadOf(one, fact.wanted.what) });
+    }
+}
+
+// invariant: one order for every road into a fact. A telling goes by its revision; an answer to the call carries none and
+// invariant: stands at the instant it was asked. Of the two the one read later stays: a telling read before an answer is
+// invariant: dropped, and a call still open when one read since is told is hung up. A clock set back orders nothing. It
+// invariant: says whether that leaves the fact with its answer: one dropped for an answer no longer true has it asked.
+export function tells(fact: Fact, one: Change['facts'][number], now: number, retry: Stop): boolean {
+    if (one.rev < fact.rev) {
+        return true;
+    }
+    const at = Math.min(one.at, now);
+    fact.rev = one.rev;
+    fact.settled &&= !one.stale;
+    if (fact.answered !== undefined && at < fact.answered && fact.answered <= now) {
+        if (one.stale) {
+            doubt(fact, undefined, fact.own);
+        }
+        return one.stale || fact.settled || fact.asking > fact.answered;
+    }
+    fact.answered = undefined;
+    if (at >= fact.asking) {
+        fact.ask();
+    }
+    if (one.told.kind === 'answer') {
+        fact.breaks.clear();
+        learn(fact, { answer: one.told.answer, at }, !one.stale && at >= Math.min(fact.since, now));
+    } else {
+        told(fact, one.told, at, retry);
+    }
+    return true;
+}
+
+// value: whether what is held is the last thing the engine said of the fact.
+export const isHeld = ({ failed, held }: Fact): boolean => held !== undefined && !failed;
+
+// invariant: the fact an act of this window waits for is read again each time it is shown; any other is left to the
+// invariant: watch, unless what is held is older than the last time it was asked for, which only a read since can end.
+export const isLeft = (fact: Fact): boolean =>
+    fact.wanted.acted !== true &&
+    isHeld(fact) &&
+    fact.rev > 0 &&
+    (fact.held?.at ?? 0) >= fact.since;
+
+// value: the facts of the first message, by the keys the engine names them in the order they were asked.
+export function named(
+    { facts, keys = [], whole }: Change,
+    order: readonly Fact[],
+    all: ReadonlyMap<string, Fact>,
+): [string, Fact][] {
+    // invariant: a revision is of one run of the engine: that of a fact it was not asked of says nothing to it.
+    for (const fact of whole ? all.values() : []) {
+        fact.rev = order.includes(fact) ? fact.rev : 0;
+    }
+    return keys.flatMap((key, at) => {
+        const fact = order[at];
+        if (fact === undefined) {
+            return [];
+        }
+        // invariant: a revision this engine never told says nothing: what is held stays, dated, until it is told.
+        if (whole && fact.rev > 0) {
+            fact.rev = 0;
+            if (!fact.settled || fact.answered === undefined) {
+                doubt(fact);
+            }
+        }
+        const isTold = facts.some((one) => one.key === key);
+        if (!isTold && fact.held !== undefined && isLeft(fact)) {
+            learn(fact, fact.held, true);
+        }
+        return [[key, fact]];
+    });
+}

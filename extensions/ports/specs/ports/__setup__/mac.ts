@@ -1,9 +1,8 @@
-import { background, newMachine } from '@spwn/core/engine/extensiontest';
+import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import type { Context, Extension, Machine as Handle, Ran } from '@spwn/core/extension';
 
 import { declared } from '../../../internal/application/declaration.ts';
-import { Ports } from '../../../internal/application/ports.ts';
 import { ports as drawn } from '../../../internal/infrastructure/page/ports.ts';
 import { unbounded } from './machines.ts';
 
@@ -210,14 +209,18 @@ export function servedBy(mac: Mac): readonly string[] {
 }
 
 // value: a Linux guest of the Mac, where nothing listens, with no Tailscale of its own unless `own` says what its own
-// answers to `tailscale status`; where it runs is its Mac's to say. Its commands are the extension's, one of its own
-// opened on no Mac unless one is handed.
+// answers to `tailscale status`; where it runs is its Mac's to say, whose handle its own hands. Its commands are the
+// extension's.
 export function guestOf(
+    mac: Mac,
     name: string,
     own?: Ran,
     extension: Extension = declared({ bound: unbounded, drawn }),
 ): Machine {
-    const guest = newMachine(name, extension, 'linux').hosted().answer('', 0, 'ss', '-Hltn');
+    const guest = Object.assign(
+        newMachine(name, extension, 'linux').hosted().answer('', 0, 'ss', '-Hltn'),
+        { mac: async () => await Promise.resolve(mac.handle) },
+    );
     if (own === undefined) {
         return guest;
     }
@@ -228,11 +231,4 @@ export function guestOf(
             return command.join(' ') === 'tailscale status' ? own : ran;
         },
     });
-}
-
-// value: the ports of the engine opened on that Mac, as the engine opens them: before any call, on This Mac.
-export async function openedOn(mac: Mac): Promise<Ports> {
-    const p = new Ports(unbounded);
-    await p.opens(background(), mac.handle);
-    return p;
 }

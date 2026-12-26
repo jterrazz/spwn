@@ -27,7 +27,7 @@ const session = ['lamp', 'login', "it's; $(id)"] as const;
 
 // value: what the engine answers a sign-in: the words to open at the terminal, or the code of one it ran itself.
 const opens = { code: '', label: 'Lamp', machine: 'build', provider: 'lamp', session };
-const answersCode = { code: '1A2B', machine: 'build', provider: 'lamp' };
+const signedIn = { label: 'Lamp', machine: 'build', provider: 'lamp', who: 'ada' };
 
 // value: an engine that refuses a sign-in nobody is said to be there for, unless it answers a code, answers it so
 // otherwise, then reaches `build`, or refuses it as unpinned; every words it was asked.
@@ -178,12 +178,12 @@ describe('signing', () => {
         expect(ended.err).toContain('build');
     });
 
-    test('a sign-in that answers a code is left as it was', async () => {
-        // Given - a service the engine runs itself, which answered a code
-        const ended = await signIn({ document: answersCode, here: true }, ...typed);
+    test('a sign-in the engine ran itself is left as it was', async () => {
+        // Given - a service the engine runs itself, which answered who is signed in
+        const ended = await signIn({ document: signedIn, here: true }, ...typed);
 
-        // Then - the code is drawn, and no session opens
+        // Then - who it is is drawn, and no session opens
         expect([ended.exit, ended.ran, ended.told]).toStrictEqual([0, [], []]);
-        expect(ended.out).toContain('1A2B');
+        expect(ended.out).toContain('ada');
     });
 });

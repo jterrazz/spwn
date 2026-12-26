@@ -6,6 +6,7 @@ import type { Standing } from '../../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { capital } from '../../../../../application/fleet/said.ts';
+import { Worded } from '../../parts/worded.tsx';
 import { useRead } from '../../shell/context.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
@@ -92,7 +93,9 @@ function Switch({
                         {state === 'unread' ? 'Could not be read' : capital(state)}
                     </span>
                     {state === 'unread' && standing.says !== undefined ? (
-                        <span className="t3">{standing.says}</span>
+                        <span className="t3">
+                            <Worded said={standing.says} />
+                        </span>
                     ) : null}
                 </div>
                 {from === undefined ? null : (

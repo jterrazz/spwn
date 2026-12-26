@@ -22,10 +22,14 @@ type Reading = {
 // since under that name, '' for a read of no machine, and none when it cannot be told now.
 export type Whose = (context: Context, raw: string) => Promise<string | undefined>;
 
+// value: what watches the folder an answer is held in, says when it changed, and answers what stops it. `since` is when
+// the answer shown was read, none when it is read again anyway: what changed after it is said as soon as it is looked at.
+export type Folder = (changed: () => void, since?: number) => () => void;
+
 // value: a read the table keeps: its handler, how long its answer is worth showing, and, for one that a folder holds,
-// what watches that folder, says when it changed, and answers what stops it.
+// what watches that folder.
 export type Kept = {
-    readonly folder?: ((changed: () => void) => () => void) | undefined;
+    readonly folder?: Folder | undefined;
     readonly fresh: Fresh;
     readonly handler: Reading;
     // value: a read of the engine's own, which no watch names.
@@ -48,12 +52,16 @@ export type Failed = { readonly failure: Error };
 // value: a read call and its input. `turn` counts what may have changed it, and `read` is the turn its last read began
 // in, so it is stale while the two differ; `at` is when that read began, `ended` when it ended, `crossed` whether an act
 // crossed it, `good` the last answer that was one, `holder` whose answer it is, and `rev` when its words last changed.
+// `handed` ends once every reader was handed its last change, `beside` counts the calls answered without the table, and
+// `told` those its words are later than.
 export type Fact = Kept & {
     at: number;
+    beside: number;
     crossed: boolean;
     disarm?: (() => void) | undefined;
     ended: number;
     found: Found;
+    handed?: Promise<unknown> | undefined;
     good?: Good | undefined;
     holder?: string | undefined;
     readonly key: string;
@@ -63,6 +71,7 @@ export type Fact = Kept & {
     reading?: Promise<void> | undefined;
     rev: number;
     said: string;
+    told: number;
     turn: number;
 };
 
@@ -70,8 +79,59 @@ export type Fact = Kept & {
 // it was never read before.
 export type Changed = { readonly first: boolean; readonly name: string; readonly own: boolean };
 
-// value: who looks at a fact, told when it changes.
-export type Reader = (fact: Fact) => void;
+// value: who looks at a fact, told when it changes; its answer ends once it was handed what the fact is.
+export type Reader = (fact: Fact) => Promise<unknown>;
+
+// value: what the table holds of a fact before it is read.
+export function unread(): Pick<
+    Fact,
+    'at' | 'crossed' | 'ended' | 'found' | 'good' | 'read' | 'rev' | 'said'
+> {
+    const never = { at: 0, crossed: false, ended: 0, read: -1, rev: 0, said: '' };
+    return { ...never, found: {}, good: undefined };
+}
+
+// invariant: a failure is dated from its end, so a read that hangs until its bound is not made again at once.
+export const datedOf = ({ at, ended, found }: Pick<Fact, 'at' | 'ended' | 'found'>): number =>
+    found.failure === undefined ? at : ended;
+
+// value: how long a failure somebody watches may wait to be asked again, in seconds: what caused it can end with no act
+// of Spwn to say so, and a read worth a day would stay failed that long on an open page.
+const failing = 300;
+
+// value: how long what was read may be shown, in milliseconds.
+export const lastingOf = ({
+    found,
+    fresh,
+    readers,
+}: Pick<Fact, 'found' | 'fresh' | 'readers'>): number =>
+    (found.failure === undefined || readers.size === 0
+        ? fresh.most
+        : Math.min(fresh.most, failing)) * 1000;
+
+// value: how long a word of the engine's own is said while no newer one was read: three times what it is worth, itself
+// counted as four minutes at least, in seconds by the wall clock. The needs are read every five minutes, so one read that
+// fails makes none flicker, nor does the next, and the third says it; a word from before a night's sleep is never said as of now.
+const times = 3;
+const least = 240;
+
+// value: the last answer that was one, while it may still be said.
+export function worthOf({ fresh, good }: Fact, now: number): Good | undefined {
+    const age = now - (good?.at ?? Number.NaN);
+    return age >= 0 && age <= times * Math.max(least, fresh.most) * 1000 ? good : undefined;
+}
+
+// value: a fact nobody read, looked at nor changed yet.
+export const factOf = (key: string, raw: string, kept: Kept): Fact => ({
+    ...kept,
+    ...unread(),
+    beside: 0,
+    key,
+    raw,
+    readers: new Set<Reader>(),
+    told: 0,
+    turn: 0,
+});
 
 export function touches({ after }: Fresh, act: string): boolean {
     return after.some(

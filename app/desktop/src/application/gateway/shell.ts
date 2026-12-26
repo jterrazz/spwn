@@ -102,6 +102,17 @@ export type Freshened =
     | { readonly state: 'refused'; readonly why: string };
 
 /**
+ * Where the window keeps the last list of machines it drew, one text, for the next opening: only for the `build` that
+ * wrote it, and `closing` hears the page go, when it is written if the window was not hidden first.
+ */
+export type Picture = {
+    readonly build: string;
+    readonly closing: (then: () => void) => () => void;
+    readonly keep: (text: string) => void;
+    readonly kept: () => string | undefined;
+};
+
+/**
  * The system the desktop app runs on, as the app needs it: its name, which the window says; `drawn`, which tells
  * the shell the window has something to read, so it is shown; and what the app keeps of its own between two
  * launches, one text `keep` writes and `kept` reads back, held by the app itself and never by the engine; what
@@ -115,7 +126,8 @@ export type Freshened =
  * starts the engine again, called only on the owner's yes, and there only where a process holds an engine. A machine
  * is reached through the bundle's own command line: `terminal` opens Terminal on it, `machines ssh`, and `exec` runs
  * one command there by its words, `machines exec`; `signIn` opens Terminal on the sign-in of a service there, by the
- * machine and the key of the service alone, and never says that anyone signed in; none of them is there where no process can reach a machine.
+ * machine and the key of the service alone, and never says that anyone signed in; `page` opens the page a sign-in
+ * waits at in the browser, and no other; none of them is there where no process can reach a machine.
  * `login` registers the app to open at login, or unregisters it, only when the owner presses
  * its switch; it is there only where a process holds a login item. `quitting` hears each Quit Spwn that waits because
  * operations run, with their labels, and `quit` is the owner's yes to quit anyway, which cancels them; both are there
@@ -126,6 +138,8 @@ export type Freshened =
  */
 export type Shell = {
     readonly app: string;
+    // value: there only where the app says which build it is.
+    readonly picture?: Picture;
     readonly quit?: () => void;
     readonly quitting?: (heard: (running: readonly string[]) => void) => () => void;
     readonly allow: () => void;
@@ -139,6 +153,7 @@ export type Shell = {
     readonly login?: (on: boolean) => Promise<Switched>;
     readonly mac?: Mac;
     readonly network?: Network;
+    readonly page?: (address: string) => Promise<Opened>;
     readonly permissions?: () => Promise<Granted | undefined>;
     readonly refused?: () => Promise<Refusal | undefined>;
     readonly signIn?: (machine: string, service: string) => Promise<Opened>;

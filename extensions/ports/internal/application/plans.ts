@@ -6,6 +6,7 @@ import type { Alone } from './alone.ts';
 import { plainOf, portOf, serverOf, wanted } from './asked.ts';
 import type { Asking, Wanted } from './asked.ts';
 import type { Found } from './runner.ts';
+import { servingOf, through } from './serving.ts';
 import { closedMark } from './shown.ts';
 import { kept, tableOf } from './table.ts';
 import { still } from './tailscale.ts';
@@ -69,8 +70,8 @@ function opening(machine: Machine, at: Machine, entry: Entry): string {
     const name = machine.name();
     const to = reachers(entry.funnel ? audience.public : audience.private, at);
     const by = `by a link over ${schemeOf(entry.plain === true)} on port ${String(entry.served)} of ${at.name()}`;
-    const through = at === machine ? '' : `, as ${name} has no Tailscale signed in`;
-    return `Open port ${String(entry.port)} of ${name} to ${to}, ${by}${through}`;
+    const lacking = at === machine ? '' : `, as ${name} has no Tailscale signed in`;
+    return `Open port ${String(entry.port)} of ${name} to ${to}, ${by}${lacking}`;
 }
 
 function closing(machine: Machine, one: Share, standing: Standing): string {
@@ -199,11 +200,11 @@ export class Plans {
         if (entry === undefined) {
             return undefined;
         }
-        const { networks, runner } = this.#asking;
-        const at = networks.at(machine, entry);
+        const { runner } = this.#asking;
+        const at = await servingOf(context, machine, entry);
         const found = at === undefined ? 'unread' : await runner.found(context, at, entry);
         if (at === undefined || found === 'unread') {
-            throw still(machine.name(), one, networks.through(entry));
+            throw still(machine.name(), one, through(entry));
         }
         return { at, entry, found };
     }

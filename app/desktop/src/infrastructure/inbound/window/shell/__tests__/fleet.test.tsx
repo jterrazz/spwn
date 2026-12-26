@@ -2,6 +2,7 @@ import { button, component } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
 import {
     clock,
@@ -31,6 +32,13 @@ function heardOnce<T>(follow: Follow<T>): Read<T> {
 
 function told<T>(value: T): Read<T> {
     return { at: 0, kept: false, kind: 'read', value };
+}
+
+function valued<T>(read: Read<T>): T {
+    if (read.kind !== 'read') {
+        throw new Error('the fixture answers at once');
+    }
+    return read.value;
 }
 
 function heardOf(fleet: Fleet): Heard {
@@ -107,7 +115,7 @@ describe('fleet', () => {
         // Given - the engine adapter, its watch telling this device and devices.list one paired device
         const engine = holding();
         const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).devices);
-        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
         engine.of('devices.list')[0]?.tell(
             line({
                 answer: {
@@ -318,6 +326,37 @@ describe('fleet', () => {
             expect(result.html.text).not.toMatch(/needs? you/u);
         },
     );
+
+    test('the top bar names a renamed machine by its new name', () => {
+        // Given - a machine renamed since it was made, and a start of it, known by its id
+        const readings = heardOf(fixture('calm'));
+        const devices = valued(readings.devices).map((device) => ({
+            ...device,
+            machines: (servedOf(device.machines) ?? []).map((one) =>
+                one.id === 'domekitchen-linux' ? { ...one, name: 'Kitchen' } : one,
+            ),
+        }));
+        const started = operationOf({
+            by: 'window',
+            call: 'machines.start',
+            cancellable: false,
+            id: 'one',
+            label: 'Starting domekitchen-linux',
+            started: 0,
+            state: 'running',
+            steps: [],
+            target: { kind: 'machine', name: 'domekitchen-linux' },
+        });
+        const view = shellOf(
+            { ...readings, devices: told(devices), operations: told([started]) },
+            0,
+        );
+
+        // Then - its name is said, and what it is on is still its id
+        expect(view.running).toStrictEqual([
+            { label: 'Starting Kitchen', target: 'domekitchen-linux' },
+        ]);
+    });
 
     test('the engine can answer before the fleet', () => {
         // Given - a process that has started before the first machine list

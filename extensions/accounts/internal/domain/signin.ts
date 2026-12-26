@@ -12,6 +12,10 @@ export type Mark = {
     readonly says: string;
 };
 
+// value: how the provider's program says that someone is signed in: its exit status, and the words it prints then, or the
+// account when it is what the program prints.
+export type Proof = Mark & { readonly account: boolean };
+
 function marks(mark: Mark, exit: number, printed: string): boolean {
     return exit === mark.exit && printed.includes(mark.says);
 }
@@ -66,18 +70,32 @@ export function account(printed: string): string {
     return redacted(who);
 }
 
-// invariant: the provider's own program decides: it exits 0 and prints the account when someone is signed in, and
-// says nobody is, or that a sign-in no longer works, as its entry marks them. Any other answer is unread, never a
-// state it did not say. Nothing it printed is kept but an account's name.
+// invariant: an exit alone proves no sign-in: the program printed the account, or the words its entry names, or nothing
+// is said of it.
+function proves(inside: Proof, exit: number, printed: string): boolean {
+    const says = inside.account ? printed.trim() !== '' : inside.says !== '';
+    return says && marks(inside, exit, printed);
+}
+
+// value: how an entry marks each state its program says.
+export type Marks = {
+    readonly gone?: Mark | undefined;
+    readonly inside: Proof;
+    readonly out: Mark;
+};
+
+// invariant: the provider's own program decides: that someone is signed in, that nobody is, or that a sign-in no longer
+// works, as its entry marks them. Any other answer is unread, never a state it did not say. Nothing it printed is kept
+// but an account's name.
 export function read(
     exit: number,
-    printed: string,
-    out: Mark,
-    gone: Mark | undefined,
+    { errors = '', output }: { readonly errors?: string | undefined; readonly output: string },
+    { gone, inside, out }: Marks,
 ): readonly [State, string] {
-    if (exit === 0) {
-        return [signedIn, account(printed)];
+    if (proves(inside, exit, output)) {
+        return [signedIn, inside.account ? account(output) : ''];
     }
+    const printed = `${output}\n${errors}`;
     if (gone !== undefined && marks(gone, exit, printed)) {
         return [expired, ''];
     }
@@ -85,11 +103,6 @@ export function read(
         return [signedOut, ''];
     }
     return [unread, ''];
-}
-
-// invariant: where an entry marks how its program says signed in, an exit 0 without those words says nothing.
-export function unsaid(exit: number, printed: string, inside: Mark | undefined): boolean {
-    return exit === 0 && inside !== undefined && !marks(inside, exit, printed);
 }
 
 // value: the exit a shell gives a command it finds no program for.
@@ -100,6 +113,9 @@ export const noProgram = 127;
 export function unreadWhy(command: readonly string[], exit: number): string {
     if (exit === noProgram) {
         return `\`${command[0] ?? ''}\` is not on this machine, so nobody can be read as signed in`;
+    }
+    if (exit === 0) {
+        return `\`${command.join(' ')}\` answered exit 0 without the words that say who is signed in`;
     }
     return `\`${command.join(' ')}\` answered exit ${String(exit)}, which its entry reads as neither signed in nor out`;
 }

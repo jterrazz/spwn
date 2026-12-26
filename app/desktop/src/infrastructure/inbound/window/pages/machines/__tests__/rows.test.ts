@@ -262,4 +262,22 @@ describe('rows', () => {
             cpuOf({ ...sample, cores: 18, sample: { at: NOW, value: undefined }, gaps: [0] }),
         ).toBeUndefined();
     });
+
+    test('a row whose act was pressed offers no verb while its word stands', () => {
+        // Given - a stopped machine, then one asked to start
+        const seen = seenOf('drawn');
+        const stopped = rowsOf(seen).find((row) => row.verb?.word === 'Start');
+        const devices = seen.devices.map((device) => ({
+            ...device,
+            machines: (servedOf(device.machines) ?? []).map((machine) =>
+                machine.id === stopped?.id ? { ...machine, doing: 'Checking…' } : machine,
+            ),
+        }));
+        const asked = rowsOf({ ...seen, devices }).find((row) => row.id === stopped?.id);
+
+        // Then - the word is there, and nothing to press a second time
+        expect(asked?.state.label).toBe('Checking…');
+        expect(stopped?.verb?.word).toBe('Start');
+        expect(asked?.verb).toBeUndefined();
+    });
 });

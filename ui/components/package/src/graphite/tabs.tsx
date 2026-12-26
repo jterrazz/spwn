@@ -118,13 +118,13 @@ function useOpen(
     const placed = useRef<null | Placed>(null);
     const place = useCallback(
         (slides: boolean): void => {
-            const selected = bar.current?.querySelector<HTMLElement>('[aria-selected=true]');
-            if (
-                bar.current === null ||
-                selected === null ||
-                selected === undefined ||
-                line.current === null
-            ) {
+            if (bar.current === null || line.current === null) {
+                return;
+            }
+            const selected = bar.current.querySelector<HTMLElement>('[aria-selected=true]');
+            if (selected === null) {
+                line.current.style.width = '0px';
+                placed.current = null;
                 return;
             }
             inView(bar.current, selected);
@@ -154,11 +154,13 @@ function TabButton({
     move,
     pick,
     selected,
+    stop,
 }: {
     readonly item: Tab;
     readonly move: (event: KeyboardEvent<HTMLButtonElement>) => void;
     readonly pick: (id: string) => void;
     readonly selected: boolean;
+    readonly stop: boolean;
 }): ReactElement {
     const names = [
         item.extension === true ? 'tx-ext' : '',
@@ -174,7 +176,7 @@ function TabButton({
             }}
             onKeyDown={move}
             role="tab"
-            tabIndex={selected ? 0 : -1}
+            tabIndex={stop ? 0 : -1}
             title={item.title}
             type="button"
         >
@@ -249,6 +251,11 @@ export function Tabs({
             pick(next.id);
         }
     };
+    // invariant: with no tab open, for an address the bar does not list, nothing is underlined and Tab stops at the first.
+    const stop = Math.max(
+        0,
+        items.findIndex((item) => item.id === open),
+    );
     const firstExtension = items.findIndex((item) => item.extension === true);
     return (
         <div className={classOf(edges)}>
@@ -261,6 +268,7 @@ export function Tabs({
                             move={move}
                             pick={pick}
                             selected={item.id === open}
+                            stop={at === stop}
                         />
                     </TabWithDivider>
                 ))}

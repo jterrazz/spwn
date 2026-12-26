@@ -4,6 +4,7 @@ import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { Worded } from '../../parts/worded.tsx';
 import type { Held } from './source.tsx';
 import type { Spot } from './spots.ts';
 
@@ -24,15 +25,16 @@ export function Unserved({ sentence }: { readonly sentence: string }): ReactElem
     return (
         <div className="empty quiet-answer">
             <Icon name="host" />
-            <span>{sentence}</span>
+            <span>
+                <Worded said={sentence} />
+            </span>
         </div>
     );
 }
 
 export type Power = 'away' | 'on' | 'stopped';
 
-const placeOf = (here: Here) =>
-    placed({ devices: here.held.devices ?? [], library: [], now: 0, operations: [] }, here.spot.id);
+const placeOf = (here: Here) => placed({ devices: here.held.devices ?? [] }, here.spot.id);
 
 // value: whether the place is this device or a machine of it, the one Spwn is open on.
 export const isLocal = (here: Here): boolean => placeOf(here).device?.local === true;

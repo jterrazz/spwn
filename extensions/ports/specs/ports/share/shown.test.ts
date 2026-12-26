@@ -1,5 +1,4 @@
 import type { Machine } from '@spwn/core/engine/extensiontest';
-import { background } from '@spwn/core/engine/extensiontest';
 
 import { audience } from '../../../contract/ports.ts';
 import { declared } from '../../../internal/application/declaration.ts';
@@ -70,9 +69,8 @@ describe('shown', () => {
         // Given - the question of a guest signed in to its own Tailscale, which then signs out
         const mac = signedInMac();
         const extension = declared({ bound: unbounded, drawn });
-        await extension.opens?.(background(), mac.handle);
         const own = { exit: 0, output: '100.64.0.9  dev  admin@  linux  -\n' };
-        const guest = guestOf('dev', own, extension);
+        const guest = guestOf(mac, 'dev', own, extension);
         const [, seen] = said(await asked(guest, audience.public));
         Object.assign(own, { exit: 1, output: 'Logged out.\n' });
 

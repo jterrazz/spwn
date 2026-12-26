@@ -6,6 +6,7 @@ import type { LibraryEntry, Operation } from '../../../../../application/fleet/m
 import { askingTone } from '../../../../../application/fleet/rules.ts';
 import type { StateWord as Word } from '../../../../../application/fleet/rules.ts';
 import { capital, stamp } from '../../../../../application/fleet/said.ts';
+import { Dated } from '../../parts/dated.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { useLooked } from '../../parts/looked.ts';
 import { machineIcon } from '../../parts/machine-icon.ts';
@@ -92,7 +93,7 @@ function Verbs({
     const openers = useOpeners();
     const id = idOf(seat);
     const primary = primaryOf(seat, state, differ, operation);
-    const busy = operation !== undefined && seat.kind === 'machine';
+    const busy = seat.kind === 'machine' && (operation ?? seat.machine.doing) !== undefined;
     const away = state.key === 'away';
     return (
         <div className="acts">
@@ -225,6 +226,9 @@ export function Head({
                             />
                         ))}
                     </div>
+                    <p>
+                        <Dated />
+                    </p>
                     <Next device={seat.device.name} state={state} tried={tried} />
                 </div>
                 <Verbs

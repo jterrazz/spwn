@@ -7,6 +7,10 @@
     animation-play-state: paused !important;
     transition: none !important;
 }
+/* invariant: the dot of an act that runs changes a few times a second, never at each refresh of the screen. */
+.dot[data-tone='busy'] {
+    animation-timing-function: steps(2);
+}
 .crumbs :focus-visible,
 .nl :focus-visible,
 .nfoot :focus-visible,
@@ -230,8 +234,8 @@
         background-color 0.15s,
         color 0.15s;
 }
+/* invariant: only the open place has a ground: a pointer left on a row lights its words alone. */
 .ni:hover {
-    background: var(--s2);
     color: var(--t1);
 }
 .ni[aria-current='page'] {
@@ -291,6 +295,9 @@
 }
 .ni .nb {
     background: var(--s3);
+}
+.ni[aria-current='page'] .nb {
+    background: var(--s0);
 }
 .nb.unread {
     color: var(--t3);
@@ -555,7 +562,8 @@
         max-width: 40vw;
     }
 }
-.pgfoc:focus {
+/* invariant: a title takes the focus by code alone, to be read from there: it is no control, and wears no frame. */
+h1[tabindex='-1']:focus {
     outline: none;
 }
 .nb.tick {
@@ -596,6 +604,53 @@
     height: 32px;
     width: 40%;
 }
+/* invariant: the age of a list takes no room of its own: it stands in a line that is there, or in a space kept empty. */
+.dated {
+    display: flex;
+    min-width: 0;
+    height: 20px;
+    line-height: 20px;
+    color: var(--t2);
+    white-space: pre;
+}
+.dated > .first,
+.dated > .lnk {
+    flex: none;
+}
+.dated > .said[role] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.in {
+    position: relative;
+}
+.ph p:empty {
+    display: none;
+}
+.ph p:has(> .dated.alone:only-child),
+p > .first + .dated {
+    position: absolute;
+}
+/* invariant: once the engine is said not to answer, no state and no measure is drawn in the colours of now. */
+.root[data-cut] .dot {
+    background: var(--t2);
+    box-shadow: none;
+    animation: none;
+}
+.root[data-cut] .dot[data-tone='off'] {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--t2);
+}
+.root[data-cut] .in :is(.st, .load, .pm, .hfrac, .reading, .wg) {
+    --bad: var(--t2);
+    --bar: var(--t2);
+    --busy: var(--t2);
+    --ok: var(--t2);
+    --t1: var(--t2);
+    --warn: var(--t2);
+    color: var(--t2);
+}
 .notices {
     display: grid;
     gap: var(--sp2);
@@ -606,9 +661,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--sp2);
-}
-.held {
-    display: contents;
 }
 
 .in:has(.setrow),

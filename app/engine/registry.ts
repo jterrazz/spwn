@@ -4,34 +4,23 @@ import {
     unmeasured,
 } from '@spwn/core/engine/engine/contract/operations';
 import type { Operation, Target } from '@spwn/core/engine/engine/contract/operations';
-import type { Measure } from '@spwn/core/kernel/call/progress';
+import type { Measure, Shown } from '@spwn/core/kernel/call/progress';
 
-import { endedAs, labelOf, measuredBy, withStep } from './stepped.ts';
+import type { Kept } from './deferred.ts';
+import { hexOf } from './numbered.ts';
+import type { Random } from './numbered.ts';
+import {
+    cancellable,
+    cancellingOf,
+    endedAs,
+    labelOf,
+    measuredBy,
+    showing,
+    withStep,
+} from './stepped.ts';
 import type { End } from './stepped.ts';
 
 export type { Operation } from '@spwn/core/engine/engine/contract/operations';
-
-// value: the memory's store `engine.operations`, as the registry reads and writes it: every operation it keeps, one
-// written whole by its id, and one let go by its id.
-export type Kept = {
-    readonly all: () => Promise<readonly Operation[]>;
-    readonly drop: (id: string) => Promise<void>;
-    readonly put: (operation: Operation) => Promise<void>;
-};
-
-// value: a store read through what `read` answers when it is asked, none reading nothing and keeping nothing: the
-// memory's store, handed once the composition gave the memory.
-export function deferred(read: () => Kept | undefined): Kept {
-    return {
-        all: async () => (await read()?.all()) ?? [],
-        drop: async (id) => {
-            await read()?.drop(id);
-        },
-        put: async (one) => {
-            await read()?.put(one);
-        },
-    };
-}
 
 // value: how many operations the registry keeps, the most recent, and for how long one that ended is kept: the last
 // 100, or the last 7 days.
@@ -40,19 +29,6 @@ export const week = 7 * 24 * 60 * 60 * 1000;
 
 // value: the states of an operation that has not ended.
 export const unended = new Set<Operation['state']>(['cancelling', 'queued', 'running']);
-
-// value: the calls whose operation can be cancelled while it runs: a build and a fetch, whose child is killed and its
-// guest removed, and a make, which takes its record back.
-const cancellable = new Set(['images.build', 'images.update', 'machines.create']);
-
-// value: bytes written in hexadecimal, two digits each.
-function hexOf(bytes: Uint8Array): string {
-    return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-// value: the randomness the shipped engine draws from its kernel; an engine handed none numbers its operations in the
-// order they are asked, as a proof's world asks for.
-export type Random = (count: number) => Uint8Array;
 
 // invariant: what is told an operation's watcher never changes the operation: a teller that throws, a connection
 // whose asker hung up among them, is passed over.
@@ -215,6 +191,16 @@ export class Operations {
         }
     }
 
+    // invariant: what a step shows a person is told to the watchers and never written to the store: a code is spent or
+    // over within minutes, and is nobody's to read after.
+    shown(id: string, shown: Shown): void {
+        const one = this.#held.get(id);
+        const changed = one === undefined ? undefined : showing(one, shown);
+        if (changed !== undefined) {
+            this.#told(changed);
+        }
+    }
+
     ended(id: string, end: End): Operation | undefined {
         const one = this.#held.get(id);
         this.#cancels.delete(id);
@@ -232,7 +218,7 @@ export class Operations {
         if (cancel === undefined || !one.cancellable || !unended.has(one.state)) {
             throw uncancellable.of(id);
         }
-        const cancelling: Operation = { ...one, state: 'cancelling' };
+        const cancelling = cancellingOf(one);
         this.#changed(cancelling);
         cancel();
         return cancelling;

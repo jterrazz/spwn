@@ -1,6 +1,6 @@
 import { bind } from '../../../../../kernel/call/call.ts';
 import type { Fresh, Handler } from '../../../../../kernel/call/call.ts';
-import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { background, looks, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { drainingOn } from '../../../../../kernel/confirmation/drained.ts';
 import { failed, notFound } from '../../../../../kernel/failure/failure.ts';
@@ -68,9 +68,11 @@ export class Desk {
     readonly last: Last;
     readonly changed: Changed[] = [];
     held: boolean | string = false;
+    readonly looked: boolean[] = [];
     most = 0;
     open = 0;
     reads = 0;
+    readonly seen: (act: string) => Promise<void>;
     truth = 'one';
     readonly #waits: (() => void)[] = [];
 
@@ -95,16 +97,12 @@ export class Desk {
             },
             async (context, { name }) => {
                 this.reads += 1;
+                this.looked.push(looks(context));
                 this.open += 1;
                 this.most = Math.max(this.most, this.open);
                 const { truth } = this;
                 if (this.held === true || this.held === name) {
-                    await new Promise<void>((resolve) => {
-                        this.#waits.push(resolve);
-                        context.signal.addEventListener('abort', () => {
-                            setImmediate(resolve);
-                        });
-                    });
+                    await this.#held(context);
                 }
                 this.open -= 1;
                 if (this.failure !== undefined) {
@@ -113,7 +111,7 @@ export class Desk {
                 return { at: new Date(this.reads).toISOString(), cups: truth, of: name };
             },
         );
-        const { acting, aged, calls, end, last } = compose({
+        const { acting, aged, calls, end, last, seen } = compose({
             after: this.clock.after,
             calls: [list, counting(() => this.truth)],
             changed: (changed) => {
@@ -132,6 +130,7 @@ export class Desk {
         this.last = last;
         this.calls = calls;
         this.end = end;
+        this.seen = seen;
     }
 
     // value: answers the reads held back, oldest first, and holds the next ones all the same.
@@ -140,6 +139,15 @@ export class Desk {
             go();
         }
         await settled();
+    }
+
+    async #held(context: Context): Promise<void> {
+        await new Promise<void>((resolve) => {
+            this.#waits.push(resolve);
+            context.signal.addEventListener('abort', () => {
+                setImmediate(resolve);
+            });
+        });
     }
 
     #call(name: string): Handler {

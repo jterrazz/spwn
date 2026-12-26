@@ -9,6 +9,7 @@ import type { Follow, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { capital, gb, percent, plural } from '../../../../../application/fleet/said.ts';
 import { slotAt } from '../../parts/slots.ts';
+import { Worded } from '../../parts/worded.tsx';
 import { useRead } from '../../shell/context.tsx';
 import { Exposed } from './exposed.tsx';
 import { Fetched } from './fetched.tsx';
@@ -99,7 +100,11 @@ function Behind({
             <div className="row">
                 <div className="tx">
                     <span className="mono">{from}</span>
-                    {why === undefined ? null : <span className="t3">{why}</span>}
+                    {why === undefined ? null : (
+                        <span className="t3">
+                            <Worded said={why} />
+                        </span>
+                    )}
                 </div>
                 {size === undefined ? null : <span className="mono t2">{size}</span>}
                 {why === undefined ? (

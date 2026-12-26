@@ -22,11 +22,11 @@ import { carried, titles } from '@spwn/store';
 import { join } from 'node:path';
 
 import { cloneFor, copiesFor, pinnedOf } from './cloned.ts';
+import { deferred } from './deferred.ts';
+import type { Kept } from './deferred.ts';
 import type { Keep } from './ended.ts';
 import { libraryPage } from './library.ts';
 import { journalPage } from './lists.ts';
-import { deferred } from './registry.ts';
-import type { Kept } from './registry.ts';
 import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
 import type { Carried } from './shelved.ts';
 

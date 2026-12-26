@@ -235,7 +235,7 @@ function acted(
 // invariant: a watch and a follow answer beside the other calls, in a context that ends with the engine; a call marked
 // `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act, a
 // call that asks its word, is timed while it runs alone and handed with what it ended on. The journal keeps the calls
-// that ask their word, and an image built and a machine made as they ended; a read never is a line. A call that fails
+// that ask their word, and an image built, a machine made and one started as they ended; a read never is a line. A call that fails
 // is a line of the log, by its code alone.
 export function guarded(one: One, watching: Context, asked: Guards): readonly Handler[] {
     const { ended, keep, operations } = asked;

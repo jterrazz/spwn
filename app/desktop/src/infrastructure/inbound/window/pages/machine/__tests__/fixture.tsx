@@ -1,6 +1,7 @@
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../../application/fleet/read.ts';
 import {
+    changed,
     clock,
     FLEET,
     holding,
@@ -60,9 +61,9 @@ export const STAND_INS: readonly TabModule[] = [
     })),
 ];
 
-const UNPLUGGED = line({
+const UNPLUGGED = {
     failure: { code: 'machine.no-hypervisor', type: 'refused', when: 'the host is unplugged' },
-});
+};
 
 export function delayed() {
     const engine = holding();
@@ -77,18 +78,18 @@ export function delayed() {
     const steps = ['apps', 'settings'].map((key) => ({ key, does: key }));
     const answer = (): void => {
         engine
-            .of('machines.watch')
+            .of('machines.list')
             .at(-1)
-            ?.tell(line({ each: FLEET }));
+            ?.tell(line({ answer: FLEET }));
     };
-    const refuse = (): void => {
-        engine.of('machines.watch').at(-1)?.tell(UNPLUGGED);
+    const refuse = async (): Promise<void> => {
+        await changed(engine, 'machines.list', UNPLUGGED);
     };
     const fleet = engineFleet({
         timer: clock(),
         transport: lined((call, input, tell, word) => {
             const close = engine.transport(call, input, tell, word);
-            if (call === 'machines.watch' && engine.of(call).length === 1) {
+            if (call === 'machines.list' && engine.of(call).length === 1) {
                 answer();
             }
             if (call === 'machinefile.list') {

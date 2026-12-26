@@ -179,6 +179,7 @@ describe('updates', () => {
 
             // Then - the question keeps the order of the page
             await visitor.see(content('Update 3 apps on domekitchen-linux?'));
+            await visitor.see(content('git: 2.43', { exact: false }));
             const lines = words();
             const places = ['git: 2.43', 'Node.js: 22.1', 'python: 3.12'].map((one) =>
                 lines.indexOf(one),

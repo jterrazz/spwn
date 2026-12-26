@@ -4,7 +4,7 @@ import { capital } from '../../../../../application/fleet/said.ts';
 import { extensionIcon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
 import { tabOf } from '../../shell/modules.ts';
-import type { TabModule } from '../../shell/modules.ts';
+import type { Tabbed, TabModule } from '../../shell/modules.ts';
 import { idOf } from './machine.ts';
 import type { Seat } from './machine.ts';
 
@@ -22,6 +22,26 @@ const CORE: readonly (readonly [id: string, label: string])[] = [
     ['machines', 'Machines'],
 ];
 
+export const tabbedOf = (seat: Seat): Tabbed => ({
+    device: seat.kind === 'device',
+    id: idOf(seat),
+    system: seat.kind === 'device' ? undefined : servedOf(seat.machine.system),
+});
+
+// value: why a tab opened by its address is not listed here: whom its extension is for.
+export function keptFrom(
+    modules: readonly TabModule[],
+    seat: Seat,
+    extensions: readonly Extension[],
+    tab: string,
+): string | undefined {
+    const only = modules.find((one) => one.id === tab && !one.applies(tabbedOf(seat)))?.only;
+    const extension = extensions.find((one) => tabOf(one.id) === tab);
+    return only === undefined || extension === undefined
+        ? undefined
+        : `${extension.name} is for ${only}.`;
+}
+
 const rankOf = (order: readonly string[], id: string): number => {
     const at = order.indexOf(id);
     return at === -1 ? order.length : at;
@@ -37,7 +57,7 @@ export function tabItemsOf(
     extensions: readonly Extension[],
     failing: number,
 ): readonly TabItem[] {
-    const tabbed = { device: seat.kind === 'device', id: idOf(seat) };
+    const tabbed = tabbedOf(seat);
     const applying = modules.filter((one) => one.applies(tabbed));
     const coreOrder = CORE.map(([id]) => id);
     const core = applying

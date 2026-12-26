@@ -47,6 +47,28 @@ export const needsNamed = (
         ),
     }));
 
+// value: a name as a pattern takes it, letter for letter.
+const literal = (name: string): string => name.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+
+type Around = { readonly after: string; readonly before: string };
+
+// invariant: a need names its machine once: where its sentence has the name, or else before it. A place said only to
+// invariant: name the machine (« on dev ») goes, for the name stands first. `names` is what a person reads, then the id.
+export function needAround(names: readonly [string, ...string[]], text: string): Around {
+    const own = String.raw`(?<![\w.-])(?:${names.map(literal).join('|')})(?![\w-]|\.\w)`;
+    const said = text.replace(new RegExp(` (?:from|in|of|on) ${own}`, 'u'), '');
+    const found = new RegExp(own, 'u').exec(said);
+    return found === null
+        ? { after: `: ${said}`, before: '' }
+        : { after: said.slice(found.index + found[0].length), before: said.slice(0, found.index) };
+}
+
+// value: the same need in one line, for a list or a voice.
+export function needLine(names: readonly [string, ...string[]], text: string): string {
+    const { after, before } = needAround(names, text);
+    return `${before}${names[0]}${after}`;
+}
+
 export function plural(count: number, word: string, many?: string): string {
     return `${count} ${count === 1 ? word : (many ?? `${word}s`)}`;
 }
@@ -132,12 +154,9 @@ export function stamp(at: number, now: number): string {
 // value: the scale a stamp is said at: a block of a page, or a device's whole card, which says the day alone.
 export type Scale = 'block' | 'device';
 
-// invariant: a stamp is always the engine's read time: "N s ago" under a minute, "as of HH:MM" the same day, and the
-// day before that, with its hour at the scale of a block.
+// invariant: a stamp is always the engine's read time: "as of HH:MM" the same day, and the day before that, with its
+// hour at the scale of a block.
 export function asOf(at: number, now: number, scale: Scale): string {
-    if (now - at < 60_000) {
-        return `${Math.max(0, Math.round((now - at) / 1000))}${NB}s ago`;
-    }
     if (new Date(at).toDateString() === new Date(now).toDateString()) {
         return `as of ${hm(at)}`;
     }

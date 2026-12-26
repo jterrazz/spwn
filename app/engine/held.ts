@@ -2,6 +2,7 @@ import { thisMac } from '@spwn/core/extension';
 
 import { namedIn, naming } from './naming.ts';
 import { placesOf } from './placing.ts';
+import { signing } from './signing.ts';
 import { spelled } from './spelled.ts';
 import type { Identified, Spelled } from './spelled.ts';
 
@@ -180,6 +181,12 @@ export function staged(named: Named): Staged {
     return (name) => stages[name];
 }
 
+// invariant: a sign-in waits minutes for a person, so it holds its machine's sign-in alone: a stop ends it at once.
+function signedIn(named: Named, input: Given): readonly Key[] {
+    const [machine = ''] = namedIn('accounts.sign-in', input);
+    return machine === '' ? [alone, registered] : [exclusive(signing(machine)), registered];
+}
+
 // value: the rows of the lock table that take more than the turn: each call that writes a resource a narrowed act
 // writes, with the key it takes for it (specs/architecture/locks/resources.txt).
 function rowsOf(named: Named): Readonly<Record<string, Hold>> {
@@ -189,6 +196,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
     ]);
     return {
         ...Object.fromEntries(filing),
+        'accounts.sign-in': (input) => signedIn(named, input),
         'devices.key': () => [shared(deviceKey)],
         'devices.link': () => [alone, shared(deviceKey)],
         'devices.pair': () => [alone, shared(deviceKey)],
@@ -215,7 +223,6 @@ export const turned: readonly string[] = [
     'rules.enable',
     'rules.disable',
     'upkeep.set',
-    'accounts.sign-in',
     'devices.forget',
     'engine.beat',
     'engine.open',

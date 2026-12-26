@@ -67,6 +67,16 @@ async function signIn(machine: string, service: string, app: string): Promise<Op
     }
 }
 
+// invariant: the process opens a page of the services alone, which it lists itself: any other address is refused.
+async function page(address: string, app: string): Promise<Opened> {
+    try {
+        await invoke('reach_page', { address });
+        return { state: 'done' };
+    } catch (error) {
+        return { state: 'refused', why: refusedOf(error, app) };
+    }
+}
+
 // invariant: the process opens a Terminal each time it is asked. While one sign-in of a machine to a service has no
 // invariant: answer, asking for it again joins it, wherever it is asked from; once answered it can be asked anew.
 export function held(open: Required<Shell>['signIn']): Required<Shell>['signIn'] {
@@ -89,12 +99,16 @@ export function held(open: Required<Shell>['signIn']): Required<Shell>['signIn']
 
 /**
  * A machine reached through the bundle's own command line, by the process of the app named `app`: `terminal` opens
- * Terminal on it, and `exec` runs one command there, and `signIn` opens Terminal on the sign-in of a service there.
+ * Terminal on it, and `exec` runs one command there, and `signIn` opens Terminal on the sign-in of a service there;
+ * `page` opens the page a sign-in waits at in the browser.
  */
-export function machineOf(app: string): Required<Pick<Shell, 'exec' | 'signIn' | 'terminal'>> {
+export function machineOf(
+    app: string,
+): Required<Pick<Shell, 'exec' | 'page' | 'signIn' | 'terminal'>> {
     const signingIn = held(async (machine, service) => await signIn(machine, service, app));
     return {
         exec: async (machine, command) => await exec(machine, command, app),
+        page: async (address) => await page(address, app),
         signIn: signingIn,
         terminal: async (machine) => await terminal(machine, app),
     };

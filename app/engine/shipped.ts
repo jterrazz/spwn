@@ -2,7 +2,7 @@ import { compose } from '@spwn/core';
 import type { Grounds, Guest } from '@spwn/core';
 import { compose as composeEngine, devicesOf, sheetOf } from '@spwn/core/engine/engine';
 import type { Installed } from '@spwn/core/engine/engine';
-import { chosen, createSystem, judgeOf } from '@spwn/core/engine/system';
+import { chosen, createSystem, judgeOf, markOf } from '@spwn/core/engine/system';
 import type { realKernel } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
 import { data, loginKeychain, placeOf, socket, state } from '@spwn/core/kernel/configuration/place';
@@ -12,6 +12,8 @@ import { effects } from '@spwn/store';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 
 import { configured, joined, settingsOf } from './composing.ts';
+import { deferred } from './deferred.ts';
+import type { Kept } from './deferred.ts';
 import { enclaveOf } from './enclaving.ts';
 import type { Keep } from './ended.ts';
 import { extensions, releasing } from './extensions.ts';
@@ -23,8 +25,6 @@ import { socketBytes } from './modes.ts';
 import { composedOr } from './opening.ts';
 import { gitSearched, program as programOf } from './program.ts';
 import type { Yours } from './program.ts';
-import { deferred } from './registry.ts';
-import type { Kept } from './registry.ts';
 import { timing } from './spent.ts';
 import { stamped } from './stamped.ts';
 import { store } from './stored.ts';
@@ -274,7 +274,7 @@ function groundsOf(
         home,
         judged: judgeOf(kernel, []),
         path: gitSearched(process.platform),
-        programs: chosen(made.system.programs, process.platform),
+        programs: chosen(made.system.programs, process.platform, markOf(kernel)),
         project: project.path,
         store: store(),
         yours: yoursOf(local, { data: place.data, home, project: project.path }),

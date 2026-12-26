@@ -1,6 +1,8 @@
 import { Button } from '@spwn/components/graphite';
+import { memo } from 'react';
 import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 
+import { alike } from '../../../../../application/fleet/same.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { OperationLine } from '../../parts/operation.tsx';
 import { ChecksCell, LoadCell, LoadHeads, PhoneCell, StateCell } from './cells.tsx';
@@ -43,20 +45,29 @@ function between(event: KeyboardEvent<HTMLDivElement>): void {
     }
 }
 
-function Check({ row, select }: { readonly row: Row; readonly select: Selecting }): ReactElement {
-    const kids = select.kids(row);
-    const checked = row.head
-        ? kids.length > 0 && kids.every((id) => select.selected.has(id))
-        : select.selected.has(row.id);
+// value: the checkbox of one row, as that row alone needs it.
+type Checking = {
+    readonly checked: boolean;
+    readonly closed: boolean;
+    readonly toggle: (row: Row) => void;
+};
+
+function checkingOf(row: Row, { kids: under, selected, toggle }: Selecting): Checking {
+    const kids = row.head ? under(row) : [row.id];
+    const checked = kids.length > 0 && kids.every((id) => selected.has(id));
+    return { checked, closed: kids.length === 0, toggle };
+}
+
+function Check({ check, row }: { readonly check: Checking; readonly row: Row }): ReactElement {
     return (
         <td className="chk">
             <input
-                aria-label={`Select ${row.head ? `${row.name} and its machines` : row.id}`}
-                checked={checked}
+                aria-label={`Select ${row.head ? `${row.name} and its machines` : row.name}`}
+                checked={check.checked}
                 className="cbx"
-                disabled={row.head && kids.length === 0}
+                disabled={check.closed}
                 onChange={() => {
-                    select.toggle(row);
+                    check.toggle(row);
                 }}
                 onClick={(event) => {
                     event.stopPropagation();
@@ -135,37 +146,43 @@ function VerbCell({
     );
 }
 
-function FleetRow({
+function RowOf({
     acts,
-    drawn,
-    first,
+    alone,
+    check,
+    kid,
+    phone,
     row,
 }: {
     readonly acts: Acts;
-    readonly drawn: Drawn;
-    readonly first: boolean;
+    readonly alone: boolean;
+    readonly check: Checking | undefined;
+    readonly kid: boolean;
+    readonly phone: boolean;
     readonly row: Row;
 }): ReactElement {
-    const kid = drawn.kids && !row.head;
     const className = ['go', kid ? 'kid' : '', row.head ? 'hostrow' : ''].filter(Boolean).join(' ');
     const open = (): void => {
         acts.open(row);
     };
     return (
         <tr className={className} onClick={open}>
-            {drawn.select === undefined ? null : <Check row={row} select={drawn.select} />}
+            {check === undefined ? null : <Check check={check} row={row} />}
             <NameCell open={open} row={row} />
             <td className="stc">
-                <StateCell alone={drawn.alone === true} row={row} />
+                <StateCell row={row} />
             </td>
             <td className="hc">
-                <ChecksCell checks={row.checks} />
+                <ChecksCell row={row} />
             </td>
-            <VerbCell acts={acts} alone={drawn.alone === true} row={row} />
-            <PhoneCell load={row.load} shown={!drawn.quiet && first} />
+            <VerbCell acts={acts} alone={alone} row={row} />
+            <PhoneCell load={row.load} shown={phone} />
         </tr>
     );
 }
+
+// invariant: a row is drawn again only when what it says changed, whatever became of the rows beside it.
+const FleetRow = memo(RowOf, alike);
 
 function Head({ drawn, word }: { readonly drawn: Drawn; readonly word: string }): ReactNode {
     return drawn.quiet ? <span className="vh-only">{word}</span> : word;
@@ -208,9 +225,11 @@ export function FleetTable({
                     {rows.map((row, at) => (
                         <FleetRow
                             acts={acts}
-                            drawn={drawn}
-                            first={at === 0}
+                            alone={drawn.alone === true}
+                            check={drawn.select && checkingOf(row, drawn.select)}
                             key={row.id}
+                            kid={drawn.kids && !row.head}
+                            phone={!drawn.quiet && at === 0}
                             row={row}
                         />
                     ))}

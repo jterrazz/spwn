@@ -20,6 +20,7 @@ export function useActivity(id: string) {
         cpu: load,
         memory: used,
         older: isOlder(memory),
+        waiting: { cpu: cpu.kind === 'waiting', memory: memory.kind === 'waiting' },
         strain: strainOf(load, needs.kind === 'read' && overloadNeeded(needs.value, id)),
         free: used && amount !== undefined && amount <= used.max ? used.max - amount : undefined,
     };

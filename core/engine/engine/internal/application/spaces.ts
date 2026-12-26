@@ -10,6 +10,7 @@ import type { Document } from '../../../../kernel/page/page.ts';
 import type { Carry, Shelf, Store } from '../../../../kernel/record/record.ts';
 import type { Mark } from '../../../../kernel/secret/mark.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
+import type { Folders } from '../../../facts/composition.ts';
 import type { Found as Wanting } from '../../../findings/composition.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import type { Here } from '../../../host/host.ts';
@@ -56,6 +57,8 @@ export type Fleet = Partial<Reached> & {
     readonly calls?: readonly Handler[];
     readonly looking?: Looking;
     readonly wake?: () => void;
+    // value: by the name of a read, what tells it that what it reads changed with no act of Spwn, while it is watched.
+    readonly folders?: Folders;
     // value: the creation of the machine a word names, its id, an `@`, then when its record was written, which every
     // record the engine keeps about it is keyed by; none keys each by the word.
     readonly creation?: (context: Context, machine: string) => Promise<string>;
@@ -92,6 +95,10 @@ export type Fleet = Partial<Reached> & {
     readonly stop?: (context: Context, machine: string) => Promise<boolean>;
     // value: whether a machine is stopped now, so nothing is read on it while it is; none says no machine is.
     readonly stopped?: (context: Context, machine: string) => Promise<boolean>;
+    // value: the context a call finds the machine it names in; none finds it in the look it shares.
+    readonly naming?: (context: Context, machine: string) => Promise<Context>;
+    // value: whether Spwn starts or stops a machine now, so no check is judged on it; none says it never does.
+    readonly moving?: (machine: string) => boolean;
     // value: the processors and the memory in megabytes what runs a machine holds now, read at each asking; none says
     // it holds none.
     readonly sized?: (context: Context, machine: string) => Promise<Sized>;

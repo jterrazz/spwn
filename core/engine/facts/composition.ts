@@ -8,7 +8,7 @@ import { admittedFor } from '../device/contract/presented.ts';
 import { watch } from './contract/facts.ts';
 import type { Last } from './contract/lasting.ts';
 import { standsOn, touches } from './internal/application/fact.ts';
-import type { Call, Changed, Kept, Time, Whose } from './internal/application/fact.ts';
+import type { Call, Changed, Folder, Time, Whose } from './internal/application/fact.ts';
 import { Facts } from './internal/application/facts.ts';
 import { lasting } from './internal/application/lasting.ts';
 import { Look } from './internal/application/look.ts';
@@ -16,7 +16,13 @@ import type { Looking } from './internal/application/look.ts';
 import { keyOf, telling } from './internal/application/telling.ts';
 
 export { standsOn, touches } from './internal/application/fact.ts';
-export type { Changed, Kept } from './internal/application/fact.ts';
+export type { Changed } from './internal/application/fact.ts';
+
+// value: by the name of a read, what tells it that what it reads changed.
+export type Folders = ReadonlyMap<string, Folder>;
+
+// value: how long an act waits for whoever looks to be handed what it changed, in milliseconds.
+const seen = 2000;
 
 function after(ms: number, done: () => void): () => void {
     const timer = setTimeout(done, ms);
@@ -40,7 +46,11 @@ function keeping(facts: Facts, acts: readonly string[], kept: Call): Handler {
     const { fresh, handler } = kept;
     return {
         invoke: async (context, raw, each) => {
-            if (passes(context) || acts.some((act) => touches(fresh, act))) {
+            if (passes(context)) {
+                return await handler.invoke(context, raw, each);
+            }
+            if (acts.some((act) => touches(fresh, act))) {
+                facts.passed(keyOf(kept, raw));
                 return await handler.invoke(context, raw, each);
             }
             const fact = facts.fact(keyOf(kept, raw), raw, kept);
@@ -72,7 +82,7 @@ function saying(handler: Handler, stale: (read: string) => void): Handler {
 // value: the reads that declare how long they are worth showing, by their names: never one that names a secret.
 function keptOf(
     calls: readonly Handler[],
-    folders: ReadonlyMap<string, NonNullable<Kept['folder']>> | undefined,
+    folders: Folders | undefined,
     whose: ((read: Meta) => Whose) | undefined,
 ): ReadonlyMap<string, Call> {
     const kept = new Map<string, Call>();
@@ -109,17 +119,34 @@ function answering(
     });
 }
 
+// invariant: whoever looks at the machines is waited for, a bounded while, until it was handed what an act did to them.
+// Only what a folder holds is waited for, which is read at once; no other read holds an act back.
+function seenBy(facts: Facts, wait: Time['after']): (act: string) => Promise<void> {
+    return async (act) => {
+        const { promise, resolve } = Promise.withResolvers<undefined>();
+        const drop = wait(seen, () => {
+            resolve(undefined);
+        });
+        const held = facts.shown(
+            ({ folder, fresh }) => folder !== undefined && touches(fresh, act),
+        );
+        await Promise.race([held, promise]);
+        drop();
+    };
+}
+
 // value: the calls of the program over one table: each read that declares how long it is worth showing answers from it,
 // and `facts.watch` tells what changes. `acting` is what the one place that wraps every act calls when it begins, and
 // what it answers when it ends; `end` ends each read under way with the engine. A call that names a secret is never
 // kept, whatever it declares. `last` keeps a read of the engine's own, `changed` is told each fact whose words changed,
 // and `aged` says the answers of one read are to be read again. `looking` has the reads that begin together share one
-// look at the machines, and `whose` tells the machine a read names from another made since under its name.
+// look at the machines, and `whose` tells the machine a read names from another made since under its name. `seen` ends
+// once whoever looks at the machines was handed what that act did to them, or waited long enough.
 export function compose(given: {
     readonly after?: Time['after'];
     readonly calls: readonly Handler[];
     readonly changed?: (changed: Changed) => void;
-    readonly folders?: ReadonlyMap<string, NonNullable<Kept['folder']>>;
+    readonly folders?: Folders | undefined;
     readonly late: Time['late'];
     readonly looking?: Looking | undefined;
     readonly now: () => number;
@@ -131,6 +158,7 @@ export function compose(given: {
     readonly calls: readonly Handler[];
     readonly end: () => Promise<void>;
     readonly last: Last;
+    readonly seen: (act: string) => Promise<void>;
 } {
     const { late, now } = given;
     const look = new Look(given.looking ?? ((context) => context), now);
@@ -152,8 +180,7 @@ export function compose(given: {
     };
     const calls = answering(given.calls, kept, { acts, facts, stale });
     const watching = bindWatch(watch, async (context, input, each) => {
-        const { epoch: held, want } = input;
-        const asked = { epoch: held, want: want ?? [] };
+        const asked = { epoch: input.epoch, want: input.want ?? [] };
         await telling({ carry, epoch, facts, kept, time }, context, asked, each);
     });
     return {
@@ -172,5 +199,6 @@ export function compose(given: {
         calls: [...calls, watching],
         end: facts.end.bind(facts),
         last: lasting(facts, now, (context) => admittedFor(context) !== undefined),
+        seen: seenBy(facts, time.after),
     };
 }

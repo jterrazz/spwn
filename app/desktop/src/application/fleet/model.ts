@@ -23,6 +23,8 @@ export type Agent = 'ok' | 'silent';
 
 // value: a machine's id, name, device and power, plus the details its source serves.
 export type Machine = {
+    // value: what this window asked of it and no list says yet, in a word.
+    readonly doing?: string;
     readonly leftover?: Disk;
     readonly proof?: Proof;
     readonly address: Served<string>;
@@ -267,6 +269,8 @@ export type Operation = {
     readonly id: string;
     readonly label: string;
     readonly said?: string;
+    // value: the page a sign-in waits at and its code, told while it waits and never drawn in the list.
+    readonly shown?: { readonly address: string; readonly code?: string };
     readonly spawn: boolean;
     readonly started: number;
     readonly step: number;

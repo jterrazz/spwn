@@ -7,10 +7,10 @@ export function levelTarget(level: SettingLevel): string {
     return level.kind === 'machine' ? level.machine : level.kind === 'shared' ? 'This Mac' : 'all';
 }
 
-export function levelTitle(level: SettingLevel): string {
+export function levelTitle(level: SettingLevel, named: (id: string) => string): string {
     switch (level.kind) {
         case 'machine': {
-            return level.machine === 'This Mac' ? level.machine : `machine ${level.machine}`;
+            return level.machine === 'This Mac' ? level.machine : `machine ${named(level.machine)}`;
         }
         case 'shared': {
             return 'This Mac and its machines';

@@ -6,6 +6,7 @@ import { servedOf } from '../../../../application/fleet/read.ts';
 import { gb, plural } from '../../../../application/fleet/said.ts';
 import { asksAgain, unlisted } from '../../../../application/fleet/setup.ts';
 import { shortName } from '../pages/library/title.ts';
+import { Worded } from '../parts/worded.tsx';
 
 type Step = {
     readonly does: string;
@@ -121,8 +122,14 @@ export function Steps({
         >
             {steps.map(({ detail, does, named }) => (
                 <li key={does}>
-                    <span>{does}</span>
-                    {detail === undefined ? null : <span data-named={named}>{detail}</span>}
+                    <span>
+                        <Worded said={does} />
+                    </span>
+                    {detail === undefined ? null : (
+                        <span data-named={named}>
+                            <Worded said={detail} />
+                        </span>
+                    )}
                 </li>
             ))}
         </ol>

@@ -1,4 +1,9 @@
-import type { Measure, Operation, OperationStep } from '../../../application/operations/state.ts';
+import type {
+    Measure,
+    Operation,
+    OperationStep,
+    Page,
+} from '../../../application/operations/state.ts';
 import { refusedOf } from './refused.ts';
 
 function text(value: object, key: string): string | undefined {
@@ -36,6 +41,17 @@ function measureOf(value: unknown): Measure | undefined {
         : undefined;
 }
 
+// invariant: a page is an address of the web over https and nothing else, or the step shows none.
+function pageOf(value: unknown): Page | undefined {
+    if (!isObject(value)) {
+        return undefined;
+    }
+    const [address, code] = [text(value, 'address'), text(value, 'code')];
+    return address === undefined || URL.parse(address)?.protocol !== 'https:'
+        ? undefined
+        : { address, ...(code === undefined ? {} : { code }) };
+}
+
 function stepOf(value: unknown): OperationStep | undefined {
     if (!isObject(value)) {
         return undefined;
@@ -45,7 +61,13 @@ function stepOf(value: unknown): OperationStep | undefined {
         return undefined;
     }
     const measure = measureOf(Reflect.get(value, 'measure'));
-    return { name, state, ...(measure === undefined ? {} : { measure }) };
+    const shown = pageOf(Reflect.get(value, 'shown'));
+    return {
+        name,
+        state,
+        ...(measure === undefined ? {} : { measure }),
+        ...(shown === undefined ? {} : { shown }),
+    };
 }
 
 function stepsOf(value: unknown): readonly OperationStep[] | undefined {

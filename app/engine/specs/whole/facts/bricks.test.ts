@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { soon, told, unmade } from '../__setup__/homes.ts';
+import { inTree, soon, told, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
 import { call, tartOf } from '../__setup__/life.ts';
 import { machine } from './__setup__/machine.ts';
@@ -136,6 +136,27 @@ describe('bricks', () => {
             ['setup', '', ['hypervisor.show']],
         ]);
     }, 120_000);
+
+    // invariant: a start on a Mac places the device's key as root and stops a machine that refuses it, so the guest of
+    // these proofs takes that step on every system, where a system without a device key never asks it.
+    test('a guest of the proof takes the root step a start on a Mac asks', async () => {
+        // Given - a running machine that holds the programs given alone
+        const { left, place } = await machine(programs);
+
+        // When - the step that places the key is asked as root, then a program it does not hold
+        const exits = [
+            ['sudo', '-n', '--', '/bin/mkdir', '-p', '/home/admin/.ssh'],
+            ['absent'],
+        ].map(
+            (asked) =>
+                inTree([tartOf(place), 'exec', 'dev', ...asked], { TART_HOME: place.machines })
+                    .exit,
+        );
+        await left();
+
+        // Then - the step is taken, and the other is absent
+        expect(exits).toStrictEqual([0, 127]);
+    }, 60_000);
 
     // invariant: a list of `tart` costs the Mac a program and its disk, so a read asks it once whatever it says of it.
     test('the images are read with one list of tart', async () => {

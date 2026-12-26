@@ -22,8 +22,12 @@ export type Finding = {
 export type Job = {
     readonly name: string;
     readonly run: (context: Context, machine: Machine, at: Date) => Promise<void>;
-    // value: the seconds at least between two runs of the job on one machine; 60 when it says none.
-    readonly every?: number;
+    // value: the seconds at least between two runs of the job on one machine, 60 at the least: the engine wakes for
+    // nothing sooner, and an extension that asks for less is refused.
+    readonly every: number;
+    // value: what the machine and its owner get for being read again and again, one line. A job with no answer to that
+    // is refused.
+    readonly why: string;
     // value: a job that acts on its machine, run as an act and never as a reading, for at most `bound` seconds; none
     // saying it reads, its guest commands given the reading's time and the whole job 30 s at most.
     readonly acts?: { readonly bound: number };

@@ -12,7 +12,7 @@ Fields present on each [extension](extension-api.md), including the grants it re
 | [activity](../../extensions/activity/README.md)       | `calls`, `checks`, `configuration`, `grants`, `histories`, `jobs`, `name`, `pages`, `space`, `summary`                      | `run-on-machine`                 |
 | [awake](../../extensions/awake/README.md)             | `adapters`, `admin`, `calls`, `ends`, `grants`, `histories`, `jobs`, `leaves`, `name`, `opens`, `pages`, `space`, `summary` | `run-on-machine`, `run-as-root`  |
 | [automations](../../extensions/automations/README.md) | `adapters`, `calls`, `grants`, `home`, `name`, `pages`, `space`, `summary`                                                  | `run-on-machine`, `home-files`   |
-| [ports](../../extensions/ports/README.md)             | `calls`, `grants`, `histories`, `jobs`, `name`, `opens`, `pages`, `space`, `summary`                                        | `run-on-machine`                 |
+| [ports](../../extensions/ports/README.md)             | `calls`, `grants`, `histories`, `jobs`, `name`, `pages`, `space`, `summary`                                                 | `run-on-machine`                 |
 | [servers](../../extensions/servers/README.md)         | `calls`, `checks`, `grants`, `histories`, `jobs`, `name`, `opt`, `pages`, `space`, `summary`                                | `run-on-machine`, `keep-running` |
 | [storage](../../extensions/storage/README.md)         | `calls`, `checks`, `configuration`, `grants`, `keys`, `name`, `pages`, `space`, `summary`                                   | `run-on-machine`, `host-files`   |
 

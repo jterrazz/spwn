@@ -181,6 +181,9 @@ export type Machine = {
     // machine, and one that runs is said wanted running, as its owner's own start says it; one that is stopped is left
     // so. With `keep` false the yes is taken back. Nothing is started here, and This Mac is never kept.
     readonly upheld: (context: Context, keep?: boolean) => Promise<Upheld>;
+    // invariant: the Mac the engine runs on, to a machine that is a guest of it: a handle of the same extension, held to
+    // the same grants, that ends with this one. None on a machine that is no guest.
+    readonly mac?: (context: Context) => Promise<Machine>;
     // invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
     // that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.
     readonly engine: () => number;

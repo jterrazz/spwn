@@ -35,6 +35,11 @@ and nowhere else.
 - An ordinary call is handed a kept answer only when it is less than two
   seconds old. You can also change things outside Spwn, and a list you ask
   for must be right.
+- A watch of the machines that opens looks once at the files of the guests.
+  What changed while nobody watched is read at once. What those files do not
+  say, such as the space a disk takes, waits for the whole list, each minute.
+- A read that names a machine finds it in the last list while the files of
+  its guest are unchanged, so what Spwn keeps of it costs no program.
 - The engine reads some things for itself, such as the checks behind your
   needs. Those answers live in the same table, under the same rules.
 - A need is judged from the last answer of its check, for twelve minutes by
@@ -81,8 +86,10 @@ This forbids:
   failure changes nothing on screen.
 - An act on one machine makes the facts of every machine stale, since it
   may name that machine by its name or by its ID.
-- The window still uses its own timers. Until it moves to `facts.watch`,
-  it saves nothing.
+- The window follows every read that declares `fresh` here, while a page
+  shows it. Any other read is asked when a page shows it.
+- A read that fails while a page shows it is tried again when an answer would
+  be, and after five minutes at most. Press **Try again** to have it read at once.
 - A watch names a fact by its call and input, so changing either is a
   change of what the engine promises its readers.
 - If most reads turn out to be asked by one reader each, the table is not

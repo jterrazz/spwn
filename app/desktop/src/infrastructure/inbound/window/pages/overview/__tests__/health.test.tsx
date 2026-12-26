@@ -22,9 +22,11 @@ describe('health', () => {
             /colspan="5"[^>]*>Mac mini<[\s\S]*colspan="2"[^>]*>MacBook Pro<[\s\S]*colspan="2"[^>]*>Mac mini \(old\)</u,
         );
         expect(result.html.text).toMatch(
-            /aria-label="Programs at their declared version fails on domekitchen-macos"[\s\S]*title="Programs at their declared version: can't check tmp-desktop7-build"/u,
+            /aria-label="Programs at their declared version fails on domekitchen-macos"[\s\S]*title="Programs at their declared version: can't check tmp-desktop7-build(?: · checked [^"]*)?"/u,
         );
-        expect(result.html.text).toContain('title="domekitchen-macos · macOS virtual machine"');
+        expect(flat(result.html.text)).toContain(
+            'title="domekitchen-macos · macOS virtual machine · checked 2 min ago"',
+        );
     });
 
     test('a failing cell opens the machine’s Machinefile tab, a failing check the machines it fails on', async () => {

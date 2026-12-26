@@ -44,7 +44,7 @@ const freeOf = (state: Mutable, id: string, raw: Raw): Served<number> =>
         ? { unserved: 'its device is unreachable' }
         : diskFree(state, id, raw);
 
-// invariant: machines.watch tells a machine temporary when it is ephemeral and kept otherwise, and no other life.
+// invariant: machines.list tells a machine temporary when it is ephemeral and kept otherwise, and no other life.
 function engineLife(raw: Raw): Life {
     return raw.life === 'temporary' ? 'temporary' : 'kept';
 }

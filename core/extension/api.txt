@@ -46,6 +46,7 @@ face core/extension/index.ts
     Grammar  core/extension/command.ts
     Grant  core/extension/extension.ts
     Handler  core/kernel/call/meta.ts
+    Hearing  core/kernel/call/hearing.ts
     Held  core/kernel/page/files.ts
     History  core/extension/concepts.ts
     Holds  core/kernel/page/files.ts
@@ -80,6 +81,7 @@ face core/extension/index.ts
     Prepared  core/extension/key.ts
     Pressed  core/kernel/page/cells.ts
     Preview  core/kernel/page/cards.ts
+    Progress  core/kernel/call/progress.ts
     Quantity  core/kernel/page/quantity.ts
     Question  core/extension/command.ts
     Ran  core/extension/machine.ts
@@ -97,6 +99,7 @@ face core/extension/index.ts
     Setting  core/kernel/page/form.ts
     Share  core/kernel/page/facts.ts
     Shares  core/kernel/page/facts.ts
+    Shown  core/kernel/call/progress.ts
     Sight  core/kernel/call/awaited.ts
     Sketch  core/kernel/page/cards.ts
     Sought  core/kernel/page/tree.ts
@@ -180,6 +183,7 @@ face core/extension/index.ts
     gigabytes  core/extension/page.ts
     glyphs  core/kernel/page/cards.ts
     gridIcon  core/extension/page.ts
+    hearingOn  core/kernel/call/hearing.ts
     held  core/kernel/page/files.ts
     historyOf  core/extension/bind.ts
     homeFiles  core/extension/extension.ts
@@ -232,6 +236,7 @@ face core/extension/index.ts
     plugIcon  core/extension/page.ts
     pressed  core/kernel/page/cells.ts
     program  core/kernel/configuration/place.ts
+    progressOf  core/kernel/call/progress.ts
     prose  core/extension/page.ts
     pulseIcon  core/extension/page.ts
     quantity  core/kernel/page/quantity.ts
@@ -250,6 +255,7 @@ face core/extension/index.ts
     shapesIcon  core/extension/page.ts
     share  core/kernel/page/facts.ts
     shares  core/kernel/page/facts.ts
+    silent  core/kernel/failure/mode.ts
     sketch  core/kernel/page/cards.ts
     sought  core/kernel/page/tree.ts
     spark  core/kernel/page/cells.ts
@@ -282,6 +288,7 @@ face core/extension/index.ts
     waits  core/kernel/page/tree.ts
     warn  core/extension/page.ts
     wire  core/kernel/schema/described.ts
+    withCancel  core/kernel/confirmation/context.ts
     word  core/kernel/page/files.ts
     words  core/kernel/page/files.ts
     wordsGrammar  core/extension/command.ts
@@ -742,7 +749,8 @@ export type History = {
 export type Job = {
     readonly name: string;
     readonly run: (context: Context, machine: Machine, at: Date) => Promise<void>;
-    readonly every?: number;
+    readonly every: number;
+    readonly why: string;
     readonly acts?: {
         readonly bound: number;
     };
@@ -1007,6 +1015,7 @@ export type Machine = {
     readonly fileNaming: (context: Context) => Promise<string>;
     readonly turnedHere: (context: Context) => Promise<boolean>;
     readonly upheld: (context: Context, keep?: boolean) => Promise<Upheld>;
+    readonly mac?: (context: Context) => Promise<Machine>;
     readonly engine: () => number;
     readonly now: () => string;
     readonly guest: () => boolean;
@@ -1402,6 +1411,14 @@ type Worded = {
     readonly word?: string;
 };
 
+file core/kernel/call/hearing.ts
+export declare function hearingOn(context: Context, hearing: Hearing): Context;
+export type Hearing = {
+    readonly hear: (said: string) => number | undefined;
+    readonly spent: () => void;
+    readonly within: number;
+};
+
 file core/kernel/call/inputs.ts
 export type How = 'argument' | 'argument-optional' | 'flag' | 'on' | 'switch' | 'words';
 export type Input = {
@@ -1484,6 +1501,24 @@ export type Plan = {
     readonly writes: readonly string[];
 };
 
+file core/kernel/call/progress.ts
+export declare function progressOf(context: Context): Progress;
+export type Measure = {
+    readonly kind: 'percent';
+    readonly size?: number;
+    readonly value: number;
+};
+export type Progress = {
+    readonly measure: (measure: Measure) => void;
+    readonly part?: (name: string) => void;
+    readonly show?: (shown: Shown) => void;
+    readonly step: (name: string) => void;
+};
+export type Shown = {
+    readonly address: string;
+    readonly code?: string | undefined;
+};
+
 file core/kernel/call/undone.ts
 export type Undone = {
     readonly again: string;
@@ -1533,6 +1568,10 @@ export type Action = {
 };
 
 file core/kernel/confirmation/context.ts
+export declare function withCancel(context: Context): readonly [
+    Context,
+    () => void
+];
 export type Context = {
     readonly signal: AbortSignal;
     readonly values: ReadonlyMap<symbol, unknown>;
@@ -1590,6 +1629,7 @@ export declare class Mode {
     asking(subject: string, seen: string): FailureError;
     because(subject: string, cause: unknown): FailureError;
 }
+export declare const silent: Mode;
 
 file core/kernel/page/block.ts
 export declare function split(given?: Init<Split>): Split;

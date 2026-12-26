@@ -2,6 +2,8 @@ import { Dot, Toast } from '@spwn/components/graphite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import { spoken } from '../parts/worded.tsx';
+
 // value: how long a toast stays.
 export const TOAST_MS = 2600;
 
@@ -40,7 +42,7 @@ export function Toasts({ toasts }: { readonly toasts: readonly Toasted[] }): Rea
             {toasts.map((one) => (
                 <Toast key={one.id}>
                     <Dot tone="ok" />
-                    {one.said}
+                    {spoken(one.said)}
                 </Toast>
             ))}
         </div>

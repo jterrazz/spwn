@@ -3,8 +3,10 @@ import ts from 'typescript';
 // value: the globals of the runtime a file reaches the world through, by value; the objects among them are read with
 // the member they are asked for.
 const worldly = new Set([
+    'Atomics',
     'Bun',
     'Date',
+    'EventSource',
     'FinalizationRegistry',
     'Function',
     'Intl',

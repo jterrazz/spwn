@@ -103,6 +103,7 @@ fn main() {
             next::next_quit,
             notices::notices_allow,
             machines::reach_exec,
+            machines::reach_page,
             machines::reach_sign_in,
             machines::reach_terminal,
             reach::window_local_network_ask,

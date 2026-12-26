@@ -4,6 +4,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import { healthOf } from '../../../../../application/fleet/rules.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useNow } from '../../parts/aged.ts';
+import { Cut } from '../../parts/dated.tsx';
 import { Dots } from '../../parts/dots.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -12,19 +13,25 @@ import type { Column, Mark, Matrix, MatrixRow } from './matrix.ts';
 import { checkedAgo, lastCheck, served, valueOf } from './post.ts';
 import { Unchecked } from './untracked.tsx';
 
+// invariant: a result is dated by the checks of its own computer, never by those of another.
+const datedBy = ({ at }: Column, now: number): string =>
+    at === undefined ? '' : ` · checked ${checkedAgo(at, now)}`;
+
 function CellOf({
     cell,
     column,
+    now,
     open,
     row,
 }: {
     readonly cell: Mark;
     readonly column: Column;
+    readonly now: number;
     readonly open: (route: Route) => void;
     readonly row: MatrixRow;
 }): ReactElement {
     if (cell === 'fail') {
-        const said = `${row.name} fails on ${column.id}`;
+        const said = `${row.name} fails on ${column.name}`;
         return (
             <td>
                 <button
@@ -33,7 +40,7 @@ function CellOf({
                     onClick={() => {
                         open({ machine: column.id, page: 'machine', tab: 'machinefile' });
                     }}
-                    title={said}
+                    title={`${said}${datedBy(column, now)}`}
                     type="button"
                 >
                     <Dot tone="warn" />
@@ -45,16 +52,12 @@ function CellOf({
         return <td />;
     }
     const unread = cell === 'unread';
+    const said = unread
+        ? `${row.name}: can't check ${column.name}`
+        : `${row.name} passes on ${column.name}`;
     return (
         <td>
-            <span
-                className="mx"
-                title={
-                    unread
-                        ? `${row.name}: can't check ${column.id}`
-                        : `${row.name} passes on ${column.id}`
-                }
-            >
+            <span className="mx" title={`${said}${datedBy(column, now)}`}>
                 <Dot tone={unread ? 'off' : 'ok'} />
             </span>
         </td>
@@ -96,9 +99,11 @@ const spanOf = (span: number): CSSProperties => Object.fromEntries([['--span', s
 
 function Heads({
     matrix,
+    now,
     open,
 }: {
     readonly matrix: Matrix;
+    readonly now: number;
     readonly open: (route: Route) => void;
 }): ReactElement {
     return (
@@ -123,7 +128,7 @@ function Heads({
                         <th
                             className="kh"
                             key={column.id}
-                            title={`${column.name} · ${column.kind}`}
+                            title={`${column.name} · ${column.kind}${datedBy(column, now)}`}
                         >
                             <button
                                 aria-label={column.name}
@@ -145,16 +150,18 @@ function Heads({
 
 function Table({
     matrix,
+    now,
     open,
 }: {
     readonly matrix: Matrix;
+    readonly now: number;
     readonly open: (route: Route) => void;
 }): ReactElement {
     const columns = matrix.groups.flatMap((group) => group.columns);
     return (
         <div className="tscroll">
             <table className="tbl stack mtx">
-                <Heads matrix={matrix} open={open} />
+                <Heads matrix={matrix} now={now} open={open} />
                 <tbody>
                     {matrix.rows.map((row) => (
                         <tr key={row.key}>
@@ -166,6 +173,7 @@ function Table({
                                     cell={row.cells[at] ?? 'empty'}
                                     column={column}
                                     key={column.id}
+                                    now={now}
                                     open={open}
                                     row={row}
                                 />
@@ -196,7 +204,7 @@ export function Health(): ReactElement {
     if (health === undefined) {
         return (
             <>
-                <PageHead title="Health" />
+                <PageHead sub={<Cut />} title="Health" />
                 <Section title="By check">
                     <div className="row">
                         <span className="t3">
@@ -210,7 +218,7 @@ export function Health(): ReactElement {
     if (health.every((row) => row.checks.length === 0)) {
         return (
             <>
-                <PageHead title="Health" />
+                <PageHead sub={<Cut />} title="Health" />
                 <Unchecked health={health} />
             </>
         );
@@ -220,17 +228,19 @@ export function Health(): ReactElement {
         <>
             <PageHead
                 sub={
-                    <Dots
-                        parts={[
-                            ['fails', summed.line],
-                            ['checked', `checked ${checkedAgo(lastCheck(health), now)}`],
-                        ]}
-                    />
+                    <Cut>
+                        <Dots
+                            parts={[
+                                ['fails', summed.line],
+                                ['checked', `checked ${checkedAgo(lastCheck(health), now)}`],
+                            ]}
+                        />
+                    </Cut>
                 }
                 title="Health"
             />
             <Section description={LEGEND} title="By check">
-                <Table matrix={matrixOf(devices, health, library)} open={open} />
+                <Table matrix={matrixOf(devices, health, library)} now={now} open={open} />
             </Section>
         </>
     );

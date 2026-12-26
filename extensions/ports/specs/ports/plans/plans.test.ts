@@ -3,7 +3,7 @@ import type { Machine } from '@spwn/core/extension';
 
 import { audience } from '../../../contract/ports.ts';
 import { Ports } from '../../../internal/application/ports.ts';
-import { address, guestOf, openedOn, servedBy, signedInMac } from '../__setup__/mac.ts';
+import { address, guestOf, servedBy, signedInMac } from '../__setup__/mac.ts';
 import type { Mac } from '../__setup__/mac.ts';
 import {
     failure,
@@ -136,8 +136,8 @@ describe('plans', () => {
         // Given - a guest with no Tailscale of its own, on a Mac where a program listens on 40000
         const mac = signedInMac();
         mac.listening.add(40_000);
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
         const before = await kept(mac, guest);
 
         // When - its port is foretold to the private network
@@ -221,8 +221,8 @@ describe('plans', () => {
     test('a plan whose network cannot be read is refused as its change would be', async () => {
         // Given - a guest shared through its Mac, which then signs out
         const mac = signedInMac();
-        const p = await openedOn(mac);
-        const guest = guestOf('dev');
+        const p = new Ports(unbounded);
+        const guest = guestOf(mac, 'dev');
         await share(p, guest, '9000', audience.private);
         mac.signOut();
 

@@ -1,4 +1,9 @@
-import { operation, readBack, stored } from '@spwn/core/engine/engine/contract/operations';
+import {
+    operation,
+    readBack,
+    stored,
+    unmeasured,
+} from '@spwn/core/engine/engine/contract/operations';
 import { answered, stopped, unanswered } from '@spwn/core/engine/link/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import { progressOf } from '@spwn/core/kernel/call/progress';
@@ -101,6 +106,64 @@ describe('stepped', () => {
             0,
             [{ name: 'fetch macos', state: 'done' }],
         ]);
+    });
+
+    test('what the memory keeps of an operation has neither a measure nor what a step shows', () => {
+        // Given - an operation whose step holds both
+        const shown = { address: 'https://example.com/device', code: '1A2B-3C4D' };
+        const registry = new Operations({ now: () => 1 });
+        const one = registry.begun({
+            call: 'accounts.sign-in',
+            cancel: () => undefined,
+            target: { kind: 'machine', name: 'dev' },
+        });
+        const measure = { kind: 'percent', value: 40 } as const;
+
+        // When - it is made ready for the memory
+        const kept = unmeasured({
+            ...one,
+            steps: [{ measure, name: 'wait', shown, state: 'running' }],
+        });
+
+        // Then - the step is its name and its state alone
+        expect(kept.steps).toStrictEqual([{ name: 'wait', state: 'running' }]);
+    });
+
+    // invariant: a code shown to a person is told to the watchers alone, and gone once its step or its operation ends.
+    test('what a step shows is told while it runs, is never written, and is gone at its end and at a cancel', async () => {
+        // Given - two sign-ins that show a code, on a registry that keeps what it writes
+        const kept = store();
+        const registry = new Operations({ kept, now: () => 1 });
+        const signing = {
+            call: 'accounts.sign-in',
+            cancel: () => undefined,
+            target: { kind: 'machine', name: 'dev' },
+        } as const;
+        const shown = { address: 'https://example.com/device', code: '1A2B-3C4D' };
+        const [used, left] = [registry.begun(signing), registry.begun(signing)];
+        const told = watching(registry);
+        for (const { id } of [used, left]) {
+            registry.stepped(id, 'wait');
+            registry.shown(id, shown);
+        }
+        await registry.written();
+        const rows = JSON.stringify([...kept.rows.values()]);
+
+        // When - the first goes on to its next step, and the second is cancelled
+        registry.stepped(used.id, 'read');
+        registry.cancel(left.id);
+        registry.shown(left.id, shown);
+        await registry.written();
+
+        // Then - the watchers saw each code once, and nothing holds it after
+        expect(told.filter((steps) => JSON.stringify(steps).includes(shown.code))).toStrictEqual([
+            [{ name: 'wait', shown, state: 'running' }],
+            [{ name: 'wait', shown, state: 'running' }],
+        ]);
+        expect(rows).not.toContain(shown.code);
+        expect(
+            JSON.stringify([...kept.rows.values(), registry.find(used.id), registry.find(left.id)]),
+        ).not.toContain(shown.code);
     });
 
     test('a step that begins ends the one before, and the step running when its operation fails reads failed', () => {

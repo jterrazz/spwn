@@ -3,6 +3,8 @@ import { describe, expect, test } from 'vitest';
 import { nextEngine } from '../engine.ts';
 import { lined } from '../fleet/__tests__/bench.ts';
 import type { Lined } from '../fleet/__tests__/bench.ts';
+import { unreadOf } from '../unread.ts';
+import { parsed } from '../watched.ts';
 import type { Heard, Timer } from '../watched.ts';
 
 // value: an engine whose every call is held until a proof tells it what to say, on a clock that never moves.
@@ -43,5 +45,16 @@ describe('unread', () => {
                 os: [],
             },
         ]);
+    });
+
+    test('an engine that ends during a call is said as the one that answers no call after it', () => {
+        // Given - the call its end cut, the one nobody took, and one lost for another reason
+        const cut = unreadOf(parsed({ kind: 'ended' }) ?? { kind: 'lost', said: '' }, 'machines');
+        const absent = unreadOf({ at: '/e.sock', kind: 'absent', said: 'no' }, 'machines');
+        const lost = unreadOf({ kind: 'lost', said: 'the line broke' }, 'machines');
+
+        // Then - the same words from the first moment, and the other keeps its own
+        expect([cut, absent]).toStrictEqual(['no engine answers', 'no engine answers']);
+        expect(lost).toContain('the line broke');
     });
 });

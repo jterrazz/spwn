@@ -1,7 +1,8 @@
-import { background, withCancel } from '../../../../kernel/confirmation/context.ts';
+import { asLook, background, withCancel } from '../../../../kernel/confirmation/context.ts';
 import { counting } from '../../../../kernel/confirmation/counting.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import type { Changed, Fact, Failed, Found, Good, Kept, Reader, Time } from './fact.ts';
+import { datedOf, factOf, lastingOf, unread, worthOf } from './fact.ts';
 import { words } from './words.ts';
 
 // value: the worst wait of the timer, in milliseconds: a Mac that slept counts none of it, so no wait outlives a wake by
@@ -19,30 +20,15 @@ const asked = 2000;
 // check that never ends is said unread in the list, and never fails the list.
 const waited = 25_000;
 
-// value: how long a word of the engine's own is said while no newer one was read: three times what it is worth, itself
-// counted as four minutes at least, in seconds by the wall clock. The needs are read every five minutes, so one read that
-// fails makes none flicker, nor does the next, and the third says it; a word from before a night's sleep is never said as of now.
-const times = 3;
-const least = 240;
-
 // value: how many facts the table holds before it lets go of those nobody looks at.
 const most = 256;
-
-// value: what the table holds of a fact before it is read.
-function unread(): Pick<
-    Fact,
-    'at' | 'crossed' | 'ended' | 'found' | 'good' | 'read' | 'rev' | 'said'
-> {
-    const never = { at: 0, crossed: false, ended: 0, read: -1, rev: 0, said: '' };
-    return { ...never, found: {}, good: undefined };
-}
 
 // value: the one cache of the engine: what each kept read last answered. A read happens when somebody asks or looks,
 // one at a time for each fact, and an act writes nothing here: it says what may have changed.
 export class Facts {
     readonly #facts = new Map<string, Fact>();
-    // value: the life of the engine, which every read runs in, and its end.
-    readonly #life = withCancel(background());
+    // value: the life of the engine, which every read runs in as a look, and its end.
+    readonly #life = withCancel(asLook(background()));
     readonly #time: Time;
     readonly #changed: (changed: Changed) => void;
     #rev = 0;
@@ -82,14 +68,14 @@ export class Facts {
         return another;
     }
 
-    // value: the last answer when it is young enough, or the one of a read made now, which every other asker shares.
+    // value: the last answer or failure when it is young enough, or that of a read made now, which every asker shares.
     async ask(fact: Fact): Promise<unknown> {
         await this.mine(fact);
         const { turn } = fact;
         const oldest = this.#time.now() - Math.min(asked, fact.fresh.most * 1000);
         const late = (): boolean =>
-            fact.read < turn || fact.at < oldest || fact.at > this.#time.now();
-        if (late() || fact.found.failure !== undefined) {
+            fact.read < turn || datedOf(fact) < oldest || datedOf(fact) > this.#time.now();
+        if (late()) {
             await this.#read(fact);
         }
         // invariant: a read that was under way may have begun too long ago to answer this call.
@@ -102,10 +88,18 @@ export class Facts {
         return fact.found.answer;
     }
 
+    // invariant: who was answered beside the table may hold other words than it, so the next read to begin is told once.
+    passed(key: string): void {
+        const fact = this.#facts.get(key);
+        if (fact !== undefined) {
+            fact.beside += 1;
+        }
+    }
+
     // invariant: a word young enough is handed at once, and read again behind whoever asks when it is stale. Any other is
     // waited for, within a bound, and one that cannot be read fails: `good` is then what was last read, if anything was.
     async last(fact: Fact): Promise<Failed | Good> {
-        const word = this.#worth(fact);
+        const word = worthOf(fact, this.#time.now());
         if (word !== undefined) {
             if (this.#left(fact) <= 0 && !this.#life[0].signal.aborted) {
                 fact.reading ??= this.#reading(fact);
@@ -131,7 +125,7 @@ export class Facts {
         const failing = fact.found.failure !== undefined && fact.read === fact.turn;
         if (!failing || since < 0 || since > asked) {
             await this.#read(fact);
-            if (fact.found.failure === undefined && this.#worth(fact) === undefined) {
+            if (fact.found.failure === undefined && worthOf(fact, this.#time.now()) === undefined) {
                 await this.#read(fact);
             }
         }
@@ -141,29 +135,35 @@ export class Facts {
             : { failure: failure ?? new Error(`${fact.handler.meta().name} has no word`) };
     }
 
-    // value: the last answer that was one, while it may still be said.
-    #worth({ fresh, good }: Fact): Good | undefined {
-        const age = this.#time.now() - (good?.at ?? Number.NaN);
-        return age >= 0 && age <= times * Math.max(least, fresh.most) * 1000 ? good : undefined;
-    }
-
     fact(key: string, raw: string, kept: Kept): Fact {
-        const readers = new Set<Reader>();
-        const fact = this.#facts.get(key) ?? { ...kept, ...unread(), key, raw, readers, turn: 0 };
+        const fact = this.#facts.get(key) ?? factOf(key, raw, kept);
         this.#facts.delete(key);
         this.#facts.set(key, fact);
         return fact;
     }
 
+    // value: ends once what is shown of those facts was read again and handed to whoever looks.
+    async shown(which: (fact: Fact) => boolean): Promise<void> {
+        const seen = [...this.#facts.values()].filter((one) => one.readers.size > 0);
+        await Promise.all(
+            seen.filter(which).map(async (fact) => {
+                await fact.reading;
+                await fact.handed;
+            }),
+        );
+    }
+
     // invariant: what an act may have changed since it was read is shown stale, and told again once read, though its
     // words be the same.
     look(fact: Fact, reader: Reader): void {
-        if (fact.read !== fact.turn) {
+        const old = fact.read !== fact.turn;
+        if (old) {
             Object.assign(fact, { crossed: true, said: '' });
         }
-        fact.disarm ??= fact.folder?.(() => {
+        const changed = (): void => {
             this.stale((one) => one === fact);
-        });
+        };
+        fact.disarm ??= fact.folder?.(changed, old ? undefined : fact.ended);
         fact.readers.add(reader);
     }
 
@@ -178,7 +178,8 @@ export class Facts {
     }
 
     // invariant: nothing nobody looks at is read here. What is shown is read when it is stale, older than its
-    // declaration allows, or dated later than now; the timer waits for the next one, and never long.
+    // declaration allows, or dated later than now, with what is due within two seconds, so they share one look at the
+    // machine; the timer waits for the next one, and never long.
     plan(): void {
         this.#disarm?.();
         this.#disarm = undefined;
@@ -186,7 +187,8 @@ export class Facts {
             return;
         }
         const shown = [...this.#facts.values()].filter(({ readers }) => readers.size > 0);
-        for (const fact of shown.filter((one) => this.#left(one) <= 0)) {
+        const due = shown.some((one) => this.#left(one) <= 0) ? asked : 0;
+        for (const fact of shown.filter((one) => this.#left(one) <= due)) {
             fact.reading ??= this.#reading(fact);
         }
         const waits = shown.filter(({ reading }) => reading === undefined);
@@ -198,12 +200,10 @@ export class Facts {
         }
     }
 
-    // value: how long what is shown may stay so, in milliseconds: a failure no longer than a minute.
-    #left({ at, found, fresh, read, turn }: Fact): number {
-        const age = this.#time.now() - at;
-        const worth = fresh.most * 1000;
-        const kept = found.failure === undefined ? worth : Math.min(longest, worth);
-        return read !== turn || age < 0 ? 0 : kept - age;
+    // value: how long what is shown may stay so, in milliseconds.
+    #left(fact: Fact): number {
+        const age = this.#time.now() - datedOf(fact);
+        return fact.read !== fact.turn || age < 0 ? 0 : lastingOf(fact) - age;
     }
 
     async #read(fact: Fact): Promise<void> {
@@ -232,7 +232,7 @@ export class Facts {
         if (this.#life[0].signal.aborted) {
             return;
         }
-        const { turn } = fact;
+        const { beside, turn } = fact;
         const at = this.#time.now();
         const found = await this.#found(fact);
         const another = fact.whose !== undefined && (await this.mine(fact));
@@ -241,27 +241,28 @@ export class Facts {
             await this.#rounds(fact, !another);
             return;
         }
-        this.#settle(fact, { at, found, turn });
+        this.#settle(fact, { at, beside, found, turn });
     }
 
     // value: what a read found, kept and dated from its start, and told to whoever looks when it says something else.
     #settle(
         fact: Fact,
-        { at, found, turn }: { readonly at: number; readonly found: Found; readonly turn: number },
+        { at, beside, found, turn }: Pick<Fact, 'at' | 'beside' | 'found' | 'turn'>,
     ): void {
         const crossed = fact.turn !== turn;
         const said = words(found, crossed);
         const first = fact.rev === 0;
-        const changed = first || said !== fact.said;
+        const other = first || said !== fact.said;
+        const owed = beside !== fact.told;
         const good = found.failure === undefined ? { answer: found.answer, at } : fact.good;
         const ended = this.#time.now();
-        Object.assign(fact, { at, crossed, ended, found, good, read: turn, said });
-        if (changed) {
+        Object.assign(fact, { at, crossed, ended, found, good, read: turn, said, told: beside });
+        if (other || owed) {
             this.#rev += 1;
             fact.rev = this.#rev;
-            for (const reader of fact.readers) {
-                reader(fact);
-            }
+            fact.handed = Promise.all([...fact.readers].map(async (reader) => await reader(fact)));
+        }
+        if (other) {
             const { name } = fact.handler.meta();
             this.#changed({ first, name, own: fact.own === true });
         }

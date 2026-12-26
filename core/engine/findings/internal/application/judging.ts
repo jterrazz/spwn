@@ -34,6 +34,18 @@ export type Lasting = {
     readonly last: Last;
 };
 
+// value: whether Spwn starts or stops a machine now.
+export type Moving = (machine: string) => boolean;
+
+// value: what a check of a machine that moves ends with. It is a failure so the table of facts never keeps it as a word,
+// and no need: nothing was found, and nothing is wrong.
+export class UnsettledError extends Error {
+    constructor(machine: string) {
+        super(`${machine} is being started or stopped`);
+        this.name = 'UnsettledError';
+    }
+}
+
 // value: how old what this Mac gives Spwn may be, in seconds, and what may change it: the owner gives it in System
 // Settings, where no act of Spwn says so.
 const given: Fresh = { after: ['permissions.*'], most: 240 };
@@ -45,9 +57,25 @@ const between = '\n';
 // program of one that has it, and one read that is slow or fails takes no need away; past it, a check that cannot be
 // read says so. A machine made again under a name has no word of the one before. A check is a reading: what it runs on a
 // guest is given `readingTime`, and refused at once while its agent is silent.
-export function judging(check: Check, lasting: Lasting | undefined): Judged {
-    const read: Check['read'] = async (context, machine) =>
-        await check.read(asReading(context), machine);
+// invariant: a guest that boots or goes down answers for neither, so no check is asked of it, and what one asked before
+// found is dropped. Once it settled, the word that it moved says nothing more, so the check is read for whoever asks.
+export function judging(
+    check: Check,
+    { lasting, moving }: { lasting?: Lasting | undefined; moving?: Moving | undefined },
+): Judged {
+    const still = (machine: string): void => {
+        if (moving?.(machine) === true) {
+            throw new UnsettledError(machine);
+        }
+    };
+    const read: Check['read'] = async (context, machine) => {
+        still(machine);
+        try {
+            return await check.read(asReading(context), machine);
+        } finally {
+            still(machine);
+        }
+    };
     if (check.kept === undefined || lasting === undefined) {
         return {
             name: check.name,
@@ -63,8 +91,13 @@ export function judging(check: Check, lasting: Lasting | undefined): Judged {
     });
     return {
         name: check.name,
-        read: async (context, machine) =>
-            await last(context, `${machine}${between}${await lasting.creation(context, machine)}`),
+        read: async (context, machine) => {
+            const creation = await lasting.creation(context, machine);
+            const word = await last(context, `${machine}${between}${creation}`);
+            return 'failure' in word && word.failure instanceof UnsettledError
+                ? { at: Number.POSITIVE_INFINITY, said: await read(context, machine) }
+                : word;
+        },
     };
 }
 

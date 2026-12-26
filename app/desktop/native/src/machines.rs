@@ -65,6 +65,11 @@ pub const LONGEST: usize = 1 << 20;
 // value: writes it.
 pub const RUNS: [&[&str]; 1] = [&["sh", "-c", "PATH=\"$HOME/.local/bin:$PATH\" exec job-sample"]];
 
+// value: the pages the window opens in the browser: the ones the entries of the store name for a sign-in
+// value: (`extensions/accounts/store/sign-in`), word for word.
+pub const PAGES: [&str; 3] =
+    ["https://github.com/login/device", "https://www.npmjs.com/login", "https://www.npmjs.com/auth/cli"];
+
 const POLL: Duration = Duration::from_millis(50);
 
 // invariant: a machine is reached only by a name a machine of this Mac holds: small letters, digits and dashes, a
@@ -96,6 +101,24 @@ pub fn exec_words(machine: &str, command: &[String]) -> Result<Vec<String>, Stri
     let mut words = vec![String::from("machines"), String::from("exec"), machine.to_owned(), String::from("--")];
     words.extend(command.iter().cloned());
     Ok(words)
+}
+
+// invariant: the window opens a page of `PAGES`, or one below it, and no other. What follows it is made of the letters an
+// address needs, so it is one word of `open`, never an option, a file or another site.
+pub fn page_words(address: &str) -> Result<Vec<String>, String> {
+    let known = PAGES.iter().any(|page| {
+        address
+            .strip_prefix(page)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/') || rest.starts_with('?'))
+    });
+    let plain = address.len() <= 2048
+        && !address.contains("..")
+        && address.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-._~:/?&=%+".contains(&byte));
+    if known && plain {
+        Ok(vec![address.to_owned()])
+    } else {
+        Err(String::from(concat!(env!("SPWN_APP"), " does not open this page")))
+    }
 }
 
 // invariant: the folder of the openers is the app's own: made at 0700 when it is not there; one that is a link, is no
@@ -282,10 +305,10 @@ pub fn reach_terminal(app: AppHandle, machine: String) -> Result<(), String> {
         let program = program_of(&app)?;
         open_words(&opener(&std::env::temp_dir(), &program, &home, &machine)?)
     };
-    opened(&words)
+    opened(&words, "Terminal")
 }
 
-fn opened(words: &[String]) -> Result<(), String> {
+fn opened(words: &[String], what: &str) -> Result<(), String> {
     let status = Command::new(OPEN)
         .args(words)
         .env_clear()
@@ -298,7 +321,7 @@ fn opened(words: &[String]) -> Result<(), String> {
     if status.success() {
         Ok(())
     } else {
-        Err(String::from("Terminal did not open"))
+        Err(format!("{what} did not open"))
     }
 }
 
@@ -362,7 +385,13 @@ pub fn reach_sign_in(app: AppHandle, machine: String, service: String) -> Result
     asked(&socket_path(), &machine, &service, SIGNED_WITHIN)?;
     let home = std::env::var("HOME").unwrap_or_default();
     let program = program_of(&app)?;
-    opened(&open_words(&signer(&std::env::temp_dir(), &program, &home, &machine, &service)?))
+    opened(&open_words(&signer(&std::env::temp_dir(), &program, &home, &machine, &service)?), "Terminal")
+}
+
+// invariant: a page of a sign-in is opened by macOS in the browser the owner chose, only at the owner's press.
+#[tauri::command(async)]
+pub fn reach_page(address: String) -> Result<(), String> {
+    opened(&page_words(&address)?, "The page")
 }
 
 // invariant: one command is run on a machine by the bundle's command line, `machines exec <machine> -- <words>`, off the

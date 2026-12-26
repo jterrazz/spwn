@@ -1,5 +1,6 @@
 import type { App, Handmade } from '../../../../application/fleet/apps.ts';
 import type { Check, Extra, MachineMachinefile } from '../../../../application/fleet/model.ts';
+import { plainWords } from '../worded.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
 type Rows = Partial<Pick<MachineMachinefile, 'apart' | 'checks' | 'extras'>>;
@@ -34,6 +35,21 @@ function fixOf(row: unknown, state: Check['state']): Check['fix'] {
         : { where: textOf(row, 'fix') ?? 'Machinefile' };
 }
 
+const SILENT = /machine-unreachable|hypervisor\.(?:cut|silent)/u;
+
+// value: why a check was not read, in words: the engine says it under the names of its causes.
+function unreadWhy(row: unknown): Pick<Check, 'why'> {
+    const { why } = given(row, ['why']);
+    if (why === undefined) {
+        return {};
+    }
+    const said = plainWords(why.replace(/^it could not be read: /u, ''));
+    if (SILENT.test(why)) {
+        return { why: 'the machine did not answer' };
+    }
+    return said === '' ? {} : { why: said };
+}
+
 // value: one check of a machine, as a row of the engine says it. A state this window does not know is not read.
 export function checkOf(row: unknown, at: number | undefined): Check | undefined {
     const id = textOf(row, 'item');
@@ -52,7 +68,7 @@ export function checkOf(row: unknown, at: number | undefined): Check | undefined
         have: textOf(row, 'have') ?? '—',
         want: textOf(row, 'want') ?? '—',
         state,
-        ...given(row, ['why']),
+        ...(state === 'unread' ? unreadWhy(row) : given(row, ['why'])),
     };
 }
 

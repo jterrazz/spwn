@@ -8,6 +8,7 @@ import {
     closedCommand,
     commandFields,
     historyFields,
+    jobFields,
     outlineFields,
     pageFields,
 } from './closed.ts';
@@ -145,20 +146,20 @@ export function defineExtension<const E extends Extension>(extension: E): E {
     for (const command of extension.commands ?? []) {
         closedCommand('defineExtension', command, commandFields);
     }
-    for (const check of extension.checks ?? []) {
-        closed('defineExtension', 'a check', check, checkFields);
-    }
-    for (const history of extension.histories ?? []) {
-        closed('defineExtension', 'a history', history, historyFields);
+    const listed = [
+        ['a check', extension.checks, checkFields],
+        ['a job', extension.jobs, jobFields],
+        ['a history', extension.histories, historyFields],
+        ['a plan of admin', extension.admin, adminFields],
+        ['a page', extension.pages, pageFields],
+    ] as const;
+    for (const [what, given, fields] of listed) {
+        for (const one of given ?? []) {
+            closed('defineExtension', what, one, fields);
+        }
     }
     if (extension.outline !== undefined) {
         closed('defineExtension', 'an outline', extension.outline, outlineFields);
-    }
-    for (const plan of extension.admin ?? []) {
-        closed('defineExtension', 'a plan of admin', plan, adminFields);
-    }
-    for (const page of extension.pages ?? []) {
-        closed('defineExtension', 'a page', page, pageFields);
     }
     soundParts('defineExtension', extension.adapters);
     return extension;
