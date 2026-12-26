@@ -18,9 +18,10 @@ export type Identity = { readonly dev: bigint; readonly ino: bigint };
 export type FolderIdentity = Identity & { readonly born: bigint };
 
 // value: what the kernel says of the user the peer of a connection runs as: the user, and the process while the
-// system names it, or the system's number for why it says none.
+// system names it; that the connection was over before it was read; or the system's number for why it says none.
 export type Peered =
     | { readonly errno: number }
+    | { readonly gone: true }
     | { readonly pid?: number | undefined; readonly value: number };
 
 // value: the user the peer of a connection runs as, asked of the connection the runtime handed: a connection over a
