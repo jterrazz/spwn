@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { failing, words } from './__setup__/checks.ts';
+import { failing, unreached, words } from './__setup__/checks.ts';
 import { differing } from './__setup__/compared.ts';
 import { confirmKeys } from './__setup__/confirmed.ts';
 import { browserOf, closed } from './__setup__/drawn.ts';
@@ -237,6 +237,35 @@ describe('harness', () => {
         // Then - the check of that rule, and that one alone, fails
         expect(failures.map((failure) => failure.split(':')[0])).toStrictEqual([...expected]);
     });
+
+    test.each(['cr', 'wk'] as const)(
+        'the pointer names every covered control of the top layer in %s',
+        async (engine) => {
+            // Given - the first control stays clear, two behind it can be covered and a fourth is inert
+            const { page } = await opened(await browserOf(engine), 1440);
+            await page.setContent(`
+                <span><button>Behind the dialog</button></span>
+                <div role="dialog">
+                    <button>Clear</button>
+                    <span><button aria-label="Save">+</button></span>
+                    <span><button>Cancel</button></span>
+                    <span inert><button>Idle</button></span>
+                </div>
+            `);
+            const clear = await unreached(page);
+
+            // When - each span covers its button
+            await page.addStyleTag({
+                content:
+                    'span { display: inline-block; position: relative; } span::after { content: ""; position: absolute; inset: 0; }',
+            });
+            const covered = await unreached(page);
+            await page.context().close();
+
+            // Then - every covered button of the dialog, by its accessible name or its text, in order
+            expect([clear, covered]).toStrictEqual([[], ['Save', 'Cancel']]);
+        },
+    );
 
     test.each([
         ['', 'Stop', undefined, []],
