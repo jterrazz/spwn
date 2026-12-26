@@ -23,6 +23,8 @@ export type Spawn = {
     readonly request: symbol | undefined;
     readonly machinefile: string;
     readonly name: string;
+    // value: nobody chose it yet: the window proposes it, and may propose better once it knows more.
+    readonly proposed?: boolean;
     readonly refusal?: string;
     readonly options?: CreationDefaults | undefined;
     readonly reread?: { readonly file: string; readonly job: Job | undefined };
@@ -44,6 +46,17 @@ export const isHere = (view: View, image: string | undefined): boolean =>
     view.images?.some(
         (one) => one.name === image && (one.state === 'here' || one.state === 'older'),
     ) === true;
+
+// value: an image known not to be on this Mac: one not read yet may be.
+export const isMissing = (view: View, image: string | undefined): boolean =>
+    view.images !== undefined && image !== undefined && !isHere(view, image);
+
+// value: the first image on this Mac that fits, which downloads nothing.
+export const hereIn = (view: View): LibraryEntry | undefined =>
+    spawnable(view).find(
+        (one) =>
+            one.kind === 'image' && isHere(view, imageOf(one)) && fitOf(view, one)?.fits !== false,
+    );
 
 // value: the devices a machine can be spawned on: those that answer.
 export const reachable = (view: View): readonly Device[] => view.devices.filter(spawnsOn);
@@ -131,14 +144,6 @@ export function editedSpawn(before: Spawn, next: Spawn): Spawn {
         before.count === next.count &&
         before.machinefile === next.machinefile;
     return { ...next, batch: same ? before.batch : undefined, refusal: '' };
-}
-
-export function spawnLabel(spawn: Spawn): string {
-    const many = `${String(spawn.count)} machines`;
-    if ((spawn.batch?.created.length ?? 0) > 0) {
-        return `Retry ${spawn.count === 1 ? spawn.name : many}`;
-    }
-    return `Spawn ${spawn.count === 1 ? 'it' : many}`;
 }
 
 // value: what the sheet says of what it would spawn: the names, the first one that exists and the next free one,

@@ -66,7 +66,9 @@ export async function spawn(
             await visitor.click(button('Spawn'));
             await visitor.fill(field('Name', { exact: false }), 'Lab');
             await visitor.see(
-                fault === 'unread' ? button('Create only') : button('Spawn it', { exact: false }),
+                fault === 'unread'
+                    ? button('Download and create')
+                    : button('Spawn it', { exact: false }),
             );
             await visitor.gone(content('Reading the tools in this file…'));
             sheet = document.querySelector('.spw')?.textContent ?? '';
@@ -77,12 +79,12 @@ export async function spawn(
             }
             if (fault.startsWith('batch')) {
                 await visitor.click(button('2'));
-                await visitor.click(button('Spawn 2 machines'));
+                await visitor.click(button('Download and spawn 2 machines'));
             } else if (fault === 'create only') {
                 await visitor.click(content('Details'));
                 await visitor.click(button('Create only'));
             } else if (fault === 'unread') {
-                await visitor.click(button('Create only'));
+                await visitor.click(button('Download and create'));
             } else {
                 await visitor.click(button('Spawn it', { exact: false }));
             }

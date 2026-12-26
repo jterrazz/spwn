@@ -17,7 +17,7 @@ import { useQuestions } from './questions.ts';
 import type { Around } from './read.ts';
 import type { SignInAt } from './signin.ts';
 import type { Spawn } from './spawning.ts';
-import { fitOf, imageOf, isHere, reachable, spawnable } from './spawning.ts';
+import { fitOf, hereIn, reachable, spawnable } from './spawning.ts';
 import type { Upkeeping } from './upkeep.tsx';
 
 // value: what a page or the shell opens through the overlays: the ⋯ menu of a machine or a device under its trigger,
@@ -97,7 +97,9 @@ export function useLayering(): Layering {
                 return;
             }
             const from = trigger ?? openerNow(pressed.current);
-            if (from !== null) {
+            // invariant: opened from nowhere, it owes the focus to the title, not to what opened the last one.
+            const nowhere = showing.current === null && document.activeElement === document.body;
+            if (from !== null || nowhere) {
                 opener.current = from;
             }
         },
@@ -178,10 +180,9 @@ export function useActing(
 // value: sheet says in words.
 function entryOf(view: Around['view'], asked: string | undefined): LibraryEntry | undefined {
     const files = spawnable(view);
-    const fitting = files.filter((one) => fitOf(view, one)?.fits !== false);
     return (
         files.find((one) => one.id === asked) ??
-        fitting.find((one) => one.kind === 'image' && isHere(view, imageOf(one))) ??
+        hereIn(view) ??
         files.find((one) => fitOf(view, one)?.fits === true) ??
         files[0]
     );
@@ -211,6 +212,7 @@ export function spawnOf(around: Pick<Around, 'view'>, from?: Opening): Spawn {
         request: undefined,
         machinefile: entry?.id ?? '',
         name: '',
+        ...(from?.machinefile === undefined ? { proposed: true } : {}),
     };
 }
 

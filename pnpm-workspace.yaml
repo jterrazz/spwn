@@ -27,6 +27,6 @@ failIfNoMatch: true
 # invariant: the layer map is read with the TypeScript named here, whatever pnpm hoists: dependency-cruiser reads
 # TypeScript below 7 alone, asks for none in its own manifest, and without one reads no file and says nothing.
 packageExtensions:
-    dependency-cruiser@18.7.0:
+    dependency-cruiser@18.9.1:
         dependencies:
             typescript: 6.0.3

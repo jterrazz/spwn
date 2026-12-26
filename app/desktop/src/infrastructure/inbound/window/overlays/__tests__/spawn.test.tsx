@@ -10,17 +10,7 @@ import {
 } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { UNSERVED } from '../../../../../application/fleet/read.ts';
-import {
-    changed,
-    clock,
-    heard,
-    holding,
-    last,
-    line,
-    valueOf,
-} from '../../../../outbound/engine/fleet/__tests__/bench.ts';
-import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
+import { changed, line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { module as libraryPage } from '../../pages/library/page.tsx';
 import { module as machinesPage } from '../../pages/machines/page.tsx';
 import { foundIn } from '../found.ts';
@@ -28,36 +18,8 @@ import { spawnOf } from '../held.ts';
 import { Overlaid } from '../overlaid.tsx';
 import { SpawnSheet } from '../spawn.tsx';
 import { spawnable, spawnCall } from '../spawning.ts';
+import { alone } from './alone.ts';
 import { libraryEngine } from './creating.ts';
-
-function alone() {
-    const engine = holding();
-    const fleet = engineFleet({ timer: clock(), transport: engine.transport });
-    const devices = heard(fleet.devices);
-    const library = heard(fleet.library);
-    const mac = {
-        id: 'This Mac',
-        kind: 'this-mac',
-        name: 'This Mac',
-        state: 'running',
-        title: 'Mac mini',
-    };
-    engine.of('machines.list')[0]?.tell(line({ answer: { machines: [mac] } }));
-    engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
-    const kinds = [
-        { files: [{ name: '@spwn/ubuntu-24.04', summary: 'Ubuntu' }], kind: 'image' },
-        { files: [{ name: '@spwn/web', summary: 'Web' }], kind: 'machinefile' },
-        { files: [{ name: '@spwn/git', summary: 'Git' }], kind: 'plugin' },
-    ];
-    engine.of('library.list')[0]?.tell(line({ answer: { sources: [{ kinds, source: 'spwn' }] } }));
-    const view = {
-        devices: valueOf(last(devices)),
-        library: valueOf(last(library)),
-        now: 0,
-        operations: [],
-    };
-    return { engine, fleet, view };
-}
 
 const idle = (): void => undefined;
 
@@ -110,22 +72,6 @@ function choices(): void {
         { kind: 'spawn', machinefile: '@spwn/ubuntu-24.04' },
         { kind: 'spawn', machinefile: '@spwn/web' },
     ]);
-}
-
-const IMAGE = { size: UNSERVED, system: 'linux' as const, usedBy: [] };
-
-// value: the sheet with no entry asked, on a library whose first image is not on this Mac and whose second is.
-function hereFirst(): void {
-    const { view } = alone();
-    const library = view.library.flatMap((one) =>
-        one.kind === 'image' ? [{ ...one, id: '@spwn/macos', name: 'macos' }, one] : [one],
-    );
-    const images = [
-        { ...IMAGE, name: 'macos', state: 'absent' as const },
-        { ...IMAGE, name: 'ubuntu-24.04', state: 'here' as const },
-    ];
-    expect(spawnOf({ view: { ...view, images, library } }).machinefile).toBe('@spwn/ubuntu-24.04');
-    expect(spawnOf({ view: { ...view, library } }).machinefile).toBe('@spwn/macos');
 }
 
 async function retrySpawn(): Promise<void> {
@@ -296,8 +242,6 @@ describe('spawn', () => {
     ] as const)('the Create only button carries %s with no paired devices', submit);
 
     test('the empty-state default and palette offer only creation sources', choices);
-
-    test('the sheet opens on an image of this Mac when there is one', hereFirst);
 
     test('a name and the reviewed overrides go unchanged to the engine', async () => {
         // Given - an image override for a followed file

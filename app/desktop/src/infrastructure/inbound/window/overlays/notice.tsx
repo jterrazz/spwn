@@ -8,7 +8,7 @@ import { headingOf } from '../pages/library/title.ts';
 import { Icon } from '../parts/icons.tsx';
 import { Over } from './over.tsx';
 import type { Spawn } from './spawning.ts';
-import { spawnable, spawnLabel } from './spawning.ts';
+import { spawnable } from './spawning.ts';
 
 // value: the sheet when there is nothing left to create.
 export function Notice({
@@ -103,10 +103,25 @@ const TICKS = (
     </span>
 );
 
+// value: what the button does, a download said before it starts.
+type Making = { readonly createOnly: boolean; readonly downloads: boolean };
+
+function spawnLabel(spawn: Spawn, { createOnly, downloads }: Making): string {
+    const many = `${String(spawn.count)} machines`;
+    if ((spawn.batch?.created.length ?? 0) > 0) {
+        return `Retry ${spawn.count === 1 ? spawn.name : many}`;
+    }
+    if (createOnly && spawn.count === 1) {
+        return downloads ? 'Download and create' : 'Create only';
+    }
+    return `${downloads ? 'Download and spawn' : 'Spawn'} ${spawn.count === 1 ? 'it' : many}`;
+}
+
 export function Foot({
     close,
     closed,
     createOnly,
+    downloads,
     fetches,
     go,
     spawn,
@@ -114,6 +129,7 @@ export function Foot({
     readonly close: () => void;
     readonly closed: boolean;
     readonly createOnly: boolean;
+    readonly downloads: boolean;
     readonly fetches: boolean;
     readonly go: () => void;
     readonly spawn: Spawn;
@@ -147,10 +163,7 @@ export function Foot({
                     <>{TICKS}Spawning…</>
                 ) : (
                     <>
-                        <Icon name="plus" />{' '}
-                        {createOnly && spawn.count === 1 && (spawn.batch?.created.length ?? 0) === 0
-                            ? 'Create only'
-                            : spawnLabel(spawn)}
+                        <Icon name="plus" /> {spawnLabel(spawn, { createOnly, downloads })}
                     </>
                 )}
             </button>

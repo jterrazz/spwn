@@ -93,7 +93,7 @@ verify() {
     local archive=$1 version dir pubkey key comment
     [ -f "$archive" ] || fail "verify: $archive does not exist"
     [ -f "$archive.sig" ] || fail "verify: $archive.sig does not exist"
-    command -v rsign >/dev/null || fail "verify: rsign is not on PATH (cargo install rsign2 --version 0.6.7 --locked)"
+    command -v rsign >/dev/null || fail "verify: rsign is not on PATH (cargo install rsign2 --version 0.7.0 --locked)"
     dir=$(scratch)
     pubkey=$(jq -r '.plugins.updater.pubkey // ""' "$config")
     [ -n "$pubkey" ] || fail "verify: $config holds no plugins.updater.pubkey"

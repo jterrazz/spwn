@@ -123,6 +123,7 @@ and runs checks after installation. Automatic installation covers direct
 versioned uv and Bun steps for those tools. Extra steps such as pack
 dependencies need review. Use **Details** for **Create only** and size
 overrides. If the file cannot be verified, the sheet offers creation alone.
+The button says so when it will download a system first.
 After an interruption, **Continue** walks the steps that remain and asks
 before each one. Declining one stops the rest.
 
