@@ -358,7 +358,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
             main.getByLabel('Rule', { exact: true }).evaluate((el) => el.clientWidth),
         ).resolves.toBeLessThan(380);
         await page.locator('main').locator('summary').first().press('Enter');
-        await expect(visible(main)).resolves.toContain('machines.create');
+        await textIn(page, ['main .recorded[open] pre', 'machines.create']);
         await page.context().close();
     });
 
