@@ -89,13 +89,23 @@ export class Live {
         return this.#live.get(name)?.at ?? 0;
     }
 
+    // value: why macOS refused a guest, forgotten once that guest is listed running, as one started outside Spwn is.
+    async #refusedStill(context: Context, name: string): Promise<Error | undefined> {
+        const refused = this.#refused.get(name);
+        if (refused === undefined || !(await this.#running(context, name).catch(() => false))) {
+            return refused;
+        }
+        this.#refused.delete(name);
+        return undefined;
+    }
+
     // invariant: a guest is waited for no longer than its run: once that ended, the wait ends with what the run said.
     async during<T>(
         context: Context,
         name: string,
         ask: (context: Context) => Promise<T>,
     ): Promise<T> {
-        const refused = this.#refused.get(name);
+        const refused = await this.#refusedStill(context, name);
         if (refused !== undefined) {
             throw refused;
         }

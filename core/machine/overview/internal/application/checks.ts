@@ -96,6 +96,9 @@ const freeing = ['storage.erase', 'storage.free', 'storage.move'];
 const looking = 'machinefile.list';
 export const settling: readonly string[] = [...signing, ...freeing, looking];
 
+// value: the acts since the rows of a machine were last read, and those rows.
+export type Since = { readonly acts: readonly string[]; readonly rows: readonly Row[] };
+
 function settles(acts: readonly string[], givers: readonly Giver[]): boolean {
     if (acts.includes(looking)) {
         return true;
@@ -105,6 +108,25 @@ function settles(acts: readonly string[], givers: readonly Giver[]): boolean {
             (signin !== undefined && acts.some((act) => signing.includes(act))) ||
             (name === used && acts.some((act) => freeing.includes(act))),
     );
+}
+
+// value: the row last read of a check, when its file still expects the same value of it and none of the acts since may
+// have changed it; none when it is to be read, as one whose plugin cannot be read is, which says so in its own row.
+async function standing(
+    since: Since | undefined,
+    [name, want]: readonly [string, string],
+    scan: Promise<Givers> | undefined,
+): Promise<Row | undefined> {
+    const last = since?.rows.find((row) => row.item === name && row.want === want);
+    if (since === undefined || last === undefined) {
+        return undefined;
+    }
+    try {
+        const givers = await scan;
+        return settles(since.acts, givers?.(name) ?? []) ? undefined : last;
+    } catch {
+        return undefined;
+    }
 }
 
 function builtIn(name: string): Check | undefined {
@@ -186,14 +208,11 @@ export class Judging {
         }
     }
 
-    // value: the rows of the checks a file expects, or of those alone that `acts` may have changed.
+    // value: the rows of the checks a file expects, each one read, or the one last read when it stands.
     async checks(
         context: Context,
         machine: Machine,
-        {
-            acts,
-            only,
-        }: { readonly acts?: readonly string[] | undefined; readonly only?: string } = {},
+        { only, since }: { readonly only?: string; readonly since?: Since | undefined } = {},
     ): Promise<readonly Row[]> {
         const { declared } = this.#given;
         if (declared === undefined) {
@@ -207,10 +226,9 @@ export class Judging {
             if (builtIn(name) === undefined) {
                 scan ??= this.#given.shelf?.scan();
             }
-            if (acts !== undefined && !settles(acts, (await scan)?.(name) ?? [])) {
-                continue;
-            }
-            rows.push(await this.#check(context, machine, [name, wanted.get(name) ?? ''], scan));
+            const want = wanted.get(name) ?? '';
+            const last = await standing(since, [name, want], scan);
+            rows.push(last ?? (await this.#check(context, machine, [name, want], scan)));
         }
         return rows;
     }

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { soon, told, unmade } from '../__setup__/homes.ts';
 import { call } from '../__setup__/life.ts';
 import { machine } from './__setup__/machine.ts';
+import { signing } from './__setup__/signing.ts';
 
 afterAll(async () => {
     await unmade();
@@ -18,17 +19,13 @@ case "$1 $2" in
 'api user') [ -e "$in" ] && echo ada || exit 4 ;;
 esac
 `;
-const programs: Readonly<Record<string, string>> = {
-    gh,
-    sh: 'PATH="$(cd "$(dirname "$0")" && pwd):/usr/bin:/bin" exec /bin/sh "$@"\n',
-};
 
 describe('signed', () => {
     // invariant: whoever reads the needs or the checks after a sign-in or a sign-out is told what is, and the machine ran
     // for it nothing but what says who is signed in.
     test('a sign-in takes its need away as it answers, a sign-out brings it back, and the journal says both by service alone', async () => {
         // Given - a machine whose file expects GitHub signed in, and the need that says it is not
-        const { left, place, runs } = await machine(programs);
+        const { left, place, runs } = await machine(signing(gh));
         const file = join(place.home, 'dev.yaml');
         writeFileSync(file, 'plugins:\n  - "@spwn/gh"\nchecks:\n  github-auth: signed-in\n', {
             mode: 0o600,

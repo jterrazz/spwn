@@ -3,7 +3,7 @@ import type { Command, Ran } from '../../../../../engine/system/contract/local.t
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
-import { full, silent } from '../../../contract/modes.ts';
+import { full, halted, silent } from '../../../contract/modes.ts';
 import { proved } from '../../../internal/domain/proof.ts';
 import { code } from '../../__setup__/contract.ts';
 import { told } from '../__setup__/told.ts';
@@ -26,22 +26,28 @@ async function silentUntilEnded({ signal }: Context): Promise<Ran> {
     return await promise;
 }
 
-// value: a `tart` whose guest is listed running as its run begins, and whose run ends as `at` is asked, saying `beside`:
-// from then on its guest is listed stopped, and an address waited for never comes.
+// value: a `tart` whose guest is listed running as its run begins, and whose first run ends as `at` is asked, saying
+// `beside`: from then on its guest is listed stopped, and an address waited for never comes, until it is run again, or
+// turned on outside Spwn.
 function refusedAt(at: string) {
     const ended = Promise.withResolvers<Ran>();
     let running = true;
-    return told((command: Command, asked: Context): Promise<Ran> | Ran => {
+    let refused = false;
+    const [technology] = told((command: Command, asked: Context): Promise<Ran> | Ran => {
         const verb = command.args?.[0] ?? '';
-        if (verb === at) {
+        if (verb === at && !refused) {
+            refused = true;
             running = false;
             ended.resolve({ errors: beside, exit: 1, output: '' });
         }
         if (verb === 'run') {
-            return ended.promise;
+            running = true;
+            return refused ? silentUntilEnded(asked) : ended.promise;
         }
         if (verb === 'ip') {
-            return silentUntilEnded(asked);
+            return running
+                ? { errors: '', exit: 0, output: '192.168.64.9\n' }
+                : silentUntilEnded(asked);
         }
         if (verb === 'exec') {
             return { errors: 'VM "dev" is not running\n', exit: 1, output: '' };
@@ -49,6 +55,10 @@ function refusedAt(at: string) {
         const listed = JSON.stringify([{ Name: 'dev', Running: running, Source: 'local' }]);
         return { errors: '', exit: 0, output: listed };
     });
+    const turned = (on: boolean): void => {
+        running = on;
+    };
+    return { technology, turned };
 }
 
 const lockdown = {
@@ -58,7 +68,7 @@ const lockdown = {
 describe('full', () => {
     test('a guest macOS refuses beside the two it runs is said so at once, its address waited for no more', async () => {
         // Given - a guest listed running, whose run ends refused while its address is waited for
-        const [technology] = refusedAt('ip');
+        const { technology } = refusedAt('ip');
 
         // When - it is started from a lockdown
         const started = over(technology).start(context, 'dev', {
@@ -75,7 +85,7 @@ describe('full', () => {
 
     test('a run on the network macOS refuses is said so by every later ask of its guest', async () => {
         // Given - a guest booted onto the network, whose run then ends refused
-        const [technology] = refusedAt('ip');
+        const { technology } = refusedAt('ip');
         const proof = proved('dev', 1, { read: true });
         await technology.bridge(context, 'dev', { onto: 'en0', proof, shares: [] });
 
@@ -88,6 +98,30 @@ describe('full', () => {
 
         // Then - each says macOS refused it
         expect(asked).toStrictEqual([full.code, full.code, full.code]);
+    });
+
+    test('a refusal is forgotten once its guest runs, by Spwn or outside it', async () => {
+        // Given - two guests macOS refused
+        const [again, outside] = [refusedAt('ip'), refusedAt('ip')];
+        const proof = proved('dev', 1, { read: true });
+        const bridge = { onto: 'en0', proof, shares: [] };
+        const refusals: string[] = [];
+        for (const { technology } of [again, outside]) {
+            await technology.bridge(context, 'dev', bridge);
+            refusals.push(await code(technology.address(context, 'dev', 'bridged', 120)));
+        }
+
+        // When - one is started again then turned off, and the other is turned on outside Spwn
+        await again.technology.bridge(context, 'dev', bridge);
+        again.turned(false);
+        outside.turned(true);
+
+        // Then - the first is said off, never refused, and the address of the second is answered
+        expect(refusals).toStrictEqual([full.code, full.code]);
+        expect([
+            await code(again.technology.exec(context, 'dev', ['true'])),
+            await outside.technology.address(context, 'dev', 'bridged', 120),
+        ]).toStrictEqual([halted.code, '192.168.64.9']);
     });
 
     test("a command the guest's agent never got is said silent, never answered as the command's own failure", async () => {

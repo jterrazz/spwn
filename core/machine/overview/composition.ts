@@ -109,11 +109,6 @@ export type Beside = Reads & {
         | undefined;
 };
 
-// value: the rows last read, each one read again since in its place.
-function over(before: Judged['rows'], rows: Judged['rows']): Judged['rows'] {
-    return before.map((row) => rows.find(({ item }) => item === row.item) ?? row);
-}
-
 // invariant: the key `checks` plans no step, ever: a check is read and never set. Its map is read leaf by leaf over
 // the chain of a file, the nearest file giving each check its value. What a machine needs of its checks is
 // the check `expected`: each that reads another value than its file expects. After an act that settles some of them,
@@ -135,16 +130,16 @@ function expecting(
                 // invariant: a record that cannot be kept takes nothing of what the check found.
                 read: async (context, machine, acts) => {
                     const name = machine.name();
-                    const before = kept.get(name);
-                    const part = before === undefined ? undefined : acts;
-                    const rows = await expected.checks(context, machine, { acts: part });
-                    const all =
-                        part === undefined || before === undefined ? rows : over(before, rows);
-                    kept.set(name, all);
-                    if (rows.length > 0 || part === undefined) {
-                        await record?.(context, name, rows).catch(() => undefined);
+                    const last = kept.get(name);
+                    const since =
+                        acts === undefined || last === undefined ? undefined : { acts, rows: last };
+                    const rows = await expected.checks(context, machine, { since });
+                    kept.set(name, rows);
+                    const again = rows.filter((row) => since?.rows.includes(row) !== true);
+                    if (again.length > 0 || since === undefined) {
+                        await record?.(context, name, again).catch(() => undefined);
                     }
-                    return needed(all);
+                    return needed(rows);
                 },
                 settledBy: settling,
             },
