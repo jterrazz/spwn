@@ -4,8 +4,9 @@ import { steppingOf } from '@spwn/core/kernel/call/stepping';
 import { background, exclusiveMaintenance } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
 
-import { beat, guarded, maintenance, One } from '../guarded.ts';
+import { guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
+import { beat, maintenance } from '../maintained.ts';
 import { spelled } from '../spelled.ts';
 import type { Identified } from '../spelled.ts';
 import { names, settled } from './__setup__/specimens.ts';
@@ -261,7 +262,7 @@ describe('foreseen', () => {
         const { ask, one, ran } = ground(gates);
         const applying = ask('machinefile.apply', 'broken');
         await gates.broken.reached;
-        const turned = one.tried([{ name: 'turn', shared: false }], 'machinefile.follow');
+        const turned = one.tried([{ name: 'turn', shared: false }], 'machinefile.follow')?.release;
 
         // When - the step fails while the turn is held for longer than a wait
         gates.broken.letGo();
@@ -328,7 +329,7 @@ describe('foreseen', () => {
         const { ask, one, ran } = ground(gates, fleetOf(fleet));
         const applying = ask('machinefile.apply', 'held');
         await gates.held.reached;
-        const letGo = one.tried([{ name: 'turn', shared: false }], 'machines.edit');
+        const letGo = one.tried([{ name: 'turn', shared: false }], 'machines.edit')?.release;
         const following = ask('machinefile.follow', 'moving');
         await Bun.sleep(10);
 

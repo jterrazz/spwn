@@ -80,7 +80,7 @@ describe('forgotten', () => {
         const phases: Phases = {
             claimed: async (work) => await work(),
             fetched: async () => await Promise.resolve(new Error('the registry did not answer')),
-            made: async (_guests, work) => await work(),
+            made: async (_guests, work) => await work(async (part) => await part()),
             token: 'op-1',
             undone: async (work) => await work(),
         };

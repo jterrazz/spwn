@@ -11,7 +11,7 @@ import type { Bound } from './bounded.ts';
 import type { Fetches } from './fetches.ts';
 import { across, given, unnamed } from './held.ts';
 import type { Given, Holds, Key, Stage, Staged } from './held.ts';
-import { lending } from './lent.ts';
+import { lending, stepping } from './lent.ts';
 import type { Lend, Lending } from './lent.ts';
 import { namedIn } from './naming.ts';
 import { unended } from './registry.ts';
@@ -88,7 +88,8 @@ type Went = { claimed: boolean; refused?: unknown };
 // value: the phases a staged act runs in, each taking its own keys on the act's own wait, none holding one across the
 // next; the fetch between them follows the one shared fetch of the image. Its claim tells its operation the id it
 // took, which acks it under that id. Its token is its operation's id, and its undoing takes the claim's keys again on a
-// wait no cancel ends, so a make cancelled still takes its record back. The wait of its claim alone has a bound: once
+// wait no cancel ends, so a make cancelled still takes its record back. Its make lends the turn while the image is
+// copied, so no act on another machine waits for that copy. The wait of its claim alone has a bound: once
 // claimed, a make waits for its keys whole.
 function phasesOf(
     one: Under,
@@ -132,7 +133,8 @@ function phasesOf(
                       token: asked.token,
                   })
                 : undefined,
-        made: async (guests, work) => await one.under(stage.make(guests), work, inner),
+        made: async (guests, work) =>
+            await one.under(stage.make(guests), async (lend) => await work(stepping(lend)), inner),
         token: asked.token,
         undone: async (work) =>
             await one.under(stage.claim(asked.input), work, { ...inner, signal: undefined }),

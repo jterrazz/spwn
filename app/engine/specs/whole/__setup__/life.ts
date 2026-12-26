@@ -132,6 +132,16 @@ export function fetching(runs: string): string {
     );
 }
 
+// value: the source of an emulated `tart` whose clone, run, stop or program inside a guest waits, its reach written
+// beside, while the folder given holds a file of that guest's name, or `fetch` for a clone from a registry.
+export function gated(source: string, folder: string): string {
+    const line = 'switch (args[0]) {';
+    const named =
+        "args[0] === 'clone' ? ((args[1] ?? '').startsWith('ghcr.io/') ? 'fetch' : last) : args[0] === 'exec' ? (args[1] === '-i' ? args[2] : args[1]) : last";
+    const gate = `if (['clone', 'exec', 'run', 'stop'].includes(args[0] ?? '')) { const gate = join(${JSON.stringify(folder)}, ${named}); if (existsSync(gate)) { writeFileSync(gate + '.reached', ''); while (existsSync(gate)) { Bun.sleepSync(20); } } }`;
+    return changed(source, line, `${gate}\n${line}`);
+}
+
 // value: an emulated `tart` whose guests stay up without their engine, until a stop or the end of their home.
 export function staying(source: string): string {
     return changed(source, ' || process.ppid !== parent', '');

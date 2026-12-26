@@ -193,7 +193,7 @@ export class Machines {
         const fleet = await hosting(wanted, this.host.machines(context));
         const machine = acted(fleet, wanted);
         const started = start(machine);
-        room(fleet, machine);
+        room(fleet, machine, (id) => this.host.moves?.has(id) === true);
         return started;
     }
 

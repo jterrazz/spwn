@@ -56,7 +56,7 @@ export function guest(name: string): string {
 }
 
 export const exclusive = (name: string): Key => ({ name, shared: false });
-const shared = (name: string): Key => ({ name, shared: true });
+export const shared = (name: string): Key => ({ name, shared: true });
 
 const alone: Key = exclusive(turn);
 
@@ -80,7 +80,7 @@ export function word(input: Given, field: string): string {
 function updated(named: Named, input: Given): readonly Key[] {
     const image = word(input, 'image');
     if (image === '') {
-        return [alone, exclusive(images), registered];
+        return [exclusive(images), registered];
     }
     const builds = named.pinned.includes(image) ? [] : [exclusive(guest(named.built(image)))];
     return [
@@ -92,10 +92,10 @@ function updated(named: Named, input: Given): readonly Key[] {
     ];
 }
 
-// invariant: an act that names its machines holds each to its end, and the turn but for the steps it runs inside a
-// guest (`lending`), so each writes the engine's memory alone and an act on one machine waits for none of the commands
-// of another's. A machine is named by its id, whatever word was typed (`spelled`). An act on this Mac, which every
-// machine stands on, or whose input names no machine, takes the turn whole.
+// invariant: an act that names its machines holds each to its end, and the turn but for the start, the stop and the
+// steps of its guest (`lending`), so each writes the engine's memory alone and an act on one machine waits for none of
+// the commands of another's. A machine is named by its id, whatever word was typed (`spelled`). An act on this Mac,
+// which every machine stands on, or whose input names no machine, takes the turn whole.
 function filed(named: Named, name: string, input: Given): readonly Key[] {
     const machines = [...new Set(namedIn(name, input))];
     const every = machines.some((one) => one === '' || named.idOf(one) === named.idOf(thisMac));
@@ -201,7 +201,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
         'devices.link': () => [alone, shared(deviceKey)],
         'devices.pair': () => [alone, shared(deviceKey)],
         'engine.uninstall': () => [alone, exclusive(images), registered, exclusive(deviceKey)],
-        'images.build': () => [alone, exclusive(images), registered],
+        'images.build': () => [exclusive(images), registered],
         'images.delete': (input) => {
             const image = word(input, 'image');
             const guests = [image, named.next(image), named.built(image)];

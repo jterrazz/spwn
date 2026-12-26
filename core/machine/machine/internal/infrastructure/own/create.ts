@@ -1,3 +1,4 @@
+import type { Beside } from '../../../../../kernel/call/beside.ts';
 import { phased } from '../../../../../kernel/call/phased.ts';
 import { stopping } from '../../../../../kernel/call/stopped.ts';
 import type { Left } from '../../../../../kernel/call/stopped.ts';
@@ -140,9 +141,9 @@ export async function created(
     let making = false;
     try {
         const failed = held ? undefined : await phases.fetched(image);
-        return await phases.made({ id, image }, async () => {
+        return await phases.made({ id, image }, async (beside) => {
             making = true;
-            return await guestMade(context, host, opened, { claim, failed, order });
+            return await guestMade(context, host, opened, { beside, claim, failed, order });
         });
     } catch (error) {
         if (making) {
@@ -169,8 +170,14 @@ export async function unclaimed(
     return left;
 }
 
-// value: what a make is handed to make its guest: its claim, why its fetch failed, none when it did not, and its order.
-type Asked = { readonly claim: Claim; readonly failed: unknown; readonly order: Order };
+// value: what a make is handed to make its guest: what runs its copy beside the others, its claim, why its fetch
+// failed, none when it did not, and its order.
+type Asked = {
+    readonly beside: Beside;
+    readonly claim: Claim;
+    readonly failed: unknown;
+    readonly order: Order;
+};
 
 // value: the image a make makes its guest from, as the hypervisor holds it now; one still absent once its fetch ended
 // is refused as no image, because of the fetch's failure when it failed, and a disk under it as small, each taking
@@ -207,16 +214,17 @@ async function policyOf(
     return lockdown === undefined ? {} : { lockdown };
 }
 
-// invariant: the make's own phase: a record that no longer holds the make's token, one a delete took since its claim
-// or one another make wrote after it, makes no guest and is left whole, and an image still absent once its fetch ended
-// is refused as no image, once, never fetched again. The record's token goes once it is made.
+// invariant: the make's own phase: a record that no longer holds the make's token, one a delete took since its claim or
+// one another make wrote after it, makes no guest and is left whole, and an image still absent once its fetch ended is
+// refused as no image, once, never fetched again. Its copy of the image runs beside the acts on other machines. The
+// record's token goes once it is made.
 async function guestMade(
     context: Context,
     host: Making,
     opened: Hypervisor,
     asked: Asked,
 ): Promise<string> {
-    const { claim, order } = asked;
+    const { beside, claim, order } = asked;
     const { id, token } = claim;
     const { image, name } = order;
     const [kept] = await host.book.get(context, id);
@@ -226,7 +234,7 @@ async function guestMade(
     const source = await sourced(context, host, opened, asked);
     let system: string;
     try {
-        ({ system } = await opened.create(context, id, image));
+        ({ system } = await beside(async () => await opened.create(context, id, image)));
     } catch (error) {
         throw await forget(context, host, claim, refused(name, image, error));
     }

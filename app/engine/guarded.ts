@@ -2,7 +2,6 @@ import { busy, interrupted } from '@spwn/core/engine/engine/contract';
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
 import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { withMaintenance } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { logging, watched } from './answering.ts';
@@ -12,7 +11,7 @@ import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
 import { fetchCall, Fetches, knownCall } from './fetches.ts';
 import { foreseen } from './foreseen.ts';
-import { beaten, images, steps, turn, unnamed } from './held.ts';
+import { turn, unnamed } from './held.ts';
 import type { Holds, Key, Staged } from './held.ts';
 import { labelOf, turning, waited, waitingFor } from './holder.ts';
 import type { Lend } from './lent.ts';
@@ -51,6 +50,9 @@ export type Guards = Acts &
 // value: an act that runs beside the turn: its label, from its name and the guests its keys name, what cancels it, and
 // whether an end of the engine did.
 type Running = { readonly cancel: () => void; cancelled: boolean; readonly label: string };
+
+// value: the keys a call took: what lends some of them, and what lets go of them.
+type Taken = { readonly lend: Lend; readonly release: () => void };
 
 // value: the engine's turn, one key of its lock table, `Locks`: an act takes the keys it names, the turn exclusive
 // unless it is narrowed out of it, and holds them to its own end.
@@ -98,26 +100,42 @@ export class One {
             });
         };
         await taken(keys, false);
-        let held = keys;
-        // invariant: only the keys lent are let go, so no other call begins what this one is in the middle of. They
-        // are taken again before any call that waits, since such a call may wait for the keys kept.
-        const lend: Lend = async (lent, part) => {
-            const away = keys.filter((key) => lent.some((one) => one.name === key.name));
-            held = keys.filter((key) => !away.includes(key));
-            this.#locks.free(away, holder);
-            const ended = await part();
-            // invariant: an act that holds the turn is in the middle of what it writes: it waits for its keys as long
-            // as they are held, a close of the table included, so it always records what it did.
-            await (turning(keys) ? this.#locks.asked(away, holder, true) : taken(away, true));
-            held = keys;
-            return ended;
-        };
+        const { lend, release } = this.#lent(keys, holder, async (away) => {
+            await taken(away, true);
+        });
         try {
             const cancel = turning(keys) ? undefined : asking?.cancel;
             return await this.#ran(holder.label, cancel, async () => await work(lend));
         } finally {
-            this.#locks.free(held, holder);
+            release();
         }
+    }
+
+    // value: what a call that holds its keys lends them by, and what lets go of those it holds then.
+    #lent(
+        keys: readonly Key[],
+        holder: Holder,
+        again: (away: readonly Key[]) => Promise<void>,
+    ): Taken {
+        let held = keys;
+        return {
+            // invariant: only the keys lent are let go, so no other call begins what this one is in the middle of. They
+            // are taken again before any call that waits, since such a call may wait for the keys kept.
+            lend: async (lent, part) => {
+                const away = keys.filter((key) => lent.some((one) => one.name === key.name));
+                held = keys.filter((key) => !away.includes(key));
+                this.#locks.free(away, holder);
+                const ended = await part();
+                // invariant: an act that holds the turn is in the middle of what it writes: it waits for its keys as
+                // long as they are held, a close of the table included, so it always records what it did.
+                await (turning(keys) ? this.#locks.asked(away, holder, true) : again(away));
+                held = keys;
+                return ended;
+            },
+            release: () => {
+                this.#locks.free(held, holder);
+            },
+        };
     }
 
     // invariant: a wait an operation's cancel ends leaves its place and takes nothing, and is refused
@@ -173,14 +191,14 @@ export class One {
     }
 
     // invariant: a call that may not wait takes every key it names at once, or nothing, and answers how to let go.
-    tried(keys: readonly Key[], name: string, since = 0): (() => void) | undefined {
+    tried(keys: readonly Key[], name: string, since = 0): Taken | undefined {
         const holder = { name, since };
         if (this.#closed !== undefined || !this.#locks.tried(keys, holder)) {
             return undefined;
         }
-        return () => {
-            this.#locks.free(keys, holder);
-        };
+        return this.#lent(keys, holder, async (away) => {
+            await this.#locks.asked(away, holder, true);
+        });
     }
 
     // invariant: a read takes no turn: it runs beside the call that holds the engine, at once, and is refused
@@ -191,23 +209,6 @@ export class One {
         }
         return await work();
     }
-}
-
-// value: the clock's beat of a machine, skipped while an act holds it.
-export function beat(one: One, machine: string): (() => void) | undefined {
-    return one.tried(beaten(machine), 'engine.beat');
-}
-
-// value: the engine taken by a work of its own beat: the turn and the images, or the turn alone for a work it names.
-export function maintenance(context: Context, one: One, now: () => number = () => 0): Context {
-    return withMaintenance(context, (work) => {
-        const keys = work === undefined ? [turn, steps, images] : [turn, steps];
-        return one.tried(
-            keys.map((name) => ({ name, shared: false })),
-            work ?? 'engine.beat',
-            now(),
-        );
-    });
 }
 
 // invariant: an act declared to last is registered as an operation before it waits for its keys, and marked running

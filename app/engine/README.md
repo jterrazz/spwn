@@ -143,14 +143,28 @@ closes the turn, even an ordinary read can get `engine.busy`.
 An act that names a machine, such as `machines ssh`, holds that machine to
 its end, and one that waits for it holds back that machine only. Each machine
 has one key, [its id](spelled.ts), whether you name it by its id or by its
-name. An apply and an install [lend the turn](lent.ts) while a step runs
-inside their guest, so acts on two machines wait only for each other's
-writes. The creation of a machine holds its own name the same way, so it
-never waits for the commands of an apply on another guest. An operation that
-has to wait shows it as a step at once, `wait for machinefile.apply of dev`.
-A creation waits for its name as long as any turn, then ends in `engine.busy`
+name. A start, a stop, a restart and the image copy of a creation
+[lend the turn](lent.ts) to the other machines while they last, and an apply
+or an install does while a step runs inside its guest. Acts on two machines
+wait only for each other's writes, a moment each, however long a guest takes
+to answer. The start of a machine [kept running](maintained.ts) does the same.
+The creation of a machine holds its own name that way too.
+
+An operation that has to wait shows it as a step at once,
+`wait for machinefile.apply of dev`. A creation waits for its name as long as any turn, then ends in `engine.busy`
 with nothing made. The turn protects the engine's memory, the files of the
 project and of the Library, and this Mac.
+
+Some work stays shared by every machine on purpose:
+
+- An act that takes the whole turn waits for each start, stop and step in
+  progress, up to its 60 seconds. It never holds back the machines meanwhile.
+- An image that is built, or an update of every image, holds the image store:
+  creating a machine and deleting an image wait for it. Work in a machine
+  does not.
+- The nightly tidy of the images holds everything, and begins only when
+  nothing else runs.
+- A Mac runs two macOS machines at most. One that is starting counts.
 
 A [copy](held.ts) holds the machines it names and the one place of this Mac
 [it lands at or reads](placing.ts), and never the turn, so work on other

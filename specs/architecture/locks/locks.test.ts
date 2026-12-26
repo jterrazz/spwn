@@ -151,6 +151,7 @@ describe('locks', () => {
                 narrow: [
                     'accounts.sign-in',
                     'devices.key',
+                    'images.build',
                     'images.update',
                     'operations.cancel',
                     'permissions.tell',

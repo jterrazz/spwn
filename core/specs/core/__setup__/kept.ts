@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { leaf } from '../../../kernel/configuration/place.ts';
-import { background, withMaintenance } from '../../../kernel/confirmation/context.ts';
+import { background, withMaintenance, withTurns } from '../../../kernel/confirmation/context.ts';
 import type { Laid } from './laid.ts';
 import { debian } from './library.ts';
 import { fleet } from './machines.ts';
@@ -45,6 +45,8 @@ type Adds = Pick<
 
 type Kept = { readonly on: Fleet; readonly tick: (minutes?: number) => Promise<void> };
 
+const free = (): void => undefined;
+
 // value: `dev` running and `lab` stopped on a Mac of 64 GB, with what a proof adds, and a tick of the engine's beats on a
 // clock moved by hand.
 export async function kept(percent = 100, { laid = devAndLab, ...more }: Adds = {}): Promise<Kept> {
@@ -64,7 +66,10 @@ export async function kept(percent = 100, { laid = devAndLab, ...more }: Adds = 
         on,
         tick: async (minutes = 1) => {
             at += minutes * minute;
-            const context = withMaintenance(background(), () => () => undefined);
+            const context = withTurns(
+                withMaintenance(background(), () => free),
+                (taking) => ({ context: taking, release: free }),
+            );
             await on.core.beats.tick(context, at, () => undefined);
         },
     };

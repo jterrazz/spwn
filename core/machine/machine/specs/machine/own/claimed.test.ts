@@ -34,7 +34,7 @@ function phasesOf(token: string, fetched: Phases['fetched']): Phases {
     return {
         claimed: async (work) => await work(),
         fetched,
-        made: async (_guests, work) => await work(),
+        made: async (_guests, work) => await work(async (part) => await part()),
         token,
         undone: async (work) => await work(),
     };
