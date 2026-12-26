@@ -186,6 +186,8 @@ describe('placed', () => {
     test.each([
         ['engine.cancelled', 'Cancelled, and what it had begun was taken back'],
         ['engine.cancelled-queued', 'Cancelled before it began'],
+        ['engine.cancelled-running', 'Cancelled'],
+        ['accounts.cancelled', 'Sign-in cancelled'],
     ])('%s is the end the person asked for, and no failure', async (code, said) => {
         // Given - an act its person cancelled
         const ran = await refusedHere('accounts.sign-in', { code, when: 'it was cancelled' });

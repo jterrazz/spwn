@@ -3,21 +3,21 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 
 import type { Command } from '../../../../application/fleet/commands.ts';
 import { commandOf } from '../../../../application/fleet/commands.ts';
-import type { Fleet, Job } from '../../../../application/fleet/gateway.ts';
+import type { CreationDefaults, Fleet, Job } from '../../../../application/fleet/gateway.ts';
 import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../application/fleet/read.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { CommandLine } from './command.tsx';
 import { CountField, NameFields, OnField } from './fields.tsx';
-import { spawnOf } from './held.ts';
+import { enteredIn } from './focus.ts';
 import { JobDetail, useJob } from './job.tsx';
 import { Listed } from './listing.tsx';
-import { Foot, Head, Notice } from './notice.tsx';
+import { Foot, Head, nothingOf, Notice, Refused, Waiting } from './notice.tsx';
 import { Over } from './over.tsx';
+import { picked, pickedOf } from './picking.ts';
 import { Hardware, Resources, useDefaults } from './resources.tsx';
 import type { Spawn } from './spawning.ts';
-import { fitOf, freeOn, planOf, sourceOf, spawnable, spawnCall, weighed } from './spawning.ts';
+import { isHere, isMissing, planOf, sourceOf, spawnable, spawnCall, weighed } from './spawning.ts';
 
 export type Spawning = {
     readonly begin?: Begin;
@@ -33,17 +33,6 @@ export type Spawning = {
     readonly spawn: Spawn;
     readonly view: View;
 };
-
-// value: picking another Machinefile clears the name, and moves to the device it fits on when it does not fit here.
-function picked(view: View, spawn: Spawn, device: Device, machinefile: string): Spawn {
-    const entry = spawnable(view).find((one) => one.id === machinefile);
-    const memory = entry === undefined ? undefined : servedOf(entry.memory);
-    const free = freeOn(view, device);
-    const fit = entry === undefined ? undefined : fitOf(view, entry);
-    const short = memory !== undefined && free !== undefined && free < memory * spawn.count;
-    const moved = short && fit?.fits === true ? fit.device : spawn.device;
-    return { ...spawn, device: moved, machinefile, name: '', options: undefined };
-}
 
 function Detail(
     props: Pick<ReadyProps, 'command' | 'device' | 'entry' | 'sheet'> & { readonly go: () => void },
@@ -95,49 +84,17 @@ function Detail(
     );
 }
 
-// value: the spawn the sheet draws: the one opened, its Machinefile and its device picked again when the Library or
-// value: the devices were not read as it opened.
-function pickedOf(view: View, spawn: Spawn): Spawn {
-    const known =
-        spawnable(view).some((one) => one.id === spawn.machinefile) &&
-        view.devices.some((one) => one.id === spawn.device);
-    if (known || spawn.batch !== undefined) {
-        return spawn;
-    }
-    const opened = spawnOf(
-        { view },
-        {
-            ...(spawn.machinefile === '' ? {} : { machinefile: spawn.machinefile }),
-            ...(spawn.device === '' ? {} : { on: spawn.device }),
-        },
-    );
-    return opened.machinefile === spawn.machinefile && opened.device === spawn.device
-        ? spawn
-        : { ...spawn, device: opened.device, machinefile: opened.machinefile };
-}
-
-// value: why nothing can be spawned yet, in words: the Library not read, no creation source, no device that
-// value: answers.
-export function nothingOf(view: View): string {
-    if (view.library.length === 0) {
-        return 'The Library is not read yet, so there is no Machinefile to spawn from. It is asked again now.';
-    }
-    if (spawnable(view).length === 0) {
-        return 'The Library has no image or available Machinefile to spawn from.';
-    }
-    return 'No device answers, so there is nowhere to spawn a machine.';
-}
-
 // invariant: the spawn sheet is its own confirmation (F8 A): "Spawn it" stays closed while the name exists, ends with a
-// invariant: dash, or the machines do not fit; Enter in Name spawns as the button does.
+// invariant: dash, or the machines do not fit; Enter in Name spawns as the button does. While the image is not known to
+// invariant: be on this Mac, Return only reaches the button, which is not focused on opening either.
 function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | null> {
     const { change } = sheet;
     const going = spawn.request !== undefined;
     const root = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        const button = root.current?.querySelector<HTMLElement>('[data-spawn]:not(:disabled)');
+        const button = root.current?.querySelector<HTMLElement>('[data-spawn=""]:not(:disabled)');
         const selected = root.current?.querySelector<HTMLElement>('.lst [aria-selected=true]');
-        (going ? root.current : (button ?? selected))?.focus();
+        (going ? root.current : (button ?? selected ?? root.current))?.focus();
     }, [going]);
     useEffect(() => {
         if (spawn.machinefile !== sheet.spawn.machinefile || spawn.device !== sheet.spawn.device) {
@@ -164,6 +121,9 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
     }
     const command = commandOf(spawnCall(view, entry, spawn, sheet.source), built);
     const going = spawn.request !== undefined;
+    const chosen = (next: Spawn): void => {
+        sheet.change({ ...next, proposed: false });
+    };
     const reason = going
         ? 'Waiting for the engine to accept this request.'
         : (weighed(view, entry, spawn).reason ??
@@ -181,7 +141,7 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
             key={entry.id}
             reason={reason}
             root={root}
-            sheet={{ ...sheet, spawn }}
+            sheet={{ ...sheet, change: chosen, spawn }}
         />
     );
 }
@@ -196,6 +156,13 @@ type ReadyProps = {
     readonly root: RefObject<HTMLDivElement | null>;
     readonly sheet: Spawning;
 };
+
+// value: whether the image is to download, and whether it may be, as while this Mac's images are not read.
+function fetchingOf({ source, view }: Spawning, image: string | undefined) {
+    const live = source === 'engine';
+    return { downloads: live && isMissing(view, image), fetches: live && !isHere(view, image) };
+}
+
 function Ready(props: ReadyProps): ReactElement {
     const { close, entry, going, reason, root, sheet } = props;
     const { view, spawn } = sheet;
@@ -209,8 +176,15 @@ function Ready(props: ReadyProps): ReactElement {
             sheet.go(job ?? undefined);
         }
     };
+    const read = useDefaults(
+        { ...sheet, defaults: job === null ? sheet.defaults : undefined },
+        entry,
+    );
+    const known = job?.defaults ?? read;
+    const { downloads, fetches } = fetchingOf(sheet, spawn.options?.image ?? known.image);
+    const entered = enteredIn({ fetches, go, root });
     return (
-        <Over close={close} submit={go}>
+        <Over close={close} submit={entered}>
             <div
                 aria-labelledby="sh-t"
                 aria-modal="true"
@@ -222,23 +196,22 @@ function Ready(props: ReadyProps): ReactElement {
                 <div className="sheader">
                     <h2>Spawn a computer</h2>
                 </div>
-                <Entries {...props} closed={closed} go={go} job={job} solo={solo} />
-                {spawn.refusal !== undefined && spawn.refusal !== '' ? (
-                    <div className="spawn-refusal warnline">{spawn.refusal}</div>
-                ) : null}
-                {waiting === undefined ? null : (
-                    <div
-                        className={`spawn-refusal ${going || job === undefined ? 'spawn-wait' : 'warnline'}`}
-                        id="spawn-reason"
-                        role="status"
-                    >
-                        {waiting}
-                    </div>
-                )}
+                <Entries
+                    {...props}
+                    closed={closed}
+                    go={entered}
+                    job={job}
+                    known={known}
+                    solo={solo}
+                />
+                <Refused said={spawn.refusal} />
+                <Waiting said={waiting} wait={going || job === undefined} />
                 <Foot
                     close={close}
                     closed={closed}
                     createOnly={live && job === null}
+                    downloads={downloads}
+                    fetches={fetches}
                     go={go}
                     spawn={spawn}
                 />
@@ -252,16 +225,13 @@ function Entries(
         readonly closed: boolean;
         readonly go: () => void;
         readonly job: Job | null | undefined;
+        readonly known: CreationDefaults;
         readonly solo: boolean;
     },
 ): ReactElement {
-    const { sheet, command, device, entry, going, closed, go, job, solo } = props;
+    const { sheet, command, device, entry, going, closed, go, job, known, solo } = props;
     const { change, view, spawn } = sheet;
     const live = sheet.source === 'engine';
-    const known = useDefaults(
-        { ...sheet, defaults: job === null ? sheet.defaults : undefined },
-        entry,
-    );
     return (
         <div className="spw" data-solo={solo || undefined} inert={going}>
             {solo ? null : (
@@ -281,7 +251,7 @@ function Entries(
                     entry={entry}
                     go={go}
                     job={job}
-                    known={job?.defaults ?? known}
+                    known={known}
                     sheet={sheet}
                 />
             ) : (

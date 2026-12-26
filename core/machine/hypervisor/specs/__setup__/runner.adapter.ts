@@ -8,9 +8,9 @@ import type { Command, Ending, Ran } from '../../../../engine/system/contract/lo
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 
 // value: a program of the runner's computer: what it says, on which stream, and how it ends, or what it answers to
-// each command it is run with.
+// each command it is run with, in its context.
 export type Program = {
-    readonly answers?: (command: Command) => Promise<Said> | Said;
+    readonly answers?: (command: Command, context: Context) => Promise<Said> | Said;
     readonly exits?: number;
     readonly fails?: string;
     readonly says?: string;
@@ -74,7 +74,7 @@ export class Runner {
         if (program === undefined) {
             throw new UnstartedError(noProgram, command.program);
         }
-        const answering = program.answers?.(command);
+        const answering = program.answers?.(command, context);
         command.started?.(4242);
         const ran = heardBy(
             command,

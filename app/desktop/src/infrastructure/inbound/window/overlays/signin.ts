@@ -114,6 +114,16 @@ class Signing {
         standing: (key) => this.#held.get(key)?.standing,
     };
 
+    waited(operation: string): (() => void) | undefined {
+        const one = [...this.#held.values()].find(({ id, over }) => id === operation && !over);
+        return one === undefined
+            ? undefined
+            : () => {
+                  this.#around.remember();
+                  this.#around.shown({ at: atOf(one.call), kind: 'signin' });
+              };
+    }
+
     async run(call: Call, answer: Answer): Promise<Ran> {
         const at = atOf(call);
         this.#unnoticed(at.key);
@@ -247,6 +257,7 @@ export function useSignIns(
                 call.name === 'accounts.sign-in' && progress === undefined
                     ? await signing.run(call, answer)
                     : await source.run(call, answer, given, progress),
+            waited: (operation) => signing.waited(operation),
         }),
         [signing, source],
     );

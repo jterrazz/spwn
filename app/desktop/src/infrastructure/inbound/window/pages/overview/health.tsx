@@ -6,7 +6,6 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { useNow } from '../../parts/aged.ts';
 import { Cut } from '../../parts/dated.tsx';
 import { Dots } from '../../parts/dots.tsx';
-import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { matrixOf } from './matrix.ts';
 import type { Column, Mark, Matrix, MatrixRow } from './matrix.ts';
@@ -131,7 +130,6 @@ function Heads({
                             title={`${column.name} · ${column.kind}${datedBy(column, now)}`}
                         >
                             <button
-                                aria-label={column.name}
                                 className="kb"
                                 onClick={() => {
                                     open({ machine: column.id, page: 'machine', tab: 'overview' });
@@ -139,7 +137,7 @@ function Heads({
                                 tabIndex={-1}
                                 type="button"
                             >
-                                <Icon name={column.icon} />
+                                <span>{column.name}</span>
                             </button>
                         </th>
                     ))}

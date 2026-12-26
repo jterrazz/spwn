@@ -26,7 +26,7 @@ runs:
     - command: machinefile plan wrong.yaml --on dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"machinefile.key-refused","type":"refused","subject":"plugins","when":"the owner of the key did not accept what the file declares under it","repair":"correct the value using the reported reason, then run `spwn-next machinefile validate <file> --on <machine>`","cause":"json: the document holds a number, not a list"}}
+          {"error":{"code":"machinefile.key-refused","type":"refused","subject":"plugins","when":"what the file asks under a key could not be planned","repair":"read the reason it gives, put it right in the file or on the machine, then run `spwn-next machinefile validate <file> --on <machine>`","cause":"json: the document holds a number, not a list"}}
       stderr: ''
     - command: machinefile validate unknown.yaml --on dev --json
       exit: 2

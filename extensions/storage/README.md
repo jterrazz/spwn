@@ -20,6 +20,7 @@ A Machinefile can clear the same caches without these flags.
 ## What can a measurement miss?
 
 On macOS the [disk reading](internal/domain/disk.ts) uses the data volume.
+What is used is all that is not free, as every page of Spwn counts it.
 The check can report that it could not read the disk, or that the disk is
 nearly full with the free and total sizes. The default threshold is less
 than 10% free. Each folder gets

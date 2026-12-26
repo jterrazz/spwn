@@ -1,39 +1,16 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
-import { settled, ubuntu } from '@spwn/core/engine/extensiontest/systems';
-import { changed, failed, Mode, writesUnknown } from '@spwn/core/extension';
+import { settled } from '@spwn/core/engine/extensiontest/systems';
+import { changed, writesUnknown } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
-import { bounded, ending, starting } from '../../../contract/bounded.ts';
-import { notSignedIn } from '../../../contract/signins.ts';
-import { grounded, planned } from '../__setup__/planted.ts';
-import { elsewhere, resting, waiting } from './__setup__/lasting.ts';
+import { notSignedIn, signInCancelled } from '../../../contract/signins.ts';
+import { planned } from '../__setup__/planted.ts';
+import { machines } from './__setup__/machines.ts';
+import type { On } from './__setup__/machines.ts';
 
 const noProvider = 'accounts.no-provider: eas';
 const unplugged = 'accounts.machine-failed: off: the machine does not answer';
-const hosts = 'github.com:\n    oauth_token: a-token-github-takes\n    user: ada\n';
-
-const [npm, gh] = [bounded(600, ['npm', 'login']), bounded(870, ['gh', 'auth', 'login', '--web'])];
-
-type On =
-    | 'cut'
-    | 'deaf'
-    | 'dev'
-    | 'guest'
-    | 'half'
-    | 'off'
-    | 'seen'
-    | 'stopped'
-    | 'strays'
-    | 'waits';
-
-// value: what the engine says of a machine it asked nothing: a stopped one and one not made yet run nothing.
-const unasked = new Mode({
-    code: 'machine.unasked',
-    repair: 'look',
-    type: failed,
-    when: 'it ran nothing',
-});
 const off = 'accounts.machine-off: stopped';
 const half = 'accounts.machine-unmade: half';
 
@@ -137,6 +114,15 @@ const outcomes: readonly (readonly [
         1,
         '',
         'accounts.not-ended: npm on deaf: accounts.page-refused: npm',
+    ],
+    [
+        'accounts.sign-in',
+        'accounts.words-unknown',
+        'newer',
+        ['accounts', 'sign-in', '--on', 'newer', 'gh'],
+        1,
+        '',
+        'accounts.words-unknown: newer: `gh auth login --web`',
     ],
     [
         'accounts.sign-in',
@@ -257,66 +243,12 @@ const outcomes: readonly (readonly [
     ],
 ];
 
-// value: `seen`, an Ubuntu of the kit signed in to one provider of two; `dev`, held in memory, since no model says yet
-// what a sign-in or a sign-out prints; `guest`, a machine Spwn runs; `off`, which does not answer;
-// `waits`, whose code nobody uses; `strays`, sent elsewhere; `deaf`, sent elsewhere, which does not end its program; `stopped` and `half`, which the engine never asks.
-function machines(): Readonly<Record<On, Machine>> {
-    const e = accounts();
-    const signed = { 'a-token-github-takes': 'ada@example.com' };
-    const dev = newMachine('dev', e);
-    return {
-        dev: dev
-            .answer('ada@example.com\n', 0, 'gh', 'api', 'user', '--jq', '.login')
-            .answer('', 0, 'gh', 'auth', 'logout')
-            .answer('npm error code ENEEDAUTH\n', 1, 'npm', 'whoami', '--logs-max=0')
-            .lasts(
-                async (say) => {
-                    say('Login at:\nhttps://www.npmjs.com/login?next=/login/cli/7f3a9c00\n');
-                    dev.answer('ada\n', 0, 'npm', 'whoami', '--logs-max=0');
-                    return await Promise.resolve({ exit: 0, output: '' });
-                },
-                ...npm,
-            ),
-        guest: newMachine('guest', e).hosted(),
-        half: newMachine('half', e).unplug(unasked.because('half', resting('unmade').of('half'))),
-        off: newMachine('off', e).unplug(),
-        seen: newMachine('seen', e).on(grounded(ubuntu, { '.config/gh/hosts.yml': hosts }, signed)),
-        stopped: newMachine('stopped', e).unplug(
-            unasked.because('stopped', resting('stopped').of('stopped')),
-        ),
-        strays: newMachine('strays', e)
-            .answer('npm error code ENEEDAUTH\n', 1, 'npm', 'whoami', '--logs-max=0')
-            .answer('', 0, ...ending('/held'))
-            .lasts(waiting(elsewhere), ...npm),
-        deaf: newMachine('deaf', e)
-            .answer('npm error code ENEEDAUTH\n', 1, 'npm', 'whoami', '--logs-max=0')
-            .answer('', 1, ...ending('/held'))
-            .lasts(waiting(elsewhere), ...npm),
-        waits: newMachine('waits', e)
-            .answer('', 4, 'gh', 'api', 'user', '--jq', '.login')
-            .answer('', 0, ...ending('/held'))
-            .lasts(waiting('start one /held\none-time code: 1A2B-3C4D\n'), ...gh),
-        // value: a guest in another start than the one its sign-in began in.
-        cut: newMachine('cut', accounts())
-            .hosted()
-            .answer('', 4, 'gh', 'api', 'user', '--jq', '.login')
-            .answer('start two\n', 0, ...starting)
-            .lasts(
-                async (say) => {
-                    say('start one\n');
-                    return await Promise.resolve({ exit: 1, output: '' });
-                },
-                ...gh,
-            ),
-    };
-}
-
 // value: every success and every declared failure of every call of the extension, as `<call> <outcome>`. A command line
-// gives no mark back, so the one that answers a mark is proved on the wire, in `shown`.
+// gives no mark back, so the one that answers a mark is proved on the wire, in `shown`, and nobody cancels one from elsewhere, which `live` does.
 function declared(dev: Machine): readonly string[] {
     return (accounts().calls ?? []).flatMap((bound) => {
         const meta = bound(dev).meta();
-        const errors = meta.errors.filter((mode) => mode !== changed);
+        const errors = meta.errors.filter((mode) => mode !== changed && mode !== signInCancelled);
         return [`${meta.name} done`, ...errors.map((mode) => `${meta.name} ${mode.code}`)];
     });
 }
@@ -331,7 +263,7 @@ async function unreadProvider(): Promise<void> {
 
     expect(told).toStrictEqual([
         0,
-        '{"machine":"bare","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"ada"},{"provider":"npm","label":"npm","state":"unread","who":"","why":"`npm` is not on this machine, so nobody can be read as signed in"}],"at":"1970-01-01T00:00:00.000Z"}\n',
+        '{"machine":"bare","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"ada"},{"provider":"npm","label":"npm","state":"unread","who":"","why":"`npm` is not on this machine, so nobody can be read as signed in","absent":true}],"at":"1970-01-01T00:00:00.000Z"}\n',
         '',
     ]);
 }

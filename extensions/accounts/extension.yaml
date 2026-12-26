@@ -44,6 +44,8 @@ commands:
           - accounts.code-expired
           - accounts.page-refused
           - accounts.not-ended
+          - accounts.cancelled
+          - accounts.words-unknown
           - accounts.machine-ended
           - accounts.machine-off
           - accounts.machine-unmade

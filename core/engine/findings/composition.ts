@@ -21,6 +21,9 @@ import { Mac } from './internal/infrastructure/peers/mac.ts';
 // link hands it: its name, and its read of `needs.list` there.
 export type { Check, Found, Lasting, Reporter };
 
+// value: what the keys of the checks of one machine end with, by which the engine finds them.
+export { madeAt } from './internal/application/judging.ts';
+
 // value: the store of what each device tried, which the engine hands the memory with every store a brick declares.
 export { store } from './internal/application/tried.ts';
 

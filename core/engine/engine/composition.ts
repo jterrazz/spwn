@@ -136,6 +136,8 @@ export type Core = Pick<ReturnType<typeof beaten>['program'], 'beats'> &
         readonly acts: readonly string[];
         readonly agent: (context: Context, connection: Connection) => Promise<void>;
         readonly calls: readonly Handler[];
+        // value: the creation of the machine a word names, its id or its name.
+        readonly creation: (context: Context, machine: string) => Promise<string>;
         // value: the id of the machine a word names, its id or its name, as the fleet says it now.
         readonly identified: (context: Context, word: string) => Promise<string>;
         readonly logSources: readonly string[];
@@ -164,7 +166,7 @@ export function compose(world: World): Core {
 }
 
 // value: what a program reads of its parts beside their calls: the id a word names and what opens them.
-const handing = ({ identified, opens: open }: Parts) => ({ identified, open });
+const handing = ({ creation, identified, opens: open }: Parts) => ({ creation, identified, open });
 
 // invariant: the engine holds whatever parts it is handed, none by name, over the spaces that give the machines. The
 // tree and its pages are composed over a space, so a program handed none declares no tree: its tree waits for the

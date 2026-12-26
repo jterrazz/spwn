@@ -111,7 +111,7 @@ function Grid({
     if (widgets.length === 0) {
         return null;
     }
-    const histories = widgets.length === 6 && widgets.some((widget) => widget.title === 'Load');
+    const histories = widgets.length === 6 && widgets.some((widget) => widget.key === 'cpu');
     return (
         <div>
             {seen === undefined ? null : <p className="lastseen">{seen}</p>}

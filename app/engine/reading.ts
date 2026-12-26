@@ -43,7 +43,7 @@ async function ended<T>(work: Promise<T>, unfinished: () => Error | undefined): 
 }
 
 // invariant: a read runs beside the call that holds the engine, and one that passes its bound is cancelled and refused
-// `engine.read-timeout` by its name, its bound and what it was waiting for.
+// `engine.read-timeout` by its bound and the machine it was waiting for, or by its name when it waited for none.
 export function beside(
     handler: Handler,
     one: { readonly beside: <T>(work: () => Promise<T>) => Promise<T> },
@@ -56,15 +56,13 @@ export function beside(
                     return await handler.invoke(context, input, each);
                 }
                 const grace = graceOf(handler.meta().name, input, bound);
-                const [counted, waits, unfinished] = counting(context);
+                const [counted, late, unfinished] = counting(context);
                 const [asking, cancel] = withCancel(counted);
                 const work = ended(handler.invoke(asking, input, each), unfinished);
                 if (!(await within(work, { ...bound, grace }))) {
-                    const waitsFor = waits();
+                    const why = late(handler.meta().name, grace);
                     cancel();
-                    throw readTimeout.of(
-                        `${handler.meta().name} after ${String(grace)} ms${waitsFor === '' ? '' : `: ${waitsFor}`}`,
-                    );
+                    throw readTimeout.of(why);
                 }
                 return await work;
             }),

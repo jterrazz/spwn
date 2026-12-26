@@ -1,9 +1,11 @@
-import type { Handler } from '../../../../kernel/call/call.ts';
+import type { Handler, Meta } from '../../../../kernel/call/call.ts';
+import { background } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Device } from '../../../device/composition.ts';
 import { compose as composeFacts, standsOn } from '../../../facts/composition.ts';
 import type { Changed } from '../../../facts/composition.ts';
 import type { Last } from '../../../facts/contract/lasting.ts';
+import { madeAt } from '../../../findings/composition.ts';
 import type { Findings } from '../../../findings/composition.ts';
 import { list as needsList } from '../../../findings/contract/findings.ts';
 import type { Memory } from '../../../memory/composition.ts';
@@ -22,7 +24,7 @@ import { lifeCalls } from './life.ts';
 import { looked } from './looked.ts';
 import { own } from './own.ts';
 import type { Parts } from './parts.ts';
-import { standing } from './standing.ts';
+import { aimed, standing } from './standing.ts';
 import { begun, watching } from './watching.ts';
 import type { Acting, Told } from './watching.ts';
 
@@ -114,6 +116,27 @@ function moving(parts: Parts['parts'], again: () => void): (changed: Changed) =>
     };
 }
 
+// invariant: an act no check names settles nothing, and one whose machine is gone or cannot be told changes nothing of
+// what is read of another.
+function settling(
+    { creation, parts }: Pick<Parts, 'creation' | 'parts'>,
+    settle: (act: string, made: string) => Promise<void>,
+): (act: Meta, raw: string) => Promise<void> {
+    const named = new Set(
+        parts.flatMap((part) => part.checks ?? []).flatMap((one) => one.settledBy ?? []),
+    );
+    return async (act, raw) => {
+        const machine = named.has(act.name) ? aimed(act, raw) : '';
+        if (machine === '') {
+            return;
+        }
+        const made = await creation(background(), machine).catch(() => undefined);
+        if (made !== undefined) {
+            await settle(act.name, madeAt(made));
+        }
+    };
+}
+
 // value: the calls of the program, each act telling that it begins and ends, and the engine's own beat, which the process that holds the engine ticks on its clock.
 export function beaten(
     world: Listing,
@@ -146,10 +169,12 @@ export function beaten(
         whose: holderOf(bricks.held.creation),
     });
     const { acting, calls, end: readsEnded, last, seen } = facts;
+    const settle = settling(bricks.held, facts.settle);
     // invariant: every act has the needs read again once: one whose end the process tells is read again there.
     const told: Told = {
         acting,
         seen,
+        settle,
         wake: (saidThere) => {
             bricks.held.wake?.();
             if (!saidThere) {

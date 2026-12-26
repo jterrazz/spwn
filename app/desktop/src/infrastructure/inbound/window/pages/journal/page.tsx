@@ -1,6 +1,5 @@
 import { Button, Chip, PageHead } from '@spwn/components/graphite';
 import { program } from '@spwn/core/extension/display';
-import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
@@ -14,17 +13,8 @@ import { Icon } from '../../parts/icons.tsx';
 import { Again } from '../../parts/unread.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { Line } from './line.tsx';
-import {
-    ENGINE_RESULTS,
-    grouped,
-    knownOf,
-    matching,
-    RESULTS,
-    rulesOf,
-    targetsOf,
-    without,
-} from './lines.ts';
+import { ENGINE_RESULTS, knownOf, RESULTS, rulesOf, targetsOf, without } from './lines.ts';
+import { Lines, useFiltered } from './listed.tsx';
 
 import sheet from './journal.css?inline';
 
@@ -76,7 +66,8 @@ function Bar({
     readonly known: ReadonlySet<string>;
     readonly query: Query;
 }): ReactElement {
-    const { filter, fleet } = usePage();
+    const { fleet } = usePage();
+    const filtered = useFiltered();
     const rules = useRead(fleet.rules);
     const machines = targetsOf(entries, known, fleet.source === 'engine');
     return (
@@ -101,7 +92,7 @@ function Bar({
             {query.night === undefined ? null : (
                 <Chip
                     press={() => {
-                        filter({ page: 'journal', query: without(query, 'night') });
+                        filtered(without(query, 'night'));
                     }}
                     solid
                 >
@@ -113,7 +104,7 @@ function Bar({
             {KEYS.some((key) => query[key] !== undefined) ? (
                 <Button
                     press={() => {
-                        filter({ page: 'journal', query: {} });
+                        filtered({});
                     }}
                     small
                     weight="quiet"
@@ -122,59 +113,6 @@ function Bar({
                 </Button>
             ) : null}
         </div>
-    );
-}
-
-function Lines({
-    entries,
-    known,
-    now,
-    query,
-}: {
-    readonly entries: readonly JournalEntry[];
-    readonly known: ReadonlySet<string>;
-    readonly now: number;
-    readonly query: Query;
-}): ReactElement {
-    const { announce, filter } = usePage();
-    const shown = entries.filter(matching(query, now));
-    if (shown.length === 0) {
-        return (
-            <EmptyState
-                command={`${program} journal`}
-                docs={() => {
-                    announce('The docs open in your browser');
-                }}
-                sentence="No action matches these filters."
-                verb={
-                    <Button
-                        press={() => {
-                            filter({ page: 'journal', query: {} });
-                        }}
-                        small
-                    >
-                        Clear the filters
-                    </Button>
-                }
-            />
-        );
-    }
-    return (
-        <>
-            {grouped(shown, now).map((group) => (
-                <Fragment key={group.title}>
-                    <div className="day">{group.title}</div>
-                    {group.lines.map((entry) => (
-                        <Line
-                            entry={entry}
-                            key={`${entry.at}${entry.what}`}
-                            known={known}
-                            now={now}
-                        />
-                    ))}
-                </Fragment>
-            ))}
-        </>
     );
 }
 
@@ -235,7 +173,13 @@ function Page({ route }: { readonly route: Route }): ReactElement {
                     />
                     <Bar entries={entries} known={known} query={query} />
                     <div className="blk">
-                        <Lines entries={entries} known={known} now={now} query={query} />
+                        <Lines
+                            entries={entries}
+                            key={JSON.stringify(query)}
+                            known={known}
+                            now={now}
+                            query={query}
+                        />
                     </div>
                 </>
             )}

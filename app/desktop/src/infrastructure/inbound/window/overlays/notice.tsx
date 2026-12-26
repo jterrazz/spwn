@@ -2,12 +2,13 @@ import type { ReactElement, RefObject } from 'react';
 
 import type { LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
+import type { View } from '../../../../application/fleet/viewed.ts';
 import { Sign } from '../pages/library/sign.tsx';
 import { headingOf } from '../pages/library/title.ts';
 import { Icon } from '../parts/icons.tsx';
 import { Over } from './over.tsx';
 import type { Spawn } from './spawning.ts';
-import { spawnLabel } from './spawning.ts';
+import { spawnable } from './spawning.ts';
 
 // value: the sheet when there is nothing left to create.
 export function Notice({
@@ -43,6 +44,18 @@ export function Notice({
             </div>
         </Over>
     );
+}
+
+// value: why nothing can be spawned yet, in words: the Library not read, no creation source, no device that
+// value: answers.
+export function nothingOf(view: View): string {
+    if (view.library.length === 0) {
+        return 'The Library is not read yet, so there is no Machinefile to spawn from. It is asked again now.';
+    }
+    if (spawnable(view).length === 0) {
+        return 'The Library has no image or available Machinefile to spawn from.';
+    }
+    return 'No device answers, so there is nowhere to spawn a machine.';
 }
 
 export function Head({
@@ -81,28 +94,47 @@ export function Head({
     );
 }
 
+const TICKS = (
+    <span className="ticks">
+        <i />
+        <i />
+        <i />
+        <i />
+    </span>
+);
+
+// value: what the button does, a download said before it starts.
+type Making = { readonly createOnly: boolean; readonly downloads: boolean };
+
+function spawnLabel(spawn: Spawn, { createOnly, downloads }: Making): string {
+    const many = `${String(spawn.count)} machines`;
+    if ((spawn.batch?.created.length ?? 0) > 0) {
+        return `Retry ${spawn.count === 1 ? spawn.name : many}`;
+    }
+    if (createOnly && spawn.count === 1) {
+        return downloads ? 'Download and create' : 'Create only';
+    }
+    return `${downloads ? 'Download and spawn' : 'Spawn'} ${spawn.count === 1 ? 'it' : many}`;
+}
+
 export function Foot({
     close,
     closed,
     createOnly,
+    downloads,
+    fetches,
     go,
     spawn,
 }: {
     readonly close: () => void;
     readonly closed: boolean;
     readonly createOnly: boolean;
+    readonly downloads: boolean;
+    readonly fetches: boolean;
     readonly go: () => void;
     readonly spawn: Spawn;
 }): ReactElement {
     const going = spawn.request !== undefined;
-    const ticks = (
-        <span className="ticks">
-            <i />
-            <i />
-            <i />
-            <i />
-        </span>
-    );
     return (
         <div className="ft bar">
             <button
@@ -117,22 +149,48 @@ export function Foot({
             <button
                 aria-describedby={closed ? 'spawn-reason' : undefined}
                 className="btn pri"
-                data-spawn=""
+                data-spawn={fetches ? 'fetches' : ''}
                 disabled={closed}
                 onClick={go}
+                onKeyDown={(event) => {
+                    if (event.repeat) {
+                        event.preventDefault();
+                    }
+                }}
                 type="button"
             >
                 {going ? (
-                    <>{ticks}Spawning…</>
+                    <>{TICKS}Spawning…</>
                 ) : (
                     <>
-                        <Icon name="plus" />{' '}
-                        {createOnly && spawn.count === 1 && (spawn.batch?.created.length ?? 0) === 0
-                            ? 'Create only'
-                            : spawnLabel(spawn)}
+                        <Icon name="plus" /> {spawnLabel(spawn, { createOnly, downloads })}
                     </>
                 )}
             </button>
         </div>
+    );
+}
+
+export function Waiting({
+    said,
+    wait,
+}: {
+    readonly said: string | undefined;
+    readonly wait: boolean;
+}): null | ReactElement {
+    return said === undefined ? null : (
+        <div
+            className={`spawn-refusal ${wait ? 'spawn-wait' : 'warnline'}`}
+            id="spawn-reason"
+            role="status"
+        >
+            {said}
+        </div>
+    );
+}
+
+export function Refused({ said }: { readonly said: string | undefined }): null | ReactElement {
+    return said === undefined || said === '' ? null : (
+        <div className="spawn-refusal warnline">{said}</div>
     );
 }

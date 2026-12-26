@@ -78,6 +78,48 @@ describe('watching', () => {
         ]);
     });
 
+    // invariant: who asked an act is answered once what it settled was read again, so no need it ended is shown after it.
+    test('an act that did it answers once the checks it settles were read, and one that failed waits for none', async () => {
+        // Given - an act that succeeds and one that fails, whose checks take a while to read
+        const heard: string[] = [];
+        const reading = Promise.withResolvers<undefined>();
+        const told = {
+            acting: (): ((settled?: boolean) => void) => (settled) => {
+                heard.push(`ended ${String(settled)}`);
+            },
+            settle: async (): Promise<void> => {
+                heard.push('settles');
+                await reading.promise;
+            },
+            wake: (): void => undefined,
+        };
+        const [good, bad] = watching(
+            [call('specimen.turn', 'acts', heard), call('specimen.break', 'acts', heard, true)],
+            told,
+        );
+
+        // When - both are asked, then the checks are read
+        const broken = bad?.invoke(background(), '{}');
+        await failing(Promise.resolve(broken));
+        const asked = good?.invoke(background(), '{}');
+        await new Promise((resolve) => {
+            setImmediate(resolve);
+        });
+        const before = [...heard];
+        reading.resolve(undefined);
+        await asked;
+
+        // Then - the one that failed ended at once, and the other after them
+        expect(before).toStrictEqual([
+            'specimen.break runs',
+            'settles',
+            'ended true',
+            'specimen.turn runs',
+            'settles',
+        ]);
+        expect(heard.at(-1)).toBe('ended true');
+    });
+
     test('a read says nothing, nor does the plan of an act', async () => {
         // Given - a read and an act
         const heard: string[] = [];

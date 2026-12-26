@@ -1,16 +1,12 @@
 import { asLook, background, withCancel } from '../../../../kernel/confirmation/context.ts';
-import { counting } from '../../../../kernel/confirmation/counting.ts';
-import { from } from '../../../../kernel/failure/mode.ts';
-import type { Changed, Fact, Failed, Found, Good, Kept, Reader, Time } from './fact.ts';
-import { datedOf, factOf, lastingOf, unread, worthOf } from './fact.ts';
+import type { Changed, Fact, Failed, Good, Kept, Reader, Time } from './fact.ts';
+import { datedOf, factOf, leftOf, partOf, unread, worthOf } from './fact.ts';
+import { finding } from './finding.ts';
 import { words } from './words.ts';
 
 // value: the worst wait of the timer, in milliseconds: a Mac that slept counts none of it, so no wait outlives a wake by
 // more.
 const longest = 60_000;
-
-// value: how long a read is given, in milliseconds, a little less than the call that asked it.
-const bound = 29_000;
 
 // value: how old an answer a call may be handed, in milliseconds, whatever its declaration allows: a person who set
 // something right outside Spwn and asks again is told so.
@@ -30,21 +26,38 @@ export class Facts {
     // value: the life of the engine, which every read runs in as a look, and its end.
     readonly #life = withCancel(asLook(background()));
     readonly #time: Time;
-    readonly #changed: (changed: Changed) => void;
+    readonly #changed: (changed: Changed, holder: string | undefined) => void;
     #rev = 0;
     #disarm: (() => void) | undefined;
 
-    constructor(time: Time, changed: (changed: Changed) => void) {
+    constructor(time: Time, changed: (changed: Changed, holder: string | undefined) => void) {
         this.#time = time;
         this.#changed = changed;
     }
 
     stale(which: (fact: Fact) => boolean): void {
         this.#time.look.drop();
-        for (const fact of this.#facts.values()) {
-            fact.turn += which(fact) ? 1 : 0;
+        for (const fact of [...this.#facts.values()].filter(which)) {
+            fact.turn += 1;
+            fact.acts = undefined;
         }
         this.plan();
+    }
+
+    // invariant: what an act settled is read again before it answers, that part alone, so nobody is told what it ended.
+    // What was to be read whole still is.
+    async settle(which: (fact: Fact) => boolean, act: string): Promise<void> {
+        const touched = [...this.#facts.values()].filter(which);
+        this.#time.look.drop();
+        for (const fact of touched) {
+            fact.turn += 1;
+            fact.acts &&= [...fact.acts, act];
+        }
+        await Promise.all(
+            touched.map(async (fact) => {
+                await this.#read(fact);
+            }),
+        );
     }
 
     // invariant: a read outlives whoever asked it, and never the engine: its end cancels each read under way, answers
@@ -96,20 +109,20 @@ export class Facts {
         }
     }
 
-    // invariant: a word young enough is handed at once, and read again behind whoever asks when it is stale. Any other is
-    // waited for, within a bound, and one that cannot be read fails: `good` is then what was last read, if anything was.
+    // invariant: a word young enough is handed at once, and read again behind whoever asks when it is stale: never one
+    // an act settled since, whose part alone is read first. Any other is waited for, within a bound, and one that cannot be read fails: `good` is then what was last read, if anything was.
     async last(fact: Fact): Promise<Failed | Good> {
         const word = worthOf(fact, this.#time.now());
-        if (word !== undefined) {
-            if (this.#left(fact) <= 0 && !this.#life[0].signal.aborted) {
+        if (word !== undefined && !((fact.acts ?? []).length > 0)) {
+            if (leftOf(fact, this.#time.now()) <= 0 && !this.#life[0].signal.aborted) {
                 fact.reading ??= this.#reading(fact);
             }
             return word;
         }
         const { promise: late, resolve } = Promise.withResolvers<Failed>();
         const drop = this.#time.after(waited, () => {
-            const { name } = fact.handler.meta();
-            resolve({ failure: this.#time.late(`${name} after ${String(waited)} ms`) });
+            const seconds = String(waited / 1000);
+            resolve({ failure: this.#time.late(`it was not read within ${seconds} seconds`) });
         });
         try {
             return await Promise.race([this.#anew(fact), late]);
@@ -187,23 +200,17 @@ export class Facts {
             return;
         }
         const shown = [...this.#facts.values()].filter(({ readers }) => readers.size > 0);
-        const due = shown.some((one) => this.#left(one) <= 0) ? asked : 0;
-        for (const fact of shown.filter((one) => this.#left(one) <= due)) {
+        const due = shown.some((one) => leftOf(one, this.#time.now()) <= 0) ? asked : 0;
+        for (const fact of shown.filter((one) => leftOf(one, this.#time.now()) <= due)) {
             fact.reading ??= this.#reading(fact);
         }
         const waits = shown.filter(({ reading }) => reading === undefined);
         if (waits.length > 0) {
-            const next = Math.min(longest, ...waits.map((fact) => this.#left(fact)));
+            const next = Math.min(longest, ...waits.map((fact) => leftOf(fact, this.#time.now())));
             this.#disarm = this.#time.after(next, () => {
                 this.plan();
             });
         }
-    }
-
-    // value: how long what is shown may stay so, in milliseconds.
-    #left(fact: Fact): number {
-        const age = this.#time.now() - datedOf(fact);
-        return fact.read !== fact.turn || age < 0 ? 0 : lastingOf(fact) - age;
     }
 
     async #read(fact: Fact): Promise<void> {
@@ -233,8 +240,9 @@ export class Facts {
             return;
         }
         const { beside, turn } = fact;
-        const at = this.#time.now();
-        const found = await this.#found(fact);
+        const part = partOf(fact, this.#time.now());
+        const at = part === undefined ? this.#time.now() : fact.at;
+        const found = await finding(this.#life[0], this.#time, fact, part);
         const another = fact.whose !== undefined && (await this.mine(fact));
         const again = another || (fact.turn !== turn && !last);
         if (again && !this.#life[0].signal.aborted) {
@@ -256,7 +264,20 @@ export class Facts {
         const owed = beside !== fact.told;
         const good = found.failure === undefined ? { answer: found.answer, at } : fact.good;
         const ended = this.#time.now();
-        Object.assign(fact, { at, crossed, ended, found, good, read: turn, said, told: beside });
+        // invariant: a part is asked again alone of an answer that was one, and dated from the whole.
+        const settled = found.failure === undefined;
+        const acts = settled && crossed ? fact.acts : settled ? [] : undefined;
+        Object.assign(fact, {
+            acts,
+            at,
+            crossed,
+            ended,
+            found,
+            good,
+            read: turn,
+            said,
+            told: beside,
+        });
         if (other || owed) {
             this.#rev += 1;
             fact.rev = this.#rev;
@@ -264,27 +285,7 @@ export class Facts {
         }
         if (other) {
             const { name } = fact.handler.meta();
-            this.#changed({ first, name, own: fact.own === true });
-        }
-    }
-
-    // invariant: a read ends within its bound and with the engine, and one that a part of it said unfinished is a failure.
-    async #found({ handler, raw }: Fact): Promise<Found> {
-        const [counted, waits, unfinished] = counting(this.#time.look.within(this.#life[0]));
-        const [context, cancel] = withCancel(counted);
-        const { promise: late, reject } = Promise.withResolvers<never>();
-        const drop = this.#time.after(bound, () => {
-            reject(this.#time.late(`${handler.meta().name} after ${String(bound)} ms: ${waits()}`));
-        });
-        try {
-            const answer = await Promise.race([handler.invoke(context, raw), late]);
-            const why = unfinished();
-            return why === undefined ? { answer } : { failure: from(why) };
-        } catch (error) {
-            return { failure: from(unfinished() ?? error) };
-        } finally {
-            drop();
-            cancel();
+            this.#changed({ first, name, own: fact.own === true }, fact.holder);
         }
     }
 

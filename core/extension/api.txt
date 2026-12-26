@@ -734,7 +734,8 @@ file core/extension/concepts.ts
 export type Check = {
     readonly fresh?: Fresh;
     readonly name: string;
-    readonly read: (context: Context, machine: Machine) => Promise<readonly Finding[]>;
+    readonly read: (context: Context, machine: Machine, acts?: readonly string[]) => Promise<readonly Finding[]>;
+    readonly settledBy?: readonly string[];
 };
 export type Finding = {
     readonly says: string;
@@ -1341,6 +1342,7 @@ export type Sight = (Partial<Marked> & Pick<Marked, 'seen'> & {
 
 file core/kernel/call/declaration.ts
 export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {
+    readonly halts?: true;
     readonly mark: 'acts';
 };
 export type Confirms<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
