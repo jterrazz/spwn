@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "setsid: Operation not permitted" >&2
+exit 126

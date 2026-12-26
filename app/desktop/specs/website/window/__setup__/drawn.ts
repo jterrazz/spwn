@@ -148,7 +148,7 @@ export async function leavable(site: Site, address: string): Promise<Page> {
     const browser = browsers.get('whole') ?? (await chromium.launch({ channel: 'chromium' }));
     browsers.set('whole', browser);
     const context = await browser.newContext();
-    const page = await context.newPage();
+    const page: Page = await context.newPage();
     await page.goto(`${await originOf(site)}/proof.html?${address}`);
     await page.locator('main h1').waitFor();
     const session = await context.newCDPSession(page);

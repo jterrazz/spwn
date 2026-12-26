@@ -1,0 +1,4 @@
+#!/usr/bin/env perl
+use POSIX ();
+POSIX::setsid();
+exec {$ARGV[0]} @ARGV or exit 126;

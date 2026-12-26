@@ -1,7 +1,7 @@
-import { hearingOn, withCancel } from '@spwn/core/extension';
+import { hearingOn, silent, withCancel } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
-import { starting } from '../../contract/bounded.ts';
+import { startIn, starting } from '../../contract/bounded.ts';
 import { modesOf, restingOf } from './unanswered.ts';
 
 // value: how long a machine has to say which start it is in, once a sign-in was cut on it, in milliseconds.
@@ -21,12 +21,13 @@ export class Began {
     }
 
     // value: whether the machine left that start: it is stopped, says another one, or says none in its time, as one
-    // between the two. One whose agent fell silent, or that cannot be asked for another reason, proves nothing.
+    // between the two. One whose agent fell silent, that cannot be asked for another reason, or
+    // value: whose words name no start proves nothing.
     async left(context: Context, machine: Machine, why?: unknown): Promise<boolean> {
-        const [start = '', ...more] = this.#said.split('\n');
-        const cut =
-            context.signal.aborted || modesOf(why).some((one) => one.code === 'failure.silent');
-        if (more.length === 0 || cut || !machine.guest()) {
+        const [line = '', ...more] = this.#said.split('\n');
+        const start = more.length === 0 ? undefined : startIn(line);
+        const cut = context.signal.aborted || modesOf(why).includes(silent);
+        if (start === undefined || cut || !machine.guest()) {
             return false;
         }
         const [own, end] = withCancel(context);
@@ -38,7 +39,8 @@ export class Began {
         try {
             const heard = hearingOn(own, { hear: () => undefined, spent, within });
             const { output } = await machine.run(heard, ...starting);
-            return output.trim() !== start;
+            const now = startIn(output);
+            return now !== undefined && now !== start;
         } catch (error) {
             return late || restingOf(error) === 'stopped';
         }

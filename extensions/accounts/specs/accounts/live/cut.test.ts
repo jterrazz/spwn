@@ -16,7 +16,7 @@ function guest(program: Lasting) {
     return newMachine('dev', accounts())
         .hosted()
         .answer('', 4, ...who)
-        .answer('one\n', 0, ...starting)
+        .answer('start one\n', 0, ...starting)
         .lasts(program, ...login);
 }
 
@@ -33,8 +33,8 @@ describe('cut', () => {
     test('a sign-in whose machine restarted says the machine ended it', async () => {
         // Given - a code shown, then a machine cut under it, which says another start since
         const dev = guest(async (say) => {
-            say(`one\n${asked}`);
-            dev.answer('two\n', 0, ...starting);
+            say(`start one\n${asked}`);
+            dev.answer('start two\n', 0, ...starting);
             return await Promise.resolve({ exit: 1, output: '' });
         });
 
@@ -45,7 +45,7 @@ describe('cut', () => {
     test('a sign-in whose machine says no start in five seconds says the machine ended it', async () => {
         // Given - a code shown, then a machine cut under it, which answers nothing yet
         const dev = guest(async (say) => {
-            say(`one\n${asked}`);
+            say(`start one\n${asked}`);
             dev.lasts(
                 async (_, signal, pass) => {
                     pass(5000);
@@ -63,7 +63,7 @@ describe('cut', () => {
     test('a program that fails on a machine still in its start is its own failure', async () => {
         // Given - a program that exits 1 on a machine nobody touched
         const dev = guest(async (say) => {
-            say(`one\n${asked}`);
+            say(`start one\n${asked}`);
             return await Promise.resolve({ exit: 1, output: '' });
         });
 
@@ -73,11 +73,25 @@ describe('cut', () => {
         );
     });
 
+    test('words that name no start are never taken for one', async () => {
+        // Given - a machine that answers every command with a refusal of its own
+        const dev = guest(async (say) => {
+            say('unexpected call: exec dev\n');
+            dev.answer('another refusal\n', 0, ...starting);
+            return await Promise.resolve({ exit: 64, output: '' });
+        });
+
+        // Then - nothing says the machine left its start
+        await expect(refusal(dev)).resolves.toBe(
+            'accounts.machine-failed: dev: `gh auth login --web` answered exit 64',
+        );
+    });
+
     test('the minute a program has to ask begins when its machine answers', async () => {
         // Given - a machine in its first start, which answers after five minutes, and a program quick to ask
         const dev = guest(async (say, signal, pass) => {
             pass(300_000);
-            say('one\n');
+            say('start one\n');
             pass(59_999);
             say(asked);
             dev.answer('ada\n', 0, ...who);

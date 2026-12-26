@@ -294,6 +294,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `shapesIcon`          | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `share`               | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
 | `shares`              | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
+| `silent`              | [core/kernel/failure/mode.ts](../../core/kernel/failure/mode.ts)                               |
 | `sketch`              | [core/kernel/page/cards.ts](../../core/kernel/page/cards.ts)                                   |
 | `sought`              | [core/kernel/page/tree.ts](../../core/kernel/page/tree.ts)                                     |
 | `spark`               | [core/kernel/page/cells.ts](../../core/kernel/page/cells.ts)                                   |
