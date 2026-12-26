@@ -51,6 +51,7 @@ export type Layer =
     | { readonly changing: Changing; readonly kind: 'machinefile' }
     | { readonly kind: 'pair' }
     | { readonly kind: 'quit'; readonly running: readonly string[] }
+    | { readonly kind: 'rename'; readonly machine: string }
     | { readonly kind: 'spawn'; readonly spawn: Spawn }
     | { readonly kind: 'upkeep'; readonly upkeep: Upkeeping };
 
@@ -266,17 +267,16 @@ export function useOpener(
         (what: Doing): void => {
             if (what.kind === 'act') {
                 acting.perform(what.call);
-            } else if (what.kind === 'go') {
-                if (shown(null)) {
-                    opened(what.route);
-                }
-            } else if (what.kind === 'pair') {
-                overlays.pair();
+            } else if (what.kind === 'go' && shown(null)) {
+                opened(what.route);
+            } else if (what.kind === 'pair' || what.kind === 'rename') {
+                remember();
+                shown(what);
             } else if (what.kind === 'spawn') {
                 overlays.spawn(what);
             }
         },
-        [acting, overlays, shown],
+        [acting, overlays, remember, shown],
     );
     return { doing, overlays };
 }

@@ -71,8 +71,9 @@ export function underwayOf(name: string, on: string): string {
     return target === '' ? alone(words) : `${words} ${target}`;
 }
 
-// value: the word a row says of its own machine while an act of the window runs on it ("Starting…", "Applying…").
-export const rowWordOf = (name: string): string => brief(DOING[name] ?? 'Working');
+// value: the word a row says of its own machine while an act of the window runs on it; the window edits a name alone.
+export const rowWordOf = (name: string): string =>
+    name === 'machines.edit' ? 'Renaming…' : brief(DOING[name] ?? 'Working');
 
 // value: the word of an act already said in words, in a row that names what it is on beside it.
 export function rowSaid(label: string, named: readonly string[]): string {

@@ -1,0 +1,33 @@
+{
+    "flat": {
+        "sheet01.x": 488,
+        "sheet01.y": 296,
+        "sheet01.w": 440,
+        "sheet01.h": 284,
+        "title01.x": 512,
+        "title01.y": 320,
+        "title01.w": 392,
+        "title01.h": 20,
+        "field01.x": 512,
+        "field01.y": 404,
+        "field01.w": 392,
+        "field01.h": 56,
+        "command01.x": 512,
+        "command01.y": 476,
+        "command01.w": 392,
+        "command01.h": 32,
+        "button01.x": 755.98,
+        "button01.y": 524,
+        "button01.w": 66.31,
+        "button01.h": 32,
+        "button02.x": 830.3,
+        "button02.y": 524,
+        "button02.w": 73.7,
+        "button02.h": 32
+    },
+    "size": {
+        "height": 876,
+        "width": 1416
+    },
+    "text": "Rename domekitchen-linux Only its name changes. SSH and file paths keep domekitchen-linux . Name spwn machines edit domekitchen-linux --name \"<name>\" Copy Cancel Rename"
+}

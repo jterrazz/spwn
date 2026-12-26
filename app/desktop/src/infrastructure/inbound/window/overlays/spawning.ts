@@ -9,6 +9,7 @@ import { gb } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { headingOf, identity } from '../pages/library/title.ts';
 import { blocked, gib } from './limits.ts';
+import { fold } from './naming.ts';
 import { machinesOf } from './read.ts';
 
 // value: what the spawn sheet holds while the owner fills it: the Machinefile, the device, the name typed (empty for
@@ -54,15 +55,6 @@ export const freeOn = (view: View, device: Device): number | undefined =>
 export function slugOf(entry: LibraryEntry): string {
     const file = servedOf(entry.file) ?? entry.id;
     return file.replace(/^@spwn\//u, '').replace(/\.yaml$/u, '');
-}
-
-function fold(name: string): string {
-    return name
-        .normalize('NFC')
-        .trim()
-        .replaceAll(/\p{Zs}+/gu, ' ')
-        .toLowerCase()
-        .normalize('NFC');
 }
 
 function taken(view: View): ReadonlySet<string> {

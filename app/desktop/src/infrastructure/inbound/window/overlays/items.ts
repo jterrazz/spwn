@@ -12,6 +12,7 @@ export type Doing =
     | { readonly call: Call; readonly kind: 'act' }
     | { readonly kind: 'go'; readonly route: string }
     | { readonly kind: 'pair' }
+    | { readonly kind: 'rename'; readonly machine: string }
     | { readonly kind: 'spawn'; readonly machinefile?: string; readonly on?: string }
     | { readonly kind: 'unavailable'; readonly reason: string };
 
@@ -123,6 +124,16 @@ function machineItems(view: View, device: Device, machine: Machine): readonly Me
                       doing: acting('machines.keep', { machine: id }),
                       icon: 'check' as const,
                       label: 'Keep it…',
+                      ...busy,
+                  },
+              ]
+            : []),
+        ...(device.local
+            ? [
+                  {
+                      doing: { kind: 'rename' as const, machine: id },
+                      icon: 'pen' as const,
+                      label: 'Rename…',
                       ...busy,
                   },
               ]

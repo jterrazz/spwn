@@ -3,7 +3,7 @@
         "menu01.x": 1144,
         "menu01.y": 120,
         "menu01.w": 240,
-        "menu01.h": 225,
+        "menu01.h": 257,
         "item01.x": 1148,
         "item01.y": 124,
         "item01.w": 232,
@@ -15,19 +15,23 @@
         "item03.x": 1148,
         "item03.y": 188,
         "item03.w": 232,
-        "item03.h": 56,
+        "item03.h": 32,
         "item04.x": 1148,
-        "item04.y": 244,
+        "item04.y": 220,
         "item04.w": 232,
-        "item04.h": 32,
+        "item04.h": 56,
         "item05.x": 1148,
-        "item05.y": 285,
+        "item05.y": 276,
         "item05.w": 232,
-        "item05.h": 56
+        "item05.h": 32,
+        "item06.x": 1148,
+        "item06.y": 317,
+        "item06.w": 232,
+        "item06.h": 56
     },
     "size": {
         "height": 876,
         "width": 1416
     },
-    "text": "Restart… Stop… Rebuild from its Machinefile… Not available yet. Its history Delete… It is running. Stop it first."
+    "text": "Restart… Stop… Rename… Rebuild from its Machinefile… Not available yet. Its history Delete… It is running. Stop it first."
 }

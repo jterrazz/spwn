@@ -65,7 +65,7 @@ function machineOf(state: Mutable, variant: Variant, [id, raw]: readonly [string
         life: variant === 'unserved' ? engineLife(raw) : known(raw.life),
         machinefile: f(raw.mf),
         memory: raw.mem,
-        name: id,
+        name: nameOf(state, id),
         power: raw.vm ?? 'running',
         purpose: f(raw.purpose),
         system: f(raw.sys),

@@ -44,6 +44,26 @@ describe('doing', () => {
         expect([guest()?.doing, guest()?.power]).toStrictEqual([undefined, 'running']);
     });
 
+    test('a rename is said on its row until the machine is read under its new name', async () => {
+        // Given - a machine and the name chosen for it
+        const { engine, fleet, guest } = rows();
+        const ran = fleet.run(
+            { inputs: { machine: 'm2', name: 'Lab' }, name: 'machines.edit' },
+            YES,
+        );
+        const pressed = [guest()?.doing, guest()?.name];
+        engine.of('machines.edit')[0]?.tell(line({ answer: {} }));
+        await ran;
+        const machines = FLEET.machines.map((one) =>
+            one.id === 'm2' ? { ...one, name: 'Lab' } : one,
+        );
+        engine.of('machines.list')[1]?.tell(line({ answer: { machines } }));
+
+        // Then - the name changes only once it was read
+        expect(pressed).toStrictEqual(['Renaming…', 'tmp-bench9']);
+        expect([guest()?.doing, guest()?.name]).toStrictEqual([undefined, 'Lab']);
+    });
+
     test('a list told before the answer leaves the word, whatever it says', async () => {
         // Given - the machine told running while its start is not answered
         const { engine, fleet, guest } = rows();

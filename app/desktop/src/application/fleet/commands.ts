@@ -36,6 +36,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'machinefile.follow',
     'machines.create',
     'machines.delete',
+    'machines.edit',
     'machines.keep',
     'machines.restart',
     'machines.start',
@@ -147,8 +148,7 @@ const turning = (call: Call, word: string): string =>
 
 // value: each act's words, as the command line writes them (noun, then verb;
 // value: what it acts on is a positional, where it runs is `--on`). An act the engine has no call for keeps the words
-// value: its confirmation prints, and it is drawn
-// value: closed on the engine source.
+// value: its confirmation prints, and it is drawn closed on the engine source.
 const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'accounts.sign-in': (call) =>
         `accounts sign-in ${one(call, 'account')} --on ${shell(one(call, 'on'))}`,
@@ -173,6 +173,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'machinefile.follow': (call) => followWords(one(call, 'machinefile'), one(call, 'machine')),
     'machines.create': creating,
     'machines.delete': (call) => `machines delete ${shell(one(call, 'name'))}`,
+    'machines.edit': (call) => `machines edit ${one(call, 'machine')}${option(call, 'name')}`,
     'machines.keep': (call) => `machines keep ${one(call, 'machine')}`,
     'machines.restart': (call) => `machines restart ${one(call, 'name')}`,
     'machines.start': (call) => `machines start ${one(call, 'name')}`,
