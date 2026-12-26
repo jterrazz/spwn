@@ -310,6 +310,7 @@ face core/extension/display.ts
     Client  core/extension/display.ts
     CodedPage  core/extension/display.ts
     Control  core/extension/blocks.ts
+    DOING  core/extension/worded.ts
     Icon  core/extension/values.ts
     Item  core/extension/blocks.ts
     ListedPage  core/extension/navigation.ts
@@ -347,11 +348,14 @@ face core/extension/display.ts
     Twig  core/extension/blocks.ts
     Unit  core/extension/values.ts
     Written  core/extension/blocks.ts
+    alone  core/extension/worded.ts
     definePage  core/extension/display.ts
     escaped  core/extension/display.ts
     isDocument  core/extension/display.ts
+    labelSaid  core/extension/worded.ts
     mark  core/extension/mark.generated.ts
     program  core/kernel/configuration/place.ts
+    underwayOf  core/extension/worded.ts
 
 file core/extension/adapter.ts
 export declare function adapted<Port>(name: string, by: readonly Adapter<Port>[], options?: {
@@ -1334,6 +1338,54 @@ export type Tile = {
 };
 export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 export type Unit = 'B' | 'cores' | 'count' | 'days' | 'GB' | 'h' | 'KB' | 'MB' | 'MB/s' | 'min' | 'ms' | 'percent' | 's' | 'TB';
+
+file core/extension/worded.ts
+export declare const DOING: Readonly<Record<string, string>>;
+    .'accounts.sign-in' = "Signing in on"
+    .'accounts.sign-out' = "Signing out on"
+    .'automations.remove' = "Removing an automation on"
+    .'awake.keep' = "Keeping awake"
+    .'awake.off' = "Letting sleep"
+    .'checks.run' = "Checking"
+    .'devices.forget' = "Unlinking"
+    .'devices.link' = "Linking"
+    .'devices.pair' = "Pairing"
+    .'devices.reach' = "Reaching"
+    .'extensions.off' = "Turning off an extension on"
+    .'extensions.on' = "Turning on an extension for"
+    .'images.build' = "Building"
+    .'images.delete' = "Deleting"
+    .'images.update' = "Fetching"
+    .'machinefile.apply' = "Applying the Machinefile to"
+    .'machinefile.follow' = "Following a Machinefile on"
+    .'machinefile.update' = "Updating the Machinefile of"
+    .'machines.cleanup' = "Cleaning up"
+    .'machines.cp' = "Copying files on"
+    .'machines.create' = "Making"
+    .'machines.delete' = "Deleting"
+    .'machines.edit' = "Changing"
+    .'machines.exec' = "Running a command on"
+    .'machines.keep' = "Keeping"
+    .'machines.rebuild' = "Rebuilding"
+    .'machines.restart' = "Restarting"
+    .'machines.start' = "Starting"
+    .'machines.stop' = "Stopping"
+    .'needs.fix' = "Fixing a need on"
+    .'plugins.import' = "Importing plugins from"
+    .'plugins.install' = "Installing plugins on"
+    .'plugins.move' = "Moving plugins on"
+    .'plugins.remove' = "Removing plugins on"
+    .'plugins.update' = "Updating plugins on"
+    .'servers.enable' = "Turning on the servers of"
+    .'settings.refresh' = "Reading a setting on"
+    .'settings.set' = "Changing a setting on"
+    .'settings.unset' = "Clearing a setting on"
+    .'storage.erase' = "Erasing files on"
+    .'storage.free' = "Freeing space on"
+    .'storage.move' = "Moving storage on"
+export declare const alone: (words: string) => string;
+export declare function labelSaid(label: string): string;
+export declare function underwayOf(name: string, on: string): string;
 
 file core/kernel/call/awaited.ts
 export type Sight = (Partial<Marked> & Pick<Marked, 'seen'> & {

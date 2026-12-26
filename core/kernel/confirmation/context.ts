@@ -212,8 +212,12 @@ export function recordedOutput(context: Context): string {
 
 const maintenance = Symbol('maintenance');
 
-// value: what takes the engine for a work of its own: its turn and the store of its images; none when either is held.
-type Acquire = () => (() => void) | undefined;
+// value: asked of a work of the engine's own by an act that wants what it holds: whether it lets go of it now.
+type Gives = () => boolean;
+
+// value: what takes the engine for a work of its own: the guests it names, or, naming none, the turn and the store of the
+// images whole; it answers what lets go, none when any of it is held.
+type Acquire = (guests?: readonly string[], gives?: Gives) => (() => void) | undefined;
 
 export function withMaintenance(context: Context, acquire: Acquire): Context {
     return withValue(context, maintenance, acquire);
@@ -223,9 +227,13 @@ function supplied(held: unknown): held is Acquire {
     return typeof held === 'function';
 }
 
-export function exclusiveMaintenance(context: Context): (() => void) | undefined {
+export function exclusiveMaintenance(
+    context: Context,
+    guests?: readonly string[],
+    gives?: Gives,
+): (() => void) | undefined {
     const held = value(context, maintenance);
-    return supplied(held) ? held() : undefined;
+    return supplied(held) ? held(guests, gives) : undefined;
 }
 
 const machineTurns = Symbol('machine turns');

@@ -87,7 +87,7 @@ describe('telling', () => {
 
     test('a call outside those told says what it waits for while it waits, and nothing once that is over', async () => {
         // Given - a make that waits for an apply, and one that waited before it was told of
-        const name = 'wait for machinefile.apply of tour';
+        const name = 'wait for another act: Applying the Machinefile to tour';
         const waits = await built(
             [
                 { name, state: 'running' },

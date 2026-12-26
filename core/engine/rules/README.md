@@ -87,11 +87,14 @@ There is no rollback or automatic retry.
 
 ## Why was a guest left alone?
 
-The host needs the exclusive engine turn and image store together.
+The host claims the night only while no act runs, then holds each image or
+bench by itself while it checks and removes it. What an act holds is left to
+the next night.
 An incomplete inventory can block cleanup. The host checks machine
 records, local guests and all image claims again before removal. A bench
 needs a completed throwaway record, a unique stopped guest and matching
 identity.
+
 Both elapsed time since completion and time observed must exceed a day.
 A restart resets the monotonic interval at the first new observation. An image claim can protect a name even before the
 image is ready. A missing, ambiguous or mismatched guest can
