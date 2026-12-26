@@ -233,7 +233,9 @@ export const verbs: Readonly<Record<string, Verb>> = {
     openFolder: async (run, call) =>
         await run.kernel.boot.openFolder(join(run.root, named(call, 'path'))),
     read: async (run, call) => {
-        const told = await run.kernel.boot.read(fd(run, call), number(call, 'count'));
+        const at = call.at === undefined ? undefined : number(call, 'at');
+        const count = number(call, 'count');
+        const told = await run.kernel.boot.read(fd(run, call), count, undefined, at);
         return 'errno' in told ? told : { text: Buffer.from(told.value).toString('utf8') };
     },
     readdir: async (run, call) => {

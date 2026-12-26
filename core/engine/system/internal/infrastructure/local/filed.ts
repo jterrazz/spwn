@@ -36,25 +36,28 @@ function refused(given: number, most: number): Answer<never> | undefined {
         : { errno: system.errno.EINVAL };
 }
 
-// value: the bytes that follow the place the last read left, as many as there were up to the count, none at the end: in
-// the buffer handed, when one is, which must hold the count, EINVAL otherwise.
-async function read(
-    numbered: Numbering['numbered'],
-    fd: number,
-    count: number,
-    into?: Uint8Array,
-): Promise<Answer<Uint8Array>> {
-    const bytes = into ?? new Uint8Array(count);
-    if (bytes.length < count) {
-        return { errno: system.errno.EINVAL };
-    }
-    return await new Promise((resolve) => {
-        readFrom(fd, bytes, 0, count, null, (error, got) => {
-            resolve(
-                error === null ? { value: bytes.subarray(0, got) } : { errno: numbered(error) },
-            );
+// value: up to the count of bytes from the given place, or from where the last read left off. A buffer handed in
+// must hold the count, EINVAL otherwise.
+function reading(numbered: Numbering['numbered']): Boot['read'] {
+    return async (fd, count, into, at) => {
+        const error = refused(count, mostRead) ?? refused(at ?? 0, Number.MAX_SAFE_INTEGER);
+        if (error !== undefined) {
+            return error;
+        }
+        const bytes = into ?? new Uint8Array(count);
+        if (bytes.length < count) {
+            return { errno: system.errno.EINVAL };
+        }
+        return await new Promise((resolve) => {
+            readFrom(fd, bytes, 0, count, at ?? null, (failure, got) => {
+                resolve(
+                    failure === null
+                        ? { value: bytes.subarray(0, got) }
+                        : { errno: numbered(failure) },
+                );
+            });
         });
-    });
+    };
 }
 
 // value: EINVAL for a descriptor opened to append, which `appending` holds.
@@ -82,8 +85,7 @@ export function described(
             await done(numbered, () => {
                 fsyncSync(fd);
             }),
-        read: async (fd, count, into) =>
-            refused(count, mostRead) ?? (await read(numbered, fd, count, into)),
+        read: reading(numbered),
         write: async (fd, bytes, at) =>
             refused(at, Number.MAX_SAFE_INTEGER) ??
             appended(fd, appending) ??

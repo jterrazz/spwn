@@ -185,8 +185,9 @@ function piped(way: Doorway, inode: number): Uint8Array {
     return new Uint8Array();
 }
 
-export function read(way: Doorway, fd: number, count: number): Uint8Array {
+export function read(way: Doorway, fd: number, count: number, at?: number): Uint8Array {
     const asked = whole(count, mostRead);
+    const place = at === undefined ? undefined : whole(at, Number.MAX_SAFE_INTEGER);
     if (asked === 0) {
         return new Uint8Array();
     }
@@ -199,10 +200,16 @@ export function read(way: Doorway, fd: number, count: number): Uint8Array {
         refuse('EISDIR');
     }
     if (node.kind === 'fifo') {
+        if (place !== undefined) {
+            refuse('ESPIPE');
+        }
         return piped(way, description.inode);
     }
-    const bytes = node.bytes.slice(description.offset, description.offset + asked);
-    description.offset += bytes.length;
+    const start = place ?? description.offset;
+    const bytes = node.bytes.slice(start, start + asked);
+    if (place === undefined) {
+        description.offset += bytes.length;
+    }
     return Uint8Array.from(bytes);
 }
 
