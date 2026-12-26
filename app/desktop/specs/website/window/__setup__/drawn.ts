@@ -97,6 +97,21 @@ export async function textIn(
     await page.locator(selector, { hasText: text }).first().waitFor({ state });
 }
 
+// invariant: React arms the timer of what it just drew in a task of its own, which a read of the page can overtake: a
+// invariant: clock moved before it would leave that timer unarmed. A message queued now is heard after that task.
+/** The page took one turn: what it just drew has armed its timers, and a stopped clock may be moved. */
+export async function turned(page: Page): Promise<void> {
+    await page.evaluate(async () => {
+        const { port1, port2 } = new MessageChannel();
+        await new Promise((resolve) => {
+            port1.addEventListener('message', resolve);
+            port1.start();
+            port2.postMessage(null);
+        });
+        port1.close();
+    });
+}
+
 export async function textOn(page: Page, text: RegExp | string): Promise<void> {
     await page.locator('main').getByText(text).first().waitFor({ timeout: 3000 });
 }
