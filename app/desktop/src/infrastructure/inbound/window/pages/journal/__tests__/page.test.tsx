@@ -1,6 +1,7 @@
 import { button, component, content, focused, heading, main, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
 import {
     clock,
@@ -19,6 +20,8 @@ import { rulesTile } from '../../overview/post.ts';
 import { grouped, matching } from '../lines.ts';
 import { module } from '../page.tsx';
 import { fixture, flat, hosted, NOW } from './hosted.tsx';
+
+const DAY = 86_400_000;
 
 const sentences = () =>
     Array.from(
@@ -326,6 +329,53 @@ describe('page', () => {
         // Then - the first act that was not drawn yet
         expect(row).toContain('tmp-40');
     });
+
+    test.each([
+        { address: '#/journal', at: NOW - 60_000, page: module, said: ' · 2 times' },
+        { address: '#/machine/This%20Mac/overview', at: NOW - DAY, page: machine, said: 'Today' },
+    ])(
+        'an open row stays open when another act is told, $said, at $address',
+        async ({ address, at, page, said }) => {
+            // Given - a journal the engine tells again, and its one act opened
+            const [one] = historyOf();
+            if (one === undefined) {
+                throw new Error('No line');
+            }
+            const hear: ((entries: readonly JournalEntry[]) => void)[] = [];
+            const fleet: Fleet = {
+                ...fixture('real'),
+                source: 'engine',
+                journal: (read) => {
+                    const tell = (value: readonly JournalEntry[]) => {
+                        read({ kind: 'read', at: NOW, kept: false, value });
+                    };
+                    hear.push(tell);
+                    tell([{ ...one, at }]);
+                    return () => undefined;
+                },
+            };
+            const before = { row: document.querySelector('.recorded') };
+            await component.render(hosted(page, address, { fleet }), async (visitor) => {
+                await visitor.see(content('Details'));
+                before.row = document.querySelector('.recorded');
+                before.row?.querySelector('summary')?.click();
+                await visitor.see(content(`${one.who} · `, { exact: false }));
+
+                // When - another act is told
+                for (const tell of hear) {
+                    tell([
+                        { ...one, at: NOW },
+                        { ...one, at },
+                    ]);
+                }
+                await visitor.see(content(said));
+            });
+
+            // Then - the row that was opened is the one on the page, still open
+            expect(before.row?.isConnected).toBe(true);
+            expect(before.row?.matches('[open]')).toBe(true);
+        },
+    );
 
     test('on the engine source it draws its empty state and no line of the fixture', async () => {
         // Given - the unserved fleet, as the engine answers it
