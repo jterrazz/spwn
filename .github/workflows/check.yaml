@@ -32,6 +32,7 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: make lint
 
+    # invariant: Bun compares the architecture limits with the merge base. Lint reads the commits for secrets.
     test-bun:
         name: Bun ${{ matrix.part }}/4
         runs-on: ubuntu-24.04-arm
@@ -67,7 +68,6 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
-                  fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
@@ -88,7 +88,6 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
-                  fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
