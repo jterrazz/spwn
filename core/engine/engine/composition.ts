@@ -213,8 +213,8 @@ export function over(
     });
     const bricks = { devices, held, needs, notices: composeNotices(peers), remembered, secrets };
     Object.assign(late, { devices, needs, notices: bricks.notices });
-    const { acting, end, last, program } = beaten(listing(world, spaces), bricks);
-    late.last = last;
+    const { acting, aged, end, last, program } = beaten(listing(world, spaces), bricks);
+    Object.assign(late, { aged, last });
     families = judged(held.parts, program.calls);
     peers.list(...program.calls.map(peered));
     return {

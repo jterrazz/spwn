@@ -7,6 +7,8 @@ export type JournalEntry = {
     readonly part?: string;
     readonly output?: string;
     readonly at: number;
+    // value: ended because its owner cancelled it, which is no failure.
+    readonly cancelled?: true;
     readonly duration: number;
     readonly night?: boolean;
     readonly result?: string;

@@ -378,4 +378,23 @@ describe('program', () => {
             [],
         ]);
     });
+
+    test('a line of the journal is told once it can be read, and never before', async () => {
+        // Given - the program, handed what tells that a read changed
+        const { grounds } = await laidOut();
+        const composed = program(grounds);
+        const shelf = inProcess();
+        const told: Record<string, ReturnType<typeof shelf.list>>[] = [];
+        const aged = (read: string) => {
+            told.push({ [read]: shelf.list(context, 'journal.lines') });
+        };
+        composed.beside({ aged, shelf });
+
+        // When - an act that ended is kept
+        await composed.keep(context, 'machines.create', undefined);
+
+        // Then - the read of the journal is told once, its line there
+        expect(told).toHaveLength(1);
+        await expect(told[0]?.['journal.show']).resolves.toHaveLength(1);
+    });
 });

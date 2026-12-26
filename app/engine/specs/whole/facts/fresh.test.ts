@@ -51,6 +51,9 @@ const reads: Readonly<Record<string, Reasons>> = {
         'storage.*': 'it frees the disk of a machine or images, never the copy of Tart',
     },
     'images.list': { ...away, 'plugins.*': plugins, 'settings.*': settings },
+    'journal.show': {
+        '*': 'each act adds its line once it ended, and the program says so after the line is kept',
+    },
     'library.list': library,
     'library.show': library,
     'machinefile.list': {},

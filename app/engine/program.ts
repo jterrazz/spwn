@@ -14,7 +14,7 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { open } from '@spwn/core/kernel/record/record';
 import type { Store } from '@spwn/core/kernel/record/record';
-import { compose as composeJournal, store as journalStore } from '@spwn/primitives/journal';
+import { compose as composeJournal, store as journalStore, show } from '@spwn/primitives/journal';
 import type { Journal } from '@spwn/primitives/journal';
 import { compose as composeLibrary } from '@spwn/primitives/library';
 import type { Folder } from '@spwn/primitives/library';
@@ -68,8 +68,9 @@ export type Yours = {
 };
 
 // value: what the core's composition hands the program once its memory has a shelf, of all it gives its parts: the
-// shelf of the memory, which refuses every read and write until the engine opened it.
-export type Given = Pick<Parameters<NonNullable<Grounded['beside']>>[0], 'shelf'>;
+// shelf of the memory, which refuses every read and write until the engine opened it, and what says that a read changed.
+type Handed = Parameters<NonNullable<Grounded['beside']>>[0];
+export type Given = Partial<Pick<Handed, 'aged'>> & Pick<Handed, 'shelf'>;
 
 // value: what the program adds beside the core, once given its shelf, each of the core's `Besides` handed: the calls
 // of the journal and of the Library, and the readers the bricks of the Machine space are handed: a plugin's file and
@@ -129,6 +130,17 @@ function openingBy(files: Grounds['files']) {
     };
 }
 
+// invariant: whoever watches the journal hears each line, whoever kept it, once it can be read and never before.
+function heardOn(journal: Journal, aged: Given['aged']): Journal {
+    return {
+        ...journal,
+        keep: async (...ended) => {
+            await journal.keep(...ended);
+            aged?.(show.name);
+        },
+    };
+}
+
 // invariant: the program composes the journal and the Library beside the core, once each, never in it: the Library is
 // handed every folder through the one door, his project, a folder he names and each copy of a shared source under the
 // folder of the program's data, git as the door's typed program, the store it carries and the record of the sources the
@@ -141,7 +153,7 @@ export function program(grounds: Grounds): Program {
     const opening = openingBy(grounds.files);
     return {
         beside: (given) => {
-            journal = composeJournal(given.shelf, grounds.clock);
+            journal = heardOn(composeJournal(given.shelf, grounds.clock), given.aged);
             operations = keptOn(given.shelf);
             const copies = grounds.data === '' ? '' : join(grounds.data, 'sources');
             const root = grounds.yours?.at ?? (grounds.project === '' ? '.' : grounds.project);

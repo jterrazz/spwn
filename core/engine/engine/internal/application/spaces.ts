@@ -118,6 +118,8 @@ export type Fleet = Partial<Reached> & {
 // through the handle of who gave it; what needs the owner on one machine, as the needs read it; and the shelf of the
 // memory, which refuses every read and write until the engine opened it.
 export type Given = {
+    // value: says that a read the engine keeps, by its name, changed with no act: it is read again where it is watched.
+    readonly aged: (read: string) => void;
     readonly publicOpen: Given['open'];
     readonly creation: (context: Context, machine: string) => Promise<string>;
     readonly called: (context: Context) => Promise<string>;
@@ -149,8 +151,9 @@ export type Sized = { readonly cpus?: number; readonly memory?: number };
 // shows on a machine; this Mac's device key, its public line and its signature of a message; whether this Mac's book
 // pairs a Mac of that name; a notice told the owner; the carry of every store of the engine whose rows name a machine;
 // what follows a machine renamed outside the memory; every row the memory keeps about a creation of a machine
-// forgotten, answering how many; and the home of This Mac, opened once by the engine.
+// forgotten, answering how many; the home of This Mac, opened once by the engine; and what says that a read changed.
 export type Reach = {
+    readonly aged: (read: string) => void;
     readonly carries: readonly Carry[];
     readonly follow: (context: Context, from: string, to: string) => Promise<void>;
     readonly forget: (context: Context, creation: string) => Promise<number>;

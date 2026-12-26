@@ -1,11 +1,13 @@
 import { button, component, content, focused, heading, main, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
 import {
+    changed,
     clock,
+    FLEET,
     heard,
+    holding,
     last,
     line,
     lined,
@@ -13,6 +15,7 @@ import {
 } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { told } from '../../../../../outbound/engine/fleet/__tests__/told.ts';
 import { engineFleet } from '../../../../../outbound/engine/fleet/fleet.ts';
+import { actsOf } from '../../../../../outbound/engine/watched.ts';
 import { description } from '../../../parts/recorded.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import { module as machine } from '../../machine/page.tsx';
@@ -28,6 +31,20 @@ const sentences = () =>
         document.querySelectorAll('main .recorded summary > span:first-of-type'),
         (one) => one.textContent,
     );
+
+const OF_ONE = '#/machine/m1/overview';
+
+// value: a journal that holds one restart at each instant.
+const restarts = (...when: readonly number[]) => ({
+    answer: {
+        lines: when.map((one) => ({
+            at: new Date(one).toISOString(),
+            call: 'machines.restart',
+            outcome: 'done',
+            target: 'domekitchen-linux',
+        })),
+    },
+});
 
 function historyOf() {
     const { engine, fleet } = told();
@@ -335,48 +352,33 @@ describe('page', () => {
 
     test.each([
         { address: '#/journal', at: NOW - 60_000, page: module, said: ' · 2 times' },
-        { address: '#/machine/This%20Mac/overview', at: NOW - DAY, page: machine, said: 'Today' },
+        { address: OF_ONE, at: NOW - DAY, page: machine, said: 'Since last night' },
     ])(
-        'an open row stays open when another act is told, $said, at $address',
+        'an open row stays open when the same act is told again, $said, at $address',
         async ({ address, at, page, said }) => {
-            // Given - a journal the engine tells again, and its one act opened
-            const [one] = historyOf();
-            if (one === undefined) {
-                throw new Error('No line');
-            }
-            const hear: ((entries: readonly JournalEntry[]) => void)[] = [];
-            const fleet: Fleet = {
-                ...fixture('real'),
-                source: 'engine',
-                journal: (read) => {
-                    const tell = (value: readonly JournalEntry[]) => {
-                        read({ kind: 'read', at: NOW, kept: false, value });
-                    };
-                    hear.push(tell);
-                    tell([{ ...one, at }]);
-                    return () => undefined;
-                },
-            };
+            // Given - an engine whose journal holds one act, its row opened
+            const [engine, acts] = [holding(), actsOf()];
+            const fleet = engineFleet({ acts, timer: clock(), transport: engine.transport });
             const before = { row: document.querySelector('.recorded') };
             await component.render(hosted(page, address, { fleet }), async (visitor) => {
+                engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
+                await visitor.see(button('tmp-bench9'));
+                engine.of('journal.show')[0]?.tell(line(restarts(at)));
                 await visitor.see(content('Details'));
                 before.row = document.querySelector('.recorded');
                 before.row?.querySelector('summary')?.click();
-                await visitor.see(content(`${one.who} · `, { exact: false }));
+                await visitor.see(content('machines.restart · ', { exact: false }));
 
-                // When - another act is told
-                for (const tell of hear) {
-                    tell([
-                        { ...one, at: NOW },
-                        { ...one, at },
-                    ]);
-                }
+                // When - the act is done again, here or by the command, and the engine tells its line
+                acts.answered('machines.restart');
+                await changed(engine, 'journal.show', restarts(at, NOW));
                 await visitor.see(content(said));
             });
 
-            // Then - the row that was opened is the one on the page, still open
+            // Then - the row that was opened is the one on the page, still open, and nothing was asked for it
             expect(before.row?.isConnected).toBe(true);
             expect(before.row?.matches('[open]')).toBe(true);
+            expect(engine.of('journal.show')).toHaveLength(1);
         },
     );
 

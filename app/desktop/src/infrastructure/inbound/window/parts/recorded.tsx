@@ -97,6 +97,9 @@ export function description(entry: JournalEntry): string {
     if (entry.result === 'done') {
         return `${past} ${object}`;
     }
+    if (entry.cancelled) {
+        return `Cancelled the sign-in to ${object}`;
+    }
     const reason = entry.sentence;
     const action = `Could not ${verb} ${object}`;
     if (reason === undefined || reason === '') {

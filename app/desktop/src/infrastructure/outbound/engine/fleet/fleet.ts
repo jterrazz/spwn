@@ -32,7 +32,6 @@ import { targetsOf } from './placed.ts';
 import { exposed } from './places.ts';
 import { reachingOf } from './reached.ts';
 import type { Reaching } from './reached.ts';
-import { renewed } from './renewed.ts';
 import { journalOf } from './reports.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { planOf } from './steps.ts';
@@ -188,7 +187,7 @@ export function engineFleet(source: Link): Fleet {
             read: hypervisorOf,
             what: 'the hypervisor',
         }),
-        journal: renewed(link, timed.journal),
+        journal: timed.journal,
         known: async (call) => await knownNow(link, known, call),
         look: reaching.look,
         library: store.follow({ call: 'library.list', read: libraryOf, what: 'a Library' }),

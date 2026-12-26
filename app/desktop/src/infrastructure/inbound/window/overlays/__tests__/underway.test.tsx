@@ -1,0 +1,163 @@
+import { button, component, content, heading } from '@jterrazz/test';
+import { describe, expect, test } from 'vitest';
+
+import {
+    changed,
+    clock,
+    holding,
+    line,
+    lined,
+} from '../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
+import { actsOf } from '../../../../outbound/engine/watched.ts';
+import { module as machinePage } from '../../pages/machine/page.tsx';
+import { module as machinesPage } from '../../pages/machines/page.tsx';
+import { Overlaid } from '../overlaid.tsx';
+import { later } from './later.ts';
+
+const making = {
+    call: 'machines.create',
+    cancellable: true,
+    id: 'made-by-command',
+    label: 'Creating Lab',
+    started: 1,
+    state: 'running',
+    steps: [{ name: 'Boot', state: 'running' }],
+    target: { kind: 'machine', name: 'lab' },
+};
+const made = { ...making, ended: 2, state: 'done', steps: [] };
+const signing = {
+    call: 'accounts.sign-in',
+    cancellable: true,
+    id: 'sign-in-lab',
+    label: 'Signing in to GitHub on Lab',
+    started: 3,
+    state: 'running',
+    steps: [
+        {
+            name: 'wait',
+            shown: { address: 'https://github.com/login/device', code: 'WDJB-MJHT' },
+            state: 'running',
+        },
+    ],
+    target: { kind: 'machine', name: 'lab' },
+};
+
+const computer = { id: 'this-mac', kind: 'this-mac', name: 'this-mac', state: 'running' };
+const guest = (state: string) => ({ id: 'lab', name: 'Lab', state, system: 'linux' });
+
+// value: a window that asked for nothing, on an engine that made Lab for the command.
+function commanded(machines: readonly object[], operations: readonly object[]) {
+    const engine = holding();
+    const answers: Readonly<Record<string, unknown>> = {
+        'devices.list': { devices: [] },
+        'library.list': { sources: [] },
+        'machinefile.list': { files: [], machine: 'lab' },
+        'machines.list': { machines },
+        'operations.list': { operations },
+    };
+    const { promise: read, resolve } = Promise.withResolvers<undefined>();
+    const transport = later((call, input, tell, word) => {
+        const answer = answers[call];
+        if (answer !== undefined) {
+            tell(line({ answer }));
+        }
+        return engine.transport(call, input, tell, word);
+    });
+    const fleet = engineFleet({
+        acts: actsOf(),
+        timer: clock(),
+        transport: lined((call, input, tell, word) =>
+            transport(
+                call,
+                input,
+                (heard) => {
+                    tell(heard);
+                    if (call === 'machinefile.list') {
+                        resolve(undefined);
+                    }
+                },
+                word,
+            ),
+        ),
+    });
+    return { engine, fleet, read };
+}
+
+const drawn = (fleet: Parameters<typeof Overlaid>[0]['fleet'], address: string) => {
+    globalThis.history.replaceState(null, '', address);
+    return <Overlaid clock={() => 0} fleet={fleet} pages={[machinesPage, machinePage]} tabs={[]} />;
+};
+
+const main = () => document.querySelector('main')?.textContent ?? '';
+
+describe('underway', () => {
+    test('a guest the command made has its usual page, with the sign-in that waits', async () => {
+        // Given - a guest that follows no Machinefile, and a sign-in under way on it
+        const { fleet } = commanded([computer, guest('running')], [made, signing]);
+        let says = '';
+        await component.render(drawn(fleet, '#/machine/lab/overview'), async (visitor) => {
+            await visitor.see(content('Waiting for you at github.com'));
+            await visitor.see(button('Cancel…'));
+            await visitor.see(heading('Lab'));
+            says = main();
+        });
+
+        // Then - nothing of a setup nobody began here
+        expect(document.querySelector('.setup-overview')).toBeNull();
+        expect(says).not.toMatch(/Review the|Continue|setup|Choose a Machinefile/u);
+    });
+
+    test('a guest that follows no Machinefile offers no setup to continue', async () => {
+        // Given - the guest of the command, its Machinefile read, its creation forgotten
+        const { engine, fleet, read } = commanded([computer, guest('running')], []);
+        let says = '';
+        await component.render(drawn(fleet, '#/machine/lab/overview'), async (visitor) => {
+            await visitor.see(heading('Lab'));
+            await read;
+
+            // When - it stops
+            await changed(engine, 'machines.list', {
+                answer: { machines: [computer, guest('stopped')] },
+            });
+            await visitor.see(button('Start'));
+            says = main();
+        });
+
+        // Then - its own words
+        expect(says).not.toMatch(/Continue|Review the/u);
+    });
+
+    test('deleted while its page is open, it is said gone', async () => {
+        // Given - the page of the guest
+        const { engine, fleet } = commanded([computer, guest('running')], [made]);
+        const result = await component.render(
+            drawn(fleet, '#/machine/lab/overview'),
+            async (visitor) => {
+                await visitor.see(heading('Lab'));
+
+                // When - the command deletes it
+                await changed(engine, 'machines.list', { answer: { machines: [computer] } });
+                await visitor.see(heading('This machine is gone'));
+            },
+        );
+
+        // Then - nothing sends its owner to another page
+        expect(result.content.text).not.toContain('Creation finished');
+    });
+
+    test('while the command makes it, its page says so and Machines lists no computer of this window', async () => {
+        // Given - a creation under way
+        const { fleet } = commanded([computer], [making]);
+        await component.render(drawn(fleet, '#/machine/lab/overview'), async (visitor) => {
+            await visitor.see(button('Cancel creation'));
+            await visitor.gone(heading('This machine is gone'));
+        });
+        const list = await component.render(drawn(fleet, '#/machines'), async (visitor) => {
+            await visitor.see(heading('Machines'));
+        });
+
+        // Then - only a computer asked for here is new here
+        expect(list.content.text).not.toContain('New computers');
+    });
+});
