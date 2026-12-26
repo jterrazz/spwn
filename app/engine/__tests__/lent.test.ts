@@ -161,7 +161,7 @@ describe('lent', () => {
 
         // Then - dev waited, said for what, and was made
         expect([during, await creating, await applying]).toStrictEqual([
-            [[], ['wait for machinefile.apply of tour']],
+            [[], ['wait for another act: Applying the Machinefile to tour']],
             'dev',
             'tour',
         ]);

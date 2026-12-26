@@ -160,7 +160,10 @@ update of the shared sources lets every other act run while git reaches the
 network.
 
 An operation that has to wait shows it as a step at once,
-`wait for machinefile.apply of dev`. A creation waits for its name as long as any turn, then ends in `engine.busy`
+`wait for another act: Applying the Machinefile to dev`. What the engine
+does on its own beat never makes an act wait: it holds only the images and
+guests it cleans up, and lets go of them as soon as an act asks, once the
+removal it is in the middle of ends. A creation waits for its name as long as any turn, then ends in `engine.busy`
 with nothing made. An act that waited while its machine was deleted, and another
 took its name, does nothing and ends in `engine.machine-changed`. The turn protects the engine's memory, the files of the
 project and of the Library, and this Mac.

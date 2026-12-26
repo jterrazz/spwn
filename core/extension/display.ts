@@ -9,6 +9,8 @@ export type * from './values.ts';
 // value: the name a command displayed or copied by the running build must start with.
 export { program } from '../kernel/configuration/place.ts';
 export { mark } from './mark.generated.ts';
+// value: the words an act under way goes by, the same in the window and in what the engine says of a wait.
+export { alone, DOING, labelSaid, underwayOf } from './worded.ts';
 
 /**
  * What a call that asks says before it runs, as its declaration writes it: its question, what the call does in one

@@ -1,5 +1,6 @@
-import { exclusiveMaintenance } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { yielding } from '../../../../../kernel/confirmation/yielding.ts';
+import { nextGuestOf } from '../../domain/image.ts';
 import { folded } from './found.ts';
 import type { Copying } from './halves.ts';
 import { orphansOf } from './orphans.ts';
@@ -35,27 +36,24 @@ async function unmadeOf(context: Context, at: Copying): Promise<Unmade> {
 }
 
 // invariant: a record written before a guest that was never made is dropped as an engine opens, so a guest a person
-// gives that name later is a stranger's by the records too. It is read again under the turn and the images whole, which
-// no make goes on in. It answers false when something else holds the keys now, and is asked again then.
+// gives that name later is a stranger's by the records too. It is read again while the engine holds those names and
+// that of the next copy of each, which no make of one goes on in. It answers false when something else holds one now, or
+// when it gave way to an act, and is asked again then.
 export async function forgotten(context: Context, at: Copying): Promise<boolean> {
     const seen = await unmadeOf(context, at);
     if (seen.builds.length === 0 && seen.images.length === 0) {
         return true;
     }
-    const release = exclusiveMaintenance(context);
-    if (release === undefined) {
-        return false;
-    }
-    try {
-        const { builds, images } = await unmadeOf(context, at);
-        for (const name of images) {
-            await at.book.delete(context, name);
-        }
-        for (const guest of builds) {
-            await at.unmark?.(context, guest);
-        }
-    } finally {
-        release();
-    }
-    return true;
+    const names = [...seen.images, ...seen.images.map(nextGuestOf), ...seen.builds];
+    return await yielding(context, names, async ({ reading, writing }) => {
+        const { builds, images } = await unmadeOf(reading, at);
+        await writing(async () => {
+            for (const name of images.filter((one) => seen.images.includes(one))) {
+                await at.book.delete(context, name);
+            }
+            for (const guest of builds.filter((one) => seen.builds.includes(one))) {
+                await at.unmark?.(context, guest);
+            }
+        });
+    });
 }

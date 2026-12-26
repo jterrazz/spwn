@@ -230,7 +230,7 @@ export class Benches {
         await forgetOf(context, kept, forget);
     }
 
-    // invariant: the caller holds the turn and images exclusively. No name lookup may redirect a deletion.
+    // invariant: the caller holds the turn and this machine. No name lookup may redirect a deletion.
     async remove(context: Context, expected: Identity, claims: Claims): Promise<void> {
         const host = this.#host;
         const { opened, checked } = await this.#observed(context, claims);
