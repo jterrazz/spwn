@@ -1,14 +1,6 @@
 import { Button } from '@spwn/components/graphite';
 import { program } from '@spwn/core/extension/display';
-import {
-    Fragment,
-    useCallback,
-    useEffect,
-    useLayoutEffect,
-    useMemo,
-    useRef,
-    useState,
-} from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement, RefObject } from 'react';
 
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
@@ -113,6 +105,8 @@ function useFurther(drawn: number): RefObject<Element | null> {
     return last;
 }
 
+// invariant: a row is the first of its acts, whatever is done again after it and whatever day it comes under: one that
+// invariant: is open, or has the focus, keeps it when another act is told.
 export function Lines({
     entries,
     known,
@@ -139,20 +133,23 @@ export function Lines({
     }
     return (
         <>
-            {days.map((day) => (
-                <Fragment key={day.title}>
-                    <div className="day">{day.title}</div>
-                    {day.rows.map(({ again, entry }) => (
+            {days.flatMap((day) => [
+                <div className="day" key={day.title}>
+                    {day.title}
+                </div>,
+                ...day.rows.map(({ again, entry }) => {
+                    const first = again.at(-1) ?? entry;
+                    return (
                         <Line
                             again={again}
                             entry={entry}
-                            key={`${entry.at}${entry.what}`}
+                            key={`${first.at}${first.what}`}
                             known={known}
                             now={now}
                         />
-                    ))}
-                </Fragment>
-            ))}
+                    );
+                }),
+            ])}
             {more ? <Older more={further} /> : null}
         </>
     );
