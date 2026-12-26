@@ -160,10 +160,18 @@ update of the shared sources lets every other act run while git reaches the
 network.
 
 An operation that has to wait shows it as a step at once,
-`wait for another act: Applying the Machinefile to dev`. What the engine
-does on its own beat never makes an act wait: it holds only the images and
-guests it cleans up, and lets go of them as soon as an act asks, once the
-removal it is in the middle of ends. A creation waits for its name as long as any turn, then ends in `engine.busy`
+`wait for another act: Applying the Machinefile to dev`. An act refused after
+its 60 seconds reads the same words, and since when.
+
+What the engine does on its own beat holds only the image or the machine it
+works on. The clean-up of what an interrupted fetch or build left lets go as
+soon as an act asks, unless a removal has begun. The nightly removal of an
+unused image goes to its end: an act on that image waits for it, and a
+creation from it then fetches the image again. The start of a machine kept
+running and the removal of an old bench hold the turn as a person's start and
+delete do. An act that waits for one reads `wait for the removal of dev`.
+
+A creation waits for its name as long as any turn, then ends in `engine.busy`
 with nothing made. An act that waited while its machine was deleted, and another
 took its name, does nothing and ends in `engine.machine-changed`. The turn protects the engine's memory, the files of the
 project and of the Library, and this Mac.
@@ -171,13 +179,13 @@ project and of the Library, and this Mac.
 Some work stays shared by every machine on purpose:
 
 - An act that takes the whole turn waits for each start, stop, step and reading
-  in progress, up to its 60 seconds, then names the act under way. It never
+  in progress, up to its 60 seconds, then says which act is under way. It never
   holds back the machines meanwhile.
 - An image that is built, or an update of every image, holds the image store:
   creating a machine and deleting an image wait for it. Work in a machine
   does not.
-- The nightly tidy of the images holds everything, and begins only when
-  nothing else runs.
+- The nightly tidy of the images and of the old benches begins only when
+  nothing else runs. It then holds one image or one bench at a time.
 - A Mac runs two macOS machines at most. One that is starting counts, and one
   that restarts keeps its place from its stop to its start.
 - What changes the engine itself, This Mac or a rule of every machine keeps the

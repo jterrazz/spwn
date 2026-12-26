@@ -1,9 +1,9 @@
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { background } from '@spwn/core/kernel/confirmation/context';
+import { background, machineTurn } from '@spwn/core/kernel/confirmation/context';
 
 import { guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
-import { beat } from '../maintained.ts';
+import { maintenance } from '../maintained.ts';
 import { kept } from './__setup__/ground.ts';
 import { names, naming, settled } from './__setup__/specimens.ts';
 
@@ -47,8 +47,13 @@ function cancellable(name: string): Handler {
     };
 }
 
-// invariant: the ends of the lock table: a bare update waits for a fetch it would fetch again, a beat never passes an
-// act that waits, and an end of the engine cancels the acts that run beside the turn, each told it was interrupted.
+// value: a machine taken for a start the engine makes itself, as what lets it go; none while an act holds it.
+function started(one: One, id: string): (() => void) | undefined {
+    return machineTurn(maintenance(background(), one), id, `the start of ${id}`)?.release;
+}
+
+// invariant: the ends of the lock table: a bare update waits for a fetch it would fetch again, a start of the engine itself
+// never passes an act that waits, and an end of the engine cancels the acts that run beside the turn, each told it was interrupted.
 describe('held', () => {
     test('a bare update asked while a fetch of macos holds is refused busy by the fetch, and never fetches beside it', async () => {
         // Given - a fetch of macos held until let go, and a wait of 50 ms for keys
@@ -75,7 +80,7 @@ describe('held', () => {
 
         // Then - it was refused by the fetch, which alone ran, then ended
         expect([bare, await fetching, ran]).toStrictEqual([
-            'engine.busy: images.update holds the engine since 1970-01-02T00:00:00Z, and this call waited 50 ms for it',
+            'engine.busy: another act: Fetching macos, under way since 1970-01-02T00:00:00Z, and this call waited 50 ms for it',
             'images.update',
             ['images.update'],
         ]);
@@ -169,8 +174,8 @@ describe('held', () => {
         },
     );
 
-    test('a beat is skipped while a delete waits for the turn behind the beat of another machine, and the delete then runs', async () => {
-        // Given - a beat of b that holds, and a delete of dev that waits for the turn behind it
+    test('a start of the engine itself is skipped while a delete waits for the turn behind the start of another machine, and the delete then runs', async () => {
+        // Given - a start of b that holds, and a delete of dev that waits for the turn behind it
         const one = new One();
         const ran: string[] = [];
         const [remove] = guarded(one, background(), {
@@ -184,17 +189,17 @@ describe('held', () => {
             log: kept(),
             now: () => 0,
         });
-        const other = beat(one, 'b');
+        const other = started(one, 'b');
         const deleting = asked(remove, '{"name":"dev"}');
         await Bun.sleep(20);
 
-        // When - dev is beaten while the delete waits, then the beat of b ends
-        const skipped = beat(one, 'dev');
+        // When - the engine would start dev while the delete waits, then the start of b ends
+        const skipped = started(one, 'dev');
         const before = [...ran];
         skipped?.();
         other?.();
 
-        // Then - the beat of dev was skipped, and the delete ran once the beat of b ended
+        // Then - the start of dev was skipped, and the delete ran once the start of b ended
         expect([typeof other, typeof skipped, before, await deleting]).toStrictEqual([
             'function',
             'undefined',

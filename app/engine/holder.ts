@@ -3,7 +3,7 @@ import { held } from '@spwn/core/engine/engine/contract/held';
 import { DOING, underwayOf } from '@spwn/core/extension/display';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
 
-import { guest, steps, turn } from './keys.ts';
+import { guest, turn } from './keys.ts';
 import type { Key } from './keys.ts';
 import type { Blocking, Holder } from './locks.ts';
 import { signing } from './signing.ts';
@@ -35,31 +35,30 @@ export function saidOf(name: string, keys: readonly Key[]): string {
     return DOING[name] === undefined ? '' : underwayOf(name, on.join(', '));
 }
 
-// value: the step of an operation that waits for its keys, by the act it waits for.
+// value: what an act waits for, in words.
 // invariant: a person reads that act in words, never under the name of its call; a work of the engine's own has no other
 // name than its words.
-export function waitingFor({ name, says }: Holder): string {
+function actOf({ name, says }: Holder): string {
     if (says === undefined) {
-        return `wait for ${name.replace(/,$/u, '')}`;
+        return name.replace(/,$/u, '');
     }
-    return says === '' ? 'wait for another act' : `wait for another act: ${says}`;
+    return says === '' ? 'another act' : `another act: ${says}`;
 }
 
-// value: the refusal of a call that waited its bound: what holds what it waits for, since when, and how long it waited.
-// One that waits for a guest alone is told of that guest, never that the engine takes no call; one that waits for every
-// machine is told of the act under way on one.
+// value: the step of an operation that waits for its keys, by the act it waits for.
+export function waitingFor(holder: Holder): string {
+    return `wait for ${actOf(holder)}`;
+}
+
+// value: the refusal of a call that waited its bound: the act it was shown it waited for, in the same words, since when,
+// and how long it waited. One that waits for a guest alone is told how to end that act, never that the engine takes no
+// call.
 export function waited(blocking: Blocking | undefined, grace: number): FailureError {
     const long = `and this call waited ${String(grace)} ms for it`;
     if (blocking === undefined) {
-        return busy.of(`another call holds the engine, ${long}`);
+        return busy.of(`another act is under way, ${long}`);
     }
     const { holder, key } = blocking;
-    const since = stamped(holder.since);
-    const one = guestOf(key);
-    if (key === steps) {
-        return busy.of(`${holder.label ?? holder.name} is under way since ${since}, ${long}`);
-    }
-    return one === undefined
-        ? busy.of(`${holder.name} holds the engine since ${since}, ${long}`)
-        : held.of(`${holder.name} holds ${one} since ${since}, ${long}`);
+    const said = `${actOf(holder)}, under way since ${stamped(holder.since)}, ${long}`;
+    return guestOf(key) === undefined ? busy.of(said) : held.of(said);
 }

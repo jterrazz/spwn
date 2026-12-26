@@ -262,7 +262,7 @@ describe('bounded', () => {
         // Then - refused busy by the act that holds the engine, once it waited the minute of a turn, never the grace
         expect([
             answer.startsWith('{"failure":') && answer.includes('engine.busy'),
-            answer.includes('specimen.stuck holds the engine since'),
+            answer.includes('another act, under way since'),
             answer.includes('and this call waited 60000 ms for it'),
         ]).toStrictEqual([true, true, true]);
     });

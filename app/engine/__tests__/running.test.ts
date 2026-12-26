@@ -173,10 +173,10 @@ describe('running', () => {
         first.release();
         await deleting;
 
-        // Then - it is refused busy by the delete's name, it never ran, and nothing of it is listed
+        // Then - it is refused busy by the delete, in words, it never ran, and nothing of it is listed
         expect([
             from(refused).mode.code,
-            String(refused).includes('machines.delete holds the engine'),
+            String(refused).includes('another act: Deleting b, under way since'),
             ran,
             makes(registry),
         ]).toStrictEqual(['engine.busy', true, [], []]);
