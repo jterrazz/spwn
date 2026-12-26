@@ -125,7 +125,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
-            - run: bash .github/release/setup.sh
+            - run: bash .github/release/setup.sh javascript
             - run: pnpm install --frozen-lockfile
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
@@ -179,7 +179,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
-            - run: bash .github/release/setup.sh
+            - run: bash .github/release/setup.sh javascript
             - run: pnpm install --frozen-lockfile
             - working-directory: app/desktop
               run: pnpm exec playwright install --with-deps chromium webkit
@@ -216,8 +216,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
-            - run: bash .github/release/setup.sh
-            - run: pnpm install --frozen-lockfile
+            - run: bash .github/release/setup.sh node
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
                   merge-multiple: true
