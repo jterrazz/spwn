@@ -7,7 +7,7 @@ publish = false
 # value: the one crate the init is built from, the door's own at the door's exact version: the names and numbers of the
 # system's calls.
 [dependencies]
-libc = { version = "=0.2.191", default-features = false }
+libc = { version = "=0.2.192", default-features = false }
 
 [profile.release]
 codegen-units = 1

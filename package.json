@@ -7,21 +7,21 @@
         "lint:fix": "typescript fix"
     },
     "devDependencies": {
-        "@jterrazz/documentation": "^1.0.1",
-        "@jterrazz/test": "^19.4.0",
-        "@jterrazz/typescript": "^13.1.0",
-        "@types/node": "^26.6.5",
-        "@vitest/browser-playwright": "5.0.5",
-        "vite": "^8.3.5",
-        "vitest": "5.0.5",
+        "@jterrazz/documentation": "^1.2.1",
+        "@jterrazz/test": "^19.5.0",
+        "@jterrazz/typescript": "^13.2.0",
+        "@types/node": "^26.6.12",
+        "@vitest/browser-playwright": "5.1.2",
+        "vite": "~8.3.8",
+        "vitest": "5.1.2",
         "vitest-browser-react": "^2.3.0"
     },
     "devEngines": {
         "packageManager": {
             "name": "pnpm",
-            "version": "10.34.5",
+            "version": "10.34.10",
             "onFail": "download"
         }
     },
-    "packageManager": "pnpm@10.34.5"
+    "packageManager": "pnpm@10.34.10"
 }

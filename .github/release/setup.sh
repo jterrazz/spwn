@@ -21,14 +21,14 @@ case "$(uname -s)-$(uname -m)" in
     Linux-aarch64)
         host=linux
         echo "LD_LIBRARY_PATH=$tools/rust/lib" >> "$GITHUB_ENV"
-        node_sum=95c264150aceb7f3437a29fd6984924f5f8d1511ea3cbd6c508b83f6c555dae2
+        node_sum=445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5
         rust rustc aarch64-unknown-linux-gnu 1c195c642704e29d908f784e4df6b3fd90bc792f8ac8a1b222b1dfa36c8f9e40
         rust cargo aarch64-unknown-linux-gnu c1996df187de68a3b637a211424ad17988c78eed483199067333081f38989ee9
         rust rust-std aarch64-unknown-linux-gnu 0d3133492cb063e54073458f05dc59d7ec05a944f6942f47854b6aef74b6ec26
         ;;
     Darwin-arm64)
         host=darwin
-        node_sum=aa9549349e47dffaa42dcf95d6e06ade8c4bdafc980979883b88767670df385a
+        node_sum=61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515
         rust rustc aarch64-apple-darwin 48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201
         rust cargo aarch64-apple-darwin cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f
         ;;
@@ -41,10 +41,10 @@ fi
 echo "$tools/rust/bin" >> "$GITHUB_PATH"
 if [[ ${1:-} == rust ]]; then exit 0; fi
 
-node=node-v24.22.2-$host-arm64
-fetch "https://nodejs.org/dist/v24.22.2/$node.tar.gz" node.tar.gz "$node_sum"
+node=node-v26.15.1-$host-arm64
+fetch "https://nodejs.org/dist/v26.15.1/$node.tar.gz" node.tar.gz "$node_sum"
 tar -xzf node.tar.gz
-fetch https://registry.npmjs.org/pnpm/-/pnpm-10.34.5.tgz pnpm.tgz ccb5c479cab1b00621325bfe7d4c9a8a8031e7a525d7249e275ecbec81b08db2
+fetch https://registry.npmjs.org/pnpm/-/pnpm-10.34.10.tgz pnpm.tgz e1e379211d52c551571212c14ec5def5de6634ca3833e522088ae0ef9b796bc9
 tar -xzf pnpm.tgz
 ln -s "$tools/package/bin/pnpm.cjs" "$node/bin/pnpm"
 echo "$tools/$node/bin" >> "$GITHUB_PATH"
