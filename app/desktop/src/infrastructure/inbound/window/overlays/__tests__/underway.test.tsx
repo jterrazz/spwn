@@ -52,7 +52,7 @@ const kinds = [{ files: [{ name: '@spwn/ubuntu-24.04', summary: 'Ubuntu' }], kin
 function commanded(
     machines: readonly object[],
     operations: readonly object[],
-    lines: readonly object[] = [],
+    lines: 'unread' | readonly object[] = [],
 ) {
     const engine = holding();
     const answers: Readonly<Record<string, unknown>> = {
@@ -66,7 +66,9 @@ function commanded(
     const { promise: read, resolve } = Promise.withResolvers<undefined>();
     const transport = later((call, input, tell, word) => {
         const answer = answers[call];
-        if (answer !== undefined) {
+        if (call === 'journal.show' && lines === 'unread') {
+            tell(line({ failure: { code: 'journal.failed', when: 'the journal is locked' } }));
+        } else if (answer !== undefined) {
             tell(line({ answer }));
         }
         return engine.transport(call, input, tell, word);
@@ -235,5 +237,21 @@ describe('underway', () => {
 
         // Then - its own words
         expect(result.content.text).toContain('It was deleted.');
+    });
+
+    test('a machine that is not there is never said deleted when the journal cannot be read', async () => {
+        // Given - no machine, no operation of it, and a journal that fails to open
+        const { fleet } = commanded([computer], [], 'unread');
+        const result = await component.render(
+            drawn(fleet, '#/machine/lab/overview'),
+            // When - its page opens
+            async (visitor) => {
+                await visitor.see(heading('lab is not here'));
+            },
+        );
+
+        // Then - the page says what it could not read
+        expect(result.content.text).toContain('The Journal could not be read');
+        expect(result.content.text).not.toContain('It was deleted');
     });
 });
