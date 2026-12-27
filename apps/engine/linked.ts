@@ -43,3 +43,18 @@ export async function firstOf(
     }
     return { own: false, path: '' };
 }
+
+// value: what stands under the name in the folder the install links in, and is not this program: a file, a folder, or a
+// link, one that leads nowhere among them; empty when the place is free or holds this program's own.
+export async function takenIn(
+    senses: Pick<Senses, 'executable' | 'lstat' | 'stat'>,
+    name: string,
+    folder: string,
+): Promise<string> {
+    const path = join(folder, name);
+    if (!isAbsolute(folder) || !('value' in (await senses.lstat(path)))) {
+        return '';
+    }
+    const { own } = await firstOf(senses, name, [folder]);
+    return own ? '' : path;
+}

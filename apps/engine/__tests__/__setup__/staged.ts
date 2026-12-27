@@ -8,6 +8,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
 
 import { guarded, One } from '../../guarded.ts';
+import type { Guards } from '../../guarded.ts';
 import { holds, staged } from '../../held.ts';
 import type { Operations } from '../../operations.ts';
 import { names, read } from './specimens.ts';
@@ -178,6 +179,7 @@ export function engine(
     calls: readonly Handler[],
     registry: Operations,
     ending: Context = background(),
+    heard: Pick<Guards, 'clock' | 'ended'> = {},
 ): readonly Handler[] {
     const turn = {
         grace: 50,
@@ -186,6 +188,7 @@ export function engine(
         },
     };
     return guarded(new One(), ending, {
+        ...heard,
         bound: turn,
         calls: [...calls, stop, read('status', async () => await Promise.resolve('read'))],
         keyed: holds(names),

@@ -96,6 +96,39 @@ async function follow(names: readonly string[], asked = false, ends = soon) {
     };
 }
 
+// value: an engine whose first fetch takes 70 s of its clock, then ends well or fails, and the acts it told the end of.
+function telling(fails: boolean) {
+    let at = 0;
+    let runs = 0;
+    const heard: string[] = [];
+    const registry = new Operations({ now: () => 0 });
+    const fetch = gate();
+    const update = bind(
+        { ...lasts, example: 'images update', name: 'images.update', summary: 'Fetch.' },
+        async (_context, input) => {
+            await fetch.through();
+            runs += 1;
+            at += runs === 1 ? 70_000 : 0;
+            if (fails) {
+                throw new Error('the registry did not answer');
+            }
+            return input.image;
+        },
+    );
+    const calls = engine([update, told([])], registry, undefined, {
+        clock: () => at,
+        ended: (name) => {
+            heard.push(name);
+        },
+    });
+    return { calls, fetch, heard, registry };
+}
+
+async function made(calls: readonly Handler[], name: string): Promise<unknown> {
+    const input = JSON.stringify({ image: 'macos', name });
+    return await found(calls, 'machines.create').invoke(asker([], reading), input);
+}
+
 // invariant: a make that follows a fetch is told why that fetch failed, whether it started it or followed it in the
 // registry: a failed fetch is never read as a bare missing image.
 describe('fetches', () => {
@@ -255,5 +288,58 @@ describe('fetches', () => {
             'lab',
             ['fetch macos', 'ended macos', 'fetch macos', 'fetched macos'],
         ]);
+    });
+
+    test.each([
+        ['ends well', false],
+        ['fails', true],
+    ])(
+        'a long fetch a make started that %s tells nothing, and the make tells once',
+        async (_ends, fails) => {
+            // Given - an engine whose clock the fetch moves by 70 s
+            const { calls, fetch, heard } = telling(fails);
+
+            // When - dev is made from macos, and the fetch is let go
+            const dev = made(calls, 'dev');
+            await fetch.reached;
+            const before = [...heard];
+            fetch.letGo();
+            await dev;
+
+            // Then - one notice, of the make, at its end
+            expect([before, heard]).toStrictEqual([[], ['machines.create']]);
+        },
+    );
+
+    test('a long fetch its owner asked tells its end, though a make joined it', async () => {
+        // Given - the owner's own fetch of macos, and dev made from it meanwhile
+        const { calls, fetch, heard } = telling(false);
+        const own = found(calls, 'images.update').invoke(asker([], reading), '{"image":"macos"}');
+        await fetch.reached;
+        const dev = made(calls, 'dev');
+        await Bun.sleep(20);
+
+        // When - the fetch is let go
+        fetch.letGo();
+        await Promise.all([own, dev]);
+
+        // Then - the fetch asked and the make each tell once
+        expect(heard.toSorted()).toStrictEqual(['images.update', 'machines.create']);
+    });
+
+    test('a long fetch a make started tells its end once its owner asked it too', async () => {
+        // Given - dev, whose make started the fetch of macos, and the owner's own queued behind it
+        const { calls, fetch, heard, registry } = telling(false);
+        const dev = made(calls, 'dev');
+        await fetch.reached;
+        const own = found(calls, 'images.update').invoke(asker([], reading), '{"image":"macos"}');
+        await reached(registry, 'queued');
+
+        // When - the fetch is let go
+        fetch.letGo();
+        await Promise.all([own, dev]);
+
+        // Then - the fetch tells once, though it ran twice, and the make once
+        expect(heard.toSorted()).toStrictEqual(['images.update', 'machines.create']);
     });
 });

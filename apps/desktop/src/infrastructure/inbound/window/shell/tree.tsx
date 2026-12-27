@@ -110,7 +110,7 @@ function Device({
                     type="button"
                 >
                     <span className="lb">
-                        {device.name}
+                        {device.name}{' '}
                         {answers ? (
                             <span className="sub">{device.local ? 'Local' : 'Remote'}</span>
                         ) : null}

@@ -182,9 +182,10 @@ const PANEL: [(&str, &str); 14] = [
     ),
 ];
 
-// value: the one thing the panel opens: System Settings, on Privacy & Security, Local Network.
-const LOCAL_NETWORK_PANE: &str =
-    "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork";
+// value: the one thing the panel opens: System Settings, on Privacy & Security, which holds Local Network. macOS lists
+// value: no address for that list itself, so none is written here.
+const PRIVACY_PANE: &str = "x-apple.systempreferences:com.apple.preference.security";
+const NOTICES_PANE: &str = "x-apple.systempreferences:com.apple.Notifications-Settings.extension";
 
 const PANEL_DOES: [&str; 8] = [
     "Process(",
@@ -198,7 +199,7 @@ const PANEL_DOES: [&str; 8] = [
 ];
 
 #[test]
-fn the_panel_starts_nothing_writes_the_owners_choices_alone_and_opens_one_pane_of_system_settings() {
+fn the_panel_starts_nothing_writes_the_owners_choices_alone_and_opens_two_panes_of_system_settings() {
     // Given - every source of the menu bar's panel, linked into this process
     let on_disk = std::fs::read_dir(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -215,8 +216,8 @@ fn the_panel_starts_nothing_writes_the_owners_choices_alone_and_opens_one_pane_o
         .filter(|(_, said)| !said.is_empty())
         .collect();
 
-    // Then - the panel draws and asks the engine through this process alone, and opens one thing, once: the pane of
-    // System Settings where Local Network is granted; every source is read. What the owner turns off in Settings is
+    // Then - the panel draws and asks the engine through this process alone, and opens two panes of
+    // System Settings: where Local Network is granted, and where the notifications are; every source is read. What the owner turns off in Settings is
     // written in the app's own preferences, from the one door the window's `chosen_set` presses
     assert_eq!(doing, [("Chosen.swift", vec!["UserDefaults"]), ("Privacy.swift", vec!["NSWorkspace"])]);
     let chosen = include_str!("../macos/menubar/sources/panel/Chosen.swift");
@@ -229,8 +230,9 @@ fn the_panel_starts_nothing_writes_the_owners_choices_alone_and_opens_one_pane_o
     assert!(body(chosen_rs, "pub fn chosen_set(", "").contains("choose(&name, shown);"));
     assert_eq!(said_times("NSWorkspace.shared.open(", privacy), 1);
     assert_eq!(said_times("URL(string:", privacy), 1);
-    assert!(privacy.contains(&format!("URL(string: \"{LOCAL_NETWORK_PANE}\")")));
-    assert!(body(privacy, "public func spwnLocalNetworkOpen()", "").contains("NSWorkspace.shared.open("));
+    assert_eq!(said_times("show(\"", privacy), 2);
+    assert!(body(privacy, "public func spwnLocalNetworkOpen()", "").contains(&format!("show(\"{PRIVACY_PANE}\")")));
+    assert!(body(privacy, "public func spwnNotificationsOpen()", "").contains(&format!("show(\"{NOTICES_PANE}\")")));
     assert_eq!(on_disk, PANEL.len());
 }
 
@@ -267,7 +269,7 @@ fn local_network_is_asked_by_one_datagram_the_window_hands_nothing_of_and_its_pa
     assert!(sent.contains("socket.send_to(&DATAGRAM, to)"));
     assert_eq!(said_times("sent(", reach), 2);
     assert!(ask.contains("asked(&ASKED, TRIES, &|| sent(GROUP), &|| std::thread::sleep(EVERY))"));
-    assert!(reach.contains("static ASKED: AtomicBool = AtomicBool::new(false);"));
+    assert!(reach.contains("static ASKED: Stood = Stood::new();"));
     assert_eq!(said_times("GROUP", reach), 2);
     assert!(reach.contains("pub const GROUP: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::new(224, 0, 0, 251), 9);"));
     assert!(reach.contains("pub const DATAGRAM: [u8; 1] = [0];"));
@@ -283,7 +285,7 @@ fn local_network_is_asked_by_one_datagram_the_window_hands_nothing_of_and_its_pa
 
 // value: the commands the window may invoke of this process, each named in its entry; one added there turns this red
 // until it is named here.
-const COMMANDS: [&str; 19] = [
+const COMMANDS: [&str; 21] = [
     "chosen::chosen_read",
     "chosen::chosen_set",
     "login::login_show",
@@ -291,6 +293,8 @@ const COMMANDS: [&str; 19] = [
     "next::next_hang",
     "next::next_quit",
     "notices::notices_allow",
+    "notices::notices_opened",
+    "notices::notices_pane",
     "machines::reach_exec",
     "machines::reach_page",
     "machines::reach_sign_in",
@@ -321,7 +325,7 @@ fn the_window_invokes_exactly_the_commands_the_entry_names() {
         .filter(|line| !line.is_empty())
         .collect();
 
-    // Then - they are these nineteen, the ask of Local Network among them, which carries no word of the owner since it
+    // Then - they are these twenty-one, the ask of Local Network among them, which carries no word of the owner since it
     // changes nothing but the prompt macOS shows
     assert_eq!(named, COMMANDS);
 }

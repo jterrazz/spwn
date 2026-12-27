@@ -297,7 +297,7 @@ describe('guide', () => {
         // Then - the shell opened the pane once, and the one try stays the only one
         expect([shell.opened(), shell.tried()]).toStrictEqual([1, 1]);
         expect(opened).toStrictEqual({
-            says: 'System Settings opens on Privacy & Security → Local Network',
+            says: 'System Settings opens on Privacy & Security: choose Local Network in its list',
             state: 'done',
         });
     });

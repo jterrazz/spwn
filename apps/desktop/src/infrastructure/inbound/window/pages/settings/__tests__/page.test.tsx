@@ -291,7 +291,7 @@ describe('page', () => {
                 await visitor.click(button('Ask'));
                 await visitor.see(content('Not allowed yet'));
                 await visitor.see(content('Choose Allow in the prompt of macOS, then try again.'));
-                await visitor.click(button('Open System Settings'));
+                await visitor.click(button('Open Privacy & Security'));
                 await visitor.click(button('Try again'));
                 await visitor.see(content(`Turn Spwn Next on in System Settings, ${PANE}`));
                 await visitor.click(button('Try again'));

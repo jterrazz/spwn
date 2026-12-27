@@ -1,4 +1,4 @@
-import { asksFor, isPanic, isPlanning } from '@spwn/core/kernel/call/call';
+import { isPanic, isPlanning } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import {
     recordedTarget,
@@ -13,10 +13,8 @@ import { within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { given } from './held.ts';
 import { naming, ofSeveral } from './naming.ts';
-
-// value: what is handed every act that ended: the name of its call, how long it ran in milliseconds once it ran
-// alone, and what it ended on, none when it answered.
-export type Ended = (name: string, took: number, error: unknown) => void;
+import { handing, Timing, timing } from './timed.ts';
+import type { Ended } from './timed.ts';
 
 // value: what keeps a line of the journal for an act that ended, by the name of its call and what it ended on.
 export type Keep = (
@@ -37,59 +35,6 @@ export type Acts = {
     // value: what is told of an act whose line may be missing from the journal, and whether the act ended well.
     readonly unwritten?: ((name: string, done: boolean) => void) | undefined;
 };
-
-// invariant: what is handed an act that ended never changes what the act answers, and a thrown value no code threw
-// on purpose, which may hold anything the act held, is handed to nothing: it passes on to the one place that serves
-// calls, which answers it as broken.
-function handing(hand: () => void): void {
-    try {
-        hand();
-    } catch {
-        return;
-    }
-}
-
-// invariant: an act is timed from the moment it runs alone to its end, never while it waits for the call before it,
-// and its journal keeps that time. Only an input covered by the call's confirmation wakes notices.
-const timing = Symbol('timing');
-
-class Timing {
-    took = 0;
-}
-
-export function timed(handler: Handler, ended: Ended | undefined, clock: () => number): Handler {
-    return {
-        invoke: async (context, input, each) => {
-            const began = clock();
-            const meta = handler.meta();
-            const finish = (error: unknown): void => {
-                const took = clock() - began;
-                const held = value(context, timing);
-                if (held instanceof Timing) {
-                    held.took = Math.max(0, Math.round(took));
-                }
-                if (ended !== undefined && asksFor(meta, input)) {
-                    ended(meta.name, took, error);
-                }
-            };
-            try {
-                const out = await handler.invoke(context, input, each);
-                handing(() => {
-                    finish(undefined);
-                });
-                return out;
-            } catch (error) {
-                if (!isPanic(error)) {
-                    handing(() => {
-                        finish(error);
-                    });
-                }
-                throw error;
-            }
-        },
-        meta: () => handler.meta(),
-    };
-}
 
 // value: a context with the values of the one it is handed, which no end of that one ends.
 function unended(context: Context): Context {

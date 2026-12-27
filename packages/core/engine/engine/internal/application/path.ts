@@ -35,11 +35,14 @@ async function unfound(running: Process): Promise<readonly Finding[]> {
             : `'${bundled.replaceAll("'", String.raw`'\''`)}'`;
     const select =
         bundled === '' ? `change directory to the installed ${app}.app bundle, then ` : '';
+    // invariant: a link is never made over what another left there: `ln` refuses it, so its owner is asked to move it.
+    const taken = (await running.taken?.()) ?? '';
+    const first = taken === '' ? '' : `move ${taken} away, since it is not of this ${app}, then `;
     return [
         {
             check: 'install',
             says: `no program named ${program} is on PATH, so a terminal cannot run ${app}`,
-            repair: `${select}link ${program} into a folder on PATH with \`ln -s ${source} ~/.local/bin/${program}\`, then run doctor again`,
+            repair: `${first}${select}link ${program} into a folder on PATH with \`ln -s ${source} ~/.local/bin/${program}\`, then run doctor again`,
         },
     ];
 }

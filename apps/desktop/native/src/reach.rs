@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -25,8 +26,23 @@ pub const HOPS: u32 = 1;
 pub const TRIES: usize = 20;
 pub const EVERY: Duration = Duration::from_secs(1);
 
-// value: whether this process asked once already: a first ask may have raised the prompt, a later one never does.
-static ASKED: AtomicBool = AtomicBool::new(false);
+// value: how many times an ask sends once macOS refused one: no prompt is left to wait for, so three, two seconds.
+pub const BRIEF: usize = 3;
+
+// value: what this process learned of its asks: whether one was made, since the first may have raised the prompt and a
+// value: later one never does, and whether macOS held the last one after it, which only System Settings undoes.
+pub struct Stood {
+    asked: AtomicBool,
+    refused: AtomicBool,
+}
+
+impl Stood {
+    pub const fn new() -> Self {
+        Self { asked: AtomicBool::new(false), refused: AtomicBool::new(false) }
+    }
+}
+
+static ASKED: Stood = Stood::new();
 
 // invariant: one socket of this process, bound to no address and no port of its choosing, sends the datagram once to
 // invariant: the address it is handed, and is closed; nothing is read from it.
@@ -70,15 +86,29 @@ pub fn answered(
 }
 
 // invariant: an ask is the first only once per process: `once` is turned at each, whatever it then finds, so a held
-// invariant: ask is said not yet one time and refused or unreachable at every later one.
+// invariant: ask is said not yet one time and refused or unreachable at every later one. Once macOS held a later one
+// invariant: whole, the next sends `BRIEF` times at most; a network that was down is no refusal and shortens nothing.
 pub fn asked(
-    once: &AtomicBool,
+    stood: &Stood,
     tries: usize,
     send: &dyn Fn() -> io::Result<usize>,
     wait: &dyn Fn(),
 ) -> &'static str {
-    let first = !once.swap(true, Ordering::SeqCst);
-    answered(first, tries, send, wait)
+    let first = !stood.asked.swap(true, Ordering::SeqCst);
+    let tries = if stood.refused.load(Ordering::SeqCst) { tries.min(BRIEF) } else { tries };
+    let holding = Cell::new(true);
+    let word = answered(
+        first,
+        tries,
+        &|| {
+            let left = send();
+            holding.set(holding.get() && held(&left));
+            left
+        },
+        wait,
+    );
+    stood.refused.store(word == SAID[2] && holding.get(), Ordering::SeqCst);
+    word
 }
 
 // invariant: the ask of this process, which macOS holds the grant of: the datagram to the group, and nothing the
@@ -113,7 +143,8 @@ extern "C" {
     fn spwn_local_network_open();
 }
 
-// invariant: the window's button to System Settings opens its pane of Local Network; off macOS there is none.
+// invariant: the window's button to System Settings opens Privacy & Security, which holds the list of Local Network;
+// invariant: macOS has no address for the list itself. Off macOS there is none.
 #[tauri::command]
 pub fn window_local_network_open() {
     #[cfg(target_os = "macos")]

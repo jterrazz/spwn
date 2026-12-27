@@ -7,7 +7,7 @@ import type {
     Permission,
     Reached,
 } from '../../../../application/gateway/shell.ts';
-import { REACHED } from '../../shell/macos.ts';
+import { REACHED } from '../../shell/network.ts';
 import { framed } from '../framed.ts';
 import {
     actions,

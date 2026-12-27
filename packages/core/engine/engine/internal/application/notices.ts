@@ -7,24 +7,25 @@ import { from } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import { list } from '../../../findings/contract/findings.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
-import { actEnded, macAnswers, needsLeft, noticesOf } from '../../contract/notices.ts';
+import { actEnded, long, macAnswers, needsLeft, noticesOf } from '../../contract/notices.ts';
 import type { Notice } from '../../contract/notices.ts';
 import { after } from './after.ts';
 import type { After } from './after.ts';
 import { toldNeed } from './needing.ts';
 
-// value: how long an act runs, in milliseconds, before the engine tells its end: a shorter one ends while the owner
-// still looks.
-export const long = 30_000;
-
 // value: how many notices a watch holds before it reads them; past that, neither an act that ends nor a reading of
 // the needs ever waits on a watch.
 const held = 16;
 
+// value: how long an act ran, in its two largest units, a unit of none left out: 114 s is `1 min 54 s`.
 function lasted(took: number): string {
-    return took < 60_000
-        ? `${String(Math.trunc(took / 1000))} s`
-        : `${String(Math.trunc(took / 60_000))} min`;
+    const seconds = Math.trunc(took / 1000);
+    const minutes = Math.trunc(seconds / 60);
+    const parts =
+        minutes < 60
+            ? [`${String(minutes)} min`, `${String(seconds % 60)} s`]
+            : [`${String(Math.trunc(minutes / 60))} h`, `${String(minutes % 60)} min`];
+    return parts.filter((part) => !part.startsWith('0 ')).join(' ');
 }
 
 // invariant: an act that ended is told when it ran `long` or longer, in declared words alone: the name of its call,

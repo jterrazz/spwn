@@ -1,18 +1,19 @@
 import type { Tone } from '@spwn/components/graphite';
 import { useCallback, useEffect, useState } from 'react';
 
-import type { Network, Reached } from '../../../../../application/gateway/shell.ts';
+import type { Known, Network, Reached } from '../../../../../application/gateway/shell.ts';
 import type { Begin } from '../../../../../application/gateway/work.ts';
 
 // value: the row of the permissions the app learns by asking, by the name the engine and the demo each say it under.
 export const LOCAL_NETWORK = 'local network';
 
 // value: Local Network as its row draws it: what the last ask found, whether one waits for the owner's answer, the
-// value: ask and the pane of System Settings.
+// value: ask and the pane of System Settings, and what an earlier launch found, until this one has its own answer.
 export type Asking = {
     readonly ask: () => void;
     readonly busy: boolean;
     readonly found: Reached;
+    readonly known?: Known | undefined;
     readonly open: () => void;
 };
 
@@ -54,6 +55,7 @@ export const LABELS: Readonly<Record<Reached, string>> = {
 // invariant: no process asks.
 export function useNetwork(network: Network | undefined, begin: Begin): Asking | undefined {
     const [found, setFound] = useState<Reached>(() => network?.last() ?? 'untried');
+    const [known, setKnown] = useState(() => network?.known?.());
     const [busy, setBusy] = useState(false);
     const reach = useCallback(
         (pressed: boolean): void => {
@@ -64,6 +66,7 @@ export function useNetwork(network: Network | undefined, begin: Begin): Asking |
             begin(async () => {
                 try {
                     setFound(await network.reach());
+                    setKnown(network.known?.());
                 } finally {
                     setBusy(false);
                 }
@@ -80,5 +83,5 @@ export function useNetwork(network: Network | undefined, begin: Begin): Asking |
     const ask = useCallback((): void => {
         reach(true);
     }, [reach]);
-    return network === undefined ? undefined : { ask, busy, found, open: network.open };
+    return network === undefined ? undefined : { ask, busy, found, known, open: network.open };
 }

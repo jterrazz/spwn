@@ -8,8 +8,9 @@ import { join } from 'node:path';
 
 import { Process } from '../engine.ts';
 import { One } from '../guarded.ts';
-import { heldOnce, Life, lived } from '../life.ts';
+import { Life, lived } from '../life.ts';
 import type { Senses } from '../life.ts';
+import { heldOnce } from '../once.ts';
 import { asked, cleared, grounded, kept, real, short } from './__setup__/ground.ts';
 import { act } from './__setup__/specimens.ts';
 
