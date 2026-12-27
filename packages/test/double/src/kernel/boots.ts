@@ -99,8 +99,8 @@ export function bootOf<Door>(
                 fsync(way, fd);
             }),
         load: async (fd: number, path: string) => await loaded(way, answers, theDoor, { fd, path }),
-        read: async (fd: number, count: number) =>
-            await answered('boot.read', () => read(way, fd, count)),
+        read: async (fd: number, count: number, _into?: Uint8Array, at?: number) =>
+            await answered('boot.read', () => read(way, fd, count, at)),
         write: async (fd: number, bytes: Uint8Array, at: number) =>
             await answered('boot.write', () => write(way, fd, bytes, at)),
     };

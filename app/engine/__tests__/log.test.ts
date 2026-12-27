@@ -1,13 +1,15 @@
 import type { Line } from '@spwn/core/engine/engine';
-import { background } from '@spwn/core/kernel/confirmation/context';
+import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import {
+    appendFileSync,
     chmodSync,
     existsSync,
     linkSync,
     lstatSync,
     mkdirSync,
     readFileSync,
+    renameSync,
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
@@ -190,6 +192,54 @@ describe('log', () => {
             true,
             [],
         ]);
+    });
+
+    test('a follow waits for a complete line and restarts on truncation or rotation', async () => {
+        // Given - the older log and a line split in the middle of a UTF-8 character
+        const g = await attacked();
+        mkdirSync(g.logs, { mode: 0o700 });
+        const file = join(g.logs, logFile);
+        const older = join(g.logs, logOlder);
+        writeFileSync(older, 't\tf\tolder\n', { mode: 0o600 });
+        const rows = new TextEncoder().encode('t\tf\tfirst\nt\tf\tcafé\n');
+        writeFileSync(file, rows.subarray(0, -2), { mode: 0o600 });
+        const [context, stop] = withCancel(background());
+        const ticks = [
+            () => {
+                appendFileSync(file, rows.subarray(-2, -1));
+            },
+            () => {
+                appendFileSync(file, '\n');
+            },
+            () => {
+                writeFileSync(file, 't\tf\tcut\n');
+            },
+            () => {
+                renameSync(file, older);
+                writeFileSync(file, 't\tf\treplacement\n', { mode: 0o600 });
+            },
+            () => {
+                appendFileSync(file, 't\tf\tafter stop\n');
+                stop();
+            },
+        ];
+        const log = new Log({
+            folder: g.folder,
+            wait: async () => {
+                (ticks.shift() ?? stop)();
+                await wait();
+            },
+        });
+
+        // When - each tick finishes a write, replaces the log or ends the follow
+        const batches: string[][] = [];
+        await log.read(context, true, (batch) => {
+            batches.push(batch.map((line) => line.says));
+        });
+        await g.folder.close();
+
+        // Then - each complete line appears once, including the first of each new file
+        expect(batches).toStrictEqual([['older', 'first'], ['café'], ['cut'], ['replacement']]);
     });
 
     test('a log that grows past its bound during a long life is moved aside as it is written, the older lines kept beside it', async () => {
