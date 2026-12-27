@@ -1,6 +1,4 @@
-import { gunzipSync } from 'node:zlib';
-
-import { tarGz, zip } from '../../../specs/files/__setup__/archives.ts';
+import { tar, tarGz, zip } from '../../../specs/files/__setup__/archives.ts';
 import { entries, pulled } from '../archive.ts';
 
 describe('archive', () => {
@@ -48,7 +46,7 @@ describe('archive', () => {
 
     test('each file owns its bytes even when the tar is a Buffer', () => {
         // Given - a plain tar whose input can change after the files were read
-        const archive = gunzipSync(tarGz({ body: 'a', name: 'one' }, { body: 'bc', name: 'two' }));
+        const archive = tar({ body: 'a', name: 'one' }, { body: 'bc', name: 'two' });
         const [one, two] = entries(archive, 'out', {});
         archive.fill(0);
 
@@ -77,7 +75,7 @@ describe('archive', () => {
 
     test('a truncated tar body and one past its bound are refused separately', () => {
         // Given - a complete header and only the first two bytes of a three-byte file
-        const archive = gunzipSync(tarGz({ body: 'abc', name: 'one' })).subarray(0, 514);
+        const archive = tar({ body: 'abc', name: 'one' }).subarray(0, 514);
 
         // Then - a limit of one stops at the second byte, a limit of three finds the short body
         expect(() => entries(archive, 'out', { most: 1 })).toThrow(
