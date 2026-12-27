@@ -513,7 +513,7 @@ mac-menubar: mac-host ## On a Mac: the menu bar's stories and the placements of 
 mac-bundle: mac-host bun ## On a Mac, for the checks on the built apps, never for mac-test: build-next.sh and build-release.sh build and sign each channel's app, then the plist case reads both bundles and fails if one is missing
 	sh apps/desktop/specs/bench/build-next.sh
 	sh apps/desktop/specs/bench/build-release.sh
-	bun test specs/shipped/plist/bundle.test.ts specs/shipped/sign/sign.test.ts
+	bun test specs/shipped/plist/bundle.test.ts specs/shipped/sign/sign.test.ts specs/shipped/titled/titled.test.ts
 
 # invariant: what the program weighs is a gate, on the programs built to ship, each measure held to its line of
 # `specs/shipped/weight/budgets.txt`, whose numbers only fall: on Linux, the engine built for a marked guest's own

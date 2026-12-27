@@ -1,7 +1,17 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    copyFileSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('../__setup__/titled.ts', import.meta.url));
@@ -45,6 +55,26 @@ function program(from = code): Uint8Array {
     return bytes;
 }
 
+// value: the same program as codesign leaves it: its signature holds a second blob, the signer's, the last bytes of the
+// file, which has a head and nothing else when it signed ad hoc.
+function codesigned(signer = ''): Uint8Array {
+    const before = program();
+    const blob = before.length + 8;
+    const made = new Uint8Array(blob + 8 + signer.length);
+    const view = new DataView(made.buffer);
+    made.set(before);
+    made.copyWithin(directory + 8, directory, before.length);
+    view.setUint32(184 + 12, made.length - end, true);
+    view.setUint32(end + 8, 2);
+    view.setUint32(end + 16, directory + 8 - end);
+    view.setUint32(end + 20, 0x1_00_00);
+    view.setUint32(end + 24, blob - end);
+    view.setUint32(blob, 0xfa_de_0b_01);
+    view.setUint32(blob + 4, 8 + signer.length);
+    made.set(new TextEncoder().encode(signer), blob + 8);
+    return made;
+}
+
 const text = (held: Uint8Array): string => Buffer.from(held).toString('latin1');
 
 // value: a program once it was told to say it is `app`, and why it was refused.
@@ -82,17 +112,117 @@ describe('titled', () => {
         expect(titled(other)).toStrictEqual({ made: other, said: '' });
     });
 
-    test('a program with other words, or with no room for them, is refused and left as it is', () => {
-        // Given - a program that says another name, and one whose code follows its commands
-        const named = titled(program(), 'Other').made;
-        const full = program(220);
+    test('a program keeps the words of the build that made it, whatever channel signs it after', () => {
+        // Given - a program built as the release, and one built as the next
+        const built = ['Spwn', 'Spwn Next'].map((app) => ({
+            made: titled(program(), app).made,
+            other: app === 'Spwn' ? 'Spwn Next' : 'Spwn',
+        }));
+
+        // When - each is told to say it is the other
+        const after = built.map(({ made, other }) => titled(made, other));
+
+        // Then - neither is refused, nor moves a byte
+        expect(after).toStrictEqual(built.map(({ made }) => ({ made, said: '' })));
+    });
+
+    test('a program codesign signed ad hoc is titled as one its linker signed', () => {
+        // Given - a program whose signature ends with the empty blob of a signer
+        const before = codesigned();
+
+        // When - it is titled
+        const { made, said } = titled(before);
+
+        // Then - it holds the words, and the hash of its page as it is now
+        expect(said).toBe('');
+        expect(text(made)).toContain('<string>Spwn</string>');
+        const page = createHash('sha256').update(made.subarray(0, end)).digest();
+        expect(text(made.subarray(hashes + 8, hashes + 40))).toBe(text(page));
+    });
+
+    test('a program with other words, no room, an identity or no end is refused in words and left as it is', () => {
+        // Given - words of no build, code right after the commands, a signature by an identity, and a file cut short
+        const other = titled(program()).made;
+        other.set(new TextEncoder().encode('Else'), text(other).indexOf('Spwn'));
+        const given = [other, program(220), codesigned('an identity'), program().subarray(0, 100)];
 
         // When - each is told to say it is Spwn
-        const [other, tight] = [titled(named), titled(full)];
+        const answers = given.map((before) => titled(before));
 
-        // Then - each is refused with its cause
-        expect([other.made, tight.made]).toStrictEqual([named, full]);
-        expect(other.said).toContain('it already holds other words of its own');
-        expect(tight.said).toContain('its commands leave no room for them before its code');
+        // Then - each is left as it is, and says its cause
+        expect(answers.map(({ made }) => text(made))).toStrictEqual(given.map(text));
+        expect(answers.map(({ said }) => said.split(': ').at(-1))).toStrictEqual([
+            'it already holds other words, of no build of Spwn\n',
+            'its commands leave no room for them before its code\n',
+            'an identity signed it without them, and they would break its signature; build it again\n',
+            'it is cut short, so its commands cannot be read\n',
+        ]);
     });
+
+    test('a write that fails leaves the program as it was, and one that ends keeps its mode', () => {
+        // Given - a program nobody may write, in a folder closed then open
+        const folder = join(scratch, 'closed');
+        const path = join(folder, 'program');
+        mkdirSync(folder);
+        writeFileSync(path, program(), { mode: 0o555 });
+        chmodSync(folder, 0o555);
+
+        // When - it is titled in each
+        const closed = Bun.spawnSync([process.execPath, script, path, 'Spwn']);
+        const kept = text(readFileSync(path));
+        chmodSync(folder, 0o755);
+        const open = Bun.spawnSync([process.execPath, script, path, 'Spwn']);
+
+        // Then - the first is refused with nothing moved, the second leaves one file of the same mode
+        expect([closed.exitCode, open.exitCode]).toStrictEqual([1, 0]);
+        expect(closed.stderr.toString()).toStartWith(`refused: ${path} cannot say it is Spwn`);
+        expect(kept).toBe(text(program()));
+        expect(readdirSync(folder)).toStrictEqual(['program']);
+        expect(statSync(path).mode % 0o1000).toBe(0o555);
+    });
+});
+
+// value: the cases only a Mac runs, its own codesign and its own kernel reading a program that ships.
+const onAMac = process.platform === 'darwin' ? describe : describe.skip;
+
+// invariant: on a Mac, make sign takes any program it is given that a build made, of either channel, signed or not, once
+// or twice, and leaves one that says its app, that codesign accepts and that runs.
+onAMac('titled on a Mac', () => {
+    test('make sign titles the program make darwin built, signed by its linker or by codesign, and it runs', () => {
+        // Given - the command line built here, which holds no words, as it is and signed ad hoc by codesign
+        const tree = fileURLToPath(new URL('../../../', import.meta.url));
+        const linked = join(scratch, 'linked');
+        const resigned = join(scratch, 'resigned');
+        const programs = [linked, resigned];
+        for (const file of programs) {
+            copyFileSync(join(tree, '.artifacts/bun/darwin-arm64/spwn'), file);
+        }
+        const codesign = '/usr/bin/codesign';
+        const hardened = [
+            '--options',
+            'runtime',
+            '--entitlements',
+            'apps/engine/engine.entitlements',
+        ];
+        Bun.spawnSync([codesign, '--force', '-s', '-', ...hardened, resigned], { cwd: tree });
+
+        // When - make sign signs each for one channel, then for the other, in a HOME that holds no identity
+        const env = { HOME: scratch, PATH: `${dirname(process.execPath)}:/usr/bin:/bin` };
+        const make = ['make', '--no-print-directory', '-s', '-C', tree, 'sign'];
+        const signed = programs.flatMap((file) =>
+            ['release', 'next'].map((channel) =>
+                Bun.spawnSync([...make, `PROGRAM=${file}`, `CHANNEL=${channel}`], { env }),
+            ),
+        );
+        const verified = programs.map((file) =>
+            Bun.spawnSync([codesign, '--verify', '--strict', file]),
+        );
+        const ran = programs.map((file) => Bun.spawnSync([file, '--version'], { env }));
+
+        // Then - each is taken, says the app it was signed as first, verifies and runs
+        expect(signed.map((run) => run.stderr.toString())).toStrictEqual(['', '', '', '']);
+        expect([...signed, ...verified, ...ran].every((run) => run.exitCode === 0)).toBe(true);
+        const heads = programs.map((file) => text(readFileSync(file).subarray(0, 16_384)));
+        expect(heads.every((head) => head.includes('<string>Spwn</string>'))).toBe(true);
+    }, 120_000);
 });
