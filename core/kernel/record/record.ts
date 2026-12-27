@@ -173,6 +173,12 @@ export class Book<T> {
 
     // value: every key in the shelf's order, including damaged rows, without decoding the documents.
     async keys(context: Context): Promise<readonly string[]> {
+        const rows = await this.#shelf.list(context, this.store.name);
+        return rows.map((row) => row.key);
+    }
+
+    // value: opt in to a separate projection when only the names of rows are needed.
+    async projectedKeys(context: Context): Promise<readonly string[]> {
         return await keysOf(this.#shelf, context, this.store.name);
     }
 

@@ -46,6 +46,40 @@ function duplicated(rows: Rows): void {
 }
 
 describe('rows', () => {
+    test('a key projection sees its transaction and forgets a rolled back change', async () => {
+        // Given - a committed row, then a second one inside a transaction
+        const shelf = await open(held().place, ours);
+        await shelf.put(context, 'probe.one', 'a', encoder.encode('a'));
+        shelf.database.run('BEGIN IMMEDIATE');
+        await shelf.put(context, 'probe.one', 'b', encoder.encode('b'));
+        const during = shelf.keys(context, 'probe.one');
+        shelf.database.run('ROLLBACK');
+
+        // Then - each read sees the keys at its start
+        const after = await shelf.keys(context, 'probe.one');
+        await shelf.close();
+        await expect(during).resolves.toStrictEqual(['a', 'b']);
+        expect(after).toStrictEqual(['a']);
+    });
+
+    test('a numeric document refuses a key projection exactly as it refuses a listing', async () => {
+        // Given - a non-strict SQLite table with a number in the document column
+        const shelf = await open(held().place, ours);
+        const readings: unknown[] = [];
+        for (const number of [42, 3.14]) {
+            shelf.database.run(statements.upsert, ['probe.one', 'a', number]);
+
+            const listed = await answered(async () => await shelf.list(context, 'probe.one'));
+            const keys = await answered(async () => await shelf.keys(context, 'probe.one'));
+            readings.push(listed, keys);
+        }
+        await shelf.close();
+
+        // Then - both readings name the same damaged row for each storage class
+        const said = refused.replace('/ff', '/61');
+        expect(readings).toStrictEqual([said, said, said, said]);
+    });
+
     test('a damaged key names the stored bytes even when SQLite ignores case', async () => {
         // Given - a store that matches a different spelling of its name
         const database = new Database(':memory:');
@@ -63,24 +97,21 @@ describe('rows', () => {
         expect(keys).toBe(listed);
     });
 
-    test('keys keep byte order and a leading BOM without reading documents', async () => {
-        // Given - a view that raises an integer overflow if SQLite reads the document column
+    test('keys keep byte order and a leading BOM without returning documents', async () => {
+        // Given - a store whose keys sort differently as UTF-8 and UTF-16
         const shelf = await open(held().place, ours);
         for (const key of ['\u{10000}', '\uFEFFa', 'a', '']) {
             await shelf.put(context, 'probe.one', key, encoder.encode('damaged'));
         }
-        shelf.database.run(
-            'CREATE TEMP VIEW row AS SELECT store, key, abs(-9223372036854775808) AS document FROM main.row',
-        );
+        const columns = shelf.database.query(statements.keys).columnNames;
 
-        // Then - only the full listing fails
+        // Then - SQLite returns only the names and the storage check, in byte order
         const keys = await answered(async () => await shelf.keys(context, 'probe.one'));
         const empty = await answered(async () => await shelf.keys(context, 'probe.two'));
-        const listed = await answered(async () => await shelf.list(context, 'probe.one'));
         await shelf.close();
+        expect(columns).toStrictEqual(['store', 'key', 'numeric']);
         expect(keys).toStrictEqual(['', 'a', '\uFEFFa', '\u{10000}']);
         expect(empty).toStrictEqual([]);
-        expect(String(listed)).toContain('integer overflow');
     });
 
     test('a row whose key is no UTF-8 refuses the act that reaches it, naming it in hexadecimal, and no other', async () => {
