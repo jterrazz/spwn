@@ -74,13 +74,16 @@ function beyond(error: unknown): boolean {
     return false;
 }
 
+// value: the place of a file and nothing after it, a space in it only before a capital, as in `Application Support`.
+const PLACE = /^\/\S*(?: [A-Z]\S*)*$/u;
+
 // value: a failure as a person reads it, one sentence: of its cause, neither the code nor the place of a file.
 function sentence(failure: FailureError): string {
     const code = held(failure.unwrap())?.mode.code;
     const cause = failure
         .said()
         .split(': ')
-        .filter((part) => part !== code && !part.startsWith('/'));
+        .filter((part) => part !== code && !PLACE.test(part));
     const said = [failure.mode.when, failure.subject, ...cause]
         .filter((part) => part !== '')
         .join(': ');

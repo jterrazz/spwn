@@ -150,8 +150,10 @@ export class Log {
             return;
         }
         let at = now.mark;
-        while (!context.signal.aborted) {
-            await this.#wait(this.#every, context.signal);
+        for (;;) {
+            if (!context.signal.aborted) {
+                await this.#wait(this.#every, context.signal);
+            }
             const ended = context.signal.aborted && this.#ended();
             if (context.signal.aborted && !ended) {
                 return;

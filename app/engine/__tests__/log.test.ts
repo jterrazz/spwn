@@ -300,6 +300,39 @@ describe('log', () => {
         ]);
     });
 
+    test('a follow whose engine ends while a batch is told still tells the last line and says so', async () => {
+        // Given - a log followed, whose engine ends as its second line is told
+        const g = await attacked();
+        mkdirSync(g.logs, { mode: 0o700 });
+        const file = join(g.logs, logFile);
+        writeFileSync(file, 't\tf\tfirst\n', { mode: 0o600 });
+        const [context, stop] = withCancel(background());
+        const log = new Log({
+            ended: () => context.signal.aborted,
+            folder: g.folder,
+            wait: async () => {
+                appendFileSync(file, 't\tf\tnext\n');
+                await wait();
+            },
+        });
+
+        // When - a line is written as the engine ends
+        const told: string[] = [];
+        const ended = await log
+            .read(context, true, (batch) => {
+                told.push(...batch.map((line) => line.says));
+                if (told.at(-1) === 'next') {
+                    appendFileSync(file, 't\tf\tlast\n');
+                    stop();
+                }
+            })
+            .catch((error: unknown) => (error instanceof FailureError ? error.mode.code : error));
+        await g.folder.close();
+
+        // Then - the last line is told, and the follow says it was interrupted
+        expect([told, ended]).toStrictEqual([['first', 'next', 'last'], 'engine.interrupted']);
+    });
+
     test('a log that grows past its bound during a long life is moved aside as it is written, the older lines kept beside it', async () => {
         // Given - the log opened once, as a long life opens it
         const g = await attacked();
