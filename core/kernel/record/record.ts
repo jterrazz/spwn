@@ -65,6 +65,8 @@ export type Shelf = {
         store: string,
         key: string,
     ) => Promise<readonly [document: Uint8Array, found: boolean]>;
+    // value: the keys of a list in the same order, for shelves that can leave the documents behind.
+    readonly keys?: (context: Context, store: string) => Promise<readonly string[]>;
     readonly list: (context: Context, store: string) => Promise<readonly Row[]>;
     readonly put: (
         context: Context,
@@ -74,6 +76,18 @@ export type Shelf = {
     ) => Promise<void>;
     readonly rekey: (context: Context, moves: readonly Move[]) => Promise<void>;
 };
+
+export async function keysOf(
+    shelf: Shelf,
+    context: Context,
+    store: string,
+): Promise<readonly string[]> {
+    if (shelf.keys !== undefined) {
+        return await shelf.keys(context, store);
+    }
+    const rows = await shelf.list(context, store);
+    return rows.map((row) => row.key);
+}
 
 // invariant: a store is named `<noun>.<store>`, keeps or refills, and is read by a description, or declaring it
 // throws: a store that cannot be judged is refused when the program is composed.
@@ -161,6 +175,11 @@ export class Book<T> {
     async keys(context: Context): Promise<readonly string[]> {
         const rows = await this.#shelf.list(context, this.store.name);
         return rows.map((row) => row.key);
+    }
+
+    // value: opt in to a separate projection when only the names of rows are needed.
+    async projectedKeys(context: Context): Promise<readonly string[]> {
+        return await keysOf(this.#shelf, context, this.store.name);
     }
 
     // invariant: a listing reads every document it can: a damaged one is skipped and its key named, so one bad row

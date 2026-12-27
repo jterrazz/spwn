@@ -102,6 +102,18 @@ async function inserted(): Promise<void> {
 }
 
 describe('record', () => {
+    test('ordinary keys still use the shelf listing when a projection is available', async () => {
+        // Given - a shelf that refuses a separate key projection
+        const shelf = Object.assign(inProcess(), {
+            keys: async () => await Promise.reject(new Error('unexpected projection')),
+        });
+        shelf.plant(store.name, 'a', bytes('damaged'));
+
+        // Then - the ordinary listing still includes the damaged row
+        const stored = open(store, described, shelf);
+        await expect(stored.keys(background())).resolves.toStrictEqual(['a']);
+    });
+
     test('an insert judges a new row and leaves occupied and damaged keys intact', inserted);
 
     test('testADocumentThatDoesNotFitItsDescriptionIsRefusedAndNothingIsWritten', async () => {

@@ -6,8 +6,8 @@ import { held as failure } from '../../../../../../kernel/failure/failure.ts';
 import { damaged } from '../../../../../../kernel/record/record.ts';
 import type { Place } from '../../../../contract/memory.ts';
 import type { Rows } from '../../../domain/releases.ts';
-import { rowsOf } from '../rows.ts';
-import { file, open } from '../sqlite.ts';
+import { rowsOf, shapeOf, statements } from '../rows.ts';
+import { file, open, Shelf } from '../sqlite.ts';
 import { held, ours, outside } from './__setup__/held.ts';
 
 const context = background();
@@ -46,6 +46,74 @@ function duplicated(rows: Rows): void {
 }
 
 describe('rows', () => {
+    test('a key projection sees its transaction and forgets a rolled back change', async () => {
+        // Given - a committed row, then a second one inside a transaction
+        const shelf = await open(held().place, ours);
+        await shelf.put(context, 'probe.one', 'a', encoder.encode('a'));
+        shelf.database.run('BEGIN IMMEDIATE');
+        await shelf.put(context, 'probe.one', 'b', encoder.encode('b'));
+        const during = shelf.keys(context, 'probe.one');
+        shelf.database.run('ROLLBACK');
+
+        // Then - each read sees the keys at its start
+        const after = await shelf.keys(context, 'probe.one');
+        await shelf.close();
+        await expect(during).resolves.toStrictEqual(['a', 'b']);
+        expect(after).toStrictEqual(['a']);
+    });
+
+    test('a numeric document refuses a key projection exactly as it refuses a listing', async () => {
+        // Given - a non-strict SQLite table with a number in the document column
+        const shelf = await open(held().place, ours);
+        const readings: unknown[] = [];
+        for (const number of [42, 3.14]) {
+            shelf.database.run(statements.upsert, ['probe.one', 'a', number]);
+
+            const listed = await answered(async () => await shelf.list(context, 'probe.one'));
+            const keys = await answered(async () => await shelf.keys(context, 'probe.one'));
+            readings.push(listed, keys);
+        }
+        await shelf.close();
+
+        // Then - both readings name the same damaged row for each storage class
+        const said = refused.replace('/ff', '/61');
+        expect(readings).toStrictEqual([said, said, said, said]);
+    });
+
+    test('a damaged key names the stored bytes even when SQLite ignores case', async () => {
+        // Given - a store that matches a different spelling of its name
+        const database = new Database(':memory:');
+        database.run(statements.table.replace('store TEXT', 'store TEXT COLLATE NOCASE'));
+        database.run("INSERT INTO row VALUES ('Probe.one', CAST(x'ff' AS TEXT), x'aa')");
+        const shelf = new Shelf(database);
+        const shape = shapeOf(database);
+
+        // Then - both readings report the uppercase P of the stored name
+        const listed = await answered(async () => await shelf.list(context, 'probe.one'));
+        const keys = await answered(async () => await shelf.keys(context, 'probe.one'));
+        await shelf.close();
+        expect(shape.formed).toBe(true);
+        expect(listed).toBe(refused.replace('7072', '5072'));
+        expect(keys).toBe(listed);
+    });
+
+    test('keys keep byte order and a leading BOM without returning documents', async () => {
+        // Given - a store whose keys sort differently as UTF-8 and UTF-16
+        const shelf = await open(held().place, ours);
+        for (const key of ['\u{10000}', '\uFEFFa', 'a', '']) {
+            await shelf.put(context, 'probe.one', key, encoder.encode('damaged'));
+        }
+        const columns = shelf.database.query(statements.keys).columnNames;
+
+        // Then - SQLite returns only the names and the storage check, in byte order
+        const keys = await answered(async () => await shelf.keys(context, 'probe.one'));
+        const empty = await answered(async () => await shelf.keys(context, 'probe.two'));
+        await shelf.close();
+        expect(columns).toStrictEqual(['store', 'key', 'numeric']);
+        expect(keys).toStrictEqual(['', 'a', '\uFEFFa', '\u{10000}']);
+        expect(empty).toStrictEqual([]);
+    });
+
     test('a row whose key is no UTF-8 refuses the act that reaches it, naming it in hexadecimal, and no other', async () => {
         // Given - a memory holding a row of its own and one whose key is no UTF-8
         const { dir, place } = held();
@@ -54,6 +122,7 @@ describe('rows', () => {
 
         // When - the memory is listed and read, and another store is written
         const seen = [
+            await answered(async () => await shelf.keys(context, 'probe.one')),
             await answered(async () => await shelf.list(context, 'probe.one')),
             await answered(async () => await shelf.all(context)),
         ];
@@ -63,7 +132,7 @@ describe('rows', () => {
         await shelf.close();
 
         // Then - each act that reaches the row is refused naming it, and the others answer
-        expect(seen).toStrictEqual([refused, refused]);
+        expect(seen).toStrictEqual([refused, refused, refused]);
         expect([decoder.decode(own), other.map((row) => row.key)]).toStrictEqual(['a', ['b']]);
     });
 
