@@ -87,7 +87,8 @@ function starts(bytes: Uint8Array, prefix: readonly number[]): boolean {
 // invariant: the producer must keep each piece unchanged until consumed. Only the last piece can have
 // bytes left. Keep a view of those bytes and give the reader its own copy of the bytes it requested.
 export function pulled(next: () => Uint8Array | undefined): Source {
-    let kept: Uint8Array = new Uint8Array();
+    const empty = new Uint8Array();
+    let kept: Uint8Array = empty;
     let ended = false;
     return (count) => {
         const parts: Uint8Array[] = [kept];
@@ -106,7 +107,7 @@ export function pulled(next: () => Uint8Array | undefined): Source {
         for (const part of parts) {
             const take = Math.min(part.length, whole.length - at);
             whole.set(part.subarray(0, take), at);
-            kept = part.subarray(take);
+            kept = take === part.length ? empty : part.subarray(take);
             at += take;
         }
         return whole;
