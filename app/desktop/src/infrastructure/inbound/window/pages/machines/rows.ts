@@ -225,7 +225,7 @@ function machineRow(seen: Seen, device: Device, machine: Machine): Row {
         name: machine.name,
         ...needOf(seen, machine.id),
         ...(spawn === undefined ? {} : { spawn }),
-        spawned: spawnedOf(seen, machine.id),
+        spawned: machine.power === 'running' && spawnedOf(seen, machine.id),
         ...askedState(seen, machine.id, state),
         ...(verb === undefined ? {} : { verb }),
     };

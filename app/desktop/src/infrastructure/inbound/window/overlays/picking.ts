@@ -5,7 +5,7 @@ import { spawnOf } from './held.ts';
 import type { Spawn } from './spawning.ts';
 import { fitOf, freeOn, hereIn, imageOf, isHere, spawnable } from './spawning.ts';
 
-// value: picking another Machinefile clears the name, and moves to the device it fits on when it does not fit here.
+// value: picking another Machinefile clears the name, unless the sheet was opened for that name, and moves to the device it fits on when it does not fit here.
 export function picked(view: View, spawn: Spawn, device: Device, machinefile: string): Spawn {
     const entry = spawnable(view).find((one) => one.id === machinefile);
     const memory = entry === undefined ? undefined : servedOf(entry.memory);
@@ -13,7 +13,8 @@ export function picked(view: View, spawn: Spawn, device: Device, machinefile: st
     const fit = entry === undefined ? undefined : fitOf(view, entry);
     const short = memory !== undefined && free !== undefined && free < memory * spawn.count;
     const moved = short && fit?.fits === true ? fit.device : spawn.device;
-    return { ...spawn, device: moved, machinefile, name: '', options: undefined };
+    const kept = spawn.carried === true ? spawn.name : '';
+    return { ...spawn, device: moved, machinefile, name: kept, options: undefined };
 }
 
 // value: an image that proves to be on this Mac, while the one proposed is not and nobody chose yet.
@@ -39,6 +40,7 @@ export function pickedOf(view: View, spawn: Spawn): Spawn {
         { view },
         {
             ...(machinefile === '' ? {} : { machinefile }),
+            ...(machinefile === '' && spawn.carried === true ? { name: spawn.name } : {}),
             ...(spawn.device === '' ? {} : { on: spawn.device }),
         },
     );

@@ -25,6 +25,8 @@ export type Spawn = {
     readonly name: string;
     // value: nobody chose it yet: the window proposes it, and may propose better once it knows more.
     readonly proposed?: boolean;
+    // value: its name came with it and what it is made from did not: nothing is proposed, and the name counts as typed.
+    readonly carried?: true;
     readonly refusal?: string;
     readonly options?: CreationDefaults | undefined;
     readonly reread?: { readonly file: string; readonly job: Job | undefined };

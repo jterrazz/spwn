@@ -72,6 +72,17 @@ function recorded(before: readonly Creation[], creation: Creation): readonly Cre
         : [...before.filter((one) => one !== held), creation];
 }
 
+// invariant: an image sets nothing up: once its computer is made and listed, that computer has its usual page.
+function isPlain(view: View, { approved, done, file, operation, retry }: Creation): boolean {
+    return (
+        done === true &&
+        approved === undefined &&
+        retry === undefined &&
+        placed(view, operation.target).machine !== undefined &&
+        view.library.find((one) => one.id === file)?.kind === 'image'
+    );
+}
+
 export function useJourneys(
     pages: readonly PageModule[],
     view: View,
@@ -86,7 +97,11 @@ export function useJourneys(
     }, []);
     const [turns] = useState(turnsOf);
     const [submitted, set] = useState<readonly Creation[]>([]);
-    const jobs = creations(view, submitted);
+    const left = submitted.filter((job) => !isPlain(view, job));
+    if (left.length < submitted.length) {
+        set(left);
+    }
+    const jobs = creations(view, left);
     const making = useMaking(jobs);
     const record = (creation: Creation): void => {
         set((before) => recorded(before, creation));

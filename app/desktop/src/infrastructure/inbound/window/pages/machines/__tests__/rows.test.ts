@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
-import type { Metric, Series } from '../../../../../../application/fleet/model.ts';
+import type { Metric, Operation, Series } from '../../../../../../application/fleet/model.ts';
 import type { Follow, Read } from '../../../../../../application/fleet/read.ts';
-import { servedOf } from '../../../../../../application/fleet/read.ts';
+import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
 import { cardsOf, matches } from '../cards.ts';
@@ -39,6 +39,20 @@ function seenOf(variant: Variant): Seen {
         },
     };
 }
+
+// value: a machine made a moment ago.
+const made = (target: string): Operation => ({
+    cancellable: false,
+    ended: NOW - 500,
+    id: target,
+    label: `Spawning ${target}`,
+    spawn: true,
+    started: NOW - 60_000,
+    step: 1,
+    stepStarted: UNSERVED,
+    steps: [{ name: 'Boot', usual: UNSERVED }],
+    target,
+});
 
 const DRAWN = rowsOf(seenOf('drawn'));
 
@@ -279,5 +293,19 @@ describe('rows', () => {
         expect(asked?.state.label).toBe('Checking…');
         expect(stopped?.verb?.word).toBe('Start');
         expect(asked?.verb).toBeUndefined();
+    });
+
+    test('a machine just made ripples only when it runs', () => {
+        // Given - two machines made a moment ago, one running and one left stopped
+        const seen = seenOf('drawn');
+        const operations = [made('domekitchen-linux'), made('tmp-bench9')];
+
+        // When - the rows are formed
+        const rows = rowsOf({ ...seen, operations });
+
+        // Then - the stopped one keeps the dot of a stopped machine
+        expect(rows.filter((row) => row.spawned).map((row) => row.id)).toStrictEqual([
+            'domekitchen-linux',
+        ]);
     });
 });

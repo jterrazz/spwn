@@ -68,7 +68,8 @@ function spawningOf(operation: Operation | undefined, now: number): Spawning | u
     };
 }
 
-// value: how long after a spawn completed its machine's dot still ripples, as the demo's justSpawned.
+// value: how long after a spawn completed its machine's dot still ripples, as the demo's justSpawned; one made stopped
+// value: has the dot of a stopped machine.
 const RIPPLE_MS = 1200;
 
 function spawnedOf(id: string, operations: readonly Operation[], now: number): boolean {
@@ -94,7 +95,9 @@ function machineOf(machine: Machine, device: Device, around: Around): TreeMachin
     const state = machineState(machine, device, operation);
     const asks = askedBy(valueOf(around.heard.needs), machine.id, around.failing.has(machine.id));
     const spawning = spawningOf(operation, around.now);
-    const spawned = spawnedOf(machine.id, valueOf(around.heard.operations) ?? [], around.now);
+    const spawned =
+        machine.power === 'running' &&
+        spawnedOf(machine.id, valueOf(around.heard.operations) ?? [], around.now);
     return {
         icon: machineIcon(machine, valueOf(around.heard.library) ?? []),
         id: machine.id,
