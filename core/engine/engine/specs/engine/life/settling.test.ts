@@ -1,4 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { withBegins } from '../../../../../kernel/confirmation/doing.ts';
 import { Beats } from '../../../internal/application/beats.ts';
 import { settling } from '../../../internal/application/settling.ts';
 
@@ -27,6 +28,31 @@ function beating(...answers: readonly (() => Promise<boolean>)[]) {
 }
 
 describe('settling', () => {
+    test('looking for interrupted work alone leaves all facts fresh', async () => {
+        // Given - an engine that has nothing to repair
+        const seen: string[] = [];
+        const context = withBegins(background(), (acts) => {
+            seen.push(...acts);
+            return () => {
+                seen.push('end');
+            };
+        });
+        const first = settling(async () => {
+            seen.push('checked');
+            return true;
+        });
+
+        // When - it looks once, then the next beat comes
+        for (const at of [1000, 61_000]) {
+            await first(context, at, (said) => {
+                seen.push(said);
+            });
+        }
+
+        // Then - it checked once and announced no changes
+        expect(seen).toStrictEqual(['checked']);
+    });
+
     test('what an earlier engine left is settled at the first tick, asked again while it is held, and never after', async () => {
         // Given - a settling the first tick finds held
         const { asked, tick, told } = beating(async () => await Promise.resolve(false));
