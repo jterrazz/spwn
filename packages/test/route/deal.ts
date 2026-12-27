@@ -5,8 +5,12 @@ import { emulated, filesOf, ignoring } from './files.ts';
 import { amiss, awaitsGuest, costed, costsIn, heldBy, partIn, secondsOf, toldBy } from './parts.ts';
 import type { Told } from './parts.ts';
 
-const table = readFileSync(join(import.meta.dir, 'seconds.txt'), 'utf8');
-export const costs = costsIn(table);
+// invariant: only a run in parts or its report needs the table. The guests of Real always run whole.
+const readTable = (): string => readFileSync(join(import.meta.dir, 'seconds.txt'), 'utf8');
+
+export function costs(): (file: string) => number {
+    return costsIn(readTable());
+}
 
 const counted = (told: readonly Told[]): string =>
     `${String(told.reduce((sum, { tests }) => sum + tests, 0))} tests in ${String(told.length)} files`;
@@ -18,7 +22,7 @@ export function deal(given: readonly string[]): number {
         throw new Error('refused: a deal names its part, as --part=1/2');
     }
     const files = given.filter((word) => !word.startsWith('-')).flatMap(filesOf);
-    const words = heldBy(part, files, costs).map((file) => resolve(file));
+    const words = heldBy(part, files, costs()).map((file) => resolve(file));
     process.stdout.write(`${words.join('\n')}\n`);
     return 0;
 }
@@ -27,6 +31,7 @@ export function deal(given: readonly string[]): number {
 // `make test` runs ran in one of them and in one alone. It writes what each file took beside them, in the shape of
 // `seconds.txt`, the lines of the files another target runs kept, to take its place once a part grows too long.
 export async function gathered(given: readonly string[]): Promise<number> {
+    const table = readTable();
     const [folder = '', list = '', ...rest] = given.filter((word) => !word.startsWith('-'));
     const ignored = given.filter((word) => word.startsWith(ignoring));
     const files = [...filesOf(list), ...(await emulated([...ignored, ...rest]))];

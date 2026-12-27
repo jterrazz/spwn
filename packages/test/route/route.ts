@@ -80,7 +80,7 @@ async function test(given: readonly string[], free = false): Promise<number> {
     const run =
         part === undefined
             ? [...given, ...away.map((each) => `${ignoring}${each.file}`)]
-            : heldBy(part, await emulated(given), costs).map((file) => `./${file}`);
+            : heldBy(part, await emulated(given), costs()).map((file) => `./${file}`);
     return await bounded(
         [process.execPath, 'test', '--reporter=junit', `--reporter-outfile=${testReport}`, ...run],
         free,
