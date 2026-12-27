@@ -2,6 +2,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Orphan, Works } from '../../../../hypervisor/contract/work.ts';
 import { buildGuestOf, nextGuestOf } from '../../domain/image.ts';
 import { deleteOf } from '../../domain/way.ts';
+import { ending } from './ending.ts';
 import type { Copying } from './halves.ts';
 import type { Remains } from './interrupted.ts';
 
@@ -64,7 +65,9 @@ export async function buildsEnded(
 ): Promise<void> {
     const { all, works } = await orphansOf(context, at);
     for (const one of all.filter(({ act }) => act === 'build')) {
-        await works?.end(context, one);
+        await ending(context, async () => {
+            await works?.end(context, one);
+        });
         tell(`what an interrupted image build left running for ${one.guest} was ended`);
     }
 }

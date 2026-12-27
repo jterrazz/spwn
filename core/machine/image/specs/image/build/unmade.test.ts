@@ -1,4 +1,5 @@
 import { background, withMaintenance } from '../../../../../kernel/confirmation/context.ts';
+import { withBegins } from '../../../../../kernel/confirmation/doing.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Orphan } from '../../../../hypervisor/contract/work.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
@@ -49,8 +50,15 @@ function opening({ held = false, left = [] }: { held?: boolean; left?: readonly 
         recipes: undefined,
         shelf,
     });
+    const said: string[] = [];
+    const saying = withBegins(context, (acts) => {
+        said.push(...acts);
+        return () => {
+            said.push('ended');
+        };
+    });
     const again = async (acquire: Parameters<typeof withMaintenance>[1]) =>
-        await settle(withMaintenance(context, acquire), () => undefined);
+        await settle(withMaintenance(saying, acquire), () => undefined);
     return {
         again,
         book: bookOn(shelf),
@@ -61,6 +69,7 @@ function opening({ held = false, left = [] }: { held?: boolean; left?: readonly 
         },
         shelf,
         opens: async () => await again(() => (held ? undefined : release)),
+        said,
         technology,
     };
 }
@@ -78,6 +87,22 @@ describe('unmade', () => {
         // Then - both went
         const left = await kept();
         expect([done, left]).toStrictEqual([true, [false, false]]);
+    });
+
+    test('an engine that opens says the acts it ends, and none once nothing is left', async () => {
+        // Given - the records of a fetch and of a build, and neither guest
+        const { opens, said } = opening();
+
+        // When - the engine settles what was left, then looks again
+        await opens();
+        const first = [...said];
+        await opens();
+
+        // Then - the first said the acts and their end, and the second said nothing
+        expect([first, said]).toStrictEqual([
+            ['images.build', 'images.update', 'ended'],
+            ['images.build', 'images.update', 'ended'],
+        ]);
     });
 
     test('a program an earlier engine left at work keeps its record', async () => {

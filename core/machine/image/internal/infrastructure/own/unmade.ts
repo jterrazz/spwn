@@ -1,6 +1,7 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { yielding } from '../../../../../kernel/confirmation/yielding.ts';
 import { nextGuestOf } from '../../domain/image.ts';
+import { ending } from './ending.ts';
 import { folded } from './found.ts';
 import type { Copying } from './halves.ts';
 import { orphansOf } from './orphans.ts';
@@ -48,12 +49,14 @@ export async function forgotten(context: Context, at: Copying): Promise<boolean>
     return await yielding(context, names, async ({ reading, writing }) => {
         const { builds, images } = await unmadeOf(reading, at);
         await writing(async () => {
-            for (const name of images.filter((one) => seen.images.includes(one))) {
-                await at.book.delete(context, name);
-            }
-            for (const guest of builds.filter((one) => seen.builds.includes(one))) {
-                await at.unmark?.(context, guest);
-            }
+            await ending(context, async () => {
+                for (const name of images.filter((one) => seen.images.includes(one))) {
+                    await at.book.delete(context, name);
+                }
+                for (const guest of builds.filter((one) => seen.builds.includes(one))) {
+                    await at.unmark?.(context, guest);
+                }
+            });
         });
     });
 }

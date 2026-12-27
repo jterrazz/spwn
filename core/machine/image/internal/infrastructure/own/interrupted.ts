@@ -4,6 +4,7 @@ import type { Yielding } from '../../../../../kernel/confirmation/yielding.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Written } from '../../domain/way.ts';
 import type { Handed, Unfinished } from './build.ts';
+import { ending } from './ending.ts';
 import { judged, outOf } from './verdict.ts';
 import type { Verdict } from './verdict.ts';
 
@@ -103,7 +104,9 @@ export async function settled(
         return true;
     }
     return await yielding(context, guests, async (held) => {
-        await eachTaken(context, at, tell, { ...held, guests });
+        await ending(context, async () => {
+            await eachTaken(context, at, tell, { ...held, guests });
+        });
     });
 }
 

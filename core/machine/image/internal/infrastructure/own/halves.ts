@@ -4,6 +4,7 @@ import type { Book } from '../../../../../kernel/record/record.ts';
 import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { buildGuestOf, fetched, nextGuestOf } from '../../domain/image.ts';
 import { making, notOurs, wayOut } from '../../domain/way.ts';
+import { ending } from './ending.ts';
 import type { Naming } from './found.ts';
 import { folded, sight } from './found.ts';
 import type { Leaving, Remains } from './interrupted.ts';
@@ -202,7 +203,7 @@ export async function finished(
         };
         for (const { image } of ready) {
             await writing(async () => {
-                if (await settle(context, naming, image)) {
+                if (await ending(context, async () => await settle(context, naming, image))) {
                     tell(`${image}, whose update was interrupted, has its new copy`);
                 }
             });
