@@ -137,7 +137,7 @@ describe('registry', () => {
         await next.opened(() => undefined);
 
         // Then - both say its code and its words, never its code alone
-        const words = 'no image of that name is on this Mac: ubuntu-24.04';
+        const words = 'No image of that name is on this Mac: ubuntu-24.04.';
         expect([
             registry.find(id).failure,
             registry.find(id).said,
