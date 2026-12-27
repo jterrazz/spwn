@@ -155,6 +155,15 @@ export class Facts {
         return fact;
     }
 
+    // invariant: a read a slow guest cut is asked again once until it answers: always slow, it keeps its usual pace.
+    async again(): Promise<void> {
+        const owed = [...this.#facts.values()].filter(({ cut }) => cut === 'owed');
+        const asking = owed.map(async (fact) => {
+            await this.#read(fact);
+        });
+        await Promise.allSettled(asking);
+    }
+
     // value: ends once what is shown of those facts was read again and handed to whoever looks.
     async shown(which: (fact: Fact) => boolean): Promise<void> {
         const seen = [...this.#facts.values()].filter((one) => one.readers.size > 0);
@@ -263,21 +272,12 @@ export class Facts {
         const other = first || said !== fact.said;
         const owed = beside !== fact.told;
         const good = found.failure === undefined ? { answer: found.answer, at } : fact.good;
-        const ended = this.#time.now();
         // invariant: a part is asked again alone of an answer that was one, and dated from the whole.
         const settled = found.failure === undefined;
         const acts = settled && crossed ? fact.acts : settled ? [] : undefined;
-        Object.assign(fact, {
-            acts,
-            at,
-            crossed,
-            ended,
-            found,
-            good,
-            read: turn,
-            said,
-            told: beside,
-        });
+        const cut = found.cut === true ? (fact.cut === undefined ? 'owed' : 'asked') : undefined;
+        const kept = { acts, at, crossed, cut, ended: this.#time.now(), found, good, said };
+        Object.assign(fact, { ...kept, read: turn, told: beside });
         if (other || owed) {
             this.#rev += 1;
             fact.rev = this.#rev;

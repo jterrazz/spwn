@@ -185,8 +185,9 @@ function actingOn(facts: Facts, acts: string[], stale: (call: string) => void) {
 // and `facts.watch` tells what changes. `acting` is what the one place that wraps every act calls when it begins, and
 // what it answers when it ends; `end` ends each read under way with the engine. A call that names a secret is never
 // kept, whatever it declares. `last` keeps a read of the engine's own, `changed` is told each fact whose words changed,
-// and `aged` says the answers of one read are to be read again. `looking` has the reads that begin together share one
-// look at the machines, and `whose` tells the machine a read names from another made since under its name. `seen` ends
+// `aged` says the answers of one read are to be read again, and `again`, called at each beat, asks once more what a slow
+// guest cut. `looking` has the reads that begin together share one look at the machines, and `whose` tells the machine
+// a read names from another made since under its name. `seen` ends
 // once whoever looks at the machines was handed what that act did to them, or waited long enough, and `settle` once what
 // that act settled on one machine was read again; what it settled is then not stale by its end.
 export function compose(given: {
@@ -202,6 +203,7 @@ export function compose(given: {
 }): {
     readonly acting: (act: string) => (settled?: boolean) => void;
     readonly aged: (read: string) => void;
+    readonly again: () => Promise<void>;
     readonly calls: readonly Handler[];
     readonly end: () => Promise<void>;
     readonly last: Last;
@@ -231,7 +233,6 @@ export function compose(given: {
     const stale = (call: string): void => {
         facts.stale(({ fresh }) => touches(fresh, call));
     };
-    const calls = answering(given.calls, kept, { acts, facts, stale });
     const watching = bindWatch(watch, async (context, input, each) => {
         const asked = { epoch: input.epoch, want: input.want ?? [] };
         await telling({ carry, epoch, facts, kept, time }, context, asked, each);
@@ -241,7 +242,8 @@ export function compose(given: {
         aged: (read) => {
             facts.stale(({ handler }) => handler.meta().name === read);
         },
-        calls: [...calls, watching],
+        again: facts.again.bind(facts),
+        calls: [...answering(given.calls, kept, { acts, facts, stale }), watching],
         end: behind.end.bind(behind, facts),
         last: lasting(facts, now, (context) => admittedFor(context) !== undefined),
         seen: seenBy(facts, time.after),
