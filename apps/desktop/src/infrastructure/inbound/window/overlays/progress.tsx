@@ -1,15 +1,17 @@
 import { Button } from '@spwn/components/graphite';
 import type { ReactNode } from 'react';
 
-import type { LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
+import type { JournalEntry, LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { awaiting } from '../../../../application/fleet/stage.ts';
 import type { Setup } from '../../../../application/fleet/stage.ts';
 import { actNamed } from '../../../../application/fleet/underway.ts';
+import { isUnfinished } from '../../../../application/fleet/unfinished.ts';
 import { Sign } from '../pages/library/sign.tsx';
 import { useOpeners } from '../pages/machine/openers.tsx';
 import { Computer } from '../parts/computer.tsx';
 import { Icon } from '../parts/icons.tsx';
+import { usePage, useRead } from '../shell/context.tsx';
 import { Arrival } from './arrival.tsx';
 import { SetupLine } from './line.tsx';
 import { runningOn } from './read.ts';
@@ -157,9 +159,16 @@ function Going({
     );
 }
 
-// value: the usual page of a machine, with a way back into a setup that never ended.
-// invariant: it is offered only for a file read as not matched: that of a stopped machine is not read, so nothing is
-// invariant: said of a setup nobody knows of.
+// value: whether a setup the Journal says was cut is still to continue: not on a machine that follows no file, nor on one
+// value: that runs and matches its file.
+function isCut({ journey, machine }: Props, lines: readonly JournalEntry[]): boolean {
+    const file = journey.view.machinefiles?.[machine.id];
+    const isMet =
+        machine.power === 'running' && file !== undefined && servedOf(file.matches) === true;
+    return isUnfinished(lines, machine) && file?.follows !== false && !isMet;
+}
+
+// value: the usual page of a machine, with a way back into a setup that was cut.
 function Usual({
     props,
     state,
@@ -169,13 +178,12 @@ function Usual({
     readonly state: ReturnType<typeof useResume>;
     readonly status: Status;
 }): ReactNode {
-    const { children, journey, machine } = props;
-    const file = journey.view.machinefiles?.[machine.id];
-    const isUnfinished = file !== undefined && servedOf(file.matches) === false;
-    const isOffered = isUnfinished && state.setup?.ready !== true && status.active !== true;
+    const journal = useRead(usePage().fleet.journal);
+    const lines = journal.kind === 'read' ? (servedOf(journal.value) ?? []) : [];
+    const isOffered = isCut(props, lines) && state.setup?.ready !== true && status.active !== true;
     return (
         <>
-            {children}
+            {props.children}
             {isOffered ? (
                 <button className="lnk" onClick={state.resume} type="button">
                     Continue setup
@@ -185,12 +193,13 @@ function Usual({
     );
 }
 
-// value: whether nothing of a setup is left to show: none was begun here, its owner left it, or it ended ready and its
+// value: whether nothing of a setup is left to show: none was begun here, its owner left it, or it is installed and its
 // value: computer rests since.
 const over = ({ job, machine }: Props, setup: Setup | undefined): boolean =>
     (!job && !setup) ||
     setup?.left === true ||
-    (setup?.ready === true && machine.power !== 'running');
+    (setup?.ready === true && machine.power !== 'running') ||
+    (setup?.check === true && setup.failed === undefined && machine.power === 'stopped');
 
 // invariant: a setup of this window shows the computer alone, for nothing else is known of it yet. One found again
 // invariant: later keeps the page of the machine under it.

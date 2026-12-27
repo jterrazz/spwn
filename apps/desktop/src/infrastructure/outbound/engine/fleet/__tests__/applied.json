@@ -1,0 +1,23 @@
+{
+    "cut": {
+        "actor": "you",
+        "at": "2026-12-13T03:00:00.000Z",
+        "call": "machinefile.apply",
+        "failure": "machinefile.step-failed",
+        "outcome": "failed",
+        "part": "whole",
+        "sentence": "a step did not succeed on the machine; the steps of its key after it, and of every key that waits on it, were not run, and every other key's steps were",
+        "target": "dev",
+        "took": 1000
+    },
+    "done": {
+        "actor": "you",
+        "at": "2026-12-13T03:01:00.000Z",
+        "call": "machinefile.apply",
+        "outcome": "done",
+        "output": "Unpacking tool (1.0) ...\n",
+        "part": "whole",
+        "target": "dev",
+        "took": 1000
+    }
+}

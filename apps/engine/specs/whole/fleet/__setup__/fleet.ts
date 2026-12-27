@@ -57,7 +57,7 @@ export type Said = { exit: number; stderr: string; stdout: string };
 
 // value: the environment the engine and the command line of the proof are handed: the system's own folders alone on
 // the PATH, git found in `/usr/bin`, and the engine's own `tart` as its hypervisor.
-const adds = { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };
+export const adds = { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };
 
 // invariant: the fleet is a throwaway clone the owner keeps in his home: a repository of git holding the fixture given,
 // today's fleet unless another is named, in one commit, its origin the fleet's address, written by its owner alone, as

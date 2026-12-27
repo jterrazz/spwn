@@ -160,7 +160,6 @@ export function engineFleet(source: Link): Fleet {
     const devices = observed({ link, store }, known, { doing, reaching });
     const gate = gateOf(link, known, { devices, doing });
     const { local } = targetsOf(known);
-    const operations = shared(operationsFollowed(link, own), link.visibility);
     const timed = timedBy(journalOf(store), known);
     return {
         aimed: async (name) => await aimedAt(link, name),
@@ -192,10 +191,10 @@ export function engineFleet(source: Link): Fleet {
         known: async (call) => await knownNow(link, known, call),
         look: reaching.look,
         library: store.follow({ call: 'library.list', read: libraryOf, what: 'a Library' }),
-        machinefile: machinefilesOf({ link, store }, known, { devices, local, operations }),
+        machinefile: machinefilesOf({ link, store }, known, { devices, local }),
         needs: store.follow({ call: 'needs.list', read: needsOf, what: 'needs' }),
         plan: planOf(link, gate.acting),
-        operations,
+        operations: shared(operationsFollowed(link, own), link.visibility),
         ready: gate.ready,
         held: gate.held,
         run: running(link, { doing, gate, own, reaching }),

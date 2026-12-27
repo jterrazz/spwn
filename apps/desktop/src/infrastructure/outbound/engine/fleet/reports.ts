@@ -90,15 +90,18 @@ function lineOf(item: unknown): JournalEntry | undefined {
     };
 }
 
+/** The lines of the Journal, read from the engine's answer. */
+export function linesOf(answer: unknown): readonly JournalEntry[] | undefined {
+    const lines = everyOf(listOf(answer, 'lines'), lineOf);
+    return lines && eachOnce(lines);
+}
+
 export function journalOf(store: Store): Fleet['journal'] {
     return store.follow({
         loose: true,
         call: 'journal.show',
         what: 'the journal',
-        read: (answer) => {
-            const lines = everyOf(listOf(answer, 'lines'), lineOf);
-            return lines && eachOnce(lines);
-        },
+        read: linesOf,
     });
 }
 

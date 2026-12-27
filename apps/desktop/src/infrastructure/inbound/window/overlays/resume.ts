@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { Act } from '../../../../application/fleet/acts.ts';
+import type { Act, Ask } from '../../../../application/fleet/acts.ts';
 import type { Fleet, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Machine } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
@@ -140,12 +140,41 @@ const isWaiting = (fleet: Fleet, id: string, setup: Setup | undefined): boolean 
     setup?.old === true &&
     fleet.held?.({ inputs: checking(id).inputs, name: 'checks.run' }) === true;
 
+// invariant: a question about a computer that runs leaves with it: once it is stopped, none is opened and the open one
+// invariant: goes. The question of its start is the one asked while it rests.
+function useAsk(ask: Ask, { power }: Machine, shown: Journey['shown']): Ask {
+    const rests = useRef(false);
+    const open = useRef(false);
+    useEffect(() => {
+        rests.current = power === 'stopped';
+        if (rests.current && open.current) {
+            shown(null);
+        }
+    }, [power, shown]);
+    return async (act) => {
+        if (act.call.name === 'machines.start') {
+            rests.current = false;
+            return await ask(act);
+        }
+        if (rests.current) {
+            return;
+        }
+        open.current = true;
+        try {
+            return await ask(act);
+        } finally {
+            open.current = false;
+        }
+    };
+}
+
 export function useResume({ job, journey, machine }: Resumed) {
-    const { ask, begin, fleet } = usePage();
+    const { ask: asks, begin, fleet } = usePage();
     const { start } = useAttempt();
     const [busy, setBusy] = useState(false);
     const [local, setLocal] = useState<Setup>();
     const { view, shown, record } = journey;
+    const ask = useAsk(asks, machine, shown);
     const { id } = machine;
     const setup = job?.setup ?? held(job) ?? local;
     const file = view.machinefiles?.[id];

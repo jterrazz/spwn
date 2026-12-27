@@ -9,6 +9,7 @@ import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import type { Transport } from '../../../../outbound/engine/watched.ts';
 import { accounted, atEnd } from './accounts.ts';
+import { linesOf } from './ended.ts';
 import { foresees, stepsOf } from './foreseen.ts';
 import { later } from './later.ts';
 import { refusalOf } from './refusing.ts';
@@ -113,6 +114,11 @@ function installed(plan: { readonly steps: readonly (typeof step)[] }, fault: st
 const item = { name: file, summary: 'Build software.', icon: 'code', proof: 'preview' };
 const kinds = [{ kind: 'machinefile', files: [item] }];
 
+const followedBy = (machine: string, fault: string) => ({
+    machine,
+    files: [{ file, source: '@spwn', matches: fault === 'settled' }],
+});
+
 function replyTo(fault: string) {
     const guest = { name: 'Lab', id: 'lab-2', state: 'stopped' };
     const op = { ...claim, state: 'done', ended: 3, made: 0 };
@@ -126,14 +132,12 @@ function replyTo(fault: string) {
         'devices.list': () => ({ devices: [] }),
         'engine.status': () => (fault === 'relaunch' && created ? { ...status, pid: 88 } : status),
         'images.list': () => ({ images: [{ name: 'ubuntu', system: 'linux', state: 'absent' }] }),
+        'journal.show': () => ({ damaged: [], lines: linesOf(fault) }),
         'operations.list': () => ({
             operations: created ? [{ ...op, id: fault === 'replaced' ? 'again' : op.id }] : [],
         }),
         'machines.show': () => ({ ...guest, seen: '0123456789abcdef' }),
-        'machinefile.list': () => ({
-            machine: guest.id,
-            files: [{ file, source: '@spwn', matches: fault === 'settled' }],
-        }),
+        'machinefile.list': () => followedBy(guest.id, fault),
         'machinefile.plan': () => plan,
         'checks.run': () => checks(fault, guest.id),
         ...foresees(fault, () => plan, guest.id),
@@ -227,7 +231,8 @@ function pairOf(fault: string) {
     return { answer, machines };
 }
 
-const runs = (fault: string): boolean => ['settled', 'unfinished', 'unread'].includes(fault);
+const RUNS = new Set(['installed', 'settled', 'unfinished', 'unread']);
+const runs = (fault: string): boolean => RUNS.has(fault);
 // value: the calls that are left without an answer.
 const unheard = (fault: string, call: string): boolean =>
     ['facts.watch', 'operations.watch'].includes(call) ||
@@ -239,7 +244,7 @@ export function workstation(fault = '', seed = 1) {
     const { reply, guest, op } = replyTo(fault);
     const pair = fault.startsWith('batch') ? pairOf(fault) : undefined;
     let known: readonly object[] =
-        runs(fault) || ['existing', 'expired'].includes(fault)
+        runs(fault) || ['cut', 'existing', 'expired'].includes(fault)
             ? [{ ...guest, name: 'Previous', state: runs(fault) ? 'running' : guest.state }]
             : [];
     const machines = () => pair?.machines() ?? known;
