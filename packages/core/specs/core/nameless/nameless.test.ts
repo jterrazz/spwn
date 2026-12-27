@@ -40,7 +40,10 @@ const inputs: Readonly<Record<string, object>> = {
 const waits = new Set(['confirmation.name-needed', 'confirmation.word-needed', 'machine.unproved']);
 
 // value: what a call that must read a thing before it asks is refused by when it cannot, as an erase on a stopped machine.
-const unasked: Readonly<Record<string, string>> = { 'storage.erase': 'storage.machine-off' };
+const unasked: Readonly<Record<string, string>> = {
+    'automations.remove': 'automations.machine-off',
+    'storage.erase': 'storage.machine-off',
+};
 
 // value: what a person at a terminal is refused by before any question, when the plan they would be asked with cannot be
 // read; a script is still told what the call waits for.
