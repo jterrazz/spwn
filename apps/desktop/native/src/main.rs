@@ -79,7 +79,7 @@ fn on_window(_window: &tauri::Window, _event: &WindowEvent) {}
 fn panel(app: &AppHandle) {
     let words = window::launched();
     menubar::start(app, &words);
-    notices::start(&words);
+    notices::start(app, &words);
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -105,6 +105,8 @@ fn main() {
             next::next_hang,
             next::next_quit,
             notices::notices_allow,
+            notices::notices_opened,
+            notices::notices_pane,
             machines::reach_exec,
             machines::reach_page,
             machines::reach_sign_in,

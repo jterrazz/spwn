@@ -1,10 +1,9 @@
 use std::cell::{Cell, RefCell};
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
-use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use super::{answered, asked as asked_once, held, sent, DATAGRAM, EVERY, GROUP, HOPS, SAID, TRIES};
+use super::{answered, asked as asked_once, held, sent, Stood, BRIEF, DATAGRAM, EVERY, GROUP, HOPS, SAID, TRIES};
 
 // value: what macOS answers the datagram of an app Local Network is not granted to, and a failure that is not its hold.
 fn hold() -> io::Result<usize> {
@@ -131,7 +130,7 @@ fn a_failure_that_is_not_the_hold_of_macos_is_never_said_not_yet_nor_allowed() {
 #[test]
 fn a_process_asks_for_the_first_time_once_whatever_the_ask_found() {
     // Given - a process that never asked, and a macOS that holds every datagram
-    let once = AtomicBool::new(false);
+    let once = Stood::new();
     let ask = || asked_once(&once, 2, &hold, &|| ());
 
     // When - it asks three times
@@ -161,4 +160,31 @@ fn an_overlapping_ask_shares_only_the_outstanding_probe() {
         assert_eq!(first.join().unwrap(), "allowed");
     });
     assert_eq!(super::shared(&flight, || "unread"), "unread");
+}
+
+#[test]
+fn an_ask_after_a_refusal_waits_for_no_prompt_and_a_network_that_was_down_shortens_none() {
+    // Given - a process, and how many times each of its asks sent
+    let stood = Stood::new();
+    let ask = |send: &dyn Fn() -> io::Result<usize>| {
+        let sends = Cell::new(0);
+        let said = asked_once(&stood, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
+        (said, sends.get())
+    };
+
+    // When - its network is down, macOS then holds it three times, lets it through, and holds it once more
+    let said = [ask(&down), ask(&hold), ask(&hold), ask(&|| Ok(1)), ask(&hold)];
+
+    // Then - only the ask that follows a refusal is brief: the prompt may still be up in every other
+    assert_eq!(BRIEF, 3);
+    assert_eq!(
+        said,
+        [
+            ("refused-or-unreachable", 20),
+            ("refused-or-unreachable", 20),
+            ("refused-or-unreachable", 3),
+            ("allowed", 1),
+            ("refused-or-unreachable", 20),
+        ]
+    );
 }

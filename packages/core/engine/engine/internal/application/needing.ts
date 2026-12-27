@@ -27,5 +27,5 @@ export function toldNeed(need: Need): Notice {
         }
         body = `${decoder.decode(bytes.slice(0, cut))}…`;
     }
-    return { body, kind: newNeed, title: 'Spwn needs you' };
+    return { body, kind: newNeed, machine: kept(need.machine), title: 'Spwn needs you' };
 }

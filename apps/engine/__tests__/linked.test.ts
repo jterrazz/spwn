@@ -57,4 +57,36 @@ describe('linked', () => {
         expect([before, bundled.comesBack(), bare.comesBack()]).toStrictEqual([false, true, false]);
         expect(linked).toStrictEqual([links, '']);
     });
+
+    // invariant: a link that leads nowhere holds the name as a file does, and the program's own never counts.
+    test('what another left at the place of the link is found, a broken link too, and never the link of this program', async () => {
+        // Given - a program of a bundle, and four places: free, its own link, another file, and a link to nothing
+        const home = short();
+        const bin = join(home, 'Spwn Next.app', 'Contents', 'Resources', 'bin');
+        const places = ['free', 'own', 'other', 'broken'].map((name) => join(home, name));
+        for (const folder of [bin, ...places]) {
+            mkdirSync(folder, { recursive: true });
+        }
+        const [, own = '', other = '', broken = ''] = places;
+        writeFileSync(join(bin, 'spwn'), '', { mode: 0o755 });
+        symlinkSync(join(bin, 'spwn'), join(own, 'spwn-next'));
+        writeFileSync(join(other, 'spwn-next'), 'mine');
+        symlinkSync(join(home, 'gone'), join(broken, 'spwn-next'));
+
+        // When - each is asked what stands there
+        const taken = await Promise.all(
+            places.map(
+                async (links) =>
+                    await new Life({
+                        foreign: async () => await Promise.resolve(''),
+                        links,
+                        senses: senses(join(bin, 'spwn-engine')),
+                        state: home,
+                    }).taken(),
+            ),
+        );
+
+        // Then - only what is not of this program
+        expect(taken).toStrictEqual(['', '', join(other, 'spwn-next'), join(broken, 'spwn-next')]);
+    });
 });

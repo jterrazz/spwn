@@ -1,13 +1,31 @@
 import Foundation
 @preconcurrency import UserNotifications
 
-// value: what lets a notice be shown while the app is in front, as it is when it is not.
+// value: who hears a click on a notice: its kind and the machine it speaks of, empty where it named none.
+public typealias Opening = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>) -> Void
+
+// value: what lets a notice be shown while the app is in front, as it is when it is not, and hears the click on one.
 final class Presenter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         [.banner, .list]
+    }
+
+    // invariant: a click opens what the notice speaks of; one swept away or cleared opens nothing.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse
+    ) async {
+        guard let about = Notices.about(
+            action: response.actionIdentifier, response.notification.request.content.userInfo
+        ) else { return }
+        await MainActor.run {
+            about.kind.withCString { kind in
+                about.machine.withCString { Notices.opening?(kind, $0) }
+            }
+        }
     }
 }
 
@@ -34,9 +52,24 @@ final class Request: @unchecked Sendable {
     }
 }
 
-enum Notices {
+public enum Notices {
     static let request = Request()
     nonisolated(unsafe) static var presenter: Presenter?
+    nonisolated(unsafe) static var opening: Opening?
+
+    // value: what a click on a notice speaks of, none for any other end of it; a notice posted by an earlier build
+    // value: carries neither word, and its click brings the window back alone.
+    public static func about(action: String, _ held: [AnyHashable: Any]) -> (kind: String, machine: String)? {
+        guard action == UNNotificationDefaultActionIdentifier else { return nil }
+        return (held["kind"] as? String ?? "", held["machine"] as? String ?? "")
+    }
+
+    // invariant: the app hears its notices from its launch on, which asks macOS nothing and shows nothing.
+    static func hear() {
+        guard bundled(), presenter == nil else { return }
+        presenter = Presenter()
+        UNUserNotificationCenter.current().delegate = presenter
+    }
 
     // invariant: macOS lets the app post when the owner allowed its notifications, or let them arrive quietly; any
     // invariant: other state, the one never asked included, posts nothing.
@@ -50,16 +83,14 @@ enum Notices {
 
     // invariant: a notice is posted as the engine wrote it, only while macOS says the app may post, and only from the
     // invariant: app itself: a process that is no app bundle posts nothing. Posting never asks the permission.
-    static func post(title: String, body: String) {
+    static func post(kind: String, title: String, body: String, machine: String) {
         guard bundled() else { return }
+        hear()
         let center = UNUserNotificationCenter.current()
-        if presenter == nil {
-            presenter = Presenter()
-            center.delegate = presenter
-        }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
+        content.userInfo = ["kind": kind, "machine": machine]
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         Task {
             let settings = await center.notificationSettings()
@@ -86,15 +117,25 @@ public func spwnNoticesAsk() {
     }
 }
 
+@_cdecl("spwn_notices_hear")
+public func spwnNoticesHear(_ opened: Opening) {
+    Notices.opening = opened
+    Notices.hear()
+}
+
 // invariant: a kind of notice the owner turned off posts nothing, and the panel still reads what it told of.
 @_cdecl("spwn_notices_post")
-public func spwnNoticesPost(_ kind: UnsafePointer<CChar>, _ title: UnsafePointer<CChar>, _ body: UnsafePointer<CChar>) {
+public func spwnNoticesPost(
+    _ kind: UnsafePointer<CChar>, _ title: UnsafePointer<CChar>, _ body: UnsafePointer<CChar>,
+    _ machine: UnsafePointer<CChar>
+) {
     let kind = String(cString: kind)
     let title = String(cString: title)
     let body = String(cString: body)
+    let machine = String(cString: machine)
     DispatchQueue.main.async {
         Host.shared?.refresh(owing: true)
         guard Chosen().on(kind) else { return }
-        Notices.post(title: title, body: body)
+        Notices.post(kind: kind, title: title, body: body, machine: machine)
     }
 }

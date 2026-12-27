@@ -8,7 +8,7 @@ import { Guide } from '../../infrastructure/inbound/window/pages/guide/guide.tsx
 import type { Walked } from '../../infrastructure/inbound/window/pages/guide/guiding.ts';
 import { lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
 import type { Lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
-import { networkOf } from '../../infrastructure/outbound/shell/macos.ts';
+import { networkOf } from '../../infrastructure/outbound/shell/network.ts';
 import { ANSWERED_EVERY } from '../answered.ts';
 import { guiding } from '../guide.ts';
 import { guidedAt, keeping, launched, stepsOn } from '../launch.ts';

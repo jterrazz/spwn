@@ -191,7 +191,16 @@ export function desktopOn(
     } = {},
 ): Desktop {
     const { fixture, timer = windowTimer, unplaced, visibility } = handed;
-    const shell = telling(reached, work, tellerOf(tauriTransport(work)));
+    const after: Timer['after'] = (ms, then) => {
+        const cancel = whileVisible(visibility, () =>
+            timer.after(ms, () => {
+                cancel?.();
+                then();
+            }),
+        );
+        return cancel;
+    };
+    const shell = telling(reached, work, tellerOf(tauriTransport(work)), after);
     const acts = actsOf();
     const fleet = fleetOf(launch, fixture, {
         acts,
@@ -203,18 +212,10 @@ export function desktopOn(
     });
     const steps = stepsOn({
         acts,
+        after,
         shell,
         timer,
         work,
-        after: (ms, then) => {
-            const cancel = whileVisible(visibility, () =>
-                timer.after(ms, () => {
-                    cancel?.();
-                    then();
-                }),
-            );
-            return cancel;
-        },
     });
     const guide = guiding(steps, shell, fleet);
     return compose({ fleet, guide, launch, shell, work });

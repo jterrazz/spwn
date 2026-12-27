@@ -70,7 +70,7 @@ describe('shell', () => {
             'aria-current="page"',
             'aria-label="3 needs"',
         ]);
-        expect(result.content.text).toMatch(/Mac miniLocal[\s\S]*MacBook ProRemote/u);
+        expect(result.content.text).toMatch(/Mac mini Local[\s\S]*MacBook Pro Remote/u);
         expect(result.html.text).toContain('<span class="vh-only">Away since Dec 10</span>');
         expect(result.html.text).toContain(
             'aria-label="Engine ready · 1.0.0-beta.5 · 3 needs you"',

@@ -238,7 +238,7 @@ When it fails:
 Watch what Spwn tells you: each long act as it ends, each need as it appears and when one leaves, in the words a notification shows.
 
 ```sh
-spwn-next call engine.notices
+spwn-next notices
 ```
 
 Usage: `spwn-next engine notices [--json]`

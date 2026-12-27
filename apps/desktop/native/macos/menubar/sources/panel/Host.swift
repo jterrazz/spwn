@@ -48,7 +48,7 @@ public enum Hanging {
 extension Item {
     @MainActor
     public func dress(_ button: NSButton) {
-        button.image = Glyph.image(form, dimmed: dimmed, label: label)
+        button.image = Glyph.image(form, dimmed: dimmed, next: next, label: label)
         button.title = ""
         button.setAccessibilityLabel(label)
         button.toolTip = label
@@ -170,7 +170,7 @@ final class Host: NSObject {
         panel.level = .popUpMenu
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.title = name
@@ -178,6 +178,12 @@ final class Host: NSObject {
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.documentView = hosting
+        scroll.wantsLayer = true
+        scroll.layer?.cornerRadius = corner
+        scroll.layer?.cornerCurve = .continuous
+        scroll.layer?.masksToBounds = true
+        // invariant: the glass alone draws the panel's edge: the window's own shadow follows its square bounds and shows
+        // invariant: as a thin outline past the rounded corners.
         let glass = NSGlassEffectView()
         glass.cornerRadius = corner
         glass.contentView = scroll
@@ -286,6 +292,10 @@ final class Host: NSObject {
         ), display: true)
         panel.orderFrontRegardless()
         panel.makeKey()
+        unfocus()
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { Host.shared?.unfocus() }
+        }
         button.highlight(true)
         outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { _ in
             MainActor.assumeIsolated { Host.shared?.hide() }
@@ -295,6 +305,13 @@ final class Host: NSObject {
             MainActor.assumeIsolated { Host.shared?.hide() }
             return nil
         }
+    }
+
+    // invariant: the panel opens with no control focused, so none wears the ring before a key is pressed; Tab reaches the
+    // invariant: first one.
+    func unfocus() {
+        guard panel.isVisible else { return }
+        panel.makeFirstResponder(nil)
     }
 
     func hide() {

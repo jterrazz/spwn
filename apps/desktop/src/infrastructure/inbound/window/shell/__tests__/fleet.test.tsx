@@ -165,7 +165,7 @@ describe('fleet', () => {
             ['Mac mini', 'ok', 2, undefined],
             ['macbook-pro', 'unmeasured', 0, true],
         ]);
-        expect(result.content.text).toMatch(/macbook-proRemote/u);
+        expect(result.content.text).toMatch(/macbook-pro Remote/u);
         expect(result.html.text).not.toContain('Away');
         expect(result.html.text).not.toContain('ni host away');
     });
@@ -200,7 +200,9 @@ describe('fleet', () => {
         await expect(saidOf(here)).resolves.toMatch(
             new RegExp(`${String(here.machines.length)}$`, 'u'),
         );
-        await expect(saidOf({ ...linked, unlisted: true })).resolves.toMatch(/Studio(?:Remote)?$/u);
+        await expect(saidOf({ ...linked, unlisted: true })).resolves.toMatch(
+            /Studio(?: Remote)?$/u,
+        );
     });
 
     test('a spawn the engine tells, with no step start and no usual time, draws its current segment empty', async () => {

@@ -31,8 +31,10 @@ Distinguish that from `not-asked`, a refusal (`missing`) and `granted`.
 For Local Network, an allowed [desktop probe](../../../../apps/desktop/native/src/reach.rs)
 maps to `granted`. A refusal and an unreachable network can look alike and
 map to `not-read`. The CLI's `spwn permissions ask` opens a pane for a known
-permission unless already granted. macOS can show only the parent pane.
-If Privacy & Security opens, scroll to Local Network and select it.
+permission unless already granted. Notifications macOS never asked for are in no
+list yet, so it opens nothing and leads to **Allow** in the app's Settings.
+macOS has no address for the list of Local Network: Privacy & Security opens,
+then scroll to Local Network and select it.
 Check the [reported state](../findings/README.md)
 again after a change.
 
