@@ -110,7 +110,7 @@ publishes:
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
-        engine.restart: []
+        engine.restart: [engine.unfit-app]
         engine.doctor: []
         engine.notices: []
         engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]
@@ -159,4 +159,4 @@ publishes:
         engine.uninstall:
             title: 'Uninstall Spwn?'
             detail: 'The app, its command on PATH and what it keeps for itself are removed from this Mac; the disks of your machines and your preferences stay.'
-            loses: 'Its memory, its log, its caches and its items in the keychain.'
+            loses: 'Its memory, its log, its caches, what its window keeps and its items in the keychain.'

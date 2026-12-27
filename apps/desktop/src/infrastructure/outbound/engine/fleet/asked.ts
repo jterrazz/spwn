@@ -1,4 +1,4 @@
-import { ELSEWHERE_SAID, OLDER_SAID } from '../../../../application/fleet/read.ts';
+import { ELSEWHERE_SAID, OLDER_SAID, STOPPED_SAID } from '../../../../application/fleet/read.ts';
 import type { Follow, Pending } from '../../../../application/fleet/read.ts';
 import { unreadOf } from '../unread.ts';
 import { watched as whenAvailable } from '../watch.ts';
@@ -15,11 +15,14 @@ export const OLDER: Pending = {
     said: OLDER_SAID,
 };
 
-// value: what a refusal says of the read itself, by its code: a call this engine does not know, or an extension that is
-// value: not for the machine asked.
+// value: what a refusal says of the read itself, by its code: a call this engine does not know, an extension that is not
+// value: for the machine asked, or a machine that stopped before it answered.
 export function settledBy(code: string): Pending | undefined {
     if (code === refusals.unknownCall) {
         return OLDER;
+    }
+    if (refusals.stopped.includes(code)) {
+        return { elsewhere: true, kind: 'unread', said: STOPPED_SAID };
     }
     return code === refusals.elsewhere
         ? { elsewhere: true, kind: 'unread', said: ELSEWHERE_SAID }

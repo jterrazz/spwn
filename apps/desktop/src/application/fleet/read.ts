@@ -40,7 +40,8 @@ export type Pending = (
           readonly kind: 'unread';
           // value: the engine knows no such call: it is of another version than the window.
           readonly older?: true;
-          // value: the extension is not for the machine it was asked of: asking again answers the same.
+          // value: the machine it was asked of has nothing to say, not being one the extension is for, or being stopped:
+          // value: that is no failure, and asking again answers the same.
           readonly elsewhere?: true;
           readonly said: string;
           readonly retry?: () => void;
@@ -73,6 +74,9 @@ export const OLDER_SAID = 'This is another version of Spwn. Update it to see thi
 
 // value: what a read says of an extension that is not for its machine.
 export const ELSEWHERE_SAID = 'It is not for this machine.';
+
+// value: what a read of a stopped machine says, wherever it is drawn in place of the figures.
+export const STOPPED_SAID = 'This machine is stopped. Start it to see what it holds.';
 
 // value: what an act that read again first says when that read failed, and what came of the act.
 export const unreadAgain = (what: string, became: string): string =>

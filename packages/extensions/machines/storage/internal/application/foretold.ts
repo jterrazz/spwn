@@ -2,7 +2,6 @@ import type { Context, Machine } from '@spwn/core/extension';
 
 import { fetchedImages } from '../../contract/acts.ts';
 import type { FolderInput, PluginInput } from '../../contract/storage.ts';
-import { unreadable } from '../../contract/storage.ts';
 import { leftBy, looking, notThere, within } from '../domain/clearing.ts';
 import { sizeSaid, unread } from '../domain/disk.ts';
 import type { Sized } from '../domain/disk.ts';
@@ -12,6 +11,7 @@ import { chosen } from './chosen.ts';
 import { asked } from './disk.ts';
 import type { Disk } from './disk.ts';
 import { foretoldImages } from './left.ts';
+import { unanswered } from './resting.ts';
 
 type Plan = {
     readonly seen?: string;
@@ -117,6 +117,6 @@ async function looked(
     try {
         return await machine.run(context, ...argv);
     } catch (error) {
-        throw unreadable.because(machine.name(), error);
+        throw unanswered(machine, machine.name(), error);
     }
 }

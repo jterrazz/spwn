@@ -25,6 +25,7 @@ Usage: `spwn-next automations list [--on <machine>] [--all] [--json]`
 When it fails:
 
 - `automations.no-job-manager` (refused, exit 2): the machine has no `launchctl`: only a Mac's jobs are read yet. Repair: list the automations of a Mac.
+- `automations.machine-off` (refused, exit 2): the machine is stopped, so none of its jobs could be read and nothing changed. Repair: start it with `spwn machines start <machine>`, then run it again.
 - `automations.unreadable` (failed, exit 1): the job manager did not say its jobs as a Mac's says them. Repair: check that the machine is running, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
@@ -50,6 +51,7 @@ When it fails:
 - `automations.spwns-own` (refused, exit 2): the job is Spwn's own, which Spwn starts and ends itself. Repair: quit Spwn to end it, or uninstall Spwn to remove it.
 - `automations.outside` (refused, exit 2): the job's file is no plain file of one name right in the user's `~/Library/LaunchAgents`: a job of every user, from `/Library/LaunchAgents`, a file that is a link or in a linked folder, a file that gives another label or none Spwn can read, or no file at all; nothing was stopped or deleted. Repair: for a job of every user, run it yourself in a terminal: `sudo launchctl bootout gui/$(id -u)/<label>`, then `sudo rm /Library/LaunchAgents/<label>.plist`; a link, or a file that is not there, is yours to look at; on a guest, the job lives outside the user's folder, and its admin removes it on that machine, never by `sudo rm` from here.
 - `automations.no-job-manager` (refused, exit 2): the machine has no `launchctl`: only a Mac's jobs are read yet. Repair: list the automations of a Mac.
+- `automations.machine-off` (refused, exit 2): the machine is stopped, so none of its jobs could be read and nothing changed. Repair: start it with `spwn machines start <machine>`, then run it again.
 - `automations.unreadable` (failed, exit 1): the job manager did not say its jobs as a Mac's says them. Repair: check that the machine is running, then run it again.
 - `automations.not-removed` (failed, exit 1): the job manager did not take the job out, its file could not be deleted, or the file changed since it was read and was left. Repair: run it again; `spwn automations list` says whether the job is still there.
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.

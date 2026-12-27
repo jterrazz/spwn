@@ -1,4 +1,4 @@
-import { Mode } from '@spwn/core/extension';
+import { Mode, restingOf } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
 import {
@@ -23,11 +23,6 @@ export function modesOf(error: unknown): readonly Mode[] {
         }
     }
     return found;
-}
-
-// value: what the machine was when the engine refused in place of asking it, if it did.
-export function restingOf(error: unknown): Mode['resting'] {
-    return modesOf(error).find((one) => one.resting !== undefined)?.resting;
 }
 
 // value: why a sign-in ended: its cancel, when that is all that broke it.

@@ -67,6 +67,7 @@ When it fails:
 - `device.presence-refused` (refused, exit 2): you declined at this Mac, so the device was not let in. Repair: pair it again and accept at this Mac.
 - `device.no-presence` (failed, exit 1): this Mac could not ask you to accept, so the device was not let in. Repair: pair it again at this Mac, where it can ask you.
 - `device.unchecked` (failed, exit 1): the login keychain could not be read, so the book is not checked and nothing is written to it. Repair: unlock this Mac's login keychain, then ask again.
+- `device.other-build` (failed, exit 1): this build of Spwn is not signed as the one that paired the devices, so the login keychain, which may be open, keeps the check of the book from it, no device is let in and nothing is written. Repair: quit this build and open the Spwn that paired your devices, or a newer release signed as it is, then ask again.
 - `device.rolled-back` (failed, exit 1): the book or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted. Repair: quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since.
 
 ## devices forget
@@ -89,6 +90,7 @@ When it fails:
 - `device.changed` (needs-confirmation, exit 2): nothing ran: what this was asked about changed since it was shown, so it is asked again. Repair: read what is there now, then answer again.
 - `device.unknown` (not-found, exit 2): this Mac paired no device of that name. Repair: run `spwn devices list` to read the name of each device.
 - `device.unchecked` (failed, exit 1): the login keychain could not be read, so the book is not checked and nothing is written to it. Repair: unlock this Mac's login keychain, then ask again.
+- `device.other-build` (failed, exit 1): this build of Spwn is not signed as the one that paired the devices, so the login keychain, which may be open, keeps the check of the book from it, no device is let in and nothing is written. Repair: quit this build and open the Spwn that paired your devices, or a newer release signed as it is, then ask again.
 - `device.rolled-back` (failed, exit 1): the book or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted. Repair: quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since.
 
 ## devices link

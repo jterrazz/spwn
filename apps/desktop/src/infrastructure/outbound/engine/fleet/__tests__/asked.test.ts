@@ -45,4 +45,20 @@ describe('asked', () => {
         // Then - the code decides, never the words
         expect([elsewhere, failed].map((read) => isElsewhere(read))).toStrictEqual([true, false]);
     });
+
+    test.each(refusals.stopped)(
+        'a machine that stopped before it answered is no failure, and offers no other try: %s',
+        (code) => {
+            // Given - the engine's refusal of a stopped machine
+            const stopped = rulesAfter(failure(code, 'the machine is stopped'));
+
+            // Then - it is said once, with what to do, and nothing to press
+            expect(stopped).toMatchObject({
+                elsewhere: true,
+                kind: 'unread',
+                said: 'This machine is stopped. Start it to see what it holds.',
+            });
+            expect(stopped).not.toHaveProperty('retry');
+        },
+    );
 });

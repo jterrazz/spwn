@@ -109,7 +109,8 @@ The `device.book` record holds names, fingerprints, channels, pairing times
 and seals. It stores no peer key. The book must match `device.head` in the
 login keychain and each trusted entry needs this Mac's signature.
 Pairing the same name or fingerprint again can replace a broken seal.
-An unreadable anchor leaves the book unchecked. It blocks pairing and
+An unreadable anchor leaves the book unchecked. So does one written by a build
+of Spwn signed otherwise, even in an open keychain. Either blocks pairing and
 forgetting a paired key. If the book is marked changed, a new pairing
 starts a new book. Inspect broken entries before pairing again.
 

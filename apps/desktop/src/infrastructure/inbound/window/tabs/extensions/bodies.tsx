@@ -3,11 +3,12 @@ import { useMemo, useState } from 'react';
 import type { ComponentType, CSSProperties, ReactElement } from 'react';
 
 import type { Secret } from '../../../../../application/fleet/exposed.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
+import { servedOf, STOPPED_SAID } from '../../../../../application/fleet/read.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { Stopped } from '../../parts/stopped.tsx';
 import { Awake } from './devices.tsx';
 import { Exposed } from './exposed.tsx';
-import { notRead } from './here.tsx';
+import { notRead, powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Jobs } from './jobs.tsx';
 import { Network } from './network.tsx';
@@ -16,36 +17,58 @@ import { SignedIn } from './signed.tsx';
 import { Storage } from './storage.tsx';
 import { Usage } from './usage.tsx';
 
-function Accounts({ here }: { readonly here: Here }): ReactElement {
+type Body = ComponentType<{ readonly here: Here }>;
+
+// invariant: a stopped machine holds nothing to read, so nothing is asked of it and it is no failure: every tab that
+// invariant: would read it says so in the same words.
+function restingAt(Drawn: Body): Body {
+    return function Rested({ here }) {
+        if (powerOf(here) !== 'stopped') {
+            return <Drawn here={here} />;
+        }
+        return here.within === true ? <Unserved sentence={STOPPED_SAID} /> : <Stopped />;
+    };
+}
+
+function Signed({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.accounts(here.spot.id), [fleet, here.spot.id]);
     const [asked, setAsked] = useState(0);
     return (
+        <Exposed
+            asked={asked}
+            dated
+            follow={follow}
+            unserved={notRead(here, 'the accounts signed in on it')}
+        >
+            {(accounts, busy) => (
+                <SignedIn
+                    accounts={accounts}
+                    again={{
+                        busy,
+                        lost: false,
+                        run: () => {
+                            setAsked((times) => times + 1);
+                        },
+                    }}
+                    here={here}
+                />
+            )}
+        </Exposed>
+    );
+}
+
+const Signings = restingAt(Signed);
+
+function Accounts({ here }: { readonly here: Here }): ReactElement {
+    return (
         <>
-            <Exposed
-                asked={asked}
-                dated
-                follow={follow}
-                unserved={notRead(here, 'the accounts signed in on it')}
-            >
-                {(accounts, busy) => (
-                    <SignedIn
-                        accounts={accounts}
-                        again={{
-                            busy,
-                            lost: false,
-                            run: () => {
-                                setAsked((times) => times + 1);
-                            },
-                        }}
-                        here={here}
-                    />
-                )}
-            </Exposed>
+            <Signings here={here} />
             <Vault here={here} key={here.spot.id} />
         </>
     );
 }
+
 function Vault({ here }: { readonly here: Here }): ReactElement {
     const [shown, show] = useState(false);
     return (
@@ -109,14 +132,14 @@ function Passwords({ here }: { readonly here: Here }): ReactElement {
 }
 
 // value: what each extension exposes on its tab, by its id.
-const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> = {
+const BODIES: Readonly<Record<string, Body>> = {
     accounts: Accounts,
-    automations: Jobs,
+    automations: restingAt(Jobs),
     awake: Awake,
-    network: Network,
+    network: restingAt(Network),
     servers: Servers,
-    storage: Storage,
-    usage: Usage,
+    storage: restingAt(Storage),
+    usage: restingAt(Usage),
 };
 
 export function bodyOf(id: string) {

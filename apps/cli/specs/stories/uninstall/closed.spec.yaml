@@ -7,7 +7,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          nothing ran: the call waits for its word typed after --confirm, to do what follows: uninstall: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay
+          nothing ran: the call waits for its word typed after --confirm, to do what follows: uninstall: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, what its window keeps, its block in your ssh configuration and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay
             repair: read what it does, then run it again with --confirm and the word its usage writes after it
     - command: uninstall --plan
       exit: 0
@@ -16,12 +16,15 @@ runs:
           refuse while Spwn is open
           take away the folder of what Spwn keeps for itself: its memory, its log and its socket
           take away Spwn's caches
+          take away what the window of the app keeps in ~/Library
           take Spwn's block back from your ssh configuration, when it holds what Spwn wrote; say when it is left
           take away the items Spwn keeps in this Mac's keychain, under sh.spwn.next; say when they are left
           leave the disks of your machines and your preferences, and say where they are
           writes
           {{workdir}}/.home/.local/state/spwn-next
           {{workdir}}/.home/.cache/spwn-next
+          {{workdir}}/.home/Library/WebKit/sh.spwn.next
+          {{workdir}}/.home/Library/Caches/sh.spwn.next
           keychain: sh.spwn.next
       stderr: ''
     - command: uninstall --yes

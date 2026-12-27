@@ -20,11 +20,10 @@ import {
     noKey,
     noPresence,
     presenceRefused,
-    unchecked,
     unknown,
     unpaired,
 } from '../../contract/modes.ts';
-import { maxGeneration, message, next } from '../domain/book.ts';
+import { message } from '../domain/book.ts';
 import type { Book } from '../domain/book.ts';
 import { byPoints, encoded, publicOf, read } from '../domain/key.ts';
 import type { Fingerprint } from '../domain/key.ts';
@@ -34,23 +33,20 @@ import {
     forgetAsked,
     forgetPlan,
     forgetting,
+    generationAfter,
     keyPlan,
     pairPlan,
     pairSeen,
 } from './changing.ts';
+import { closedBy } from './closed.ts';
+import type { Closed } from './closed.ts';
 import { accepted, declined } from './gateway/gateway.ts';
 import { linkable, linkAsked, linkPlan, linkSeen } from './linking.ts';
 import { unchanged } from './shown.ts';
-import { bookKey, rowOf, rows, Trust } from './trust.ts';
+import { bookKey, rowOf, rows, Trust, unwritten } from './trust.ts';
 import type { Given, Standing } from './trust.ts';
 
 const encoder = new TextEncoder();
-
-function generationAfter(standing: Standing): bigint {
-    const book =
-        standing.book.generation < maxGeneration ? standing.book.generation : maxGeneration;
-    return next(standing.head.generation > book ? standing.head.generation : book);
-}
 
 export class Devices {
     readonly #given: Given;
@@ -106,10 +102,14 @@ export class Devices {
             ...(linked.length ? { linked } : {}),
             fingerprint: own,
             changed: standing.changed,
-            unchecked: standing.unchecked,
+            unchecked: standing.unchecked !== undefined,
             devices: rows(trusted),
             broken: rows(broken),
         };
+    }
+
+    async closed(context: Context): Promise<Closed | undefined> {
+        return await closedBy(this.#trust, context);
     }
 
     async show(context: Context, input: ShowInput): Promise<Shown> {
@@ -206,7 +206,7 @@ export class Devices {
         try {
             await this.#given.anchor.write(context, book.head());
         } catch (error) {
-            throw unchecked.because('the head', error);
+            throw unwritten(error);
         }
         const document = marshal({ kind: bookOf.kind, ...book.document() });
         await this.#given.book.put(context, bookKey, encoder.encode(document));
@@ -240,7 +240,7 @@ export class Devices {
         } catch (error) {
             throw unpaired.because(presented, error);
         }
-        if (standing.unchecked || standing.changed) {
+        if (standing.unchecked !== undefined || standing.changed) {
             throw unpaired.of(presented);
         }
         const own = await this.#trust.ownOrNone(context);

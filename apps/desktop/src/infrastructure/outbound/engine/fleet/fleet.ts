@@ -13,11 +13,11 @@ import { shared } from '../visible.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { aimedAt } from './aimed.ts';
-import { heardAt, textOf } from './asked.ts';
+import { askedOnce, heardAt, textOf } from './asked.ts';
 import { causeRead } from './cause.ts';
 import { choicesOf } from './choices.ts';
 import { observed } from './devices.ts';
-import { extensionsOf, libraryOf, permissionsOf } from './documents.ts';
+import { extensionsOf, libraryOf, machinefileOf, permissionsOf } from './documents.ts';
 import { doingOf } from './doing.ts';
 import type { Doing } from './doing.ts';
 import { plansOf } from './foreseen.ts';
@@ -146,6 +146,20 @@ function running(
     };
 }
 
+// value: whether a machine follows a Machinefile, asked once.
+const followedOn =
+    (link: Parameters<typeof askedOnce>[0]): NonNullable<Fleet['followed']> =>
+    (machine) =>
+        askedOnce(link, {
+            call: 'machinefile.list',
+            input: { machine },
+            read: (answer) => {
+                const file = machinefileOf(machine, answer);
+                return file && file.follows !== false;
+            },
+            what: 'its Machinefile',
+        });
+
 // invariant: the fleet as the engine of this tree serves it, through the transport the window already holds: the
 // reads the engine keeps are watched and the operations followed, the others are asked once per subscription and never in a
 // loop, and every field no engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
@@ -173,6 +187,7 @@ export function engineFleet(source: Link): Fleet {
             read: choicesOf,
         }),
         canReview: local,
+        followed: followedOn(link),
         ...plansOf(link, (id) => targetsOf(gate.acting()).local(id)),
         built: gate.built,
         fresh: gate.fresh,

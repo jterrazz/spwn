@@ -1,9 +1,9 @@
-import { silent } from '@spwn/core/extension';
+import { restingOf, silent } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
 import { ending, startIn, starting } from '../../contract/bounded.ts';
 import { briefly, uncancelled } from './briefly.ts';
-import { modesOf, restingOf } from './unanswered.ts';
+import { modesOf } from './unanswered.ts';
 
 const worded = (piece: string): boolean => /\S/u.test(piece);
 

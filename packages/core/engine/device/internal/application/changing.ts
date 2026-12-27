@@ -1,8 +1,8 @@
 import type { Marked, Plan } from '../../../../kernel/call/meta.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Entry, ForgetInput, PairInput } from '../../contract/device.ts';
-import { ambiguous, duplicate, unchecked, unknown } from '../../contract/modes.ts';
-import { Book, next } from '../domain/book.ts';
+import { ambiguous, duplicate, unknown } from '../../contract/modes.ts';
+import { Book, maxGeneration, next } from '../domain/book.ts';
 import { channels, named, publicOf, read } from '../domain/key.ts';
 import type { Crypto } from '../domain/key.ts';
 import { seenOf } from './shown.ts';
@@ -54,6 +54,13 @@ export type Admitting = {
     readonly standing: Standing;
 };
 
+// value: the generation a book paired over this standing takes, above its head's and its own.
+export function generationAfter(standing: Standing): bigint {
+    const book =
+        standing.book.generation < maxGeneration ? standing.book.generation : maxGeneration;
+    return next(standing.head.generation > book ? standing.head.generation : book);
+}
+
 // value: the entry a pairing would add to the book, over the book it would be added to, or the refusal it would
 // meet before the owner is asked: a name, a key or a channel that is not one, a name taken, a book unchecked. This
 // Mac's key is looked for, and never made here.
@@ -69,8 +76,8 @@ export async function admitting(
     const line = await trust.kept(context);
     const own = line === undefined ? undefined : publicOf(given.crypto, line);
     const standing = await trust.stand(context);
-    if (standing.unchecked) {
-        throw unchecked.of(input.name);
+    if (standing.unchecked !== undefined) {
+        throw standing.unchecked.of(input.name);
     }
     if (await given.routes.has(context, input.name)) {
         throw duplicate.of(input.name);
@@ -146,8 +153,8 @@ export async function forgetting(
             taken: undefined,
         };
     }
-    if (standing.unchecked) {
-        throw unchecked.of(name);
+    if (standing.unchecked !== undefined) {
+        throw standing.unchecked.of(name);
     }
     if (standing.changed) {
         throw unknown.of(name);

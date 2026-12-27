@@ -7,6 +7,7 @@ import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { spawnsOn } from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
+import { Foot } from '../../pages/machines/foot.tsx';
 import { useActing, useFleetwide } from '../../pages/machines/reads.ts';
 import { rowsOf } from '../../pages/machines/rows.ts';
 import { FleetTable } from '../../pages/machines/table.tsx';
@@ -94,7 +95,7 @@ function Machines({ machine }: { readonly machine: string }): ReactElement {
                 ) : (
                     <>
                         <FleetTable acts={acts} drawn={{ kids: false, quiet: false }} rows={rows} />
-                        {checked === undefined ? null : <p className="mono t3 aged">{checked}</p>}
+                        <Foot checked={checked} now={seen.now} rows={rows} />
                     </>
                 )}
             </Section>

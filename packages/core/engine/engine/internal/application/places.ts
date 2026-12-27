@@ -1,8 +1,13 @@
+import { id } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { link, noFolder } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
 import { unremoved } from '../../contract/uninstall.ts';
+
+// value: where macOS keeps what the window of the app stores and caches, by its path from the home: the app's own id
+// names each folder, so another program's or another channel's lies beside it and is never reached.
+export const windowed: readonly string[] = [`Library/WebKit/${id}`, `Library/Caches/${id}`];
 
 // value: whether an error is a failure of one of these codes, found along its chain of causes.
 export function is(error: unknown, ...codes: readonly string[]): boolean {
@@ -30,6 +35,18 @@ export async function there(context: Context, files: Files, path: string): Promi
     } catch (error) {
         return !is(error, noFolder.code);
     }
+}
+
+// value: the refusal of a folder a link stands at or on the way to; none when it is reached by its own name, or absent.
+export async function led(context: Context, files: Files, folder: string): Promise<unknown> {
+    try {
+        await files.list(context, folder);
+    } catch (error) {
+        if (is(error, link.code)) {
+            return error;
+        }
+    }
+    return undefined;
 }
 
 // invariant: the home and the folder of the apps are each reached only when its own name is no link: the folder that

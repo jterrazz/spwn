@@ -29,7 +29,7 @@ export const questions: Readonly<Record<string, Question>> = {
     },
     'engine.uninstall': {
         detail: 'The app, its command on PATH and what it keeps for itself are removed from this Mac; the disks of your machines and your preferences stay.',
-        loses: 'Its memory, its log, its caches and its items in the keychain.',
+        loses: 'Its memory, its log, its caches, what its window keeps and its items in the keychain.',
         title: 'Uninstall Spwn?',
     },
     'images.delete': {

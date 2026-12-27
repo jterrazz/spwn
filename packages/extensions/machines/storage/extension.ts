@@ -33,7 +33,7 @@ const shown: Commanded = {
     far: true,
     inputs: [{ as: asSwitch, name: 'all', owed: true }],
     on: onMachine,
-    refuses: ['storage.unreadable', 'storage.machine-unmade'],
+    refuses: ['storage.unreadable', 'storage.machine-off', 'storage.machine-unmade'],
 };
 
 const freeing: Commanded = {
@@ -52,6 +52,7 @@ const freeing: Commanded = {
     },
     refuses: [
         'storage.unreadable',
+        'storage.machine-off',
         'storage.machine-unmade',
         'storage.not-freed',
         'storage.home-cache',

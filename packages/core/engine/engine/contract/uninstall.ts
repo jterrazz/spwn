@@ -41,13 +41,13 @@ const uninstall = wire.document('Uninstall', {
 
 // value: what an uninstall that keeps the app is about to do, said in place of what it declares.
 export const keepingApp: Action = {
-    consequence: `what Spwn keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under ${keychain}; the app of Spwn and its command on PATH stay, and so do the disks of your machines and your preferences`,
+    consequence: `what Spwn keeps on this Mac: its memory, its log, its caches, what its window keeps, its block in your ssh configuration and its items in the keychain under ${keychain}; the app of Spwn and its command on PATH stay, and so do the disks of your machines and your preferences`,
 };
 
 export const uninstallOf: Plans<Readonly<Record<never, never>>, Uninstall> = {
     answers: uninstall,
     confirm: () => ({
-        consequence: `the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`,
+        consequence: `the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, what its window keeps, its block in your ssh configuration and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`,
     }),
     errors: [stillOpen, twoCopies, unremoved],
     example: 'uninstall --confirm uninstall',
@@ -55,6 +55,6 @@ export const uninstallOf: Plans<Readonly<Record<never, never>>, Uninstall> = {
     mark: 'plans',
     name: 'engine.uninstall',
     summary:
-        'Take Spwn away from this Mac while it is closed: what it keeps for itself and, from ~/Applications, its app and its command on PATH. An app in /Applications or any other folder stays, for you to move to the Trash. The disks of your machines stay. What stays is said, and where.',
+        'Take Spwn away from this Mac while it is closed: what it keeps for itself and, from ~/Applications, its app and its command on PATH. An app in /Applications or any other folder stays, for you to move to the Trash. The disks of your machines stay. What stays is said, and where; the temporary files of the window are for macOS to clear.',
     word: 'uninstall',
 };

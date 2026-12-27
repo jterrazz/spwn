@@ -1,12 +1,13 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Anchor as AnchorDoor, Head } from '../../../composition.ts';
-import { unchecked } from '../../../contract/modes.ts';
+import { otherBuild, unchecked } from '../../../contract/modes.ts';
 
 const none: Head = { digest: '', generation: 0n };
 
 // value: the keychain item of the head, held in the memory of the process: locked, it answers an error, never no
-// head; writes counts every head written, and onWrite runs at each write, before the head is kept.
+// head; foreign, its item was made by another build; writes counts every head written, and onWrite runs at each write, before the head is kept.
 export class Anchor implements AnchorDoor {
+    foreign = false;
     locked = false;
     unreadable = false;
     writes = 0;
@@ -15,6 +16,9 @@ export class Anchor implements AnchorDoor {
     #kept = false;
 
     async read(_context: Context): Promise<readonly [Head, boolean]> {
+        if (this.foreign) {
+            throw otherBuild.of('the keychain');
+        }
         if (this.locked || this.unreadable) {
             throw unchecked.of('the keychain');
         }

@@ -315,6 +315,7 @@ endef
 
 define signed
 @bun specs/shipped/__setup__/sealed.ts $(1)
+@$(NAMED) || exit 2; bun specs/shipped/__setup__/titled.ts $(1) "$$SPWN_APP"
 @$(NAMED) || exit 2; $(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier "$$SPWN_ID.engine" --options runtime --entitlements apps/engine/engine.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
 endef
 
@@ -512,7 +513,7 @@ mac-menubar: mac-host ## On a Mac: the menu bar's stories and the placements of 
 mac-bundle: mac-host bun ## On a Mac, for the checks on the built apps, never for mac-test: build-next.sh and build-release.sh build and sign each channel's app, then the plist case reads both bundles and fails if one is missing
 	sh apps/desktop/specs/bench/build-next.sh
 	sh apps/desktop/specs/bench/build-release.sh
-	bun test specs/shipped/plist/bundle.test.ts specs/shipped/sign/sign.test.ts
+	bun test specs/shipped/plist/bundle.test.ts specs/shipped/sign/sign.test.ts specs/shipped/titled/titled.test.ts
 
 # invariant: what the program weighs is a gate, on the programs built to ship, each measure held to its line of
 # `specs/shipped/weight/budgets.txt`, whose numbers only fall: on Linux, the engine built for a marked guest's own

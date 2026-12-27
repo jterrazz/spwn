@@ -21,6 +21,7 @@ import type { PageModule } from '../../shell/modules.ts';
 import { cardsOf, filtering } from './cards.ts';
 import type { Card } from './cards.ts';
 import { Filters } from './filters.tsx';
+import { Foot } from './foot.tsx';
 import { useActing, useFleetwide } from './reads.ts';
 import { countOf, rowsOf } from './rows.ts';
 import type { Row } from './rows.ts';
@@ -157,11 +158,13 @@ function Cards({
     acts,
     cards,
     checked,
+    now,
     selection,
 }: {
     readonly acts: Acts;
     readonly cards: readonly Card[];
     readonly checked: string | undefined;
+    readonly now: number;
     readonly selection: Selecting;
 }): ReactElement {
     // value: one machine alone has the room to say its figures in full.
@@ -177,7 +180,7 @@ function Cards({
                     />
                 </div>
             ))}
-            {checked === undefined ? null : <p className="mono t3 aged">{checked}</p>}
+            <Foot checked={checked} now={now} rows={cards.flatMap((card) => card.rows)} />
         </div>
     );
 }
@@ -200,6 +203,14 @@ function Head({ count }: { readonly count: number }): ReactElement {
             sub={<Dated>{countOf(count)}</Dated>}
             title="Machines"
         />
+    );
+}
+
+function Unread({ said }: { readonly said: string }): ReactElement {
+    return (
+        <p role="alert">
+            <Worded said={said} />
+        </p>
     );
 }
 
@@ -226,11 +237,7 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
         return <Bones />;
     }
     if (devices.kind === 'unread') {
-        return (
-            <p role="alert">
-                <Worded said={devices.said} />
-            </p>
-        );
+        return <Unread said={devices.said} />;
     }
     const chosen = rows.filter((row) => selection.selected.has(row.id));
     return (
@@ -253,7 +260,13 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
             {cards.length === 0 ? (
                 <Empty set={set} />
             ) : (
-                <Cards acts={acts} cards={cards} checked={checked} selection={selection} />
+                <Cards
+                    acts={acts}
+                    cards={cards}
+                    checked={checked}
+                    now={seen.now}
+                    selection={selection}
+                />
             )}
         </>
     );

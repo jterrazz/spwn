@@ -13,6 +13,7 @@ import type { PageModule, TabModule } from '../infrastructure/inbound/window/she
 import type { Line } from '../infrastructure/outbound/engine/deadline.ts';
 import { engineFleet } from '../infrastructure/outbound/engine/fleet/fleet.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
+import { tellerOf } from '../infrastructure/outbound/engine/told.ts';
 import { shared, whileVisible } from '../infrastructure/outbound/engine/visible.ts';
 import type { Visibility } from '../infrastructure/outbound/engine/visible.ts';
 import { actsOf } from '../infrastructure/outbound/engine/watched.ts';
@@ -22,6 +23,7 @@ import { guiding } from './guide.ts';
 import { colouring, guidedAt, keeping, keptOf, openedAt, stepsOn } from './launch.ts';
 import type { Launch } from './launch.ts';
 import { refusedOn } from './refused.ts';
+import { telling } from './telling.ts';
 
 /** The desktop app, composed: the system it runs on, and its window opened in a page. */
 export type Desktop = {
@@ -174,11 +176,11 @@ export function compose(composed: Composed): Desktop {
 // invariant: the Guide's steps are the desktop's own over the engine of this tree, and the setup of the account is
 // invariant: made only with the owner's answer to the question its declaration asks.
 /**
- * The desktop over a `shell`, for a `launch`: its fleet, and the Guide over it. Its entry hands it the `fixture`, if
+ * The desktop over the shell `reached`, for a `launch`: its fleet, and the Guide over it. Its entry hands it the `fixture`, if
  * any, and why its process started no engine, `unplaced`, when it says so.
  */
 export function desktopOn(
-    shell: Shell,
+    reached: Shell,
     work: Work,
     launch: Launch,
     handed: {
@@ -189,6 +191,7 @@ export function desktopOn(
     } = {},
 ): Desktop {
     const { fixture, timer = windowTimer, unplaced, visibility } = handed;
+    const shell = telling(reached, work, tellerOf(tauriTransport(work)));
     const acts = actsOf();
     const fleet = fleetOf(launch, fixture, {
         acts,

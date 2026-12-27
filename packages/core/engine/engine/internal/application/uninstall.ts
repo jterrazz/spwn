@@ -1,5 +1,3 @@
-import type { Seen } from '../../../../kernel/call/call.ts';
-import type { Plan } from '../../../../kernel/call/meta.ts';
 import {
     leaf,
     program,
@@ -9,24 +7,24 @@ import {
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { elsewhere, noFile, noFolder } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
-import { keepingApp, stillOpen, unremoved } from '../../contract/uninstall.ts';
+import { stillOpen, unremoved } from '../../contract/uninstall.ts';
 import type { Left, Uninstall } from '../../contract/uninstall.ts';
 import { owned } from './owned.ts';
 import type { Whose } from './owned.ts';
-import { discarding, is, plain, there } from './places.ts';
+import { discarding, is, led, plain, there, windowed } from './places.ts';
 
 // value: where the program keeps its parts in the home, by their path from it: the command on PATH, the state, which
 // holds its memory, its log, its socket and its lock, the caches, the data, which holds the disks of the machines, and
 // the owner's own preferences.
-const command = `.local/bin/${program}`;
-const state = `.local/state/${leaf}`;
-const caches = `.cache/${leaf}`;
+export const command = `.local/bin/${program}`;
+export const state = `.local/state/${leaf}`;
+export const caches = `.cache/${leaf}`;
 const data = `.local/share/${leaf}`;
 const settings = `.config/${leaf}`;
 
 // value: where the items of the program's service lie in this Mac's keychain, and its block in the owner's ssh
 // configuration, as an uninstall names them.
-const keychained = `keychain: ${service}`;
+export const keychained = `keychain: ${service}`;
 const sshBlock = '~/.ssh/config: the block of spwn ssh';
 
 // value: the offline CLI can name its bundle before opening the home, even before first launch.
@@ -56,7 +54,7 @@ export type Install = {
 };
 
 // value: a part of the program in the home as it is said: its path from the home, the root of the machine said once.
-function inHome(install: Install, part: string): string {
+export function inHome(install: Install, part: string): string {
     return `${install.path === '/' ? '' : install.path}/${part}`;
 }
 
@@ -131,26 +129,74 @@ async function unlinked(
     }
 }
 
-// invariant: what lies in the home goes in this order: the link of the command, the state, the caches. The disks of
-// the machines and the owner's preferences are never reached: each is said where it is when it is there.
-async function local(context: Context, install: Install, taken: Taken): Promise<void> {
-    if (install.home === undefined) {
-        return;
-    }
-    let home: Files;
+// value: the places of an uninstall once each was looked at: the doors on the home and on the apps, none where there is
+// none, and the folders a link leads to, which are kept.
+type Looked = {
+    readonly apps: Files | undefined;
+    readonly home: Files | undefined;
+    readonly spared: readonly string[];
+};
+
+async function homed(install: Install): Promise<Files | undefined> {
     try {
-        home = await install.home();
+        return await install.home?.();
     } catch (error) {
         if (is(error, noFolder.code, noFile.code)) {
-            return;
+            return undefined;
         }
         throw unremoved.because(install.path, error);
+    }
+}
+
+// invariant: every place is looked at for a link before the first is touched. The state or the app behind one refuses
+// the uninstall with nothing taken away; the caches and what the window keeps, which people move, are spared and said.
+async function looked(context: Context, install: Install): Promise<Looked> {
+    const home = await homed(install);
+    const apps = typeof install.apps === 'function' ? await install.apps() : install.apps;
+    const app = `${install.at}/${install.app}`;
+    for (const { files, folder, said } of [
+        { files: home, folder: state, said: inHome(install, state) },
+        { files: apps, folder: install.app, said: app },
+    ]) {
+        const refusal = files === undefined ? undefined : await led(context, files, folder);
+        if (refusal !== undefined) {
+            throw unremoved.because(`${said}, before anything was taken away`, refusal);
+        }
+    }
+    const spared: string[] = [];
+    for (const folder of [caches, ...windowed]) {
+        if (home !== undefined && (await led(context, home, folder)) !== undefined) {
+            spared.push(folder);
+        }
+    }
+    return { apps, home, spared };
+}
+
+// invariant: what lies in the home goes in this order: the link of the command, the state, the caches, then what the
+// window keeps. The disks of the machines and the owner's preferences are never reached: each is said where it is when
+// it is there.
+async function local(
+    context: Context,
+    install: Install,
+    { home, spared }: Looked,
+    taken: Taken,
+): Promise<void> {
+    if (home === undefined) {
+        return;
     }
     if (install.apps !== undefined) {
         await unlinked(context, install, home, taken);
     }
-    await discard(context, { files: home, folder: state, said: inHome(install, state) }, taken);
-    await discard(context, { files: home, folder: caches, said: inHome(install, caches) }, taken);
+    for (const folder of [state, caches, ...windowed]) {
+        if (spared.includes(folder)) {
+            taken.left.push({
+                path: inHome(install, folder),
+                why: 'a link leads there, and Spwn follows none to take a folder away; remove it by hand where the link leads',
+            });
+            continue;
+        }
+        await discard(context, { files: home, folder, said: inHome(install, folder) }, taken);
+    }
     if (await there(context, home, data)) {
         taken.left.push({
             path: inHome(install, data),
@@ -227,57 +273,14 @@ export async function uninstall(context: Context, found: Install): Promise<Unins
     }
     await sound(context, found);
     const { left, own: install } = await owned(context, found, inHome(found, command));
+    const places = await looked(context, install);
     const taken = new Taken();
-    await local(context, install, taken);
-    if (install.apps !== undefined) {
+    await local(context, install, places, taken);
+    if (places.apps !== undefined) {
         const said = `${install.at}/${install.app}`;
-        const files = typeof install.apps === 'function' ? await install.apps() : install.apps;
-        await discard(context, { files, folder: install.app, said }, taken);
+        await discard(context, { files: places.apps, folder: install.app, said }, taken);
     }
     await unled(context, install, taken);
     await forgotten(context, install, taken);
     return { removed: taken.removed, left: [...taken.left, ...left] };
-}
-
-// invariant: the word of an uninstall is asked for what will go: an app that will be kept is said to stay, and two copies
-// refuse here as they refuse the run.
-export async function uninstallSeen(context: Context, found: Install): Promise<Seen> {
-    const { left } = await owned(context, found, inHome(found, command));
-    return left.length === 0 ? '' : keepingApp;
-}
-
-// invariant: the plan of an uninstall is the uninstall said in its order, with what it may take away: a step takes the
-// app or its command only where the writes name them, and an app kept is said. Whose the app is is all it reads.
-export async function uninstallPlan(context: Context, found: Install): Promise<Plan> {
-    const { left, own: install } = await owned(context, found, inHome(found, command));
-    const writes: string[] = [];
-    if (install.home !== undefined) {
-        if (install.apps !== undefined) {
-            writes.push(inHome(install, command));
-        }
-        writes.push(inHome(install, state), inHome(install, caches));
-    }
-    if (install.apps !== undefined) {
-        writes.push(`${install.at}/${install.app}`);
-    }
-    if (install.unled !== undefined && install.his !== '') {
-        writes.push(install.his);
-    }
-    writes.push(keychained);
-    return {
-        steps: [
-            'refuse while Spwn is open',
-            ...(install.apps === undefined
-                ? []
-                : ['take away the link of the command on PATH, only when it points into the app']),
-            'take away the folder of what Spwn keeps for itself: its memory, its log and its socket',
-            "take away Spwn's caches",
-            ...(install.apps === undefined ? [] : ['take away the app']),
-            "take Spwn's block back from your ssh configuration, when it holds what Spwn wrote; say when it is left",
-            `take away the items Spwn keeps in this Mac's keychain, under ${service}; say when they are left`,
-            'leave the disks of your machines and your preferences, and say where they are',
-            ...left.map(({ path, why }) => `leave ${path}: ${why}`),
-        ],
-        writes,
-    };
 }

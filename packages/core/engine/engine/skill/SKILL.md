@@ -109,7 +109,7 @@ When it fails:
 
 ## engine restart
 
-Close and open Spwn again: every call it took answers first, then its engine starts again in the same process, and the machines that run keep running.
+Close and open Spwn again: every call it took answers first, then its engine starts again in the same process, and the machines that run keep running. Where the app was replaced since it opened, the app itself opens again, as the new one, once nothing it does runs.
 
 ```sh
 spwn-next restart
@@ -122,6 +122,7 @@ Usage: `spwn-next engine restart [--plan] [--json]`
 When it fails:
 
 - `engine.busy` (refused, exit 2): the engine takes no call now. Repair: ask again once the call that holds the engine has ended, or once Spwn is open again.
+- `engine.unfit-app` (refused, exit 2): the app was replaced by one that cannot open as it is, so nothing was restarted and Spwn goes on as it was. Repair: wait until the new app is copied whole, or put it in /Applications again, then restart Spwn again.
 
 ## engine doctor
 
@@ -162,7 +163,7 @@ When it fails:
 
 ## engine uninstall
 
-Take Spwn away from this Mac while it is closed: what it keeps for itself and, from ~/Applications, its app and its command on PATH. An app in /Applications or any other folder stays, for you to move to the Trash. The disks of your machines stay. What stays is said, and where.
+Take Spwn away from this Mac while it is closed: what it keeps for itself and, from ~/Applications, its app and its command on PATH. An app in /Applications or any other folder stays, for you to move to the Trash. The disks of your machines stay. What stays is said, and where; the temporary files of the window are for macOS to clear.
 
 ```sh
 spwn-next uninstall --confirm uninstall

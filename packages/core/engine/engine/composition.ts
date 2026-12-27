@@ -206,7 +206,7 @@ export function over(
         ...vaultDoors(world, keychain),
     });
     const needs = composeFindings({
-        ...readOn(held, clock, late),
+        ...readOn(held, clock, late, world.process),
         peers,
         reporters: () => reporting(late.link),
         shelf: () => remembered.shelf,

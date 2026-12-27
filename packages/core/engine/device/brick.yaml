@@ -80,10 +80,18 @@ publishes:
                 device.presence-refused,
                 device.no-presence,
                 device.unchecked,
+                device.other-build,
                 device.rolled-back,
             ]
         devices.forget:
-            [device.ambiguous, device.changed, device.unknown, device.unchecked, device.rolled-back]
+            [
+                device.ambiguous,
+                device.changed,
+                device.unknown,
+                device.unchecked,
+                device.other-build,
+                device.rolled-back,
+            ]
     questions:
         devices.link:
             title: 'Link this Mac?'

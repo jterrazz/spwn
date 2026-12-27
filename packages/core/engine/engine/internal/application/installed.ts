@@ -8,8 +8,9 @@ import { keychainFile, sheet, typedIn } from '../../../vault/composition.ts';
 import type { Field, Keychain, Presence } from '../../../vault/composition.ts';
 import { uninstallOf } from '../../contract/uninstall.ts';
 import type { Whose } from './owned.ts';
-import { uninstall, uninstallPlan, uninstallSeen } from './uninstall.ts';
+import { uninstall } from './uninstall.ts';
 import type { Apps, Install } from './uninstall.ts';
+import { uninstallPlan, uninstallSeen } from './uninstalled.ts';
 
 // value: the keychain in a file, the login keychain the engine opens, reached through the door's keychain acts alone.
 export function loginOf(door: KeychainDoor): (file: string) => Keychain {

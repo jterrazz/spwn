@@ -2,11 +2,13 @@ import type { Kept, KeychainDoor } from '../../../../system/contract/local.ts';
 
 const notFound = { status: -25_300 } as const;
 const authFailed = { status: -25_293 } as const;
+const invalidOwner = { status: -25_244 } as const;
 
 // value: the door's keychain acts on one file, held in the memory of the process; locked, a read and a keep answer
-// errSecAuthFailed. A read hands a copy, as the addon does, for the asker to overwrite.
+// errSecAuthFailed; foreign, made by another build of Spwn, a read and a keep answer errSecInvalidOwnerEdit. A read hands a copy, as the addon does, for the asker to overwrite.
 export class Keychain implements KeychainDoor {
     readonly items = new Map<string, Uint8Array>();
+    foreign = false;
     locked = false;
 
     async add(path: string, item: string, value: Uint8Array): Promise<Kept<undefined>> {
@@ -32,6 +34,9 @@ export class Keychain implements KeychainDoor {
     }
 
     async keep(_path: string, item: string, value: Uint8Array): Promise<Kept<undefined>> {
+        if (this.foreign) {
+            return await Promise.resolve(invalidOwner);
+        }
         if (this.locked) {
             return await Promise.resolve(authFailed);
         }
@@ -41,6 +46,9 @@ export class Keychain implements KeychainDoor {
 
     async read(_path: string, item: string): Promise<Kept<Uint8Array>> {
         const value = this.items.get(item);
+        if (this.foreign) {
+            return await Promise.resolve(invalidOwner);
+        }
         if (this.locked) {
             return await Promise.resolve(authFailed);
         }

@@ -54,11 +54,19 @@ export type Listing = Parameters<typeof uninstallCalls>[0] & {
 export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
     const { devices, held, needs, notices, remembered, secrets } = bricks;
     return [
-        ...own(world.started, world.spaced, held.configuration, world.names),
+        ...own(world.started, world.spaced, held.configuration, {
+            names: world.names,
+            running: world.life.process,
+        }),
         ...lifeCalls(world.life, {
             extensions: held.parts.map((part) => part.name),
             jobs: held.jobs,
-            machines: { ...held.reached, damaged: remembered.damaged, names: held.machines },
+            machines: {
+                ...held.reached,
+                closed: devices.closed,
+                damaged: remembered.damaged,
+                names: held.machines,
+            },
         }),
         ...notices.calls,
         ...uninstallCalls(world, secrets.forget, held.unled),

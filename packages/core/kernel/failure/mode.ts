@@ -54,6 +54,18 @@ export class Mode {
     }
 }
 
+// value: what a machine was when the engine refused in place of asking it, as the failure or a reason in it says; none
+// when it was asked, or refused for another reason.
+export function restingOf(error: unknown): Mode['resting'] {
+    for (let at: unknown = error; at instanceof Error;) {
+        if (at instanceof FailureError && at.mode.resting !== undefined) {
+            return at.mode.resting;
+        }
+        at = at instanceof FailureError ? at.unwrap() : at.cause;
+    }
+    return undefined;
+}
+
 export const unexpected = new Mode({
     code: 'failure.unexpected',
     repair: 'run it again, and report the message above if it fails the same way',

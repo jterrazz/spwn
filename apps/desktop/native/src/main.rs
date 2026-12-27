@@ -40,7 +40,8 @@ fn on_run(app: &AppHandle, event: RunEvent) {
 }
 
 // invariant: the one program the app starts is its own engine, the program of its bundle, started at setup, and
-// started again by the watch when it ends on its own, within `AGAIN`, from the program its resources place again. A
+// started again by the watch when it ends on its own, within `AGAIN`, from the program its resources place again. Where
+// a restart found the app replaced, the engine ends for it, and the app opens again whole, from its own place. A
 // bundle under a folder others can write starts none, and says why in the app's output and in its window.
 fn child(app: &AppHandle) {
     if let Some(why) = engine_child::unplaced(app.path().resource_dir().ok()) {
@@ -51,6 +52,8 @@ fn child(app: &AppHandle) {
             return;
         };
         let engine = Arc::clone(&app.state::<Arc<engine_child::Engine>>());
+        let again = app.clone();
+        engine.renews_by(move || again.request_restart());
         if let Ok(held) = engine_child::start(&program) {
             engine.hold(held);
         }

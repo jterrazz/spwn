@@ -28,6 +28,12 @@
     "planChanged": "machinefile.plan-changed",
     "readTimeout": "engine.read-timeout",
     "stepFailed": "plugins.step-failed",
+    "stopped": [
+        "accounts.machine-off",
+        "automations.machine-off",
+        "ports.machine-off",
+        "storage.machine-off"
+    ],
     "strange": "machine.not-ours",
     "unknownCall": "call.unknown",
     "unproved": "image.unproved",

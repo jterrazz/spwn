@@ -21,7 +21,7 @@ export type Wanted = {
     readonly what: string;
 };
 
-type Held = { readonly answer: unknown; readonly at: number };
+export type Held = { readonly answer: unknown; readonly at: number };
 
 // value: one fact as the window holds it: its last answer, the revision told with it, whether that answer is true now,
 // value: from which instant a telling makes it so, and what its readers were last told. `asking` is when it was last
@@ -32,6 +32,8 @@ export type Fact = {
     asking: number;
     readonly breaks: ReturnType<typeof breaking>;
     readonly readers: Set<(read: Read<unknown>) => void>;
+    // value: hears each answer the engine says is true now, for the one read kept on this Mac.
+    readonly learned?: (held: Held) => void;
     readonly wanted: Wanted;
     ask: Stop;
     failed: boolean;
@@ -46,7 +48,7 @@ export type Fact = {
 
 const nothing = (): undefined => undefined;
 
-export function factOf(wanted: Wanted, held?: Held): Fact {
+export function factOf(wanted: Wanted, held?: Held, learned?: Fact['learned']): Fact {
     return {
         answered: undefined,
         ask: nothing,
@@ -54,6 +56,7 @@ export function factOf(wanted: Wanted, held?: Held): Fact {
         breaks: breaking(),
         failed: false,
         held,
+        ...(learned === undefined ? {} : { learned }),
         loud: 0,
         now: { kind: 'waiting' },
         own: false,
@@ -95,6 +98,9 @@ export function learn(fact: Fact, held: Held, settled: boolean): void {
     fact.failed = false;
     fact.settled ||= settled;
     fact.own &&= !fact.settled;
+    if (fact.settled) {
+        fact.learned?.(held);
+    }
     say(fact, {
         at: held.at,
         kept: !fact.settled,

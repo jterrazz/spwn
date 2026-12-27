@@ -11,6 +11,7 @@ import { Findings as Held } from './internal/application/findings.ts';
 import type { Reporter } from './internal/application/findings.ts';
 import { identifier } from './internal/application/identity.ts';
 import type { Check, Found, Lasting } from './internal/application/judging.ts';
+import type { Owned } from './internal/application/owned.ts';
 import type { Down } from './internal/application/resting.ts';
 import { sha256 } from './internal/infrastructure/digest/sha256.ts';
 import { Book } from './internal/infrastructure/peers/book.ts';
@@ -50,6 +51,8 @@ export type Machines = (context: Context) => Promise<readonly string[]>;
 // and whether a machine is stopped now, or is being started or stopped, none saying none is.
 export type Given = {
     readonly checks?: readonly Check[];
+    // value: what the engine finds wrong of itself; none for a program that is no engine.
+    readonly owned?: Owned;
     readonly clock?: { readonly now: () => Date };
     // value: what a stopped machine that should run needs of its owner; none says it needs nothing.
     readonly down?: Down | undefined;
@@ -106,6 +109,7 @@ export function compose(given: Given): Findings {
     const findings = new Held({
         checks: given.checks ?? [],
         clock: given.clock,
+        owned: given.owned,
         cleared: new Cleared(given.shelf === undefined ? inProcess() : lazy(given.shelf)),
         digest: sha256,
         down: given.down,
