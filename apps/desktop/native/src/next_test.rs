@@ -13,6 +13,10 @@ use super::{
 };
 use crate::scratch::folder;
 
+#[path = "marks.generated.rs"]
+mod marks;
+use marks::MARKS;
+
 // value: what one call told, in order.
 fn told(path: &std::path::Path, call: &str) -> (Vec<Heard>, String) {
     let heard = RefCell::new(Vec::new());
@@ -292,6 +296,11 @@ fn mark() -> Option<String> {
     Some(String::from("0123456789abcdef"))
 }
 
+// value: the marks the engine itself made for an act.
+fn made(call: &str) -> impl Iterator<Item = &'static str> + '_ {
+    MARKS.iter().filter(move |(act, _)| *act == call).map(|(_, mark)| *mark)
+}
+
 // invariant: an act whose question showed a plan leaves only with the mark of that plan, whole, and its plan with none.
 #[test]
 fn an_act_held_by_its_plan_leaves_only_with_its_mark() {
@@ -314,7 +323,11 @@ fn an_act_held_by_its_plan_leaves_only_with_its_mark() {
     ];
     assert_eq!(acts.len(), PLANNED.len());
     for (call, input, word) in &acts {
-        assert_eq!(refusal(call, input, word), None, "{call}");
+        assert_eq!(made(call).count(), 1, "{call}");
+        for seen in made(call) {
+            let shown = Word { seen: Some(String::from(seen)), ..word.clone() };
+            assert_eq!(refusal(call, input, &shown), None, "{call} {seen}");
+        }
         for seen in [None, Some(""), Some("0123"), Some("doubt:0123456789abcdef"), Some("0123456789ABCDEF")] {
             let other = Word { seen: seen.map(String::from), ..word.clone() };
             assert!(refusal(call, input, &other).is_some(), "{call} {seen:?}");
@@ -333,8 +346,9 @@ fn an_act_on_a_machine_leaves_with_the_mark_of_that_machine_alone() {
         typed: None,
         seen: seen.map(String::from),
     };
-    let whole = mark();
+    let whole = made("rules.choose").next().map(String::from);
     for call in STANDING {
+        assert_eq!(made(call).count(), 1, "{call}");
         let mut input = fitting(call);
         let chosen = call == "rules.choose";
         if chosen {
@@ -342,7 +356,9 @@ fn an_act_on_a_machine_leaves_with_the_mark_of_that_machine_alone() {
         }
         let place = (!chosen).then_some("dev");
         assert_eq!(refusal(call, &input, &on(place, None)), None, "{call}");
-        assert_eq!(refusal(call, &input, &on(place, whole.as_deref())), None, "{call}");
+        for seen in made(call) {
+            assert_eq!(refusal(call, &input, &on(place, Some(seen))), None, "{call} {seen}");
+        }
         for seen in ["", "0123", "doubt:0123456789abcdef", "0123456789ABCDEF"] {
             assert!(refusal(call, &input, &on(place, Some(seen))).is_some(), "{call} {seen:?}");
         }
@@ -759,6 +775,10 @@ fn fitting(act: &str) -> Value {
 fn a_doubtful_image_is_answered_by_its_name_and_its_mark() {
     let typed = Word { confirmed: false, target: Some(String::from("macos")), typed: Some(String::from("macos")), seen: Some(String::from("doubt:0123456789abcdef")) };
     for call in ["images.update", "images.delete"] {
+        assert_eq!(made(call).count(), 1, "{call}");
+        for seen in made(call) {
+            assert_eq!(refusal(call, &json!({ "image": "macos" }), &Word { seen: Some(String::from(seen)), ..typed.clone() }), None, "{call} {seen}");
+        }
         assert_eq!(refusal(call, &json!({ "image": "macos" }), &typed), None, "{call}");
         assert!(refusal(call, &json!({ "image": "dev" }), &typed).is_some(), "{call}");
         assert!(refusal(call, &json!({ "image": "macos", "unproved": "macos" }), &typed).is_some(), "{call}");
@@ -1094,7 +1114,9 @@ fn the_spawn_preview_limits_tool_names_to_built_in_jobs() {
 fn a_mark_goes_back_with_the_name_typed_for_a_deletion_alone() {
     let named = Word { target: Some("m2".into()), typed: Some("m2".into()), ..Word::default() };
     let marked = |seen: &str, word: &Word| Word { seen: Some(seen.into()), ..word.clone() };
-    for seen in ["0123456789abcdef", "doubt:0123456789abcdef"] {
+    let whole: Vec<&str> = made("machines.delete").collect();
+    assert_eq!(whole.iter().map(|seen| seen.starts_with("doubt:")).collect::<Vec<_>>(), [false, true]);
+    for seen in whole {
         assert_eq!(refusal("machines.delete", &json!({}), &marked(seen, &named)), None, "{seen}");
         assert_eq!(refusal("servers.enable", &json!({}), &marked(seen, &named)).is_none(), !seen.starts_with("doubt:"));
         assert!(refusal("machines.show", &json!({}), &marked(seen, &Word::default())).is_some());

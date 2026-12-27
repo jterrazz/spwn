@@ -96,8 +96,9 @@ async function follow(names: readonly string[], asked = false, ends = soon) {
     };
 }
 
-// value: an engine whose first fetch takes 70 s of its clock, then ends well or fails, and the acts it told the end of.
-function telling(fails: boolean) {
+// value: an engine whose first fetches, one unless said, take 70 s of its clock each, then end well or fail, and the acts
+// value: it told the end of.
+function telling(fails: boolean, long = 1) {
     let at = 0;
     let runs = 0;
     const heard: string[] = [];
@@ -108,7 +109,7 @@ function telling(fails: boolean) {
         async (_context, input) => {
             await fetch.through();
             runs += 1;
-            at += runs === 1 ? 70_000 : 0;
+            at += runs <= long ? 70_000 : 0;
             if (fails) {
                 throw new Error('the registry did not answer');
             }
@@ -340,6 +341,22 @@ describe('fetches', () => {
         await Promise.all([own, dev]);
 
         // Then - the fetch tells once, though it ran twice, and the make once
+        expect(heard.toSorted()).toStrictEqual(['images.update', 'machines.create']);
+    });
+
+    test("an owner's own fetch that ran long behind a make's tells once", async () => {
+        // Given - dev, whose make started the fetch of macos, and the owner's own queued behind it, each of 70 s
+        const { calls, fetch, heard, registry } = telling(false, 2);
+        const dev = made(calls, 'dev');
+        await fetch.reached;
+        const own = found(calls, 'images.update').invoke(asker([], reading), '{"image":"macos"}');
+        await reached(registry, 'queued');
+
+        // When - the fetch is let go
+        fetch.letGo();
+        await Promise.all([own, dev]);
+
+        // Then - the owner's fetch tells once, at its own end, and the make once
         expect(heard.toSorted()).toStrictEqual(['images.update', 'machines.create']);
     });
 });

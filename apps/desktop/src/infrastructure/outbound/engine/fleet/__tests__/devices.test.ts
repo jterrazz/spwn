@@ -268,6 +268,31 @@ describe('devices', () => {
         // Then - it keeps it
         expect(drawn(reads)[0]).toBe(true);
     });
+
+    test('a Mac linked by command is drawn, and a forgotten one leaves, by the watch alone', async () => {
+        // Given - an open window whose devices were read
+        const engine = holding();
+        const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).devices);
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
+        engine.of('devices.list')[0]?.tell(line({ answer: PAIRED }));
+        const names = (): readonly string[] => valueOf(last(reads)).map(({ name }) => name);
+        const drew = [names()];
+
+        // When - a command links a Mac, then forgets it, and the engine tells each
+        const linked = [{ name: 'mini', target: 'mini.local' }];
+        await changed(engine, 'devices.list', { answer: { ...PAIRED, linked } });
+        drew.push(names());
+        await changed(engine, 'devices.list', { answer: PAIRED });
+        drew.push(names());
+
+        // Then - the page follows both, and asked its list once
+        expect(drew).toStrictEqual([
+            ['Mac mini', 'macbook-pro'],
+            ['Mac mini', 'macbook-pro', 'mini'],
+            ['Mac mini', 'macbook-pro'],
+        ]);
+        expect(engine.of('devices.list')).toHaveLength(1);
+    });
 });
 
 async function refusedWatch(): Promise<void> {

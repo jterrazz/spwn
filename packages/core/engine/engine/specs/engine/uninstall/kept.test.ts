@@ -110,6 +110,8 @@ describe('kept', () => {
             'Library/Caches/sh.spwn.app/foreign',
             'Library/WebKit/sh.spwn.next.other',
             'Library/WebKit/sh.spwn.app/foreign',
+            'Library/Preferences/sh.spwn.app.plist',
+            'Library/Preferences/sh.spwn.next.other.plist',
             '.local/share/spwn-next/foreign',
             '.config/spwn-next/foreign',
             '.ssh/known_hosts',
@@ -186,27 +188,29 @@ describe('kept', () => {
     });
 
     test('what the window keeps in the Library goes, and is said removed by its path', async () => {
-        // Given - Spwn installed, with the storage and the cache of its window in the Library
+        // Given - Spwn installed, with the storage, the cache and the preferences of its window in the Library
         const place = uninstallable();
         lay(
             join(place.home, 'Library/WebKit/sh.spwn.next/WebsiteData/LocalStorage/kept'),
             'a page',
         );
         lay(join(place.home, 'Library/Caches/sh.spwn.next/WebKit/NetworkCache/kept'), 'cached');
+        lay(join(place.home, 'Library/Preferences/sh.spwn.next.plist'), 'its size');
         const told = await uninstalling(place, { keys: await kept() });
 
         // When - it is uninstalled
         const [exit, answered] = await told('engine', 'uninstall', '--confirm', 'uninstall');
 
-        // Then - both folders are gone and named, and the Library and its two folders stay
+        // Then - the three are gone and named, and the Library and its folders stay
         expect(exit).toBe(0);
         expect(answered).toContain(
-            `"${place.home}/Library/WebKit/sh.spwn.next","${place.home}/Library/Caches/sh.spwn.next"`,
+            `"${place.home}/Library/WebKit/sh.spwn.next","${place.home}/Library/Caches/sh.spwn.next","${place.home}/Library/Preferences/sh.spwn.next.plist"`,
         );
         expect([
             names(join(place.home, 'Library/WebKit')),
             names(join(place.home, 'Library/Caches')),
-        ]).toStrictEqual([[], []]);
+            names(join(place.home, 'Library/Preferences')),
+        ]).toStrictEqual([[], [], []]);
     });
 
     test.each([
@@ -237,7 +241,25 @@ describe('kept', () => {
     test.each([
         ['the folder of the caches', '.cache', ['.cache/spwn-next']],
         ['the caches', '.cache/spwn-next', ['.cache/spwn-next']],
-        ['the Library', 'Library', ['Library/WebKit/sh.spwn.next', 'Library/Caches/sh.spwn.next']],
+        [
+            'the Library',
+            'Library',
+            [
+                'Library/WebKit/sh.spwn.next',
+                'Library/Caches/sh.spwn.next',
+                'Library/Preferences/sh.spwn.next.plist',
+            ],
+        ],
+        [
+            'the Preferences of the Library',
+            'Library/Preferences',
+            ['Library/Preferences/sh.spwn.next.plist'],
+        ],
+        [
+            'the preferences of the window',
+            'Library/Preferences/sh.spwn.next.plist',
+            ['Library/Preferences/sh.spwn.next.plist'],
+        ],
         ['the WebKit of the Library', 'Library/WebKit', ['Library/WebKit/sh.spwn.next']],
         ['the Caches of the Library', 'Library/Caches', ['Library/Caches/sh.spwn.next']],
         ['what the window stores', 'Library/WebKit/sh.spwn.next', ['Library/WebKit/sh.spwn.next']],

@@ -259,7 +259,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
         const writing = lined(meta) && keep !== undefined;
         const acting =
             writing || (lined(meta) && ended !== undefined)
-                ? timed(handler, ended, clock)
+                ? timed(handler, ended, clock, (name, input) => fetches.owed(name, input))
                 : handler;
         const answering =
             meta.watch || meta.follows

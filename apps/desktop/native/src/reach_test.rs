@@ -188,3 +188,20 @@ fn an_ask_after_a_refusal_waits_for_no_prompt_and_a_network_that_was_down_shorte
         ]
     );
 }
+
+#[test]
+fn the_first_try_again_after_a_prompt_macos_held_is_brief() {
+    // Given - a process, and how many times each of its asks sent
+    let stood = Stood::new();
+    let ask = |send: &dyn Fn() -> io::Result<usize>| {
+        let sends = Cell::new(0);
+        let said = asked_once(&stood, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
+        (said, sends.get())
+    };
+
+    // When - macOS holds the first ask as long as its prompt may be up, then the one a person tries again
+    let said = [ask(&hold), ask(&hold), ask(&|| Ok(1))];
+
+    // Then - the second answers within `BRIEF`, and one let through is said at once
+    assert_eq!(said, [("not-yet", 20), ("refused-or-unreachable", 3), ("allowed", 1)]);
+}

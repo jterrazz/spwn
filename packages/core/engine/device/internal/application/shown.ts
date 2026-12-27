@@ -1,15 +1,15 @@
 import type { Marked } from '../../../../kernel/call/call.ts';
 import { mismatch, typedOf } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { markBy } from '../../../../kernel/confirmation/mark.ts';
 import { shownOf } from '../../../../kernel/confirmation/shown.ts';
 import { changed } from '../../contract/modes.ts';
-import { encoded } from '../domain/key.ts';
 import type { Crypto } from '../domain/key.ts';
 
 // value: what an act on a device is about, as a person reads it, and the mark of it.
 export function seenOf(crypto: Crypto, name: string, now: string): Marked {
     const read = crypto.encode(JSON.stringify([name, now]));
-    return { now, seen: encoded(crypto.digest(read)).slice(0, 16) };
+    return { now, seen: markBy(crypto.digest(read)) };
 }
 
 // invariant: an act runs for what its person was shown: a word that carries the mark of anything else runs nothing and

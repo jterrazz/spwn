@@ -1,6 +1,7 @@
 import { button, component, content, field } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import { actOf } from '../../../../../application/fleet/acts.ts';
 import {
     clock,
     FLEET,
@@ -10,9 +11,10 @@ import {
 } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
+import { Confirmation } from '../confirm.tsx';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
 import type { Visitor } from './pressed.tsx';
-import { NOW } from './world.ts';
+import { aroundIn, fleetOf, NOW } from './world.ts';
 
 const [MADE, SINCE] = ['0123456789abcdef', 'fedcba9876543210'];
 const DOUBT = `doubt:${MADE}`;
@@ -38,6 +40,8 @@ const refused = (code: string, seen?: string) =>
             when: 'nothing was deleted',
         },
     });
+
+const ignored = (): undefined => undefined;
 
 function Page() {
     const overlays = useOverlays();
@@ -107,6 +111,32 @@ const entered = () => document.querySelector<HTMLInputElement>('[data-in=typed]'
 const sent = (seen: string) => ({ seen, shown: 'tmp-bench9', target: 'm2', typed: 'tmp-bench9' });
 
 describe('confirm', () => {
+    test('a command that ends in a yes is drawn whole, and any other on its one line', async () => {
+        // Given - the question that takes back a yes, then the one that restarts
+        const fleet = fleetOf();
+        const { view } = aroundIn(fleet);
+        const inputs = { machine: 'domekitchen-linux' };
+
+        // When - each is drawn
+        const drawn = [];
+        for (const name of ['servers.disable', 'machines.restart'] as const) {
+            const act = actOf({ inputs, name }, view, fleet.built);
+            const { html } = await component.render(
+                <Confirmation
+                    act={act}
+                    answer={ignored}
+                    copy={ignored}
+                    meet={ignored}
+                    view={view}
+                />,
+            );
+            drawn.push(html.text.includes('data-whole'));
+        }
+
+        // Then - the first alone is read to its last word
+        expect(drawn).toStrictEqual([true, false]);
+    });
+
     test('a machine Spwn made is asked once and leaves with the mark of what was shown', async () => {
         // Given - a machine whose identity the engine proves
         const { drawn, open, tell, words } = deleting();

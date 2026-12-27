@@ -133,6 +133,11 @@ const GONE = (
     </div>
 );
 
+// value: a command that ends in a yes, read to its last word; any other is drawn on one line, cut where the sheet ends.
+function isWhole({ command }: Act): true | undefined {
+    return 'line' in command && command.line.endsWith(' --yes') ? true : undefined;
+}
+
 // invariant: nothing runs before the owner confirms: Escape and Cancel answer nothing; Enter confirms what is
 // invariant: not dangerous; a dangerous act with a name to type keeps its verb closed, and Enter dead, until the name
 // invariant: matches; a blocked act keeps both closed; a dangerous act with no name to type has no ↵ and focuses Cancel.
@@ -168,7 +173,7 @@ export function Confirmation({
                 aria-labelledby="sh-t"
                 aria-modal="true"
                 className="sheet enter"
-                data-rule-warning={act.call.ruleNeedsYes}
+                data-whole={isWhole(act)}
                 ref={refs.dialog}
                 role="alertdialog"
                 tabIndex={-1}

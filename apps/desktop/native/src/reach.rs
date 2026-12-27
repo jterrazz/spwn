@@ -26,19 +26,19 @@ pub const HOPS: u32 = 1;
 pub const TRIES: usize = 20;
 pub const EVERY: Duration = Duration::from_secs(1);
 
-// value: how many times an ask sends once macOS refused one: no prompt is left to wait for, so three, two seconds.
+// value: how many times an ask sends once macOS held one whole: no prompt is left to wait for, so three, two seconds.
 pub const BRIEF: usize = 3;
 
 // value: what this process learned of its asks: whether one was made, since the first may have raised the prompt and a
-// value: later one never does, and whether macOS held the last one after it, which only System Settings undoes.
+// value: later one never does, and whether macOS held the last one whole, as long as its prompt may be up.
 pub struct Stood {
     asked: AtomicBool,
-    refused: AtomicBool,
+    kept_out: AtomicBool,
 }
 
 impl Stood {
     pub const fn new() -> Self {
-        Self { asked: AtomicBool::new(false), refused: AtomicBool::new(false) }
+        Self { asked: AtomicBool::new(false), kept_out: AtomicBool::new(false) }
     }
 }
 
@@ -86,7 +86,7 @@ pub fn answered(
 }
 
 // invariant: an ask is the first only once per process: `once` is turned at each, whatever it then finds, so a held
-// invariant: ask is said not yet one time and refused or unreachable at every later one. Once macOS held a later one
+// invariant: ask is said not yet one time and refused or unreachable at every later one. Once macOS held one
 // invariant: whole, the next sends `BRIEF` times at most; a network that was down is no refusal and shortens nothing.
 pub fn asked(
     stood: &Stood,
@@ -95,7 +95,7 @@ pub fn asked(
     wait: &dyn Fn(),
 ) -> &'static str {
     let first = !stood.asked.swap(true, Ordering::SeqCst);
-    let tries = if stood.refused.load(Ordering::SeqCst) { tries.min(BRIEF) } else { tries };
+    let tries = if stood.kept_out.load(Ordering::SeqCst) { tries.min(BRIEF) } else { tries };
     let holding = Cell::new(true);
     let word = answered(
         first,
@@ -107,7 +107,7 @@ pub fn asked(
         },
         wait,
     );
-    stood.refused.store(word == SAID[2] && holding.get(), Ordering::SeqCst);
+    stood.kept_out.store(word != SAID[0] && holding.get(), Ordering::SeqCst);
     word
 }
 

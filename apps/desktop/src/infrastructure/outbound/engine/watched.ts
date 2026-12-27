@@ -1,5 +1,6 @@
 import type { Picture } from '../../../application/gateway/shell.ts';
 import type { Line } from './deadline.ts';
+import type { Meetings } from './met.ts';
 import type { Waits } from './transport.ts';
 import type { Visibility } from './visible.ts';
 
@@ -144,6 +145,7 @@ export type Link = {
     readonly waits?: Waits;
     readonly visibility?: Visibility;
     readonly acts?: Acts;
+    readonly meets?: Meetings;
     readonly timer: Timer;
     readonly transport: Line;
 };

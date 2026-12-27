@@ -83,10 +83,13 @@ function moving(first: Serving) {
                 told(server);
             }
         },
-        // value: what was read stays, kept, as while it is read again or once the engine is gone.
-        silence: (): void => {
+        // value: what was read stays, kept, as while it is read again or once the engine is gone; with a retry once it is late.
+        silence: (retry?: () => void): void => {
+            const late =
+                retry === undefined ? {} : { refresh: { kind: 'waiting', retry } as const };
+            server = { at: NOW, kept: true, kind: 'read', value: last, ...late };
             for (const told of servers) {
-                told({ at: NOW, kept: true, kind: 'read', value: last });
+                told(server);
             }
         },
         turn: (power: string): void => {
@@ -217,6 +220,77 @@ describe('serving', () => {
         // Then - no age while it is read again nor once it is, and its age from then on
         expect(drew.map((one) => one.startsWith('as of '))).toStrictEqual([false, false, true]);
     });
+
+    test('the age of what is drawn is said while it is read again, once that read is late', async () => {
+        // Given - a server that runs, kept running
+        const { fleet, silence, turn } = moving(RUNS);
+        const { Tab } = module;
+        const drew: string[] = [];
+        const kept = (): void => {
+            drew.push(document.querySelector('.xtab .aged')?.textContent ?? '');
+        };
+
+        // When - its machine stops and its server is read again, then that read takes too long
+        await component.render(
+            drawn(<Tab machine="domekitchen-linux" />, fleet, heard()),
+            async (visitor) => {
+                await visitor.see(content('Spwn starts it again when it stops by itself.'));
+                flushSync(() => {
+                    turn('stopped');
+                });
+                flushSync(() => {
+                    silence();
+                });
+                kept();
+                flushSync(() => {
+                    silence(() => undefined);
+                });
+                kept();
+            },
+        );
+
+        // Then - no age while the read is on time, and its age once it is late
+        expect(drew.map((one) => one.startsWith('as of '))).toStrictEqual([false, true]);
+    });
+
+    test.each([
+        ['read as it opens', false],
+        ['kept, then read', true],
+    ])(
+        'a Servers tab opened as its server stops, %s, never says that it is running again',
+        async (_, isKept) => {
+            // Given - a server just read stopped, before the row of its machine says so
+            const { fleet, serve, silence, turn } = moving(STOPS);
+            const { Tab } = module;
+            if (isKept) {
+                silence();
+            }
+            const drew: string[] = [];
+            const kept = (): void => {
+                drew.push(document.querySelector('.xtab')?.textContent ?? '');
+            };
+
+            // When - the tab opens, its server is read, then the row says it too
+            await component.render(
+                drawn(<Tab machine="domekitchen-linux" />, fleet, heard()),
+                async (visitor) => {
+                    await visitor.see(heading('Server'));
+                    flushSync(() => {
+                        serve(STOPS);
+                    });
+                    kept();
+                    flushSync(() => {
+                        turn('stopped');
+                    });
+                    kept();
+                },
+            );
+
+            // Then - it is stopped, before the row and after it
+            expect(drew.join('')).not.toMatch(/running again|Not checked since/u);
+            expect(drew[0]).toContain('It is stopped. Spwn starts it within a minute.');
+        },
+    );
 
     test('the Servers tab says what is kept running and what the check answered, and no figure nobody measures', async () => {
         // Given - a server whose check does not answer, then one with no check

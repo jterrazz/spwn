@@ -1,0 +1,26 @@
+// value: for each act the window hands back with a mark, one the engine itself made for it; written by
+// `make generate` from the engine composed as it ships, over machines and devices that answer.
+pub const MARKS: [(&str, &str); 22] = [
+    ("accounts.sign-out", "c1a8a4119361d3d7"),
+    ("automations.remove", "20b9eab11ea204a4"),
+    ("devices.forget", "e23af6249336e59a"),
+    ("devices.link", "d6f76c9487dae85c"),
+    ("extensions.off", "c8c0b475d8b03a7f"),
+    ("extensions.on", "be50384b3a3af487"),
+    ("extensions.unset", "be748fb6ca8a0cfe"),
+    ("images.delete", "doubt:fa363d7104463bc1"),
+    ("images.update", "doubt:fa363d7104463bc1"),
+    ("machinefile.apply", "84b0fe7687edae49"),
+    ("machinefile.follow", "84b0fe7687edae49"),
+    ("machines.delete", "84b0fe7687edae49"),
+    ("machines.delete", "doubt:6e4a543af8126ed4"),
+    ("plugins.update", "9d62b99310cef450"),
+    ("ports.unshare", "dda4983d5d206550"),
+    ("rules.choose", "84b0fe7687edae49"),
+    ("servers.enable", "84b0fe7687edae49"),
+    ("settings.refresh", "84b0fe7687edae49"),
+    ("settings.set", "84b0fe7687edae49"),
+    ("settings.unset", "84b0fe7687edae49"),
+    ("storage.free", "4fa58137e1350591"),
+    ("storage.move", "e5af1b059eec09f6"),
+];

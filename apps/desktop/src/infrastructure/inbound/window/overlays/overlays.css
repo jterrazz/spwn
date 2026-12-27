@@ -46,8 +46,9 @@
 .sheet p {
     color: var(--t2);
 }
-.sheet[data-rule-warning] .cmdline code {
-    white-space: normal;
+.sheet[data-whole] .cmdline code {
+    overflow: visible;
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 .sheet .ft {

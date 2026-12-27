@@ -9,6 +9,9 @@ import { unremoved } from '../../contract/uninstall.ts';
 // names each folder, so another program's or another channel's lies beside it and is never reached.
 export const windowed: readonly string[] = [`Library/WebKit/${id}`, `Library/Caches/${id}`];
 
+// value: where macOS keeps the preferences of the app, the frame of its window among them: a file of the app's own id.
+export const preferred = `Library/Preferences/${id}.plist`;
+
 // value: whether an error is a failure of one of these codes, found along its chain of causes.
 export function is(error: unknown, ...codes: readonly string[]): boolean {
     const code = held(error)?.mode.code;

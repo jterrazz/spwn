@@ -165,6 +165,7 @@ function watch(on: Sight): void {
         return JSON.stringify({ call, input, rev: isHeld(fact) ? fact.rev : 0 });
     });
     const epoch = on.epoch === undefined ? {} : { epoch: on.epoch };
+    let isMet = false;
     on.hang = request(
         on.link,
         { call: WATCH, input: { ...epoch, want } },
@@ -178,7 +179,12 @@ function watch(on: Sight): void {
                     return true;
                 }
                 on.breaks.clear();
-                const whole = change.whole || change.epoch !== on.epoch;
+                const isOther = change.epoch !== on.epoch;
+                if (!isMet) {
+                    isMet = true;
+                    on.link.meets?.met(on.epoch !== undefined && isOther);
+                }
+                const whole = change.whole || isOther;
                 on.epoch = change.epoch;
                 for (const [key, fact] of named({ ...change, whole }, order, on.facts)) {
                     keys.set(key, fact);

@@ -48,6 +48,14 @@ function idOf(operation: unknown): string {
     return typeof id === 'string' ? id : '';
 }
 
+// value: the image a fetch is asked, by its input: none where it names none.
+function imageOf(input: string): string {
+    const asked: unknown = JSON.parse(input);
+    const image: unknown =
+        typeof asked === 'object' && asked !== null ? Reflect.get(asked, 'image') : undefined;
+    return typeof image === 'string' ? image : '';
+}
+
 // value: a make that waits for its image: the fetch it follows, by the id of its operation, `own` for one a make
 // started, none before one runs; and what is left of it once the make let it go.
 type Follower = {
@@ -83,6 +91,7 @@ type Asked = {
 export class Fetches {
     readonly #asked: Asked;
     readonly #followers = new Map<string, Follower>();
+    readonly #owed = new Map<string, { readonly to: string; readonly took: number }>();
 
     constructor(asked: Asked) {
         this.#asked = asked;
@@ -106,6 +115,23 @@ export class Fetches {
                 this.#followers.delete(token);
             }
         }
+    }
+
+    // value: how long the fetch before the owner's own ran.
+    owed(name: string, input: string): number {
+        const owed = name === fetchCall ? this.#owed.get(imageOf(input)) : undefined;
+        const state = owed && this.#asked.registry?.find(owed.to).state;
+        return owed === undefined || state === undefined || !unended.has(state) ? 0 : owed.took;
+    }
+
+    // invariant: the fetch a make started tells nothing of its own end. Where the owner's own is queued behind it, that
+    // one is owed its time, so the two tell once, at the end of the last; no other fetch of the image is.
+    #owes(image: string, took: number): boolean {
+        const queued = this.#fetches(image).find(({ state }) => state === 'queued');
+        if (queued !== undefined) {
+            this.#owed.set(image, { to: queued.id, took });
+        }
+        return true;
     }
 
     // value: the fetch that goes on once the make of that token let it go: none for a make that waits for none.
@@ -195,10 +221,6 @@ export class Fetches {
         );
     }
 
-    #queued(image: string): boolean {
-        return this.#fetches(image).some(({ state }) => state === 'queued');
-    }
-
     async #ceased(image: string): Promise<void> {
         const { registry } = this.#asked;
         const [running] = this.#fetches(image);
@@ -211,7 +233,6 @@ export class Fetches {
     // operation of its image before the make waits for it, so every make after it finds it there. An engine that
     // serves no fetch says so as the fetch's failure, never as a fetch that ended well. A make cancelled before a fetch
     // runs starts none, and one asked while a fetch is told to end waits for that end and starts another.
-    // invariant: the make tells the end of the fetch it started, but where the owner's own is queued behind that one.
     async #ran(one: Follower, signal: AbortSignal | undefined): Promise<unknown> {
         const { image } = one;
         const { engine, registry, update } = this.#asked;
@@ -239,7 +260,7 @@ export class Fetches {
             const told = operatingOn(engine, (operation) => {
                 one.follows ??= { id: idOf(operation), own: true };
             });
-            const quiet = toldElsewhere(told, () => !this.#queued(image));
+            const quiet = toldElsewhere(told, (took) => this.#owes(image, took));
             await fetching.invoke(quiet, JSON.stringify({ image }));
         } catch (error) {
             return error;
