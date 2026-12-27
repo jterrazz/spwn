@@ -223,9 +223,9 @@ describe('underway', () => {
         },
         {
             how: 'that only the journal remembers',
-            lines: [{ ...told('machines.create', 1), failure: 'no-room', outcome: 'failed' }],
+            lines: [{ ...told('machines.create', 1), outcome: 'failed', sentence: 'no room' }],
             operations: [],
-            says: 'Its creation did not finish. Its journal lines stay.',
+            says: 'Its creation did not finish. No room. Its journal lines stay.',
         },
     ])(
         'after a reload, a creation $how is said not made, and is asked again by its name',
@@ -349,7 +349,6 @@ describe('underway', () => {
                 await lists(guest('stopped'));
                 await visitor.see(button('Start'));
                 await visitor.gone(content('Stopped · Start to continue setup'));
-                await visitor.gone(button('Continue setup'));
                 says = main();
                 await lists();
                 await visitor.see(heading('This machine is gone'));

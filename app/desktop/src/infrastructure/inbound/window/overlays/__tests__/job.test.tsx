@@ -198,15 +198,24 @@ describe('job', () => {
         expect(page).toContain('Installedruff');
     });
 
+    test('a stopped guest whose file was never read has no setup to continue', async () => {
+        // Given - a guest set up earlier or never: the file of one that is stopped is not read
+        const page = await visited('expired');
+
+        // Then - its page offers no setup
+        expect(page).toContain('Start');
+        expect(page).not.toContain('Continue setup');
+    });
+
     test('a guest outlives the creation operation', async () => {
-        // Given - a local guest with no recent operation
-        const { fleet, engine } = workstation('expired');
+        // Given - a local guest with no recent operation, whose file was read as not matched
+        const { fleet, engine } = workstation('unfinished');
         globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
         let page = '';
         await component.render(
             <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
             async (visitor) => {
-                await visitor.see(heading('Previous'));
+                await visitor.see(button('Continue setup'));
                 page = document.querySelector('main')?.textContent ?? '';
             },
         );

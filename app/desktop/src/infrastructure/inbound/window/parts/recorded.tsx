@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 
 import type { JournalEntry } from '../../../../application/fleet/model.ts';
 import { dur, hm, serviceName, stamp } from '../../../../application/fleet/said.ts';
+import { sentenced } from './worded.tsx';
 
 // value: each call the journal keeps, in words: done, not done, on what, and how its machine is said after it. With no
 // value: such word the machine is the object, and with an empty one no machine is said.
@@ -126,7 +127,7 @@ export function description(entry: JournalEntry): string {
     if (reason === undefined || reason === '') {
         return action;
     }
-    return `${action}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}${/[.!?]$/u.test(reason) ? '' : '.'}`;
+    return `${action}. ${sentenced(reason)}`;
 }
 
 const detailOf = (entry: JournalEntry): string => {
