@@ -2,6 +2,7 @@ import { Program } from '../../../../../kernel/command/command.ts';
 import {
     background,
     recordedOutput,
+    recordedTarget,
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
@@ -117,6 +118,20 @@ describe('rename', () => {
             'rename of dev to Build Box',
             'resize and rename of Build Box to dev',
         ]);
+    });
+
+    test('the journal names the machine of a creation that failed', async () => {
+        // Given - a host whose creation fails
+        const host = new Fake({ name: 'dev', state: 'stopped' });
+        host.create = async () => await Promise.reject(new Error('the host went away'));
+        const program = new Program({ calls: over(host, []).calls, name: 'spwn' });
+        const line = recording(context, 'machines.create');
+
+        // When - a machine is asked
+        const [exit] = await program.told(line, ['machines', 'create', 'lab', '--image', 'base']);
+
+        // Then - it failed, and its line names it
+        expect([exit !== 0, recordedTarget(line)]).toStrictEqual([true, 'lab']);
     });
 
     test('a machine is made under the name typed, and gets the id derived from it, the next number when its slug is held', async () => {

@@ -231,6 +231,7 @@ export class Machines {
     async create(context: Context, input: CreateInput): Promise<Shown> {
         const order = await this.order(context, input);
         const { name } = order;
+        recordTarget(context, create.name, name);
         const claiming = this.#names.claimedOn(context, async () => {
             unheld(await this.known(context, name), name, '');
         });
@@ -238,7 +239,6 @@ export class Machines {
         try {
             const made = await this.host.machines(context);
             const created = find(made, id);
-            recordTarget(context, create.name, created.name);
             const note = await this.host.noted?.(context, order.image);
             return { ...shown(created), ...(note === undefined ? {} : { note }) };
         } catch (error) {

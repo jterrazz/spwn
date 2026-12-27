@@ -1,4 +1,5 @@
 import type { Line } from '@spwn/core/engine/engine';
+import { realKernel } from '@spwn/core/engine/system';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import {
@@ -15,10 +16,16 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
+import { One } from '../guarded.ts';
+import { Life } from '../life.ts';
 import { Log, logBytes, logFile, logFolder, logged, logOlder } from '../log.ts';
 import { write } from '../serve.ts';
 import { cleared, heldAt, local, short } from './__setup__/ground.ts';
 import { logCases } from './__setup__/logs.ts';
+
+const kernel = realKernel(() => {
+    throw new Error('the process was asked to end');
+});
 
 afterEach(() => {
     cleared();
@@ -240,6 +247,57 @@ describe('log', () => {
 
         // Then - each complete line appears once, including the first of each new file
         expect(batches).toStrictEqual([['older', 'first'], ['café'], ['cut'], ['replacement']]);
+    });
+
+    test('a follow reads what was left of a log moved aside, and one cut by the end of its engine tells the last lines and says so', async () => {
+        // Given - a log followed by an engine that will end
+        const g = await attacked();
+        mkdirSync(g.logs, { mode: 0o700 });
+        const file = join(g.logs, logFile);
+        writeFileSync(file, 't\tf\tfirst\n', { mode: 0o600 });
+        const [context, stop] = withCancel(background());
+        const ticks = [
+            () => {
+                appendFileSync(file, 't\tf\tleft\n');
+                renameSync(file, join(g.logs, logOlder));
+                writeFileSync(file, 't\tf\tnext\n', { mode: 0o600 });
+            },
+            () => {
+                appendFileSync(file, 't\tf\tlast\n');
+                life.end(true);
+                stop();
+            },
+        ];
+        const life = new Life({
+            foreign: async () => await Promise.resolve(''),
+            senses: { dial: kernel.dial, executable: '', ...kernel.boot },
+            state: g.folder.path,
+        });
+        life.hold({
+            ask: stop,
+            folder: g.folder,
+            one: new One(),
+            wait: async () => {
+                (ticks.shift() ?? stop)();
+                await wait();
+            },
+        });
+
+        // When - a line is written as the log turns, then another as the engine ends
+        const told: string[] = [];
+        const ended = await life
+            .log()
+            .read(context, true, (batch) => {
+                told.push(...batch.map((line) => line.says));
+            })
+            .catch((error: unknown) => (error instanceof FailureError ? error.mode.code : error));
+        await g.folder.close();
+
+        // Then - no line is lost, and the follow says it was interrupted
+        expect([told, ended]).toStrictEqual([
+            ['first', 'left', 'next', 'last'],
+            'engine.interrupted',
+        ]);
     });
 
     test('a log that grows past its bound during a long life is moved aside as it is written, the older lines kept beside it', async () => {

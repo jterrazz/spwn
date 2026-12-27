@@ -3,6 +3,7 @@ import { from } from '../../../../kernel/failure/mode.ts';
 import { noExtension } from '../../contract/extensions.ts';
 import { badLines, badSince, logsUnread } from '../../contract/life.ts';
 import type { Line, Logs } from '../../contract/life.ts';
+import { interrupted } from '../../contract/status.ts';
 import type { Log } from './gateway/log.ts';
 
 type Life = {
@@ -82,6 +83,7 @@ export async function logs(
             }
         });
     } catch (error) {
-        throw logsUnread.of(from(error).subject);
+        const failure = from(error);
+        throw failure.mode.code === interrupted.code ? failure : logsUnread.of(failure.subject);
     }
 }

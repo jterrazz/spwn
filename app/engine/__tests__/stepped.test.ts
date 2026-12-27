@@ -358,4 +358,19 @@ describe('stepped', () => {
         // Then - it is cancelled only when it says so
         expect(endedAs(registry.find(id), end, 2).state).toBe(state);
     });
+
+    test('a failed operation says a sentence, with neither the code nor the place of what failed under it', () => {
+        // Given - a fetch, and a failure whose cause names a program by its path
+        const registry = new Operations({ now: () => 1 });
+        const { id } = registry.begun({ ...fetchOf, cancel: () => undefined });
+        const cause = unexpected.because('/opt/tools/tart', new Error('SIGTERM'));
+        const error = unanswered.because('mini', cause);
+
+        // When - its work ends with that failure
+        const { said } = endedAs(registry.find(id), { by: 'work', error, kind: 'threw' }, 2);
+
+        // Then - what failed, about what and how, from a capital to a full stop
+        const { when } = unanswered;
+        expect(said).toBe(`${when.charAt(0).toUpperCase()}${when.slice(1)}: mini: SIGTERM.`);
+    });
 });
