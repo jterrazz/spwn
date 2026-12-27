@@ -5,7 +5,7 @@ import { isUnserved, UNSERVED } from '../../../../../../application/fleet/read.t
 import { module } from '../../../pages/extensions/page.tsx';
 import { hosted } from '../../../pages/journal/__tests__/hosted.tsx';
 import { ExtensionTab } from '../extension.tsx';
-import { fixture } from './demo.ts';
+import { fixture, silent, unread } from './demo.ts';
 
 const activity: typeof module = {
     Page: () => <ExtensionTab id="usage" machine="This Mac" />,
@@ -78,6 +78,43 @@ describe('bodies', () => {
         // Then - the sentence names the place it is on
         expect(result.content.text).toContain(`more work than ${given.whose} can handle at once`);
     });
+
+    test.each(['accounts', 'network', 'storage', 'usage'])(
+        'the %s tab of a stopped machine says so once, and asks it nothing',
+        async (id) => {
+            // Given - a machine that is stopped, whose engine would refuse to read it
+            const asked: string[] = [];
+            const refuses = (name: string) => () => {
+                asked.push(name);
+                return unread<never>(
+                    'what listens on it could not be read: tmp-bench9: tmp-bench9',
+                );
+            };
+            const Page = () => <ExtensionTab id={id} machine="tmp-bench9" />;
+            const result = await component.render(
+                hosted({ Page, routes: ['machine'] }, `#/machine/tmp-bench9/${id}`, {
+                    fleet: {
+                        ...fixture(),
+                        accounts: refuses('accounts'),
+                        network: refuses('network'),
+                        standing: () => silent<never>(),
+                        storage: refuses('storage'),
+                        usage: refuses('usage'),
+                    },
+                }),
+                async (visitor) => {
+                    await visitor.see(heading('This machine is stopped.'));
+                },
+            );
+            const { text } = result.content;
+
+            // Then - one calm sentence with what to do, no failure, no name and no other try
+            expect(text.match(/This machine is stopped\./gu)).toHaveLength(1);
+            expect(text).toContain('Start it to see what it holds.');
+            expect(text).not.toMatch(/could not be read|Read again|tmp-bench9: /u);
+            expect(asked).toStrictEqual([]);
+        },
+    );
 
     test('an extension without a tab offers no navigation or promise of a tab', async () => {
         // Given - the catalogue lists installed services without tabs

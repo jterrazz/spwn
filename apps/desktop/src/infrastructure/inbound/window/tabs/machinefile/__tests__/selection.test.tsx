@@ -81,7 +81,7 @@ async function retry() {
             await visitor.click(button('Check again'));
         },
     );
-    expect(result.content.text).toMatch(/1\/2\s*1 not read/u);
+    expect(result.content.text).toMatch(/1\/2 met\s*1 not read/u);
     const ask = engine.of('checks.run')[0];
     expect([ask?.input, ask?.word]).toStrictEqual([{ machine, only: 'probe' }, {}]);
     ask?.tell(line({ answer: {} }));

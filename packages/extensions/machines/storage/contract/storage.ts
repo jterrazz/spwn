@@ -104,7 +104,7 @@ export const machineOff = new Mode({
     code: 'storage.machine-off',
     repair: 'start it with `spwn machines start <machine>`, then run it again',
     type: refused,
-    when: 'the machine is stopped, so nothing of its home could be read and nothing changed',
+    when: 'the machine is stopped, so nothing of it could be read and nothing changed',
 });
 
 export const machineUnmade = new Mode({
@@ -186,7 +186,7 @@ export type FolderInput = { readonly folder: string };
 // guest is no act of Spwn, so six minutes at most: a disk fills in hours, and a reading measures every folder of it.
 export const usageOf = {
     answers: usage,
-    errors: [unreadable, machineUnmade],
+    errors: [unreadable, ...resting],
     example: 'storage show dev',
     fresh: {
         after: [
@@ -235,7 +235,7 @@ export const free = {
                 ? 'the fetched images that no image, build or machine uses any more, each fetched again when an image needs it. One Spwn cannot prove it fetched stays'
                 : `everything in ${emptied(input.folder).join(', ')} of the home, which its tools fetch or build again${emptied(input.folder).includes(cacheFolder) ? '; every program of the user shares .cache' : ''}; close what uses it first`,
     }),
-    errors: [unreadable, machineUnmade, notFreed, homeCache, changed],
+    errors: [unreadable, ...resting, notFreed, homeCache, changed],
     example: 'storage free --on dev --yes',
     here: (input: FolderInput) => input.folder !== '',
     inputs: folderInput,

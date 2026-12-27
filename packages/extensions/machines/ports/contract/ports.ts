@@ -133,6 +133,13 @@ export const refused = new Mode({
     when: 'Tailscale refused to serve the port, in the words that follow, so nothing was shared',
 });
 
+export const machineOff = new Mode({
+    code: 'ports.machine-off',
+    repair: 'start it with `spwn machines start <machine>`, then run it again',
+    type: declined,
+    when: 'the machine is stopped, so nothing listens on it, and nothing was changed',
+});
+
 export const unreadable = new Mode({
     code: 'ports.unreadable',
     repair: 'check that the machine is running, then run it again',
@@ -144,7 +151,7 @@ const portInput = { port: { help: 'a port number', how: 'argument' } } as const;
 
 export const list = {
     answers: portsDocument,
-    errors: [unreadable],
+    errors: [unreadable, machineOff],
     example: 'ports list --on build',
     fresh: {
         after: [
@@ -187,6 +194,7 @@ export const share = {
         stillShared,
         refused,
         unreadable,
+        machineOff,
         changed,
     ],
     example: 'ports share 3000 --on build --to public --confirm public',
@@ -207,7 +215,7 @@ export const share = {
 
 export const https = {
     answers: portsDocument,
-    errors: [unknownScheme, noTailscale, taken, stillShared, refused, unreadable],
+    errors: [unknownScheme, noTailscale, taken, stillShared, refused, unreadable, machineOff],
     example: 'ports https off --on mini',
     inputs: { state: { help: 'on or off', how: 'argument' } },
     mark: 'plans',
@@ -218,7 +226,7 @@ export const https = {
 
 export const unshare = {
     answers: portsDocument,
-    errors: [notAPort, notShared, stillShared, unreadable, changed],
+    errors: [notAPort, notShared, stillShared, unreadable, machineOff, changed],
     example: 'ports unshare 3000 --on build',
     inputs: portInput,
     mark: 'plans',
@@ -228,7 +236,7 @@ export const unshare = {
 
 export const declare = {
     answers: portsDocument,
-    errors: [notAPort, unknownRoute, badURL, unreadable],
+    errors: [notAPort, unknownRoute, badURL, unreadable, machineOff],
     example: 'ports declare 8080 --on mini --via lan',
     inputs: {
         port: { help: 'a port number', how: 'argument' },
@@ -245,7 +253,7 @@ export const declare = {
 
 export const undeclare = {
     answers: portsDocument,
-    errors: [notAPort, notDeclared, unreadable],
+    errors: [notAPort, notDeclared, unreadable, machineOff],
     example: 'ports undeclare 8080 --on mini',
     inputs: portInput,
     mark: 'acts',

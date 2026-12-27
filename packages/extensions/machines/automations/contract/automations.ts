@@ -33,6 +33,13 @@ export const noJobManager = new Mode({
     when: "the machine has no `launchctl`: only a Mac's jobs are read yet",
 });
 
+export const machineOff = new Mode({
+    code: 'automations.machine-off',
+    repair: 'start it with `spwn machines start <machine>`, then run it again',
+    type: refused,
+    when: 'the machine is stopped, so none of its jobs could be read and nothing changed',
+});
+
 export const unreadable = new Mode({
     code: 'automations.unreadable',
     repair: 'check that the machine is running, then run it again',
@@ -70,7 +77,7 @@ export const notRemoved = new Mode({
 
 export const list = {
     answers: automations,
-    errors: [noJobManager, unreadable],
+    errors: [noJobManager, machineOff, unreadable],
     example: 'automations list this-mac --all',
     // value: a job starts, fails and is added by the programs of the machine, with no act of Spwn.
     fresh: {
@@ -96,7 +103,16 @@ export const remove = {
     confirm: (input: { readonly label: string }) => ({
         consequence: `the job ${input.label}, which stops and no longer starts by itself`,
     }),
-    errors: [notYours, spwnsOwn, outside, noJobManager, unreadable, notRemoved, changed],
+    errors: [
+        notYours,
+        spwnsOwn,
+        outside,
+        noJobManager,
+        machineOff,
+        unreadable,
+        notRemoved,
+        changed,
+    ],
     example: 'automations remove com.example.sync --on build --confirm com.example.sync',
     inputs: {
         label: { help: 'the label of the job, as automations list names it', how: 'argument' },

@@ -1,6 +1,6 @@
 import { baked, channels } from '../../program/channels.ts';
-import { refused } from '../failure.ts';
-import { Mode } from '../mode.ts';
+import { failed, refused } from '../failure.ts';
+import { Mode, restingOf } from '../mode.ts';
 import { Restated } from '../restated.ts';
 import { Unread } from '../unread.ts';
 
@@ -51,6 +51,26 @@ describe('mode', () => {
             new Restated(stopped, { when: 'it sleeps' }).resting,
             new Mode(stopped).resting,
         ]).toStrictEqual(['stopped', 'stopped']);
+    });
+
+    test('a failure says what the machine was, however many reasons are around it', () => {
+        // Given - a refusal of a stopped machine, wrapped by a call, then by an error of JavaScript
+        const words = { repair: 'look', when: 'it ran nothing' };
+        const off = new Mode({
+            ...words,
+            code: 'specimen.off',
+            resting: 'stopped',
+            type: refused,
+        });
+        const unread = new Mode({ ...words, code: 'specimen.unread', type: failed });
+        const wrapped = new Error('asked', { cause: unread.because('dev', off.of('dev')) });
+
+        // Then - it is stopped at any depth, and nothing is said of one that failed for another reason
+        expect(
+            [off.of('dev'), wrapped, unread.because('dev', new Error('timed out')), 'dev'].map(
+                restingOf,
+            ),
+        ).toStrictEqual(['stopped', 'stopped', undefined, undefined]);
     });
 
     test('a refusal made of another keeps its words, a name given to it included', () => {

@@ -6,6 +6,9 @@ import { boxOf, closed, shown, still, visible, whole, windowOn } from './__setup
 
 afterAll(closed);
 
+const ADVICE =
+    'Open the browser on this machine once, let it finish its first run, close every window it opened, ' +
+    'then check this again from here. If it still says so, install it again.';
 const LONG = 'tmp-desktop7-build-of-the-whole-design-team';
 
 describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) => {
@@ -89,6 +92,31 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
         expect.soft(spare).toBeGreaterThanOrEqual(0);
         await devices.context().close();
     });
+
+    test.each([1440, 800, 390])(
+        'a long advice keeps its distance from the edges of its row, at %s',
+        async (width) => {
+            // Given - a setting that is met by hand, and the longest sentence of what to do
+            const route = 'machine/mac-mini/machinefile';
+            const page = await windowOn(website, engine, { query: 'drawn', route, width });
+            await shown(page, '.srow .sverb .btn');
+            const verb = page.locator('.srow .sverb:has(.btn)').first();
+            const row = page.locator('.srow').filter({ has: page.locator('.advice') });
+            await verb.evaluate((cell, said) => {
+                cell.innerHTML = `<span class="t3 small advice">${said}</span>`;
+            }, ADVICE);
+            const [around, words] = [await boxOf(row), await boxOf(row.locator('.advice'))];
+            await page.context().close();
+
+            // Then - there is room above, below and on both sides, and its lines are not a column of words
+            const [end, below] = [around.x + around.width, around.y + around.height];
+            expect.soft(words.y - around.y).toBeGreaterThanOrEqual(8);
+            expect.soft(below - (words.y + words.height)).toBeGreaterThanOrEqual(8);
+            expect.soft(words.x - around.x).toBeGreaterThanOrEqual(8);
+            expect.soft(end - (words.x + words.width)).toBeGreaterThanOrEqual(8);
+            expect.soft(words.width).toBeGreaterThan(around.width / 5);
+        },
+    );
 
     test('a device card keeps its figure on the line of a long name, and one away is a line', async () => {
         // Given - the devices of the Command post, the first under a long name

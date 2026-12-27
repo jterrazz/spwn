@@ -8,7 +8,7 @@ export const lineOf = (ending: keyof typeof applied, at = 4) => ({
     target: 'lab-2',
 });
 
-const CUT = new Set(['cut', 'unfinished']);
+const CUT = new Set(['cut', 'fileless', 'unfinished']);
 
 // value: the lines the Journal holds of the guest: its installation, cut or ended well, or none.
 export function linesOf(fault: string): readonly object[] {

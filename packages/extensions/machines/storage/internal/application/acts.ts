@@ -1,4 +1,4 @@
-import { marked, unchanged } from '@spwn/core/extension';
+import { marked, restingOf, unchanged } from '@spwn/core/extension';
 import type { Context, Home, Machine, Sight } from '@spwn/core/extension';
 
 import { keeps, leaves, listed, spelled } from '../../contract/acts.ts';
@@ -19,7 +19,6 @@ import {
 } from '../../contract/storage.ts';
 import type { Erased, Moved, PluginInput } from '../../contract/storage.ts';
 import { placed } from '../domain/settings.ts';
-import { restingOf } from './resting.ts';
 
 // invariant: a home is the one the machine hands, the one door of its files: This Mac's through the door of its files,
 // a virtual machine's through its own commands, and a machine that hands none is refused.

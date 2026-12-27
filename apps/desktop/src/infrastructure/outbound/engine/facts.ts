@@ -2,7 +2,7 @@ import type { Follow, Read } from '../../../application/fleet/read.ts';
 import { doubt, factOf, isLeft } from './fact.ts';
 import type { Fact, Wanted } from './fact.ts';
 import { heardAt } from './fleet/asked.ts';
-import { pictured } from './picture.ts';
+import { pictured, renewing } from './picture.ts';
 import { anew, begin, open, rewatch, shownOf, sightOf, start } from './sight.ts';
 import type { Sight } from './sight.ts';
 import { whileVisible } from './visible.ts';
@@ -58,7 +58,12 @@ export function factsOf(link: Link): (wanted: Wanted) => Follow<unknown> {
     return (wanted) => (hears, again) => {
         const key = JSON.stringify([wanted.call, wanted.input]);
         const fact =
-            facts.get(key) ?? factOf(wanted, pictured(link.picture, wanted.call, heardAt(link)));
+            facts.get(key) ??
+            factOf(
+                wanted,
+                pictured(link.picture, wanted.call, heardAt(link)),
+                renewing(link.picture, wanted.call),
+            );
         facts.set(key, fact);
         const reader = (read: Read<unknown>): void => {
             hears(read);

@@ -10,9 +10,11 @@
         "./accounts/contract/signins": "./machines/accounts/contract/signins.ts",
         "./activity": "./machines/activity/extension.ts",
         "./automations": "./machines/automations/extension.ts",
+        "./automations/contract/automations": "./machines/automations/contract/automations.ts",
         "./awake": "./machines/awake/extension.ts",
         "./example": "./machines/example/extension.ts",
         "./ports": "./machines/ports/extension.ts",
+        "./ports/contract/ports": "./machines/ports/contract/ports.ts",
         "./servers": "./machines/servers/extension.ts",
         "./storage": "./machines/storage/extension.ts",
         "./storage/contract/storage": "./machines/storage/contract/storage.ts"

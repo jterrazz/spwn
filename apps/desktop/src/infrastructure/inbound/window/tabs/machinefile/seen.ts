@@ -13,7 +13,7 @@ import { ago, day, hm, stampOf } from '../../../../../application/fleet/said.ts'
 import { placedOf } from './fixes.ts';
 import type { Placed } from './fixes.ts';
 import type { Chosen } from './picked.ts';
-import { noneChecked, uncheckedOf } from './said.ts';
+import { countedOf, noneChecked, uncheckedOf } from './said.ts';
 import { areasOf } from './settings.ts';
 import type { Formed } from './settings.ts';
 import { yamlOf } from './yaml.ts';
@@ -90,11 +90,13 @@ export type Area = {
 };
 
 // value: the ring line: the ring with the passing checks of all, with those not read and the other settings that differ
-// value: said beside it, or a ring-less dot when none could be read;
+// value: said beside it, or a ring-less dot when none could be read; `counted` is what it counts, the checks that the
+// value: Machines list counts alone and the programs;
 // value: the engine's sentence when the read failed; "Checking…" until machinefile.list answers.
 export type Line =
     | {
           readonly at: string;
+          readonly counted?: string;
           readonly failing: boolean;
           readonly iso: string;
           readonly kind: 'ring';
@@ -175,6 +177,7 @@ function lineOf(
     }
     return {
         at: ago(now - last, now),
+        counted: countedOf(checks),
         failing: others > 0 || checks.some((one) => one.state === 'fail'),
         iso: new Date(last).toISOString(),
         kind: 'ring',

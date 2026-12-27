@@ -1,6 +1,14 @@
+import { restingOf } from '@spwn/core/extension';
 import type { Context, Machine, Ran } from '@spwn/core/extension';
 
-import { noTailscale, refused, signedOut, unclear, unreadable } from '../../contract/ports.ts';
+import {
+    machineOff,
+    noTailscale,
+    refused,
+    signedOut,
+    unclear,
+    unreadable,
+} from '../../contract/ports.ts';
 import { bridgesOf } from '../domain/behind.ts';
 import type { Bridges } from '../domain/behind.ts';
 import { listeners, lists } from '../domain/listeners.ts';
@@ -166,11 +174,14 @@ export class Runner {
         return ran;
     }
 
-    // value: a run that could not run is unreadable, in the machine's name.
+    // value: a run that could not run is refused in the machine's name: it is stopped, or it could not be read.
     async #reading(context: Context, machine: Machine, command: readonly string[]): Promise<Ran> {
         try {
             return await this.#run(context, machine, command);
         } catch (error) {
+            if (restingOf(error) === 'stopped') {
+                throw machineOff.of(machine.name());
+            }
             throw unreadable.because(machine.name(), error);
         }
     }

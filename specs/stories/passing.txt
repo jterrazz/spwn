@@ -258,6 +258,7 @@ packages/extensions/machines/ports/specs/stories/retained-linux.spec.yaml
 packages/extensions/machines/ports/specs/stories/routes.spec.yaml
 packages/extensions/machines/ports/specs/stories/share.spec.yaml
 packages/extensions/machines/ports/specs/stories/signed-out-linux.spec.yaml
+packages/extensions/machines/ports/specs/stories/stopped-linux.spec.yaml
 packages/extensions/machines/ports/specs/stories/undeclare-linux.spec.yaml
 packages/extensions/machines/ports/specs/stories/unshare-linux.spec.yaml
 packages/extensions/machines/servers/specs/stories/closed.spec.yaml
@@ -280,6 +281,7 @@ packages/extensions/machines/storage/specs/stories/occupied-linux.spec.yaml
 packages/extensions/machines/storage/specs/stories/path.spec.yaml
 packages/extensions/machines/storage/specs/stories/plans-linux.spec.yaml
 packages/extensions/machines/storage/specs/stories/relative-linux.spec.yaml
+packages/extensions/machines/storage/specs/stories/stopped-linux.spec.yaml
 packages/extensions/machines/storage/specs/stories/unread-linux.spec.yaml
 packages/extensions/machines/storage/specs/stories/unsupported.spec.yaml
 packages/extensions/machines/storage/specs/stories/yes-alone.spec.yaml

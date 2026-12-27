@@ -118,10 +118,14 @@ export const asleep = (): Partial<Home> => unasked('stopped');
 
 export const unborn = (): Partial<Home> => unasked('unmade');
 
-const refusing = async (): Promise<never> => await Promise.reject(unaskedOf('unmade'));
-
-// value: a guest not made yet, its record naming that system or none: its door refuses each command and each reading.
-export function unmadeMachine(e: Extension, system: string): Machine {
+// value: a guest not made yet, or stopped, its record naming that system or none: its door refuses each command and
+// each reading.
+export function unmadeMachine(
+    e: Extension,
+    system: string,
+    was: 'stopped' | 'unmade' = 'unmade',
+): Machine {
+    const refusing = async (): Promise<never> => await Promise.reject(unaskedOf(was));
     return Object.assign(newMachine('dev', e, system).hosted(), {
         home: async () => await Promise.resolve({ identity: refusing }),
         run: refusing,

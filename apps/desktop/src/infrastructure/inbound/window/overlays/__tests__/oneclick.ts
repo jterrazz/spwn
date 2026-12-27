@@ -116,7 +116,7 @@ const kinds = [{ kind: 'machinefile', files: [item] }];
 
 const followedBy = (machine: string, fault: string) => ({
     machine,
-    files: [{ file, source: '@spwn', matches: fault === 'settled' }],
+    files: fault === 'fileless' ? [] : [{ file, source: '@spwn', matches: fault === 'settled' }],
 });
 
 function replyTo(fault: string) {
@@ -244,7 +244,7 @@ export function workstation(fault = '', seed = 1) {
     const { reply, guest, op } = replyTo(fault);
     const pair = fault.startsWith('batch') ? pairOf(fault) : undefined;
     let known: readonly object[] =
-        runs(fault) || ['cut', 'existing', 'expired'].includes(fault)
+        runs(fault) || ['cut', 'existing', 'expired', 'fileless'].includes(fault)
             ? [{ ...guest, name: 'Previous', state: runs(fault) ? 'running' : guest.state }]
             : [];
     const machines = () => pair?.machines() ?? known;

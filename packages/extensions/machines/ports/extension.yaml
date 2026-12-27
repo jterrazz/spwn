@@ -21,6 +21,7 @@ commands:
             as: switch
       refuses:
           - ports.unreadable
+          - ports.machine-off
     - call: ports.share
       on: machine
       far: true
@@ -50,6 +51,7 @@ commands:
           - ports.still-shared
           - ports.refused
           - ports.unreadable
+          - ports.machine-off
       question:
           title: 'Share this port with the internet?'
           detail: 'Anyone on the internet reaches the port once it is shared, through its Mac when a guest has no Tailscale signed in; a private share asks nothing.'
@@ -68,6 +70,7 @@ commands:
           - ports.not-shared
           - ports.still-shared
           - ports.unreadable
+          - ports.machine-off
     - call: ports.declare
       on: machine
       far: true
@@ -92,6 +95,7 @@ commands:
           - ports.unknown-route
           - ports.bad-url
           - ports.unreadable
+          - ports.machine-off
     - call: ports.undeclare
       on: machine
       far: true
@@ -105,6 +109,7 @@ commands:
           - ports.not-a-port
           - ports.not-declared
           - ports.unreadable
+          - ports.machine-off
     - call: ports.https
       on: machine
       far: true
@@ -123,6 +128,7 @@ commands:
           - ports.still-shared
           - ports.refused
           - ports.unreadable
+          - ports.machine-off
 pages:
     - id: ports
       title: 'Ports'

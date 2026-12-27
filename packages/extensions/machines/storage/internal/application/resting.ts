@@ -1,31 +1,21 @@
-import { Mode, pasted, program } from '@spwn/core/extension';
+import { pasted, program, restingOf } from '@spwn/core/extension';
 import type { Context, Finding, Machine } from '@spwn/core/extension';
 
 import { cacheFolder } from '../../contract/acts.ts';
-import { machineUnmade, unreadable } from '../../contract/storage.ts';
-
-// value: what a machine was when the engine refused in place of asking it, as the refusal or the reason in it says;
-// none when it was asked, or refused for another reason.
-export function restingOf(error: unknown): Mode['resting'] {
-    let said: unknown = error;
-    while (said instanceof Error) {
-        if ('mode' in said && said.mode instanceof Mode && said.mode.resting !== undefined) {
-            return said.mode.resting;
-        }
-        const inner: unknown = 'unwrap' in said ? said.unwrap : undefined;
-        said = typeof inner === 'function' ? inner.call(said) : undefined;
-    }
-    return undefined;
-}
+import { machineOff, machineUnmade, unreadable } from '../../contract/storage.ts';
 
 // value: whether a refusal of this extension is that of a machine not made yet.
 export function isUnmade(error: unknown): boolean {
     return error instanceof Error && 'mode' in error && error.mode === machineUnmade;
 }
 
-// value: why a command of a machine had no answer: it is not made yet, or it could not be read.
+// value: why a command of a machine had no answer: it is stopped, not made yet, or it could not be read.
 export function unanswered(machine: Machine, subject: string, error: unknown): Error {
-    return machine.guest() && restingOf(error) === 'unmade'
+    const resting = machine.guest() ? restingOf(error) : undefined;
+    if (resting === 'stopped') {
+        return machineOff.of(machine.name());
+    }
+    return resting === 'unmade'
         ? machineUnmade.of(machine.name())
         : unreadable.because(subject, error);
 }

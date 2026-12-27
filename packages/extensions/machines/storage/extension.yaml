@@ -21,6 +21,7 @@ commands:
             owed: true
       refuses:
           - storage.unreadable
+          - storage.machine-off
           - storage.machine-unmade
     - call: storage.free
       on: machine
@@ -40,6 +41,7 @@ commands:
                 - 'images'
       refuses:
           - storage.unreadable
+          - storage.machine-off
           - storage.machine-unmade
           - storage.not-freed
           - storage.home-cache
