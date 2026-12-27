@@ -152,7 +152,7 @@ describe('watch', () => {
                 drained: async () => {
                     drains += 1;
                     if (after === 100) {
-                        await Promise.withResolvers<void>().promise;
+                        await Promise.withResolvers<never>().promise;
                     }
                 },
             },

@@ -124,15 +124,12 @@ export async function telling(
             const drop = time.after(rest, rested.ring);
             await unlessEnded(signal, rested.rung);
             drop();
-            if (signal.aborted) {
-                break;
-            }
-            if (lacks.size === 0) {
+            if (!signal.aborted && lacks.size === 0) {
                 woken = bell();
                 await unlessEnded(signal, woken.rung);
-                if (signal.aborted) {
-                    break;
-                }
+            }
+            if (signal.aborted) {
+                break;
             }
             await unlessEnded(signal, drained(context));
             if (!signal.aborted) {
