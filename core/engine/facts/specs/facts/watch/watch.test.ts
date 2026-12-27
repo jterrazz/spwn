@@ -138,6 +138,34 @@ describe('watch', () => {
         }
     });
 
+    test.each([
+        [0, 0],
+        [100, 1],
+        [200, 1],
+    ])('stops waiting when the reader leaves after %i ms', async (after, expected) => {
+        // Given - a watch resting, waiting for a slow reader, or idle after its first answer
+        const desk = new Desk();
+        let drains = 0;
+        const watched = desk.watch(
+            {},
+            {
+                drained: async () => {
+                    drains += 1;
+                    if (after === 100) {
+                        await Promise.withResolvers<never>().promise;
+                    }
+                },
+            },
+        );
+        await desk.clock.pass(after);
+        watched.leave();
+        await watched.ended;
+
+        // Then - it never starts another drain or schedules another read
+        expect(drains).toBe(expected);
+        expect(desk.clock.waiting()).toBe(0);
+    });
+
     test('keeps for a slow reader the facts it lacks, never a queue', async () => {
         // Given - a reader that takes nothing, while the cups change twenty times
         const desk = new Desk();
