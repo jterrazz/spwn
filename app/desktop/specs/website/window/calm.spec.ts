@@ -254,6 +254,7 @@ describe('calm', () => {
                 route: 'overview/health',
                 width: 1440,
             });
+            await shown(page, '.mtx .kh');
             const heads = await page.locator('.mtx .kh').allInnerTexts();
             await page.context().close();
 

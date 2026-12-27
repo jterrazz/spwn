@@ -31,17 +31,24 @@ describe('signed', () => {
             mode: 0o600,
         });
         const env = { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };
-        // invariant: following the file makes the disk check stale. A list can hand back its last answer
-        // while the check runs. Count the setup read from the follow, before measuring the sign-in alone.
+        // invariant: the guest logs a disk read as it starts. A sign-in crossing it would have it read
+        // again. Only the new disk can give this answer, so wait for the engine to publish it.
+        writeFileSync(
+            join(place.machines, 'programs', 'df'),
+            "echo '/dev/vda1 102400 101376 1024 99% /'\n",
+            { mode: 0o700 },
+        );
         const start = readFileSync(runs, 'utf8').length;
         const followed = told(place.home, ['machinefile', 'follow', file, '--on', 'dev'], env);
-        const needs = async (): Promise<boolean> => {
+        const needs = async (finding = 'github-auth'): Promise<boolean> => {
             const listed = await call(place, '{"call":"needs.list","input":{}}');
-            return listed.includes('github-auth');
+            return listed.includes(finding);
         };
         const before = await needs();
-        const diskRead = await soon(() =>
-            readFileSync(runs, 'utf8').slice(start).includes(' df -Pk /\n'),
+        const diskRead = await soon(
+            async () =>
+                readFileSync(runs, 'utf8').slice(start).includes(' df -Pk /\n') &&
+                (await needs('dev is nearly full: 1 MB free of 100')),
         );
 
         // When - it is signed in, then out

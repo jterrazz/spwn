@@ -1,6 +1,6 @@
 import { placeOf } from '@spwn/core/kernel/configuration/place';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 import {
     answers,
@@ -60,6 +60,26 @@ function laid(home: string, channel: 'next' | 'release'): Place {
     return place;
 }
 
+// invariant: the guest double removes its running pipe on the first poll after its parent exits.
+// Take the inventory after that removal and refuse a pipe that came back during the walk.
+async function afterGuests(
+    home: string,
+    started: readonly (typeof both)[number][],
+): Promise<ReturnType<typeof inventory>> {
+    const pipes = started.map(({ channel, machine }) =>
+        join(placed(home, channel).machines, 'vms', machine, 'running'),
+    );
+    const gone = (): boolean => pipes.every((pipe) => !existsSync(pipe));
+    if (!(await soon(gone))) {
+        throw new Error('a guest double kept its running pipe after the engine exited');
+    }
+    const after = inventory(home);
+    if (!gone() || pipes.some((pipe) => after.has(relative(home, pipe)))) {
+        throw new Error('a guest running pipe returned during the inventory');
+    }
+    return after;
+}
+
 describe('channels', () => {
     // invariant: the release and the next channel live side by side in one home and never touch each other's space:
     // both engines open at once, each answers on its own socket and holds its own lock, each makes and lists its own
@@ -104,7 +124,7 @@ describe('channels', () => {
         const ended = await Promise.all(engines.map(async (engine) => await endedWithin(engine)));
         const written = moved(
             before,
-            inventory(home),
+            await afterGuests(home, both),
             (name) => beside.has(name) || under(name, [...ownOf('release'), ...ownOf('next')]),
         );
 
@@ -151,8 +171,9 @@ describe('channels', () => {
     // under the other's folders is never hidden by the other's own writes there.
     test.each(both)(
         'testEachChannelWritesOnlyItsOwn: the $channel engine alone makes and lists its machine, and writes nothing of the other channel',
-        async ({ channel, machine }) => {
+        async (guest) => {
             // Given - one home holding a place for each channel, and a tart on PATH that must never run
+            const { channel, machine } = guest;
             const home = homed();
             const places = both.map((one) => laid(home, one.channel));
             const place = places[both.findIndex((one) => one.channel === channel)] ?? placed(home);
@@ -179,7 +200,7 @@ describe('channels', () => {
             const ended = await endedWithin(engine);
             const written = moved(
                 before,
-                inventory(home),
+                await afterGuests(home, [guest]),
                 (name) => beside.has(name) || under(name, ownOf(channel)),
             );
 

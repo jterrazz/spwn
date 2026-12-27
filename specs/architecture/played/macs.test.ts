@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 
 import { filesOnDisk } from '../../__setup__/files.ts';
+import { fieldOf, listOf, parsed } from '../__setup__/fields.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const folder = '.github/workflows';
@@ -73,6 +74,26 @@ function lacks(text: string): readonly string[] {
 }
 
 describe('macs', () => {
+    test('a pull request changing the seconds asks for Real only if another path needs it', () => {
+        // Given - the ordered path filters of Real
+        const workflow = parsed(filesOnDisk(root).read(`${folder}/real.yaml`));
+        const event = fieldOf(workflow?.on, 'pull_request');
+        const rules = listOf(fieldOf(event, 'paths')).map((path) => ({
+            glob: new Bun.Glob(path.replace(/^!/u, '')),
+            included: !path.startsWith('!'),
+        }));
+        const table = 'packages/test/route/seconds.txt';
+        const runs = (...files: string[]): boolean =>
+            files.some((file) => rules.findLast(({ glob }) => glob.match(file))?.included === true);
+
+        // Then - a change to the router, the kernel or the workflow itself still asks for the guest
+        expect(runs(table)).toBe(false);
+        expect(runs(table, 'README.md')).toBe(false);
+        expect(runs(table, 'packages/test/route/deal.ts')).toBe(true);
+        expect(runs('core/engine/system/contract/kernel.ts', table)).toBe(true);
+        expect(runs(table, '.github/workflows/real.yaml')).toBe(true);
+    });
+
     test('a workflow that asks for a Mac asks for one at a time, never for Markdown, a fork nor a draft, and again each day', () => {
         // Given - the workflows, and one of a Mac that says nothing of the kind
         const files = filesOnDisk(root);

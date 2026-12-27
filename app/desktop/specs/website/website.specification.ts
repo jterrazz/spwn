@@ -8,7 +8,8 @@ import { afterAll } from 'vitest';
  */
 export const { cleanup, url } = await specification.website({
     server: {
-        command: 'pnpm exec vite preview --mode proof --strictPort --host 127.0.0.1 --port $PORT',
+        command:
+            './node_modules/.bin/vite preview --mode proof --strictPort --host 127.0.0.1 --port $PORT',
         ready: '/proof.html',
     },
 });

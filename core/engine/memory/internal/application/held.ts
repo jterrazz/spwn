@@ -1,4 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { keysOf } from '../../../../kernel/record/record.ts';
 import type { Move, Row, Shelf } from '../../../../kernel/record/record.ts';
 import { closed } from '../../contract/memory.ts';
 
@@ -21,6 +22,10 @@ export class Held implements Shelf {
         key: string,
     ): Promise<readonly [document: Uint8Array, found: boolean]> {
         return await this.#held().get(context, store, key);
+    }
+
+    async keys(context: Context, store: string): Promise<readonly string[]> {
+        return await keysOf(this.#held(), context, store);
     }
 
     async list(context: Context, store: string): Promise<readonly Row[]> {

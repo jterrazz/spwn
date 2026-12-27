@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 
 import { specificationsOf, tierOf } from '../../tiers.ts';
 import { collected, failure, listedNames, passedLine, pattern, ranOnce, unrun } from '../names.ts';
@@ -25,6 +26,32 @@ const head = (names: string): string => `import { ${names} } from '@spwn/test/ce
 // invariant: what the router decides is pure and holds on any host: the tier a specification declares, the
 // specification a test imports, the names a suite declares, and the name a cell is asked to run.
 describe('route', () => {
+    test('listing cells needs no table of seconds, but dealing a part still does', () => {
+        // Given - the router without its table, beside the same services
+        const source = join(import.meta.dir, '../..');
+        const folder = mkdtempSync(join(tmpdir(), 'route-'));
+        try {
+            for (const name of readdirSync(source).filter((entry) => entry !== 'route')) {
+                symlinkSync(join(source, name), join(folder, name));
+            }
+            cpSync(join(source, 'route'), join(folder, 'route'), {
+                filter: (path) => basename(path) !== 'seconds.txt',
+                recursive: true,
+            });
+            const route = (mode: string, ...words: string[]) =>
+                Bun.spawnSync([process.execPath, join(folder, 'route/route.ts'), mode, ...words]);
+            const cells = route('cells', './packages/test/route');
+            const part = route('deal', '--part=1/2', './packages/test/route');
+
+            // Then - only the part reports the missing table
+            expect(cells.exitCode).toBe(0);
+            expect(part.exitCode).not.toBe(0);
+            expect(part.stderr.toString()).toContain('seconds.txt');
+        } finally {
+            rmSync(folder, { force: true, recursive: true });
+        }
+    });
+
     test('the tier of a specification is read from the services it declares, and a cell beside a contract is refused', () => {
         // Given - a specification of each tier, and one that declares both
         const emulated =

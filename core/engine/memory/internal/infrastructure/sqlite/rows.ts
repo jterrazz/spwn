@@ -10,6 +10,7 @@ export const statements = {
     all: 'SELECT CAST(store AS BLOB) AS store, CAST(key AS BLOB) AS key, document FROM row ORDER BY store, key',
     delete: 'DELETE FROM row WHERE store = ? AND key = ?',
     get: 'SELECT document FROM row WHERE store = ? AND key = ?',
+    keys: "SELECT CAST(store AS BLOB) AS store, CAST(key AS BLOB) AS key, typeof(document) IN ('integer', 'real') AS numeric FROM row WHERE store = ? ORDER BY key",
     list: 'SELECT CAST(store AS BLOB) AS store, CAST(key AS BLOB) AS key, document FROM row WHERE store = ? ORDER BY key',
     table: 'CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID',
     objects: 'SELECT count(*) AS objects FROM sqlite_schema',
@@ -29,23 +30,39 @@ function hex(bytes: Uint8Array): string {
     return Buffer.from(bytes).toString('hex');
 }
 
-// invariant: a row whose store or key is no UTF-8, which no build of this program writes, is never read as a name it
-// is not: the act that reaches it is refused naming both in hexadecimal, and every other act of the memory goes on.
-// Each document is copied as it goes out.
-export function named(rows: readonly Kept[]): Row[] {
+type Names = Pick<Kept, 'key' | 'store'>;
+
+function invalid(row: Names): Error {
+    return damaged.of(
+        `${hex(row.store)}/${hex(row.key)}: a store or a key that is no UTF-8, written by no build of this program`,
+    );
+}
+
+// invariant: report the bytes SQLite matched, even when its collation accepts another spelling.
+function decoded<T>(row: Names, read: (key: string, store: string) => T): T {
+    try {
+        return read(strict.decode(row.key), strict.decode(row.store));
+    } catch {
+        throw invalid(row);
+    }
+}
+
+export function keysIn(database: Database, store: string): string[] {
+    const rows = database.query<Names & { numeric: number }, [string]>(statements.keys).all(store);
     return rows.map((row) => {
-        try {
-            return {
-                document: row.document.slice(),
-                key: strict.decode(row.key),
-                store: strict.decode(row.store),
-            };
-        } catch {
-            throw damaged.of(
-                `${hex(row.store)}/${hex(row.key)}: a store or a key that is no UTF-8, written by no build of this program`,
-            );
+        // invariant: SQLite accepts a number in a BLOB column. A listing refuses it at document.slice().
+        if (row.numeric === 1) {
+            throw invalid(row);
         }
+        return decoded(row, (key) => key);
     });
+}
+
+// invariant: each document is copied as it goes out.
+export function named(rows: readonly Kept[]): Row[] {
+    return rows.map((row) =>
+        decoded(row, (key, store) => ({ document: row.document.slice(), key, store })),
+    );
 }
 
 // value: the rows of the memory read and written on one connection, inside whatever step it is in.

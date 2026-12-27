@@ -19,7 +19,7 @@ async function pagesIn(
     context: Context,
     machine: string,
 ): Promise<readonly number[]> {
-    const keys = await book.keys(context);
+    const keys = await book.projectedKeys(context);
     return keys
         .map((key) => pageOf(key))
         .filter((one) => one.machine === machine)

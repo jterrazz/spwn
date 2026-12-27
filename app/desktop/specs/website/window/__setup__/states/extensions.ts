@@ -34,6 +34,10 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     ...IDS.map((id): State => ({
+        // invariant: the Mac's disk arrives before its images, which move their share out of Everything else.
+        ...(id === 'storage'
+            ? { awaits: '#ext-detail .legend span:has-text("System images")' }
+            : {}),
         source: 'built',
         decided: [],
         demo: `/extensions/${id}`,
