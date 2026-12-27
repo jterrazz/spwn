@@ -15,6 +15,7 @@ import type { PageModule } from '../shell/modules.ts';
 import type { Making } from '../shell/view.ts';
 import type { Layering } from './held.ts';
 import { SetupLine } from './line.tsx';
+import { useMaking } from './making.ts';
 import { SetupHeader } from './progress.tsx';
 import { runningOn } from './read.ts';
 import { Disks, useStep } from './setup.tsx';
@@ -37,6 +38,7 @@ export type Journey = {
     readonly alive: () => boolean;
     readonly record: (creation: Creation) => void;
     readonly jobs: readonly Creation[];
+    readonly making: Making;
     readonly shown: Layering['shown'];
     readonly turns: Turns;
     readonly view: View;
@@ -70,6 +72,17 @@ function recorded(before: readonly Creation[], creation: Creation): readonly Cre
         : [...before.filter((one) => one !== held), creation];
 }
 
+// invariant: an image sets nothing up: once its computer is made and listed, that computer has its usual page.
+function isPlain(view: View, { approved, done, file, operation, retry }: Creation): boolean {
+    return (
+        done === true &&
+        approved === undefined &&
+        retry === undefined &&
+        placed(view, operation.target).machine !== undefined &&
+        view.library.find((one) => one.id === file)?.kind === 'image'
+    );
+}
+
 export function useJourneys(
     pages: readonly PageModule[],
     view: View,
@@ -84,7 +97,12 @@ export function useJourneys(
     }, []);
     const [turns] = useState(turnsOf);
     const [submitted, set] = useState<readonly Creation[]>([]);
-    const jobs = creations(view, submitted);
+    const left = submitted.filter((job) => !isPlain(view, job));
+    if (left.length < submitted.length) {
+        set(left);
+    }
+    const jobs = creations(view, left);
+    const making = useMaking(jobs);
     const record = (creation: Creation): void => {
         set((before) => recorded(before, creation));
     };
@@ -100,7 +118,7 @@ export function useJourneys(
             })),
         [pages],
     );
-    return [wrapped, { alive: () => alive.current, jobs, record, shown, turns, view }];
+    return [wrapped, { alive: () => alive.current, jobs, making, record, shown, turns, view }];
 }
 
 function retryOf(job: Creation, view: View, machine: Machine | undefined): Spawn | undefined {
@@ -269,26 +287,4 @@ function GuestPage({
             {children}
         </SetupHeader>
     );
-}
-
-const stopped = ({ busy, left, ready }: Setup): boolean =>
-    busy !== true && left !== true && ready !== true;
-
-const NONE: Making = { creating: {}, waiting: [] };
-
-// value: what the frame says of the computers of this window: the name of each one still being made, by the address its
-// value: page already has, and those whose setup stopped until their owner looks at it.
-export function makingIn({ jobs }: Journey): Making {
-    if (jobs.length === 0) {
-        return NONE;
-    }
-    const named = jobs.filter(
-        ({ name, operation }) => name !== undefined || operation.ended === undefined,
-    );
-    return {
-        creating: Object.fromEntries(named.map((job) => [job.operation.target, nameOf(job, true)])),
-        waiting: jobs
-            .filter(({ setup }) => setup !== undefined && stopped(setup))
-            .map(({ operation }) => operation.target),
-    };
 }

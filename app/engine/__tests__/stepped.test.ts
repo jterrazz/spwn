@@ -358,4 +358,23 @@ describe('stepped', () => {
         // Then - it is cancelled only when it says so
         expect(endedAs(registry.find(id), end, 2).state).toBe(state);
     });
+
+    test.each([
+        ['/opt/tools/tart', 'SIGTERM', 'SIGTERM'],
+        ['/Applications/Spwn Next.app/tart', 'SIGTERM', 'SIGTERM'],
+        ['', '/opt/x is held by another program', '/opt/x is held by another program'],
+    ])('a failed operation on %s: %s says a sentence that ends on %s', (place, why, kept) => {
+        // Given - a fetch, and a failure whose cause is at a place, or says why after one
+        const registry = new Operations({ now: () => 1 });
+        const { id } = registry.begun({ ...fetchOf, cancel: () => undefined });
+        const cause = unexpected.because(place, new Error(why));
+        const error = unanswered.because('mini', cause);
+
+        // When - its work ends with that failure
+        const { said } = endedAs(registry.find(id), { by: 'work', error, kind: 'threw' }, 2);
+
+        // Then - what failed, about what and how, from a capital to a full stop
+        const { when } = unanswered;
+        expect(said).toBe(`${when.charAt(0).toUpperCase()}${when.slice(1)}: mini: ${kept}.`);
+    });
 });

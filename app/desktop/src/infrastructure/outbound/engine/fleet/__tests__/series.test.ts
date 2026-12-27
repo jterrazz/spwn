@@ -99,6 +99,27 @@ describe('series', () => {
         expect([series.bars.length, new Set(series.bars)]).toStrictEqual([60, new Set([90])]);
     });
 
+    test('a lasting load marks every bar it crosses, including the last without a verdict', () => {
+        // Given - two minutes per bar, a gap between short peaks and a run through the end
+        const { engine, fleet } = told();
+        const samples = Array.from({ length: 120 }, (_, minute) => {
+            if (minute === 5 || minute === 6) {
+                return { unread: 'the machine did not answer' };
+            }
+            return { busy: minute === 3 || minute === 9 ? 100 : 151 };
+        });
+        const cpu = heard(fleet.usage('m1', 'cpu', '24h'));
+        engine.of('activity.show')[0]?.tell(line({ answer: { cores: 4, samples } }));
+
+        // Then - the first three minutes span two bars and the last run starts at bar five
+        const series = valueOf(last(cpu));
+        if (isUnserved(series)) {
+            throw new Error('served');
+        }
+        expect(series.high).toStrictEqual([0, 1, ...Array.from({ length: 55 }, (_, i) => i + 5)]);
+        expect(series.sample?.high).toBe(true);
+    });
+
     test('one activity read serves both graphs, and what the engine tells next redraws both', async () => {
         // Given - concurrent charts of the same machine
         const { engine, fleet, timer } = told();

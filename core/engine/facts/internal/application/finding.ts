@@ -15,7 +15,7 @@ export async function finding(
     { handler, partly, raw }: Pick<Fact, 'handler' | 'partly' | 'raw'>,
     part?: readonly string[],
 ): Promise<Found> {
-    const [counted, why, unfinished] = counting(time.look.within(life));
+    const [counted, why, unfinished, cut] = counting(time.look.within(life));
     const [context, cancel] = withCancel(counted);
     const { promise: late, reject } = Promise.withResolvers<never>();
     const drop = time.after(bound, () => {
@@ -29,9 +29,9 @@ export async function finding(
                 : partly(context, raw, part);
         const answer = await Promise.race([asked, late]);
         const short = unfinished();
-        return short === undefined ? { answer } : { failure: from(short) };
+        return short === undefined ? { answer, cut: cut() } : { cut: cut(), failure: from(short) };
     } catch (error) {
-        return { failure: from(unfinished() ?? error) };
+        return { cut: cut(), failure: from(unfinished() ?? error) };
     } finally {
         drop();
         cancel();

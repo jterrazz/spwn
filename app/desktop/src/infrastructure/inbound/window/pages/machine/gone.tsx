@@ -9,7 +9,7 @@ import { Cut } from '../../parts/dated.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Again } from '../../parts/unread.tsx';
 import { Bones } from '../../parts/wait.tsx';
-import { spoken } from '../../parts/worded.tsx';
+import { sentenced, spoken } from '../../parts/worded.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { valueOf } from './acting.ts';
 
@@ -62,7 +62,7 @@ function unmadeOf(
     return (
         endedOf(operations, line, machine) ??
         (isUnfinished
-            ? joined('Its creation did not finish.', spoken(line.sentence ?? ''))
+            ? joined('Its creation did not finish.', sentenced(spoken(line.sentence ?? '')))
             : undefined)
     );
 }

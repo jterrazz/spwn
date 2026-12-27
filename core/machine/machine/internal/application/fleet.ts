@@ -14,6 +14,7 @@ import {
 } from '../../contract/machines.ts';
 import { rebuild, keep as retaining } from '../../contract/rebuild.ts';
 import { unshared } from '../domain/machine.ts';
+import { roomless } from '../domain/program.ts';
 import { changedOnly } from './changed.ts';
 import { Copier } from './copy.ts';
 import type { Home } from './copy.ts';
@@ -59,6 +60,8 @@ export type Given = Making & {
     // fails the start.
     readonly started?: ((context: Context, id: string) => Promise<string | undefined>) | undefined;
     readonly unplaced?: undefined | Unplaced;
+    // value: what tells the owner at this Mac, by a title and a body, what a start left undone.
+    readonly warn?: ((title: string, body: string) => void) | undefined;
 };
 
 // value: the states of a machine whose guest was never made or cannot be read: no part beats or checks it.
@@ -103,8 +106,9 @@ function retention(machines: Machines): readonly Handler[] {
     ];
 }
 
-// value: how a machine that just started is brought to the program this build ships for its system.
-type Bring = (context: Context, name: string, system: string) => Promise<void>;
+// value: how a machine that just started is brought to the program this build ships for its system, and what whoever
+// asked the start should know of it.
+type Bring = Keep;
 
 // value: the way in of a fleet whose machines the engine did not make: none is pinned, and a dial is refused.
 const undialed: Guests = {
@@ -119,7 +123,8 @@ async function unmade(): Promise<boolean> {
 
 // invariant: a machine that just started is brought to the program this build ships for its system, through the pin
 // its record holds, so a start answers only once the guest runs this build's program; a system this build ships no
-// program for is left as it is.
+// program for is left as it is. A machine whose disk has no room for it stays on with the program it had, and that is
+// told at this Mac, since nobody may watch the start, and to whoever asked it.
 function keeping(given: Given, machines: () => Machines): Bring | undefined {
     const { programs } = given;
     if (programs === undefined) {
@@ -127,15 +132,22 @@ function keeping(given: Given, machines: () => Machines): Bring | undefined {
     }
     return async (context, name, system) => {
         const program = programs.get(system);
-        if (program !== undefined) {
-            const keeper = new Keeper({
-                guests: given.booted ?? given.guests ?? undialed,
-                machines: machines(),
-                made: given.made ?? unmade,
-                program,
-            });
-            await keeper.keep(context, name);
+        if (program === undefined) {
+            return;
         }
+        const keeper = new Keeper({
+            guests: given.booted ?? given.guests ?? undialed,
+            machines: machines(),
+            made: given.made ?? unmade,
+            program,
+        });
+        const { full, machine } = await keeper.keep(context, name);
+        if (full === undefined) {
+            return;
+        }
+        const [title, body] = roomless(machine, full === 'answers');
+        given.warn?.(title, body);
+        return `${title}: ${body}`;
     };
 }
 
@@ -145,8 +157,9 @@ function followed(bring: Bring | undefined, started: Given['started']): Keep | u
         return undefined;
     }
     return async (context, name, system) => {
-        await bring?.(context, name, system);
-        return await started?.(context, name);
+        const notes = [await bring?.(context, name, system), await started?.(context, name)];
+        const said = notes.filter((note) => note !== undefined);
+        return said.length === 0 ? undefined : said.join(' ');
     };
 }
 

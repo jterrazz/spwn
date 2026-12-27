@@ -243,25 +243,26 @@ describe('fleet', () => {
         );
     });
 
-    test('a spawn just done ripples the dot of its machine, and no longer once the moment has passed', async () => {
-        // Given - the engine's own shape of a spawn that ended with every step done
+    test('a spawn just done ripples the dot of its machine if it runs, and no longer once the moment has passed', async () => {
+        // Given - the engine's own shape of two spawns that ended with every step done, one of a machine left stopped
         const ended = Date.parse('2026-12-13T14:00:00');
-        const spawn = operationOf({
+        const made = {
             by: 'owner',
             call: 'machines.create',
             cancellable: false,
             ended,
-            id: 'op-1',
-            label: 'Spawning domekitchen-linux',
+            label: 'Spawning',
             started: ended - 60_000,
             state: 'done',
             steps: [
                 { name: 'Fetch image', state: 'done' },
                 { name: 'Boot', state: 'done' },
             ],
-            target: { kind: 'machine', name: 'domekitchen-linux' },
-        });
-        const fleet = { ...heardOf(fixture('drawn')), operations: told([spawn]) };
+        };
+        const spawns = ['domekitchen-linux', 'tmp-bench9'].map((name) =>
+            operationOf({ ...made, id: name, target: { kind: 'machine', name } }),
+        );
+        const fleet = { ...heardOf(fixture('drawn')), operations: told(spawns) };
 
         // When - the shell forms its frame a moment after the end, then two seconds after
         const soon = shellOf(fleet, ended + 500);
@@ -274,7 +275,7 @@ describe('fleet', () => {
                 device.machines.filter((one) => one.spawned === true).map((one) => one.id),
             );
 
-        // Then - only that machine ripples, in green, and only in the moment after its spawn
+        // Then - only the machine that runs ripples, in green, and only in the moment after its spawn
         expect(rippling(soon)).toStrictEqual(['domekitchen-linux']);
         expect(rippling(later)).toStrictEqual([]);
         expect(result.html.text.match(/class="dot ripple" data-tone="ok"/gu)).toHaveLength(1);

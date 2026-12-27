@@ -35,6 +35,11 @@ export function pastRoom(at: string, wanted: number, free: number): FailureError
 const full = /\bENOSPC\b|no space left on device/iu;
 const pastQuota = /\bEDQUOT\b|dis[ck] quota exceeded/iu;
 
+// value: whether a machine's own words say that its disk had no room for a write.
+export function crammed(said: string): boolean {
+    return full.test(said);
+}
+
 // value: what a copy says of a disk that filled while it was written, or of a quota there that did, once what it had
 // written is taken away; nothing when neither is what was said.
 export function filled(at: string, said: string): FailureError | undefined {

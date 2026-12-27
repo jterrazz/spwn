@@ -18,6 +18,7 @@ import { picked, pickedOf } from './picking.ts';
 import { Hardware, Resources, useDefaults } from './resources.tsx';
 import type { Spawn } from './spawning.ts';
 import { isHere, isMissing, planOf, sourceOf, spawnable, spawnCall, weighed } from './spawning.ts';
+import { Unpicked, unpickedOn } from './unpicked.tsx';
 
 export type Spawning = {
     readonly begin?: Begin;
@@ -87,15 +88,21 @@ function Detail(
 // invariant: the spawn sheet is its own confirmation (F8 A): "Spawn it" stays closed while the name exists, ends with a
 // invariant: dash, or the machines do not fit; Enter in Name spawns as the button does. While the image is not known to
 // invariant: be on this Mac, Return only reaches the button, which is not focused on opening either.
-function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | null> {
+// invariant: with nothing chosen yet, the first choice has the focus.
+function useSettled(
+    sheet: Spawning,
+    spawn: Spawn,
+    bare: boolean,
+): RefObject<HTMLDivElement | null> {
     const { change } = sheet;
     const going = spawn.request !== undefined;
     const root = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const button = root.current?.querySelector<HTMLElement>('[data-spawn=""]:not(:disabled)');
         const selected = root.current?.querySelector<HTMLElement>('.lst [aria-selected=true]');
-        (going ? root.current : (button ?? selected ?? root.current))?.focus();
-    }, [going]);
+        const first = root.current?.querySelector<HTMLElement>('.lst [role=option]');
+        (going ? root.current : (button ?? selected ?? first ?? root.current))?.focus();
+    }, [bare, going]);
     useEffect(() => {
         if (spawn.machinefile !== sheet.spawn.machinefile || spawn.device !== sheet.spawn.device) {
             change(spawn);
@@ -108,7 +115,11 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
     const { built, close, view } = sheet;
     const finished = sheet.spawn.count === 0;
     const spawn = finished ? sheet.spawn : pickedOf(view, sheet.spawn);
-    const root = useSettled(sheet, spawn);
+    const open = unpickedOn(view, spawn);
+    const root = useSettled(sheet, spawn, open !== undefined);
+    if (open !== undefined) {
+        return <Unpicked {...sheet} device={open} root={root} spawn={spawn} />;
+    }
     const entry = spawnable(view).find((one) => one.id === spawn.machinefile);
     const device = view.devices.find((one) => one.id === spawn.device);
     if (finished || entry === undefined || device === undefined) {

@@ -227,7 +227,7 @@ function pairOf(fault: string) {
     return { answer, machines };
 }
 
-const runs = (fault: string): boolean => fault === 'settled' || fault === 'unread';
+const runs = (fault: string): boolean => ['settled', 'unfinished', 'unread'].includes(fault);
 // value: the calls that are left without an answer.
 const unheard = (fault: string, call: string): boolean =>
     ['facts.watch', 'operations.watch'].includes(call) ||
@@ -238,9 +238,10 @@ export function workstation(fault = '', seed = 1) {
     const [engine, time] = [holding(), clock()];
     const { reply, guest, op } = replyTo(fault);
     const pair = fault.startsWith('batch') ? pairOf(fault) : undefined;
-    let known: readonly object[] = ['existing', 'expired', 'settled', 'unread'].includes(fault)
-        ? [{ ...guest, name: 'Previous', state: runs(fault) ? 'running' : guest.state }]
-        : [];
+    let known: readonly object[] =
+        runs(fault) || ['existing', 'expired'].includes(fault)
+            ? [{ ...guest, name: 'Previous', state: runs(fault) ? 'running' : guest.state }]
+            : [];
     const machines = () => pair?.machines() ?? known;
     let refused = 0;
     const silent = () => fault === 'silent' && engine.of('machines.start').length > 0;

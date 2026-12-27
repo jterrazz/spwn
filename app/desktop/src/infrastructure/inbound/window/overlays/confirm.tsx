@@ -3,9 +3,12 @@ import type { ReactElement, RefObject } from 'react';
 
 import type { Act } from '../../../../application/fleet/acts.ts';
 import type { Answer } from '../../../../application/fleet/gateway.ts';
+import { list, placed } from '../../../../application/fleet/viewed.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
 import { Keycap } from './command.tsx';
 import type { Copy } from './copy.ts';
+import { goneIn } from './naming.ts';
+import { Refused } from './notice.tsx';
 import { Over } from './over.tsx';
 import { Question } from './question.tsx';
 import { Reading } from './sheet.tsx';
@@ -17,26 +20,40 @@ type Refs = {
     readonly verb: RefObject<HTMLButtonElement | null>;
 };
 
+// invariant: only a machine of this Mac that was there when its question opened is said gone, once none asked about is left.
+function useGone({ call }: Act, view: View): boolean {
+    const [asked] = useState(() =>
+        ['machine', 'name', 'names']
+            .flatMap((key) => list(call, key))
+            .filter((id) => {
+                const { device, machine } = placed(view, id);
+                return device?.local === true && machine !== undefined;
+            }),
+    );
+    return (
+        call.name.startsWith('machines.') &&
+        asked.length > 0 &&
+        asked.every((id) => goneIn(view, id))
+    );
+}
+
 // value: where a confirmation puts the focus: the sheet itself while it is read, then the name field when one is asked,
 // value: Cancel on what is dangerous or closed, the verb otherwise, unless the owner moved it meanwhile.
-function useFirstFocus(act: Act, reading: boolean, refs: Refs): void {
-    const closed = 'waits' in act.command;
+function useFirstFocus(act: Act, reading: boolean, isGone: boolean, refs: Refs): void {
     const asks = act.typed !== undefined && !act.blocked;
+    const guarded = act.danger || 'waits' in act.command;
+    const first = asks ? refs.field : guarded ? refs.cancel : refs.verb;
     useEffect(() => {
         const dialog = refs.dialog.current;
         const moved = document.activeElement !== dialog && dialog?.contains(document.activeElement);
         if (reading) {
             dialog?.focus();
-        } else if (moved === true) {
-            return;
-        } else if (asks) {
-            refs.field.current?.focus();
-        } else if (act.danger || closed) {
+        } else if (isGone) {
             refs.cancel.current?.focus();
-        } else {
-            refs.verb.current?.focus();
+        } else if (moved !== true) {
+            first.current?.focus();
         }
-    }, [asks, act.danger, closed, reading, refs]);
+    }, [first, isGone, reading, refs]);
 }
 
 function Foot({
@@ -75,11 +92,11 @@ function Foot({
 function answering(
     act: Act,
     typed: string,
-    reading: boolean,
+    closed: boolean,
     answer: (answer: Answer | undefined) => void,
 ): { readonly cancel: () => void; readonly ready: boolean; readonly yes: () => void } {
     const ready =
-        !reading &&
+        !closed &&
         !act.blocked &&
         !('waits' in act.command) &&
         (act.typed === undefined || typed === act.typed);
@@ -104,6 +121,18 @@ function useRefs(): Refs {
     return useMemo(() => ({ cancel, dialog, field, verb }), []);
 }
 
+const READING = (
+    <div id="sh-d">
+        <Reading>Reading what it would do…</Reading>
+    </div>
+);
+
+const GONE = (
+    <div id="sh-d">
+        <Refused said="This machine is gone." />
+    </div>
+);
+
 // invariant: nothing runs before the owner confirms: Escape and Cancel answer nothing; Enter confirms what is
 // invariant: not dangerous; a dangerous act with a name to type keeps its verb closed, and Enter dead, until the name
 // invariant: matches; a blocked act keeps both closed; a dangerous act with no name to type has no ↵ and focuses Cancel.
@@ -125,8 +154,9 @@ export function Confirmation({
 }): ReactElement {
     const [typed, setTyped] = useState('');
     const refs = useRefs();
-    const { cancel, ready, yes } = answering(act, typed, reading, answer);
-    useFirstFocus(act, reading, refs);
+    const isGone = useGone(act, view);
+    const { cancel, ready, yes } = answering(act, typed, reading || isGone, answer);
+    useFirstFocus(act, reading, isGone, refs);
     return (
         <Over
             close={cancel}
@@ -146,9 +176,9 @@ export function Confirmation({
                 <div className="sbody">
                     <h2 id="sh-t">{act.title}</h2>
                     {reading ? (
-                        <div id="sh-d">
-                            <Reading>Reading what it would do…</Reading>
-                        </div>
+                        READING
+                    ) : isGone ? (
+                        GONE
                     ) : (
                         <Question
                             act={act}

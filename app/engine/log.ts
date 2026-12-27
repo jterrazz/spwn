@@ -1,4 +1,5 @@
 import type { Line } from '@spwn/core/engine/engine';
+import { interrupted } from '@spwn/core/engine/engine/contract/status';
 import type { FileMark, Held, Local, Portion } from '@spwn/core/engine/system/contract';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
@@ -105,18 +106,24 @@ function lines(text: string): readonly Line[] {
     });
 }
 
+const same = (one: FileMark, other: FileMark): boolean =>
+    one.file.dev === other.file.dev && one.file.ino === other.file.ino;
+
 // value: the log the engine writes in the folder of the program's state, read through the folder held, and how often
-// a follow looks for the lines written since, with the wait it looks on.
+// a follow looks for the lines written since, with the wait it looks on, and whether the engine that reads it ended.
 export class Log {
+    readonly #ended: () => boolean;
     readonly #every: number;
     readonly #folder: Held;
     readonly #wait: Local['wait'];
 
     constructor(given: {
+        readonly ended?: () => boolean;
         readonly every?: number;
         readonly folder: Held;
         readonly wait: Local['wait'];
     }) {
+        this.#ended = given.ended ?? (() => false);
         this.#every = given.every ?? every;
         this.#folder = given.folder;
         this.#wait = given.wait;
@@ -129,7 +136,8 @@ export class Log {
     // invariant: the log is read as it is written, through the descriptor of the held folder and with no link
     // followed, the older file first; a folder not made yet holds no line, and nothing is written to read it. A follow
     // reads the file again at each tick from where it stopped, a whole line at a time; a file that is no longer the
-    // one it read, or that is shorter, is read from its start.
+    // one it read, or that is shorter, is read from its start, once what was left of the one moved aside is read. A
+    // follow the end of its engine cuts tells the last lines, then says it was interrupted.
     async read(
         context: Context,
         follow: boolean,
@@ -142,17 +150,33 @@ export class Log {
             return;
         }
         let at = now.mark;
-        while (!context.signal.aborted) {
-            await this.#wait(this.#every, context.signal);
-            if (context.signal.aborted) {
+        for (;;) {
+            if (!context.signal.aborted) {
+                await this.#wait(this.#every, context.signal);
+            }
+            const ended = context.signal.aborted && this.#ended();
+            if (context.signal.aborted && !ended) {
                 return;
             }
             const read = await this.from(logFile, at);
-            at = read.mark;
-            if (read.lines.length > 0) {
-                each(read.lines);
+            const told = [...(await this.left(at, read.mark)), ...read.lines];
+            at = read.mark ?? at;
+            if (told.length > 0) {
+                each(told);
+            }
+            if (ended) {
+                throw interrupted.of('');
             }
         }
+    }
+
+    // value: the lines a follow had not read of its file when another one took its place, none when it was not kept.
+    private async left(was?: FileMark, now?: FileMark): Promise<readonly Line[]> {
+        if (was === undefined || now === undefined || same(was, now)) {
+            return [];
+        }
+        const older = await this.from(logOlder, was);
+        return older.mark !== undefined && same(was, older.mark) ? older.lines : [];
     }
 
     private async from(

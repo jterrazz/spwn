@@ -52,6 +52,9 @@ the new read, 25 seconds at most. If it fails, they are told why and since when
 nothing was read. The [specs](specs/facts/bounded/bounded.test.ts) show three
 days with no question, a night asleep and a check that always fails.
 
+A check cut because its machine is slow says that it could not be read, and
+the next beat asks it again, once.
+
 A machine that Spwn is starting or stopping is not checked. What a check said
 before still stands, and it is read again once the machine is up.
 

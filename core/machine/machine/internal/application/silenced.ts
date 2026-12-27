@@ -1,6 +1,8 @@
 import { readingWithin } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { wasCut } from '../../../../kernel/confirmation/counting.ts';
 import { from, silent } from '../../../../kernel/failure/mode.ts';
+import { cut } from '../../../hypervisor/contract/modes.ts';
 import { macOS } from '../domain/machine.ts';
 import { clockOf, Silences } from '../domain/silence.ts';
 import type { Host } from './gateway/host.ts';
@@ -14,7 +16,8 @@ function since(id: string, at: Date): string {
 // silent is refused at once, `failure.silent` saying since when, never run, until its wait has passed; a reading its
 // agent does not answer makes it silent, and says so the same way. An act always runs, and its agent's silence is kept
 // the same way. Any answer, a start or a stop forgets the silence, and once more as the start or the stop ends: a
-// probe asked while a machine boots says nothing of the machine it becomes. Every other call is the host's own.
+// probe asked while a machine boots says nothing of the machine it becomes. A reading whose command was cut while its
+// agent answers is told so: that machine is slow, not silent. Every other call is the host's own.
 export function silenced(host: Host, clock: () => Date = (): Date => new Date()): Host {
     const silences = new Silences(clock);
     const probing = new Map<string, symbol>();
@@ -55,6 +58,12 @@ export function silenced(host: Host, clock: () => Date = (): Date => new Date())
     });
 }
 
+function tellCut(context: Context, error: unknown): void {
+    if (from(error).mode === cut) {
+        wasCut(context);
+    }
+}
+
 function running(host: Host, silences: Silences, probing: Map<string, symbol>): Host['run'] {
     return async (context, id, command, given = {}) => {
         const { system } = given;
@@ -76,6 +85,7 @@ function running(host: Host, silences: Silences, probing: Map<string, symbol>): 
             }
             return ran;
         } catch (error) {
+            tellCut(context, error);
             if (from(error).mode !== silent || !current()) {
                 throw error;
             }

@@ -265,6 +265,7 @@ export function own(given: Owned): OwnFleet {
         marks: new Marks(copiesOn(given.shelf, given.clock)),
         started: given.started,
         unplaced: given.unplaced,
+        warn: given.warn,
         ...(given.home && { home: given.home }),
         ...(given.machinefiles && { machinefiles: given.machinefiles }),
         ...(given.programs && { programs: given.programs }),

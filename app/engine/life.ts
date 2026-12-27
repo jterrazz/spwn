@@ -189,11 +189,11 @@ export class Life implements Process {
                     each([]);
                     return;
                 }
-                await new Log({ folder: holding.folder, wait: holding.wait }).read(
-                    context,
-                    follow,
-                    each,
-                );
+                await new Log({
+                    ended: () => this.#holding !== holding || this.asked(),
+                    folder: holding.folder,
+                    wait: holding.wait,
+                }).read(context, follow, each);
             },
         };
     }

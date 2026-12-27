@@ -25,6 +25,7 @@ import {
     swap,
     write,
 } from '../domain/program.ts';
+import { ExitedError, hadNoRoom } from './exited.ts';
 import type { Guests, Said, Shell } from './gateway/guest.ts';
 import type { Machines } from './machines.ts';
 
@@ -55,11 +56,6 @@ function kept(context: Context): Context {
     return { signal: new AbortController().signal, values: context.values };
 }
 
-// value: a step that ran in the machine and exited other than zero, with what it said on its errors.
-function exited(program: string, said: Said): Error {
-    return new Error(`${program} exited ${String(said.exit)}: ${said.errors.trim()}`);
-}
-
 // value: a step run in the machine within its time: one that exited other than zero is an error, with what it said.
 async function run(
     context: Context,
@@ -69,7 +65,7 @@ async function run(
 ): Promise<Said> {
     const said = await shell.run(within(context, stepTime), words, input);
     if (said.exit !== 0) {
-        throw exited(words[0] ?? '', said);
+        throw new ExitedError(words[0] ?? '', said);
     }
     return said;
 }
@@ -140,27 +136,49 @@ export class Keeper {
             throw unreached.because(machine.name, error);
         }
         try {
-            const answered = await this.#hello(context, shell);
-            if (answered.said === '' && answered.error === undefined) {
-                let installed: Said;
-                try {
-                    installed = await run(context, shell, sum(machine.system ?? '', programPath));
-                } catch (error) {
-                    throw unverified.because(machine.name, error);
-                }
-                const digest = summed(decoder.decode(installed.output));
-                if (!digest) {
-                    throw unverified.of(machine.name);
-                }
-                if (digest === this.program.sum) {
-                    return { machine: machine.name, version: this.program.version, written: false };
-                }
-            }
-            await this.#write(context, shell, machine, answered.error === undefined);
-            return { machine: machine.name, version: this.program.version, written: true };
+            const brought = await this.#brought(context, shell, machine);
+            return { machine: machine.name, version: this.program.version, ...brought };
         } finally {
             await shell.close();
         }
+    }
+
+    // invariant: a disk with no room for the copy fails no keep: the copy is taken away, the program before stays as it
+    // was, and the keep says so, since only the owner frees room, with the machine on. Any other cause fails it.
+    async #brought(
+        context: Context,
+        shell: Shell,
+        machine: Machine,
+    ): Promise<Pick<Kept, 'full' | 'written'>> {
+        const { error: silence, said } = await this.#hello(context, shell);
+        const answered = silence === undefined;
+        if (answered && said === '' && (await this.#current(context, shell, machine))) {
+            return { written: false };
+        }
+        try {
+            await this.#write(context, shell, machine, answered);
+            return { written: true };
+        } catch (error) {
+            if (!hadNoRoom(error)) {
+                throw error;
+            }
+            return { full: answered ? 'answers' : 'silent', written: false };
+        }
+    }
+
+    // value: whether the program in its place holds the bytes this build ships; one that cannot be summed is unverified.
+    async #current(context: Context, shell: Shell, machine: Machine): Promise<boolean> {
+        let installed: Said;
+        try {
+            installed = await run(context, shell, sum(machine.system ?? '', programPath));
+        } catch (error) {
+            throw unverified.because(machine.name, error);
+        }
+        const digest = summed(decoder.decode(installed.output));
+        if (!digest) {
+            throw unverified.of(machine.name);
+        }
+        return digest === this.program.sum;
     }
 
     async #write(
@@ -228,7 +246,7 @@ export class Keeper {
         try {
             const said = await shell.run(within(context, this.hello), hello());
             if (said.exit !== 0) {
-                return { error: exited(programPath, said), said: '' };
+                return { error: new ExitedError(programPath, said), said: '' };
             }
             const output = decoder.decode(said.output);
             return answers(output, this.program.version)

@@ -12,7 +12,6 @@ import { Computer } from '../parts/computer.tsx';
 import { Icon } from '../parts/icons.tsx';
 import { Arrival } from './arrival.tsx';
 import { SetupLine } from './line.tsx';
-import { matching } from './next.ts';
 import { runningOn } from './read.ts';
 import { useResume } from './resume.ts';
 import type { Resumed as Props } from './resume.ts';
@@ -158,8 +157,9 @@ function Going({
     );
 }
 
-// value: the usual page of a machine, with a way back into a setup that never ended. One that follows no Machinefile has
-// value: nothing to set up.
+// value: the usual page of a machine, with a way back into a setup that never ended.
+// invariant: it is offered only for a file read as not matched: that of a stopped machine is not read, so nothing is
+// invariant: said of a setup nobody knows of.
 function Usual({
     props,
     state,
@@ -171,18 +171,16 @@ function Usual({
 }): ReactNode {
     const { children, journey, machine } = props;
     const file = journey.view.machinefiles?.[machine.id];
-    // invariant: a machine that runs is read, so nothing is said of a setup left half way before its file came.
-    const coming = file === undefined && machine.power === 'running';
-    const plain = file?.follows === false;
-    const done = plain || state.setup?.ready === true || coming || matching(file);
+    const isUnfinished = file !== undefined && servedOf(file.matches) === false;
+    const isOffered = isUnfinished && state.setup?.ready !== true && status.active !== true;
     return (
         <>
             {children}
-            {status.active === true || done ? null : (
+            {isOffered ? (
                 <button className="lnk" onClick={state.resume} type="button">
                     Continue setup
                 </button>
-            )}
+            ) : null}
         </>
     );
 }

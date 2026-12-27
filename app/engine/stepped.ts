@@ -3,7 +3,7 @@ import type { Operation, Step, Target } from '@spwn/core/engine/engine/contract/
 import { answered, stopped, unanswered, unbegun } from '@spwn/core/engine/link/contract';
 import { underwayOf } from '@spwn/core/extension/display';
 import type { Measure, Shown } from '@spwn/core/kernel/call/progress';
-import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { FailureError, held } from '@spwn/core/kernel/failure/failure';
 import { from } from '@spwn/core/kernel/failure/mode';
 
 // value: why an operation's work ended: it returned, it threw, it threw once a cancel was asked, or it threw because
@@ -74,6 +74,22 @@ function beyond(error: unknown): boolean {
     return false;
 }
 
+// value: the place of a file and nothing after it, a space in it only before a capital, as in `Application Support`.
+const PLACE = /^\/\S*(?: [A-Z]\S*)*$/u;
+
+// value: a failure as a person reads it, one sentence: of its cause, neither the code nor the place of a file.
+function sentence(failure: FailureError): string {
+    const code = held(failure.unwrap())?.mode.code;
+    const cause = failure
+        .said()
+        .split(': ')
+        .filter((part) => part !== code && !PLACE.test(part));
+    const said = [failure.mode.when, failure.subject, ...cause]
+        .filter((part) => part !== '')
+        .join(': ');
+    return `${said.charAt(0).toUpperCase()}${said.slice(1)}${/[!.?]$/u.test(said) ? '' : '.'}`;
+}
+
 // invariant: the state an operation ends in: `done` when its work returned; `cancelled` only when it threw once its
 // cancel was asked, and never when a far Mac or a machine may have gone on with it, or the far Mac failed by itself; `interrupted` when it threw
 // because the engine ended; `failed` otherwise, with its code. An act that halts ended by its cancel only when it says
@@ -94,10 +110,7 @@ export function endedAs(one: Operation, end: End, ended: number): Operation {
     if (one.state === 'cancelling' && halted && !beyond(end.error)) {
         return { ...one, ended, state: 'cancelled', steps };
     }
-    const said = [failure.mode.when, failure.subject, failure.said()]
-        .filter((part) => part !== '')
-        .join(': ');
-    return { ...one, ended, failure: code, said, state: 'failed', steps };
+    return { ...one, ended, failure: code, said: sentence(failure), state: 'failed', steps };
 }
 
 // invariant: a step begun ends the one that ran before it, done, and runs until the next begins or its operation ends.

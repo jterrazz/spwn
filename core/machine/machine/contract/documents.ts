@@ -5,7 +5,7 @@ import { wire } from '../../../kernel/schema/schema.ts';
 // a throwaway, left out for a machine that is kept, its kind, left out for a machine of the fleet and `this-mac` for
 // the Mac the engine runs on, the system it runs, `linux` or `macos`, left out while nothing here knows it, and the
 // title a face shows it by, the name the first run gave This Mac, left out for every other machine and before one was
-// given. A create says in note what its owner should know of the machine it made, left out when there is nothing.
+// given. A create and a start say in note what its owner should know of the machine, left out when there is nothing.
 export type Machine = {
     readonly disk?: number;
     readonly ephemeral?: boolean;
@@ -196,8 +196,10 @@ export const copied = wire.document('Copied', {
 });
 
 // value: the guest's own program as a keep left it in a machine: the machine, the version of this build, and whether
-// it was written there or found already answering that version.
+// it was written there or found already answering that version. `full` is said when the disk of the machine had no room
+// for it, so nothing there changed: whether the program there before still answers.
 export type Program = {
+    readonly full?: 'answers' | 'silent';
     readonly machine: string;
     readonly version: string;
     readonly written: boolean;

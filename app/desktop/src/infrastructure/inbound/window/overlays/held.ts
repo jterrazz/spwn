@@ -207,16 +207,17 @@ function deviceOf(
     );
 }
 
-export function spawnOf(around: Pick<Around, 'view'>, from?: Opening): Spawn {
+export function spawnOf(around: Pick<Around, 'view'>, from: Opening = {}): Spawn {
     const { view } = around;
-    const entry = entryOf(view, from?.machinefile);
+    const carried = from.name !== undefined && from.machinefile === undefined;
+    const entry = carried ? undefined : entryOf(view, from.machinefile);
     return {
         count: 1,
-        device: deviceOf(view, entry, from?.on),
+        device: deviceOf(view, entry, from.on),
         request: undefined,
         machinefile: entry?.id ?? '',
-        name: from?.name ?? '',
-        ...(from?.machinefile === undefined ? { proposed: true } : {}),
+        name: from.name ?? '',
+        ...(carried ? { carried } : from.machinefile === undefined ? { proposed: true } : {}),
     };
 }
 

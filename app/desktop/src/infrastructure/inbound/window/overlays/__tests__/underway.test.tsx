@@ -1,4 +1,5 @@
-import { button, component, content, field, heading } from '@jterrazz/test';
+import { button, component, content, dialog, field, heading, option } from '@jterrazz/test';
+import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import {
@@ -12,7 +13,7 @@ import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import { module as machinePage } from '../../pages/machine/page.tsx';
 import { module as machinesPage } from '../../pages/machines/page.tsx';
-import { Overlaid } from '../overlaid.tsx';
+import { Overlaid, useOverlays } from '../overlaid.tsx';
 import { later } from './later.ts';
 
 const making = {
@@ -43,6 +44,7 @@ const signing = {
     target: { kind: 'machine', name: 'lab' },
 };
 
+const SEEN = '0123456789abcdef';
 const computer = { id: 'this-mac', kind: 'this-mac', name: 'this-mac', state: 'running' };
 const guest = (state: string) => ({ id: 'lab', name: 'Lab', state, system: 'linux' });
 
@@ -55,7 +57,7 @@ function commanded(
     lines: 'unread' | readonly object[] = [],
 ) {
     const engine = holding();
-    const answers: Readonly<Record<string, unknown>> = {
+    const answers: Record<string, unknown> = {
         'devices.list': { devices: [] },
         'journal.show': { lines },
         'library.list': { sources: [{ kinds, source: 'spwn' }] },
@@ -90,13 +92,42 @@ function commanded(
             ),
         ),
     });
-    return { engine, fleet, read };
+    // value: the machines there are from now on, told as they change and at each read.
+    const lists = async (...guests: readonly object[]) => {
+        const answer = { machines: [computer, ...guests] };
+        answers['machines.list'] = answer;
+        await changed(engine, 'machines.list', { answer });
+    };
+    return { engine, fleet, lists, read };
 }
 
 const drawn = (fleet: Parameters<typeof Overlaid>[0]['fleet'], address: string) => {
     globalThis.history.replaceState(null, '', address);
     return <Overlaid clock={() => 0} fleet={fleet} pages={[machinesPage, machinePage]} tabs={[]} />;
 };
+
+function Opener(): ReactElement {
+    const { pair } = useOverlays();
+    return (
+        <button onClick={pair} type="button">
+            Open the sheet
+        </button>
+    );
+}
+
+function Spawner(): ReactElement {
+    const { spawn } = useOverlays();
+    return (
+        <button
+            onClick={(event) => {
+                spawn({}, event.currentTarget);
+            }}
+            type="button"
+        >
+            Open the sheet
+        </button>
+    );
+}
 
 const told = (call: string, at: number) => ({
     at: new Date(at).toISOString(),
@@ -192,16 +223,17 @@ describe('underway', () => {
         },
         {
             how: 'that only the journal remembers',
-            lines: [{ ...told('machines.create', 1), failure: 'no-room', outcome: 'failed' }],
+            lines: [{ ...told('machines.create', 1), outcome: 'failed', sentence: 'no room' }],
             operations: [],
-            says: 'Its creation did not finish. Its journal lines stay.',
+            says: 'Its creation did not finish. No room. Its journal lines stay.',
         },
     ])(
         'after a reload, a creation $how is said not made, and is asked again by its name',
         async ({ lines, operations, says }) => {
             // Given - a window that asked for nothing, on an engine where Lab was never made
-            const { fleet } = commanded([computer], operations, lines);
-            let [said, typed] = ['', ['']];
+            const { engine, fleet } = commanded([computer], operations, lines);
+            const asked: unknown[] = [];
+            let said = '';
             await component.render(drawn(fleet, '#/machine/lab/overview'), async (visitor) => {
                 await visitor.see(heading('lab was not made'));
                 said = main();
@@ -209,14 +241,22 @@ describe('underway', () => {
                 // When - its owner tries again
                 await visitor.click(button('Try again'));
                 await visitor.see(heading('Spawn a computer'));
+                asked.push(document.activeElement?.getAttribute('role'));
+                await visitor.press('Enter');
+                asked.push(document.querySelector('[role=option][aria-selected=true]'));
+
+                // When - its owner chooses the image, then creates it
+                await visitor.click(option('Ubuntu 24.04', { exact: false }));
                 await visitor.see(field('Name', { exact: false }));
-                typed = [...document.querySelectorAll('input')].map((one) => one.value);
+                asked.push(engine.of('machines.create').length);
+                await visitor.click(button('Create only', { exact: false }));
             });
 
-            // Then - why, never that it was deleted, and its name is already typed
+            // Then - why, never that it was deleted; no image is proposed, and its name counts as typed
             expect(said).toContain(says);
             expect(said).not.toContain('deleted');
-            expect(typed).toContain('lab');
+            expect(asked).toStrictEqual(['option', null, 0]);
+            expect(engine.of('machines.create')[0]?.input).toMatchObject({ name: 'lab' });
         },
     );
 
@@ -253,5 +293,102 @@ describe('underway', () => {
         // Then - the page says what it could not read
         expect(result.content.text).toContain('The Journal could not be read');
         expect(result.content.text).not.toContain('It was deleted');
+    });
+
+    test.each(['Delete', 'Start'])(
+        'deleted under the question « %s », a machine is said gone there',
+        async (verb) => {
+            // Given - the question of a stopped machine
+            const { engine, fleet, lists } = commanded([computer, guest('stopped')], []);
+            const left: unknown[] = [];
+            await component.render(drawn(fleet, '#/machine/lab/overview'), async (visitor) => {
+                if (verb === 'Delete') {
+                    await visitor.click(button('More actions for Lab'));
+                    await visitor.click(content('Delete…'));
+                } else {
+                    await visitor.click(button('Start'));
+                }
+                await visitor.see(content(`${verb} Lab?`));
+                engine
+                    .of('machines.show')
+                    .at(-1)
+                    ?.tell(line({ answer: { ...guest('stopped'), seen: SEEN } }));
+
+                // When - the command deletes it
+                await lists();
+                await visitor.see(content('This machine is gone.'));
+                left.push(
+                    document.querySelector<HTMLButtonElement>('#ovl .ft .btn:last-child')?.disabled,
+                    document.activeElement?.textContent,
+                );
+            });
+
+            // Then - only Cancel is left
+            expect(left).toStrictEqual([true, 'escCancel']);
+        },
+    );
+
+    test('made here from an image, a machine has its usual page, and is said gone once deleted', async () => {
+        // Given - a machine this window makes from an image, which sets nothing up
+        const { engine, fleet, lists } = commanded([computer], []);
+        globalThis.history.replaceState(null, '', '#/machines');
+        let says = '';
+        const result = await component.render(
+            <Overlaid clock={() => 0} fleet={fleet} pages={[machinesPage, machinePage]} tabs={[]}>
+                <Spawner />
+            </Overlaid>,
+            async (visitor) => {
+                await visitor.click(button('Open the sheet'));
+                await visitor.click(button('Create only', { exact: false }));
+                const create = engine.of('machines.create')[0];
+                create?.tell(line({ operation: making }));
+                await visitor.see(button('Cancel creation'));
+
+                // When - it is made and left stopped, then deleted by the command
+                create?.tell(line({ answer: guest('stopped') }));
+                await lists(guest('stopped'));
+                await visitor.see(button('Start'));
+                await visitor.gone(content('Stopped · Start to continue setup'));
+                says = main();
+                await lists();
+                await visitor.see(heading('This machine is gone'));
+            },
+        );
+
+        // Then - no setup is offered, and nothing sends its owner to another page
+        expect(says).not.toMatch(/Continue|setup/u);
+        expect(result.content.text).not.toContain('Creation finished');
+    });
+
+    test('under an open sheet, its page follows a machine stopped, renamed, then deleted', async () => {
+        // Given - the page of a running guest, and a sheet over it
+        const { engine, fleet } = commanded([computer, guest('running')], []);
+        const listed = async (...machines: readonly object[]) => {
+            await changed(engine, 'machines.list', {
+                answer: { machines: [computer, ...machines] },
+            });
+        };
+        globalThis.history.replaceState(null, '', '#/machine/lab/overview');
+        const result = await component.render(
+            <Overlaid clock={() => 0} fleet={fleet} pages={[machinesPage, machinePage]} tabs={[]}>
+                <Opener />
+            </Overlaid>,
+            async (visitor) => {
+                await visitor.see(heading('Lab'));
+                await visitor.click(button('Open the sheet'));
+                await visitor.see(dialog('Add a device'));
+
+                // When - the command stops it, renames it, then deletes it
+                await listed(guest('stopped'));
+                await visitor.see(button('Start'));
+                await listed({ ...guest('stopped'), name: 'Atelier' });
+                await visitor.see(heading('Atelier'));
+                await listed();
+                await visitor.see(heading('This machine is gone'));
+            },
+        );
+
+        // Then - each was drawn while the sheet stayed open
+        expect(result.html.text).toContain('aria-modal');
     });
 });

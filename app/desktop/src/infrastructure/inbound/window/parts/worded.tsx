@@ -10,6 +10,12 @@ const pieces = (said: string): readonly string[] => said.split('`');
 // value: the sentence for a voice or a toast, which draw no command apart.
 export const spoken = (said: string): string => pieces(said).join('');
 
+// value: the reason of a line of the journal, which the engine spells as a part of one, as a sentence.
+export function sentenced(said: string): string {
+    const end = said === '' || /[.!?]$/u.test(said) ? '' : '.';
+    return `${said.charAt(0).toUpperCase()}${said.slice(1)}${end}`;
+}
+
 function Line({ line }: { readonly line: string }): ReactElement {
     const [copied, setCopied] = useState(false);
     const begin = useBegin();
