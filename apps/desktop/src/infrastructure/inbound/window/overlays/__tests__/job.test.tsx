@@ -1,27 +1,14 @@
 import { button, component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { changed, line as lineOf } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { changed } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { module as machine } from '../../pages/machine/page.tsx';
 import { Overlaid } from '../overlaid.tsx';
+import { lineOf } from './ended.ts';
 import { digest, workstation } from './oneclick.ts';
 import { spawn } from './pressed.tsx';
 
 const stopped = { id: 'lab-2', name: 'Previous', state: 'stopped' };
-
-// value: an installation the command asked, ended after the file of the guest was read.
-const applied = {
-    call: 'machinefile.apply',
-    cancellable: false,
-    ended: Date.parse('2026-12-13T10:00:05Z'),
-    id: 'applied-by-command',
-    label: 'Installing on Previous',
-    part: 'whole',
-    started: Date.parse('2026-12-13T10:00:01Z'),
-    state: 'done',
-    steps: [],
-    target: { kind: 'host', name: 'lab-2' },
-};
 
 async function visited(fault: string) {
     const { fleet } = workstation(fault);
@@ -253,10 +240,8 @@ describe('job', () => {
                 await visitor.see(button('Continue setup'));
 
                 // When - the installation ends well, and the guest is stopped before its file is read again
-                engine
-                    .of('operations.watch')
-                    .at(-1)
-                    ?.tell(lineOf({ each: applied }));
+                const lines = [lineOf('cut'), lineOf('done', 'lab-2', 5)];
+                await changed(engine, 'journal.show', { answer: { damaged: [], lines } });
                 await changed(engine, 'machines.list', { answer: { machines: [stopped] } });
                 await visitor.see(button('Start'));
                 await visitor.gone(button('Continue setup'));
@@ -268,38 +253,31 @@ describe('job', () => {
         expect(page).toContain('Previous');
     });
 
-    test.each(['by cli', 'by window'])(
-        'a file read late says nothing of a setup ended %s',
-        async (by) => {
-            // Given - a guest that runs, whose file is read as not matched after its installation ended well
-            const { fleet, engine } = workstation(by);
-            globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
-            let page = '';
-            await component.render(
-                <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
-                async (visitor) => {
-                    await visitor.see(heading('Previous'));
-                    await expect
-                        .poll(() => engine.of('operations.watch').length)
-                        .toBeGreaterThan(0);
-                    await expect
-                        .poll(() => engine.of('machinefile.list').length)
-                        .toBeGreaterThan(0);
+    test('a file read late says nothing of a setup that ended well', async () => {
+        // Given - a guest that runs, whose file is read as not matched after its installation ended well
+        const { fleet, engine } = workstation('installed');
+        globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
+        let page = '';
+        await component.render(
+            <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
+            async (visitor) => {
+                await visitor.see(heading('Previous'));
+                await expect.poll(() => engine.of('journal.show').length).toBeGreaterThan(0);
+                await expect.poll(() => engine.of('machinefile.list').length).toBeGreaterThan(0);
 
-                    // When - it is stopped at once
-                    await changed(engine, 'machines.list', { answer: { machines: [stopped] } });
-                    await visitor.see(button('Start'));
-                    page = document.querySelector('main')?.textContent ?? '';
-                },
-            );
+                // When - it is stopped at once
+                await changed(engine, 'machines.list', { answer: { machines: [stopped] } });
+                await visitor.see(button('Start'));
+                page = document.querySelector('main')?.textContent ?? '';
+            },
+        );
 
-            // Then - its usual page
-            expect(page).not.toContain('Continue setup');
-        },
-    );
+        // Then - its usual page
+        expect(page).not.toContain('Continue setup');
+    });
 
     test('a setup that was cut keeps its button in a window opened after', async () => {
-        // Given - a stopped guest, whose file nobody can read, and an engine that tells its cut installation
+        // Given - a stopped guest, whose file nobody can read, and a Journal that tells its cut installation
         const { fleet } = workstation('cut');
         globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
         let page = '';

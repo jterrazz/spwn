@@ -1,28 +1,32 @@
-// value: an installation of the whole file on the guest, as the engine tells it to a window that opens.
-const whole = {
+// value: how an installation of a whole Machinefile ended, by its line in the Journal: cut by the end of its engine, by its
+// value: person, or ended well.
+const ENDINGS = {
+    cut: {
+        failure: 'machinefile.step-failed',
+        outcome: 'failed',
+        sentence:
+            "a step did not succeed on the machine; the steps of its key after it, and of every key that waits on it, were not run, and every other key's steps were",
+    },
+    done: { outcome: 'done', output: 'Unpacking tool (1.0) ...\n' },
+} as const;
+
+// value: the line the Journal keeps of it. `cut.test.ts` of the engine holds this shape to what the engine answers.
+export const lineOf = (ending: keyof typeof ENDINGS, target = 'lab-2', at = 4) => ({
+    actor: 'you',
+    at: new Date(at).toISOString(),
     call: 'machinefile.apply',
-    cancellable: false,
-    ended: 5,
-    id: 'whole',
-    label: 'Installing on Previous',
+    ...ENDINGS[ending],
     part: 'whole',
-    started: 4,
-    steps: [],
-    target: { kind: 'host', name: 'lab-2' },
-};
+    target,
+    took: 1000,
+});
 
 const CUT = new Set(['cut', 'unfinished']);
 
-// value: the installation each case remembers: one cut before its end, one that ended well by whoever asked it, or none.
-function ended(fault: string): readonly object[] {
+// value: the lines the Journal holds of the guest: its installation, cut or ended well, or none.
+export function linesOf(fault: string): readonly object[] {
     if (CUT.has(fault)) {
-        return [{ ...whole, by: 'window', state: 'interrupted' }];
+        return [lineOf('cut')];
     }
-    return fault.startsWith('by ') ? [{ ...whole, by: fault.slice(3), state: 'done' }] : [];
-}
-
-// value: every operation the engine tells of the guest: its installation, then its creation once made.
-export function toldOf(fault: string, op: undefined | { readonly id: string }): readonly object[] {
-    const made = op === undefined ? [] : [{ ...op, id: fault === 'replaced' ? 'again' : op.id }];
-    return [...ended(fault), ...made];
+    return fault === 'installed' ? [lineOf('done')] : [];
 }

@@ -1,7 +1,7 @@
 import { Button } from '@spwn/components/graphite';
 import type { ReactNode } from 'react';
 
-import type { LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
+import type { JournalEntry, LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { awaiting } from '../../../../application/fleet/stage.ts';
 import type { Setup } from '../../../../application/fleet/stage.ts';
@@ -11,6 +11,7 @@ import { Sign } from '../pages/library/sign.tsx';
 import { useOpeners } from '../pages/machine/openers.tsx';
 import { Computer } from '../parts/computer.tsx';
 import { Icon } from '../parts/icons.tsx';
+import { usePage, useRead } from '../shell/context.tsx';
 import { Arrival } from './arrival.tsx';
 import { SetupLine } from './line.tsx';
 import { runningOn } from './read.ts';
@@ -158,13 +159,13 @@ function Going({
     );
 }
 
-// value: whether a setup the engine knows was cut is still to continue: not on a machine that follows no file, nor on one
+// value: whether a setup the Journal says was cut is still to continue: not on a machine that follows no file, nor on one
 // value: that runs and matches its file.
-function isCut({ journey, machine }: Props): boolean {
+function isCut({ journey, machine }: Props, lines: readonly JournalEntry[]): boolean {
     const file = journey.view.machinefiles?.[machine.id];
     const isMet =
         machine.power === 'running' && file !== undefined && servedOf(file.matches) === true;
-    return isUnfinished(journey.view.operations, machine) && file?.follows !== false && !isMet;
+    return isUnfinished(lines, machine) && file?.follows !== false && !isMet;
 }
 
 // value: the usual page of a machine, with a way back into a setup that was cut.
@@ -177,7 +178,9 @@ function Usual({
     readonly state: ReturnType<typeof useResume>;
     readonly status: Status;
 }): ReactNode {
-    const isOffered = isCut(props) && state.setup?.ready !== true && status.active !== true;
+    const journal = useRead(usePage().fleet.journal);
+    const lines = journal.kind === 'read' ? (servedOf(journal.value) ?? []) : [];
+    const isOffered = isCut(props, lines) && state.setup?.ready !== true && status.active !== true;
     return (
         <>
             {props.children}
