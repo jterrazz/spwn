@@ -1,6 +1,15 @@
 import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { plistOf, titled } from '../__setup__/titled.ts';
+const script = fileURLToPath(new URL('../__setup__/titled.ts', import.meta.url));
+const scratch = mkdtempSync(join(tmpdir(), 'titled-'));
+
+afterAll(() => {
+    rmSync(scratch, { force: true, recursive: true });
+});
 
 const code = 2048;
 const end = 4096;
@@ -38,17 +47,25 @@ function program(from = code): Uint8Array {
 
 const text = (held: Uint8Array): string => Buffer.from(held).toString('latin1');
 
+// value: a program once it was told to say it is `app`, and why it was refused.
+function titled(before: Uint8Array, app = 'Spwn'): { made: Uint8Array; said: string } {
+    const path = join(scratch, 'program');
+    writeFileSync(path, before);
+    const run = Bun.spawnSync([process.execPath, script, path, app]);
+    return { made: new Uint8Array(readFileSync(path)), said: run.stderr.toString() };
+}
+
 describe('titled', () => {
     test('a program says the name of its app, its code unmoved and its signature true again', () => {
         // Given - a program that holds no name
         const before = program();
 
         // When - it is titled
-        const { program: made, refused } = titled(before, 'Spwn');
+        const { made, said } = titled(before);
 
         // Then - it holds the words macOS reads, no identifier, and the hash of the page as it is now
-        expect([refused, made.length]).toStrictEqual([undefined, before.length]);
-        expect(text(made)).toContain(plistOf('Spwn'));
+        expect([said, made.length]).toStrictEqual(['', before.length]);
+        expect(text(made)).toMatch(/<key>CFBundleName<\/key>\s*<string>Spwn<\/string>/u);
         expect(text(made)).not.toContain('CFBundleIdentifier');
         expect(text(made.subarray(code, end))).toBe(text(before.subarray(code, end)));
         const page = createHash('sha256').update(made.subarray(0, end)).digest();
@@ -57,27 +74,25 @@ describe('titled', () => {
 
     test('a program titled already, and one of another system, are left as they are', () => {
         // Given - a titled program, and one that is no program of a Mac
-        const made = titled(program(), 'Spwn').program;
+        const { made } = titled(program());
         const other = new TextEncoder().encode('\u007FELF and the rest of a program of Linux');
 
         // Then - neither moves a byte
-        expect(titled(made, 'Spwn')).toStrictEqual({ program: made });
-        expect(titled(other, 'Spwn')).toStrictEqual({ program: other });
+        expect(titled(made)).toStrictEqual({ made, said: '' });
+        expect(titled(other)).toStrictEqual({ made: other, said: '' });
     });
 
     test('a program with other words, or with no room for them, is refused and left as it is', () => {
         // Given - a program that says another name, and one whose code follows its commands
-        const named = titled(program(), 'Other').program;
+        const named = titled(program(), 'Other').made;
         const full = program(220);
 
+        // When - each is told to say it is Spwn
+        const [other, tight] = [titled(named), titled(full)];
+
         // Then - each is refused with its cause
-        expect(titled(named, 'Spwn')).toStrictEqual({
-            program: named,
-            refused: 'it already holds other words of its own',
-        });
-        expect(titled(full, 'Spwn')).toStrictEqual({
-            program: full,
-            refused: 'its commands leave no room for them before its code',
-        });
+        expect([other.made, tight.made]).toStrictEqual([named, full]);
+        expect(other.said).toContain('it already holds other words of its own');
+        expect(tight.said).toContain('its commands leave no room for them before its code');
     });
 });

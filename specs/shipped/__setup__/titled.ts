@@ -23,7 +23,7 @@ type Titled = { readonly program: Uint8Array; readonly refused?: string };
 type Command = { readonly at: number; readonly kind: number; readonly size: number };
 
 // invariant: it names no identifier: the signature's own, `<id>.engine`, stays the one identity of the program.
-export function plistOf(app: string): string {
+function plistOf(app: string): string {
     return `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleName</key><string>${app}</string><key>CFBundleDisplayName</key><string>${app}</string></dict></plist>\n`;
 }
 
@@ -98,7 +98,7 @@ function written(bytes: Uint8Array, view: DataView, text: Command, plist: Uint8A
 // name of its file when it holds none. The words are laid in the room the linker leaves between the commands of the
 // program and its code: nothing else of it moves, neither its file's name nor its length. A program of another system
 // is left as it is, and so is one that holds its words already.
-export function titled(program: Uint8Array, app: string): Titled {
+function titled(program: Uint8Array, app: string): Titled {
     const bytes = Uint8Array.from(program);
     const view = new DataView(bytes.buffer);
     if (bytes.length < headerSize || view.getUint32(0, true) !== machine) {
