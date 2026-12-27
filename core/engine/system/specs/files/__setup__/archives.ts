@@ -123,8 +123,8 @@ function header(entry: Entry, size: number): Uint8Array {
     return block;
 }
 
-// value: a gzipped tar of ustar headers, as Go's writer makes one for these plain names.
-export function tarGz(...entries: readonly Entry[]): Uint8Array {
+// value: a tar of ustar headers, as Go's writer makes one for these plain names.
+export function tar(...entries: readonly Entry[]): Buffer {
     const blocks: Uint8Array[] = [];
     for (const entry of entries) {
         const body =
@@ -138,11 +138,9 @@ export function tarGz(...entries: readonly Entry[]): Uint8Array {
         );
     }
     blocks.push(new Uint8Array(1024));
-    const whole = new Uint8Array(blocks.reduce((sum, one) => sum + one.length, 0));
-    let at = 0;
-    for (const block of blocks) {
-        whole.set(block, at);
-        at += block.length;
-    }
-    return new Uint8Array(gzipSync(whole));
+    return Buffer.concat(blocks);
+}
+
+export function tarGz(...entries: readonly Entry[]): Uint8Array {
+    return new Uint8Array(gzipSync(tar(...entries)));
 }
