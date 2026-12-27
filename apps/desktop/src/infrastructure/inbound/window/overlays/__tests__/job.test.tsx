@@ -20,7 +20,7 @@ const applied = {
     started: Date.parse('2026-12-13T10:00:01Z'),
     state: 'done',
     steps: [],
-    target: { kind: 'machine', name: 'lab-2' },
+    target: { kind: 'host', name: 'lab-2' },
 };
 
 async function visited(fault: string) {
@@ -225,7 +225,7 @@ describe('job', () => {
     });
 
     test('a guest outlives the creation operation', async () => {
-        // Given - a local guest with no recent operation, whose file was read as not matched
+        // Given - a local guest whose installation was cut, and whose file was read as not matched
         const { fleet, engine } = workstation('unfinished');
         globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
         let page = '';
@@ -243,7 +243,7 @@ describe('job', () => {
     });
 
     test('a guest stopped once an installation ended has no setup to continue', async () => {
-        // Given - a guest whose file was read as not matched, before the command installed it
+        // Given - a guest whose installation was cut, before the command installed it whole
         const { fleet, engine } = workstation('unfinished');
         globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
         let page = '';
@@ -266,6 +266,74 @@ describe('job', () => {
 
         // Then - its usual page
         expect(page).toContain('Previous');
+    });
+
+    test.each(['by cli', 'by window'])(
+        'a file read late says nothing of a setup ended %s',
+        async (by) => {
+            // Given - a guest that runs, whose file is read as not matched after its installation ended well
+            const { fleet, engine } = workstation(by);
+            globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
+            let page = '';
+            await component.render(
+                <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
+                async (visitor) => {
+                    await visitor.see(heading('Previous'));
+                    await expect
+                        .poll(() => engine.of('operations.watch').length)
+                        .toBeGreaterThan(0);
+                    await expect
+                        .poll(() => engine.of('machinefile.list').length)
+                        .toBeGreaterThan(0);
+
+                    // When - it is stopped at once
+                    await changed(engine, 'machines.list', { answer: { machines: [stopped] } });
+                    await visitor.see(button('Start'));
+                    page = document.querySelector('main')?.textContent ?? '';
+                },
+            );
+
+            // Then - its usual page
+            expect(page).not.toContain('Continue setup');
+        },
+    );
+
+    test('a setup that was cut keeps its button in a window opened after', async () => {
+        // Given - a stopped guest, whose file nobody can read, and an engine that tells its cut installation
+        const { fleet } = workstation('cut');
+        globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
+        let page = '';
+        await component.render(
+            <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
+            async (visitor) => {
+                await visitor.see(button('Continue setup'));
+                page = document.querySelector('main')?.textContent ?? '';
+            },
+        );
+
+        // Then - the way back into it
+        expect(page).toContain('Continue setup');
+    });
+
+    test('a guest stopped before its check is asked no check', async () => {
+        // Given - a setup installed step by step, its check asked
+        let page = '';
+        const { engine } = await spawn('relaunch', async (visitor, simulated) => {
+            await visitor.click(button('Continue'));
+            await visitor.click(button('Start', { exact: false }));
+            await visitor.click(button('Apply 1 step', { exact: false }));
+            await visitor.see(button('Check now', { exact: false }));
+
+            // When - the command stops the guest
+            await changed(simulated.engine, 'machines.list', { answer: { machines: [stopped] } });
+            await visitor.gone(button('Check now', { exact: false }));
+            await visitor.see(button('Start'));
+            page = document.querySelector('main')?.textContent ?? '';
+        });
+
+        // Then - its usual page, and nothing checked
+        expect(engine.of('checks.run')).toHaveLength(0);
+        expect(page).not.toMatch(/Checks remain|Continue/u);
     });
 
     test('a guest this window set up, then stopped, has its usual page', async () => {
