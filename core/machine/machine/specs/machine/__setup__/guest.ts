@@ -58,7 +58,7 @@ function digest(bytes: Uint8Array): string {
 // value: a guest held in memory, the shell a keep is handed: the files of the home the engine logs in as, the host key
 // print it answers with, and what it was asked. `cut` keeps only the first half of what a write is handed, as a
 // connection dropped midway; `lies` answers a sum of other bytes; `breaks` names the steps that exit 1, `swap` or
-// `back`; `mute` answers no hello from a program put in place, as one that hangs; `leave` is called when a program put
+// `back`; `refuses` is what a write that leaves half of its bytes says, as a disk that fills; `mute` answers no hello from a program put in place, as one that hangs; `leave` is called when a program put
 // in place is asked its version, as the caller giving up then, and a command asked under a context that ended is
 // refused. Any other command exits 127, as a shell does for a program it does not have.
 export class Guest {
@@ -69,6 +69,7 @@ export class Guest {
     leave: (() => void) | undefined;
     lies = false;
     mute = false;
+    refuses = '';
     readonly asked: (readonly string[])[] = [];
     readonly print: string;
     readonly ran: string[] = [];
@@ -132,9 +133,11 @@ export class Guest {
     #write(given: Uint8Array): Said {
         this.#files.set(
             staged,
-            this.cut ? given.slice(0, Math.floor(given.length / 2)) : given.slice(),
+            this.cut || this.refuses !== ''
+                ? given.slice(0, Math.floor(given.length / 2))
+                : given.slice(),
         );
-        return said(0);
+        return this.refuses === '' ? said(0) : said(1, '', this.refuses);
     }
 
     #discard(): Said {
