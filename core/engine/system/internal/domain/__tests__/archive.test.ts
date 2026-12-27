@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import { tarGz, zip } from '../../../specs/files/__setup__/archives.ts';
 import { entries, pulled } from '../archive.ts';
 
-describe('archive reads', () => {
+describe('archive', () => {
     test('a short read leaves the rest of a large piece untouched', () => {
         // Given - the last byte of a piece is far past the first header
         const archive = new Uint8Array(65_536);
@@ -33,16 +33,17 @@ describe('archive reads', () => {
             return pieces[calls - 1];
         });
 
+        const take = (count: number) => ({ bytes: [...read(count)], calls });
+
         // Then - requests use the remainder before asking for another piece
-        expect(read(0)).toHaveLength(0);
-        expect(calls).toBe(0);
-        expect([...read(1)]).toStrictEqual([1]);
-        expect([...read(3)]).toStrictEqual([2, 3, 4]);
-        expect([...read(1)]).toStrictEqual([5]);
-        expect(calls).toBe(3);
-        expect(read(Number.MAX_SAFE_INTEGER)).toHaveLength(0);
-        expect(read(1)).toHaveLength(0);
-        expect(calls).toBe(4);
+        expect(take(0)).toStrictEqual({ bytes: [], calls: 0 });
+        expect(take(1)).toStrictEqual({ bytes: [1], calls: 1 });
+        expect(take(3)).toStrictEqual({ bytes: [2, 3, 4], calls: 3 });
+        expect(take(1)).toStrictEqual({ bytes: [5], calls: 3 });
+        expect([take(Number.MAX_SAFE_INTEGER), take(1)]).toStrictEqual([
+            { bytes: [], calls: 4 },
+            { bytes: [], calls: 4 },
+        ]);
     });
 
     test('each file owns its bytes even when the tar is a Buffer', () => {
@@ -57,20 +58,22 @@ describe('archive reads', () => {
         expect(one?.bytes.buffer).not.toBe(two?.bytes.buffer);
     });
 
-    test('tar.gz and zip preserve a file across inflated pieces and stop at its bound', () => {
-        // Given - a file larger than an inflated piece
-        const body = 'a'.repeat(65_536) + 'b';
-        const file = { body, name: 'large' };
+    test.each(['tar.gz', 'zip'])(
+        '%s preserves a file across inflated pieces and stops at its bound',
+        (format) => {
+            // Given - a file larger than an inflated piece
+            const body = `${'a'.repeat(65_536)}b`;
+            const file = { body, name: 'large' };
+            const archive = format === 'zip' ? zip(file) : tarGz(file);
 
-        // Then - the whole file fits exactly and one byte less is refused
-        for (const archive of [tarGz(file), zip(file)]) {
+            // Then - the whole file fits exactly and one byte less is refused
             const [found] = entries(archive, 'out', { mostEach: body.length });
             expect(new TextDecoder().decode(found?.bytes)).toBe(body);
             expect(() => entries(archive, 'out', { mostEach: body.length - 1 })).toThrow(
                 'system.archive-too-large: out: large: past its bound',
             );
-        }
-    });
+        },
+    );
 
     test('a truncated tar body and one past its bound are refused separately', () => {
         // Given - a complete header and only the first two bytes of a three-byte file
