@@ -1,7 +1,7 @@
 import { lowBits } from '../fs/modes.ts';
 import { refuse } from '../fs/refusal.ts';
 
-// invariant: the door's own checks, before the system is asked, as `native/door/src/verbs.rs` makes them: a path is
+// invariant: the door's own checks, before the system is asked, as `packages/native/door/src/verbs.rs` makes them: a path is
 // never empty nor holds a zero byte, a path below a folder never starts at the root, one name is one step, an entry is
 // neither `.` nor `..`, and a mode holds the twelve bits alone.
 

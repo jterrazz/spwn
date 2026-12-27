@@ -5,17 +5,17 @@
     "description": "Every feature of the program that is not the core, each one a folder that gives the core one value through the API, on Bun.",
     "type": "module",
     "exports": {
-        "./accounts": "./accounts/extension.ts",
-        "./accounts/contract/bounded": "./accounts/contract/bounded.ts",
-        "./accounts/contract/signins": "./accounts/contract/signins.ts",
-        "./activity": "./activity/extension.ts",
-        "./automations": "./automations/extension.ts",
-        "./awake": "./awake/extension.ts",
-        "./example": "./example/extension.ts",
-        "./ports": "./ports/extension.ts",
-        "./servers": "./servers/extension.ts",
-        "./storage": "./storage/extension.ts",
-        "./storage/contract/storage": "./storage/contract/storage.ts"
+        "./accounts": "./machines/accounts/extension.ts",
+        "./accounts/contract/bounded": "./machines/accounts/contract/bounded.ts",
+        "./accounts/contract/signins": "./machines/accounts/contract/signins.ts",
+        "./activity": "./machines/activity/extension.ts",
+        "./automations": "./machines/automations/extension.ts",
+        "./awake": "./machines/awake/extension.ts",
+        "./example": "./machines/example/extension.ts",
+        "./ports": "./machines/ports/extension.ts",
+        "./servers": "./machines/servers/extension.ts",
+        "./storage": "./machines/storage/extension.ts",
+        "./storage/contract/storage": "./machines/storage/contract/storage.ts"
     },
     "dependencies": {
         "@spwn/core": "workspace:*"

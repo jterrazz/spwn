@@ -2,8 +2,8 @@ import { accessSync, constants, existsSync, mkdtempSync, readFileSync, rmSync } 
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { channels } from '../../../core/kernel/program/channels.ts';
-import type { Channel } from '../../../core/kernel/program/channels.ts';
+import { channels } from '../../../packages/core/kernel/program/channels.ts';
+import type { Channel } from '../../../packages/core/kernel/program/channels.ts';
 import {
     bundleOf,
     catalogue,

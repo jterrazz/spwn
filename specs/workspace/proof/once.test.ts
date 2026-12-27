@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 // invariant: the proof is built once, by the script that runs the stories, before the first file starts: a file of the
 // invariant: project that built it for itself emptied the folder every other file served from, each build begun while
 // invariant: another file's page was loading, so a page asked for in that moment was a 404 or never drew.
-const desktop = fileURLToPath(new URL('../../../app/desktop/', import.meta.url));
+const desktop = fileURLToPath(new URL('../../../apps/desktop/', import.meta.url));
 
 // value: the script of the desktop's package that runs the website project.
 const RUNNING = ['test:stories'];

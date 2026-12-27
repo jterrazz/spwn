@@ -22,7 +22,7 @@ the individual jobs in the other groups. The [group order](internal/domain/autom
 is failing, orphaned, Spwn's own, known and unknown. A known app is a match
 against a short list of label prefixes. The [own-job check](internal/domain/automations.ts)
 uses a case-sensitive `sh.spwn.` prefix. The list needs `launchctl` on the target.
-On This Mac the [engine](../../core/engine/engine/internal/application/handle.ts)
+On This Mac the [engine](../../../core/engine/engine/internal/application/handle.ts)
 provides none of the file operations this extension needs. An apparent orphan
 can be `unknown`. An unreadable job file does not establish that the program
 is missing.

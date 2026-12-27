@@ -7,7 +7,7 @@ import { planChanged } from '../../../contract/modes.ts';
 import { worded } from '../../../internal/application/already.ts';
 import { digestOf, seenOf } from '../../../internal/application/seen.ts';
 import { addressed, addressIn } from '../../../internal/domain/bounded.ts';
-import { packaged } from '../../../internal/domain/providers/pkg.ts';
+import { packaged } from '../../../internal/domain/providers/package.ts';
 import { address, bench, fetchedPlugin, fetchOf, installing } from '../__setup__/bench.ts';
 import { inWorld } from '../__setup__/store.ts';
 

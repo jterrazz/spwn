@@ -20,12 +20,12 @@ describe('cases', () => {
 
         // Then - every collision and every missing reason is a rule violation
         expect(ledger.unowed).toStrictEqual([
-            'core/plugin/specs/schema/no-consumer.yaml: check the declaration and reason for permissions effect',
-            'core/plugin/specs/schema/no-consumer.yaml: check the declaration and reason for unknown effect',
+            'packages/core/plugin/specs/schema/no-consumer.yaml: check the declaration and reason for permissions effect',
+            'packages/core/plugin/specs/schema/no-consumer.yaml: check the declaration and reason for unknown effect',
         ]);
         expect(ledger.shrunk).toStrictEqual([
-            'core/plugin/specs/schema/no-consumer.yaml: service effect is also proved or pending',
-            'core/plugin/specs/schema/no-consumer.yaml: app.bundle effect is also proved or pending',
+            'packages/core/plugin/specs/schema/no-consumer.yaml: service effect is also proved or pending',
+            'packages/core/plugin/specs/schema/no-consumer.yaml: app.bundle effect is also proved or pending',
         ]);
     });
 });

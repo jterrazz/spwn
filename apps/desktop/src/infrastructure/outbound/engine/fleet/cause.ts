@@ -12,7 +12,7 @@ function programOf(value: unknown): Cause['programs'][number] | undefined {
     return name === undefined || share === undefined ? undefined : { name, share };
 }
 
-/** What `activity.cause` answers (extensions/activity/contract/activity.ts, `Cause`), or none when it cannot be read. */
+/** What `activity.cause` answers (packages/extensions/machines/activity/contract/activity.ts, `Cause`), or none when it cannot be read. */
 export function causeOf(answer: unknown): Cause | undefined {
     const kind = textOf(answer, 'cause');
     if (kind === undefined || !KINDS.has(kind)) {

@@ -34,7 +34,7 @@ drops `kind` and `summary` from a Library `kind: machinefile` entry.
 It also converts a Library `kind: image` into `vm.image`. Other Library
 kinds are refused.
 
-**A local file can read outside the project.** The [CLI](../../../app/cli/application/command/placed.ts)
+**A local file can read outside the project.** The [CLI](../../../../apps/cli/application/command/placed.ts)
 normally resolves paths against your current directory before sending
 them. The engine opens an absolute path from its containing directory.
 Relative parent paths in `extends` then resolve [beside that file](internal/domain/beside.ts),
@@ -179,7 +179,7 @@ Edit that file for a lasting exclusion. Unknown phases give
 
 ### What did I approve?
 
-[Approve a change](../../../docs/guides/approve-a-change.md) walks through
+[Approve a change](../../../../docs/guides/approve-a-change.md) walks through
 `--seen` and bare `--yes`. Without a digest, ordinary apply and updates with
 steps refuse with `machinefile.unseen`. Its [subject](../../kernel/failure/failure.ts)
 says each step in one line, and a script by how many lines it has:

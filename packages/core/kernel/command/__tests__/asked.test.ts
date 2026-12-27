@@ -22,7 +22,7 @@ const twice = [
     ],
 ] as const;
 
-const recording = path.join(import.meta.dir, '../../../../app/desktop/specs/pages/engine.json');
+const recording = path.join(import.meta.dir, '../../../../../apps/desktop/specs/pages/engine.json');
 
 function textEnd(text: string, from: number): number {
     let at = from + 1;

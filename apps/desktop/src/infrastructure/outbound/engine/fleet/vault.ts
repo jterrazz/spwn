@@ -2,7 +2,7 @@ import type { Secret } from '../../../../application/fleet/exposed.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
-// value: one secret as vault.list answers it (core/engine/vault/contract/listing.ts, `VaultRow`), read for its name, its
+// value: one secret as vault.list answers it (packages/core/engine/vault/contract/listing.ts, `VaultRow`), read for its name, its
 // value: kind, the machines it is granted to and what became of its copy in each, and for nothing else.
 type Copy = { readonly copy: string; readonly machine: string };
 type Row = {

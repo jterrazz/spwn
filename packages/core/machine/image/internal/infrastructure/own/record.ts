@@ -79,7 +79,7 @@ const fields = {
 };
 
 export const document = new Document<ImageRecord>({
-    address: 'core/machine/image/README.md',
+    address: 'packages/core/machine/image/README.md',
     kind: 'image-record',
     root: object('an image record', 'One image the engine of this Mac fetched or built.', fields),
 });

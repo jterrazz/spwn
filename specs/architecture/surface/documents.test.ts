@@ -11,7 +11,7 @@ describe('documents', () => {
 
         // Then - each committed file is its text, so `make generate` changes none
         expect(generated.map((one) => one.path)).toStrictEqual([
-            'core/plugin/manifest.schema.json',
+            'packages/core/plugin/manifest.schema.json',
             'docs/reference/plugin-manifest.md',
         ]);
         expect(

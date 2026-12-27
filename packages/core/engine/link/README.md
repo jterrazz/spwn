@@ -21,7 +21,7 @@ The separate SSH route probes build compatibility only.
 
 The [owner's SSH client](internal/infrastructure/door/owner.ts) starts
 `spwn-engine connect` from the matching app on the destination. It looks in
-`~/Applications` first, then `/Applications`. The [helper](../../../app/engine/connected.ts)
+`~/Applications` first, then `/Applications`. The [helper](../../../../apps/engine/connected.ts)
 accepts just a `build` request and asks the running engine to check compatibility.
 A successful probe returns a build mark. No general request or device key
 admission goes through this route. See [setting up the probe](../device/README.md#how-do-i-check-an-ssh-route).
@@ -33,7 +33,7 @@ It sets a five-second connection timeout. The caller signals cancellation
 after ten seconds. These limits do not establish an end-to-end response
 time across Macs.
 
-The helper [checks the socket and its directory](../../../app/engine/dialled.ts)
+The helper [checks the socket and its directory](../../../../apps/engine/dialled.ts)
 for the destination user. It asks `engine.judge` about its **own** extension
 mark and closes the socket. The caller expects a successful exit and one
 mark line on stdout. Extra output can fail the probe. A reply is no proof
@@ -49,7 +49,7 @@ nor Tailscale settings.
 2. [Channel comparison](../../kernel/channel/README.md) can refuse the link
    or leave some channels off. The refusal names the Mac whose Spwn is older.
    The protocol can still answer `link.describe` after a guard refusal.
-3. [Eligible calls](../../../docs/reference/commands.md) also need a channel
+3. [Eligible calls](../../../../docs/reference/commands.md) also need a channel
    the device was granted. An input naming a path local to the receiving Mac
    can still make the call local-only.
 
@@ -88,7 +88,7 @@ description. An unknown channel yields `link.undescribed`. This build asks
 for no description: the marks decide, and the versions say which Mac to update.
 
 - Only calls marked `far` can run. A local call (`link.local`) or disabled
-  channel (`link.off`) fails before dispatch. The [path rule](../../../specs/architecture/__setup__/declared/pathed.ts)
+  channel (`link.off`) fails before dispatch. The [path rule](../../../../specs/architecture/__setup__/declared/pathed.ts)
   requires `here` checks or a documented exception for remote inputs naming
   a place. A matching input stays local. The [device check](../device/internal/application/door.ts)
   enforces the channel grant and can also refuse with `device.here-only`.

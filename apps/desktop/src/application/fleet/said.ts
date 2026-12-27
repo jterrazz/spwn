@@ -36,7 +36,7 @@ export function checkNamed(name: string, library: readonly LibraryEntry[]): stri
 const CHECKED = /^(?<name>[a-z0-9][a-z0-9-]*) is .*, and its Machinefile expects .*$/su;
 
 // value: the services that ask their questions in a terminal, which no sheet can answer: their needs keep the command
-// value: (extensions/accounts/store/sign-in, `terminal: true`).
+// value: (packages/extensions/machines/accounts/store/sign-in, `terminal: true`).
 export const AT_TERMINAL: ReadonlySet<string> = new Set(['claude']);
 
 type Health = Served<readonly MachineChecks[]> | undefined;

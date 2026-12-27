@@ -73,7 +73,7 @@ function askedOutside(source: ts.SourceFile): readonly string[] {
 
 // value: the use cases of the hypervisor, and the files that may name a technology that lends nothing: the gateway that
 // says what one is, and the file that puts it on loan.
-const cases = 'core/machine/hypervisor/internal/application/';
+const cases = 'packages/core/machine/hypervisor/internal/application/';
 const unlent = [`${cases}gateway/`, `${cases}lent.ts`];
 
 describe('inside', () => {

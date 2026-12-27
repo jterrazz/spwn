@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { statusOf } from '../../../../core/engine/engine/contract/status.ts';
-import { list } from '../../../../core/engine/findings/contract/findings.ts';
-import { describe as described } from '../../../../core/kernel/schema/schema.ts';
-import type { Shape } from '../../../../core/kernel/schema/shape.ts';
-import { read } from '../../../../core/machine/overview/contract/overview.ts';
+import { statusOf } from '../../../../packages/core/engine/engine/contract/status.ts';
+import { list } from '../../../../packages/core/engine/findings/contract/findings.ts';
+import { describe as described } from '../../../../packages/core/kernel/schema/schema.ts';
+import type { Shape } from '../../../../packages/core/kernel/schema/shape.ts';
+import { read } from '../../../../packages/core/machine/overview/contract/overview.ts';
 
 // value: a source file of the menu bar's panel, by its name.
 export function sourceOf(file: string): string {
-    const panel = '../../../../app/desktop/native/macos/menubar/sources/panel/';
+    const panel = '../../../../apps/desktop/native/macos/menubar/sources/panel/';
     return readFileSync(fileURLToPath(new URL(`${panel}${file}`, import.meta.url)), 'utf8');
 }
 

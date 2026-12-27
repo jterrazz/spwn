@@ -7,8 +7,8 @@ describe('watching', () => {
 
         // Then - they are the two it holds today: a line only leaves the list
         expect(listed).toStrictEqual([
-            'app/engine/__tests__/grounded.test.ts',
-            'app/engine/specs/whole/__setup__/apart.ts',
+            'apps/engine/__tests__/grounded.test.ts',
+            'apps/engine/specs/whole/__setup__/apart.ts',
         ]);
     });
 });

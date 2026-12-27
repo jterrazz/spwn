@@ -16,7 +16,7 @@ use serde_json::Value;
 use crate::engine_child::{kept_from, Engine};
 
 // value: the name of the engine's lock in its folder of state, where a start it refused once it held the lock leaves
-// value: its refusal (`app/engine/marked.ts`, `refusedIn`).
+// value: its refusal (`apps/engine/marked.ts`, `refusedIn`).
 pub const LOCK: &str = "engine.lock";
 
 // value: the engine's memory in its folder of state, and the two files SQLite keeps beside it.
@@ -121,7 +121,7 @@ fn left_unheld(state: &Path, said: Option<&str>) -> Option<Marked> {
     Some(marked)
 }
 
-// value: a refusal left in the lock, said as the engine says it on its stream of errors (`app/engine/opening.ts`,
+// value: a refusal left in the lock, said as the engine says it on its stream of errors (`apps/engine/opening.ts`,
 // value: `told`): what happened, its subject, then its repair.
 pub fn told(marked: &Marked) -> String {
     let subject = if marked.subject.is_empty() { String::new() } else { format!(": {}", marked.subject) };

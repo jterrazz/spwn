@@ -3,4 +3,4 @@ purpose: 'The generic components every display is drawn with.'
 status: living
 language: typescript
 needs:
-    - ui/theme
+    - packages/ui/theme

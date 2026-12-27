@@ -51,7 +51,7 @@ you explicitly enabled can still affect that guest.
 
 **Disk identities can be reused.** A replacement disk can match a previous record.
 Leave automatic deletion off if anything else creates machines here.
-[Check the switches and consent](../../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own)
+[Check the switches and consent](../../../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own)
 before enabling either rule.
 
 ## When can upkeep run?
@@ -116,5 +116,5 @@ leave a guest behind and fail the rule after other deletions have run.
 Neither a later inspection nor an interrupted removal supplies new
 authority. Only a new completed creation or successful fetch can do that.
 
-Read [the cleanup decision](../../../docs/decisions/044-upkeep-rules.md) and
+Read [the cleanup decision](../../../../docs/decisions/044-upkeep-rules.md) and
 [run specs](specs/rules/run/) before changing these checks.

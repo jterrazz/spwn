@@ -64,7 +64,7 @@ describe('ceilings', () => {
     test('a list with no line, a line that counts nothing and a count written the wrong way are red', () => {
         // Given - an extension's own ledger with no ceiling, a stale line, and a ceiling written as a floor
         const ledgered = tree({
-            'extensions/ports/specs/programs/unattested.txt': 'tailscale serve\n',
+            'packages/extensions/machines/ports/specs/programs/unattested.txt': 'tailscale serve\n',
         });
         const measured = measure(filesOf(ledgered));
         const turned = written.replace('baseline.txt ceiling 6', 'baseline.txt floor 6');
@@ -72,7 +72,7 @@ describe('ceilings', () => {
 
         // Then - each is named
         expect(held(kept, measured)).toStrictEqual([
-            'extensions/ports/specs/programs/unattested.txt counts 1 and has no line in ceilings.txt',
+            'packages/extensions/machines/ports/specs/programs/unattested.txt counts 1 and has no line in ceilings.txt',
             'specs/architecture/baseline.txt is a ceiling, and ceilings.txt writes it as a floor',
             'specs/gone/pending.txt is a line of ceilings.txt that counts nothing',
         ]);
@@ -83,7 +83,7 @@ describe('ceilings', () => {
         const base = countsOf(`${written}told floor 1\n`).counts;
         const now = countsOf(
             [
-                'app/cli/specs/stories/pending.txt ceiling 2',
+                'apps/cli/specs/stories/pending.txt ceiling 2',
                 'specs/architecture/baseline.txt ceiling 7',
                 'specs/stories/passing.txt ceiling 1',
                 'packages/test/systems/pending.txt ceiling 2',
@@ -91,11 +91,11 @@ describe('ceilings', () => {
                 '',
             ].join('\n'),
         ).counts;
-        const counted = new Set(['told', 'extensions/ports/specs/stories/pending.txt']);
+        const counted = new Set(['told', 'packages/extensions/machines/ports/specs/stories/pending.txt']);
 
         // Then - the four wrong moves are named, the right ones are not
         expect(loosened(base, now, counted)).toStrictEqual([
-            'the ceiling of extensions/ports/specs/stories/pending.txt left ceilings.txt, and it still counts',
+            'the ceiling of packages/extensions/machines/ports/specs/stories/pending.txt left ceilings.txt, and it still counts',
             'the ceiling of specs/architecture/baseline.txt rose from 6 to 7',
             'specs/stories/passing.txt turned from a floor into a ceiling',
             'the floor of told fell from 1 to 0',
@@ -109,7 +109,7 @@ describe('ceilings', () => {
             `${written}packages/test/systems/kit/declared.txt ceiling 6\n`,
         ).counts;
         const traded = countsOf(
-            `${written.replace('pending.txt ceiling 2', 'pending.txt ceiling 0')}extensions/ports/specs/programs/pending.txt ceiling 3\n`,
+            `${written.replace('pending.txt ceiling 2', 'pending.txt ceiling 0')}packages/extensions/machines/ports/specs/programs/pending.txt ceiling 3\n`,
         ).counts;
         const counted = new Set(['packages/test/systems/kit/declared.txt']);
 
@@ -166,18 +166,18 @@ describe('ceilings', () => {
         // Given - a list in an extension's `dist`, `target` and `testdata`, and one in the door's build folder
         const files = filesOf(
             tree({
-                'extensions/ports/dist/pending.txt': 'a\n',
-                'extensions/ports/target/pending.txt': 'a\n',
-                'extensions/ports/testdata/pending.txt': 'a\n',
-                'native/door/target/pending.txt': 'a\n',
+                'packages/extensions/machines/ports/dist/pending.txt': 'a\n',
+                'packages/extensions/machines/ports/target/pending.txt': 'a\n',
+                'packages/extensions/machines/ports/testdata/pending.txt': 'a\n',
+                'packages/native/door/target/pending.txt': 'a\n',
             }),
         );
 
         // Then - the three in the extension count, the door's build output does not
         expect(held(countsOf(written).counts, measure(files))).toStrictEqual([
-            'extensions/ports/dist/pending.txt counts 1 and has no line in ceilings.txt',
-            'extensions/ports/target/pending.txt counts 1 and has no line in ceilings.txt',
-            'extensions/ports/testdata/pending.txt counts 1 and has no line in ceilings.txt',
+            'packages/extensions/machines/ports/dist/pending.txt counts 1 and has no line in ceilings.txt',
+            'packages/extensions/machines/ports/target/pending.txt counts 1 and has no line in ceilings.txt',
+            'packages/extensions/machines/ports/testdata/pending.txt counts 1 and has no line in ceilings.txt',
         ]);
     });
 

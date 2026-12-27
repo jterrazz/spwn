@@ -30,7 +30,7 @@ export const contributionsFile = fileURLToPath(
 );
 
 // value: the folder of the core, whose bricks declare the questions of their calls in their `brick.yaml`.
-const core = fileURLToPath(new URL('../../../../core', import.meta.url));
+const core = fileURLToPath(new URL('../../../../packages/core', import.meta.url));
 
 // value: what a call that asks says before it runs, as a declaration writes it.
 export type Asking = { readonly detail: string; readonly loses: string; readonly title: string };

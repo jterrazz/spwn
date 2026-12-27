@@ -1,16 +1,16 @@
 import { accountsMore, manifest } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const owner = 'core/engine/engine/internal/infrastructure/process/environment.ts';
+const owner = 'packages/core/engine/engine/internal/infrastructure/process/environment.ts';
 
 const reads = (file: string, line: number, said: string): string =>
     `${file}: line ${String(line)} reads the environment, ${said}: only ${owner} reads it, and the home, the terminal's kind, the language and the terminal's PATH alone; a unit declares its section of the configuration and is handed its values`;
 
-const signins = 'extensions/accounts/internal/application/signins.ts';
-const composition = 'core/machine/machine/composition.ts';
-const accounts = 'extensions/accounts/extension.yaml';
+const signins = 'packages/extensions/machines/accounts/internal/application/signins.ts';
+const composition = 'packages/core/machine/machine/composition.ts';
+const accounts = 'packages/extensions/machines/accounts/extension.yaml';
 const leafSaid = "the program keeps its files under the one leaf `spwn-next`, and under nothing else of the roots the system gives it";
-const asked = 'where the program keeps its files is asked once, by core/kernel/configuration, and every path is handed down from it';
+const asked = 'where the program keeps its files is asked once, by packages/core/kernel/configuration, and every path is handed down from it';
 
 export const fixturesK01: readonly Fixture[] = [
     {
@@ -31,20 +31,20 @@ export const fixturesK01: readonly Fixture[] = [
     {
         rule: 'K-01',
         breaks: 'a face that reads its own environment',
-        patch: { 'app/desktop/src/window.ts': 'export const address = process.env.SPWN_ADDRESS;\n' },
-        says: [reads('app/desktop/src/window.ts', 1, 'process.env.SPWN_ADDRESS')],
+        patch: { 'apps/desktop/src/window.ts': 'export const address = process.env.SPWN_ADDRESS;\n' },
+        says: [reads('apps/desktop/src/window.ts', 1, 'process.env.SPWN_ADDRESS')],
     },
     {
         rule: 'K-01',
         breaks: 'a display that reads the environment of its bundle',
-        patch: { 'primitives/board/display/thread.ts': 'export const mode = import.meta.env.MODE;\n' },
-        says: [reads('primitives/board/display/thread.ts', 1, 'import.meta.env.MODE')],
+        patch: { 'packages/primitives/board/display/thread.ts': 'export const mode = import.meta.env.MODE;\n' },
+        says: [reads('packages/primitives/board/display/thread.ts', 1, 'import.meta.env.MODE')],
     },
     {
         rule: 'K-01',
         breaks: 'the generic UI of the command line that reads who it prints for',
-        patch: { 'app/cli/presentation/ui/colour.ts': "export const plain = process.env['NO_COLOR'];\n" },
-        says: [reads('app/cli/presentation/ui/colour.ts', 1, "process.env['NO_COLOR']")],
+        patch: { 'apps/cli/presentation/ui/colour.ts': "export const plain = process.env['NO_COLOR'];\n" },
+        says: [reads('apps/cli/presentation/ui/colour.ts', 1, "process.env['NO_COLOR']")],
     },
     {
         rule: 'K-01',
@@ -273,8 +273,8 @@ export const fixturesK01: readonly Fixture[] = [
     {
         rule: 'K-01',
         breaks: "a face that reads the terminal's PATH itself, not through the adapter",
-        patch: { 'app/cli/path.ts': 'export const searched = process.env.PATH;\n' },
-        says: [reads('app/cli/path.ts', 1, 'process.env.PATH')],
+        patch: { 'apps/cli/path.ts': 'export const searched = process.env.PATH;\n' },
+        says: [reads('apps/cli/path.ts', 1, 'process.env.PATH')],
     },
     {
         rule: 'K-01',
@@ -298,7 +298,7 @@ export const fixturesK02: readonly Fixture[] = [
             [accounts]: configuredAs('signins'),
         },
         says: [
-            `${accounts}: the configuration key signins has the name of the Machinefile key of extensions/accounts: how the program runs is neither a state of a machine nor what a machine should be`,
+            `${accounts}: the configuration key signins has the name of the Machinefile key of packages/extensions/machines/accounts: how the program runs is neither a state of a machine nor what a machine should be`,
         ],
     },
     {
@@ -308,7 +308,7 @@ export const fixturesK02: readonly Fixture[] = [
             [accounts]: configuredAs('timezone'),
         },
         says: [
-            `${accounts}: the configuration key timezone has the name of the setting timezone of store/plugins/timezone: how the program runs is neither a state of a machine nor what a machine should be`,
+            `${accounts}: the configuration key timezone has the name of the setting timezone of store/machines/plugins/timezone: how the program runs is neither a state of a machine nor what a machine should be`,
         ],
     },
 ];
@@ -346,7 +346,7 @@ export const fixturesK05: readonly Fixture[] = [
         breaks: 'a second place that writes the leaf',
         patch: { [composition]: "export const leaf = 'spwn-next';\n" },
         says: [
-            `${composition}: writes the leaf \`spwn-next\`: one constant of core/kernel/program says it, and every path is built from that`,
+            `${composition}: writes the leaf \`spwn-next\`: one constant of packages/core/kernel/program says it, and every path is built from that`,
         ],
     },
 ];
@@ -356,10 +356,10 @@ export const fixturesK05: readonly Fixture[] = [
 // plugin of the store that names its own file of `.config`.
 export const configuredKept: Readonly<Record<string, string>> = {
     [owner]: 'export function home(): string | undefined {\n    return process.env.HOME;\n}\n',
-    'core/kernel/configuration/place.ts':
+    'packages/core/kernel/configuration/place.ts':
         "import { homedir } from 'node:os';\nexport const roots = ['.local/state', '.config'];\nexport const home = homedir();\n",
-    'core/kernel/program/channels.ts': "export const leaf = 'spwn-next';\n",
-    'core/machine/machine/__tests__/run.test.ts':
+    'packages/core/kernel/program/channels.ts': "export const leaf = 'spwn-next';\n",
+    'packages/core/machine/machine/__tests__/run.test.ts':
         "import { test } from 'bun:test';\nexport const env = { PATH: process.env.PATH, XDG_STATE_HOME: '/tmp/elsewhere' };\n",
-    'store/plugins/git-identity/effect.ts': "export const own = '.config/git/spwn-identity';\n",
+    'store/machines/plugins/git-identity/effect.ts': "export const own = '.config/git/spwn-identity';\n",
 };

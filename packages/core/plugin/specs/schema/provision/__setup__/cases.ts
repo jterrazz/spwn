@@ -72,7 +72,7 @@ export function casesFrom(file: string, raw: string | undefined): readonly Case[
     return read.map((value: unknown, at) => caseOf(file, value, at + 1));
 }
 
-export const declaredFile = 'core/plugin/specs/schema/no-consumer.yaml';
+export const declaredFile = 'packages/core/plugin/specs/schema/no-consumer.yaml';
 
 export function declarations(raw: string | undefined): ReadonlyMap<string, string> {
     const listed = new Map<string, string>();

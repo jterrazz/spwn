@@ -37,7 +37,7 @@ const thisMac = object('this Mac', 'The name of this Mac, as `spwn init` gave it
 });
 
 export const namedDocument = new Document<Named>({
-    address: 'core/machine/setup/README.md',
+    address: 'packages/core/machine/setup/README.md',
     kind: 'this-mac',
     root: thisMac,
 });

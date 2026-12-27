@@ -38,7 +38,7 @@ export class Owner {
         const system = mac ? 'darwin-arm64' : 'linux-arm64';
         const guard = join(this.folder, 'spwn-supervise');
         copyFileSync(
-            join(import.meta.dir, '../../../../../../.artifacts/door', `${system}.supervise`),
+            join(import.meta.dir, '../../../../../../../.artifacts/door', `${system}.supervise`),
             guard,
         );
         chmodSync(guard, 0o755);

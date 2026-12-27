@@ -30,5 +30,5 @@ recognized shapes across the boundary between the engine and a face.
 | Refused, missing or awaiting confirmation | 2    |
 
 See [failure tests](__tests__/failure.test.ts) for this mapping. The
-[CLI](../../../docs/reference/commands.md#what-can-a-script-rely-on) also
+[CLI](../../../../docs/reference/commands.md#what-can-a-script-rely-on) also
 reports an unavailable app, interruptions and the status of some child processes.

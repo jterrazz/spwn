@@ -143,7 +143,7 @@ function built(
     source: string,
     identity: string | undefined,
 ): string {
-    const tree = fileURLToPath(new URL('../../../../../../', import.meta.url));
+    const tree = fileURLToPath(new URL('../../../../../../../', import.meta.url));
     const runtime = `${outfile}.runtime`;
     must(
         chain.run([

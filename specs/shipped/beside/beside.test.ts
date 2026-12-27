@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { inside } from '../../../app/engine/shipped.ts';
+import { inside } from '../../../apps/engine/shipped.ts';
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const beside = join(tree, 'specs/acceptance/beside-today');

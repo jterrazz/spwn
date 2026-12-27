@@ -2,18 +2,18 @@ import { Database } from 'bun:sqlite';
 import { mkdirSync, readFileSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { sealed } from '../../../../app/desktop/src/infrastructure/outbound/engine/deadline.ts';
-import { engineFleet } from '../../../../app/desktop/src/infrastructure/outbound/engine/fleet/fleet.ts';
-import { apart, variables } from '../../../../app/engine/specs/whole/__setup__/apart.ts';
-import { homed, placed, soon, unmade } from '../../../../app/engine/specs/whole/__setup__/homes.ts';
-import type { Place } from '../../../../app/engine/specs/whole/__setup__/homes.ts';
+import { sealed } from '../../../../apps/desktop/src/infrastructure/outbound/engine/deadline.ts';
+import { engineFleet } from '../../../../apps/desktop/src/infrastructure/outbound/engine/fleet/fleet.ts';
+import { apart, variables } from '../../../../apps/engine/specs/whole/__setup__/apart.ts';
+import { homed, placed, soon, unmade } from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
+import type { Place } from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
 import {
     call,
     guests,
     holding,
     ownTart,
     tartOf,
-} from '../../../../app/engine/specs/whole/__setup__/life.ts';
+} from '../../../../apps/engine/specs/whole/__setup__/life.ts';
 import type { System } from '../../__setup__/budgets.ts';
 import { paced } from '../../__setup__/paced.ts';
 import { socketOf, timer } from '../../__setup__/socket.ts';

@@ -1,5 +1,5 @@
-import { always } from '../../../core/kernel/schema/shape.ts';
-import type { Shape } from '../../../core/kernel/schema/shape.ts';
+import { always } from '../../../packages/core/kernel/schema/shape.ts';
+import type { Shape } from '../../../packages/core/kernel/schema/shape.ts';
 import { answers, neededBy, sourceOf } from './__setup__/swift.ts';
 
 function below(name: string, word: string): Shape {

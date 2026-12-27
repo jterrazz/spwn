@@ -90,4 +90,4 @@ well, so it never waits for the age of the list to show a guest you stopped
 meanwhile. The files say which guests exist, their names and whether they
 run. The space a disk takes, and a guest whose files cannot be read, are seen
 by the whole list alone, once a minute. A single fact has no size limit of its own. See
-[the decision](../../../docs/decisions/047-one-table-of-facts.md).
+[the decision](../../../../docs/decisions/047-one-table-of-facts.md).

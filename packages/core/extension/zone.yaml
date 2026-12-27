@@ -1,7 +1,7 @@
-zone: core/extension
+zone: packages/core/extension
 purpose: "The one API everything that extends the core is written against, the core's own bricks included."
 imports:
-    - core/kernel
+    - packages/core/kernel
 api: true
 holds:
     - __tests__

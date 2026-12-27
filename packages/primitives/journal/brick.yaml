@@ -3,13 +3,13 @@ purpose: 'What happened, one line per act, kept and read back by time and by sub
 status: living
 language: go
 needs:
-    - core/kernel/call
-    - core/kernel/command
-    - core/kernel/confirmation
-    - core/kernel/failure
-    - core/kernel/record
-    - core/kernel/schema
-    - core/kernel/secret
+    - packages/core/kernel/call
+    - packages/core/kernel/command
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/record
+    - packages/core/kernel/schema
+    - packages/core/kernel/secret
 publishes:
     calls:
         - journal.show

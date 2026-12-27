@@ -79,12 +79,12 @@ function single(key: 'machine' | 'name', word: 'typed' | 'yes') {
 // value: that contract's (cited by its file under core/ and extensions/). A `confirm` contract that names what it
 // value: destroys takes that name typed; every other takes the yes.
 const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking[] | undefined>> = {
-    // value: extensions/accounts/contract/signins.ts, `signIn` (acts): {service}, on a machine.
+    // value: packages/extensions/machines/accounts/contract/signins.ts, `signIn` (acts): {service}, on a machine.
     'accounts.sign-in': (call, mine) =>
         given(call, ['account', 'on']) && mine(text(call, 'on'))
             ? on('accounts.sign-in', text(call, 'on'), 'yes', { service: text(call, 'account') })
             : undefined,
-    // value: extensions/awake/contract/awake.ts, `keep` and `off` (acts): {for}, on this Mac alone.
+    // value: packages/extensions/machines/awake/contract/awake.ts, `keep` and `off` (acts): {for}, on this Mac alone.
     'awake.keep': (call, mine) =>
         given(call, ['device', 'for']) &&
         TERMS.some(([term]) => term === text(call, 'for')) &&
@@ -95,13 +95,13 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
         given(call, ['device']) && mine(text(call, 'device'))
             ? whole('This Mac may sleep again', 'awake.off', 'yes')
             : undefined,
-    // value: core/engine/device/contract/device.ts, `forget` (confirm, names `device`): {device}.
+    // value: packages/core/engine/device/contract/device.ts, `forget` (confirm, names `device`): {device}.
     'devices.forget': (call) =>
         given(call, ['device']) ? on('devices.forget', text(call, 'device'), 'typed') : undefined,
-    // value: core/machine/image/contract/images.ts, `remove` (confirm, names `image`): {image}.
+    // value: packages/core/machine/image/contract/images.ts, `remove` (confirm, names `image`): {image}.
     'images.delete': (call) =>
         given(call, ['image']) ? on('images.delete', text(call, 'image'), 'typed') : undefined,
-    // value: core/machine/image/contract/images.ts, `update` (acts): {image}, made on nothing named, or on the image
+    // value: packages/core/machine/image/contract/images.ts, `update` (acts): {image}, made on nothing named, or on the image
     // value: whose name was typed for the doubt of its question.
     'images.update': (call) =>
         given(call, ['image'])
@@ -116,10 +116,10 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                   },
               ]
             : undefined,
-    // value: core/machine/machinefile/contract/machinefile.ts, `apply` (confirm): {seen}, on a machine, the file it
+    // value: packages/core/machine/machinefile/contract/machinefile.ts, `apply` (confirm): {seen}, on a machine, the file it
     // value: follows. A picked plan carries the same ordered only list, and removal requires a typed name.
     'machinefile.apply': applying,
-    // value: core/machine/machinefile/contract/machinefile.ts, `follow` (acts): {machinefile}, on a machine.
+    // value: packages/core/machine/machinefile/contract/machinefile.ts, `follow` (acts): {machinefile}, on a machine.
     'machinefile.follow': (call, mine) =>
         given(call, ['machine', 'machinefile']) && mine(text(call, 'machine'))
             ? on('machinefile.follow', text(call, 'machine'), 'yes', {
@@ -127,7 +127,7 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
               })
             : undefined,
     'machines.delete': single('name', 'typed'),
-    // value: core/machine/machine/contract/machines.ts, `edit` (plans): {name}, on a machine; the window asks no size.
+    // value: packages/core/machine/machine/contract/machines.ts, `edit` (plans): {name}, on a machine; the window asks no size.
     'machines.edit': (call, mine) =>
         given(call, ['machine', 'name']) && mine(text(call, 'machine'))
             ? ending(
@@ -138,12 +138,12 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
     'machines.keep': single('machine', 'yes'),
     'machines.restart': single('name', 'yes'),
     'machines.start': single('name', 'yes'),
-    // value: core/machine/machine/contract/machines.ts, `stop` (confirm): {machine}, one asking per machine.
+    // value: packages/core/machine/machine/contract/machines.ts, `stop` (confirm): {machine}, one asking per machine.
     'machines.stop': (call, mine) =>
         given(call, ['names']) && list(call, 'names').every(mine)
             ? list(call, 'names').flatMap((name) => on('machines.stop', name, 'yes'))
             : undefined,
-    // value: core/engine/engine/contract/operations.ts, `operationsCancelOf` (confirm): {id}.
+    // value: packages/core/engine/engine/contract/operations.ts, `operationsCancelOf` (confirm): {id}.
     'operations.cancel': (call) =>
         given(call, ['id'])
             ? [

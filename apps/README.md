@@ -1,4 +1,4 @@
-# app
+# apps
 
 The one program: the core, the primitives it lists and its list of extensions, behind three faces.
 
@@ -17,7 +17,7 @@ Check `spwn status` before assuming the engine has stopped.
 
 - The [extension list](engine/extensions.ts) and the [assembly](engine/program.ts)
   of the program from the core, primitives and store.
-- The [build channel](../core/kernel/program/channels.ts) selected for each app.
+- The [build channel](../packages/core/kernel/program/channels.ts) selected for each app.
   See [Install](../README.md#install) for the corresponding names.
 
 ## Never

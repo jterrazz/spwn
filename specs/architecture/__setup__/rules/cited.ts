@@ -33,7 +33,7 @@ const heading = /^#+ Amendment \d+\b/u;
 // value: the folders of no file of the repository: what a run, a build or an install writes, and the drafts, which are
 // work for later.
 const unread = new Set(['.artifacts', '.cache', '.git', '__drafts__', 'node_modules']);
-const built = new Set(['app/desktop/dist', 'app/desktop/native/target', 'native/door/target']);
+const built = new Set(['apps/desktop/dist', 'apps/desktop/native/target', 'packages/native/door/target']);
 
 function filesUnder(files: Files, folder: string): readonly string[] {
     return files.list(folder).flatMap((entry) => {

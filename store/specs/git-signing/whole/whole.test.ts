@@ -1,7 +1,7 @@
 import { proves } from '@spwn/core/plugin/effecttest';
 import { settled } from '@spwn/test/double';
 
-import { effect } from '../../../plugins/git-signing/effect.ts';
+import { effect } from '../../../machines/plugins/git-signing/effect.ts';
 
 describe('whole', () => {
     afterEach(settled);

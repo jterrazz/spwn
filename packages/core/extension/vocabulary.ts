@@ -1,4 +1,4 @@
-// value: what the kernel lends the API, by the names Go gives it under `core/extension`, and what a declaration is
+// value: what the kernel lends the API, by the names Go gives it under `packages/core/extension`, and what a declaration is
 // written with where Go reads a type parameter: `wire`, the declared value a document is read by, and `Mode`, the
 // failure a call declares and throws, with `silent`, the one of a machine that answers no command.
 export type { Declaration, Handler, Sight } from '../kernel/call/call.ts';

@@ -119,7 +119,7 @@ const root = object('a machine record', 'One machine the engine of this Mac made
 // invariant: the record lives in the memory of the engine on the Mac, never on the machine's disk, so nothing run
 // inside the machine reads or writes it.
 export const document = new Document({
-    address: 'core/machine/machine/README.md',
+    address: 'packages/core/machine/machine/README.md',
     kind: 'machine-record',
     root,
 });

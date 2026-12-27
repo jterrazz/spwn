@@ -42,8 +42,8 @@ for the separate size, startup and memory budgets.
 ## Which app owns the permissions?
 
 This case still needs a logged-in session in a disposable macOS VM.
-The [Next channel](../../core/kernel/program/channels.ts) gives Spwn Next
-the bundle identifier `sh.spwn.next`. The [acceptance spec](../../app/engine/specs/whole/acceptance/acceptance.test.ts)
+The [Next channel](../../packages/core/kernel/program/channels.ts) gives Spwn Next
+the bundle identifier `sh.spwn.next`. The [acceptance spec](../../apps/engine/specs/whole/acceptance/acceptance.test.ts)
 checks that name. It cannot establish which process macOS attributes a request to.
 
 A narrower test on 2026-11-30 used a disposable macOS 26.6.2 guest
@@ -60,7 +60,7 @@ reads over SSH cannot establish the app's consent.
    refuse the request. Opening a pane gives no permission.
 3. Exercise each choice by hand in the guest. Record whether Spwn Next
    appears in that pane and compare the list before and after the
-   [desktop report](../../core/engine/permissions/README.md).
+   [desktop report](../../packages/core/engine/permissions/README.md).
 4. Inspect `log show --predicate 'process == "tccd"' --info` for the
    test interval. For each observable read record whether `sh.spwn.next`,
    the engine or a launcher is responsible. Correct any app attribution
@@ -69,7 +69,7 @@ reads over SSH cannot establish the app's consent.
 ### What should the report say?
 
 Without a report, expect `not-read`. Match each row to the
-[desktop control](../../app/desktop/native/README.md#when-does-macos-ask-for-access).
+[desktop control](../../apps/desktop/native/README.md#when-does-macos-ask-for-access).
 
 | Name          | Pane and observation                                                                                                                                                  |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -86,10 +86,10 @@ Use a disposable project on **case-insensitive APFS**. Put a link named
 `Out` there to a separate test folder with a sample Machinefile. Record
 the built program's output and status for `spwn machinefile plan --on dev out/Machinefile`
 with a test machine named `dev`. A person who names a file is given it
-[wherever it is](../../core/machine/machinefile/README.md#which-file-will-spwn-read).
+[wherever it is](../../packages/core/machine/machinefile/README.md#which-file-will-spwn-read).
 Require the plan to say, for each of `Out`, `out` and `OUT`, that a link
 leads out and which file it read. Then check the file adapter's reads and
-writes through `out/`, `OUT/` and `oUt/`. Require a [file refusal](../../core/engine/system/contract/errors.ts)
+writes through `out/`, `OUT/` and `oUt/`. Require a [file refusal](../../packages/core/engine/system/contract/errors.ts)
 (`system.link` or `system.no-folder`) for each from the adapter and evidence that it made **no read
 or change** outside the project. A different failure proves nothing.
 A case-sensitive Linux run cannot settle this.
@@ -105,13 +105,13 @@ those commands exist.
 
 This manual case is pending. Use an isolated test account in a disposable
 macOS VM, logged in as an administrator whose `sudo` normally requires
-a password. Start with no valid ticket. Start the engine from the app. Use a [plan with two admin steps](../../core/machine/machinefile/specs/machinefile/root/)
+a password. Start with no valid ticket. Start the engine from the app. Use a [plan with two admin steps](../../packages/core/machine/machinefile/specs/machinefile/root/)
 whose results are distinguishable. Record each result separately.
 
-For a host `machinefile apply`, the [plan child](../../core/engine/system/README.md#who-can-run-an-administrator-step)
+For a host `machinefile apply`, the [plan child](../../packages/core/engine/system/README.md#who-can-run-an-administrator-step)
 asks once with `sudo -A -v` and uses `sudo -n --` for each supervised step.
 It tries `sudo -k` on exit. A crash or failed cleanup can leave a ticket
-that [no other process can use](../../core/engine/system/README.md#who-can-run-an-administrator-step).
+that [no other process can use](../../packages/core/engine/system/README.md#who-can-run-an-administrator-step).
 
 1. Before either step runs, expect one app dialog naming both steps and their
    commands. On approval, both run as root in order with no second prompt.
@@ -129,6 +129,6 @@ that [no other process can use](../../core/engine/system/README.md#who-can-run-a
 Keep each command, exit status and relevant `sudo` output with the case.
 Exclude passwords and private data from the record.
 
-Compare the observations with the [root cases](../../core/engine/system/specs/root/)
+Compare the observations with the [root cases](../../packages/core/engine/system/specs/root/)
 and [what a killed child leaves](../../docs/decisions/011-root-on-a-host-is-one-sudo-authorization-per-plan-given-back-at-its-end.md#consequences).
 Passing tests on doubles cannot attest to the lifetime of a real authorization.

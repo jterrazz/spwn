@@ -21,9 +21,9 @@ const osModules = new Set(['node:os', 'os']);
 // value: the proofs that read the real home because the real home is what they prove, and why each must; a line
 // leaves when its proof no longer reads it.
 export const watchingTheHome: Readonly<Record<string, string>> = {
-    'app/engine/__tests__/grounded.test.ts':
+    'apps/engine/__tests__/grounded.test.ts':
         "it reads the account's home from the system's list of users to prove the grounds carry that home, whatever home they are handed",
-    'app/engine/specs/whole/__setup__/apart.ts':
+    'apps/engine/specs/whole/__setup__/apart.ts':
         'it reads the real home of the user to prove that a run of the built program never reaches it',
 };
 

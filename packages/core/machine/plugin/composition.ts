@@ -72,7 +72,7 @@ export const carried: Carry = carriedOf(store.name);
 // value: what the brick is handed: a plugin's file of the Library by its name, the names of every plugin, the bytes of
 // a file the store keeps for a plugin, a pack's file of the Library by its name, the shelf of the engine's memory, the
 // creation of the machine a word names, which every record is kept under, the port of root of each machine,
-// the guard of `core/engine/system` that says whether a program reaches root by itself, and its confinement, which a
+// the guard of `packages/core/engine/system` that says whether a program reaches root by itself, and its confinement, which a
 // script that is no admin step runs under on a Mac; the kernel's wait, which times a probe of a machine's system; and
 // what the file a machine follows declares under a key, which a command typed by hand reads the file's policy from; and
 // the home of the account the engine runs in with the one door a folder is opened through, which an import writes its

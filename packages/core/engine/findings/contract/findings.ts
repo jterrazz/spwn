@@ -99,7 +99,7 @@ const framesCounted = string(pattern('^[1-9][0-9]{0,17}$', 'a whole number, one 
 // the Mac that read it, the machine it is about and the check that found it, which its id is drawn from with what it
 // says.
 export const clearanceDocument = new Document({
-    address: 'core/engine/findings/README.md',
+    address: 'packages/core/engine/findings/README.md',
     kind: 'clearance',
     root: object('a clear', 'One need the owner cleared at this Mac, kept under its id.', {
         says: required(sentence, 'what the need said when it was cleared', label),
@@ -116,7 +116,7 @@ export const clearanceDocument = new Document({
 // value: what a device tried at this Mac as the memory keeps it, one record per key by its fingerprint: how many
 // frames it sent that named a call answered here alone.
 export const triedDocument = new Document({
-    address: 'core/engine/findings/README.md',
+    address: 'packages/core/engine/findings/README.md',
     kind: 'tried',
     root: object(
         'what a device tried',

@@ -16,10 +16,10 @@ export type Shipped = {
 const STORE = '../../../../../store/';
 const FILES = import.meta.glob<string>(
     [
-        '../../../../../store/machinefiles/*.yaml',
-        '../../../../../store/machinefiles/*/job.yaml',
-        '../../../../../store/packs/*.yaml',
-        '../../../../../store/plugins/*.yaml',
+        '../../../../../store/machines/machinefiles/*.yaml',
+        '../../../../../store/machines/machinefiles/*/job.yaml',
+        '../../../../../store/machines/packs/*.yaml',
+        '../../../../../store/machines/plugins/*.yaml',
     ],
     { eager: true, import: 'default', query: '?raw' },
 );

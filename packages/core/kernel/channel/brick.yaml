@@ -5,6 +5,6 @@ language: go
 ring: vocabulary
 decided-by: chair, to confirm
 needs:
-    - core/kernel/call
-    - core/kernel/failure
-    - core/kernel/schema
+    - packages/core/kernel/call
+    - packages/core/kernel/failure
+    - packages/core/kernel/schema

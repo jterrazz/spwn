@@ -1,7 +1,7 @@
-zone: core/plugin
+zone: packages/core/plugin
 purpose: 'The one API a plugin of the store is: the manifest its document is read as, and what its code is written with.'
 imports:
-    - core/kernel
+    - packages/core/kernel
 api: true
 holds:
     - __tests__

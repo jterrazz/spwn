@@ -162,9 +162,9 @@ describe('rows', () => {
         const read = rowsOf(
             [
                 ...head,
-                `| \`core/agent\` | x | \`__drafts__/outline/core/agent\`<br>\`core/gone\` | x | x | ${migrated} |`,
-                '| `core/os` | x | `__drafts__/outline/core/os` | x | x | ported now |',
-                `| \`core/os\` | x | \`__drafts__/outline/core/os\` | x | x | ${migrated} |`,
+                `| \`packages/core/agent\` | x | \`__drafts__/outline/core/agent\`<br>\`core/gone\` | x | x | ${migrated} |`,
+                '| `packages/core/os` | x | `__drafts__/outline/core/os` | x | x | ported now |',
+                `| \`packages/core/os\` | x | \`__drafts__/outline/core/os\` | x | x | ${migrated} |`,
             ].join('\n'),
         );
         const present = new Set(['__drafts__/outline/core/agent', '__drafts__/outline/core/os']);
@@ -182,9 +182,9 @@ describe('rows', () => {
             }),
         ).toStrictEqual([
             `${readme}:7: core/gone is no path of the tree: a row names where the files of its draft stand now`,
-            `${readme}:8: the draft core/os says "ported now", where every draft is "${migrated}"`,
-            `${readme}:8: the draft core/os is written twice`,
-            `${readme}:9: the draft core/os is written twice`,
+            `${readme}:8: the draft packages/core/os says "ported now", where every draft is "${migrated}"`,
+            `${readme}:8: the draft packages/core/os is written twice`,
+            `${readme}:9: the draft packages/core/os is written twice`,
             '__drafts__/outline/primitives/board/README.md: no row of __drafts__/README.md names it',
         ]);
     });
@@ -194,9 +194,9 @@ describe('rows', () => {
         const read = rowsOf(
             [
                 ...head,
-                '| `core/agent` | x | `core/agent` | x | x |',
-                `| core/agent | x | \`core/agent\` | x | x | ${migrated} |`,
-                `| \`core/agent\` | x | core/agent | x | x | ${migrated} |`,
+                '| `packages/core/agent` | x | `packages/core/agent` | x | x |',
+                `| packages/core/agent | x | \`packages/core/agent\` | x | x | ${migrated} |`,
+                `| \`packages/core/agent\` | x | packages/core/agent | x | x | ${migrated} |`,
             ].join('\n'),
         );
 

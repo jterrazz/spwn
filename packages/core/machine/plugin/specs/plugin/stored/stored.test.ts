@@ -21,7 +21,7 @@ import { covers } from '../../../internal/domain/ranking.ts';
 import { resolve, unruled } from '../../../internal/domain/resolution.ts';
 import { Shelf } from '../__setup__/bench.ts';
 
-const store = join(import.meta.dir, '../../../../../../store/plugins');
+const store = join(import.meta.dir, '../../../../../../../store/machines/plugins');
 
 // value: a probe given all its caller's time, no wait of the kernel handed; and one whose time is spent at once, the
 // kernel's wait ending as soon as it is asked.

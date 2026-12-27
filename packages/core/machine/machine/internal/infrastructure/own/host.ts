@@ -47,7 +47,7 @@ import type { Home, SSH } from './ssh.ts';
 import { observing, recorded, sampled } from './watch.ts';
 import { unseen, Window } from './window.ts';
 
-// value: the port of root in a guest, over the guest's own run, as `core/engine/system` gives it.
+// value: the port of root in a guest, over the guest's own run, as `packages/core/engine/system` gives it.
 export type Root = (name: string, made: boolean, run: GuestRun) => RootPort;
 
 // value: the machines the engine made on this Mac, each known by its record in its memory, run by the hypervisor it is

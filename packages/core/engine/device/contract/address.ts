@@ -33,7 +33,7 @@ export type Reached = {
 export const address = wire.document('Address', { name: wire.text(), target: wire.text() });
 const word = string(nonEmpty());
 export const addressOf = new Document({
-    address: 'core/engine/device/README.md',
+    address: 'packages/core/engine/device/README.md',
     kind: 'device-address',
     root: object('an address', 'A Mac reached through SSH.', {
         name: required(word, 'the local name', label),

@@ -78,7 +78,7 @@ function toldIn(folder: string): readonly string[] {
 }
 
 // value: the folders of what the programs ship.
-export const shipped = ['app/cli', 'app/desktop', 'app/engine', 'core', 'ui/components/package'];
+export const shipped = ['apps/cli', 'apps/desktop', 'apps/engine', 'core', 'packages/ui/components/package'];
 
 // value: the packages of other people that the programs of these folders hold, and those they need in turn.
 export function packages(folders: readonly string[]): readonly Part[] {
@@ -213,7 +213,7 @@ export function others(): readonly Part[] {
         {
             license: 'OFL-1.1',
             name: 'Geist and Geist Mono',
-            texts: [read('ui/components/package/src/graphite/fonts/LICENSE')],
+            texts: [read('packages/ui/components/package/src/graphite/fonts/LICENSE')],
         },
         {
             license: 'MIT and Apache-2.0',

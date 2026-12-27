@@ -146,7 +146,7 @@ const install = object(
 export type Install = typeof install extends Type<infer V> ? V : never;
 
 export const installDocument = new Document({
-    address: 'core/machine/plugin/README.md',
+    address: 'packages/core/machine/plugin/README.md',
     kind: 'install',
     root: install,
 });

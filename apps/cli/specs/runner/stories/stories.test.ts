@@ -8,7 +8,7 @@ const runner = 'cli.specification.ts';
 const runnerHome = "HOME: '$WORKDIR/.home'";
 
 const stories = fileURLToPath(new URL('../../stories', import.meta.url));
-const extensions = fileURLToPath(new URL('../../../../../extensions', import.meta.url));
+const extensions = fileURLToPath(new URL('../../../../../packages/extensions', import.meta.url));
 
 const escapes = "which wins over the runner's, so its runs escape the home the runner hands";
 const builds =

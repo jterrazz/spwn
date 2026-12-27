@@ -12,7 +12,7 @@ import {
 import { blank } from '../../../internal/application/blank.ts';
 import { repeated } from '../../../internal/application/repeating.ts';
 import { digestOf as stepsDigest } from '../../../internal/application/seen.ts';
-import { packaged } from '../../../internal/domain/providers/pkg.ts';
+import { packaged } from '../../../internal/domain/providers/package.ts';
 import { unreachedServers } from '../../../internal/domain/served.ts';
 import { refreshes } from '../../../internal/domain/steps.ts';
 import { digestOf, planning } from '../__setup__/asked.ts';

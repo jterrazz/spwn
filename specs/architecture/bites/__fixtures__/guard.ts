@@ -20,14 +20,14 @@ export const fixturesI35: readonly Fixture[] = [
     {
         rule: 'I-35',
         breaks: 'a file of the root child beside the steps that names the guard',
-        patch: { 'core/engine/system/internal/application/root/guard.ts': "export const guard = '/opt/spwn/spwn-supervise';\n" },
-        says: [`core/engine/system/internal/application/root/guard.ts: names spwn-supervise: ${named}`],
+        patch: { 'packages/core/engine/system/internal/application/root/guard.ts': "export const guard = '/opt/spwn/spwn-supervise';\n" },
+        says: [`packages/core/engine/system/internal/application/root/guard.ts: names spwn-supervise: ${named}`],
     },
     {
         rule: 'I-35',
         breaks: 'the program that names the guard itself',
-        patch: { 'app/engine/engine.bin.ts': "export const guard = 'spwn-supervise';\n" },
-        says: [`app/engine/engine.bin.ts: names spwn-supervise: ${named}`],
+        patch: { 'apps/engine/engine.bin.ts': "export const guard = 'spwn-supervise';\n" },
+        says: [`apps/engine/engine.bin.ts: names spwn-supervise: ${named}`],
     },
     {
         rule: 'I-35',
@@ -53,13 +53,13 @@ export const fixturesI36: readonly Fixture[] = [
     {
         rule: 'I-36',
         breaks: 'a crate of the door padded past its budget',
-        patch: { 'native/door/src/verbs.rs': rust(1000), 'native/door/src/supervise/padding.rs': rust(1461) },
-        says: [`native/door: 2461 lines: ${budget}`],
+        patch: { 'packages/native/door/src/verbs.rs': rust(1000), 'packages/native/door/src/supervise/padding.rs': rust(1461) },
+        says: [`packages/native/door: 2461 lines: ${budget}`],
     },
     {
         rule: 'I-36',
         breaks: 'a build script that takes the crate past its budget',
-        patch: { 'native/door/src/verbs.rs': rust(2460), 'native/door/build.rs': rust(1) },
-        says: [`native/door: 2461 lines: ${budget}`],
+        patch: { 'packages/native/door/src/verbs.rs': rust(2460), 'packages/native/door/build.rs': rust(1) },
+        says: [`packages/native/door: 2461 lines: ${budget}`],
     },
 ];

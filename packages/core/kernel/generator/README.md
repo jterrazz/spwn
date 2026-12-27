@@ -13,6 +13,6 @@ What is generated from the declarations of a brick: its skill, its reference pag
 - Chooses which documents ship or where to write them.
 - Adds fields that were absent from the source description.
 
-The [surface generator](../../../specs/architecture/surface/__setup__/generate.ts)
+The [surface generator](../../../../specs/architecture/surface/__setup__/generate.ts)
 selects the outputs of `make generate`. Check the [examples](__tests__/) when changing
 how a declaration is rendered.

@@ -239,14 +239,14 @@ const local = string(pattern(hour.source, 'a time as HH:MM'));
 const enabled = bool();
 const date = string();
 export const schedule = new Document<Upkeep>({
-    address: 'core/engine/rules/README.md',
+    address: 'packages/core/engine/rules/README.md',
     kind: 'upkeep',
     root: object('upkeep', 'The fleet default.', {
         at: required(local, 'the local hour', label),
     }),
 });
 export const choice = new Document<{ readonly on: boolean }>({
-    address: 'core/engine/rules/README.md',
+    address: 'packages/core/engine/rules/README.md',
     kind: 'rule-switch',
     root: object('a switch', 'Whether the rule runs.', {
         on: required(enabled, 'the owner enabled it', label),
@@ -256,7 +256,7 @@ export const switches = declare('rules.switches', kept, choice, (key) =>
     key.slice(0, Math.max(0, key.indexOf('/'))),
 );
 export const day = new Document<{ readonly date: string }>({
-    address: 'core/engine/rules/README.md',
+    address: 'packages/core/engine/rules/README.md',
     kind: 'rule-night',
     root: object('a night', 'Local date already taken.', {
         date: required(date, 'local date', label),

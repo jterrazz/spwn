@@ -11,7 +11,7 @@ import { EVERY_STORY, ROOT } from './specs/__setup__/built.ts';
 const linux = process.platform === 'linux';
 const story = linux ? '*.spec.yaml' : '!(*-linux).spec.yaml';
 const stories = existsSync(EVERY_STORY)
-    ? [`specs/stories/**/${story}`, `../../extensions/*/specs/stories/**/${story}`]
+    ? [`specs/stories/**/${story}`, `../../packages/extensions/*/*/specs/stories/**/${story}`]
     : readFileSync(resolve(ROOT, 'specs/stories/passing.txt'), 'utf8')
           .split('\n')
           .filter((line) => line !== '' && (linux || !line.endsWith('-linux.spec.yaml')))

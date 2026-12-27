@@ -1,8 +1,8 @@
 import Foundation
 
 // value: the documents the panel reads, word for word as the engine's contracts write them: `engine.status`
-// value: (`core/engine/engine/contract/status.ts`), `needs.list` (`core/engine/findings/contract/findings.ts`) and
-// value: `overview.read` (`core/machine/overview/contract/overview.ts`). Each shape lists every word of its contract, and
+// value: (`packages/core/engine/engine/contract/status.ts`), `needs.list` (`packages/core/engine/findings/contract/findings.ts`) and
+// value: `overview.read` (`packages/core/machine/overview/contract/overview.ts`). Each shape lists every word of its contract, and
 // value: `specs/architecture/panel` fails on one it does not.
 public enum Call {
     public static let status = "engine.status"

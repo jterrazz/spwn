@@ -1,7 +1,7 @@
 import { test } from '@jterrazz/test/config';
 import { defineConfig } from '@jterrazz/typescript/config';
 
-import { brickLayers } from '../specs/architecture/__setup__/layers.ts';
+import { brickLayers } from '../../specs/architecture/__setup__/layers.ts';
 
 export default defineConfig({
     kind: 'library',
@@ -17,7 +17,7 @@ export default defineConfig({
         },
         tsconfig: {
             compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
-            reason: "core's tests run on bun test, whose globals it declares, as app/engine does",
+            reason: "core's tests run on bun test, whose globals it declares, as apps/engine does",
         },
         roots: {
             engine: 'the engine: what runs under the three spaces, holds the parts, and names no brick of a space',

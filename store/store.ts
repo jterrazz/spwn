@@ -1,12 +1,12 @@
 import type { Effect } from '@spwn/core/plugin';
 
-import { effect as authorizedKey } from './plugins/authorized-key/effect.ts';
-import { effect as dock } from './plugins/dock/effect.ts';
-import { effect as firewall } from './plugins/firewall/effect.ts';
-import { effect as gitIdentity } from './plugins/git-identity/effect.ts';
-import { effect as gitSigning } from './plugins/git-signing/effect.ts';
-import { effect as neverSleeps } from './plugins/never-sleeps/effect.ts';
-import { effect as restartAfterPowerCut } from './plugins/restart-after-power-cut/effect.ts';
+import { effect as authorizedKey } from './machines/plugins/authorized-key/effect.ts';
+import { effect as dock } from './machines/plugins/dock/effect.ts';
+import { effect as firewall } from './machines/plugins/firewall/effect.ts';
+import { effect as gitIdentity } from './machines/plugins/git-identity/effect.ts';
+import { effect as gitSigning } from './machines/plugins/git-signing/effect.ts';
+import { effect as neverSleeps } from './machines/plugins/never-sleeps/effect.ts';
+import { effect as restartAfterPowerCut } from './machines/plugins/restart-after-power-cut/effect.ts';
 import named from './titles.yaml' with { type: 'text' };
 
 // value: the human names of what the store carries, as `titles.yaml` writes them, which the Library reads.

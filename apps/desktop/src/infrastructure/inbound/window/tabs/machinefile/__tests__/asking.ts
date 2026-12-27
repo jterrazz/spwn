@@ -56,7 +56,7 @@ export const press = async (visitor: Visitor, label: string): Promise<void> => {
     await visitor.click(button(label, { exact: true }));
 };
 
-// value: what an update that moved these apps answers (core/machine/plugin/contract/documents.ts, `Changed`).
+// value: what an update that moved these apps answers (packages/core/machine/plugin/contract/documents.ts, `Changed`).
 export const moved = (plugins: readonly string[], notices: readonly string[] = []) =>
     line({
         answer: {

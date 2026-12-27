@@ -1,9 +1,9 @@
 import Foundation
 
-// value: the word the engine gives a need read on this Mac (`core/extension/extension.go`, `ThisMac`).
+// value: the word the engine gives a need read on this Mac (`packages/core/extension/extension.go`, `ThisMac`).
 let thisMac = "This Mac"
 
-// value: the two tones a need has, and never another word (`core/engine/findings/contract/findings.go`).
+// value: the two tones a need has, and never another word (`packages/core/engine/findings/contract/findings.go`).
 let tones = ["bad": "exclamationmark.octagon", "warn": "exclamationmark.triangle"]
 
 // value: the status item: the form of its mark, whether it is dimmed, and the words a reader of the screen hears. It

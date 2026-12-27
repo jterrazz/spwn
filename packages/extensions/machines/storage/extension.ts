@@ -130,7 +130,7 @@ function calls(disk: Disk, use: InUse): readonly Call[] {
 }
 
 // value: the extension that reads what a machine's disk keeps, frees what it can rebuild, and erases or moves what
-// the home of the machine keeps, ported from `extensions/storage/extension.go`.
+// the home of the machine keeps, ported from `packages/extensions/machines/storage/extension.go`.
 export function storage(): Extension {
     const disk = new Disk({ bound: within(sizing), images: new Host() });
     const use = new InUse(within(sizing));

@@ -175,7 +175,7 @@ function sampleOf(
     };
 }
 
-// invariant: a usage series as activity.show answers it (extensions/activity/contract/activity.ts, `Activity`): one
+// invariant: a usage series as activity.show answers it (packages/extensions/machines/activity/contract/activity.ts, `Activity`): one
 // invariant: bar per sample of the span, the oldest first, a day of them told in sixty. A sample that could not be read
 // invariant: is a gap, named, whose bar holds the measure nearest before it, never a zero. The scale of the processors
 // invariant: stays at three times capacity across spans. The memory scale is its total.

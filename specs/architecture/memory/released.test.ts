@@ -21,10 +21,10 @@ function run(written: string): readonly string[] {
 describe('released', () => {
     test('the release build checks the ledger of releases before anything is built', async () => {
         // Given - the lines the release build runs, for each channel the one script
-        const lines = run(await text('app/desktop/specs/bench/build-app.sh'));
+        const lines = run(await text('apps/desktop/specs/bench/build-app.sh'));
         const called = await Promise.all(
             ['build-next.sh', 'build-release.sh'].map(
-                async (name) => await text(`app/desktop/specs/bench/${name}`),
+                async (name) => await text(`apps/desktop/specs/bench/${name}`),
             ),
         );
         expect(called.map((script) => script.includes('/build-app.sh" '))).toStrictEqual([

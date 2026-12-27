@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { packaged } from '../../../internal/domain/providers/pkg.ts';
+import { packaged } from '../../../internal/domain/providers/package.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
 
 const context = background();
@@ -79,7 +79,7 @@ function accountWords(
     );
 }
 
-describe('pkg', () => {
+describe('package', () => {
     afterEach(settled);
 
     // invariant: a Mac whose plan needs a formula and that has no Homebrew installs Homebrew by the same plan, from its

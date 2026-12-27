@@ -11,7 +11,7 @@ The panel must show what needs you without judging it: the engine already ranks,
 
 ## Decision
 
-The panel is a static Swift library, `app/desktop/native/macos/menubar/`, built by `build.rs` on macOS and linked into the app. It is started from the app's setup on its main thread, in the same application as the window. Closing the window hides it, and the process lives until Quit.
+The panel is a static Swift library, `apps/desktop/native/macos/menubar/`, built by `build.rs` on macOS and linked into the app. It is started from the app's setup on its main thread, in the same application as the window. Closing the window hides it, and the process lives until Quit.
 
 It asks the engine through the process alone, by five calls: `engine.status`, `needs.list`, `needs.fix`, `needs.clear` and `overview.read`. `src/menubar.rs` refuses every other call. The panel draws the engine's words and order. It ranks, tones and judges nothing.
 

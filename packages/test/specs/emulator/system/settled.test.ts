@@ -203,7 +203,7 @@ describe('settled', () => {
         rmSync(root, { force: true, recursive: true });
 
         // Then - it is named
-        expect(named).toStrictEqual(['extensions/bells/bells.test.ts']);
+        expect(named).toStrictEqual(['packages/extensions/machines/bells/bells.test.ts']);
     });
 
     test('a test file that imports the system by its name at run time, and never settles, is named', () => {
@@ -218,6 +218,6 @@ describe('settled', () => {
         rmSync(root, { force: true, recursive: true });
 
         // Then - it is named
-        expect(named).toStrictEqual(['extensions/bells/late.test.ts']);
+        expect(named).toStrictEqual(['packages/extensions/machines/bells/late.test.ts']);
     });
 });

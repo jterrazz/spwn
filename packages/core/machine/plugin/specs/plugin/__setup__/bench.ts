@@ -206,7 +206,7 @@ export function bench(): Bench {
     return { dev, packs, part, root, shelf };
 }
 
-// value: the confinement of the proofs, standing for the sandbox `core/engine/system` puts a step under on a Mac.
+// value: the confinement of the proofs, standing for the sandbox `packages/core/engine/system` puts a step under on a Mac.
 export function confine(argv: readonly string[]): readonly string[] {
     return ['/usr/bin/sandbox-exec', '-p', 'profile', ...argv];
 }

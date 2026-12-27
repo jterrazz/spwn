@@ -26,7 +26,7 @@ Changing the file or an expected value invalidates the corresponding observation
 A full run drops retired checks. A partial run replaces the requested row and
 retains still-valid dates. A normal reset empties the observations.
 Compare [run specs](specs/checks/run/) and [stored results](specs/checks/kept/)
-with [ADR-040](../../../docs/decisions/040-last-checks-are-refilled.md).
+with [ADR-040](../../../../docs/decisions/040-last-checks-are-refilled.md).
 
 The [need of this brick](composition.ts) saves what it reads in the same
 record, so the list and your needs say the same thing. An open window reads

@@ -1,7 +1,7 @@
 import { test } from '@jterrazz/test/config';
 import { defineConfig } from '@jterrazz/typescript/config';
 
-import { brickLayers } from '../specs/architecture/__setup__/layers.ts';
+import { brickLayers } from '../../specs/architecture/__setup__/layers.ts';
 
 export default defineConfig({
     kind: 'library',
@@ -11,7 +11,7 @@ export default defineConfig({
         architecture: { layers: brickLayers('[^/]+') },
         tsconfig: {
             compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
-            reason: "the extensions' tests run on bun test, whose globals it declares, as app/engine does",
+            reason: "the extensions' tests run on bun test, whose globals it declares, as apps/engine does",
         },
         roots: {
             accounts: 'an extension: sign a machine in to the services its tools need',

@@ -24,8 +24,8 @@ export const fixturesR01: readonly Fixture[] = [
     {
         rule: 'R-01',
         breaks: 'a product file that imports the harness by its name',
-        patch: { 'core/engine/host/host.ts': "import { cell } from '@spwn/test/cell';\n" },
-        says: [`core/engine/host/host.ts: imports @spwn/test/cell: ${apart}`],
+        patch: { 'packages/core/engine/host/host.ts': "import { cell } from '@spwn/test/cell';\n" },
+        says: [`packages/core/engine/host/host.ts: imports @spwn/test/cell: ${apart}`],
     },
     {
         rule: 'R-01',
@@ -48,8 +48,8 @@ export const fixturesR02: readonly Fixture[] = [
     {
         rule: 'R-02',
         breaks: 'the harness that imports a file of the product by a path',
-        patch: { 'packages/test/cell/src/service.ts': "import '../../../../core/core.ts';\n" },
-        says: [`packages/test/cell/src/service.ts: imports ../../../../core/core.ts: ${alone}`],
+        patch: { 'packages/test/cell/src/service.ts': "import '../../../../packages/core/core.ts';\n" },
+        says: [`packages/test/cell/src/service.ts: imports ../../../../packages/core/core.ts: ${alone}`],
     },
 ];
 
@@ -64,10 +64,10 @@ export const fixturesR03: readonly Fixture[] = [
         rule: 'R-03',
         breaks: "a product file that builds a path into the box's folder",
         patch: {
-            'core/engine/host/host.ts':
+            'packages/core/engine/host/host.ts':
                 'export const said = (name: string) => `/run/spwn-box/${name}`;\n',
         },
-        says: [`core/engine/host/host.ts: line 1 names /run/spwn-box: ${read}`],
+        says: [`packages/core/engine/host/host.ts: line 1 names /run/spwn-box: ${read}`],
     },
 ];
 
@@ -208,28 +208,28 @@ export const fixturesR08: readonly Fixture[] = [
         rule: 'R-08',
         breaks: 'a proof that waits for the end of its process to remove its folder',
         patch: {
-            'core/engine/host/specs/left/left.test.ts':
+            'packages/core/engine/host/specs/left/left.test.ts':
                 "import { rmSync } from 'node:fs';\nprocess.once('exit', () => {\n    rmSync('left');\n});\n",
         },
-        says: [`core/engine/host/specs/left/left.test.ts: line 2 ${listens}`],
+        says: [`packages/core/engine/host/specs/left/left.test.ts: line 2 ${listens}`],
     },
     {
         rule: 'R-08',
         breaks: 'a shared setup that registers a hook as it loads',
         patch: {
-            'core/engine/host/specs/left/__setup__/left.ts': 'afterEach(() => {});\n',
+            'packages/core/engine/host/specs/left/__setup__/left.ts': 'afterEach(() => {});\n',
         },
-        says: [`core/engine/host/specs/left/__setup__/left.ts: line 1 ${shares}`],
+        says: [`packages/core/engine/host/specs/left/__setup__/left.ts: line 1 ${shares}`],
     },
     {
         rule: 'R-08',
         breaks: 'a proof that makes a folder outside the one of its run',
         patch: {
-            'core/engine/host/specs/left/left.test.ts':
+            'packages/core/engine/host/specs/left/left.test.ts':
                 "import { mkdtempSync } from 'node:fs';\nexport const left = mkdtempSync('/tmp/left-');\n",
         },
         says: [
-            'core/engine/host/specs/left/left.test.ts: line 2 makes a folder outside the one of its run: join it to tmpdir()',
+            'packages/core/engine/host/specs/left/left.test.ts: line 2 makes a folder outside the one of its run: join it to tmpdir()',
         ],
     },
 ];

@@ -1,7 +1,7 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const kernelTree = 'core/kernel/page/navigation.ts';
-const apiTree = 'core/extension/navigation.ts';
+const kernelTree = 'packages/core/kernel/page/navigation.ts';
+const apiTree = 'packages/core/extension/navigation.ts';
 
 const oneShape = 'the tree is one shape in the kernel and the API';
 
@@ -10,11 +10,11 @@ function shape(name: string, ...keys: readonly string[]): string {
 }
 
 function apart(api: string, kernel: string, reads: string, writes: string): string {
-    return `${apiTree}: \`${api}\` reads the keys [${reads}], and \`${kernel}\` of core/kernel/page writes [${writes}]: ${oneShape}`;
+    return `${apiTree}: \`${api}\` reads the keys [${reads}], and \`${kernel}\` of packages/core/kernel/page writes [${writes}]: ${oneShape}`;
 }
 
 function typed(api: string, kernel: string, key: string, reads: string, writes: string): string {
-    return `${apiTree}: \`${api}\` reads \`${key}\` as ${reads}, and \`${kernel}\` of core/kernel/page writes it as ${writes}: ${oneShape}`;
+    return `${apiTree}: \`${api}\` reads \`${key}\` as ${reads}, and \`${kernel}\` of packages/core/kernel/page writes it as ${writes}: ${oneShape}`;
 }
 
 // value: the kernel and the API that say every shape of the tree under the same keys and types, the kernel's

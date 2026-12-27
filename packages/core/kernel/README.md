@@ -1,4 +1,4 @@
-# core/kernel
+# packages/core/kernel
 
 The vocabulary every contract speaks and the machinery that derives a program from it, with no product noun.
 
@@ -24,13 +24,13 @@ The vocabulary every contract speaks and the machinery that derives a program fr
 
 - Imports another product zone. See [the zone declaration](zone.yaml).
 - Puts a particular machine, extension or store entry in a shared contract.
-- Chooses which units ship. The [program](../../app/README.md) composes them.
+- Chooses which units ship. The [program](../../../apps/README.md) composes them.
 
 ## Which parts can a contract import?
 
 Contracts, domains and applications can import the vocabulary. Reserve
 [commands](command/README.md) and [generators](generator/README.md) for
-adapters, programs and tests. The [import rules](../../specs/architecture/__setup__/rules/layers.ts)
+adapters, programs and tests. The [import rules](../../../specs/architecture/__setup__/rules/layers.ts)
 check this boundary. Keep document rules with the unit that owns the
 document and file, process, socket and environment access in adapters.
 

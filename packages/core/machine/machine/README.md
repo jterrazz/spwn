@@ -138,7 +138,7 @@ whether shutdown already began.
 ### What keeps a machine running?
 
 Only an extension with the grant `keep-running` asks for it, such as
-[servers](../../../extensions/servers/README.md), and only once a person said
+[servers](../../../extensions/machines/servers/README.md), and only once a person said
 yes to it for that machine. A switch or a line of its file alone starts nothing. The record keeps the last word of the owner: Start and Restart write
 `running`, Stop and a quit that stops the machines write `stopped` before
 anything stops. A machine with no word yet is started by nobody but its owner.
@@ -214,7 +214,7 @@ stop requested during recovery can fail.
 When a matching [arm64 program](internal/application/shipped.ts) ships
 for Linux or macOS, startup tries to [keep it current](internal/application/program.ts).
 That requires a running machine with a record, a pinned host key and
-a working connection. A source build with no [embedded programs](../../../app/engine/guests.ts)
+a working connection. A source build with no [embedded programs](../../../../apps/engine/guests.ts)
 skips the update. `make guest-programs` prepares the programs and sums
 for embedding: each is built on its own system, and Linux hands its own to the Mac. This update is separate from `spwn machines keep`.
 
@@ -231,7 +231,7 @@ for embedding: each is built on its own system, and Linux hands its own to the M
    itself can fail. The version check gets 20 seconds by default and
    other steps get 60 seconds each.
 
-See [ADR-017](../../../docs/decisions/017-a-guests-own-program-is-written-beside-its-place-held-to-its-sum-there-and-kept-with-one-copy-before.md).
+See [ADR-017](../../../../docs/decisions/017-a-guests-own-program-is-written-beside-its-place-held-to-its-sum-there-and-kept-with-one-copy-before.md).
 A failed update triggers a stop attempt, except for want of room.
 
 **A full disk leaves the machine on.** Its owner needs it running to free
@@ -253,7 +253,7 @@ the [folders Spwn installs into](internal/infrastructure/here/local.ts), then
 on the person's own PATH, then in the system's folders. A missing one ends
 127 with one sentence. Write no secret in that command: any program of this
 Mac and of the guest can read its words while it runs. Give it on the
-command's input instead. The engine's [internal pipe](../../../app/engine/piped.ts)
+command's input instead. The engine's [internal pipe](../../../../apps/engine/piped.ts)
 carries traffic to port 22. SSH verifies the host. See the [device
 key and agent](../../engine/link/README.md#how-does-a-guest-login-differ).
 
@@ -368,15 +368,15 @@ exercise the record change.
 Rebuild remains recognizable so a saved command can explain why it cannot run.
 The [refusal](internal/application/rebuild.ts) has no machine, store or hypervisor.
 [The refusal spec](specs/machine/rebuild/unavailable.test.ts) checks that even
-typed confirmation grants nothing. The [window](../../../app/desktop/src/infrastructure/inbound/window/overlays/items.ts)
+typed confirmation grants nothing. The [window](../../../../apps/desktop/src/infrastructure/inbound/window/overlays/items.ts)
 leaves Rebuild unavailable. A pending replacement from a previous build
-remains unverified. Inspect it before changing anything. See [ADR-042](../../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md).
+remains unverified. Inspect it before changing anything. See [ADR-042](../../../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md).
 
 ## Can I wake or unlock a paired Mac?
 
 No. Wake it by hand, and type its password at the Mac itself. The command
 line lists neither `spwn machines wake` nor `spwn machines unlock`, and
-[refuses both](../../../app/cli/application/command/reach.ts) if typed, with
+[refuses both](../../../../apps/cli/application/command/reach.ts) if typed, with
 Spwn open or closed.
 
 The [calls](internal/application/macs.ts) stay declared for a provider that
@@ -450,9 +450,9 @@ before changing the record of a creation or the checks around removal.
 ## What do the tests establish?
 
 [Machine specs](specs/machine/) use doubles for guest behavior.
-The [OpenSSH story](../../../specs/adapters/ssh2/story.guest.test.ts)
+The [OpenSSH story](../../../../specs/adapters/ssh2/story.guest.test.ts)
 in `make guest-ssh` checks the guest dial and agent against a real SSH
-server. The [copy story](../../../specs/adapters/ssh2/copy.guest.test.ts)
+server. The [copy story](../../../../specs/adapters/ssh2/copy.guest.test.ts)
 beside it copies files and folders to that server and back, byte for byte.
 Neither can establish how Tart or a particular guest runs the
 [copy scripts](specs/machine/scripts/). Older disks may still share

@@ -3,7 +3,7 @@ import type { Ran } from '../../../../application/fleet/gateway.ts';
 import { boolOf, everyOf, listOf, textOf } from './asked.ts';
 
 // invariant: a machine is said signed in only on the word of the engine, which read it there after the sign-in
-// invariant: (extensions/accounts/README.md); an answer of another shape is no sign-in.
+// invariant: (packages/extensions/machines/accounts/README.md); an answer of another shape is no sign-in.
 export function signInOf(service: string, said: string, answer: unknown): Ran {
     const who = textOf(answer, 'who') ?? '';
     if (listOf(answer, 'session') !== undefined) {
@@ -17,7 +17,7 @@ export function signInOf(service: string, said: string, answer: unknown): Ran {
           };
 }
 
-// value: the sentence of a sign-in, by the state accounts.list says (extensions/accounts/internal/domain/signin.ts).
+// value: the sentence of a sign-in, by the state accounts.list says (packages/extensions/machines/accounts/internal/domain/signin.ts).
 function signedOf(state: string, who: string): string | undefined {
     if (state === 'signed-in') {
         return who === '' ? 'Signed in' : `Signed in as ${who}`;
@@ -49,7 +49,7 @@ function accountOf(value: unknown): Account | undefined {
           };
 }
 
-// value: the sign-ins of a machine as accounts.list answers them (extensions/accounts/contract/signins.ts, `signIns`).
+// value: the sign-ins of a machine as accounts.list answers them (packages/extensions/machines/accounts/contract/signins.ts, `signIns`).
 export function accountsOf(answer: unknown): readonly Account[] | undefined {
     return everyOf(listOf(answer, 'signins'), accountOf);
 }

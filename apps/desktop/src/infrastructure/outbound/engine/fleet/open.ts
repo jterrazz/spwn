@@ -1,7 +1,7 @@
 import type { Opened } from '../../../../application/fleet/exposed.ts';
 import { numberOf, textOf } from './asked.ts';
 
-// value: what opened a port from outside Spwn, by the word ports.list says (extensions/ports/contract/ports.ts,
+// value: what opened a port from outside Spwn, by the word ports.list says (packages/extensions/machines/ports/contract/ports.ts,
 // value: `routes`).
 const ROUTES: Readonly<Record<string, string>> = {
     'cloudflare-tunnel': 'Cloudflare Tunnel',

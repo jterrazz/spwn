@@ -73,7 +73,7 @@ async function shippedIn(): Promise<readonly string[]> {
 function generatedPages(): void {
     const metas = new Map(declared(kernel).map((call) => [call.meta().name, call.meta()]));
     const pages = skillPages();
-    const library = emitSkill(skillText('primitives/library/skill/SKILL.md'), metas);
+    const library = emitSkill(skillText('packages/primitives/library/skill/SKILL.md'), metas);
     expect(library).toContain('dirty: not counted');
     expect(library).toContain('at the commit its HEAD named when it was added');
     expect(emitSkill(library, metas)).toBe(library);
@@ -212,7 +212,7 @@ describe('declared', () => {
         const metas = new Map(declared(kernel).map((call) => [call.meta().name, call.meta()]));
 
         // Then - confirmation cannot open rebuild and JSON cannot wrap SSH output
-        const machines = emitSkill(skillText('core/machine/machine/skill/SKILL.md'), metas);
+        const machines = emitSkill(skillText('packages/core/machine/machine/skill/SKILL.md'), metas);
         expect(machines).toContain('Accepted for compatibility only. Rebuild always refuses.');
         expect(machines).toContain('SSH passes through its streams and exit status');
     });

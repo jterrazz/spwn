@@ -1,4 +1,4 @@
-import { channels } from '../../../../core/kernel/program/channels.ts';
+import { channels } from '../../../../packages/core/kernel/program/channels.ts';
 import { table, unmarked } from '../channels.ts';
 import { listOf, parsed, textOf } from '../fields.ts';
 import { extensions, kernel, zoneOf } from '../place.ts';
@@ -10,7 +10,7 @@ function manifestOf(tree: Tree, extension: string): Readonly<Record<string, unkn
     return parsed(tree.files.read(`${extension}/extension.yaml`)) ?? {};
 }
 
-// value: each document of the store's kinds, by its path without `.yaml`: `store/plugins/timezone`.
+// value: each document of the store's kinds, by its path without `.yaml`: `store/machines/plugins/timezone`.
 export function entries(tree: Tree): readonly string[] {
     return [...tree.zones.values()].flatMap((zone) =>
         zone.kinds.flatMap((kind) =>

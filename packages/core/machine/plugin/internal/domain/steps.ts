@@ -8,7 +8,7 @@ import { runsScript, whole } from './handed.ts';
 import type { Body } from './handed.ts';
 import { removalStep, root, scriptedStep, shellOf, way } from './method.ts';
 import type { Method } from './method.ts';
-import { packaged } from './providers/pkg.ts';
+import { packaged } from './providers/package.ts';
 import { providerOf } from './providers/registry.ts';
 
 // value: the names an install record keeps of a method: none for a manager that keeps no record.

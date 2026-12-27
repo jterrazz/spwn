@@ -16,8 +16,8 @@ export function unselected(files: Files, tracked: readonly string[]): readonly s
 function storyFolders(files: Files): readonly string[] {
     const extensions = files.list('extensions').filter((entry) => entry.folder);
     return [
-        'app/cli/specs/stories',
-        ...extensions.map((entry) => `extensions/${entry.name}/specs/stories`),
+        'apps/cli/specs/stories',
+        ...extensions.map((entry) => `packages/extensions/${entry.name}/specs/stories`),
     ];
 }
 

@@ -20,9 +20,9 @@ Start at [the manual](docs/README.md) and read the README of the unit you will c
   the suite's rules. The CLI runner owns story setup. A valid emulator fixture can still fail that contract.
 - Begin each unit README with its declared purpose. Name what a living brick owns and what it never does.
 - Keep the core independent of particular extensions, including in its tests. Use the example extension for proof.
-- Use only `core/extension` for a feature and only `core/plugin` for a store effect. Register each with its owner.
+- Use only `packages/core/extension` for a feature and only `packages/core/plugin` for a store effect. Register each with its owner.
 - Declare [configuration](docs/reference/configuration.md) in a section. In product TypeScript, only the engine's
-  [process adapter](core/engine/engine/internal/infrastructure/process/environment.ts) reads the environment.
+  [process adapter](packages/core/engine/engine/internal/infrastructure/process/environment.ts) reads the environment.
   The CLI resolves its own launcher from the project file.
 - Start a behavior change with a failing spec. Keep fakes in test code and real machines out of the default run.
 - Use only detached `// invariant:` or `// value:` blocks for product comments.

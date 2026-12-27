@@ -5,10 +5,10 @@ import { stdout } from 'node:process';
 // system is asked of the global `process`: of one imported, the bundler embeds the doors of both.
 const embedded: unknown =
     process.platform === 'darwin'
-        ? await import('../../../../../../../../.artifacts/door/darwin-arm64.door', {
+        ? await import('../../../../../../../../../.artifacts/door/darwin-arm64.door', {
               with: { type: 'file' },
           })
-        : await import('../../../../../../../../.artifacts/door/linux-arm64.door', {
+        : await import('../../../../../../../../../.artifacts/door/linux-arm64.door', {
               with: { type: 'file' },
           });
 

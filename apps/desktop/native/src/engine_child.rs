@@ -137,7 +137,7 @@ pub struct Last {
 }
 
 // value: how many of the last lines of the engine's errors are kept, and how long each may be: a refusal of its start
-// value: is told in two lines, what happened then its repair (`app/engine/opening.ts`, `told`).
+// value: is told in two lines, what happened then its repair (`apps/engine/opening.ts`, `told`).
 pub const KEPT_LINES: usize = 4;
 pub const KEPT_LENGTH: usize = 512;
 

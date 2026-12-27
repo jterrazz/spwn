@@ -3,12 +3,12 @@ import type { Duplex } from 'node:stream';
 import {
     dial as dialed,
     opened,
-} from '../../../../core/engine/link/internal/infrastructure/door/dial.ts';
+} from '../../../../packages/core/engine/link/internal/infrastructure/door/dial.ts';
 import {
     askChallenge,
     askGreet,
-} from '../../../../core/engine/link/internal/infrastructure/door/wire.ts';
-import { background } from '../../../../core/kernel/confirmation/context.ts';
+} from '../../../../packages/core/engine/link/internal/infrastructure/door/wire.ts';
+import { background } from '../../../../packages/core/kernel/confirmation/context.ts';
 import { reasonOf } from './checks.ts';
 import { asynchronous } from './enclave.ts';
 import type { DeviceKey } from './enclave.ts';
@@ -21,7 +21,7 @@ export interface Way {
     readonly open: (type: string) => Promise<'opened' | number>;
 }
 
-// invariant: a Mac is dialed by the link's own dial (`core/engine/link`), with a device key that signs by a Promise:
+// invariant: a Mac is dialed by the link's own dial (`packages/core/engine/link`), with a device key that signs by a Promise:
 // the host key must be a P-256 key with the fingerprint given or the handshake is refused before this Mac's key signs;
 // the one channel `link@spwn` is opened, and an ask is answered by the far door's body or its refusal.
 export const dial = async (sock: Duplex, key: DeviceKey, fingerprint: string): Promise<Way> => {

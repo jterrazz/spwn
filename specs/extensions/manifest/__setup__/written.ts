@@ -2,7 +2,7 @@ import { manifest } from '@spwn/core/engine/extensiontest';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const extensions = resolve(import.meta.dir, '../../../../extensions');
+const extensions = resolve(import.meta.dir, '../../../../packages/extensions');
 
 type Value = Parameters<typeof manifest>[0];
 
@@ -29,7 +29,7 @@ export async function manifestOf(name: string): Promise<string> {
         typeof loaded === 'object' && loaded !== null ? Reflect.get(loaded, name) : undefined;
     if (!isValue(exported)) {
         throw new Error(
-            `refused: extensions/${name}/extension.ts exports no function named ${name}`,
+            `refused: packages/extensions/${name}/extension.ts exports no function named ${name}`,
         );
     }
     return manifest(exported());

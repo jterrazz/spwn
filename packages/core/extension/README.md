@@ -1,4 +1,4 @@
-# core/extension
+# packages/core/extension
 
 The one API everything that extends the core is written against, the core's own bricks included.
 
@@ -8,7 +8,7 @@ The one API everything that extends the core is written against, the core's own 
 | The machine it runs on       | [Machine](machine.ts) and [adapters](adapter.ts)                                                 |
 | What a face draws            | [Display exports](display.ts), [pages](page.ts) and [navigation](navigation.ts)                  |
 | A file contribution          | [Key](key.ts)                                                                                    |
-| The published names          | [Extension API](../../docs/reference/extension-api.md) and [the generated declarations](api.txt) |
+| The published names          | [Extension API](../../../docs/reference/extension-api.md) and [the generated declarations](api.txt) |
 
 ## Owns
 
@@ -25,7 +25,7 @@ The one API everything that extends the core is written against, the core's own 
 
 ## What does the host accept?
 
-The [program](../../app/engine/extensions.ts) lists the extensions compiled
+The [program](../../../apps/engine/extensions.ts) lists the extensions compiled
 into the build. There is no runtime loader. Put an app, a setting or a skill
 in a [plugin](../plugin/README.md). An extension can define a kind of entry.
 
@@ -65,7 +65,7 @@ writes nothing and is empty when no file names the extension. It reads
 machine, since `turn` then writes the machine a switch of its own.
 
 The generic [switch commands](../engine/engine/contract/switches.ts) ask for
-no confirmation. A command such as [servers enable](../../extensions/servers/extension.ts)
+no confirmation. A command such as [servers enable](../../extensions/machines/servers/extension.ts)
 declares `names`. When the call asks for confirmation and names no other
 subject, repeat the target machine after `--confirm`.
 
@@ -154,7 +154,7 @@ claims can block `within`, `make`, `erase` and `move`.
 - `move` needs a free destination. It checks for links and extra hard links,
   stages a copy and checks it before removing the source. Concurrent changes,
   interruption or a failed cleanup can leave copies or temporary files.
-  Check both locations. See [storage](../../extensions/storage/README.md#what-do-erase-and-move-change).
+  Check both locations. See [storage](../../extensions/machines/storage/README.md#what-do-erase-and-move-change).
 
 ### When does an admin plan end?
 
@@ -226,13 +226,13 @@ are opportunities for recovery. When a part cannot open This Mac, its
 `opens` hook is skipped. A rejected hook need not stop the next hook.
 The first startup failure is reported after the attempts. On normal
 shutdown the engine tries `ends` hooks in order and ignores rejected
-promises. The [process](../../app/engine/engine.ts) can stop waiting.
+promises. The [process](../../../apps/engine/engine.ts) can stop waiting.
 A crash can skip cleanup completely.
 
 ## What should a new field prove?
 
 Require a use in a shipped extension. The example alone is insufficient.
-The [usage table](../../docs/reference/api-coverage.md) inventories
+The [usage table](../../../docs/reference/api-coverage.md) inventories
 declarations. Check the actual consumer too.
 
 Read [the border specs](specs/border/) and check that an extension can be composed
@@ -244,6 +244,6 @@ and the build's `mark`.
 Run `make generate` after changing either public API. Review [api.txt](api.txt)
 and its [SHA-256 mark](mark.generated.ts), which lets peers compare surfaces.
 A shared export name must refer to the same declaration on both sides.
-The [surface tests](../../specs/architecture/surface/surface.test.ts) allow
-only [listed exceptions](../../specs/architecture/surface/twins.txt).
+The [surface tests](../../../specs/architecture/surface/surface.test.ts) allow
+only [listed exceptions](../../../specs/architecture/surface/twins.txt).
 That list can only shrink.

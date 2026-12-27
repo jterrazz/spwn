@@ -201,12 +201,12 @@ describe('scoped', () => {
 
     test('the repair of an extension refused names the file it is declared in, which is there', () => {
         // Given - the two refusals of an extension, and the specimen
-        const declared = 'extensions/<name>/extension.ts';
+        const declared = 'packages/extensions/<domain>/<name>/extension.ts';
         const file = declared.replace('<name>', example().name);
 
         // Then - each names that file, and the specimen has one
         expect(unheld.repair).toContain(`\`${declared}\``);
         expect(notGranted.repair).toContain(`\`${declared}\``);
-        expect(existsSync(new URL(`../../../../../${file}`, import.meta.url))).toBe(true);
+        expect(existsSync(new URL(`../../../../../../${file}`, import.meta.url))).toBe(true);
     });
 });

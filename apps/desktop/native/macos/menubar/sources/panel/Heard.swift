@@ -1,6 +1,6 @@
 import Foundation
 
-// value: a failure as the engine carries it across processes (`core/kernel/command/wire.go`, `carried`): its code, what
+// value: a failure as the engine carries it across processes (`packages/core/kernel/command/wire.go`, `carried`): its code, what
 // value: it is about in words, the repair, and the words of its cause.
 public struct Said: Equatable {
     public let code: String

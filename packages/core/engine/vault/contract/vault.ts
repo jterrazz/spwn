@@ -157,7 +157,7 @@ const bookRoot = object(
 );
 
 export const bookOf = new Document({
-    address: 'core/engine/vault/README.md',
+    address: 'packages/core/engine/vault/README.md',
     kind: 'vault-book',
     root: bookRoot,
 });

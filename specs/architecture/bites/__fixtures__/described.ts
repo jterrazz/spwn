@@ -1,9 +1,9 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 import { accountsMore, brick, manifest, readme, sound } from '../../__fixtures__/sound.ts';
 
-const accounts = 'extensions/accounts/extension.yaml';
+const accounts = 'packages/extensions/machines/accounts/extension.yaml';
 
-const signins = 'extensions/accounts/display/signins.ts';
+const signins = 'packages/extensions/machines/accounts/display/signins.ts';
 
 const body = "import { mark } from '@spwn/core/extension/display';\nimport type { SignIns } from './contract.ts';\n";
 
@@ -32,9 +32,9 @@ export const fixturesP01: readonly Fixture[] = [
         rule: 'P-01',
         breaks: 'a brick that still says a glance',
         patch: {
-            'core/machine/machine/brick.yaml': brick('machine', 'living', 'needs: [core/kernel/call]\n', 'publishes:\n    glances: [busy]\n'),
+            'packages/core/machine/machine/brick.yaml': brick('machine', 'living', 'needs: [packages/core/kernel/call]\n', 'publishes:\n    glances: [busy]\n'),
         },
-        says: [`core/machine/machine/brick.yaml: ${retired}`],
+        says: [`packages/core/machine/machine/brick.yaml: ${retired}`],
     },
     {
         rule: 'P-01',
@@ -73,8 +73,8 @@ export const fixturesP01: readonly Fixture[] = [
     {
         rule: 'P-01',
         breaks: 'a body no page names',
-        patch: { 'extensions/accounts/display/other.ts': 'export const other = 1;\n' },
-        says: [`extensions/accounts/display/other.ts: ${unnamed}`],
+        patch: { 'packages/extensions/machines/accounts/display/other.ts': 'export const other = 1;\n' },
+        says: [`packages/extensions/machines/accounts/display/other.ts: ${unnamed}`],
     },
     {
         rule: 'P-01',
@@ -113,50 +113,50 @@ export const fixturesD01: readonly Fixture[] = [
         rule: 'D-01',
         breaks: 'a purpose of two sentences',
         patch: {
-            'primitives/flow/brick.yaml': brick('flow', 'outline').replace('It is flow.', 'It is flow. It grows.'),
-            'primitives/flow/README.md': flowOutlined('It is flow. It grows.'),
+            'packages/primitives/flow/brick.yaml': brick('flow', 'outline').replace('It is flow.', 'It is flow. It grows.'),
+            'packages/primitives/flow/README.md': flowOutlined('It is flow. It grows.'),
         },
-        says: ['primitives/flow: its purpose is not one sentence'],
+        says: ['packages/primitives/flow: its purpose is not one sentence'],
     },
     {
         rule: 'D-01',
         breaks: 'a README that says something else than the declaration',
-        patch: { 'primitives/flow/README.md': flowOutlined('It is something else.') },
-        says: [`primitives/flow/README.md: ${opens}`],
+        patch: { 'packages/primitives/flow/README.md': flowOutlined('It is something else.') },
+        says: [`packages/primitives/flow/README.md: ${opens}`],
     },
     {
         rule: 'D-01',
         breaks: 'an outline that does not say its contract',
-        patch: { 'core/machine/image/README.md': `${readme('image')}\nAnd a plan.\n` },
+        patch: { 'packages/core/machine/image/README.md': `${readme('image')}\nAnd a plan.\n` },
         says: [
-            'core/machine/image/README.md: an outline says its contract in three lines, under `## Contract`: `- Owns:`, `- Imports:`, `- Imported by:`',
+            'packages/core/machine/image/README.md: an outline says its contract in three lines, under `## Contract`: `- Owns:`, `- Imports:`, `- Imported by:`',
         ],
     },
     {
         rule: 'D-01',
         breaks: 'a face with no declaration',
-        patch: { 'app/desktop/face.yaml': null },
+        patch: { 'apps/desktop/face.yaml': null },
         says: [
-            'app/desktop/face.yaml: declares the face ""',
-            `app/desktop/face.yaml: status "" ${statuses}`,
-            'app/desktop/face.yaml: language "" is not one of [go typescript swift rust shell markdown]',
-            'app/desktop: its purpose is not one sentence',
-            `app/desktop/README.md: ${opens}`,
+            'apps/desktop/face.yaml: declares the face ""',
+            `apps/desktop/face.yaml: status "" ${statuses}`,
+            'apps/desktop/face.yaml: language "" is not one of [go typescript swift rust shell markdown]',
+            'apps/desktop: its purpose is not one sentence',
+            `apps/desktop/README.md: ${opens}`,
         ],
     },
     {
         rule: 'D-01',
         breaks: 'a home decided by no one the rule knows',
-        patch: { 'core/machine/image/brick.yaml': `${brick('image', 'outline', 'needs: [core/machine/machine]\n')}decided-by: someone\n` },
+        patch: { 'packages/core/machine/image/brick.yaml': `${brick('image', 'outline', 'needs: [packages/core/machine/machine]\n')}decided-by: someone\n` },
         says: [
-            'core/machine/image/brick.yaml: decided-by "someone": a home the owner has not confirmed is said `chair, to confirm`',
+            'packages/core/machine/image/brick.yaml: decided-by "someone": a home the owner has not confirmed is said `chair, to confirm`',
         ],
     },
     {
         rule: 'D-01',
         breaks: 'a kind of the source with no README',
-        patch: { 'store/plugins/README.md': null },
-        says: [`store/plugins/README.md: ${opens}`],
+        patch: { 'store/machines/plugins/README.md': null },
+        says: [`store/machines/plugins/README.md: ${opens}`],
     },
     {
         rule: 'D-01',
@@ -167,57 +167,57 @@ export const fixturesD01: readonly Fixture[] = [
     {
         rule: 'D-01',
         breaks: 'a live brick that does not say what it never does',
-        patch: { 'primitives/board/README.md': `${readme('board')}\n## Owns\n\n- Channels.\n` },
-        says: [`primitives/board/README.md: ${owns}`],
+        patch: { 'packages/primitives/board/README.md': `${readme('board')}\n## Owns\n\n- Channels.\n` },
+        says: [`packages/primitives/board/README.md: ${owns}`],
     },
     {
         rule: 'D-01',
         breaks: 'an extension that does not say what it never does',
-        patch: { 'extensions/storage/README.md': readme('storage') },
-        says: [`extensions/storage/README.md: ${owns}`],
+        patch: { 'packages/extensions/machines/storage/README.md': readme('storage') },
+        says: [`packages/extensions/machines/storage/README.md: ${owns}`],
     },
     {
         rule: 'D-01',
         breaks: 'an extension with no manifest',
-        patch: { 'extensions/storage/extension.yaml': null },
+        patch: { 'packages/extensions/machines/storage/extension.yaml': null },
         says: [
-            'extensions/storage/extension.yaml: declares the extension "": run `make generate`',
-            `extensions/storage/extension.yaml: status "" ${statuses}`,
-            'extensions/storage: its purpose is not one sentence',
-            `extensions/storage/README.md: ${opens}`,
+            'packages/extensions/machines/storage/extension.yaml: declares the extension "": run `make generate`',
+            `packages/extensions/machines/storage/extension.yaml: status "" ${statuses}`,
+            'packages/extensions/machines/storage: its purpose is not one sentence',
+            `packages/extensions/machines/storage/README.md: ${opens}`,
         ],
     },
     {
         rule: 'D-01',
         breaks: 'a zone with no README',
-        patch: { 'core/kernel/README.md': null },
-        says: [`core/kernel/README.md: ${opens}`],
+        patch: { 'packages/core/kernel/README.md': null },
+        says: [`packages/core/kernel/README.md: ${opens}`],
     },
     {
         rule: 'D-01',
         breaks: 'a folder of zones with no README',
-        patch: { 'core/README.md': null },
-        says: ['core/README.md: a folder of zones opens with its title and says what its zones are'],
+        patch: { 'packages/core/README.md': null },
+        says: ['packages/core/README.md: a folder of zones opens with its title and says what its zones are'],
     },
     {
         rule: 'D-01',
         breaks: 'a state outside the closed list',
-        patch: { 'primitives/flow/brick.yaml': brick('flow', 'soon') },
-        says: [`primitives/flow/brick.yaml: status "soon" ${statuses}`, `primitives/flow/README.md: ${owns}`],
+        patch: { 'packages/primitives/flow/brick.yaml': brick('flow', 'soon') },
+        says: [`packages/primitives/flow/brick.yaml: status "soon" ${statuses}`, `packages/primitives/flow/README.md: ${owns}`],
     },
     {
         rule: 'D-01',
         breaks: 'a brick of the kernel with no ring',
-        patch: { 'core/kernel/call/brick.yaml': brick('call', 'living') },
+        patch: { 'packages/core/kernel/call/brick.yaml': brick('call', 'living') },
         says: [
-            'core/kernel/call/brick.yaml: a brick of the kernel, and only one, declares its ring, one of [vocabulary machinery]',
+            'packages/core/kernel/call/brick.yaml: a brick of the kernel, and only one, declares its ring, one of [vocabulary machinery]',
         ],
     },
     {
         rule: 'D-01',
         breaks: 'a part that lives nowhere',
-        patch: { 'product.yaml': product('    - {name: Machines, space: machine, state: running, home: [core/moon]}\n') },
-        says: ['product.yaml: the part Machines lives in core/moon, which is no zone and no brick'],
+        patch: { 'product.yaml': product('    - {name: Machines, space: machine, state: running, home: [packages/core/moon]}\n') },
+        says: ['product.yaml: the part Machines lives in packages/core/moon, which is no zone and no brick'],
     },
     {
         rule: 'D-01',
@@ -228,19 +228,19 @@ export const fixturesD01: readonly Fixture[] = [
     {
         rule: 'D-01',
         breaks: 'a drafted part that lives outside the drafts',
-        patch: { 'product.yaml': product('    - {name: Agents, space: agent, state: drafted, home: [core/agent]}\n') },
-        says: ['product.yaml: the part Agents is drafted and lives in core/agent: a drafted part lives under `__drafts__/`'],
+        patch: { 'product.yaml': product('    - {name: Agents, space: agent, state: drafted, home: [packages/core/agent]}\n') },
+        says: ['product.yaml: the part Agents is drafted and lives in packages/core/agent: a drafted part lives under `__drafts__/`'],
     },
     {
         rule: 'D-01',
         breaks: 'a part that says a state no part has',
-        patch: { 'product.yaml': product('    - {name: Machines, space: machine, state: shipped, home: [core/machine]}\n') },
+        patch: { 'product.yaml': product('    - {name: Machines, space: machine, state: shipped, home: [packages/core/machine]}\n') },
         says: ['product.yaml: the part Machines has state "shipped" in space "machine"'],
     },
     {
         rule: 'D-01',
         breaks: 'a part that says a space the product has not',
-        patch: { 'product.yaml': product('    - {name: Machines, space: cloud, state: running, home: [core/machine]}\n') },
+        patch: { 'product.yaml': product('    - {name: Machines, space: cloud, state: running, home: [packages/core/machine]}\n') },
         says: ['product.yaml: the part Machines has state "running" in space "cloud"'],
     },
 ];
@@ -248,6 +248,6 @@ export const fixturesD01: readonly Fixture[] = [
 // value: a part drafted under the drafts, which D-01 keeps.
 export const describedKept = {
     'product.yaml': product(
-        '    - {name: Machines, space: machine, state: running, home: [core/machine]}\n    - {name: Agents, space: agent, state: drafted, home: [__drafts__/outline/core/agent]}\n',
+        '    - {name: Machines, space: machine, state: running, home: [packages/core/machine]}\n    - {name: Agents, space: agent, state: drafted, home: [__drafts__/outline/core/agent]}\n',
     ),
 };

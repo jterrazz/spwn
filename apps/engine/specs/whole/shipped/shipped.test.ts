@@ -59,9 +59,9 @@ describe('shipped', () => {
     test('testAShippedEngineCarriesNoSeamOfAProof: built from a file of the proofs or over a runtime not struck is refused, built as it ships passes', () => {
         // Given - the engine built as it ships, a program built from a file of the proofs, and the engine over Bun as it is
         const builds = [
-            shipping('app/engine/engine.bin.ts', 'engine', true),
-            shipping('app/engine/specs/whole/__setup__/apart.ts', 'seamed', true),
-            shipping('app/engine/engine.bin.ts', 'unstruck', false),
+            shipping('apps/engine/engine.bin.ts', 'engine', true),
+            shipping('apps/engine/specs/whole/__setup__/apart.ts', 'seamed', true),
+            shipping('apps/engine/engine.bin.ts', 'unstruck', false),
         ];
         const [engine = '', seamed = '', unstruck = ''] = builds.map(({ program }) => program);
 
@@ -75,7 +75,7 @@ describe('shipped', () => {
             [
                 1,
                 '',
-                `refused: ${seamed} was built from app/engine/specs/whole/__setup__/apart.ts, a seam of a proof, which no shipped program carries\n`,
+                `refused: ${seamed} was built from apps/engine/specs/whole/__setup__/apart.ts, a seam of a proof, which no shipped program carries\n`,
             ],
         ]);
         expect([switches[0], switches[1]]).toStrictEqual([1, '']);
@@ -121,7 +121,7 @@ describe('shipped', () => {
         writeFileSync(
             other,
             JSON.stringify({
-                inputs: { 'app/engine/engine.bin.ts': { bytes: 1 } },
+                inputs: { 'apps/engine/engine.bin.ts': { bytes: 1 } },
                 outputs: { './other': { bytes: 1 } },
             }),
         );

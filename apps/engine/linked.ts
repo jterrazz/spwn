@@ -8,7 +8,7 @@ function runs(mode: number): boolean {
 }
 
 // value: the name of the command line in the folder of the engine's program, where its install puts it beside the
-// engine (the Makefile's PROGRAMS, `spwn:app/cli/spwn.bin.ts`).
+// engine (the Makefile's PROGRAMS, `spwn:apps/cli/spwn.bin.ts`).
 export const commandLine = 'spwn';
 
 // invariant: the program a folder of the search holds under the name is the first regular file there that someone

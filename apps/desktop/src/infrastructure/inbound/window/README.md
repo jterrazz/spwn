@@ -19,7 +19,7 @@ in the shell when needed. A page must not reach around it for data.
 Use `useRead` to follow an answer while mounted. Leave pending values blank
 and never substitute the demo on the engine source.
 The [fleet model](../../../application/fleet/model.ts) describes what they can read.
-Use [shared components](../../../../../../ui/components/README.md) for presentation.
+Use [shared components](../../../../../../packages/ui/components/README.md) for presentation.
 
 A view submits its choice through the application. Send actions through
 `ask`. Without a confirmation overlay the [fallback](shell/ask.tsx) announces

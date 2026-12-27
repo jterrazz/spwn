@@ -10,7 +10,7 @@ import type { Saved } from '../../domain/results.ts';
 type RecordOfChecks = { readonly result: string };
 const text = string();
 const document = new Document<RecordOfChecks>({
-    address: 'core/machine/checks/README.md',
+    address: 'packages/core/machine/checks/README.md',
     kind: 'last-checks',
     root: object('last checks', 'The last observations of one machine.', {
         result: required(text, 'The dated rows of the last checks as JSON.', label),

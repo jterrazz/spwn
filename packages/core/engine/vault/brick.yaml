@@ -3,16 +3,16 @@ purpose: 'The secrets this Mac keeps, and the machines each is handed to once th
 status: living
 language: go
 needs:
-    - core/engine/device
-    - core/engine/system
-    - core/kernel/call
-    - core/kernel/channel
-    - core/kernel/configuration
-    - core/kernel/confirmation
-    - core/kernel/failure
-    - core/kernel/record
-    - core/kernel/schema
-    - core/kernel/secret
+    - packages/core/engine/device
+    - packages/core/engine/system
+    - packages/core/kernel/call
+    - packages/core/kernel/channel
+    - packages/core/kernel/configuration
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/record
+    - packages/core/kernel/schema
+    - packages/core/kernel/secret
 publishes:
     calls:
         - vault.list

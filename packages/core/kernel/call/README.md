@@ -29,7 +29,7 @@ ordinary choices register immediately and covered choices register
 once the caller gives consent.
 
 See the [binding tests](__tests__/meta.test.ts) and the
-[hosted extension tests](../../../app/engine/__tests__/guarded.test.ts).
+[hosted extension tests](../../../../apps/engine/__tests__/guarded.test.ts).
 
 ## What if a handler throws?
 

@@ -3,15 +3,15 @@ purpose: 'The images a virtual machine is born from, fetched or built from a bas
 status: living
 language: go
 needs:
-    - core/kernel/call
-    - core/kernel/configuration
-    - core/kernel/confirmation
-    - core/kernel/failure
-    - core/kernel/program
-    - core/kernel/record
-    - core/kernel/schema
-    - core/machine/hypervisor
-    - core/machine/machinefile
+    - packages/core/kernel/call
+    - packages/core/kernel/configuration
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/program
+    - packages/core/kernel/record
+    - packages/core/kernel/schema
+    - packages/core/machine/hypervisor
+    - packages/core/machine/machinefile
 handed:
     - builds
     - clock

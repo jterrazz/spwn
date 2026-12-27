@@ -6,7 +6,7 @@ import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
 import { dataOf, openedOver, said } from './__setup__/fleet.ts';
 
-const folder = fileURLToPath(new URL('../../../../../store/plugins', import.meta.url));
+const folder = fileURLToPath(new URL('../../../../../store/machines/plugins', import.meta.url));
 const plugins = readdirSync(folder)
     .filter((one) => one.endsWith('.yaml'))
     .map((one) => one.slice(0, -'.yaml'.length))

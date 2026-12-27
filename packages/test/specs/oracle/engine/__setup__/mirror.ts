@@ -6,7 +6,7 @@ import { text } from '../../../../double/src/case.ts';
 import { root } from '../../../../double/src/programs/tart/machines.ts';
 
 // value: the folder an engine keeps its own machines in, under the home it runs in, which it hands its `tart` as
-// TART_HOME, as core/machine/hypervisor/internal/infrastructure/tart/home.go draws it.
+// TART_HOME, as packages/core/machine/hypervisor/internal/infrastructure/tart/home.go draws it.
 
 export const machinesOfTheEngine = '.local/share/spwn-next/vms';
 

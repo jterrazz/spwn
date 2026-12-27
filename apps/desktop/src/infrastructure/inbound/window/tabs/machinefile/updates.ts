@@ -23,7 +23,7 @@ import type { Flight } from './underway.ts';
 
 export type Old = { readonly app: App; readonly have: string; readonly why?: string };
 
-// value: the managers whose apps the engine moves one at a time (core/machine/plugin, each one's `update`), and who
+// value: the managers whose apps the engine moves one at a time (packages/core/machine/plugin, each one's `update`), and who
 // value: moves those of the others.
 const MOVED = new Set(['apt', 'brew', 'bun', 'cask', 'mise', 'uv']);
 const TERMINAL = 'Update it in a terminal';

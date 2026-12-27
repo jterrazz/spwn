@@ -21,8 +21,8 @@ PAGES=${PAGES:-300}
 R=${OUT:-$HOME/beside-today}
 H=/private/tmp/beside-today-home
 APP="$R/Applications/Spwn Next.app"
-INSIDE=$(sed -n "s/^export const inside = '\(.*\)';\$/\1/p" "$TREE/app/engine/shipped.ts")
-[ -n "$INSIDE" ] || { echo "app/engine/shipped.ts no longer says where the engine lies" >&2; exit 2; }
+INSIDE=$(sed -n "s/^export const inside = '\(.*\)';\$/\1/p" "$TREE/apps/engine/shipped.ts")
+[ -n "$INSIDE" ] || { echo "apps/engine/shipped.ts no longer says where the engine lies" >&2; exit 2; }
 BIN="$APP/$INSIDE"
 CLI="$R/cli/spwn-next"
 RUNS=/private/tmp/beside-today-stand-in-runs.log

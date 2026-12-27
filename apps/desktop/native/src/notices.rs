@@ -84,7 +84,7 @@ pub fn tried(words: &[String]) -> Option<Notice> {
     })
 }
 
-// invariant: one connection asks the watch, as `core/kernel/command` serves it, and hands on each notice as it comes;
+// invariant: one connection asks the watch, as `packages/core/kernel/command` serves it, and hands on each notice as it comes;
 // invariant: it ends when the engine ends the watch, closes the connection, or writes a line past `LONGEST`. An engine
 // invariant: that answered, then one that went, each change what the menu bar draws. Nobody at the socket is the error.
 pub fn listen(path: &Path, hear: &impl Fn(Said)) -> Result<String, String> {

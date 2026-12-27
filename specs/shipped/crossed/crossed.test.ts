@@ -1,19 +1,19 @@
-import type { Read } from '../../../app/desktop/src/application/fleet/read.ts';
-import { sealed } from '../../../app/desktop/src/infrastructure/outbound/engine/deadline.ts';
-import { factsOf } from '../../../app/desktop/src/infrastructure/outbound/engine/facts.ts';
-import { actsOf } from '../../../app/desktop/src/infrastructure/outbound/engine/watched.ts';
+import type { Read } from '../../../apps/desktop/src/application/fleet/read.ts';
+import { sealed } from '../../../apps/desktop/src/infrastructure/outbound/engine/deadline.ts';
+import { factsOf } from '../../../apps/desktop/src/infrastructure/outbound/engine/facts.ts';
+import { actsOf } from '../../../apps/desktop/src/infrastructure/outbound/engine/watched.ts';
 import type {
     Heard,
     Transport,
-} from '../../../app/desktop/src/infrastructure/outbound/engine/watched.ts';
-import { compose } from '../../../core/engine/facts/composition.ts';
-import { Clock } from '../../../core/engine/facts/specs/facts/__setup__/clock.ts';
-import { bind } from '../../../core/kernel/call/call.ts';
-import { carry } from '../../../core/kernel/command/carried.ts';
-import { background, withCancel } from '../../../core/kernel/confirmation/context.ts';
-import { failed } from '../../../core/kernel/failure/failure.ts';
-import { from, Mode } from '../../../core/kernel/failure/mode.ts';
-import { wire } from '../../../core/kernel/schema/schema.ts';
+} from '../../../apps/desktop/src/infrastructure/outbound/engine/watched.ts';
+import { compose } from '../../../packages/core/engine/facts/composition.ts';
+import { Clock } from '../../../packages/core/engine/facts/specs/facts/__setup__/clock.ts';
+import { bind } from '../../../packages/core/kernel/call/call.ts';
+import { carry } from '../../../packages/core/kernel/command/carried.ts';
+import { background, withCancel } from '../../../packages/core/kernel/confirmation/context.ts';
+import { failed } from '../../../packages/core/kernel/failure/failure.ts';
+import { from, Mode } from '../../../packages/core/kernel/failure/mode.ts';
+import { wire } from '../../../packages/core/kernel/schema/schema.ts';
 
 // value: a read the acts of a window wait for, and one left to its watch.
 const LISTS = ['machines.list', 'ports.list'] as const;

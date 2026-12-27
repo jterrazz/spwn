@@ -1,7 +1,7 @@
 import { utils } from 'ssh2';
 import type { Algorithms, ParsedKey } from 'ssh2';
 
-import { algorithms } from '../../../../core/engine/link/internal/infrastructure/door/key.ts';
+import { algorithms } from '../../../../packages/core/engine/link/internal/infrastructure/door/key.ts';
 import type { DeviceKey } from './enclave.ts';
 
 // value: the names of the algorithms the link's transport is asked for, written out whole.

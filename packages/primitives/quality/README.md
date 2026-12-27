@@ -40,4 +40,4 @@ checks counts and cannot tell whether one finding replaced another.
 
 See [catalogue tests](internal/domain/__tests__/catalogue.test.ts) and
 [baseline tests](internal/domain/__tests__/debt.test.ts) before changing the format.
-[Architecture](../../specs/architecture/README.md) owns the rules of this repository.
+[Architecture](../../../specs/architecture/README.md) owns the rules of this repository.

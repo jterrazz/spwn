@@ -1,6 +1,6 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const window = 'app/desktop/src/infrastructure/inbound/window';
+const window = 'apps/desktop/src/infrastructure/inbound/window';
 const sheet = `${window}/parts/parts.css`;
 const part = `${window}/parts/part.ts`;
 

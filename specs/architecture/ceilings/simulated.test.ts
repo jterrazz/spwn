@@ -35,12 +35,12 @@ describe('simulated', () => {
     });
 
     test.each([
-        ['loads the emulator', 'app/engine/specs/whole/imported/imported.test.ts', 100],
-        ['loads a file that writes a program', 'app/engine/specs/whole/fleet/order.test.ts', 100],
-        ['proves a rule alone', 'core/machine/plugin/specs/plugin/resolve/resolve.test.ts', 0],
+        ['loads the emulator', 'apps/engine/specs/whole/imported/imported.test.ts', 100],
+        ['loads a file that writes a program', 'apps/engine/specs/whole/fleet/order.test.ts', 100],
+        ['proves a rule alone', 'packages/core/machine/plugin/specs/plugin/resolve/resolve.test.ts', 0],
         [
             'draws a part of the window',
-            'ui/components/package/src/graphite/__tests__/button.test.tsx',
+            'packages/ui/components/package/src/graphite/__tests__/button.test.tsx',
             0,
         ],
     ])('a test file that %s is counted as it should be', (_does, file, share) => {

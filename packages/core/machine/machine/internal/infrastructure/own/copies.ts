@@ -20,7 +20,7 @@ const root = object('a copy at work', 'One copy that may have left something in 
 });
 
 const document = new Document({
-    address: 'core/machine/machine/README.md',
+    address: 'packages/core/machine/machine/README.md',
     kind: 'machine-copy',
     root,
 });

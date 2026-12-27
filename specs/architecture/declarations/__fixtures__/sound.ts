@@ -12,47 +12,47 @@ export function sound(): Program {
     return {
         calls: [
             call({
-                at: 'core/machine/machine/contract/machines.ts#remove',
+                at: 'packages/core/machine/machine/contract/machines.ts#remove',
                 confirm: 'function',
                 far: true,
                 inputs: { name: { path: false } },
                 mark: 'plans',
                 name: 'machines.delete',
             }),
-            call({ at: 'core/machine/machine/contract/machines.ts#list', far: true, name: 'machines.list' }),
+            call({ at: 'packages/core/machine/machine/contract/machines.ts#list', far: true, name: 'machines.list' }),
             call({
-                at: 'core/machine/machine/contract/machines.ts#create',
+                at: 'packages/core/machine/machine/contract/machines.ts#create',
                 inputs: { mount: { path: false }, name: { path: false } },
                 mark: 'plans',
                 name: 'machines.create',
             }),
             call({
-                at: 'core/machine/machine/contract/machines.ts#start',
+                at: 'packages/core/machine/machine/contract/machines.ts#start',
                 far: true,
                 inputs: { name: { path: false } },
                 mark: 'plans',
                 name: 'machines.start',
             }),
             call({
-                at: 'core/machine/machinefile/contract/machinefile.ts#planOf',
+                at: 'packages/core/machine/machinefile/contract/machinefile.ts#planOf',
                 far: true,
                 here: true,
                 inputs: { machinefile: { path: true } },
                 name: 'machinefile.plan',
             }),
             call({
-                at: 'primitives/library/contract/library.ts#edit',
+                at: 'packages/primitives/library/contract/library.ts#edit',
                 inputs: { name: { path: false } },
                 name: 'library.edit',
             }),
             call({
-                at: 'extensions/ports/contract/ports.ts#declare',
+                at: 'packages/extensions/machines/ports/contract/ports.ts#declare',
                 far: true,
                 inputs: { port: { path: false }, url: { path: false } },
                 mark: 'acts',
                 name: 'ports.declare',
             }),
-            call({ at: 'extensions/accounts/contract/signins.ts#list', far: true, name: 'accounts.list' }),
+            call({ at: 'packages/extensions/machines/accounts/contract/signins.ts#list', far: true, name: 'accounts.list' }),
         ],
         notAPlace: {
             'ports.declare':

@@ -16,7 +16,7 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const loadingTheContracts = 20_000;
 
 // value: the commands whose call no `contract/` declares, each with whether it is far and how many inputs it takes:
-// the specimen's one call, declared in its root file (`extensions/example/extension.ts`), local and taking nothing, so
+// the specimen's one call, declared in its root file (`packages/extensions/machines/example/extension.ts`), local and taking nothing, so
 // no rule of the declarations has anything to judge of it. Another one is a call the rules never read.
 const declaredBeside = [['example.read', false, 0]];
 

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 // `SPWN_DOOR` and `SPWN_GUARD`, and the compiler refuses a build that has neither.
 export function fixed(system: string, built: 'door' | 'supervise' = 'door'): string {
     const beside = new URL(
-        `../../../../../../.artifacts/door/${system}.${built}.sha256`,
+        `../../../../../../../.artifacts/door/${system}.${built}.sha256`,
         import.meta.url,
     );
     try {

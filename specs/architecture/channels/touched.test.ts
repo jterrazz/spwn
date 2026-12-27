@@ -87,20 +87,20 @@ describe('touched', () => {
         // Given - pull requests that change a face alone, then each kind of file the run may read beside it
         const beside = [
             'packages/test/case/own.ts',
-            'store/plugins/bat.yaml',
+            'store/machines/plugins/bat.yaml',
             'Makefile',
             '.github/workflows/check.yaml',
             'new/folder.txt',
-        ].map((file) => answer(['app/cli/a.ts', file]));
+        ].map((file) => answer(['apps/cli/a.ts', file]));
 
         // Then - the face alone leaves it out, and any other file runs it
-        expect(answer(['app/cli/a.ts', 'docs/a.md'])).toBe('systems=skip');
+        expect(answer(['apps/cli/a.ts', 'docs/a.md'])).toBe('systems=skip');
         expect(beside).toStrictEqual(beside.map(() => 'systems=run'));
     });
 
     test('a push, a change of nothing, and a commit that is no merge run it', () => {
         // Given - each, on files that a pull request would leave it out for
-        const file = ['app/cli/a.ts'];
+        const file = ['apps/cli/a.ts'];
 
         // Then - nothing is left out by default
         expect([

@@ -3,7 +3,7 @@ import type { Extension, Traits } from '@spwn/core/extension';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 
-export const extensions = resolvePath(import.meta.dir, '../../../../extensions');
+export const extensions = resolvePath(import.meta.dir, '../../../../packages/extensions');
 
 // value: the file the matrix is written to, beside its test: no file stands at the root of the extensions.
 export const matrixFile = resolvePath(import.meta.dir, '../adapters.txt');
@@ -82,7 +82,7 @@ export async function built(): Promise<readonly Extension[]> {
         const exported: unknown =
             typeof loaded === 'object' && loaded !== null ? Reflect.get(loaded, name) : undefined;
         if (!isValue(exported)) {
-            throw new TypeError(`extensions/${name}/extension.ts exports no \`${name}\``);
+            throw new TypeError(`packages/extensions/${name}/extension.ts exports no \`${name}\``);
         }
         values.push(exported());
     }

@@ -3,14 +3,14 @@ purpose: 'The rules the owner enables and the local hour for upkeep.'
 status: living
 language: go
 needs:
-    - core/engine/device
-    - core/engine/system
-    - core/kernel/call
-    - core/kernel/configuration
-    - core/kernel/confirmation
-    - core/kernel/failure
-    - core/kernel/record
-    - core/kernel/schema
+    - packages/core/engine/device
+    - packages/core/engine/system
+    - packages/core/kernel/call
+    - packages/core/kernel/configuration
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/record
+    - packages/core/kernel/schema
 publishes:
     calls:
         - rules.list

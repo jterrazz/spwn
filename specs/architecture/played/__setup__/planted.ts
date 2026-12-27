@@ -12,7 +12,7 @@ const check = workflow(
 // value: a tree of one suite a job runs, and the recipe of its target.
 const sound = {
     '.github/workflows/check.yaml': check,
-    'core/a/a.test.ts': "test('a', () => {});\n",
+    'packages/core/a/a.test.ts': "test('a', () => {});\n",
     [unplayedFile]: '',
 };
 const recipe = (target: string): string =>

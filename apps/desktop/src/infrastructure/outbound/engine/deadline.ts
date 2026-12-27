@@ -6,7 +6,7 @@ import type { Request } from './transport.ts';
 import { parsed } from './watched.ts';
 import type { Failure, Heard, Link, Told, Transport } from './watched.ts';
 
-// value: how long a read is waited for before it is unread: the 30 s the engine gives one (app/engine/bounded.ts,
+// value: how long a read is waited for before it is unread: the 30 s the engine gives one (apps/engine/bounded.ts,
 // value: `readWait`), and 2 s for its word to arrive, since it alone knows what it waited for.
 export const DEADLINE = 32_000;
 // value: the same for a read that plans a file on a guest, which the engine gives 90 s (`planWait` there).

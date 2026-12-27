@@ -3,7 +3,7 @@
 **Status:** Proposed
 **Date:** 2026-12-19
 
-This is a proposal. The full contract below is not built. Spwn checks a disk identity in some places, such as [image cleanup](../../core/machine/hypervisor/README.md#when-does-an-image-receipt-permit-cleanup) and automatic deletion. Machine rebuild stays closed ([ADR-042](042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)).
+This is a proposal. The full contract below is not built. Spwn checks a disk identity in some places, such as [image cleanup](../../packages/core/machine/hypervisor/README.md#when-does-an-image-receipt-permit-cleanup) and automatic deletion. Machine rebuild stays closed ([ADR-042](042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)).
 
 ## Context
 

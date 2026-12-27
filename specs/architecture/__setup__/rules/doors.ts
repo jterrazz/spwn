@@ -5,9 +5,9 @@ import { brickOf, coreFile, isScript, proof, within, zoneOf, zoneScripts } from 
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 
-const systemDoor = 'core/engine/system';
-const linkDoor = 'core/engine/link';
-const memoryDoor = 'core/engine/memory';
+const systemDoor = 'packages/core/engine/system';
+const linkDoor = 'packages/core/engine/link';
+const memoryDoor = 'packages/core/engine/memory';
 
 // value: the one adapter that loads the native door, and the face it loads it through.
 const doorAdapter = `${systemDoor}/internal/infrastructure/local`;
@@ -186,7 +186,7 @@ function said(facts: Facts): readonly Crossing[] {
 // yet; a line leaves when its adapter comes behind it. A listed file may read; it still writes, runs and opens nothing
 // but through its door.
 const readsOutside: Readonly<Record<string, string>> = {
-    'extensions/storage/internal/infrastructure/local/folder.ts':
+    'packages/extensions/machines/storage/internal/infrastructure/local/folder.ts':
         'the storage extension sizes a folder of the host its grant host-files names, which the door has no act for',
 };
 
@@ -244,7 +244,7 @@ export const doors: Rule = {
     id: 'I-16',
     name: 'one door per real system',
     protects:
-        "a program is run and a file is read and written behind `core/engine/system`, the network is opened by `core/engine/link` and the face that listens, the database by `core/engine/memory`, and the native door is loaded by the system brick's local adapter alone",
+        "a program is run and a file is read and written behind `packages/core/engine/system`, the network is opened by `packages/core/engine/link` and the face that listens, the database by `packages/core/engine/memory`, and the native door is loaded by the system brick's local adapter alone",
 };
 
 // value: a folder of the home opened through the door of files.

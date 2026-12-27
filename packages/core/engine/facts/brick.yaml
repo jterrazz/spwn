@@ -3,12 +3,12 @@ purpose: 'What Spwn last read, kept while it is worth showing, and told to whoev
 status: living
 language: go
 needs:
-    - core/kernel/call
-    - core/kernel/command
-    - core/kernel/confirmation
-    - core/kernel/failure
-    - core/kernel/schema
-    - core/engine/device
+    - packages/core/kernel/call
+    - packages/core/kernel/command
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/schema
+    - packages/core/engine/device
 publishes:
     calls:
         - facts.watch

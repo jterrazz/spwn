@@ -5,7 +5,7 @@ Keep a machine running as a server, and check that it answers.
 In this build, a server is started when Spwn opens and when it stops by itself, and its check is asked every minute.
 Spwn must be open, and a server its owner stopped stays stopped. It is not exposed to others or kept from deletion.
 
-A stopped throwaway can still qualify for [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own).
+A stopped throwaway can still qualify for [automatic deletion](../../../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own).
 To keep `dev`, run `spwn machines keep dev` and check its status.
 
 ## Owns
@@ -34,7 +34,7 @@ once it is stopped, until `spwn machines keep` keeps it.
 
 ## When does Spwn start it?
 
-[The engine](../../core/machine/machine/README.md#what-keeps-a-machine-running) looks
+[The engine](../../../core/machine/machine/README.md#what-keeps-a-machine-running) looks
 once a minute, and as it opens. It starts a server that is stopped when its
 owner's last word was to run: a Start, a Restart, or an enable while it ran.
 Stop, in the window or with `spwn machines stop`, is the word that keeps it
@@ -89,7 +89,7 @@ nothing about reachability from outside. While the server runs the check is aske
 such answers in a row are listed by `spwn needs list`, with the program to install when one is
 missing. A silent check restarts nothing.
 Give the check on enable. The Machinefile controls only the switch. Disabling keeps the
-saved check, and so does a [normal reset](../../core/engine/memory/README.md#what-does-reset-erase).
+saved check, and so does a [normal reset](../../../core/engine/memory/README.md#what-does-reset-erase).
 
 **Keep secrets out of the check URL.** The ordinary answer shows the path and
 hides the query and fragment. The [history](internal/application/servers.ts)

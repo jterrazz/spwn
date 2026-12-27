@@ -1,7 +1,7 @@
 import type { Hypervisor, ThisDevice } from '../../../../application/fleet/model.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
-// value: the hypervisor as hypervisor.show answers it (core/machine/hypervisor/contract/show.ts, `Shown`): its name,
+// value: the hypervisor as hypervisor.show answers it (packages/core/machine/hypervisor/contract/show.ts, `Shown`): its name,
 // value: its trust, and its version only when the engine says one.
 export function hypervisorOf(answer: unknown): Hypervisor | undefined {
     const [name, trust] = [textOf(answer, 'name'), textOf(answer, 'trust')];
@@ -19,7 +19,7 @@ function valid(value: unknown, minimum = 1): value is number {
     return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum;
 }
 
-// value: this device as devices.show answers it with no device named (core/engine/device/contract/device.ts, `Shown`):
+// value: this device as devices.show answers it with no device named (packages/core/engine/device/contract/device.ts, `Shown`):
 // value: its fingerprint and its channels; an answer about another device is not this device's.
 export function thisDeviceOf(answer: unknown): ThisDevice | undefined {
     const fingerprint = textOf(answer, 'fingerprint');

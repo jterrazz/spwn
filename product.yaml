@@ -1,16 +1,16 @@
 product: spwn
 program: spwn
 zones:
-    - core/kernel
-    - core/extension
-    - core/plugin
-    - core/engine
-    - core/machine
-    - primitives
-    - extensions
-    - ui
+    - packages/core/kernel
+    - packages/core/extension
+    - packages/core/plugin
+    - packages/core/engine
+    - packages/core/machine
+    - packages/primitives
+    - packages/extensions
+    - packages/ui
     - store
-    - app
+    - apps
 beside:
     - specs
     - scripts
@@ -34,7 +34,7 @@ parts:
       space: machine
       state: running
       home:
-          - core/machine
+          - packages/core/machine
     - name: Agents
       space: agent
       state: drafted

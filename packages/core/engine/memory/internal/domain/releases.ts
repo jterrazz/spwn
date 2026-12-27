@@ -76,5 +76,5 @@ export function released(build: number, ledger: readonly Release[]): string {
     if (head?.stamp === build) {
         return '';
     }
-    return `the memory of this build is stamped ${String(build)}, and the last release, ${head?.release ?? 'none'}, is stamped ${String(head?.stamp ?? 0)}: append a release to core/engine/memory/internal/domain/releases.ts with this stamp and the step that brings the rows of ${head?.release ?? 'none'} to it`;
+    return `the memory of this build is stamped ${String(build)}, and the last release, ${head?.release ?? 'none'}, is stamped ${String(head?.stamp ?? 0)}: append a release to packages/core/engine/memory/internal/domain/releases.ts with this stamp and the step that brings the rows of ${head?.release ?? 'none'} to it`;
 }

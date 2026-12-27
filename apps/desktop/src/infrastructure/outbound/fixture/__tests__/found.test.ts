@@ -5,7 +5,7 @@ import { fixtureFleet } from '../fleet.ts';
 import { EXTENSIONS } from '../found.ts';
 import { clock, value } from './bench.ts';
 
-const SHIPPED = new URL('../../../../../../../extensions/', import.meta.url);
+const SHIPPED = new URL('../../../../../../../packages/extensions/', import.meta.url);
 
 // value: the two extensions the demo keeps under the id of their tab.
 const TABS: Readonly<Record<string, string>> = { activity: 'usage', ports: 'network' };

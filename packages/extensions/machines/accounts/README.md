@@ -105,7 +105,7 @@ for, never that it opened or succeeded. Read the account again to know.
 - When `ssh` ends without reaching the machine, the last line says so.
 
 GitHub and npm sign in through the call above. A plugin's check can name an entry under
-[`sign-in`](../../core/plugin/check.ts), so its row serves the entry's key.
+[`sign-in`](../../../core/plugin/check.ts), so its row serves the entry's key.
 
 ## What should a test check?
 

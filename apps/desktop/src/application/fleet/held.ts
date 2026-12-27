@@ -2,7 +2,7 @@ import type { Call } from './model.ts';
 import type { Said, View } from './viewed.ts';
 import { deviceName, placed, plain, text } from './viewed.ts';
 
-// value: how long a device may be kept awake, as the act takes it (extensions/awake/contract/awake.ts: 1m to 24h, or
+// value: how long a device may be kept awake, as the act takes it (packages/extensions/machines/awake/contract/awake.ts: 1m to 24h, or
 // value: `until` an hour of its clock) and as a person says it. No term is without end: a day is the longest.
 export const TERMS: readonly (readonly [term: string, said: string])[] = [
     ['1h', 'for 1 hour'],

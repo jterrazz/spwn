@@ -181,7 +181,7 @@ const bookRoot = object('a device book', 'The devices this Mac lets in, at one g
 });
 
 export const bookOf = new Document({
-    address: 'core/engine/device/README.md',
+    address: 'packages/core/engine/device/README.md',
     kind: 'device-book',
     root: bookRoot,
 });

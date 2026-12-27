@@ -18,7 +18,7 @@ goes or moves turns it red.
 | `bcrypt-pbkdf 1.0.2`                                             | BSD-3-Clause                                                                                                                        | Used by `ssh2`                          |
 | `tweetnacl 0.14.5`                                               | Unlicense                                                                                                                           | Used by `bcrypt-pbkdf`                  |
 | go-yaml 3.0.5                                                    | [MIT and Apache-2.0](../_assets/go-yaml-license.txt)                                                                                | Its reader, written again in TypeScript |
-| `libc 0.2.192`                                                   | Apache-2.0 OR MIT                                                                                                                   | The [native door](../../native/door)    |
+| `libc 0.2.192`                                                   | Apache-2.0 OR MIT                                                                                                                   | The [native door](../../packages/native/door)    |
 | Rust standard library                                            | Apache-2.0 OR MIT                                                                                                                   | The native door, and the app            |
 
 `ssh2` can also use `cpu-features`, `buildcheck` and `nan`, all MIT. They are installed with it
@@ -118,7 +118,7 @@ Spwn changes the Bun it ships. Each change is in [struck.ts](../../specs/shipped
 | ------------------------------------------------------------ | ----------------------------------------------------------------- | -------------------- |
 | `react 19.3.1`, `react-dom 19.3.1`, `scheduler 0.28.0`       | MIT                                                               | The pages            |
 | `@tauri-apps/api 2.13.0`                                     | Apache-2.0 OR MIT                                                 | The calls to the app |
-| [Geist and Geist Mono](https://github.com/vercel/geist-font) | [OFL-1.1](../../ui/components/package/src/graphite/fonts/LICENSE) | The letters          |
+| [Geist and Geist Mono](https://github.com/vercel/geist-font) | [OFL-1.1](../../packages/ui/components/package/src/graphite/fonts/LICENSE) | The letters          |
 
 ## In the app around it
 

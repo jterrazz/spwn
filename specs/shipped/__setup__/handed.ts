@@ -28,7 +28,7 @@ function built(): string {
         '--untracked-files=all',
         '--',
         ':/',
-        ':(top,exclude)app/desktop',
+        ':(top,exclude)apps/desktop',
     );
     const tag = /^refs\/tags\/(?<tag>v.+)$/u.exec(process.env.GITHUB_REF ?? '')?.groups?.tag;
     return `${changed === '' ? git('rev-parse', 'HEAD') : partial} ${String(channel)} ${tag ?? 'dev'}`;

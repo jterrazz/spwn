@@ -42,7 +42,7 @@ describe('worded', () => {
         // Given - what to run at a release, once its version is committed
         const renew = 'pnpm --filter @spwn/store record <commit of the release>';
 
-        const { version } = parsed(read('app/cli/package.json'));
+        const { version } = parsed(read('apps/cli/package.json'));
 
         // Then - a new version has its sums recorded
         expect({ renew, version: shipped.version }).toStrictEqual({ renew, version });

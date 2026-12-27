@@ -1,7 +1,7 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const kernelBlocks = 'core/kernel/page/block.ts';
-const apiBlocks = 'core/extension/blocks.ts';
+const kernelBlocks = 'packages/core/kernel/page/block.ts';
+const apiBlocks = 'packages/core/extension/blocks.ts';
 
 const oneList = 'the blocks are one list in the kernel and the API';
 
@@ -15,7 +15,7 @@ export const fixturesP03: readonly Fixture[] = [
             [kernelBlocks]: "export const kinds: readonly string[] = ['notice', 'wall'];\n",
             [apiBlocks]: "export type Block =\n    | { readonly kind: 'notice' };\n\nexport type Other = 1;\n",
         },
-        says: [`${apiBlocks}: reads no block \`wall\`, which core/kernel/page writes: ${oneList}`],
+        says: [`${apiBlocks}: reads no block \`wall\`, which packages/core/kernel/page writes: ${oneList}`],
     },
     {
         rule: 'P-03',
@@ -24,61 +24,61 @@ export const fixturesP03: readonly Fixture[] = [
             [apiBlocks]: "export type Block = { readonly kind: 'wall' };\n\nexport type Other = 1;\n",
         },
         says: [
-            `${apiBlocks}: reads the block \`wall\`, which core/kernel/page does not write: ${oneList}`,
+            `${apiBlocks}: reads the block \`wall\`, which packages/core/kernel/page does not write: ${oneList}`,
         ],
     },
     {
         rule: 'P-03',
         breaks: 'a face that declares a block of its own',
         patch: {
-            'app/desktop/src/application/page/block.ts':
+            'apps/desktop/src/application/page/block.ts':
                 "export type Block =\n    | { readonly kind: 'cards' };\n",
         },
         says: [
-            'app/desktop/src/application/page/block.ts: declares a `Block` of its own: a face imports it from the API, and what it needs is added to core/kernel/page first',
+            'apps/desktop/src/application/page/block.ts: declares a `Block` of its own: a face imports it from the API, and what it needs is added to packages/core/kernel/page first',
         ],
     },
     {
         rule: 'P-03',
         breaks: 'a face that declares a tree of its own',
         patch: {
-            'app/desktop/src/application/gateway/engine.ts':
+            'apps/desktop/src/application/gateway/engine.ts':
                 'export type Navigation = {\n    readonly machine: readonly string[];\n};\n',
         },
         says: [
-            'app/desktop/src/application/gateway/engine.ts: declares a `Navigation` of its own: a face imports it from the API, and what it needs is added to core/kernel/page first',
+            'apps/desktop/src/application/gateway/engine.ts: declares a `Navigation` of its own: a face imports it from the API, and what it needs is added to packages/core/kernel/page first',
         ],
     },
     {
         rule: 'P-03',
         breaks: 'a face that declares a read of a page of its own',
         patch: {
-            'app/desktop/src/application/gateway/engine.ts':
+            'apps/desktop/src/application/gateway/engine.ts':
                 "export type PageRead =\n    | { readonly state: 'absent' };\n",
         },
         says: [
-            'app/desktop/src/application/gateway/engine.ts: declares a `PageRead` of its own: a face imports it from the API, and what it needs is added to core/kernel/page first',
+            'apps/desktop/src/application/gateway/engine.ts: declares a `PageRead` of its own: a face imports it from the API, and what it needs is added to packages/core/kernel/page first',
         ],
     },
     {
         rule: 'P-03',
         breaks: 'a face of the engine that declares a read of a page of its own',
         patch: {
-            'app/engine/paged.ts': "export type PageRead =\n    | { readonly state: 'absent' };\n",
+            'apps/engine/paged.ts': "export type PageRead =\n    | { readonly state: 'absent' };\n",
         },
         says: [
-            'app/engine/paged.ts: declares a `PageRead` of its own: a face imports it from the API, and what it needs is added to core/kernel/page first',
+            'apps/engine/paged.ts: declares a `PageRead` of its own: a face imports it from the API, and what it needs is added to packages/core/kernel/page first',
         ],
     },
     {
         rule: 'P-03',
         breaks: "the command line that declares a document of a page beside its terminal's cells",
         patch: {
-            'app/cli/presentation/ui/view.ts':
+            'apps/cli/presentation/ui/view.ts':
                 "export type Cell = { readonly text: string };\n\nexport type PageDocument = { readonly title: string };\n",
         },
         says: [
-            'app/cli/presentation/ui/view.ts: declares a `PageDocument` of its own: a face imports it from the API, and what it needs is added to core/kernel/page first',
+            'apps/cli/presentation/ui/view.ts: declares a `PageDocument` of its own: a face imports it from the API, and what it needs is added to packages/core/kernel/page first',
         ],
     },
 ];
@@ -89,6 +89,6 @@ export const blockedKept: Readonly<Record<string, string>> = {
     [kernelBlocks]: "export const kinds: readonly string[] = ['notice', 'split'];\n",
     [apiBlocks]:
         "export type Block =\n    | { readonly kind: 'notice' }\n    | { readonly kind: 'split'; readonly main: readonly Block[] };\n",
-    'app/cli/presentation/ui/view.ts':
+    'apps/cli/presentation/ui/view.ts':
         "export type Cell = { readonly text: string };\n\nexport type Block = { readonly kind: 'lines' };\n",
 };

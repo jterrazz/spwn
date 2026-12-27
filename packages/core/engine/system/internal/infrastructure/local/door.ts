@@ -11,7 +11,7 @@ import { doorDigest } from './sums.ts';
 
 export type { Answer, Numbers };
 
-// invariant: this file is the one place of the program that loads `native/door`, the addon that makes the calls of
+// invariant: this file is the one place of the program that loads `packages/native/door`, the addon that makes the calls of
 // the system Bun has no stable way to make. Every verb answers a value or the system's own number for why not, and
 // decides nothing: what a held folder is, and what is refused in it, is this brick's to say, above the kernel. A path
 // is opened and a descriptor described by `node:fs`, which does on both systems what the door would: the flags as
@@ -192,10 +192,10 @@ export type NativeLoad =
 // it finds there (`placed.ts`).
 const embedded: unknown =
     process.platform === 'darwin'
-        ? await import('../../../../../../.artifacts/door/darwin-arm64.door', {
+        ? await import('../../../../../../../.artifacts/door/darwin-arm64.door', {
               with: { type: 'file' },
           })
-        : await import('../../../../../../.artifacts/door/linux-arm64.door', {
+        : await import('../../../../../../../.artifacts/door/linux-arm64.door', {
               with: { type: 'file' },
           });
 

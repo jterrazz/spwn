@@ -134,7 +134,7 @@ function downloadOf(image: string, view: View): string {
         : `The copy downloaded for it stays, ${said}: ${stays}. `;
 }
 
-// value: what a delete under that name takes, as the engine's contract says it (core/machine/image/contract/images.ts,
+// value: what a delete under that name takes, as the engine's contract says it (packages/core/machine/image/contract/images.ts,
 // value: `remove`): what an interrupted build or update left, or the image.
 function losing(image: string, download: string): string {
     return /^(?:build|next)-/u.test(image)

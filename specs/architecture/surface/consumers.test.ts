@@ -5,7 +5,7 @@ import ts from 'typescript';
 import {
     declarations,
     declaredFile,
-} from '../../../core/plugin/specs/schema/provision/__setup__/cases.ts';
+} from '../../../packages/core/plugin/specs/schema/provision/__setup__/cases.ts';
 import { filesOnDisk } from '../../__setup__/files.ts';
 import { lineOf, nodesOf, productFiles } from '../__setup__/syntax.ts';
 import { load } from '../__setup__/tree.ts';
@@ -24,7 +24,7 @@ function property(symbol: ts.Symbol): string | undefined {
     for (const declaration of symbol.declarations ?? []) {
         if (
             !ts.isPropertySignature(declaration) ||
-            !declaration.getSourceFile().fileName.startsWith(join(root, 'core/plugin/'))
+            !declaration.getSourceFile().fileName.startsWith(join(root, 'packages/core/plugin/'))
         ) {
             continue;
         }
@@ -130,10 +130,10 @@ function disguised(checker: ts.TypeChecker, node: ts.Node): readonly string[] {
 
 // value: each read that only validates, by its file, its words and the rule or the function it stands in.
 const validations = new Set([
-    "core/plugin/contents.ts given.effect 'administrator-needs-an-effect'",
-    "core/plugin/manifest.ts given.service 'holds-something'",
-    "core/plugin/manifest.ts given.service 'service-provides'",
-    'core/machine/plugin/internal/domain/probes.ts sign?.script appSignSaid',
+    "packages/core/plugin/contents.ts given.effect 'administrator-needs-an-effect'",
+    "packages/core/plugin/manifest.ts given.service 'holds-something'",
+    "packages/core/plugin/manifest.ts given.service 'service-provides'",
+    'packages/core/machine/plugin/internal/domain/probes.ts sign?.script appSignSaid',
 ]);
 
 // invariant: a read of the reader's own rules is no consumer, and neither is the refusal of an app's script probe.
@@ -202,7 +202,7 @@ function consumers(
     });
 }
 
-const sample = 'core/plugin/consumer.ts';
+const sample = 'packages/core/plugin/consumer.ts';
 const example = `import type { Manifest, Service, Setting, Cookies, InstalledIf } from './manifest.ts';
 export function consume(plugin: Manifest, service: Service, cookies: Cookies, probe: InstalledIf, one: Setting) {
     const { service: needed } = plugin;
@@ -214,7 +214,7 @@ export function consume(plugin: Manifest, service: Service, cookies: Cookies, pr
 export const unrelated = (item: { service: string }) => item.service;
 `;
 
-const aside = 'core/plugin/aside.ts';
+const aside = 'packages/core/plugin/aside.ts';
 const hidden = `import type { Manifest, Setting } from './manifest.ts';
 type Mine = { readonly service?: object };
 export function asked(manifest: Manifest) {

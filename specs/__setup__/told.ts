@@ -13,7 +13,7 @@ export type Command = {
 };
 
 // value: the pending list of the command line's own stories, which answers for every command no extension owns.
-export const ownList = 'app/cli/specs/stories/pending.txt';
+export const ownList = 'apps/cli/specs/stories/pending.txt';
 
 const storySuffix = '.spec.yaml';
 const fixtures = '__fixtures__';
@@ -146,7 +146,7 @@ function commandOf(
     }
     const owner = call.split('.')[0] ?? '';
     return {
-        list: extensions.has(owner) ? `extensions/${owner}/specs/stories/pending.txt` : ownList,
+        list: extensions.has(owner) ? `packages/extensions/${owner}/specs/stories/pending.txt` : ownList,
         options: [
             ...new Set([
                 ...optionsIn(row[columns.takes] ?? ''),

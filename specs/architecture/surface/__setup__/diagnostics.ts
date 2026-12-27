@@ -230,8 +230,8 @@ export function diagnostics(tree: Tree, shown: readonly Meta[]): string {
     });
     return [
         '\n## What does this failure mean?',
-        'Linked codes lead to their declarations. Each condition describes one operation. Even if that operation made no change, an earlier step or another key may have changed the machine. This index includes internal diagnostics and the example extension. A declaration alone does not make a feature available. For example, the [protocol between engines](../../core/engine/link/README.md) defines failures even though the app has no device-key transport.',
-        'An exit number is the [status](../../core/kernel/failure/failure.ts) the type of the failure gives a command that ends on it. A failure can also be caught, translated or reported inside another, whose exit the command then takes, or inside a result. Read the actual exit status. Check the target after a failure, especially after interruption, a change to system settings or a step with administrator rights. A diagnostic cannot prove that cleanup succeeded.',
+        'Linked codes lead to their declarations. Each condition describes one operation. Even if that operation made no change, an earlier step or another key may have changed the machine. This index includes internal diagnostics and the example extension. A declaration alone does not make a feature available. For example, the [protocol between engines](../../packages/core/engine/link/README.md) defines failures even though the app has no device-key transport.',
+        'An exit number is the [status](../../packages/core/kernel/failure/failure.ts) the type of the failure gives a command that ends on it. A failure can also be caught, translated or reported inside another, whose exit the command then takes, or inside a result. Read the actual exit status. Check the target after a failure, especially after interruption, a change to system settings or a step with administrator rights. A diagnostic cannot prove that cleanup succeeded.',
         table(['Failure', 'Exit', 'Condition or next check'], rows),
     ].join('\n\n');
 }

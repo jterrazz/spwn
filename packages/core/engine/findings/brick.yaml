@@ -3,14 +3,14 @@ purpose: 'What needs the owner: ranked, counted per scope, and cleared only from
 status: living
 language: go
 needs:
-    - core/kernel/call
-    - core/kernel/confirmation
-    - core/kernel/failure
-    - core/kernel/record
-    - core/kernel/schema
-    - core/engine/device
-    - core/engine/facts
-    - core/engine/permissions
+    - packages/core/kernel/call
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/record
+    - packages/core/kernel/schema
+    - packages/core/engine/device
+    - packages/core/engine/facts
+    - packages/core/engine/permissions
 publishes:
     calls:
         - needs.list

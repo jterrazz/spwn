@@ -1,6 +1,6 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const contract = 'core/machine/machine/contract';
+const contract = 'packages/core/machine/machine/contract';
 
 const imported = "import { Mode } from '../../../kernel/failure/mode.ts';\n";
 
@@ -82,12 +82,12 @@ export const fixturesE02: readonly Fixture[] = [
 
 // value: a code that opens with the noun of a call its brick publishes, which E-01 holds the brick's own.
 export const ownNoun = {
-    'core/machine/machine/brick.yaml':
-        "brick: machine\npurpose: 'It is machine.'\nstatus: living\nlanguage: typescript\nneeds: [core/kernel/call]\npublishes:\n    calls: [machines.list]\n",
+    'packages/core/machine/machine/brick.yaml':
+        "brick: machine\npurpose: 'It is machine.'\nstatus: living\nlanguage: typescript\nneeds: [packages/core/kernel/call]\npublishes:\n    calls: [machines.list]\n",
     [`${contract}/listed.ts`]: `${imported}${mode('listed', "code: 'machines.gone', when: 'it is gone', repair: 'list them'")}`,
 };
 
-const ownersFile = 'core/kernel/failure/owners.ts';
+const ownersFile = 'packages/core/kernel/failure/owners.ts';
 
 function owners(folder: string): string {
     return `export const owners: Readonly<Record<string, string>> = {\n    keychain: '${folder}',\n};\n`;
@@ -102,7 +102,7 @@ export const fixturesOwners: readonly Fixture[] = [
         rule: 'E-01',
         breaks: "a code of a noun the kernel's owner list gives another folder",
         patch: {
-            [ownersFile]: owners('core/engine/vault'),
+            [ownersFile]: owners('packages/core/engine/vault'),
             [`${contract}/locked.ts`]: `${imported}${locked}`,
         },
         says: [`${contract}/locked.ts:2: the code \`keychain.locked\` does not open with \`machine.\`: ${notOwn}`],

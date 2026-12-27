@@ -5,7 +5,7 @@ import { rowsOf } from '../../../src/infrastructure/outbound/engine/fleet/rows.t
 const PLUGIN = '@spwn/hushlogin';
 
 // value: the row an engine gives of a plugin whose one file a person deleted, or changed, in the engine's words
-// value: (core/machine/plugin/internal/application/handmade.ts).
+// value: (packages/core/machine/plugin/internal/application/handmade.ts).
 const MADE = {
     changed: {
         fix: 'Move it away, then install again',

@@ -66,7 +66,7 @@ pub const LONGEST: usize = 1 << 20;
 pub const RUNS: [&[&str]; 1] = [&["sh", "-c", "PATH=\"$HOME/.local/bin:$PATH\" exec job-sample"]];
 
 // value: the pages the window opens in the browser: the ones the entries of the store name for a sign-in
-// value: (`extensions/accounts/store/sign-in`), word for word.
+// value: (`packages/extensions/machines/accounts/store/sign-in`), word for word.
 pub const PAGES: [&str; 3] =
     ["https://github.com/login/device", "https://www.npmjs.com/login", "https://www.npmjs.com/auth/cli"];
 

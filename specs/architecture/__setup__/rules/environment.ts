@@ -8,7 +8,7 @@ import { keyOf, loadsAny, makersOf, reachedInto, valueUse } from './loaders.ts';
 // value: the one file that reads the environment, the engine's process adapter, and the variables it reads: the home,
 // the kind of the terminal and the language a program run at the person's terminal is handed, and the terminal's PATH,
 // which the doctor alone is handed to judge.
-const environmentAdapter = 'core/engine/engine/internal/infrastructure/process/environment.ts';
+const environmentAdapter = 'packages/core/engine/engine/internal/infrastructure/process/environment.ts';
 const readable: ReadonlySet<string> = new Set(['HOME', 'LANG', 'PATH', 'TERM']);
 
 // value: the globals the environment hangs from, the global object they hang from, and the two names of the module of

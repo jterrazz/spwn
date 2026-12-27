@@ -49,7 +49,7 @@ const sourceRoot = object(
 );
 
 export const sourceDocument = new Document({
-    address: 'core/engine/engine/README.md',
+    address: 'packages/core/engine/engine/README.md',
     kind: 'source',
     root: sourceRoot,
 });

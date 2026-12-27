@@ -21,7 +21,7 @@ export function sumOf(text: string): string {
 }
 
 // value: the folder of the store's plugins, each a manifest `<name>.yaml` and the files it keeps in `<name>/`.
-export const folder = join(import.meta.dir, '../../../../../../store/plugins');
+export const folder = join(import.meta.dir, '../../../../../../../store/machines/plugins');
 
 // value: every plugin of the store, by its Library name, `@spwn/<name>`, in the order of its files.
 export const stored: readonly string[] = readdirSync(folder)

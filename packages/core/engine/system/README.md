@@ -22,8 +22,8 @@ The one door to the programs and the files of a computer.
 | An admin plan                   | [Root operations](internal/application/root/)       | [Root specs](specs/root/)     |
 | A call into the native addon    | [Local door](internal/infrastructure/local/door.ts) | [System specs](specs/system/) |
 
-Start with the model in the [test package](../../../packages/test/double/README.md).
-Use [the test guide](../../../docs/guides/test.md) to choose a guest for real operations.
+Start with the model in the [test package](../../../test/double/README.md).
+Use [the test guide](../../../../docs/guides/test.md) to choose a guest for real operations.
 
 ## Which limits apply?
 
@@ -53,7 +53,7 @@ Use [the test guide](../../../docs/guides/test.md) to choose a guest for real op
   an existing destination. Check both locations after an interruption.
 - The host and a [guest](internal/application/root/guest.ts) have different
   admin paths. A request still needs an authorized plan. See the
-  [pending isolation checks](../../../specs/acceptance/README.md#does-authorization-stay-with-one-plan).
+  [pending isolation checks](../../../../specs/acceptance/README.md#does-authorization-stay-with-one-plan).
 
 ## What can a process inherit?
 
@@ -145,8 +145,8 @@ incomplete directory under the temporary name.
 
 ### What falls outside these checks?
 
-The [architecture rule](../../../specs/architecture/__setup__/rules/doors.ts)
-lists the [storage size reader](../../../extensions/storage/internal/infrastructure/local/folder.ts)
+The [architecture rule](../../../../specs/architecture/__setup__/rules/doors.ts)
+lists the [storage size reader](../../../extensions/machines/storage/internal/infrastructure/local/folder.ts)
 as a direct file read. Project reads such as Machinefiles use the
 [opened project](../engine/README.md#where-do-values-come-from).
 The file adapter keeps no ledger of a process's writes to enforce a
@@ -193,5 +193,5 @@ Authorization covers only the listed programs and arguments.
   restricts authorization requests, Apple events and Launch Services.
   These limits do not make an untrusted script safe.
 
-Read [the authorization decision](../../../docs/decisions/011-root-on-a-host-is-one-sudo-authorization-per-plan-given-back-at-its-end.md)
+Read [the authorization decision](../../../../docs/decisions/011-root-on-a-host-is-one-sudo-authorization-per-plan-given-back-at-its-end.md)
 before changing these boundaries.

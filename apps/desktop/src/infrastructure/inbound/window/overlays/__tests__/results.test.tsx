@@ -201,7 +201,7 @@ const noticed = (): readonly string[] =>
 
 const verdict = (says: string) => line({ answer: { verdict: { says } } });
 
-// value: what the engine says of a Mac that gives no answer (core/engine/device, `reach`).
+// value: what the engine says of a Mac that gives no answer (packages/core/engine/device, `reach`).
 describe('results', () => {
     test('an act on a machine takes away the older notice about it, and no notice of another', async () => {
         // Given - a machine whose stop is said, and starts that do not end

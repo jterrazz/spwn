@@ -1,6 +1,6 @@
-import { packDocument } from '../../../../core/machine/plugin/internal/domain/pack.ts';
-import { document as manifest } from '../../../../core/plugin/manifest.ts';
-import { provisioned } from '../../../../core/plugin/specs/schema/provision/__setup__/batch.ts';
+import { packDocument } from '../../../../packages/core/machine/plugin/internal/domain/pack.ts';
+import { document as manifest } from '../../../../packages/core/plugin/manifest.ts';
+import { provisioned } from '../../../../packages/core/plugin/specs/schema/provision/__setup__/batch.ts';
 import {
     casesFrom,
     checkDeclared,
@@ -10,17 +10,17 @@ import {
     owedOf,
     pendingLine,
     pendingOf,
-} from '../../../../core/plugin/specs/schema/provision/__setup__/cases.ts';
+} from '../../../../packages/core/plugin/specs/schema/provision/__setup__/cases.ts';
 import type {
     Case,
     Described,
     Ledger,
-} from '../../../../core/plugin/specs/schema/provision/__setup__/cases.ts';
+} from '../../../../packages/core/plugin/specs/schema/provision/__setup__/cases.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 import { machineFile } from './provisioning.ts';
 
-const provision = 'core/plugin/specs/schema/provision.cases.yaml';
+const provision = 'packages/core/plugin/specs/schema/provision.cases.yaml';
 
 // invariant: an effect of a plugin is proved in the provisioning cases alone, where the bricks of the engine read the
 // file themselves. No run is handed a document here, so a proof that reads a field for the product has nowhere to stand.
@@ -30,13 +30,13 @@ export const documents: readonly Described[] = [
     {
         document: manifest,
         effects: null,
-        folder: 'core/plugin',
+        folder: 'packages/core/plugin',
         name: 'manifest',
     },
     {
         document: packDocument,
         effects: null,
-        folder: 'core/machine/plugin/internal/domain',
+        folder: 'packages/core/machine/plugin/internal/domain',
         name: 'pack',
     },
 ];
@@ -49,7 +49,7 @@ const casesOf = (d: Described): string => `${d.folder}/specs/schema/${d.name}.ca
 function casesIn(tree: Tree, d: Described, ledger: Ledger): readonly Case[] {
     const paths = [casesOf(d)];
     if (d.document === manifest) {
-        paths.push('core/plugin/specs/schema/contributions.cases.yaml', provision);
+        paths.push('packages/core/plugin/specs/schema/contributions.cases.yaml', provision);
     }
     return paths.flatMap((file) => {
         try {

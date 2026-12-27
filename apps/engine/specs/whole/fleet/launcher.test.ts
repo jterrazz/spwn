@@ -5,7 +5,7 @@ import { endedWithin, unmade } from '../__setup__/homes.ts';
 import { keptBy, openedOver, said, started } from './__setup__/fleet.ts';
 
 // value: the jobs the store holds, by the name a person asks each with.
-const jobs = readdirSync(join(import.meta.dir, '../../../../../store/machinefiles'))
+const jobs = readdirSync(join(import.meta.dir, '../../../../../store/machines/machinefiles'))
     .filter((file) => file.endsWith('.yaml'))
     .map((file) => `@spwn/${file.replace('.yaml', '')}`);
 

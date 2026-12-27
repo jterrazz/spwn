@@ -8,7 +8,7 @@ import type { Body } from '../domain/handed.ts';
 import { marked } from '../domain/marked.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
-import { accountName } from '../domain/providers/pkg.ts';
+import { accountName } from '../domain/providers/package.ts';
 import { holdsName, providerOf } from '../domain/providers/registry.ts';
 import { installs as installing, later, managed } from '../domain/steps.ts';
 import type { Lists } from './archive.ts';

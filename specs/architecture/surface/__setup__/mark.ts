@@ -8,7 +8,7 @@ export function markOf(surface: string): string {
 // invariant: the mark is declared a text, never its own literal type, so the surface it is the hash of does not carry it.
 export function markModule(surface: string): string {
     return [
-        '/** The mark of the extension surface this build is written against, the sha256 of `core/extension/api.txt`; written by `make generate`. A face and an engine of two marks are of two builds. */',
+        '/** The mark of the extension surface this build is written against, the sha256 of `packages/core/extension/api.txt`; written by `make generate`. A face and an engine of two marks are of two builds. */',
         'export const mark =',
         `    '${markOf(surface)}' as string;`,
         '',

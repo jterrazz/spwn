@@ -1,7 +1,7 @@
 import { createPrivateKey, generateKeyPairSync, sign } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
 
-import type { Key } from '../../../../core/engine/link/internal/infrastructure/door/key.ts';
+import type { Key } from '../../../../packages/core/engine/link/internal/infrastructure/door/key.ts';
 import { fingerprintOf, lineOf, marshal } from './wire.ts';
 
 // value: a device key of the harness, made for the run and held in its memory, signing as an enclave does: the

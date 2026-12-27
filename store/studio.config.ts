@@ -11,7 +11,7 @@ export default defineConfig({
         architecture: { layers: brickLayers('[^/]+') },
         tsconfig: {
             compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
-            reason: "the store's tests run on bun test, whose globals it declares, as app/engine does",
+            reason: "the store's tests run on bun test, whose globals it declares, as apps/engine does",
         },
         roots: {
             agents: 'a kind of the store: the agents it carries, declared and not ported yet, so the folder holds no TypeScript',

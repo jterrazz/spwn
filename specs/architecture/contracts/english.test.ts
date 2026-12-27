@@ -2,10 +2,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { spoken } from '../../../core/engine/specs/extensiontest/__setup__/spoken.ts';
-import { inC, saidInC } from '../../../core/machine/plugin/internal/domain/spoken.ts';
+import { spoken } from '../../../packages/core/engine/specs/extensiontest/__setup__/spoken.ts';
+import { inC, saidInC } from '../../../packages/core/machine/plugin/internal/domain/spoken.ts';
 
-const guest = join(import.meta.dir, '../../../app/engine/specs/whole/fleet/__fixtures__/guest.ts');
+const guest = join(import.meta.dir, '../../../apps/engine/specs/whole/fleet/__fixtures__/guest.ts');
 const question = ['apt-cache', 'show', '--no-all-versions', 'tool'] as const;
 
 const homes: string[] = [];

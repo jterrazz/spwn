@@ -25,7 +25,7 @@ The settings of a machine, each one a named value that is set, read and taken ba
 | Set a value directly                          | `settings.set`                |
 | Give back the changes Spwn still owns         | `settings.unset` with consent |
 
-[ADR-041](../../../docs/decisions/041-a-watched-refresh-applies-a-pending-setting.md)
+[ADR-041](../../../../docs/decisions/041-a-watched-refresh-applies-a-pending-setting.md)
 explains the split between reading and acting. The saved choices and last inherited
 value per creation survive a [normal reset](../../engine/memory/README.md#what-does-reset-erase). A stopped machine may still be behind.
 Check [level specs](specs/setting/levels/) for that transition.
@@ -84,7 +84,7 @@ A shared change answers for each machine: `set`, `unchanged`, `stopped` or
 starting it applies nothing: start it, then run `spwn settings refresh`. A
 `failed` machine could not be read or did not take the choice. Its `code` says why
 when the failure is a declared one. Solve it, then run the same refresh.
-The command [ends 1](../../../app/cli/README.md#what-does-a-command-for-several-machines-end-with)
+The command [ends 1](../../../../apps/cli/README.md#what-does-a-command-for-several-machines-end-with)
 when a machine is `stopped` or `failed`, and its error names both. The same choice
 asked again applies nothing that is pending. It names each machine that still
 waits for that choice, `stopped`, or `failed` with the code `setting.still-waits`,
@@ -105,7 +105,7 @@ the [project adapter](internal/infrastructure/files/store.ts) can read
 
 Only an [effect](../../plugin/plugin.ts) supplied by the program can run
 steps or supply blocks. It takes precedence over a plain declaration.
-For example, the [Dock effect](../../../store/plugins/dock/effect.ts)
+For example, the [Dock effect](../../../../store/machines/plugins/dock/effect.ts)
 can read structured values. A Machinefile list or map requires code
 and arrives as JSON with sorted object keys. A store edit cannot add
 an executable effect to an installed build.
@@ -154,7 +154,7 @@ can stop the key with `settings.not-applied`.
 
 Root keeps the original values under `/var/db/spwn/settings/`.
 Undo checks the state before restoring it, and can fail. For example,
-the [firewall undo](../../../store/plugins/firewall/effect.ts) only
+the [firewall undo](../../../../store/machines/plugins/firewall/effect.ts) only
 turns the firewall off when it was previously off and now reports
 state 1. A later change to block all stays in place. Setting the same
 value again by hand can be indistinguishable from Spwn's change.

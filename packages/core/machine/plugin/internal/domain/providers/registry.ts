@@ -4,7 +4,7 @@ import { bun } from './bun.ts';
 import { brew, cask } from './homebrew.ts';
 import { mas } from './mas.ts';
 import { mise } from './mise.ts';
-import { pkg } from './pkg.ts';
+import { pkg } from './package.ts';
 import { script } from './script.ts';
 import { uv } from './uv.ts';
 

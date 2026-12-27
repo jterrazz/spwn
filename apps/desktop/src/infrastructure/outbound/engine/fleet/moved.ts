@@ -9,7 +9,7 @@ import refusals from './refusals.generated.json' with { type: 'json' };
 
 const words = (said: unknown): string | undefined => (typeof said === 'string' ? said : undefined);
 
-// value: the apps an update moved, by its answer (core/machine/plugin/contract/documents.ts, `Changed`): a step that
+// value: the apps an update moved, by its answer (packages/core/machine/plugin/contract/documents.ts, `Changed`): a step that
 // value: only read what a manager holds moved none.
 function movedIn(answer: unknown): ReadonlySet<string> | undefined {
     const steps = everyOf(listOf(answer, 'steps'), (one) => {
@@ -46,7 +46,7 @@ export function movedOf(call: Call, place: string, answer: unknown): Ran | undef
 }
 
 // value: how the engine names the app it stopped at, those it moved before and those it did not begin
-// value: (core/machine/plugin, `stoppedAt`).
+// value: (packages/core/machine/plugin, `stoppedAt`).
 const STOPPED =
     /^(?<app>[^\s:]+): (?<what>.*?)(?:; updated before it: (?<done>[^;]+))?(?:; not tried: (?<later>[^;]+))?$/su;
 const EXIT = /\((?<exit>exit \d+)\)(?<said>: .+)?$/su;

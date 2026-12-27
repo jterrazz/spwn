@@ -4,6 +4,6 @@ status: living
 language: go
 ring: vocabulary
 needs:
-    - core/kernel/confirmation
-    - core/kernel/failure
-    - core/kernel/schema
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/schema

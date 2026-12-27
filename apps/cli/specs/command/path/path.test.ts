@@ -74,9 +74,9 @@ describe('path', () => {
 
         // Then - the adapter, its brick's composition and the command line's root alone name it
         expect(takers.toSorted()).toStrictEqual([
-            'app/cli/spwn.bin.ts',
-            'core/engine/engine/composition.ts',
-            'core/engine/engine/internal/infrastructure/process/environment.ts',
+            'apps/cli/spwn.bin.ts',
+            'packages/core/engine/engine/composition.ts',
+            'packages/core/engine/engine/internal/infrastructure/process/environment.ts',
         ]);
     });
 });

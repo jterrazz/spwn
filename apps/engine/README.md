@@ -24,17 +24,17 @@ The process of the program: it holds the composed core while the program is open
 ## What happens at startup?
 
 The desktop starts the [bundled engine](../desktop/native/README.md#what-keeps-the-engine-running)
-as a child. Ordinary CLI calls never launch it. The [channel](../../core/kernel/configuration/place.ts)
+as a child. Ordinary CLI calls never launch it. The [channel](../../packages/core/kernel/configuration/place.ts)
 sets the leaf, `spwn` or `spwn-next`. Source runs use Next. The two builds
 can coexist under one account. Both depend on `HOME`, which must be absolute
 with no empty, `.` or `..` components or trailing slash except for `/`.
 The full socket path must be **under 104 bytes**.
 
-1. The [system](../../core/engine/system/internal/infrastructure/local/held.ts)
+1. The [system](../../packages/core/engine/system/internal/infrastructure/local/held.ts)
    checks the path from the home down for links, foreign owners and group
    or other write access. Parent directories may belong to root. The user's
    state directory `~/.local/state/<leaf>` must be private (`0700`).
-   Existing [data and machine folders](../../core/engine/system/internal/infrastructure/local/housed.ts)
+   Existing [data and machine folders](../../packages/core/engine/system/internal/infrastructure/local/housed.ts)
    under `~/.local/share/<leaf>`, including `vms`, also have ownership and mode
    checks. An unsafe folder can refuse startup. Missing folders can be created.
 2. [Startup](engine.ts) takes `engine.lock` through the directory descriptor.
@@ -44,7 +44,7 @@ The full socket path must be **under 104 bytes**.
 3. At `engine.sock`, a [socket](unbound.ts) that answers or times out blocks
    startup. A non-socket is left in place. A failed connection can lead to
    removal of a stale socket. The engine opens the log and then
-   [memory](../../core/engine/memory/README.md). A refusal can stop startup
+   [memory](../../packages/core/engine/memory/README.md). A refusal can stop startup
    after files have been created.
 4. The engine binds by name in the held directory with mode `0600` and
    checks the file reached by the path. A mismatch or failure to record
@@ -60,7 +60,7 @@ value belongs to a machine creation. Verify cleanup after deletion.
 Each loan unpacks one at a time and checks its recorded digest before use.
 A failed unpack or mismatch blocks use of that program.
 
-See [the core engine](../../core/engine/engine/README.md) for dispatch and scheduled
+See [the core engine](../../packages/core/engine/engine/README.md) for dispatch and scheduled
 work, and [trust boundaries](../../docs/concepts/trust.md) for what the build and
 local state can establish.
 
@@ -76,7 +76,7 @@ local state can establish.
   mode asks a trusted local socket for the public line and fingerprint.
   It cannot supply them if the engine is closed. Protect the
   [wrapped key and pairing records](../../docs/concepts/trust.md#what-does-a-pairing-establish).
-- Read the [uninstall plan](../../core/engine/engine/internal/application/uninstall.ts)
+- Read the [uninstall plan](../../packages/core/engine/engine/internal/application/uninstall.ts)
   before confirming. The real run requires the engine to be closed. An
   unclean home or a symlink at the home or known apps directory can stop it.
   The [closed CLI](placed.ts) recognises its own channel in `/Applications` or
@@ -103,7 +103,7 @@ The [socket](serve.ts) admits a local peer only when its user matches the
 engine's. That includes other programs running as this user. One connection
 serves one call. An unknown or mismatched peer gets no answer and can leave
 a log entry. The [SSH agent](agent.ts), when present, checks peers too.
-[Buffered writes](../../core/engine/system/internal/infrastructure/local/listened.ts)
+[Buffered writes](../../packages/core/engine/system/internal/infrastructure/local/listened.ts)
 are limited to 8 MiB **per connection**. A slow reader can lose its connection.
 A closing connection with pending bytes can be cut after five seconds.
 
@@ -198,7 +198,7 @@ machines runs beside it however long it lasts. A copy that reads a folder
 waits for one that lands in it, or that replaces a folder above it, so a
 folder is never copied half old and half new. The person who asked a copy on the command
 line and leaves ends it: the engine reads
-[who attends the call](../../core/kernel/command/leaving.ts). The window never
+[who attends the call](../../packages/core/kernel/command/leaving.ts). The window never
 says that a person attends, so closing it cancels nothing.
 
 An act takes the whole turn when it names no machine, when it names this Mac,
@@ -215,10 +215,10 @@ reason. It also says when a fetch told to end had not ended in time.
 
 Ordinary reads have a [30-second deadline](bounded.ts), kept by the [read route](reading.ts). The
 [dispatcher](guarded.ts) checks the call declaration. For example,
-[`machinefile.plan`](../../core/machine/machinefile/contract/machinefile.ts)
+[`machinefile.plan`](../../packages/core/machine/machinefile/contract/machinefile.ts)
 is marked `reads`, so its plan can time out: after 90 seconds on a guest,
 whose first plan can fetch its apt lists, and after 30 on this Mac. The
-[reads that plan a whole file](../../core/engine/engine/contract/planning.ts),
+[reads that plan a whole file](../../packages/core/engine/engine/contract/planning.ts),
 as `machinefile list` does to say whether the machine matches, have the same.
 
 Handlers with `meta.plans`
@@ -237,7 +237,7 @@ Closing the child's stdin, `SIGTERM` or `SIGINT` starts shutdown. Watches
 end. The [service](serve.ts) allows five seconds by default for outstanding
 calls and logs a count if they overrun. Agent connections have a similar
 grace. Work cut by the stop starts no new program through the
-[runner](../../core/engine/system/internal/application/runner.ts).
+[runner](../../packages/core/engine/system/internal/application/runner.ts).
 Taking back what a call left half done, such as a machine half made, goes
 on after the stop and still starts programs.
 Other shutdown steps have their own waits. A second [signal](signalled.ts)
@@ -246,9 +246,9 @@ Do not assume every caller received a final answer.
 
 Closing the memory comes last and has no limit of its own. It moves the last
 changes into the database file, which can take a second or more on a slow
-disk. [Why it is not cut short](../../core/engine/memory/README.md#why-has-the-close-no-limit).
+disk. [Why it is not cut short](../../packages/core/engine/memory/README.md#why-has-the-close-no-limit).
 
-[Quit and restart](../../core/engine/engine/internal/application/ending.ts)
+[Quit and restart](../../packages/core/engine/engine/internal/application/ending.ts)
 can require confirmation to interrupt running operations. Restart builds
 a new run in the same process. Running machines normally stay up. An
 explicit `spwn quit --stop-machines` asks to stop them first.
@@ -282,17 +282,17 @@ when done.
 With a journal attached, [dispatch](guarded.ts) records every act once it
 has ended. [A short list](lined.ts) excuses some, each with its reason. A
 start is kept as a stop is, from the window or the command line. A machine
-that [Spwn keeps running](../../core/machine/machine/README.md) has a line of its own at each start. Planning bypasses this recording. Ordinary
+that [Spwn keeps running](../../packages/core/machine/machine/README.md) has a line of its own at each start. Planning bypasses this recording. Ordinary
 reads, panics and the beat itself have no journal entry here. Dispatch
 records `rules.enable` even when that rule needs no confirmation. Only an
 input covered by the call's confirmation can trigger a long-action notice.
 `needs.fix` uses actor `need-fix` and other dispatch entries use `you`.
-Rules [record their own runs](../../core/engine/rules/internal/application/actions.ts).
+Rules [record their own runs](../../packages/core/engine/rules/internal/application/actions.ts).
 
 Those entries name `upkeep`, the rule and its duration. An act can
 record a resolved machine name and the declared reason for a failure. The
 measured duration excludes time waiting for the turn. [Recording](ended.ts) runs after the turn is released. The engine normally waits up to five seconds
 for it. A failure or timeout leaves the action's result unchanged. The log
-says so, and [`spwn needs list`](../../core/engine/findings/README.md) shows the
-action as finished or failed with its [journal](../../primitives/journal/README.md)
+says so, and [`spwn needs list`](../../packages/core/engine/findings/README.md) shows the
+action as finished or failed with its [journal](../../packages/primitives/journal/README.md)
 line in doubt. That warning lasts until it is cleared or the engine stops.

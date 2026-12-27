@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { operationOf } from '../operation.ts';
 
-// value: an operation as the engine writes it on the wire (core/engine/engine/contract/operations.ts).
+// value: an operation as the engine writes it on the wire (packages/core/engine/engine/contract/operations.ts).
 const WIRED =
     '{"by":"owner","call":"images.update","cancellable":true,"id":"0f","label":"Fetching ubuntu","started":5,"state":"running","steps":[{"measure":{"kind":"percent","size":3100000000,"value":4},"name":"fetch ubuntu","state":"running"}],"target":{"kind":"image","name":"ubuntu"},"extra":1}';
 

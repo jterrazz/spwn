@@ -28,20 +28,20 @@ function report(): string {
                         title: 'status asks the engine',
                     },
                 ],
-                name: `${root}/app/cli/specs/stories/bare/configuration.spec.yaml`,
+                name: `${root}/apps/cli/specs/stories/bare/configuration.spec.yaml`,
                 status: 'failed',
             },
             {
                 assertionResults: [],
                 message: 'Error: spawn bun ENOENT\n    at spawn',
-                name: `${root}/extensions/notes/specs/stories/list.spec.yaml`,
+                name: `${root}/packages/extensions/machines/notes/specs/stories/list.spec.yaml`,
                 status: 'failed',
             },
             {
                 assertionResults: [
                     { failureMessages: [], status: 'passed', title: 'ends when the command ends' },
                 ],
-                name: `${root}/app/cli/specs/stand-in/ended/ended.test.ts`,
+                name: `${root}/apps/cli/specs/stand-in/ended/ended.test.ts`,
                 status: 'passed',
             },
         ],
@@ -61,26 +61,26 @@ describe('stories', () => {
             passing: 1,
             stories: [
                 {
-                    file: 'app/cli/specs/stories/bare/configuration.spec.yaml',
+                    file: 'apps/cli/specs/stories/bare/configuration.spec.yaml',
                     reason: '',
                     title: 'a bare spwn says what it is',
                 },
                 {
-                    file: 'app/cli/specs/stories/bare/configuration.spec.yaml',
+                    file: 'apps/cli/specs/stories/bare/configuration.spec.yaml',
                     reason: 'AssertionError: expected 3 to be 0',
                     title: 'status asks the engine',
                 },
                 {
-                    file: 'extensions/notes/specs/stories/list.spec.yaml',
+                    file: 'packages/extensions/machines/notes/specs/stories/list.spec.yaml',
                     reason: 'Error: spawn bun ENOENT',
                     title: '',
                 },
             ],
         });
         expect(lines(found)).toStrictEqual([
-            'pass app/cli/specs/stories/bare/configuration.spec.yaml › a bare spwn says what it is',
-            'fail app/cli/specs/stories/bare/configuration.spec.yaml › status asks the engine: AssertionError: expected 3 to be 0',
-            'fail extensions/notes/specs/stories/list.spec.yaml: Error: spawn bun ENOENT',
+            'pass apps/cli/specs/stories/bare/configuration.spec.yaml › a bare spwn says what it is',
+            'fail apps/cli/specs/stories/bare/configuration.spec.yaml › status asks the engine: AssertionError: expected 3 to be 0',
+            'fail packages/extensions/machines/notes/specs/stories/list.spec.yaml: Error: spawn bun ENOENT',
         ]);
     });
 
@@ -122,9 +122,9 @@ describe('stories', () => {
 
         // Then - the closed one tells nothing, the mixed one tells, and a story with no run tells nothing
         expect([
-            tells('app/cli/specs/stories/status/not-open.spec.yaml', closed, sentence),
-            tells('app/cli/specs/stories/bare/configuration.spec.yaml', mixed, sentence),
-            tells('app/cli/specs/stories/none.spec.yaml', 'description: x\n', sentence),
+            tells('apps/cli/specs/stories/status/not-open.spec.yaml', closed, sentence),
+            tells('apps/cli/specs/stories/bare/configuration.spec.yaml', mixed, sentence),
+            tells('apps/cli/specs/stories/none.spec.yaml', 'description: x\n', sentence),
         ]).toStrictEqual([false, true, false]);
     });
 
@@ -147,23 +147,23 @@ describe('stories', () => {
         const told = read(report(), root);
         const parked = parkedFiles(
             [
-                'app/cli/specs/stories/bare/configuration.spec.yaml parked for the Agent space',
+                'apps/cli/specs/stories/bare/configuration.spec.yaml parked for the Agent space',
                 '',
-                'app/cli/specs/stories/agents/gone.spec.yaml parked for the Agent space',
+                'apps/cli/specs/stories/agents/gone.spec.yaml parked for the Agent space',
             ].join('\n'),
         );
         const split = typeof told === 'string' ? undefined : apart(told, parked);
 
         // Then - the parked file is told apart and counts neither way, the other file is kept, and the unreported one is named
         expect(split?.told).toStrictEqual([
-            'parked app/cli/specs/stories/bare/configuration.spec.yaml',
+            'parked apps/cli/specs/stories/bare/configuration.spec.yaml',
         ]);
         expect(split === undefined ? [] : lines(split.kept)).toStrictEqual([
-            'fail extensions/notes/specs/stories/list.spec.yaml: Error: spawn bun ENOENT',
+            'fail packages/extensions/machines/notes/specs/stories/list.spec.yaml: Error: spawn bun ENOENT',
         ]);
         expect(split?.kept.passing).toBe(0);
         expect(split?.stale).toStrictEqual([
-            'app/cli/specs/stories/agents/gone.spec.yaml is listed parked and the run reported no such story file',
+            'apps/cli/specs/stories/agents/gone.spec.yaml is listed parked and the run reported no such story file',
         ]);
     });
 

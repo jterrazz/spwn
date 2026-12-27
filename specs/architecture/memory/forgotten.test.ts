@@ -1,17 +1,17 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import { store as facts } from '../../../core/engine/engine/internal/application/facts.ts';
-import { unnamings } from '../../../core/engine/engine/internal/application/reach.ts';
-import { store as switches } from '../../../core/engine/engine/internal/application/rows.ts';
-import { store as history } from '../../../core/engine/engine/internal/infrastructure/books/histories.ts';
-import { nights } from '../../../core/engine/rules/contract/rules.ts';
-import { isCreation } from '../../../core/kernel/record/forgotten.ts';
-import type { Store } from '../../../core/kernel/record/record.ts';
-import { store as observations } from '../../../core/machine/checks/composition.ts';
-import { copies } from '../../../core/machine/machine/internal/infrastructure/own/copies.ts';
-import { store as installs } from '../../../core/machine/plugin/composition.ts';
-import { levelStore } from '../../../core/machine/setting/composition.ts';
+import { store as facts } from '../../../packages/core/engine/engine/internal/application/facts.ts';
+import { unnamings } from '../../../packages/core/engine/engine/internal/application/reach.ts';
+import { store as switches } from '../../../packages/core/engine/engine/internal/application/rows.ts';
+import { store as history } from '../../../packages/core/engine/engine/internal/infrastructure/books/histories.ts';
+import { nights } from '../../../packages/core/engine/rules/contract/rules.ts';
+import { isCreation } from '../../../packages/core/kernel/record/forgotten.ts';
+import type { Store } from '../../../packages/core/kernel/record/record.ts';
+import { store as observations } from '../../../packages/core/machine/checks/composition.ts';
+import { copies } from '../../../packages/core/machine/machine/internal/infrastructure/own/copies.ts';
+import { store as installs } from '../../../packages/core/machine/plugin/composition.ts';
+import { levelStore } from '../../../packages/core/machine/setting/composition.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
 

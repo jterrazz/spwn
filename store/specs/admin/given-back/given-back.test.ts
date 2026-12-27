@@ -11,9 +11,9 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { effect as firewall } from '../../../plugins/firewall/effect.ts';
-import { effect as neverSleeps } from '../../../plugins/never-sleeps/effect.ts';
-import { effect as restartAfterPowerCut } from '../../../plugins/restart-after-power-cut/effect.ts';
+import { effect as firewall } from '../../../machines/plugins/firewall/effect.ts';
+import { effect as neverSleeps } from '../../../machines/plugins/never-sleeps/effect.ts';
+import { effect as restartAfterPowerCut } from '../../../machines/plugins/restart-after-power-cut/effect.ts';
 
 // value: a `pmset` of the proofs: each power source a file `.pm/<source>` holding its minutes before sleep, answered
 // by `-g custom` as macOS's answers, and written by `-a`, `-c`, `-b` or `-u`.

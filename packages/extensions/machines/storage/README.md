@@ -63,11 +63,11 @@ files there too. Tart keeps its disks under the channel's data directory.
 Changing this setting never moves them. The images fetched there are always
 counted, so a folder set to that place would count them twice.
 
-The [extension](extension.yaml) declares `host-files`. [I-09](../../specs/architecture/__setup__/rules/extensions.ts)
+The [extension](extension.yaml) declares `host-files`. [I-09](../../../../specs/architecture/__setup__/rules/extensions.ts)
 restricts imports such as `node:fs/promises` to adapters with that grant.
-[I-16](../../specs/architecture/__setup__/rules/doors.ts) lists this one
+[I-16](../../../../specs/architecture/__setup__/rules/doors.ts) lists this one
 reader as an exception to the usual file service. For a tool's data
-use the [home operations](../../core/extension/README.md#which-home-paths-are-safe-to-request).
+use the [home operations](../../../core/extension/README.md#which-home-paths-are-safe-to-request).
 Another program's claim on a folder can block the operation.
 
 ## What will a cleanup remove?
@@ -148,7 +148,7 @@ below the requested amount. The plan has one step for each folder, with its
 whole path. A step that fails stops the ones after it and fails the apply.
 On This Mac the one step is the whole `.cache`, without the `--folder` flag
 of the command. **Every later apply repeats the steps while space is short,**
-a [scheduled one](../../docs/guides/approve-a-change.md#check-the-schedule) too.
+a [scheduled one](../../../../docs/guides/approve-a-change.md#check-the-schedule) too.
 
 ## What would it do?
 
@@ -178,7 +178,7 @@ does not compare the folder with what the plan saw.
 ## What do erase and move change?
 
 Both require the plugin name typed again as `--confirm <plugin>`. Bare `--yes`
-cannot replace it. The [home](../../core/engine/engine/internal/application/handle.ts)
+cannot replace it. The [home](../../../core/engine/engine/internal/application/handle.ts)
 comes from the host file service or commands on the guest. If it cannot be
 opened, expect `storage.no-home`. Check the
 machine and [folders](contract/acts.ts) before confirming. For example,
@@ -213,8 +213,8 @@ folder. `spwn storage move npm` reads `cache` from that user's `.npmrc` without
 running npm. The destination must
 be under the home and separate from the source. A link, a file with
 multiple names or an occupied destination can stop the move. There
-is no merge. Avoid concurrent changes. On [This Mac](../../core/engine/system/README.md#what-can-an-interruption-leave)
-and on [guests](../../core/engine/engine/internal/application/door.ts),
+is no merge. Avoid concurrent changes. On [This Mac](../../../core/engine/system/README.md#what-can-an-interruption-leave)
+and on [guests](../../../core/engine/engine/internal/application/door.ts),
 the copy can land before source cleanup fails. Check both locations
 for data and temporary files before retrying.
 

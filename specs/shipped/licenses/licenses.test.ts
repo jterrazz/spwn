@@ -14,7 +14,7 @@ const named = [...ours.matchAll(/`(?<name>[@\w/-]+) (?<version>\d[\w.+-]*)`/gu)]
 );
 
 // value: the parts the app carries the license of, and those of them no lockfile holds.
-const credits = read('app/desktop/native/Credits.rtf');
+const credits = read('apps/desktop/native/Credits.rtf');
 const carried = listed(credits);
 const loose = [
     `Bun ${read('.bun-version').trim()}`,
@@ -53,7 +53,7 @@ const optional = closure(
 );
 
 // value: the crates of each lockfile, and those of them the page leaves out, as `make licenses` wrote them.
-const folders = ['app/desktop/native', 'native/door'];
+const folders = ['apps/desktop/native', 'packages/native/door'];
 const unshipped: unknown = JSON.parse(read('specs/shipped/licenses/__fixtures__/unshipped.json'));
 const left = (folder: string): readonly unknown[] => {
     const held = fieldOf(unshipped, folder);
@@ -79,7 +79,7 @@ describe('licenses', () => {
         // Given - every crate of both lockfiles, those another one brings included
 
         // Then - each is in one place, and neither place holds one the lockfiles have not
-        expect(locked('app/desktop/native').length).toBeGreaterThan(300);
+        expect(locked('apps/desktop/native').length).toBeGreaterThan(300);
         const lost = folders.flatMap((folder) =>
             locked(folder).filter((name) => !named.includes(name) && !left(folder).includes(name)),
         );
@@ -105,7 +105,7 @@ describe('licenses', () => {
         expect(carried.filter((part) => credits.split(part).length < 3)).toStrictEqual([]);
         const said = loose.flatMap((part) => part.split(/ (?=\d)/u));
         expect(said.filter((word) => !page.includes(word))).toStrictEqual([]);
-        expect(read('app/desktop/native/tauri.conf.json')).toContain(
+        expect(read('apps/desktop/native/tauri.conf.json')).toContain(
             '"Credits.rtf": "Credits.rtf"',
         );
     });

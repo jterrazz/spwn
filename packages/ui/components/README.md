@@ -18,7 +18,7 @@ The generic components every display is drawn with.
 Check the [package exports](package/package.json) and the
 [component tests](package/src/graphite/__tests__/). Check the component with the
 styles its consumer actually loads. For the effect on a complete view, run the
-[desktop stories](../../docs/guides/test.md#what-runs-on-linux).
+[desktop stories](../../../docs/guides/test.md#what-runs-on-linux).
 
 ## What should the host provide?
 
@@ -43,9 +43,9 @@ Keep [common styles](package/src/graphite/components.css) here, including
 `.tbl`, `.nbtn`, `.seg`, `.disc`, `pre.code`, `.fig`, `.swt`, `.wgrid`,
 `.kv`, `.pop` and `.cmdline`. Pages should add only their own rules.
 
-The [desktop proof](../../app/desktop/specs/website/__setup__/foundation.ts)
+The [desktop proof](../../../apps/desktop/specs/website/__setup__/foundation.ts)
 uses `@spwn/components/graphite/specimen` for the specimen and inline
-styles. The regular Graphite export omits both. The [window case](../../app/desktop/specs/website/window/__setup__/states/foundation.ts)
+styles. The regular Graphite export omits both. The [window case](../../../apps/desktop/specs/website/window/__setup__/states/foundation.ts)
 checks selected parts at widths 390 and 1440. A match cannot establish
 the appearance of every component on every page.
 
@@ -53,7 +53,7 @@ the appearance of every component on every page.
 
 See the [public contract](package/contract/graphite.ts), the
 [specimen examples](package/src/graphite/specimen.tsx) and the
-[window using them](../../app/desktop/src/infrastructure/inbound/window).
+[window using them](../../../apps/desktop/src/infrastructure/inbound/window).
 Check system light and dark modes, keyboard focus, a narrow window and
 reduced motion. Graphite skips transitions and animation with reduced
 motion. The window also pauses decoration while hidden.

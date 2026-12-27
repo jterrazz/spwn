@@ -8,8 +8,8 @@ import { localImports } from './zones.ts';
 const threeSpaces = ['machine', 'agent', 'os'];
 
 // value: the brick of the OS space an agent asks where it works, and the space it never leans on in return.
-const askedProject = 'core/os/project';
-const agentSpace = 'core/agent';
+const askedProject = 'packages/core/os/project';
+const agentSpace = 'packages/core/agent';
 
 // value: what names the agents' own layout in a project: their folder, `agents/` at a project's root or below a
 // project's folder, or the word `"agents"` as a value, never a key, and the prompt's file.
@@ -32,8 +32,8 @@ function placed(tree: Tree, held: Map<string, string>): readonly string[] {
             );
         } else if (other !== undefined) {
             said.push(`${path}/zone.yaml: the space ${space} is already ${other}`);
-        } else if (path !== `core/${space}`) {
-            said.push(`${path}/zone.yaml: the space ${space} lives in core/${space}`);
+        } else if (path !== `packages/core/${space}`) {
+            said.push(`${path}/zone.yaml: the space ${space} lives in packages/core/${space}`);
         }
         held.set(space, path);
         said.push(...leaning(tree, path, space));
@@ -128,7 +128,7 @@ export const spaces: Rule = {
         const saved = drafted(tree);
         for (const space of threeSpaces.filter((name) => !held.has(name) && !saved.has(name))) {
             said.push(
-                `product.yaml: the space ${space} is no zone and not drafted: the core is the kernel, the two APIs and the three spaces, core/${space} among them, or a part of that space drafted with its home in __drafts__/outline/core/${space}`,
+                `product.yaml: the space ${space} is no zone and not drafted: the core is the kernel, the two APIs and the three spaces, packages/core/${space} among them, or a part of that space drafted with its home in __drafts__/outline/core/${space}`,
             );
         }
         return [...said, ...unasked(tree)];

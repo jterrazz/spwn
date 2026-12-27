@@ -6,7 +6,7 @@ export type Paired = {
     readonly state?: 'awake' | 'preboot' | 'sleeping';
 };
 
-// value: the names a device takes, as `core/engine/device` names them (its domain's `named`, which its contract does
+// value: the names a device takes, as `packages/core/engine/device` names them (its domain's `named`, which its contract does
 // not export): a small letter, then small letters, digits and dashes, 63 at most.
 const device = /^[a-z][a-z0-9-]{0,62}$/u;
 

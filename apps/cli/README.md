@@ -5,7 +5,7 @@ The command line of the program: one binary, every command derived from a call.
 | Question                               | Start with                                                                                                                 |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | What words can I type?                 | [Commands](../../docs/reference/commands.md) and [the name table](commands.yaml)                                           |
-| Why does a name reach this call?       | [Command construction](infrastructure/outbound/terminal/commands.ts) and [the parser](../../core/kernel/command/README.md) |
+| Why does a name reach this call?       | [Command construction](infrastructure/outbound/terminal/commands.ts) and [the parser](../../packages/core/kernel/command/README.md) |
 | Which target receives the request?     | [Placement](application/command/placed.ts) and [reach](application/command/reach.ts)                                       |
 | How does an answer look?               | [Presenters](presentation/presenter/) and [terminal output](infrastructure/outbound/terminal/terminal.ts)                  |
 | How can I prove the exact interaction? | [CLI stories](specs/stories/) and [the test guide](../../docs/guides/test.md)                                              |
@@ -32,19 +32,19 @@ A group can give a short form. For instance, `spwn machines` and `spwn machines 
 name the same read. A name in the table alone does not install a handler.
 
 Use `spwn machines list --help` for details. `spwn machines --help` describes
-the group. [Detailed help](../../core/kernel/command/usage.ts) lists the
+the group. [Detailed help](../../packages/core/kernel/command/usage.ts) lists the
 command's own errors when declared. It leaves out shared `--on` errors.
 
-Read flags from the [bound call](../../core/kernel/call/README.md).
+Read flags from the [bound call](../../packages/core/kernel/call/README.md).
 `--on` requires a target input and `--plan` a plan. Check each command for
 `--yes` or `--confirm`. There is no general `--all-machines`, `--quiet` or
 `--watch` flag. Use `--version` alone or with `--json`. The
-[parser](../../core/kernel/command/words.ts) rejects missing required arguments,
+[parser](../../packages/core/kernel/command/words.ts) rejects missing required arguments,
 extra words and unknown flags. A final `words` input takes the remaining
 arguments. Repeated list flags keep their order. A scalar flag keeps the last
 value. Mixing its long and short forms fails. A lone `--` ends option parsing.
 
-Keep [extension input descriptions](../../core/extension/README.md) with the
+Keep [extension input descriptions](../../packages/core/extension/README.md) with the
 owner. A mark, a question or a suggested value alone cannot enforce a check.
 Never display a secret. The [desktop questions](../desktop/src/composition/questions.generated.ts)
 are generated separately.
@@ -133,14 +133,14 @@ run the executable in several terminals at once.
   Uninstall requires the engine to be closed and still checks confirmation.
 - When no engine is listening, ordinary calls such as `spwn machines list`
   report the closed app and exit 3. `spwn memory dump` reads the
-  [saved rows](../../core/engine/memory/README.md#can-i-inspect-rows-with-the-engine-closed)
+  [saved rows](../../packages/core/engine/memory/README.md#can-i-inspect-rows-with-the-engine-closed)
   itself. The [socket adapter](infrastructure/outbound/engine/engine.ts)
   can reject an unknown command from the declarations alone with exit 2.
   See [closed command cases](specs/command/closed/).
 
 ## What does doctor check?
 
-[Doctor](../../core/engine/engine/internal/application/doctor.ts) can report
+[Doctor](../../packages/core/engine/engine/internal/application/doctor.ts) can report
 a state folder it does not own. With a search path it can also flag a missing
 command or another program found first. The CLI sends its own `PATH` unless
 you supply `--path`. An empty path skips that check.
@@ -214,13 +214,13 @@ These are not failures, and end 0:
 - a stopped machine that has the choice once it starts, as an extension does
 
 A setting does not reach a stopped machine when it starts. It waits there for
-[`spwn settings refresh`](../../core/machine/setting/README.md#which-choice-wins), so
+[`spwn settings refresh`](../../packages/core/machine/setting/README.md#which-choice-wins), so
 that machine is not done and the command ends 1.
 
 With `--json` the one object holds `data` whole and `error` beside it. Its code
 is `call.some-not-done`, its `subject` the machines not done, its `repair` how
 to ask them again. Why each was not done is beside it in `data`. The
-[call](../../core/kernel/call/undone.ts) says which machines these are, and only
+[call](../../packages/core/kernel/call/undone.ts) says which machines these are, and only
 the command line turns them into an error: the engine answers the document
 alone, so the window and a linked Mac read it as before. Text shows the same
 answer, says nothing more on stderr and ends 1.

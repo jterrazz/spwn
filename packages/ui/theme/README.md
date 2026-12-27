@@ -13,6 +13,6 @@ is to generate these values together and change their source, never the
 output.
 
 The [declaration](brick.yaml) reserves the unit. Its proposed
-[generator](../../__drafts__/outline/primitives/design-system/README.md)
+[generator](../../../__drafts__/outline/primitives/design-system/README.md)
 is also a draft. No generated stylesheet ships from here.
 The [component package](../components/README.md) holds the styles the window uses.

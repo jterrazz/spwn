@@ -1,7 +1,7 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const owner = 'core/engine/engine/internal/infrastructure/process/environment.ts';
-const composition = 'core/machine/machine/composition.ts';
+const owner = 'packages/core/engine/engine/internal/infrastructure/process/environment.ts';
+const composition = 'packages/core/machine/machine/composition.ts';
 
 const reads = (file: string, line: number, said: string): string =>
     `${file}: line ${String(line)} reads the environment, ${said}: only ${owner} reads it, and the home, the terminal's kind, the language and the terminal's PATH alone; a unit declares its section of the configuration and is handed its values`;
@@ -59,9 +59,9 @@ export const fixturesK01Reached: readonly Fixture[] = [
     },
 ];
 
-const described = 'core/machine/machine/contract/document.ts';
-const other = 'core/machine/machine/contract/other.ts';
-const kept = 'core/machine/machine/internal/application/kept.ts';
+const described = 'packages/core/machine/machine/contract/document.ts';
+const other = 'packages/core/machine/machine/contract/other.ts';
+const kept = 'packages/core/machine/machine/internal/application/kept.ts';
 const schema = "import { Document } from '../../../kernel/schema/schema.ts';\n";
 const memoryStore =
     "import { declare, kept as keeping } from '../../../../kernel/record/record.ts';\nimport { kept } from '../../contract/document.ts';\nexport const store = declare('machine.kept', keeping, kept);\n";

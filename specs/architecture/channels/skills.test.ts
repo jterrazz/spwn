@@ -8,18 +8,18 @@ describe('skills', () => {
     test.each([
         [
             "a skill page that names another channel than the sources'",
-            { 'core/x/x/skill/SKILL.md': '# x\n\nRepair: remove the items under sh.spwn.app.\n' },
-            ['core/x/x/skill/SKILL.md: names a channel'],
+            { 'packages/core/x/x/skill/SKILL.md': '# x\n\nRepair: remove the items under sh.spwn.app.\n' },
+            ['packages/core/x/x/skill/SKILL.md: names a channel'],
         ],
         [
             "a skill page whose commands are not the program of the sources' channel",
             {
-                'extensions/x/skill/SKILL.md':
+                'packages/extensions/machines/x/skill/SKILL.md':
                     '# x\n\n```sh\nspwn x show\n```\n\nUsage: `spwn x show [--json]`\n',
             },
             [
-                'extensions/x/skill/SKILL.md:4: runs `spwn`',
-                'extensions/x/skill/SKILL.md:7: runs `spwn`',
+                'packages/extensions/machines/x/skill/SKILL.md:4: runs `spwn`',
+                'packages/extensions/machines/x/skill/SKILL.md:7: runs `spwn`',
             ],
         ],
     ] as const)('the scan bites: %s', (_case, given, says) => {
@@ -37,7 +37,7 @@ describe('skills', () => {
         // Given - a page that runs the sources' program and says the sources' app
         const said = unbaked(
             filesOf({
-                'core/x/x/skill/SKILL.md':
+                'packages/core/x/x/skill/SKILL.md':
                     '# x\n\n```sh\nspwn-next x show\n```\n\nUsage: `spwn-next x show`\n\nRepair: once Spwn Next has replaced it.\n',
             }),
         );

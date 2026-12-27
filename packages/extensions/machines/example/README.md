@@ -10,8 +10,8 @@ The smallest extension that gives one of everything.
 
 ## Never
 
-- Appears in the [shipped list](../../app/engine/extensions.ts).
+- Appears in the [shipped list](../../../../apps/engine/extensions.ts).
 - Acts as the implementation of a production capability.
 
-Read it alongside [the extension contract](../../core/extension/extension.ts)
-and the [contract specs](../../core/engine/specs/extensiontest/).
+Read it alongside [the extension contract](../../../core/extension/extension.ts)
+and the [contract specs](../../../core/engine/specs/extensiontest/).

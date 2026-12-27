@@ -8,7 +8,7 @@ describe('trusts', () => {
         // Given - the repair as the engine's contract says it
         const contract = readFileSync(
             new URL(
-                '../../../../../../../../../core/machine/hypervisor/contract/modes.ts',
+                '../../../../../../../../../packages/core/machine/hypervisor/contract/modes.ts',
                 import.meta.url,
             ),
             'utf8',

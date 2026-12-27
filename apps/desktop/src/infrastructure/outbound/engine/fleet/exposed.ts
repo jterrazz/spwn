@@ -14,7 +14,7 @@ import { boolOf, everyOf, isObject, listOf, numberOf, textOf } from './asked.ts'
 import { openedOf } from './open.ts';
 import { gbOf } from './sized.ts';
 
-// value: what goes with `.cache`, as extensions/storage/internal/domain/disk.ts names it.
+// value: what goes with `.cache`, as packages/extensions/machines/storage/internal/domain/disk.ts names it.
 const SHARED = 'the whole .cache';
 
 function rebuiltOf(answer: unknown) {
@@ -71,7 +71,7 @@ function fetchesOf(answer: unknown): Pick<Storage, 'fetches'> {
     };
 }
 
-// value: what a disk holds as storage.show answers it (extensions/storage/contract/storage.ts, `usage`), megabytes
+// value: what a disk holds as storage.show answers it (packages/extensions/machines/storage/contract/storage.ts, `usage`), megabytes
 // value: said in GB: what its tools rebuild as its caches, everything else it holds, and what is free. Its
 // value: `images` adds a folder of the host to those fetched, so it is not read: `images.list` says the size of each,
 // value: `fetched` what those fetched take, and the volume tells whether `used` holds them.
@@ -102,7 +102,7 @@ export function storageOf(answer: unknown): Storage | undefined {
     };
 }
 
-// value: who reaches a port, in the window's words, by the word ports.list says (extensions/ports/contract/ports.ts,
+// value: who reaches a port, in the window's words, by the word ports.list says (packages/extensions/machines/ports/contract/ports.ts,
 // value: `audience` and `needsYou`). `private` says no Tailscale: a guest without it is reached by its Mac's own network.
 const REACHES: Readonly<Record<string, string>> = {
     local: 'this machine only',
@@ -171,7 +171,7 @@ function powerOf(answer: unknown): string | undefined {
 const untilOf = (end: number, at: number): string =>
     new Date(end).toDateString() === new Date(at).toDateString() ? hm(end) : `tomorrow, ${hm(end)}`;
 
-// value: a device's keep-awake as awake.show answers it (extensions/awake/contract/awake.ts, `Awake`): kept until
+// value: a device's keep-awake as awake.show answers it (packages/extensions/machines/awake/contract/awake.ts, `Awake`): kept until
 // value: what is left of its term from the instant it was read, or free to sleep; and how it is powered.
 export function awakeOf(answer: unknown, at: number): Awake | undefined {
     const power = powerOf(answer);

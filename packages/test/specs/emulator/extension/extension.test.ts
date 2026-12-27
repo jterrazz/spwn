@@ -198,7 +198,7 @@ describe('extension', () => {
         expect(refused).toStrictEqual([
             `readExtensionFolder refuses ${real}: ${outside}`,
             `readExtensionFolder refuses ${real}: ${outside}`,
-            "readExtensionFolder refuses packages/test/specs/emulator/extension: an extension's folder is extensions/<name>/specs/programs, or the folder of a fixture of the emulator's own tests",
+            "readExtensionFolder refuses packages/test/specs/emulator/extension: an extension's folder is packages/extensions/<domain>/<name>/specs/programs, or the folder of a fixture of the emulator's own tests",
         ]);
     });
 

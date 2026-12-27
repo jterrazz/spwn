@@ -21,7 +21,7 @@ import {
 const text = string();
 const value = wire.sometimes(wire.text());
 export const choice = new Document<{ readonly value: string }>({
-    address: 'core/machine/setting/README.md',
+    address: 'packages/core/machine/setting/README.md',
     kind: 'setting-level',
     root: object('setting level', 'A public setting chosen or applied by inheritance.', {
         value: required(text, 'the public value', label),

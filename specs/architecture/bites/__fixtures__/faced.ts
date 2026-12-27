@@ -4,12 +4,12 @@ import type { Fixture } from '../../__setup__/bites.ts';
 const outlined = 'inside an outline, which holds its README and its declaration alone';
 
 const ownsDisplay =
-    'a display imports its own files, the generated types of its contract, the API (core/extension/display.ts) and ui';
+    'a display imports its own files, the generated types of its contract, the API (packages/core/extension/display.ts) and ui';
 
 const holdsNoRule =
     'a face holds no rule; it imports a display, the API, ui, its own files, and what the runtime gives it to ask with';
 
-const window = 'app/desktop/src/window.ts';
+const window = 'apps/desktop/src/window.ts';
 
 const windowSays = "import { mark } from '@spwn/core/extension/display';\n";
 
@@ -18,69 +18,69 @@ export const fixturesD02: readonly Fixture[] = [
     {
         rule: 'D-02',
         breaks: 'code in a brick declared empty',
-        patch: { 'primitives/flow/contract/run.ts': 'export const run = 0;\n' },
-        says: [`primitives/flow/contract/run.ts: ${outlined}`],
+        patch: { 'packages/primitives/flow/contract/run.ts': 'export const run = 0;\n' },
+        says: [`packages/primitives/flow/contract/run.ts: ${outlined}`],
     },
     {
         rule: 'D-02',
         breaks: 'a brick declared living with no code',
-        patch: { 'primitives/flow/brick.yaml': brick('flow', 'living') },
-        says: ['primitives/flow: declared living, and holds no code'],
+        patch: { 'packages/primitives/flow/brick.yaml': brick('flow', 'living') },
+        says: ['packages/primitives/flow: declared living, and holds no code'],
     },
     {
         rule: 'D-02',
         breaks: 'an outline of an extension that holds a layer',
         patch: {
-            'extensions/awake/extension.yaml': manifest('awake').replace('status: living', 'status: outline'),
-            'extensions/awake/README.md': '# awake\n',
-            'extensions/awake/internal/domain/guard.ts': 'export const guard = 0;\n',
+            'packages/extensions/machines/awake/extension.yaml': manifest('awake').replace('status: living', 'status: outline'),
+            'packages/extensions/machines/awake/README.md': '# awake\n',
+            'packages/extensions/machines/awake/internal/domain/guard.ts': 'export const guard = 0;\n',
         },
-        says: [`extensions/awake/internal/domain/guard.ts: ${outlined}`],
+        says: [`packages/extensions/machines/awake/internal/domain/guard.ts: ${outlined}`],
     },
     {
         rule: 'D-02',
         breaks: 'a face declared living with no code',
         patch: {
-            'app/cli/spwn.bin.ts': null,
-            'app/cli/infrastructure/outbound/engine/engine.ts': null,
+            'apps/cli/spwn.bin.ts': null,
+            'apps/cli/infrastructure/outbound/engine/engine.ts': null,
         },
-        says: ['app/cli: declared living, and holds no code'],
+        says: ['apps/cli: declared living, and holds no code'],
     },
     {
         rule: 'D-02',
         breaks: 'Rust in a brick declared empty',
-        patch: { 'primitives/flow/main.rs': 'fn main() {}\n' },
-        says: [`primitives/flow/main.rs: ${outlined}`],
+        patch: { 'packages/primitives/flow/main.rs': 'fn main() {}\n' },
+        says: [`packages/primitives/flow/main.rs: ${outlined}`],
     },
     {
         rule: 'D-02',
         breaks: 'a face declared an outline that holds code',
-        patch: { 'app/engine/face.yaml': face('engine', 'outline') },
+        patch: { 'apps/engine/face.yaml': face('engine', 'outline') },
         says: [
-            `app/engine/engine.bin.ts: ${outlined}`,
-            `app/engine/infrastructure/inbound/socket.ts: ${outlined}`,
-            `app/engine/package.json: ${outlined}`,
+            `apps/engine/engine.bin.ts: ${outlined}`,
+            `apps/engine/infrastructure/inbound/socket.ts: ${outlined}`,
+            `apps/engine/package.json: ${outlined}`,
         ],
     },
     {
         rule: 'D-02',
         breaks: 'a zone declared an outline that holds code',
         patch: {
-            'core/os/zone.yaml': zone('core/os', osZone, 'status: outline\n'),
-            'core/os/README.md': '# os\n',
-            'core/os/project/README.md': null,
-            'core/os/project/brick.yaml': null,
-            'core/os/flow.ts': 'export const flow = 0;\n',
+            'packages/core/os/zone.yaml': zone('packages/core/os', osZone, 'status: outline\n'),
+            'packages/core/os/README.md': '# os\n',
+            'packages/core/os/project/README.md': null,
+            'packages/core/os/project/brick.yaml': null,
+            'packages/core/os/flow.ts': 'export const flow = 0;\n',
         },
-        says: [`core/os/flow.ts: ${outlined}`],
+        says: [`packages/core/os/flow.ts: ${outlined}`],
     },
 ];
 
 // value: an outline extension that keeps its README, its manifest and the file of its API, which D-02 leaves be.
 export const outlinedExtension: Readonly<Record<string, string>> = {
-    'extensions/awake/extension.yaml': manifest('awake').replace('status: living', 'status: outline'),
-    'extensions/awake/README.md': '# awake\n',
-    'extensions/awake/extension.ts': 'export const awake = 0;\n',
+    'packages/extensions/machines/awake/extension.yaml': manifest('awake').replace('status: living', 'status: outline'),
+    'packages/extensions/machines/awake/README.md': '# awake\n',
+    'packages/extensions/machines/awake/extension.ts': 'export const awake = 0;\n',
 };
 
 // value: crossings of D-04.
@@ -89,32 +89,32 @@ export const fixturesD04: readonly Fixture[] = [
         rule: 'D-04',
         breaks: 'a display that calls the engine',
         patch: {
-            'extensions/accounts/display/signins.ts':
+            'packages/extensions/machines/accounts/display/signins.ts':
                 "import { mark } from '@spwn/core/extension/display';\nimport type { SignIns } from './contract.ts';\nawait fetch('/accounts');\n",
         },
         says: [
-            'extensions/accounts/display/signins.ts: says fetch: a display never fetches; it draws the document it is given, and a face does the asking',
+            'packages/extensions/machines/accounts/display/signins.ts: says fetch: a display never fetches; it draws the document it is given, and a face does the asking',
         ],
     },
     {
         rule: 'D-04',
         breaks: 'a display that imports a face',
         patch: {
-            'primitives/board/display/thread.ts':
-                "import { displays } from '../../../app/desktop/src/displays.generated.ts';\n",
+            'packages/primitives/board/display/thread.ts':
+                "import { displays } from '../../../../apps/desktop/src/displays.generated.ts';\n",
         },
         says: [
-            `primitives/board/display/thread.ts: imports app/desktop/src/displays.generated.ts: ${ownsDisplay}`,
+            `packages/primitives/board/display/thread.ts: imports apps/desktop/src/displays.generated.ts: ${ownsDisplay}`,
         ],
     },
     {
         rule: 'D-04',
         breaks: 'a display that imports a library',
         patch: {
-            'extensions/accounts/display/signins.ts':
+            'packages/extensions/machines/accounts/display/signins.ts':
                 "import { mark } from '@spwn/core/extension/display';\nimport { z } from 'zod';\n",
         },
-        says: [`extensions/accounts/display/signins.ts: imports zod: ${ownsDisplay}`],
+        says: [`packages/extensions/machines/accounts/display/signins.ts: imports zod: ${ownsDisplay}`],
     },
 ];
 
@@ -124,31 +124,31 @@ export const fixturesD05: readonly Fixture[] = [
         rule: 'D-05',
         breaks: 'the window that imports a domain',
         patch: {
-            [window]: `${windowSays}import { rule } from '../../../primitives/spec/package/src/internal/domain/rule.ts';\n`,
+            [window]: `${windowSays}import { rule } from '../../../../primitives/spec/package/src/internal/domain/rule.ts';\n`,
         },
         says: [
-            `${window}: imports primitives/spec/package/src/internal/domain/rule.ts: ${holdsNoRule}`,
+            `${window}: imports packages/primitives/spec/package/src/internal/domain/rule.ts: ${holdsNoRule}`,
         ],
     },
     {
         rule: 'D-05',
         breaks: 'a fourth face of the program',
         patch: {
-            'app/program.yaml':
-                "program: spwn\npurpose: 'It is app.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine, menubar]\nneeds: [core/kernel/command, core/engine/engine, core/machine/machine, primitives/board]\nimports: [core/kernel, core/extension, core/engine, core/machine, core/agent, primitives, extensions, ui, store]\n",
-            'app/menubar/README.md': '# menubar\n',
-            'app/menubar/face.yaml': face('menubar', 'outline'),
+            'apps/program.yaml':
+                "program: spwn\npurpose: 'It is app.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine, menubar]\nneeds: [packages/core/kernel/command, packages/core/engine/engine, packages/core/machine/machine, packages/primitives/board]\nimports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/core/agent, primitives, extensions, ui, store]\n",
+            'apps/menubar/README.md': '# menubar\n',
+            'apps/menubar/face.yaml': face('menubar', 'outline'),
         },
         says: [
-            'app/menubar: a program has three faces, cli, engine, desktop: the window, the Guide and the menu bar are parts of the desktop',
+            'apps/menubar: a program has three faces, cli, engine, desktop: the window, the Guide and the menu bar are parts of the desktop',
         ],
     },
     {
         rule: 'D-05',
         breaks: 'a face that holds a domain',
-        patch: { 'app/desktop/src/domain/rule.ts': 'export const rule = 1;\n' },
+        patch: { 'apps/desktop/src/domain/rule.ts': 'export const rule = 1;\n' },
         says: [
-            "app/desktop/src/domain/rule.ts: a face holds no rule, so it holds no `domain/`: every rule is the core's",
+            "apps/desktop/src/domain/rule.ts: a face holds no rule, so it holds no `domain/`: every rule is the core's",
         ],
     },
     {
@@ -161,30 +161,30 @@ export const fixturesD05: readonly Fixture[] = [
         rule: 'D-05',
         breaks: 'the application of the desktop that imports the shell',
         patch: {
-            'app/desktop/src/application/navigation/route.ts':
+            'apps/desktop/src/application/navigation/route.ts':
                 "import { invoke } from '@tauri-apps/api/core';\n",
         },
         says: [
-            'app/desktop/src/application/navigation/route.ts: imports @tauri-apps/api/core: the API of the shell is imported by `infrastructure/` and the composition alone; the application of a face knows no shell',
+            'apps/desktop/src/application/navigation/route.ts: imports @tauri-apps/api/core: the API of the shell is imported by `infrastructure/` and the composition alone; the application of a face knows no shell',
         ],
     },
     {
         rule: 'D-05',
         breaks: 'the application of the desktop that imports the renderer',
-        patch: { 'app/desktop/src/application/page/state.ts': "import { useState } from 'react';\n" },
+        patch: { 'apps/desktop/src/application/page/state.ts': "import { useState } from 'react';\n" },
         says: [
-            'app/desktop/src/application/page/state.ts: imports react: a page is drawn in `infrastructure/inbound` alone; the application of a face draws nothing, and what reaches out draws nothing',
+            'apps/desktop/src/application/page/state.ts: imports react: a page is drawn in `infrastructure/inbound` alone; the application of a face draws nothing, and what reaches out draws nothing',
         ],
     },
     {
         rule: 'D-05',
         breaks: 'an adapter that reaches out and draws',
         patch: {
-            'app/desktop/src/infrastructure/outbound/shell/macos.ts':
+            'apps/desktop/src/infrastructure/outbound/shell/macos.ts':
                 "import { createRoot } from 'react-dom/client';\n",
         },
         says: [
-            'app/desktop/src/infrastructure/outbound/shell/macos.ts: imports react-dom/client: a page is drawn in `infrastructure/inbound` alone; the application of a face draws nothing, and what reaches out draws nothing',
+            'apps/desktop/src/infrastructure/outbound/shell/macos.ts: imports react-dom/client: a page is drawn in `infrastructure/inbound` alone; the application of a face draws nothing, and what reaches out draws nothing',
         ],
     },
     {
@@ -214,6 +214,6 @@ export const fixturesD05: readonly Fixture[] = [
 // shell, which D-05 leaves be.
 export const thinFace: Readonly<Record<string, string>> = {
     [window]: `${windowSays}import { thread } from '../../../primitives/board/display/thread.ts';\nimport { join } from 'node:path';\n`,
-    'primitives/board/display/thread.ts': 'export const thread = 0;\n',
-    'app/desktop/src/composition/shell.ts': "import { invoke } from '@tauri-apps/api/core';\n",
+    'packages/primitives/board/display/thread.ts': 'export const thread = 0;\n',
+    'apps/desktop/src/composition/shell.ts': "import { invoke } from '@tauri-apps/api/core';\n",
 };

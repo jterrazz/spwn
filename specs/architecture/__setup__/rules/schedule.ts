@@ -24,7 +24,7 @@ const adapterFolder = doorFace.slice(0, doorFace.lastIndexOf('/'));
 export const kernelFace = `${adapterFolder}/kernel.ts`;
 
 // value: what a simulated test composes today: the system over a kernel, and the engine over a system.
-export const simulated = ['core/engine/system/composition.ts', 'app/engine/engine.ts'];
+export const simulated = ['packages/core/engine/system/composition.ts', 'apps/engine/engine.ts'];
 
 // value: every file a file reaches by a value it imports, itself included; a type is erased and reaches nothing.
 export function reach(tree: Tree, from: readonly string[]): ReadonlySet<string> {

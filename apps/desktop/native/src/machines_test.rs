@@ -289,8 +289,8 @@ fn a_sign_in_is_asked_of_the_engine_before_terminal_opens() {
 #[test]
 fn the_pages_opened_are_the_ones_the_store_names_for_a_sign_in() {
     let entries = [
-        include_str!("../../../../extensions/accounts/store/sign-in/gh.yaml"),
-        include_str!("../../../../extensions/accounts/store/sign-in/npm.yaml"),
+        include_str!("../../../../packages/extensions/machines/accounts/store/sign-in/gh.yaml"),
+        include_str!("../../../../packages/extensions/machines/accounts/store/sign-in/npm.yaml"),
     ];
     let named: Vec<&str> = entries
         .iter()

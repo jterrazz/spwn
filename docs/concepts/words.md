@@ -45,7 +45,7 @@ checks:
     disk-used: under-80
 ```
 
-[The whole file](../../store/machinefiles/developer.yaml) is a few lines longer. `image` and `size`
+[The whole file](../../store/machines/machinefiles/developer.yaml) is a few lines longer. `image` and `size`
 count once, at creation. `packs` and `plugins` say what to install. `checks`
 says what must be true afterwards, so "it is set up" is something Spwn can read.
 
@@ -61,7 +61,7 @@ reading and your yes stops the apply. [Approve a change](../guides/approve-a-cha
 ## A plugin is one thing a machine can have
 
 `@spwn/docker` is a **plugin**: a small file that says how to install one tool, set one setting,
-or place one skill for an agent. [Git](../../store/plugins/git.yaml) is twelve lines.
+or place one skill for an agent. [Git](../../store/machines/plugins/git.yaml) is twelve lines.
 
 A **pack** is a list of plugins under one name. `@spwn/job-base` brings Git, search and the rest
 that every job wants, so a Machinefile does not repeat them.
@@ -83,8 +83,8 @@ This is the difference people miss. A **plugin** gives something to a machine. A
 
 | You want                             | It is        | Example                                          |
 | ------------------------------------ | ------------ | ------------------------------------------------ |
-| Docker on `lab`                      | A plugin     | [`docker.yaml`](../../store/plugins/docker.yaml) |
-| Spwn to show which ports `lab` opens | An extension | [`ports`](../../extensions/ports/README.md)      |
+| Docker on `lab`                      | A plugin     | [`docker.yaml`](../../store/machines/plugins/docker.yaml) |
+| Spwn to show which ports `lab` opens | An extension | [`ports`](../../packages/extensions/machines/ports/README.md)      |
 
 Seven extensions ship today: accounts, activity, automations, awake, ports, servers and storage.
 
@@ -92,7 +92,7 @@ Seven extensions ship today: accounts, activity, automations, awake, ports, serv
 
 - **Core**: what Spwn is with every extension removed. It knows machines, images, plugins and plans.
 - **Primitive**: a part that stands alone and could serve something other than machines. The
-  [journal](../../primitives/journal/README.md), which records what happened, is one.
+  [journal](../../packages/primitives/journal/README.md), which records what happened, is one.
 - **Brick**: any unit with a declaration, a README and a public boundary.
   [The map](../reference/map.md) lists them all.
 

@@ -28,7 +28,7 @@ and any [remedy](specs/navigation/remedy/). An invalid document fails the call.
 ## Which entries open?
 
 Use the [names](internal/domain/name.ts) returned by the tree. Agent and
-OS have empty trees and [desktop placeholders](../../../app/desktop/src/infrastructure/inbound/window/shell/space.tsx).
+OS have empty trees and [desktop placeholders](../../../../apps/desktop/src/infrastructure/inbound/window/shell/space.tsx).
 Only Machine pages enter this list. An entry can be present without a
 readable document.
 

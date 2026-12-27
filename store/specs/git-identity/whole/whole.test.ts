@@ -1,4 +1,4 @@
-import { effect } from '../../../plugins/git-identity/effect.ts';
+import { effect } from '../../../machines/plugins/git-identity/effect.ts';
 import { forgetHomes, homeOf } from '../__setup__/real.ts';
 
 const his = '[user]\n\tname = His\n\temail = his@example.com\n[include]\n\tpath = ~/work\n';

@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const store = join(import.meta.dir, '../../../plugins');
+const store = join(import.meta.dir, '../../../machines/plugins');
 const script = readFileSync(join(store, 'qmd/scripts/install.sh'), 'utf8');
 const day = /^day=(?<day>\S+)$/mu.exec(script)?.groups?.day ?? '';
 const placed = 'qmd-2.9.0-2026-12-21';

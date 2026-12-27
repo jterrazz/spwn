@@ -70,7 +70,7 @@ without that evidence manually.
 A file cut short, or one that is no database, stops the engine with `memory.unopened`. Its repair
 names the file and the folder it stands in, and says to move it, with its `-wal` and `-shm`, to a folder of
 one's own. A file its owner cannot read gets the `chmod` that gives it back.
-Spwn deletes nothing. The [doctor's proofs](../../../app/engine/specs/whole/life/doctor.test.ts) hold
+Spwn deletes nothing. The [doctor's proofs](../../../../apps/engine/specs/whole/life/doctor.test.ts) hold
 each case.
 
 ### What happens if migration stops?
@@ -100,14 +100,14 @@ does not migrate the rows.
 
 Use [fresh databases](specs/memory/fresh/), [books](specs/memory/books/) and
 [stamps](specs/memory/stamps/) to exercise the change.
-The [app build](../../../app/desktop/specs/bench/build-app.sh) runs
+The [app build](../../../../apps/desktop/specs/bench/build-app.sh) runs
 `make memory-released` to compare the stamp with the head of the ledger.
 Append a release and step for a changed kept shape.
 
 ## Can I inspect rows with the engine closed?
 
 `spwn memory dump` answers either way. With the engine closed, the
-[offline reader](../../../app/engine/recall.ts) reads the same rows in the
+[offline reader](../../../../apps/engine/recall.ts) reads the same rows in the
 same order. It requires a shared engine lock, so an engine that is opening
 or closing refuses it. Missing state, lock or database reads as empty. It
 creates none of them.
@@ -153,8 +153,8 @@ store and keeps its bytes under `memory.aside`, which no part of Spwn reads.
 ## Before a fresh start
 
 A fresh start empties those last words too. An extension can say what its
-record still has to take back, such as a [served share](../../../extensions/ports/README.md#what-if-a-change-fails)
-or a [lid kept awake](../../../extensions/awake/README.md#what-happens-to-the-lid).
+record still has to take back, such as a [served share](../../../extensions/machines/ports/README.md#what-if-a-change-fails)
+or a [lid kept awake](../../../extensions/machines/awake/README.md#what-happens-to-the-lid).
 While one does, the start is refused with `memory.unsettled` before the
 keychain is asked anything. A record that cannot be read counts as one.
 

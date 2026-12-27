@@ -6,7 +6,7 @@ import { lay } from '../__setup__/laid.ts';
 import { released } from '../__setup__/machines.ts';
 import { file, pressing, preview } from './__setup__/pressing.ts';
 
-const store = join(import.meta.dir, '../../../../store/plugins');
+const store = join(import.meta.dir, '../../../../../store/machines/plugins');
 
 afterEach(settled);
 

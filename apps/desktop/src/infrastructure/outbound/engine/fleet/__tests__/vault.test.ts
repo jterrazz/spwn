@@ -116,7 +116,7 @@ describe('vault', () => {
 
     test("the vault's row declares a name, a kind, who it is granted to, what became of each copy, where a program reads it, when it was kept and what is left to do, and no value", () => {
         // Given - the contract of vault.list, as the engine of this tree declares it
-        const vault = '../../../../../../../../core/engine/vault/contract/';
+        const vault = '../../../../../../../../packages/core/engine/vault/contract/';
         const [listing, contract] = ['listing.ts', 'vault.ts'].map((file) =>
             readFileSync(new URL(`${vault}${file}`, import.meta.url), 'utf8'),
         );

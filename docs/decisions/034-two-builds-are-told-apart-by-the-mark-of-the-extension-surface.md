@@ -11,7 +11,7 @@ The window must know first whether it can read the engine that answers. A number
 
 ## Decision
 
-A build carries the mark of the extension surface it is written against: the sha256 of `core/extension/api.txt`. `make generate` writes it into `core/extension/mark.generated.ts` right after the surface, and `specs/architecture/surface` fails while the committed mark is not the hash of the surface.
+A build carries the mark of the extension surface it is written against: the sha256 of `packages/core/extension/api.txt`. `make generate` writes it into `packages/core/extension/mark.generated.ts` right after the surface, and `specs/architecture/surface` fails while the committed mark is not the hash of the surface.
 
 The window hands its mark to `engine.judge` in its first call. The same word, to the letter, is compatible. Any other is not, and the engine answers one sentence, which the window draws as given: nothing is read until the two match, quit Spwn and open it again. No mark is older or newer than another.
 

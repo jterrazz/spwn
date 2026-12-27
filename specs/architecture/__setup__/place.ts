@@ -5,11 +5,11 @@ import type { Tree } from './tree.ts';
 // extension runs; the zone under the three spaces; the one file outside the spaces that names their bricks; the one
 // folder name that marks test-only code in a unit and at the root; the emulator, the member of its own every proof
 // composes its machines from.
-export const kernel = 'core/kernel';
-export const api = 'core/extension';
-export const conformance = 'core/engine/specs/extensiontest';
-export const engineZone = 'core/engine';
-export const coreFile = 'core/core.ts';
+export const kernel = 'packages/core/kernel';
+export const api = 'packages/core/extension';
+export const conformance = 'packages/core/engine/specs/extensiontest';
+export const engineZone = 'packages/core/engine';
+export const coreFile = 'packages/core/core.ts';
 export const marker = 'specs';
 export const emulatorFolders = [
     'packages/test/case',

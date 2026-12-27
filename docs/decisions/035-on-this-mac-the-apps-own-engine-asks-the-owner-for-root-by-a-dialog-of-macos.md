@@ -9,7 +9,7 @@ A plan with an admin step gets root on a host by one `sudo -A -v`, asked through
 
 ## Decision
 
-- **The program is the app's own engine.** The composition root of the engine (`app/engine/asking.ts`) names the file the process runs, every link followed, only on a Mac and only when that file is the engine inside an app's bundle. No variable of the environment, no file, no word of a call and no input of a plugin chooses it, and the bundle ships no other program for it.
+- **The program is the app's own engine.** The composition root of the engine (`apps/engine/asking.ts`) names the file the process runs, every link followed, only on a Mac and only when that file is the engine inside an app's bundle. No variable of the environment, no file, no word of a call and no input of a plugin chooses it, and the bundle ships no other program for it.
 - **An engine run from no app names none.** Started at a terminal, over ssh, or from the sources, it has no face at the screen: every plan with an admin step is refused, and the engine runs no `sudo` at its start.
 - **sudo starts that program with the question as its one word.** The engine's entry reads its words first: one word that opens and ends as every question of the port does is the question, and the process asks it and ends, composing nothing and opening nothing of the home.
 - **The question is drawn by a dialog of macOS's own**, `display dialog` of `/usr/bin/osascript` run by its absolute path with an empty environment: every admin step and its exact command, a hidden answer, "Don't Allow" and "Allow". What you type is written once to sudo's pipe and kept nowhere. "Don't Allow", a closed dialog, a dialog that cannot be drawn and no answer in time all refuse the plan.

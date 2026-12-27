@@ -14,7 +14,7 @@ when that is all the install needs.
 Only a single-line `installed-if.script` probe of at most 128 characters
 stays inline. That keeps a short condition beside its installer and keeps
 every installer available for separate review. These probes are
-[ignored by this build](../../core/machine/plugin/README.md#can-a-probe-skip-an-install).
+[ignored by this build](../../../packages/core/machine/plugin/README.md#can-a-probe-skip-an-install).
 Prefer a path or command when one proves installation.
 
 If the installer writes as an administrator, add `scripts/remove.sh`, name it with
@@ -28,7 +28,7 @@ signed with the app. See [the browser of the jobs](browser-sandbox.yaml).
 **Name every program a new Ubuntu 24.04 lacks in `requires`.** The image has
 neither `unzip` nor Node, for instance. A plugin that is there only for others,
 such as [unzip](unzip.yaml), has a `why` and `internal: true`.
-[A spec](../specs/plugins/bare/bare.test.ts) reads every script, sample and
+[A spec](../../specs/plugins/bare/bare.test.ts) reads every script, sample and
 check, and names the program that nothing brings. An installer of another maker
 is read by a person first, then written there with what it calls.
 

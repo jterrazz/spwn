@@ -1,7 +1,7 @@
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { effect } from '../../../plugins/dock/effect.ts';
+import { effect } from '../../../machines/plugins/dock/effect.ts';
 import { cleanup, dockOf, mac, recovery, run } from '../__setup__/mac.ts';
 
 function setApps(at: string, app: string): number {

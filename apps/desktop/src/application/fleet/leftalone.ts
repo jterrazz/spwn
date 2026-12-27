@@ -1,4 +1,4 @@
-// value: why the engine leaves an app out of an update (core/machine/plugin, `saying.ts`), by a phrase of each of its
+// value: why the engine leaves an app out of an update (packages/core/machine/plugin, `saying.ts`), by a phrase of each of its
 // value: sentences, and the same in a person's words.
 const REASONS: readonly (readonly [RegExp, string])[] = [
     [/the installed cop(?:y|ies) changed/u, 'changed by hand'],
@@ -18,7 +18,7 @@ const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said
 const reasonOf = (said: string): string | undefined =>
     REASONS.find(([phrase]) => phrase.test(said))?.[1];
 
-// value: how the row of an old app begins when an update leaves it (core/machine/overview, `item.ts`).
+// value: how the row of an old app begins when an update leaves it (packages/core/machine/overview, `item.ts`).
 const ROW = 'an update leaves it: ';
 
 // value: what stands on the row of an app an update leaves, in place of its button; none for one it moves.

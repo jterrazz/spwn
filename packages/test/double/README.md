@@ -71,11 +71,11 @@ the origin of an attestation.
 
 - An extension supplies `defineExtension` with a folder from
   `readExtensionFolder(path, label)`. [The resolved path](src/data.ts)
-  must be `extensions/<name>/specs/programs` inside the repository or
+  must be `packages/extensions/<domain>/<name>/specs/programs` inside the repository or
   the equivalent in the emulator's own fixtures. Copies and package
   data are refused. Keep `<program>/cases/*.spec.yaml`, the system's
   `attested/<system>.yaml` and both lists there.
-- Put models in `extensions/<name>/specs/__setup__/programs/`. Use
+- Put models in `packages/extensions/<domain>/<name>/specs/__setup__/programs/`. Use
   `defineProgram`, one answer per scenario, and `defineState` with
   JSON values. Give each a nonempty description. A new state needs
   one definition and a lowercase `<owner>/<name>`. Bare names belong to

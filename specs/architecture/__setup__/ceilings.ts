@@ -164,7 +164,7 @@ export function loosened(
 const lists = new Set(['declared.txt', 'pending.txt', 'typed.txt', 'unattested.txt']);
 const debts = 'baseline.txt';
 const unread = new Set(['.artifacts', '.git', '__drafts__', '__fixtures__', 'node_modules']);
-const built = new Set(['app/desktop/dist', 'app/desktop/native/target', 'native/door/target']);
+const built = new Set(['apps/desktop/dist', 'apps/desktop/native/target', 'packages/native/door/target']);
 
 function found(files: Files, folder: string): readonly string[] {
     return files
@@ -183,7 +183,7 @@ function found(files: Files, folder: string): readonly string[] {
 }
 
 const commandsPage = 'docs/reference/commands.md';
-const messagesFile = 'app/cli/messages.yaml';
+const messagesFile = 'apps/cli/messages.yaml';
 
 function needed(files: Files, path: string, why: string): string {
     const text = files.read(path);

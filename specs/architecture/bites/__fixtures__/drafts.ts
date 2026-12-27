@@ -10,11 +10,11 @@ export const fixturesI32: readonly Fixture[] = [
         breaks: 'a brick of the engine that imports a draft by its path',
         patch: {
             [draft]: 'export const check = 0;\n',
-            'core/machine/machine/composition.ts':
-                "import { check } from '../../../__drafts__/outline/primitives/spec/package/src/index.ts';\nexport const checked = check;\n",
+            'packages/core/machine/machine/composition.ts':
+                "import { check } from '../../../../__drafts__/outline/primitives/spec/package/src/index.ts';\nexport const checked = check;\n",
         },
         says: [
-            `core/machine/machine/composition.ts: imports ../../../__drafts__/outline/primitives/spec/package/src/index.ts: ${imported}`,
+            `packages/core/machine/machine/composition.ts: imports ../../../../__drafts__/outline/primitives/spec/package/src/index.ts: ${imported}`,
         ],
     },
     {

@@ -41,7 +41,7 @@ are shared by the keys of one Machinefile plan and end with it, so an apply read
 APT and Homebrew [answer several names](internal/application/foreseeing.ts) in one command.
 Bun, uv, mise and the App Store answer one name each, up to four at a time.
 On a guest that takes a second per command, about 250 of those tools in one
-file pass the [90 seconds of a guest's plan](../../../app/engine/bounded.ts), and the
+file pass the [90 seconds of a guest's plan](../../../../apps/engine/bounded.ts), and the
 plan is refused with `engine.read-timeout`. Split the file, or plan it on a
 faster connection.
 The [budget specs](specs/plugin/budget/) limit the commands of a large plan.
@@ -380,7 +380,7 @@ fail authorization because its approved words lacked that version.
   The check compares Spwn's pins with `mise ls --json` and can accept
   a longer version matching a prefix. The bundled Bun plugin has no
   mise method. Its commands are [linked](#where-does-a-terminal-find-a-command).
-- [pkg](internal/domain/providers/pkg.ts) downloads a macOS installer
+- [pkg](internal/domain/providers/package.ts) downloads a macOS installer
   over HTTPS into a temporary directory under `/private/tmp` and runs
   it as root. Review the URL and trust its publisher. The step does
   not pin the package bytes. The Homebrew bootstrap can write a root-owned
@@ -467,7 +467,7 @@ database macOS keeps them in.
 
 Nothing opens for a script or an agent (no terminal, `--json`, or a word given by
 `--confirm`), by a Machinefile's apply or by the night. The
-[command line](../../../app/cli/application/command/attending.ts) alone says that a person is there.
+[command line](../../../../apps/cli/application/command/attending.ts) alone says that a person is there.
 Nothing opens in a guest nor on another Mac either: you get the words, and
 the command to type at that screen.
 

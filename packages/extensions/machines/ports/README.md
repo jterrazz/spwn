@@ -81,7 +81,7 @@ label. A port with no reported command has no `program` field.
 The extension runs commands through the machine with a [30-second bound](internal/infrastructure/clock/clock.ts).
 It cannot grant itself admin rights or read home files. Real listener output
 and signed-in Serve and Funnel cases, including HTTP, remain
-[pending](../../packages/test/systems/pending.txt).
+[pending](../../../test/systems/pending.txt).
 
 ## What does `--plan` read?
 
@@ -102,8 +102,8 @@ failed HTTPS change can leave the old entry in place without saving a retry.
 Check the serving network and retry the requested change explicitly.
 
 Resolve outstanding shares **before** disabling this extension. A
-[normal reset](../../core/engine/memory/README.md#what-does-reset-erase) keeps
-`ports.ports`, including pending withdrawals. A [fresh start](../../core/engine/memory/README.md#before-a-fresh-start)
+[normal reset](../../../core/engine/memory/README.md#what-does-reset-erase) keeps
+`ports.ports`, including pending withdrawals. A [fresh start](../../../core/engine/memory/README.md#before-a-fresh-start)
 is refused while a share is served or waits to be withdrawn. Spwn keeps only the last table for each machine.
 When a beat can verify an entry has gone, it forgets the share without
 automatically serving it again. Removing a declaration never withdraws the

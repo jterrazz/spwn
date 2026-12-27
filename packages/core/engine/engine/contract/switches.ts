@@ -83,7 +83,7 @@ export type Switch = { readonly on: boolean };
 const onField = required(bool(), 'whether the extension is on for the machine', label);
 
 export const switchDocument = new Document({
-    address: 'core/engine/engine/README.md',
+    address: 'packages/core/engine/engine/README.md',
     kind: 'switch',
     root: object('a switch', 'Whether one extension is on for one machine.', { on: onField }),
 });

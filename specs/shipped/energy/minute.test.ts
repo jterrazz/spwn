@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { unmade } from '../../../app/engine/specs/whole/__setup__/homes.ts';
+import { unmade } from '../../../apps/engine/specs/whole/__setup__/homes.ts';
 import { budgetsOf, judged } from '../__setup__/budgets.ts';
 import { budgetsFile, hourly, measures, weighed } from './__setup__/budgets.ts';
 import { minute, states } from './__setup__/rest.ts';

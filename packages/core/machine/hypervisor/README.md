@@ -25,7 +25,7 @@ The contract of what runs a virtual machine, below images and machines.
 The [sequence](specs/hypervisor/sequence/), [proof](specs/hypervisor/proof/)
 and [identity](specs/hypervisor/identity/) specs cover different parts of this path.
 They do not establish the guarantees required to rebuild a machine.
-[ADR-042](../../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
+[ADR-042](../../../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
 keeps that operation closed.
 
 ## How long may a run of `tart` go quiet?
@@ -220,7 +220,7 @@ least daily. A run in between compares the sum already taken. A missing sum or m
 `hypervisor.tart-untrusted`. The recorded sum checks for later changes.
 It cannot authenticate the original download. Keep the directory private.
 The runner uses a path. A replacement by the same account after the check
-can escape detection. See [ADR-012](../../../docs/decisions/012-the-engines-own-tart-is-run-by-its-path-held-to-the-file-it-read.md).
+can escape detection. See [ADR-012](../../../../docs/decisions/012-the-engines-own-tart-is-run-by-its-path-held-to-the-file-it-read.md).
 
 ## Where does Tart keep guest data?
 
@@ -295,7 +295,7 @@ checked operation succeeds. The final check and Tart's own name lookup
 remain separate. A concurrent change can still win that race.
 
 See [image recovery](../image/README.md#what-can-a-failed-build-leave).
-The [pending Mac scenarios](../../../specs/acceptance/hypervisor/) cover
+The [pending Mac scenarios](../../../../specs/acceptance/hypervisor/) cover
 placement, boot, bridging, address lookup and interruption. Doubles
 cannot establish that a real Mac downloads, unpacks or runs this release,
 assigns a new address, clones a registry image or honors the console

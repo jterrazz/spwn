@@ -3,7 +3,7 @@
 **Status:** Proposed
 **Date:** 2026-12-16
 
-This is a proposal and is not built. No stable id is kept. A line can hold the [resolved machine name](../../primitives/journal/README.md) as `target`, which a later machine can reuse.
+This is a proposal and is not built. No stable id is kept. A line can hold the [resolved machine name](../../packages/primitives/journal/README.md) as `target`, which a later machine can reuse.
 
 ## Context
 

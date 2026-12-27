@@ -1,10 +1,10 @@
-import { document } from '../../../../core/plugin/manifest.ts';
+import { document } from '../../../../packages/core/plugin/manifest.ts';
 import { allPending } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 import type { Run } from '../../__setup__/tree.ts';
 
-const pending = 'core/plugin/specs/schema/pending.txt';
-const cases = 'core/plugin/specs/schema/manifest.cases.yaml';
+const pending = 'packages/core/plugin/specs/schema/pending.txt';
+const cases = 'packages/core/plugin/specs/schema/manifest.cases.yaml';
 
 const noKind =
     "- does: 'no kind'\n  proves: ['. no-kind']\n  given: \"summary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']\n";

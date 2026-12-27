@@ -5,7 +5,7 @@ import { lines } from '../../__setup__/port.ts';
 import { unselected } from '../../__setup__/unselected.ts';
 
 // value: the fields a plugin may declare that nothing reads yet, each with why.
-const unread = 'core/plugin/specs/schema/no-consumer.yaml';
+const unread = 'packages/core/plugin/specs/schema/no-consumer.yaml';
 
 // value: how one test ended in one report.
 export type Case = {

@@ -17,6 +17,6 @@ directory's configuration file. It supplies no environment overrides.
 - Opens a configuration file or consults the live environment to resolve a section.
 - Sets the state of a machine. A [setting](../../machine/setting/README.md) owns that work.
 
-[Configuration](../../../docs/reference/configuration.md) shows the sources the
+[Configuration](../../../../docs/reference/configuration.md) shows the sources the
 shipped program actually supplies. The [resolver tests](__tests__/configuration.test.ts)
 exercise precedence and refusals.

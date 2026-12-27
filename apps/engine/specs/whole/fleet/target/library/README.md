@@ -9,7 +9,7 @@ machinefiles/   one job per file: its system and size, its tags (its sector firs
 plugins/        the checks the jobs name that the store does not hold yet, each a file of its own
 ```
 
-Every file names the others by their Library name, `'@spwn/<name>'`, as a file of the store. A name that is a file here is one of these drafts; any other is a plugin or a pack the store ships: the tools, the agent, HyperFrames and the skills of each trade moved to `store/plugins/` with lot SETUP-L9, and the pack every job starts from, `agent-base`, to `store/packs/`.
+Every file names the others by their Library name, `'@spwn/<name>'`, as a file of the store. A name that is a file here is one of these drafts; any other is a plugin or a pack the store ships: the tools, the agent, HyperFrames and the skills of each trade moved to `store/machines/plugins/` with lot SETUP-L9, and the pack every job starts from, `agent-base`, to `store/machines/packs/`.
 
 ## Plugins
 

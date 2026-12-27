@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { effect } from '../../../plugins/dock/effect.ts';
+import { effect } from '../../../machines/plugins/dock/effect.ts';
 import { cleanup, dockOf, mac, run, tile } from '../__setup__/mac.ts';
 
 const folder = '.config/dock-spwn';
@@ -44,7 +44,7 @@ function set(at: string, value: object): number {
 }
 
 // invariant: the guard of the Dock v0.1.0 set, beside the whole engine's guard of the state it left
-// (app/engine/specs/whole/fleet/released.test.ts). Both are deleted the day no Mac runs v0.1.0.
+// (apps/engine/specs/whole/fleet/released.test.ts). Both are deleted the day no Mac runs v0.1.0.
 describe('released', () => {
     afterEach(cleanup);
 

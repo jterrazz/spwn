@@ -31,7 +31,7 @@ describe('darwin', () => {
                             PATH: process.env.PATH,
                         },
                         stdin: Buffer.from(
-                            'version-proof:\n\tbun $(BAKED) $(BUILT) app/cli/spwn.bin.ts --version --json\n',
+                            'version-proof:\n\tbun $(BAKED) $(BUILT) apps/cli/spwn.bin.ts --version --json\n',
                         ),
                     },
                 );
@@ -126,10 +126,10 @@ describe('darwin', () => {
         const folder = '.artifacts/bun/darwin-arm64';
         expect(lines).toStrictEqual([
             `bun specs/shipped/__setup__/strike.ts bun-darwin-arm64 ${folder}/runtime`,
-            ...linesOf(tree, `${folder}/engine`, 'app/engine/engine.bin.ts', 'darwin-arm64'),
-            ...linesOf(tree, `${folder}/spwn`, 'app/cli/spwn.bin.ts', 'darwin-arm64'),
+            ...linesOf(tree, `${folder}/engine`, 'apps/engine/engine.bin.ts', 'darwin-arm64'),
+            ...linesOf(tree, `${folder}/spwn`, 'apps/cli/spwn.bin.ts', 'darwin-arm64'),
             'bun specs/shipped/__setup__/strike.ts host .artifacts/host/runtime',
-            ...linesOf(tree, '.artifacts/host/engine', 'app/engine/engine.bin.ts'),
+            ...linesOf(tree, '.artifacts/host/engine', 'apps/engine/engine.bin.ts'),
         ]);
     });
 });

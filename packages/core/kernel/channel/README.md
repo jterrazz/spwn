@@ -24,7 +24,7 @@ An ordinary mismatch disables that channel and its dependents.
 | An ordinary channel is absent or differs                          | Leave it off. A channel that needs it cannot run either. |
 
 Both sides contribute dependencies. The [comparison tests](__tests__/compare.test.ts)
-show which channels remain available. [Link channels](../../../docs/reference/channels.md)
+show which channels remain available. [Link channels](../../../../docs/reference/channels.md)
 lists the marks this build declares. The build label helps identify a peer.
 It never selects a translation. The [sentence](sentence.ts) names the older
 of the two [versions](release.ts) as the Mac to update, and never a field. A disabled channel refuses calls in both

@@ -32,7 +32,7 @@ the separate [device-key transport](../link/README.md).
    through batch SSH with a host key you already trust. The probe allows no
    prompts or forwarding and gets no inherited SSH agent environment.
 2. On the Mac making the request, edit the preferences with
-   [`spwn preferences edit`](../../../app/cli/README.md#what-works-with-the-app-closed).
+   [`spwn preferences edit`](../../../../apps/cli/README.md#what-works-with-the-app-closed).
    The [file](../../kernel/configuration/place.ts)
    is `~/.config/spwn/preferences.yaml` for Spwn and
    `~/.config/spwn-next/preferences.yaml` for Spwn Next. Use `spwn-next`
@@ -141,8 +141,8 @@ Even an eligible call can be refused for a local path. The handler gets
 the name this Mac assigned. The book compares fingerprints without stopping
 at the first differing byte. A device cannot dismiss its own finding remotely.
 
-The [Mac acceptance cases](../../../specs/acceptance/pending.txt) include
+The [Mac acceptance cases](../../../../specs/acceptance/pending.txt) include
 checks that the pairing specs on doubles cannot establish.
 
 Read the [pairing](specs/device/pairing/), [book](specs/device/book/) and
-[anchor](specs/device/anchor/) specs alongside the [trust boundaries](../../../docs/concepts/trust.md).
+[anchor](specs/device/anchor/) specs alongside the [trust boundaries](../../../../docs/concepts/trust.md).

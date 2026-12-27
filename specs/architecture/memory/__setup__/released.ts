@@ -1,4 +1,4 @@
-import { released, releases, stamp } from '../../../../core/engine/memory/composition.ts';
+import { released, releases, stamp } from '../../../../packages/core/engine/memory/composition.ts';
 
 // invariant: the check a release build runs first: the stamp of this build's memory is the head of the ledger of
 // releases, or the build is refused, saying the release to append.

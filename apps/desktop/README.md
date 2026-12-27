@@ -24,7 +24,7 @@ The one desktop app of the program: its window, the Guide of its first launch an
 ## Which data does the window draw?
 
 A release reads the engine. It ignores the development options and takes
-command names from the [build channel](../../core/kernel/program/channels.ts).
+command names from the [build channel](../../packages/core/kernel/program/channels.ts).
 Use the display API for each command in a chain. [Vite](vite.config.ts) defaults
 to Next for source builds and uses release names for the browser proof.
 Only demo mode swaps in the development entry for the app.
@@ -55,7 +55,7 @@ The [Linux entry](src/linux.ts) is an outline. No Linux desktop ships.
 
 ### When does the window ask again?
 
-Machines, ports and needs come from one watch, [`facts.watch`](../../core/engine/facts/README.md).
+Machines, ports and needs come from one watch, [`facts.watch`](../../packages/core/engine/facts/README.md).
 The engine tells each one when it changes, and only its row is drawn
 again. A read that is not a fact yet is asked as before, through the
 [same store](src/infrastructure/outbound/engine/store.ts).
@@ -131,7 +131,7 @@ before each one. Declining one stops the rest.
 
 | Control        | Limit on the engine source                                                                                                                                                                                                                                                                                                   |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Health         | Reads `checks.list`. **Check now** and a device's **Try now** send no approval. [Linking](../../core/engine/device/README.md) records an outbound SSH route. Pairing concerns admission.                                                                                                                                     |
+| Health         | Reads `checks.list`. **Check now** and a device's **Try now** send no approval. [Linking](../../packages/core/engine/device/README.md) records an outbound SSH route. Pairing concerns admission.                                                                                                                                     |
 | Rules          | Switches and the upkeep hour are local. For [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own), the warning appears at confirmation, and under a rule while it is on. Cancel has focus. Only **Turn on** sends consent.                                                      |
 | Journal        | Actor, rule and elapsed time appear only when recorded.                                                                                                                                                                                                                                                                      |
 | Extensions     | Public plugin settings are separate from extension policies. [Refresh](src/infrastructure/inbound/window/pages/extensions/choices.tsx) retries pending work. A returned replacement digest prompts for approval again.                                                                                                       |

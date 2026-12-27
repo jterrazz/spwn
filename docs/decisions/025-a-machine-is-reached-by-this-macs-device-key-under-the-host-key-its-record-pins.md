@@ -5,7 +5,7 @@
 
 ## Context
 
-One key identifies a Mac: the device key of `core/engine/device`, a P-256 key in the Secure Enclave. A second key kept for its guests would be one more thing to steal. A lockdown takes the password of `admin` away, which is safe only once a login by a key has answered.
+One key identifies a Mac: the device key of `packages/core/engine/device`, a P-256 key in the Secure Enclave. A second key kept for its guests would be one more thing to steal. A lockdown takes the password of `admin` away, which is safe only once a login by a key has answered.
 
 ## Decision
 

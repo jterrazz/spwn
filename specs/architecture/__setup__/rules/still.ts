@@ -4,9 +4,9 @@ import type { Rule } from '../rule.ts';
 import { lineOf, nodesOf, productFiles, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 
-const windowed = 'app/desktop/src';
+const windowed = 'apps/desktop/src';
 const drawn = `${windowed}/infrastructure/inbound/window`;
-const shared = 'ui/components/package/src/graphite';
+const shared = 'packages/ui/components/package/src/graphite';
 
 // value: the movements of the window that name no end of their own, each by its file and its name, with the state that
 // ends it. A name joins this list with such a state or not at all.

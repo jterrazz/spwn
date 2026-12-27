@@ -9,7 +9,7 @@ type Skill = {
     readonly summary?: string;
 };
 
-const folder = join(import.meta.dirname, '../../../machinefiles');
+const folder = join(import.meta.dirname, '../../../machines/machinefiles');
 const jobs = [
     [
         'developer',

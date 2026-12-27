@@ -15,18 +15,18 @@ export type Api = {
 
 // value: the API whose surface tells two builds apart, and the module its mark is written in.
 export const marked = {
-    file: 'core/extension/mark.generated.ts',
-    folder: 'core/extension',
+    file: 'packages/core/extension/mark.generated.ts',
+    folder: 'packages/core/extension',
 } as const;
 
 export const apis: readonly Api[] = [
     {
-        faces: ['core/extension/index.ts', 'core/extension/display.ts'],
-        folder: 'core/extension',
+        faces: ['packages/core/extension/index.ts', 'packages/core/extension/display.ts'],
+        folder: 'packages/core/extension',
     },
     {
-        faces: ['core/plugin/plugin.ts', 'core/plugin/manifest.ts'],
-        folder: 'core/plugin',
+        faces: ['packages/core/plugin/plugin.ts', 'packages/core/plugin/manifest.ts'],
+        folder: 'packages/core/plugin',
     },
 ];
 
@@ -44,7 +44,7 @@ type Read = {
 
 function optionsOf(): ts.CompilerOptions {
     const parsed = ts.getParsedCommandLineOfConfigFile(
-        join(root, 'core/tsconfig.json'),
+        join(root, 'packages/core/tsconfig.json'),
         {},
         {
             ...ts.sys,
@@ -54,13 +54,13 @@ function optionsOf(): ts.CompilerOptions {
         },
     );
     if (parsed === undefined) {
-        throw new Error('core/tsconfig.json is not read');
+        throw new Error('packages/core/tsconfig.json is not read');
     }
     return { ...parsed.options, declaration: true, emitDeclarationOnly: true, noEmit: false };
 }
 
 // invariant: a file of the disk is parsed once for every program of a run: each is built from the same options of
-// `core/tsconfig.json`, which alone say how a file is parsed and bound, and no proof writes in the tree it reads.
+// `packages/core/tsconfig.json`, which alone say how a file is parsed and bound, and no proof writes in the tree it reads.
 const parsed = new Map<string, ts.SourceFile | undefined>();
 
 function parsedOnce(

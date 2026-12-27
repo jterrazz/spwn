@@ -106,7 +106,7 @@ const targetKept = object('its target', 'What it acts on, by the key of the lock
 
 // value: an operation as the memory keeps it, judged by this description before it is written and when it is read.
 export const storedOperation = new Document<Stored>({
-    address: 'core/engine/engine/README.md',
+    address: 'packages/core/engine/engine/README.md',
     kind: 'operation',
     root: object(
         'an operation',

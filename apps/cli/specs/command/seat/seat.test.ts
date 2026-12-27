@@ -50,7 +50,7 @@ function recording(env: readonly string[]): readonly [Terminal, Asked[]] {
 // value: the one file K-01 lets read the environment, run by a program of its own.
 const adapter = fileURLToPath(
     new URL(
-        '../../../../../core/engine/engine/internal/infrastructure/process/environment.ts',
+        '../../../../../packages/core/engine/engine/internal/infrastructure/process/environment.ts',
         import.meta.url,
     ),
 );

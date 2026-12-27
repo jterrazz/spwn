@@ -3,8 +3,8 @@ import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 
 // value: the one file of the program that names the root guard, and the wire the engine writes to the child of a plan.
-const steps = 'core/engine/system/internal/application/root/steps.ts';
-const wire = 'core/engine/system/internal/application/root/wire.ts';
+const steps = 'packages/core/engine/system/internal/application/root/steps.ts';
+const wire = 'packages/core/engine/system/internal/application/root/wire.ts';
 const guardName = 'spwn-supervise';
 
 // value: the fields each type of the wire to the child holds, a closed list: a path for the guard has no field.
@@ -65,7 +65,7 @@ export const guardNamed: Rule = {
 // value: the crate of the door, and the most lines of Rust it holds outside its tests and its proofs: the addon, its
 // keychain over the Security framework, the Secure Enclave's key with the owner's sheet and the root guard, at their
 // measured size and a small margin.
-const crate = 'native/door';
+const crate = 'packages/native/door';
 const budget = 2460;
 const aside = new Set(['target', 'tests']);
 

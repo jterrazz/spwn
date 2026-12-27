@@ -25,7 +25,7 @@ need both occurrences. Keys must be scalars. See the
 A row Spwn wrote itself is [read as JSON](kept.ts), with the same shape and
 refusals. One that is not JSON goes through the YAML reader.
 
-The reader follows go-yaml 3.0.5, under [its own license](../../../docs/_assets/go-yaml-license.txt).
+The reader follows go-yaml 3.0.5, under [its own license](../../../../docs/_assets/go-yaml-license.txt).
 
 A [document](document.ts) has a `kind` and one shape for that kind.
 There is no format number or automatic upgrade. The reader checks the
@@ -51,9 +51,9 @@ value's JSON and rejects a missing, empty or repeated tag.
 1. Describe it alongside the other fields of the document. Start with [the typed readers](typed.ts)
    and the [object reader](object.ts).
 2. Exercise an accepted value and the relevant failures. The
-   [document rules](../../../specs/architecture/__setup__/rules/documents.ts) check each
+   [document rules](../../../../specs/architecture/__setup__/rules/documents.ts) check each
    claim against the description.
-3. Regenerate [schema coverage](../../../docs/reference/schema-coverage.md).
+3. Regenerate [schema coverage](../../../../docs/reference/schema-coverage.md).
    Inspect both pending checks and the [generated forms](../generator/README.md).
 
 The [change report](diff.ts) checks both directions. Can the new reader

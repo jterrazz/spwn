@@ -25,7 +25,7 @@ The check reads the folder of the run and nothing else. It does not see:
 
 - a folder made anywhere else: `/var/tmp`, the home, the repository, or `/tmp` by a path that does not come from
   `tmpdir()`. R-08 refuses only a literal `/tmp` handed to `mkdtemp`;
-- what a story of the command line leaves. Its [stand-in](../../../app/cli/specs/__setup__/stand-in.ts) removes its own
+- what a story of the command line leaves. Its [stand-in](../../../apps/cli/specs/__setup__/stand-in.ts) removes its own
   short home and looks nowhere else;
 - the suites of a cell, of a guest and of the desktop.
 
@@ -35,20 +35,20 @@ On Linux `make test` runs the Bun suites under a [guard](guard.c) that asks the 
 the programs of [`reach.txt`](../route/reach.txt) start, and the files the proofs write themselves. Any other one is
 refused, and the run fails and names it, even when the proof hid the refusal. A script is judged with the program its
 first line names. What a run leaves behind is judged for one more second, then killed. Each story of the command line runs
-under the same guard with a [shorter list](../../../app/cli/specs/__setup__/bounded.ts).
+under the same guard with a [shorter list](../../../apps/cli/specs/__setup__/bounded.ts).
 
 - Put a double of the program on the PATH of the proof.
 - Prove a real program in a [cell](../cell/README.md).
 - The list holds for the whole run, never for one proof. `iconv` is on it for
-  [`followed.test.ts`](../../../app/engine/specs/whole/fleet/followed.test.ts) alone. That proof follows each repair
+  [`followed.test.ts`](../../../apps/engine/specs/whole/fleet/followed.test.ts) alone. That proof follows each repair
   word for word, and `iconv` reads and writes only its scratch home.
-- `test` is on it for [`shell.test.ts`](../../../core/machine/plugin/specs/plugin/budget/shell.test.ts) alone. A plan
+- `test` is on it for [`shell.test.ts`](../../core/machine/plugin/specs/plugin/budget/shell.test.ts) alone. A plan
   asks a machine whether a path is there with `test -e`, and that proof holds the answer of this computer's own `test`
   against the one its shell gives. `test` only looks.
-- `stat` is on it for [`identity.test.ts`](../../../core/engine/engine/specs/engine/guest/identity.test.ts) and
-  [`hostile.test.ts`](../../../core/engine/engine/specs/engine/guest/hostile.test.ts) alone. An erase in a guest asks
+- `stat` is on it for [`identity.test.ts`](../../core/engine/engine/specs/engine/guest/identity.test.ts) and
+  [`hostile.test.ts`](../../core/engine/engine/specs/engine/guest/hostile.test.ts) alone. An erase in a guest asks
   `stat` which folder stands at a name, and these proofs run the guest's own words on a scratch home. `stat` only looks.
-- `du` is on it for [`scripts.test.ts`](../../../core/machine/plugin/specs/plugin/agents/scripts.test.ts) alone. A skill
+- `du` is on it for [`scripts.test.ts`](../../core/machine/plugin/specs/plugin/agents/scripts.test.ts) alone. A skill
   is fetched under a size limit that its step measures with `du`, and that proof runs the whole step in its scratch
   home. `du` only reads sizes.
 - A Mac offers no such guard. Nothing is held there.
@@ -62,7 +62,7 @@ Chromium drops every load that is opening its connection when an address of the 
 (`net::ERR_NETWORK_CHANGED`), a load from localhost too. On Linux a container that lives two seconds changes one as it
 starts and one as it ends. A spec file loaded at that moment fails with `Failed to fetch dynamically imported module`,
 or its page never gets ready (`The iframe … did not become ready`), and none of its tests run. The suites and the
-browser stories of the [window](../../../app/desktop/package.json), and the suite of the
-[components](../../../ui/components/package/package.json), therefore start through [`unmoved.ts`](unmoved.ts), which
+browser stories of the [window](../../../apps/desktop/package.json), and the suite of the
+[components](../../ui/components/package/package.json), therefore start through [`unmoved.ts`](unmoved.ts), which
 refuses their processes the one socket that brings this news. A file that does not load for another cause still fails
 the run and is named.

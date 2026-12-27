@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 // value: the system the door of this host is built for, the door and the sum its build wrote.
 export const system = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';
-const root = fileURLToPath(new URL('../../../../../../../..', import.meta.url));
+const root = fileURLToPath(new URL('../../../../../../../../..', import.meta.url));
 export const built = join(root, `.artifacts/door/${system}`);
 
 export function sha(given: Uint8Array): string {
@@ -88,7 +88,7 @@ export class Folders {
     // sum given, and compiled there into `other`: a program whose embedded sum is another door's than its own. The
     // loader's folder is copied whole, since a macro is run by the build and is not among the files it says it read.
     another(sum: string): null | number {
-        const local = 'core/engine/system/internal/infrastructure/local';
+        const local = 'packages/core/engine/system/internal/infrastructure/local';
         const { program } = this.compiled('program');
         const read = inputs(`${program}.json`)
             .map((input) => relative(root, resolve(input)))

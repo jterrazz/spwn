@@ -10,7 +10,7 @@
 ## Decision
 
 - A key may answer an update: the steps that move the items its document lists as far as the document allows. A key without one has nothing that moves.
-- `machinefile update` is a call of `core/machine/machinefile`. It asks each key that answers, in the plan's order, and runs the steps as an apply runs a plan: shown with a digest, run only when given it back, a failure stopping its key and what waits on it, admin steps through the one port of root.
+- `machinefile update` is a call of `packages/core/machine/machinefile`. It asks each key that answers, in the plan's order, and runs the steps as an apply runs a plan: shown with a digest, run only when given it back, a failure stopping its key and what waits on it, admin steps through the one port of root.
 - An update writes neither your file nor the record of what was applied: what it moved is said in its answer.
 
 ## Consequences

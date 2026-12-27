@@ -84,7 +84,7 @@ function answersMode(node: ts.Node): node is ts.SignatureDeclaration {
 
 // value: the one file that makes a failure from a value made elsewhere: the kernel's carrier, which tells a failure
 // that crossed from another process word for word.
-const carrier = 'core/kernel/command/carried.ts';
+const carrier = 'packages/core/kernel/command/carried.ts';
 
 // value: whether a failure's one argument is written where it is, an object or a text.
 function literalOrText(node: ts.Expression): boolean {

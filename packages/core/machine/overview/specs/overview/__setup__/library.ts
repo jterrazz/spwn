@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import type { Checked } from '../../../composition.ts';
 
-const folder = join(import.meta.dir, '../../../../../../store/plugins');
+const folder = join(import.meta.dir, '../../../../../../../store/machines/plugins');
 
 const encoder = new TextEncoder();
 

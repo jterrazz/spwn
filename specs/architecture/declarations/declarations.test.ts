@@ -22,24 +22,24 @@ const fixturesW03: readonly Fixture[] = [
         program: changed('machines.delete', { confirm: 'undefined', mark: 'acts' }),
         rule: 'W-03',
         says: [
-            'core/machine/machine/contract/machines.ts#remove: the call `machines.delete` destroys and declares no `confirm`: it states what is lost, so the surface asks first',
+            'packages/core/machine/machine/contract/machines.ts#remove: the call `machines.delete` destroys and declares no `confirm`: it states what is lost, so the surface asks first',
         ],
     },
     {
         breaks: 'a call that resets and states nothing lost',
         program: added(
-            call({ at: 'core/engine/memory/contract/memory.ts#empty', name: 'memory.reset' }),
+            call({ at: 'packages/core/engine/memory/contract/memory.ts#empty', name: 'memory.reset' }),
         ),
         rule: 'W-03',
         says: [
-            'core/engine/memory/contract/memory.ts#empty: the call `memory.reset` destroys and declares no `confirm`: it states what is lost, so the surface asks first',
+            'packages/core/engine/memory/contract/memory.ts#empty: the call `memory.reset` destroys and declares no `confirm`: it states what is lost, so the surface asks first',
         ],
     },
     {
         breaks: 'a call that forgets and confirms nothing',
         program: added(
             call({
-                at: 'core/machine/machine/contract/machines.ts#forget',
+                at: 'packages/core/machine/machine/contract/machines.ts#forget',
                 confirm: 'object',
                 mark: 'confirm',
                 name: 'machines.forget',
@@ -47,14 +47,14 @@ const fixturesW03: readonly Fixture[] = [
         ),
         rule: 'W-03',
         says: [
-            "core/machine/machine/contract/machines.ts#forget: the call `machines.forget` declares a `confirm` that is no function of its input: the confirmation is the kernel's, a function that says what is lost",
+            "packages/core/machine/machine/contract/machines.ts#forget: the call `machines.forget` declares a `confirm` that is no function of its input: the confirmation is the kernel's, a function that says what is lost",
         ],
     },
     {
         breaks: 'a call whose confirmation answers no kernel action',
         program: added(
             call({
-                at: 'core/machine/machine/contract/machines.ts#wipe',
+                at: 'packages/core/machine/machine/contract/machines.ts#wipe',
                 confirm: 'string',
                 mark: 'confirm',
                 name: 'machines.wipe',
@@ -62,7 +62,7 @@ const fixturesW03: readonly Fixture[] = [
         ),
         rule: 'W-03',
         says: [
-            "core/machine/machine/contract/machines.ts#wipe: the call `machines.wipe` declares a `confirm` that is no function of its input: the confirmation is the kernel's, a function that says what is lost",
+            "packages/core/machine/machine/contract/machines.ts#wipe: the call `machines.wipe` declares a `confirm` that is no function of its input: the confirmation is the kernel's, a function that says what is lost",
         ],
     },
     {
@@ -70,7 +70,7 @@ const fixturesW03: readonly Fixture[] = [
         program: changed('machines.start', { mark: '' }),
         rule: 'W-03',
         says: [
-            'core/machine/machine/contract/machines.ts#start: the call `machines.start` is marked "", none of acts, confirm, plans, reads: what a call does to a machine is its mark',
+            'packages/core/machine/machine/contract/machines.ts#start: the call `machines.start` is marked "", none of acts, confirm, plans, reads: what a call does to a machine is its mark',
         ],
     },
     {
@@ -78,7 +78,7 @@ const fixturesW03: readonly Fixture[] = [
         program: changed('machines.start', { mark: 'reads' }),
         rule: 'W-03',
         says: [
-            'core/machine/machine/contract/machines.ts#start: the call `machines.start` changes what it is asked on and is marked reads: mark it acts, confirm or plans, or write why it changes nothing in `readsThough`',
+            'packages/core/machine/machine/contract/machines.ts#start: the call `machines.start` changes what it is asked on and is marked reads: mark it acts, confirm or plans, or write why it changes nothing in `readsThough`',
         ],
     },
     {
@@ -98,7 +98,7 @@ const fixturesL21: readonly Fixture[] = [
         program: changed('machinefile.plan', { here: false }),
         rule: 'L-21',
         says: [
-            'core/machine/machinefile/contract/machinefile.ts#planOf: machinefile.plan takes an input marked path and says no `here`: a path of the Mac that answers is judged by its `here`',
+            'packages/core/machine/machinefile/contract/machinefile.ts#planOf: machinefile.plan takes an input marked path and says no `here`: a path of the Mac that answers is judged by its `here`',
         ],
     },
     {
@@ -106,7 +106,7 @@ const fixturesL21: readonly Fixture[] = [
         program: changed('machines.create', { here: true }),
         rule: 'L-21',
         says: [
-            'core/machine/machine/contract/machines.ts#create: says machines.create names a path of the Mac that answers, and it is not far: only a far call is refused a path',
+            'packages/core/machine/machine/contract/machines.ts#create: says machines.create names a path of the Mac that answers, and it is not far: only a far call is refused a path',
         ],
     },
     {
@@ -114,7 +114,7 @@ const fixturesL21: readonly Fixture[] = [
         program: changed('accounts.list', { inputs: { folder: { path: false } } }),
         rule: 'L-21',
         says: [
-            'extensions/accounts/contract/signins.ts#list: accounts.list is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
+            'packages/extensions/machines/accounts/contract/signins.ts#list: accounts.list is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
         ],
     },
     {
@@ -143,7 +143,7 @@ const fixturesL21: readonly Fixture[] = [
                                     name: 'survey.sweep',
                                 },
                             },
-                            file: 'extensions/survey/contract/survey.ts',
+                            file: 'packages/extensions/machines/survey/contract/survey.ts',
                         },
                     ],
                     [
@@ -165,7 +165,7 @@ const fixturesL21: readonly Fixture[] = [
         },
         rule: 'L-21',
         says: [
-            'extensions/survey/contract/survey.ts#sweep: survey.sweep is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
+            'packages/extensions/machines/survey/contract/survey.ts#sweep: survey.sweep is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
         ],
     },
     {
@@ -175,7 +175,7 @@ const fixturesL21: readonly Fixture[] = [
         }),
         rule: 'L-21',
         says: [
-            'extensions/accounts/contract/signins.ts#list: accounts.list is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
+            'packages/extensions/machines/accounts/contract/signins.ts#list: accounts.list is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
         ],
     },
     {
@@ -185,7 +185,7 @@ const fixturesL21: readonly Fixture[] = [
         }),
         rule: 'L-21',
         says: [
-            'extensions/accounts/contract/signins.ts#list: accounts.list is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
+            'packages/extensions/machines/accounts/contract/signins.ts#list: accounts.list is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
         ],
     },
     {
@@ -206,7 +206,7 @@ const fixturesL21: readonly Fixture[] = [
                                     name: 'survey.sweep',
                                 },
                             },
-                            file: 'extensions/survey/contract/survey.ts',
+                            file: 'packages/extensions/machines/survey/contract/survey.ts',
                         },
                     ],
                     [
@@ -227,7 +227,7 @@ const fixturesL21: readonly Fixture[] = [
         },
         rule: 'L-21',
         says: [
-            'extensions/survey/contract/survey.ts#sweep: survey.sweep is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
+            'packages/extensions/machines/survey/contract/survey.ts#sweep: survey.sweep is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
         ],
     },
     {
@@ -237,7 +237,7 @@ const fixturesL21: readonly Fixture[] = [
         }),
         rule: 'L-21',
         says: [
-            'extensions/accounts/contract/signins.ts#list: accounts.list is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
+            'packages/extensions/machines/accounts/contract/signins.ts#list: accounts.list is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
         ],
     },
     {
@@ -247,7 +247,7 @@ const fixturesL21: readonly Fixture[] = [
         }),
         rule: 'L-21',
         says: [
-            'core/machine/machine/contract/machines.ts#start: machines.start is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
+            'packages/core/machine/machine/contract/machines.ts#start: machines.start is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
         ],
     },
 ];
@@ -260,7 +260,7 @@ const fixturesW05: readonly Fixture[] = [
         program: changed('machines.delete', { mark: 'confirm' }),
         rule: 'W-05',
         says: [
-            'core/machine/machine/contract/machines.ts#remove: the call `machines.delete` changes something and answers no plan: mark it plans and bind it with its plan, or write why its command says enough in `unplanned`',
+            'packages/core/machine/machine/contract/machines.ts#remove: the call `machines.delete` changes something and answers no plan: mark it plans and bind it with its plan, or write why its command says enough in `unplanned`',
         ],
     },
     {
@@ -268,7 +268,7 @@ const fixturesW05: readonly Fixture[] = [
         program: changed('machines.start', { mark: 'acts' }),
         rule: 'W-05',
         says: [
-            'core/machine/machine/contract/machines.ts#start: the call `machines.start` changes something and answers no plan: mark it plans and bind it with its plan, or write why its command says enough in `unplanned`',
+            'packages/core/machine/machine/contract/machines.ts#start: the call `machines.start` changes something and answers no plan: mark it plans and bind it with its plan, or write why its command says enough in `unplanned`',
         ],
     },
     {

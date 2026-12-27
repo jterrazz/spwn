@@ -3,7 +3,7 @@ import type { Effect } from '../../../../plugin.ts';
 import { quoted } from '../../../../quote.ts';
 import { taken } from './taken.ts';
 
-// value: one secret of each family the screen of `core/kernel/secret` withholds, as the proof of the screen at the
+// value: one secret of each family the screen of `packages/core/kernel/secret` withholds, as the proof of the screen at the
 // failure boundary draws them, each issuer prefix built by join so no file holds a string a push protection reads as a
 // token.
 const secrets = [

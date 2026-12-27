@@ -4,14 +4,14 @@ status: living
 language: go
 decided-by: chair, to confirm
 needs:
-    - core/engine/system
-    - core/kernel/call
-    - core/kernel/command
-    - core/kernel/confirmation
-    - core/kernel/failure
-    - core/kernel/page
-    - core/kernel/record
-    - core/kernel/schema
+    - packages/core/engine/system
+    - packages/core/kernel/call
+    - packages/core/kernel/command
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/page
+    - packages/core/kernel/record
+    - packages/core/kernel/schema
 handed:
     - data
     - home

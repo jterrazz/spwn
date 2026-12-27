@@ -3,11 +3,11 @@ purpose: "Reads the three sources of the Library as one tree: the owner's files,
 status: living
 language: go
 needs:
-    - core/kernel/call
-    - core/kernel/command
-    - core/kernel/confirmation
-    - core/kernel/failure
-    - core/kernel/schema
+    - packages/core/kernel/call
+    - packages/core/kernel/command
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/schema
 publishes:
     calls:
         - library.list

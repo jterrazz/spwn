@@ -94,13 +94,13 @@ describe('kept', () => {
         // Given - the sound tree with the sign-ins accounts declares and ships
         const files = {
             ...sound(),
-            'extensions/accounts/extension.yaml': manifest(
+            'packages/extensions/machines/accounts/extension.yaml': manifest(
                 'accounts',
                 accountsMore,
                 'kinds:\n    - sign-in\n',
             ),
-            'extensions/accounts/store/sign-in/gh.yaml': 'kind: sign-in\n',
-            'extensions/accounts/store/sign-in/gh/README.md': '# gh\n',
+            'packages/extensions/machines/accounts/store/sign-in/gh.yaml': 'kind: sign-in\n',
+            'packages/extensions/machines/accounts/store/sign-in/gh/README.md': '# gh\n',
         };
 
         // Then - the rule of the entries says nothing of it
@@ -131,7 +131,7 @@ describe('kept', () => {
         // Given - the sound tree with a test of the root child that names the guard's path
         const files = {
             ...sound(),
-            'core/engine/system/specs/root/host/host.test.ts':
+            'packages/core/engine/system/specs/root/host/host.test.ts':
                 "export const guard = '/opt/spwn/spwn-supervise';\n",
         };
 

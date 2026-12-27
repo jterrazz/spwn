@@ -2,11 +2,11 @@ import { buildGuestOf as built, idOf, nextGuestOf as next, pinned } from '@spwn/
 import { realKernel } from '@spwn/core/engine/system';
 import { join } from 'node:path';
 
-import { declared as composed } from '../../../app/engine/declared.ts';
-import { holds, keyed, turned } from '../../../app/engine/held.ts';
-import { steps, turn, vault } from '../../../app/engine/keys.ts';
-import type { Key } from '../../../app/engine/keys.ts';
-import { wholeTurn } from '../../../app/engine/naming.ts';
+import { declared as composed } from '../../../apps/engine/declared.ts';
+import { holds, keyed, turned } from '../../../apps/engine/held.ts';
+import { steps, turn, vault } from '../../../apps/engine/keys.ts';
+import type { Key } from '../../../apps/engine/keys.ts';
+import { wholeTurn } from '../../../apps/engine/naming.ts';
 import { declaredIn } from '../__setup__/declared/declared.ts';
 
 // value: one row of the resource table: what is written, the keys that cover it, and every call that writes it.

@@ -42,7 +42,7 @@ export function updated(call: Call, view: View): Said {
     });
 }
 
-// value: the engine's step that moves one package of an app (core/machine/plugin, each manager's `update`), and the one
+// value: the engine's step that moves one package of an app (packages/core/machine/plugin, each manager's `update`), and the one
 // value: that reads what a manager holds first, which changes no app.
 const MOVES =
     /^(?:\S+: )?update (?:the (?:formula|(?<cask>cask)) )?(?<name>\S+)(?: \((?<version>[^)]+)\))?(?: with \S+)? for (?<plugin>[^\s,]+)(?<root>, as root)?$/iu;

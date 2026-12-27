@@ -9,7 +9,7 @@ type Health = Pick<Serving, 'health' | 'tone'>;
 const UNSET: Health = { health: 'no check is set', tone: 'off' };
 
 // value: what a server's check answered, in a sentence and its tone, by the word servers.list says
-// value: (extensions/servers/contract/servers.ts).
+// value: (packages/extensions/machines/servers/contract/servers.ts).
 const HEALTH: Readonly<Record<string, Health>> = {
     answers: { health: 'its check answers', tone: 'ok' },
     silent: { health: 'its check does not answer', tone: 'warn' },

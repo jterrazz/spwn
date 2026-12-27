@@ -4,9 +4,9 @@ import type { Fixture } from '../../__setup__/bites.ts';
 const reachesHost =
     'an extension reaches the host in internal/infrastructure/ alone, under the grant host-files';
 
-const machineBrick = 'core/machine/machine/brick.yaml';
+const machineBrick = 'packages/core/machine/machine/brick.yaml';
 
-const machineDeclared = brick('machine', 'living', 'needs: [core/kernel/call]\n');
+const machineDeclared = brick('machine', 'living', 'needs: [packages/core/kernel/call]\n');
 
 const unsecret = 'a fixture is committed for everyone to read, so it carries a stand-in, never the secret';
 
@@ -28,78 +28,78 @@ export const fixturesA03: readonly Fixture[] = [
         rule: 'A-03',
         breaks: 'an extension that exports a second function',
         patch: {
-            'extensions/storage/extension.ts':
+            'packages/extensions/machines/storage/extension.ts':
                 'export function storage(): void {}\nexport function reset(): void {}\n',
         },
         says: [
-            'extensions/storage: exports [storage reset]: an extension exports one value, the function its extension.ts names after it',
+            'packages/extensions/machines/storage: exports [storage reset]: an extension exports one value, the function its extension.ts names after it',
         ],
     },
     {
         rule: 'A-03',
         breaks: 'an extension that exports a variable',
-        patch: { 'extensions/storage/more.ts': 'export const fallback = 1;\n' },
+        patch: { 'packages/extensions/machines/storage/more.ts': 'export const fallback = 1;\n' },
         says: [
-            'extensions/storage: exports [storage fallback]: an extension exports one value, the function its extension.ts names after it',
+            'packages/extensions/machines/storage: exports [storage fallback]: an extension exports one value, the function its extension.ts names after it',
         ],
     },
     {
         rule: 'A-03',
         breaks: 'an extension that exports nothing',
-        patch: { 'extensions/storage/extension.ts': 'function storage(): void {}\nstorage();\n' },
+        patch: { 'packages/extensions/machines/storage/extension.ts': 'function storage(): void {}\nstorage();\n' },
         says: [
-            'extensions/storage: exports []: an extension exports one value, the function its extension.ts names after it',
+            'packages/extensions/machines/storage: exports []: an extension exports one value, the function its extension.ts names after it',
         ],
     },
     {
         rule: 'A-03',
         breaks: 'an extension whose one export is a value and no function',
-        patch: { 'extensions/storage/extension.ts': 'export const storage = {};\n' },
+        patch: { 'packages/extensions/machines/storage/extension.ts': 'export const storage = {};\n' },
         says: [
-            'extensions/storage: exports [storage]: an extension exports one value, the function its extension.ts names after it',
+            'packages/extensions/machines/storage: exports [storage]: an extension exports one value, the function its extension.ts names after it',
         ],
     },
     {
         rule: 'A-03',
         breaks: 'an extension that exports one function under another name',
-        patch: { 'extensions/storage/extension.ts': 'export function other(): void {}\n' },
+        patch: { 'packages/extensions/machines/storage/extension.ts': 'export function other(): void {}\n' },
         says: [
-            'extensions/storage: exports [other]: an extension exports one value, the function its extension.ts names after it',
+            'packages/extensions/machines/storage: exports [other]: an extension exports one value, the function its extension.ts names after it',
         ],
     },
     {
         rule: 'A-03',
         breaks: 'an extension whose one function is in another root file',
         patch: {
-            'extensions/storage/extension.ts': 'function storage(): void {}\nstorage();\n',
-            'extensions/storage/more.ts': 'export function storage(): void {}\n',
+            'packages/extensions/machines/storage/extension.ts': 'function storage(): void {}\nstorage();\n',
+            'packages/extensions/machines/storage/more.ts': 'export function storage(): void {}\n',
         },
         says: [
-            'extensions/storage: exports [storage]: an extension exports one value, the function its extension.ts names after it',
+            'packages/extensions/machines/storage: exports [storage]: an extension exports one value, the function its extension.ts names after it',
         ],
     },
     {
         rule: 'A-03',
         breaks: 'an extension that re-exports a name of another file',
-        patch: { 'extensions/storage/more.ts': "export { helper } from './helper.ts';\n" },
+        patch: { 'packages/extensions/machines/storage/more.ts': "export { helper } from './helper.ts';\n" },
         says: [
-            'extensions/storage: exports [storage helper]: an extension exports one value, the function its extension.ts names after it',
+            'packages/extensions/machines/storage: exports [storage helper]: an extension exports one value, the function its extension.ts names after it',
         ],
     },
     {
         rule: 'A-03',
         breaks: 'an extension that exports a namespace',
-        patch: { 'extensions/storage/more.ts': 'export namespace inner {}\n' },
+        patch: { 'packages/extensions/machines/storage/more.ts': 'export namespace inner {}\n' },
         says: [
-            'extensions/storage: exports [storage inner]: an extension exports one value, the function its extension.ts names after it',
+            'packages/extensions/machines/storage: exports [storage inner]: an extension exports one value, the function its extension.ts names after it',
         ],
     },
     {
         rule: 'A-03',
         breaks: 'an extension that exports an imported name',
-        patch: { 'extensions/storage/more.ts': "export import inner = require('./inner.ts');\n" },
+        patch: { 'packages/extensions/machines/storage/more.ts': "export import inner = require('./inner.ts');\n" },
         says: [
-            'extensions/storage: exports [storage inner]: an extension exports one value, the function its extension.ts names after it',
+            'packages/extensions/machines/storage: exports [storage inner]: an extension exports one value, the function its extension.ts names after it',
         ],
     },
 ];
@@ -111,11 +111,11 @@ export const fixturesA04: readonly Fixture[] = [
         rule: 'I-09',
         breaks: 'the application of an extension that runs a command by itself',
         patch: {
-            'extensions/accounts/internal/application/signins.ts':
+            'packages/extensions/machines/accounts/internal/application/signins.ts':
                 "import { spawn } from 'node:child_process';\nexport const run = spawn;\n",
         },
         says: [
-            `extensions/accounts/internal/application/signins.ts: imports node:child_process: ${reachesHost}`,
+            `packages/extensions/machines/accounts/internal/application/signins.ts: imports node:child_process: ${reachesHost}`,
         ],
     },
     {
@@ -129,19 +129,19 @@ export const fixturesA04: readonly Fixture[] = [
     {
         rule: 'I-09',
         breaks: "an adapter that touches the host's files without the grant",
-        patch: { 'extensions/accounts/extension.yaml': manifest('accounts', 'keys:\n    - signins\n') },
+        patch: { 'packages/extensions/machines/accounts/extension.yaml': manifest('accounts', 'keys:\n    - signins\n') },
         says: [
-            `${localAdapter}: imports node:fs, and extensions/accounts/extension.yaml grants no host-files: ${reachesHost}`,
+            `${localAdapter}: imports node:fs, and packages/extensions/machines/accounts/extension.yaml grants no host-files: ${reachesHost}`,
         ],
     },
     {
         rule: 'I-09',
         breaks: 'the value of an extension that reads the host',
         patch: {
-            'extensions/storage/extension.ts':
+            'packages/extensions/machines/storage/extension.ts':
                 "import { homedir } from 'node:os';\nexport function storage(): string {\n    return homedir();\n}\n",
         },
-        says: [`extensions/storage/extension.ts: imports node:os: ${reachesHost}`],
+        says: [`packages/extensions/machines/storage/extension.ts: imports node:os: ${reachesHost}`],
     },
 ];
 
@@ -151,16 +151,16 @@ export const fixturesA07: readonly Fixture[] = [
         rule: 'A-07',
         breaks: 'a holder inside the API of extensions',
         patch: {
-            'core/extension/zone.yaml': zone(
-                'core/extension',
-                'imports: [core/kernel]\n',
+            'packages/core/extension/zone.yaml': zone(
+                'packages/core/extension',
+                'imports: [packages/core/kernel]\n',
                 'api: true\n',
                 'holds:\n    - host\n',
             ),
-            'core/extension/host/host.ts': "import type { Call } from '../index.ts';\nexport type Held = Call;\n",
+            'packages/core/extension/host/host.ts': "import type { Call } from '../index.ts';\nexport type Held = Call;\n",
         },
         says: [
-            "core/extension/zone.yaml: holds host: an API is a surface and holds no holder; what holds a part is the engine's",
+            "packages/core/extension/zone.yaml: holds host: an API is a surface and holds no holder; what holds a part is the engine's",
         ],
     },
 ];
@@ -170,19 +170,19 @@ export const fixturesA08: readonly Fixture[] = [
     {
         rule: 'A-08',
         breaks: 'an extension that keeps a chain of steps of its own',
-        patch: { 'extensions/accounts/migrations/0001.ts': 'export const step = 1;\n' },
+        patch: { 'packages/extensions/machines/accounts/migrations/0001.ts': 'export const step = 1;\n' },
         says: [
-            "extensions/accounts/migrations/0001.ts: an extension keeps nothing only the owner can redo: a folder `migrations` is the engine's",
+            "packages/extensions/machines/accounts/migrations/0001.ts: an extension keeps nothing only the owner can redo: a folder `migrations` is the engine's",
         ],
     },
     {
         rule: 'A-08',
         breaks: 'an extension that keeps a vault of its own',
         patch: {
-            'extensions/accounts/internal/infrastructure/vault/keys.ts': 'export const keys = 1;\n',
+            'packages/extensions/machines/accounts/internal/infrastructure/vault/keys.ts': 'export const keys = 1;\n',
         },
         says: [
-            "extensions/accounts/internal/infrastructure/vault/keys.ts: an extension keeps nothing only the owner can redo: a folder `vault` is the engine's",
+            "packages/extensions/machines/accounts/internal/infrastructure/vault/keys.ts: an extension keeps nothing only the owner can redo: a folder `vault` is the engine's",
         ],
     },
 ];
@@ -193,26 +193,26 @@ export const fixturesD07: readonly Fixture[] = [
         rule: 'D-07',
         breaks: 'an extension that says no space',
         patch: {
-            'extensions/storage/extension.yaml': manifest('storage', 'grants:\n    - host-files\n').replace(
+            'packages/extensions/machines/storage/extension.yaml': manifest('storage', 'grants:\n    - host-files\n').replace(
                 'space: machine\n',
                 '',
             ),
         },
         says: [
-            'extensions/storage/extension.yaml: space "": an extension says which space it adds a capability to, one of [machine agent os]',
+            'packages/extensions/machines/storage/extension.yaml: space "": an extension says which space it adds a capability to, one of [machine agent os]',
         ],
     },
     {
         rule: 'D-07',
         breaks: 'an extension in a space the product does not have',
         patch: {
-            'extensions/storage/extension.yaml': manifest('storage', 'grants:\n    - host-files\n').replace(
+            'packages/extensions/machines/storage/extension.yaml': manifest('storage', 'grants:\n    - host-files\n').replace(
                 'space: machine',
                 'space: cloud',
             ),
         },
         says: [
-            'extensions/storage/extension.yaml: space "cloud": an extension says which space it adds a capability to, one of [machine agent os]',
+            'packages/extensions/machines/storage/extension.yaml: space "cloud": an extension says which space it adds a capability to, one of [machine agent os]',
         ],
     },
 ];
@@ -223,11 +223,11 @@ export const fixturesD08: readonly Fixture[] = [
         rule: 'D-08',
         breaks: 'a record an extension keeps as a history',
         patch: {
-            'extensions/accounts/extension.yaml': manifest('accounts', accountsMore, 'histories: [seen]\n'),
+            'packages/extensions/machines/accounts/extension.yaml': manifest('accounts', accountsMore, 'histories: [seen]\n'),
             [machineBrick]: `${machineDeclared}publishes:\n    records: [accounts.seen]\n`,
         },
         says: [
-            `${machineBrick}: keeps the record accounts.seen, which extensions/accounts, as a history, keeps already: a record has one owner`,
+            `${machineBrick}: keeps the record accounts.seen, which packages/extensions/machines/accounts, as a history, keeps already: a record has one owner`,
         ],
     },
     {
@@ -235,30 +235,30 @@ export const fixturesD08: readonly Fixture[] = [
         breaks: 'a record two bricks keep',
         patch: {
             [machineBrick]: `${machineDeclared}publishes:\n    records: [machine.machines]\n`,
-            'core/machine/setting/brick.yaml': brick(
+            'packages/core/machine/setting/brick.yaml': brick(
                 'setting',
                 'living',
-                'needs: [core/kernel/call, core/machine/machine]\n',
+                'needs: [packages/core/kernel/call, packages/core/machine/machine]\n',
                 'publishes:\n    records: [machine.machines]\n',
             ),
         },
         says: [
-            'core/machine/setting/brick.yaml: keeps the record machine.machines, which core/machine/machine keeps already: a record has one owner',
+            'packages/core/machine/setting/brick.yaml: keeps the record machine.machines, which packages/core/machine/machine keeps already: a record has one owner',
         ],
     },
     {
         rule: 'D-08',
         breaks: 'a primitive that keeps a record of another noun',
         patch: {
-            'primitives/board/brick.yaml': brick(
+            'packages/primitives/board/brick.yaml': brick(
                 'board',
                 'living',
-                'needs: [core/kernel/call]\n',
+                'needs: [packages/core/kernel/call]\n',
                 'publishes:\n    records: [machine.threads]\n',
             ),
         },
         says: [
-            'primitives/board/brick.yaml: keeps the record machine.threads: a primitive keeps only a record of its own noun, board',
+            'packages/primitives/board/brick.yaml: keeps the record machine.threads: a primitive keeps only a record of its own noun, board',
         ],
     },
     {
@@ -273,10 +273,10 @@ export const fixturesD08: readonly Fixture[] = [
         rule: 'D-08',
         breaks: 'a record kept by a unit of no space, outside the engine and the primitives',
         patch: {
-            'ui/theme/brick.yaml': brick('theme', 'living', 'publishes:\n    records: [theme.tones]\n'),
+            'packages/ui/theme/brick.yaml': brick('theme', 'living', 'publishes:\n    records: [theme.tones]\n'),
         },
         says: [
-            'ui/theme/brick.yaml: keeps the record theme.tones: a record is kept by a brick of the engine, of a space, or by a primitive of its own noun',
+            'packages/ui/theme/brick.yaml: keeps the record theme.tones: a record is kept by a brick of the engine, of a space, or by a primitive of its own noun',
         ],
     },
 ];
@@ -287,39 +287,39 @@ export const fixturesE07: readonly Fixture[] = [
         rule: 'E-07',
         breaks: 'a recorded session that holds a token',
         patch: {
-            'primitives/board/specs/gatewaytest/golden/session.json': `{"token": "${token}"}\n`,
+            'packages/primitives/board/specs/gatewaytest/golden/session.json': `{"token": "${token}"}\n`,
         },
         says: [
-            `primitives/board/specs/gatewaytest/golden/session.json:1: holds a password written in clear: ${unsecret}`,
-            `primitives/board/specs/gatewaytest/golden/session.json:1: holds a token of GitHub: ${unsecret}`,
+            `packages/primitives/board/specs/gatewaytest/golden/session.json:1: holds a password written in clear: ${unsecret}`,
+            `packages/primitives/board/specs/gatewaytest/golden/session.json:1: holds a token of GitHub: ${unsecret}`,
         ],
     },
     {
         rule: 'E-07',
         breaks: 'a golden that holds a private key',
         patch: {
-            'primitives/board/specs/gatewaytest/golden/key.txt': `-----BEGIN OPENSSH ${'PRIVATE KEY'}-----\nAAAA\n`,
+            'packages/primitives/board/specs/gatewaytest/golden/key.txt': `-----BEGIN OPENSSH ${'PRIVATE KEY'}-----\nAAAA\n`,
         },
-        says: [`primitives/board/specs/gatewaytest/golden/key.txt:1: holds a private key: ${unsecret}`],
+        says: [`packages/primitives/board/specs/gatewaytest/golden/key.txt:1: holds a private key: ${unsecret}`],
     },
     {
         rule: 'E-07',
         breaks: 'a line of code that holds a token',
         patch: {
-            'primitives/board/internal/infrastructure/files/token.ts': `\nexport const token = '${token}';\n`,
+            'packages/primitives/board/internal/infrastructure/files/token.ts': `\nexport const token = '${token}';\n`,
         },
         says: [
-            `primitives/board/internal/infrastructure/files/token.ts:2: holds a token of GitHub: ${unsecret}`,
+            `packages/primitives/board/internal/infrastructure/files/token.ts:2: holds a token of GitHub: ${unsecret}`,
         ],
     },
     {
         rule: 'E-07',
         breaks: 'a fixture of a test folder that holds a password in clear',
         patch: {
-            'extensions/accounts/__fixtures__/signin.json': `{\n  "password": "${'hunter2'}hunter2"\n}\n`,
+            'packages/extensions/machines/accounts/__fixtures__/signin.json': `{\n  "password": "${'hunter2'}hunter2"\n}\n`,
         },
         says: [
-            `extensions/accounts/__fixtures__/signin.json:2: holds a password written in clear: ${unsecret}`,
+            `packages/extensions/machines/accounts/__fixtures__/signin.json:2: holds a password written in clear: ${unsecret}`,
         ],
     },
     {
@@ -331,8 +331,8 @@ export const fixturesE07: readonly Fixture[] = [
     {
         rule: 'E-07',
         breaks: 'a test of the first folder of a zone, outside every zone, that holds a token',
-        patch: { 'core/specs/core/lists/lists.test.ts': `\n\nexport const token = '${token}';\n` },
-        says: [`core/specs/core/lists/lists.test.ts:3: holds a token of GitHub: ${unsecret}`],
+        patch: { 'packages/core/specs/core/lists/lists.test.ts': `\n\nexport const token = '${token}';\n` },
+        says: [`packages/core/specs/core/lists/lists.test.ts:3: holds a token of GitHub: ${unsecret}`],
     },
     {
         rule: 'E-07',
@@ -343,7 +343,7 @@ export const fixturesE07: readonly Fixture[] = [
     ...shapes.map(([kind, secret]) => ({
         rule: 'E-07',
         breaks: `a line of code that holds ${kind}`,
-        patch: { 'primitives/board/internal/infrastructure/files/kept.ts': `export const kept = '${secret}';\n` },
-        says: [`primitives/board/internal/infrastructure/files/kept.ts:1: holds ${kind}: ${unsecret}`],
+        patch: { 'packages/primitives/board/internal/infrastructure/files/kept.ts': `export const kept = '${secret}';\n` },
+        says: [`packages/primitives/board/internal/infrastructure/files/kept.ts:1: holds ${kind}: ${unsecret}`],
     })),
 ];

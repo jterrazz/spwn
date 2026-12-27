@@ -27,7 +27,7 @@ pub const ASKED: [&str; 5] = [
     "overview.read",
 ];
 
-// value: the place of the engine's socket under the home, as `core/kernel/configuration` places it: in the state
+// value: the place of the engine's socket under the home, as `packages/core/kernel/configuration` places it: in the state
 // value: folder of the channel's leaf, which the build hands the app.
 const UNDER_HOME: &str = concat!(".local/state/", env!("SPWN_LEAF"), "/engine.sock");
 
@@ -92,7 +92,7 @@ fn last(line: &str) -> Option<bool> {
     words.contains_key("each").then_some(false)
 }
 
-// invariant: one connection asks one call, as `core/kernel/command` serves it: its line is written, the documents of a
+// invariant: one connection asks one call, as `packages/core/kernel/command` serves it: its line is written, the documents of a
 // invariant: watch are passed over, and the call ends on the engine's answer or failure, handed on as it wrote it. A
 // invariant: connection that ends first, a line that is no answer, one past `LONGEST` or a silence past `PATIENCE` is
 // invariant: the call lost.

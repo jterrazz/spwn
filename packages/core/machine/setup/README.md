@@ -17,7 +17,7 @@ The first run on a machine, which names it and prepares the folders the program 
 `spwn init --name macbook --plan` shows the work without carrying it out.
 A plan without a name or saved title can show a placeholder.
 An actual run without either refuses with `setup.unnamed`.
-At a terminal, the [command line](../../../app/cli/README.md#what-works-with-the-app-closed)
+At a terminal, the [command line](../../../../apps/cli/README.md#what-works-with-the-app-closed)
 asks a person for the name once. A script gives `--name`.
 [Setup specs](specs/init/runs/) cover both the plan and the run.
 

@@ -6,7 +6,7 @@ The command of a program, derived from the declaration of a call.
 
 - [Program](command.ts) maps a call to the names a person can type.
 - [Word parsing](words.ts) separates flags from arguments and carries the values in order.
-- [Usage](usage.ts) describes those inputs. The [reference](../../../docs/reference/commands.md)
+- [Usage](usage.ts) describes those inputs. The [reference](../../../../docs/reference/commands.md)
   uses the same declarations.
 
 ## Never

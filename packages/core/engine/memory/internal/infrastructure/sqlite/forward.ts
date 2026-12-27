@@ -12,7 +12,7 @@ import { refusedUnless, shaped } from './stamp.ts';
 type Shelf = { readonly database: Database; readonly step: (change: () => void) => void };
 
 // value: a time as the name of a copy says it, in UTC, to the second: `20261206T101500Z`, as the app names the memory
-// it sets aside (`app/desktop/native/src/refusal.rs`, `stamped`).
+// it sets aside (`apps/desktop/native/src/refusal.rs`, `stamped`).
 export function stamped(at: Date): string {
     return at
         .toISOString()

@@ -12,9 +12,9 @@ import {
     bare,
     commands,
     hiddenOf,
-} from '../../../../app/cli/infrastructure/outbound/terminal/commands.ts';
-import { refused } from '../../../../app/engine/declared.ts';
-import { extensions } from '../../../../app/engine/extensions.ts';
+} from '../../../../apps/cli/infrastructure/outbound/terminal/commands.ts';
+import { refused } from '../../../../apps/engine/declared.ts';
+import { extensions } from '../../../../apps/engine/extensions.ts';
 import type { Tree } from '../../__setup__/tree.ts';
 import { diagnostics } from './diagnostics.ts';
 
@@ -91,26 +91,26 @@ export function commandPage(tree: Tree, list: unknown, calls: readonly Handler[]
     text +=
         '- Angle brackets mark values and square brackets mark optional arguments. A short option takes the same value as its long form. The tables omit `--json`. Use `--on`, `--plan` and consent flags only where listed. For live updates, look for a command such as `machines watch`.\n';
     text +=
-        '- Name the machine explicitly. The [executable](../../app/cli/README.md#which-machine-will-change) otherwise uses the one this terminal chose with `use`, and says it first.\n';
+        '- Name the machine explicitly. The [executable](../../apps/cli/README.md#which-machine-will-change) otherwise uses the one this terminal chose with `use`, and says it first.\n';
     text +=
-        '- `preferences edit` needs a terminal, and opens the editor your preferences name. [Check local commands](../../app/cli/README.md#what-works-with-the-app-closed) for what runs with the app closed.\n';
+        '- `preferences edit` needs a terminal, and opens the editor your preferences name. [Check local commands](../../apps/cli/README.md#what-works-with-the-app-closed) for what runs with the app closed.\n';
     text +=
-        '- **Link eligibility** describes the protocol. A Yes still depends on the channel, trust and inputs. The shipped app does not open or dial the device-key transport. Its [SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route) checks build compatibility only.\n';
+        '- **Link eligibility** describes the protocol. A Yes still depends on the channel, trust and inputs. The shipped app does not open or dial the device-key transport. Its [SSH probe](../../packages/core/engine/device/README.md#how-do-i-check-an-ssh-route) checks build compatibility only.\n';
     text +=
-        '- [Paired Mac recovery](../../core/machine/machine/README.md#can-i-wake-or-unlock-a-paired-mac) is unavailable. Spwn cannot wake or unlock another Mac, nor tell you that one returned.\n';
+        '- [Paired Mac recovery](../../packages/core/machine/machine/README.md#can-i-wake-or-unlock-a-paired-mac) is unavailable. Spwn cannot wake or unlock another Mac, nor tell you that one returned.\n';
     text +=
-        '- [Image builds](../../core/machine/image/README.md#which-command-changes-a-disk) require a file argument in the CLI. Building or updating makes the new copy beside the old image, and removes the old one only once the new one is whole.\n';
+        '- [Image builds](../../packages/core/machine/image/README.md#which-command-changes-a-disk) require a file argument in the CLI. Building or updating makes the new copy beside the old image, and removes the old one only once the new one is whole.\n';
     text +=
-        '- [Plugin moves](../../core/machine/plugin/README.md#which-manager-wins) install the new copy first and can leave both copies. They ask for no typed confirmation. [A direct plugin digest](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) covers the bytes of a downloaded script: give it with `--seen` to run those bytes or none.\n';
+        '- [Plugin moves](../../packages/core/machine/plugin/README.md#which-manager-wins) install the new copy first and can leave both copies. They ask for no typed confirmation. [A direct plugin digest](../../packages/core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) covers the bytes of a downloaded script: give it with `--seen` to run those bytes or none.\n';
     text +=
         '- Read [Approve a change](../guides/approve-a-change.md) for bare `--yes`, typed confirmation, plan digests and automatic deletion.\n\n';
     text += '## What can a script rely on?\n\n';
     text +=
-        'Ordinary answers go to stdout and text refusals to stderr. For ordinary call results, `--json` writes one object per answer on stdout with `data`, `citation` (currently null) and `machine` (null when unnamed). A JSON refusal has an `error` object on stdout, alone. When a command for several machines could not do some of them, its one object holds both: `data` whole, and `error` with the code `call.some-not-done` and the machines as its `subject`. [What it counts](../../app/cli/README.md#what-does-a-command-for-several-machines-end-with) is one rule for every command. Help, opening notices and completion scripts stay text.\n\n';
+        'Ordinary answers go to stdout and text refusals to stderr. For ordinary call results, `--json` writes one object per answer on stdout with `data`, `citation` (currently null) and `machine` (null when unnamed). A JSON refusal has an `error` object on stdout, alone. When a command for several machines could not do some of them, its one object holds both: `data` whole, and `error` with the code `call.some-not-done` and the machines as its `subject`. [What it counts](../../apps/cli/README.md#what-does-a-command-for-several-machines-end-with) is one rule for every command. Help, opening notices and completion scripts stay text.\n\n';
     text +=
-        '[Exit codes](../../app/cli/messages.yaml) distinguish success (0, even when a read finds a problem), failure or a declined question (1), a refusal, missing item or missing confirmation (2), a required app that is closed (3), interruption (130) and an answer whose reader closed it early (141). Work already done can remain. Before SSH starts, `--json` can format a Spwn refusal. Once SSH starts, even noninteractive `machines exec` passes through its streams and exit status without a Spwn JSON wrapper.\n\n';
+        '[Exit codes](../../apps/cli/messages.yaml) distinguish success (0, even when a read finds a problem), failure or a declined question (1), a refusal, missing item or missing confirmation (2), a required app that is closed (3), interruption (130) and an answer whose reader closed it early (141). Work already done can remain. Before SSH starts, `--json` can format a Spwn refusal. Once SSH starts, even noninteractive `machines exec` passes through its streams and exit status without a Spwn JSON wrapper.\n\n';
     text +=
-        '`--version` works alone or with `--json`. It and help work with the app closed. See [the CLI](../../app/cli/README.md#what-works-with-the-app-closed) for other local commands and [which checks doctor can skip](../../app/cli/README.md#what-does-doctor-check).\n';
+        '`--version` works alone or with `--json`. It and help work with the app closed. See [the CLI](../../apps/cli/README.md#what-works-with-the-app-closed) for other local commands and [which checks doctor can skip](../../apps/cli/README.md#what-does-doctor-check).\n';
     const groups = Map.groupBy(shown, (meta) => {
         const words = program.typed(meta).split(' ');
         return words.length === 1 ? 'Spwn' : (words[0] ?? '');

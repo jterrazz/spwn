@@ -5,6 +5,7 @@ edition = "2021"
 publish = false
 
 [lib]
+path = "src/door.rs"
 crate-type = ["cdylib"]
 
 # value: the one program of the crate, the guard each confirmed step runs under as root: `src/supervise/`.

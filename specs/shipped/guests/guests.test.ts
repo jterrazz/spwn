@@ -35,7 +35,7 @@ function own(system: System, host: System): readonly string[] {
     const program = `${packs}/${system}/spwn`;
     return [
         `bun specs/shipped/__setup__/strike.ts bun-${system} ${packs}/${system}/runtime`,
-        ...linesOf(tree, program, 'app/cli/spwn.bin.ts', { host, system }),
+        ...linesOf(tree, program, 'apps/cli/spwn.bin.ts', { host, system }),
         `bun specs/shipped/__setup__/packed.ts ${program} ${packs}/${system}`,
     ];
 }
@@ -72,7 +72,7 @@ describe('guests', () => {
         // Given - the Makefile, the scripts of an app, those of a release, and the workflows
         const lines = readFileSync(join(tree, 'Makefile'), 'utf8').split('\n');
         const builds = lines.flatMap((line, at) => (/ build --compile /u.test(line) ? [at] : []));
-        const callers = ['app/desktop/specs/bench', '.github/release', '.github/workflows'].flatMap(
+        const callers = ['apps/desktop/specs/bench', '.github/release', '.github/workflows'].flatMap(
             (folder) =>
                 readdirSync(join(tree, folder))
                     .filter((name) => /\.(?:sh|yaml)$/u.test(name))
@@ -115,7 +115,7 @@ describe('guests', () => {
 
     test("the program a guest runs answers its hello, `--version`, with this build's version alone", () => {
         // Given - the command line run as a machine's engine asks it, with no home and nothing else
-        const run = Bun.spawnSync([process.execPath, 'app/cli/spwn.bin.ts', '--version'], {
+        const run = Bun.spawnSync([process.execPath, 'apps/cli/spwn.bin.ts', '--version'], {
             cwd: tree,
             env: { PATH: '/usr/bin:/bin' },
         });
@@ -173,13 +173,13 @@ describe('guests', () => {
             '.artifacts/bun/darwin-arm64/spwn',
         ]);
         expect(builds[0]).toContain(
-            ` app/engine/engine.bin.ts --asset-naming=[name].[ext] --loader=.zst:file --loader=.sha256:file ${packs}/linux-arm64.program.zst ${packs}/linux-arm64.sha256`,
+            ` apps/engine/engine.bin.ts --asset-naming=[name].[ext] --loader=.zst:file --loader=.sha256:file ${packs}/linux-arm64.program.zst ${packs}/linux-arm64.sha256`,
         );
         expect(builds[1]).toBe(
             linesOf(
                 tree,
                 '.artifacts/bun/darwin-arm64/spwn',
-                'app/cli/spwn.bin.ts',
+                'apps/cli/spwn.bin.ts',
                 'darwin-arm64',
             )[0],
         );

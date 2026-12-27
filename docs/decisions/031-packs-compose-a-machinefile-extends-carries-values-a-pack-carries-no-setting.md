@@ -9,7 +9,7 @@ Machines are often described by roles (a permanent host, a Linux builder, a macO
 
 ## Decision
 
-- A Machinefile composes plugins through the key `packs`, a list of Library names of packs, beside the key `plugins`. Both keys are the plugin brick's, `core/machine/plugin`.
+- A Machinefile composes plugins through the key `packs`, a list of Library names of packs, beside the key `plugins`. Both keys are the plugin brick's, `packages/core/machine/plugin`.
 - A pack is a flat list of plugin names: `kind: pack`, `summary`, `plugins`. It names no pack and no setting. A pack that does is refused whole (`plugins.unfit`), and a pack no source holds is `plugins.no-pack`.
 - The two keys are planned as one union, in order: `plugins` first, then the plugins of the packs that `plugins` does not install. A plugin either key still wants is never taken back by the other.
 - The record of what was applied keeps, for `packs`, every plugin its packs hold, not the pack names. A plugin a pack drops, or a line that left `plugins`, stays in the record until `apply --remove` takes it back. Until then a plan says in one line that it stays installed, with the command that shows its removal. The night says nothing of it.

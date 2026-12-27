@@ -44,18 +44,18 @@ process to watch, a timed hold could last its full term after a crash.
 `--lid` needs separate administrator approval to hold the lid awake and again
 to let it sleep. A replacement lid request releases the earlier hold first.
 Refusing the new request can leave no hold. The [shutdown hook](internal/application/awake.ts)
-waits for the release attempt, but the [engine](../../app/engine/README.md#what-ends-a-run)
+waits for the release attempt, but the [engine](../../../../apps/engine/README.md#what-ends-a-run)
 can stop waiting. If release fails or the engine dies first, a saved
 record lets a later startup try again. **Check that sleep was restored.**
 The engine runs [two separate admin plans](extension.ts) to change `pmset`.
-Approval for one expires with the plan. A build without the [desktop prompt](../../app/engine/asking.ts)
+Approval for one expires with the plan. A build without the [desktop prompt](../../../../apps/engine/asking.ts)
 can refuse the request before it runs. The recovery record can be set before
 the change succeeds.
 
 A failed release answers `awake.lid-still-held` and
 `spwn awake off` tries it again. A normal reset keeps the record. A
-[fresh start](../../core/engine/memory/README.md#before-a-fresh-start) is refused while it stands.
-These [Mac scenarios](../../specs/acceptance/awake/) still need real evidence.
+[fresh start](../../../core/engine/memory/README.md#before-a-fresh-start) is refused while it stands.
+These [Mac scenarios](../../../../specs/acceptance/awake/) still need real evidence.
 
 Use [keep specs](specs/awake/keep/) for durations and [lid specs](specs/awake/lid/)
 for what happens when the separate request fails. [Off specs](specs/awake/off/)

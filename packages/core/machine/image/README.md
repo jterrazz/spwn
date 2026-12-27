@@ -16,7 +16,7 @@ The images a virtual machine is born from, fetched or built from a base by diges
 ## Which command changes a disk?
 
 An image is a guest in this Mac's hypervisor. `spwn images list` includes
-the pinned images, completed local builds and [Library images](../../../store/images/)
+the pinned images, completed local builds and [Library images](../../../../store/machines/images/)
 whose names have not already been taken. `spwn images show <name>`
 reads one. A Library entry can appear before it has ever been built.
 Each names the machines made from it. If their records cannot be read,
@@ -310,4 +310,4 @@ Check for a reused name even when the listing looks current.
 See [cleanup and retry cases](specs/image/build/). Tests with doubles
 do not establish that a real Mac can fetch or build a large image.
 For the separate rules governing unused fetched system images, see
-[automatic deletion](../../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own).
+[automatic deletion](../../../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own).

@@ -123,7 +123,7 @@ function commandOf(value: unknown): Commanded | undefined {
 }
 
 // invariant: an extension's commands are the one each written call carries and the ones it lists for the calls it
-// owes, as the engine reads them (`core/engine/host/calls.ts`, `commandsOf`).
+// owes, as the engine reads them (`packages/core/engine/host/calls.ts`, `commandsOf`).
 export function commandsIn(extension: unknown): readonly Commanded[] {
     if (!isRecord(extension)) {
         return [];
@@ -138,7 +138,7 @@ export function commandsIn(extension: unknown): readonly Commanded[] {
 }
 
 // invariant: a call is far when its declaration says so or a command of its extension does, as the engine makes it
-// far (`core/engine/host/calls.ts`, `metaOf`); the inputs a command offers are read beside its declaration's.
+// far (`packages/core/engine/host/calls.ts`, `metaOf`); the inputs a command offers are read beside its declaration's.
 function commanded(call: Declared, commands: readonly Commanded[]): Declared {
     const own = commands.filter((command) => command.call === call.name);
     const inputs: Record<string, Taken> = { ...call.inputs };
@@ -173,7 +173,7 @@ export function declaredFrom(
 const contracts = new Bun.Glob('{core,extensions,primitives}/**/contract/**/*.ts');
 
 // value: where an extension is made: its root file, whose exported function with no argument returns it.
-const extensions = new Bun.Glob('extensions/*/extension.ts');
+const extensions = new Bun.Glob('packages/extensions/*/*/extension.ts');
 
 function isProof(file: string): boolean {
     return file.includes('/specs/') || file.includes('__tests__') || file.endsWith('.test.ts');

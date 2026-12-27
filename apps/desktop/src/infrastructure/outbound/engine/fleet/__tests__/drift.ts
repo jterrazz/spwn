@@ -1,7 +1,7 @@
 import type { Transport } from '../../watched.ts';
 import { line } from './bench.ts';
 
-// value: a row of a Machinefile (core/machine/overview/contract/rows.ts, `Row`), of what the window reads of it.
+// value: a row of a Machinefile (packages/core/machine/overview/contract/rows.ts, `Row`), of what the window reads of it.
 type Row = {
     readonly fix?: string;
     readonly handmade?: Readonly<Record<'fix' | 'state' | 'why', string>>;
@@ -43,7 +43,7 @@ export const SETTING: Step = {
     run: 'timedatectl',
 };
 
-// value: the answer whole (core/machine/machinefile/contract/documents.ts, `Listing`): the rows are its file's.
+// value: the answer whole (packages/core/machine/machinefile/contract/documents.ts, `Listing`): the rows are its file's.
 export const listing = (rows: readonly Row[], matches = false) => ({
     files: [{ file: 'dev.yaml', matches, rows, source: 'project' }],
     machine: 'domekitchen-linux',

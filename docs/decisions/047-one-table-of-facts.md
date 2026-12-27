@@ -18,7 +18,7 @@ each part of the program its own cache, or to keep the answers in one place.
 ## Decision
 
 The engine keeps the last answer of a read in one table, the brick
-[facts](../../core/engine/facts/README.md). A **fact** is one read and its
+[facts](../../packages/core/engine/facts/README.md). A **fact** is one read and its
 input. The declaration of the read says which acts may change its answer
 and how old an answer may be when somebody looks at it. It is said there
 and nowhere else.

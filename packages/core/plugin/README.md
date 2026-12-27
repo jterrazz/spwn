@@ -1,13 +1,13 @@
-# core/plugin
+# packages/core/plugin
 
 The one API a plugin of the store is: the manifest its document is read as, and what its code is written with.
 
 | To change                       | Start with                                                                                        |
 | ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| The fields a plugin can declare | [Manifest](manifest.ts) and [reference](../../docs/reference/plugin-manifest.md)                  |
+| The fields a plugin can declare | [Manifest](manifest.ts) and [reference](../../../docs/reference/plugin-manifest.md)                  |
 | An effect implemented in code   | [Effect](plugin.ts) and [blocks](block.ts)                                                        |
 | What happens during install     | [The machine's plugin brick](../machine/plugin/README.md)                                         |
-| What a document proves          | [Cases](specs/schema/manifest.cases.yaml) and [coverage](../../docs/reference/schema-coverage.md) |
+| What a document proves          | [Cases](specs/schema/manifest.cases.yaml) and [coverage](../../../docs/reference/schema-coverage.md) |
 
 ## Owns
 
@@ -40,7 +40,7 @@ plugin by name. Its contents belong in the plugin.
   A manager names the install keys it supports. Where several readable
   plugins can supply a setting or manager, [the first by name](held.ts)
   wins across sources. Check names follow [stricter rules](../machine/overview/README.md#what-does-an-unknown-check-mean).
-- `internal: true` marks a dependency such as [Bun](../../store/plugins/bun.yaml).
+- `internal: true` marks a dependency such as [Bun](../../../store/machines/plugins/bun.yaml).
   It excludes the plugin from the [main import draft](../machine/plugin/README.md#what-does-import-write).
   The flag is no access restriction.
 - `permissions` names what the app needs allowed on a Mac before it works.
@@ -58,7 +58,7 @@ plugin by name. Its contents belong in the plugin.
 
 ## How do I add an installer file?
 
-Place [the installer](../../store/plugins/git/scripts/install.sh) in the plugin's
+Place [the installer](../../../store/machines/plugins/git/scripts/install.sh) in the plugin's
 `scripts/` folder. For `plugins/tool.yaml` the folder is `plugins/tool/scripts/`.
 For `plugins/tool/plugin.yaml` it is the same folder.
 
@@ -85,15 +85,15 @@ random token or a sign-in instead.
 
 ## Does the effect need admin rights?
 
-Pair `sudo: true` on the setting in the [manifest](../../store/plugins/firewall.yaml)
-with `admin: true` on its [effect](../../store/plugins/firewall/effect.ts). Both set
+Pair `sudo: true` on the setting in the [manifest](../../../store/machines/plugins/firewall.yaml)
+with `admin: true` on its [effect](../../../store/machines/plugins/firewall/effect.ts). Both set
 and undo must declare their writes and run as admin steps by absolute program path.
 An admin effect cannot manage blocks. These declarations describe the request.
 The machine still needs authorization to carry it out.
 
-The [store rule](../../specs/architecture/__setup__/rules/manifests.ts)
+The [store rule](../../../specs/architecture/__setup__/rules/manifests.ts)
 checks for a setting marked `effect: true` and an `effect.ts` beside
-the manifest. The [zone](../../store/zone.yaml) allows only this plugin
+the manifest. The [zone](../../../store/zone.yaml) allows only this plugin
 API from other zones. It shares the kernel step type with extensions.
 A plugin cannot import the extension API for a machine handle, grant,
 call or page. The core runs the steps. A command effect needs an undo.
@@ -110,12 +110,12 @@ A manifest identifies its kind. The API version belongs to the code.
 Use the [effect proof](specs/effecttest/proof/) for a procedure and
 the [schema cases](specs/schema/) for the words a person writes.
 
-Add a manifest field when a plugin needs it. Compare [store usage](../../docs/reference/api-coverage.md#plugins)
-with [schema coverage](../../docs/reference/schema-coverage.md#plugin).
+Add a manifest field when a plugin needs it. Compare [store usage](../../../docs/reference/api-coverage.md#plugins)
+with [schema coverage](../../../docs/reference/schema-coverage.md#plugin).
 The inventory lists keys actually written. It cannot prove the behavior
 of every field. The [pending list](specs/schema/pending.txt) records
-missing cases and is limited by the [ceiling](../../specs/architecture/ceilings.txt).
-Regenerate with `make generate`. The [surface check](../../specs/architecture/surface/documents.test.ts)
+missing cases and is limited by the [ceiling](../../../specs/architecture/ceilings.txt).
+Regenerate with `make generate`. The [surface check](../../../specs/architecture/surface/documents.test.ts)
 compares both the page and JSON Schema byte for byte.
 
 For listed values, the [effect checks](specs/effecttest/proof/__setup__/check.ts)

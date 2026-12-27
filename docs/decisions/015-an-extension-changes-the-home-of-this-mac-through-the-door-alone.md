@@ -11,7 +11,7 @@ Storage erases what a plugin keeps and moves a folder a tool left at the root of
 
 ## Decision
 
-An extension granted `host-files` reaches the home of This Mac through one concept of the API, `Machine.Home`, and the files door of `core/engine/system` behind it. Every other machine answers `extension.no-home`.
+An extension granted `host-files` reaches the home of This Mac through one concept of the API, `Machine.Home`, and the files door of `packages/core/engine/system` behind it. Every other machine answers `extension.no-home`.
 
 - An erase takes a folder whole or nothing. It judges the folder through the descriptor it holds, refuses a folder on another disk or a file of another account, renames it away from its name, then empties it. A link is removed as a name, never what it leads to.
 - A move loses no file. It surveys the source and refuses a link, a file of two names, anything but a file or a folder, and another disk, before any copy. It copies into a temporary folder beside the destination, holds each copy to the sum of its source, lands by an exclusive rename, and only then removes the source, each file only if its sum is still the one copied.

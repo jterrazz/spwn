@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const file = join(import.meta.dir, '../../../../../../store/plugins/ohmyzsh/scripts/install.sh');
+const file = join(import.meta.dir, '../../../../../../../store/machines/plugins/ohmyzsh/scripts/install.sh');
 const address = 'https://github.com/ohmyzsh/ohmyzsh.git';
 const homes: string[] = [];
 

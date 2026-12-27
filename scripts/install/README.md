@@ -28,7 +28,7 @@ destinations. An existing app or command, even a dangling link at either
 name, stops the install **before any download**. For removal, review
 `spwn uninstall --plan` or `spwn-next uninstall --plan`. An app you moved
 to `/Applications` stays: move it to the Trash yourself. Read the
-[limits of uninstall](../../app/engine/README.md).
+[limits of uninstall](../../apps/engine/README.md).
 
 ## Can the app be dragged instead?
 

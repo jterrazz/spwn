@@ -3,13 +3,13 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { extensions, releasing } from '../../../app/engine/extensions.ts';
-import { over } from '../../../core/engine/engine/composition.ts';
-import type { Spaces } from '../../../core/engine/engine/composition.ts';
-import { createSystem, realKernel } from '../../../core/engine/system/composition.ts';
-import { thisMac } from '../../../core/extension/machine.ts';
-import { Program } from '../../../core/kernel/command/command.ts';
-import { background } from '../../../core/kernel/confirmation/context.ts';
+import { extensions, releasing } from '../../../apps/engine/extensions.ts';
+import { over } from '../../../packages/core/engine/engine/composition.ts';
+import type { Spaces } from '../../../packages/core/engine/engine/composition.ts';
+import { createSystem, realKernel } from '../../../packages/core/engine/system/composition.ts';
+import { thisMac } from '../../../packages/core/extension/machine.ts';
+import { Program } from '../../../packages/core/kernel/command/command.ts';
+import { background } from '../../../packages/core/kernel/confirmation/context.ts';
 
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });

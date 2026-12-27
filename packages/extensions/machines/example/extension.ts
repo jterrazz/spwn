@@ -28,7 +28,7 @@ import {
 } from '@spwn/core/extension';
 import type { Cell, Context, Document, Extension, Machine, Step } from '@spwn/core/extension';
 
-// value: the entries the specimen ships under `store/greeting/`, as `extensions/example/store/greeting/` holds them.
+// value: the entries the specimen ships under `store/greeting/`, as `packages/extensions/machines/example/store/greeting/` holds them.
 const shipped: ReadonlyMap<string, Uint8Array> = new Map([
     ['hello.yaml', new TextEncoder().encode('kind: greeting\nsays: hello\n')],
 ]);
@@ -185,7 +185,7 @@ async function welcomed(
 }
 
 // value: the specimen: one contribution to every concept of the API, as small as each can be, ported from
-// `extensions/example/extension.go` and written against `@spwn/core/extension` alone. The proofs of the core run on
+// `packages/extensions/machines/example/extension.go` and written against `@spwn/core/extension` alone. The proofs of the core run on
 // it, so that none of them names an extension a program ships.
 export function example(): Extension {
     return defineExtension({

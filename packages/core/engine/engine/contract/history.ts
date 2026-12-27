@@ -16,7 +16,7 @@ export function history(says: string): Document<Kept> {
         label,
     );
     return new Document({
-        address: 'core/engine/engine/README.md',
+        address: 'packages/core/engine/engine/README.md',
         kind: historyKind,
         root: object('a history of a machine', says, { documents }),
     });

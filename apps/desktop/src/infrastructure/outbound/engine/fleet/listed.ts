@@ -3,7 +3,7 @@ import type { Proof } from '../../../../application/fleet/shown.ts';
 import type { Told } from '../watched.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
-// value: one machine of a Fleet document (core/machine/machine/contract/documents.ts, `Machine`).
+// value: one machine of a Fleet document (packages/core/machine/machine/contract/documents.ts, `Machine`).
 export type Listed = {
     readonly disk?: number;
     readonly ephemeral?: boolean;

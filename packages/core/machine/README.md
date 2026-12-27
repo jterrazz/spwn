@@ -1,4 +1,4 @@
-# core/machine
+# packages/core/machine
 
 The Machine core: a machine and what it is made of, standing on the engine.
 

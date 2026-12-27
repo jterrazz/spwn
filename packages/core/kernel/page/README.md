@@ -17,7 +17,7 @@ The [host](../../engine/host/pages.ts) checks `sound` and `fits` before
 returning a presented document. The [pattern check](pattern.ts) applies to
 top-level blocks only. The contents of a split and the panel beside a
 browser still pass through [block validation](block.ts). No pattern
-admits `steps` at the top level. The [desktop Guide](../../../app/desktop/src/infrastructure/outbound/around/guide.ts)
+admits `steps` at the top level. The [desktop Guide](../../../../apps/desktop/src/infrastructure/outbound/around/guide.ts)
 builds its own steps.
 
 Keep routing, markup and styling in the face. Use [page names](navigation.ts)
@@ -42,8 +42,8 @@ for unavailable work. A button cannot authorize a call.
 
 On a [form](form.ts), a choice needs at least two buttons and exactly
 one selection. A switch on a form or card must supply a button for a press. See the
-[Awake form](../../../extensions/awake/internal/application/page.ts)
-and the [Storage shares](../../../extensions/storage/internal/application/page.ts)
+[Awake form](../../../extensions/machines/awake/internal/application/page.ts)
+and the [Storage shares](../../../extensions/machines/storage/internal/application/page.ts)
 for examples.
 
 ## How does a page reach a face?
@@ -55,7 +55,7 @@ Keep the read free of changes. An optional `brief` supplies a summary
 for views such as the overview.
 
 Choose one body. A `blocks` presenter uses the answer alone. It should
-perform no I/O and read no clock. A [coded body](../../../specs/architecture/__setup__/rules/paged.ts)
+perform no I/O and read no clock. A [coded body](../../../../specs/architecture/__setup__/rules/paged.ts)
 names `display/<code>.ts`. The app supplies the frame and confirmation
 sheets. A declaration passing a file check does not prove a face renders it.
 

@@ -10,7 +10,7 @@
         "./graphite.css": "./contract/graphite.css"
     },
     "scripts": {
-        "test": "node ../../../packages/test/run/unmoved.ts vitest --run"
+        "test": "node ../../../test/run/unmoved.ts vitest --run"
     },
     "dependencies": {
         "react": "^19.3.1"

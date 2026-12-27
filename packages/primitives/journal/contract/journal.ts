@@ -151,7 +151,7 @@ const actorType = enumOf(...actors.map((value) => ({ value, says: value })));
 const ruleType = enumOf(...ids.map((value) => ({ value, says: value })));
 const elapsed = string(pattern('^(0|[1-9][0-9]{0,14})$', 'a whole number of milliseconds'));
 export const document = new Document<Stored>({
-    address: 'primitives/journal/README.md',
+    address: 'packages/primitives/journal/README.md',
     kind: 'journal-line',
     root: object('a line of the journal', 'One act the program did, and how it ended.', {
         actor: optional(actorType, 'who acted', label),

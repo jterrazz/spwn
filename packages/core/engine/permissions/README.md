@@ -17,7 +17,7 @@ In this build, the list reflects the latest desktop report. Some states cannot b
 
 ## Why does the list say a permission could not be read?
 
-The [desktop report](../../../app/desktop/src/infrastructure/outbound/engine/told.ts)
+The [desktop report](../../../../apps/desktop/src/infrastructure/outbound/engine/told.ts)
 replaces the preceding report. Missing or unknown states become `not-read`.
 Distinguish that from `not-asked`, a refusal (`missing`) and `granted`.
 
@@ -28,7 +28,7 @@ Distinguish that from `not-asked`, a refusal (`missing`) and `granted`.
 | Notifications | Notifications                     | No       |
 | Touch ID      | Touch ID & Password               | No       |
 
-For Local Network, an allowed [desktop probe](../../../app/desktop/native/src/reach.rs)
+For Local Network, an allowed [desktop probe](../../../../apps/desktop/native/src/reach.rs)
 maps to `granted`. A refusal and an unreachable network can look alike and
 map to `not-read`. The CLI's `spwn permissions ask` opens a pane for a known
 permission unless already granted. macOS can show only the parent pane.
@@ -64,10 +64,10 @@ even for a permission never requested. Unknown names, an existing grant
 or failure to open the pane can stop the call. The app may appear in a
 pane only after it asks.
 
-The [desktop](../../../app/desktop/native/README.md#when-does-macos-ask-for-access)
+The [desktop](../../../../apps/desktop/native/README.md#when-does-macos-ask-for-access)
 has its own controls. A Local Network probe can trigger a system prompt.
 An unread result alone raises no individual need. Notification delivery
 requires authorization or provisional access. The owner's **Allow**
-action can request authorization. Use the [Mac acceptance case](../../../specs/acceptance/README.md#which-app-owns-the-permissions)
+action can request authorization. Use the [Mac acceptance case](../../../../specs/acceptance/README.md#which-app-owns-the-permissions)
 to check which app receives a grant and whether the next report reflects
 it. A test double cannot establish either.

@@ -3,16 +3,16 @@ purpose: 'The file that declares a machine, read key by key, planned, compared, 
 status: living
 language: go
 needs:
-    - core/engine/system
-    - core/kernel/call
-    - core/kernel/configuration
-    - core/kernel/confirmation
-    - core/kernel/failure
-    - core/kernel/page
-    - core/kernel/schema
-    - core/kernel/secret
-    - core/kernel/step
-    - core/machine/overview
+    - packages/core/engine/system
+    - packages/core/kernel/call
+    - packages/core/kernel/configuration
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/page
+    - packages/core/kernel/schema
+    - packages/core/kernel/secret
+    - packages/core/kernel/step
+    - packages/core/machine/overview
 handed:
     - folder
     - journal

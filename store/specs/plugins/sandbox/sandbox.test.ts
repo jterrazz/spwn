@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const store = join(import.meta.dir, '../../../plugins');
+const store = join(import.meta.dir, '../../../machines/plugins');
 const read = (file: string) => readFileSync(join(store, file), 'utf8');
 
 // value: every script of the store, by its path.

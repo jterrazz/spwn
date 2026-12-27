@@ -29,7 +29,7 @@ const turning = (done: Seated['done']): Seated => ({
     must: ['extension'],
 });
 
-// value: each act by its call: extensions/accounts, automations, ports, servers and storage, and core/engine/engine's switches.
+// value: each act by its call: packages/extensions/machines/accounts, automations, ports, servers and storage, and packages/core/engine/engine's switches.
 const SEATED: Readonly<Record<string, Seated>> = {
     'accounts.sign-out': {
         done: (_, place) => `${place} is signed out`,

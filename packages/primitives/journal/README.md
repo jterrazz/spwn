@@ -44,7 +44,7 @@ when spaces split a header or query key. It omits unsafe fields and
 keeps the act. Avoid putting private text in machine names.
 
 A missing line does not prove that nothing ran. The
-[engine can return an answer even if recording fails](../../app/engine/README.md#which-actions-reach-the-journal).
+[engine can return an answer even if recording fails](../../../apps/engine/README.md#which-actions-reach-the-journal).
 
 ## How long does it stay?
 
@@ -98,7 +98,7 @@ substitutes a withholding notice for the output.
 
 ### What gets displayed?
 
-The [CLI](../../app/cli/presentation/presenter/journal.ts) escapes controls
+The [CLI](../../../apps/cli/presentation/presenter/journal.ts) escapes controls
 and marks output lines with `|`. JSON carries the screened text as data.
 Treat either form as untrusted.
 

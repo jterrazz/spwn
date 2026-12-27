@@ -83,7 +83,7 @@ export function planOf(link: Link, acting: () => Known): NonNullable<Fleet['plan
     };
 }
 
-// value: the one plugin a move knows (extensions/storage/contract/acts.ts, `leaves`).
+// value: the one plugin a move knows (packages/extensions/machines/storage/contract/acts.ts, `leaves`).
 const PLUGIN = 'npm';
 const COPIES = /^Copy (?<from>.+) to (?<to>.+) in the home of .+: (?<size>[^:]+)$/u;
 

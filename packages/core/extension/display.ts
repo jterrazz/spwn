@@ -22,7 +22,7 @@ export type Question = {
     readonly title: string;
 };
 
-/** The document of a page, as `core/kernel/page` writes it, key for key. */
+/** The document of a page, as `packages/core/kernel/page` writes it, key for key. */
 export type PageDocument = {
     readonly actions?: readonly Action[];
     readonly blocks: readonly Block[];

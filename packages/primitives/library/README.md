@@ -13,7 +13,7 @@ Reads the three sources of the Library as one tree: the owner's files, what ship
 - Tries another source when the name specifies one.
 - Overwrites an existing entry to create a new one.
 - Defines what a kind means. Its owner does that. The built-in files
-  come from the [store](../../store/README.md).
+  come from the [store](../../../store/README.md).
 - Installs a plugin, runs a Machinefile or executes a script from an entry.
 
 ## Where did an entry come from?
@@ -24,7 +24,7 @@ entry and `@<source>/<name>` a shared one. No source shadows another.
 When checking references inside a source, an unqualified reference
 resolves within that source. An engine started in a project uses it
 as the owner's source. When launched at `/` with a suitable
-[data folder](../../app/engine/shipped.ts), it uses `library/` under
+[data folder](../../../apps/engine/shipped.ts), it uses `library/` under
 that folder instead.
 
 Library and image listings share the built-in store's validated entries
@@ -65,7 +65,7 @@ nothing stands. A listed name already used in any kind blocks creation.
 Copying takes the [whole entry](internal/application/writing.ts), a plugin
 with its `files/`, `scripts/` and `bin/`. It reads every file before it
 writes one, so a link or an unreadable file copies nothing. The program
-[lays the copy](../../app/engine/laying.ts) aside, then moves it to its name.
+[lays the copy](../../../apps/engine/laying.ts) aside, then moves it to its name.
 A failure takes back what it wrote. A run cut short can leave the folder
 `.library-copy`, which no source reads and the next copy replaces. `spwn library edit`
 returns a path for an owner's entry. `spwn library validate` reports

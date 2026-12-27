@@ -1,12 +1,12 @@
 import { fileURLToPath } from 'node:url';
 
-import { plannedOf } from '../../../app/desktop/src/infrastructure/outbound/engine/fleet/choices.ts';
-import { inWords } from '../../../app/desktop/src/infrastructure/outbound/engine/refused.ts';
-import { why as readWhy } from '../../../app/desktop/src/infrastructure/outbound/engine/unread.ts';
+import { plannedOf } from '../../../apps/desktop/src/infrastructure/outbound/engine/fleet/choices.ts';
+import { inWords } from '../../../apps/desktop/src/infrastructure/outbound/engine/refused.ts';
+import { why as readWhy } from '../../../apps/desktop/src/infrastructure/outbound/engine/unread.ts';
 import {
     plainWords,
     worded,
-} from '../../../app/desktop/src/infrastructure/outbound/engine/worded.ts';
+} from '../../../apps/desktop/src/infrastructure/outbound/engine/worded.ts';
 import { filesOnDisk } from '../../__setup__/files.ts';
 import { modesOf } from '../__setup__/rules/failures.ts';
 import { productFiles } from '../__setup__/syntax.ts';

@@ -3,7 +3,7 @@ import { chmodSync, copyFileSync, existsSync, readFileSync, rmSync } from 'node:
 import { join } from 'node:path';
 
 // value: the name the guard is placed at beside the engine, the one the child of a plan resolves beside its own
-// program (`core/engine/system`'s `root/guard.ts`).
+// program (`packages/core/engine/system`'s `root/guard.ts`).
 const placedName = 'spwn-supervise';
 
 // invariant: the guard `make door` left is placed beside a built engine as `spwn-supervise`, mode 0755, only when its

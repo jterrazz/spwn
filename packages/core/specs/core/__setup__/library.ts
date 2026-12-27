@@ -30,7 +30,7 @@ function reader(
 }
 
 // value: what the program composes beside the core, as a proof stands it: the readers of the Library above, as
-// `app/engine/program.ts` hands them; the core reads an image's recipes from the project and that Library.
+// `apps/engine/program.ts` hands them; the core reads an image's recipes from the project and that Library.
 export const library: NonNullable<Options['besides']> = (): Besides => ({
     library: reader(machinefiles),
     plugin: reader(plugins),
@@ -42,7 +42,7 @@ export const library: NonNullable<Options['besides']> = (): Besides => ({
 const image = `kind: image\nsummary: 'Ubuntu 24.04.'\nsystem:\n    os: ubuntu\n    version: '24.04'\n    arch: arm64\nfrom: ${base}\ncooked: [tool]\n`;
 
 // value: the Library of the proofs with the image `@studio/ubuntu-24.04` beside its Machinefiles, the plugin `tool` held
-// in its source alone, as `@studio/tool`, and the names of the images it holds, as `app/engine/program.ts` hands them.
+// in its source alone, as `@studio/tool`, and the names of the images it holds, as `apps/engine/program.ts` hands them.
 export const imaged: NonNullable<Options['besides']> = (): Besides => ({
     images: async () => await Promise.resolve(['@studio/ubuntu-24.04']),
     library: reader(new Map([...machinefiles, ['@studio/ubuntu-24.04', image]])),

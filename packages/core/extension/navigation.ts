@@ -8,7 +8,7 @@ export type NavigationNote = {
 };
 
 /**
- * One entry of a navigation tree, as `core/kernel/page` writes it, key for key: the page it opens, by name, its
+ * One entry of a navigation tree, as `packages/core/kernel/page` writes it, key for key: the page it opens, by name, its
  * label, its mark, and its `note`.
  */
 export type NavigationEntry = {

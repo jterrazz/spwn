@@ -96,7 +96,7 @@ export const zoneOrder: Rule = {
     id: 'I-01',
     name: 'zones import downward only',
     protects:
-        'core/kernel <- core/extension <- core/engine <- core/machine <- core/agent <- core/os <- app; a primitive sees the kernel alone, an extension the API of extensions alone, the store the plugin API alone, and ui sees nothing',
+        'packages/core/kernel <- packages/core/extension <- packages/core/engine <- packages/core/machine <- packages/core/agent <- packages/core/os <- app; a primitive sees the kernel alone, an extension the API of extensions alone, the store the plugin API alone, and ui sees nothing',
 };
 
 export const standalone: Rule = {

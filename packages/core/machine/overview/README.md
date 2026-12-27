@@ -62,7 +62,7 @@ rejects output over 64 KiB. An absent tool (exit 127), an inaccessible
 tool (126) or a failed read cannot establish success. An explicit text
 mismatch on another nonzero exit can still identify drift.
 
-The reader tries each [declared value](../../../docs/reference/plugin-manifest.md)
+The reader tries each [declared value](../../../../docs/reference/plugin-manifest.md)
 in order. A valid JSON object or array requires a successful exit and
 an exact match on the complete parsed result. Object field order and
 whitespace may vary. Other values, including literals such as `[OK]`,

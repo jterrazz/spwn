@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const core = fileURLToPath(new URL('../../../core/', import.meta.url));
+const core = fileURLToPath(new URL('../../../packages/core/', import.meta.url));
 
 // value: the one handle that reaches a build guest by name: defined in the one file that composes the machines a part
 // meets, and asked only there, by the engine's own opener, the one the bake and the parts' jobs go through.

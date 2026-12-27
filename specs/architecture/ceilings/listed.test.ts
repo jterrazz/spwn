@@ -6,12 +6,12 @@ import { gone, unlisted } from '../__setup__/unselected.ts';
 const root = resolve(import.meta.dir, '../../..');
 const passing = 'specs/stories/passing.txt';
 const parked = 'specs/stories/parked.txt';
-const listed = 'app/cli/specs/stories/bare/one.spec.yaml';
-const left = 'app/cli/specs/stories/agents/list.spec.yaml';
-const closed = 'extensions/ports/specs/stories/closed.spec.yaml';
-const fixture = 'extensions/ports/specs/stories/__fixtures__/open/old.spec.yaml';
-const forgotten = 'extensions/ports/specs/stories/plans.spec.yaml';
-const nested = 'app/cli/specs/stories/machines/deep/new.spec.yaml';
+const listed = 'apps/cli/specs/stories/bare/one.spec.yaml';
+const left = 'apps/cli/specs/stories/agents/list.spec.yaml';
+const closed = 'packages/extensions/machines/ports/specs/stories/closed.spec.yaml';
+const fixture = 'packages/extensions/machines/ports/specs/stories/__fixtures__/open/old.spec.yaml';
+const forgotten = 'packages/extensions/machines/ports/specs/stories/plans.spec.yaml';
+const nested = 'apps/cli/specs/stories/machines/deep/new.spec.yaml';
 
 function story(command: string, stdout: string): string {
     return `runs:\n    - command: ${command}\n      exit: 0\n      stdout: ${stdout}\n`;

@@ -1,7 +1,7 @@
 import { sound } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const file = 'store/plugins/timezone.yaml';
+const file = 'store/machines/plugins/timezone.yaml';
 const timezone = sound()[file] ?? '';
 
 const refused = (at: string, said: string): readonly string[] => [
@@ -43,7 +43,7 @@ export const fixturesS08: readonly Fixture[] = [
     {
         rule: 'S-08',
         breaks: 'a setting that says it has an effect, with none in the folder',
-        patch: { 'store/plugins/timezone/effect.ts': null },
+        patch: { 'store/machines/plugins/timezone/effect.ts': null },
         says: [
             `${file}: a setting says \`effect: true\`, and the folder beside it holds no \`effect.ts\``,
         ],
@@ -53,7 +53,7 @@ export const fixturesS08: readonly Fixture[] = [
         breaks: 'an effect no setting of the manifest declares',
         patch: { [file]: timezone.replace('      effect: true\n', '') },
         says: [
-            'store/plugins/timezone/effect.ts: an effect no setting of the manifest declares with `effect: true`',
+            'store/machines/plugins/timezone/effect.ts: an effect no setting of the manifest declares with `effect: true`',
         ],
     },
 ];

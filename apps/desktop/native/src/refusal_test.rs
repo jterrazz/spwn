@@ -7,7 +7,7 @@ use super::{kept_of, marked, refusal, set_aside, stamped, told, Marked, Refusal,
 use crate::engine_child::{start, Engine};
 use crate::scratch::{folder, program};
 
-// value: the words of the memory's refusal of its shape, as the engine declares them (`core/engine/memory`).
+// value: the words of the memory's refusal of its shape, as the engine declares them (`packages/core/engine/memory`).
 const WHEN: &str =
     "the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it";
 const REPAIR: &str =

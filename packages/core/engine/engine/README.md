@@ -12,7 +12,7 @@ What holds the parts of the program: the refusals at composition, the handle sco
 
 ## Never
 
-- Picks the set of extensions. The [program](../../../app/engine/README.md) supplies it.
+- Picks the set of extensions. The [program](../../../../apps/engine/README.md) supplies it.
 - Reaches into a machine brick to obtain the fleet. Its [space](internal/application/spaces.ts)
   supplies those operations. Machine, file and setting policy stays with
   the parts that own those concepts.
@@ -29,7 +29,7 @@ What holds the parts of the program: the refusals at composition, the handle sco
 
 [Composition](internal/application/parts.ts) checks contributions before dispatch.
 A duplicate [configuration section](internal/application/configuration.ts)
-can prevent startup. Check the engine's [starting directory](../../../docs/reference/configuration.md)
+can prevent startup. Check the engine's [starting directory](../../../../docs/reference/configuration.md)
 when a previously working build will no longer open.
 
 A machine's facts and [switches](internal/application/switches.ts) can exclude
@@ -50,9 +50,9 @@ a working implementation. Only parts supplied at composition can answer.
 This restriction does not prevent a plugin from running a script.
 
 [Judge](internal/application/judge.ts) requires an exact, nonempty match
-with the generated SHA-256 of `core/extension/api.txt`. Show the engine's
+with the generated SHA-256 of `packages/core/extension/api.txt`. Show the engine's
 verdict. The mark gives no version order or guarantee that the rest of the
-build matches. [Channel checks](../../../docs/reference/channels.md) are
+build matches. [Channel checks](../../../../docs/reference/channels.md) are
 separate. Duplicate wire documents and undeclared wire types can prevent
 composition. A mismatch in an advertised guard (`device`, `grants`,
 `permissions` or `vault`) can refuse the entire link. Vault calls are
@@ -64,7 +64,7 @@ does not arrange [delivery](../vault/README.md) at machine start.
 - [Configuration](internal/application/configuration.ts) uses defaults and
   at most one file. Each part sees only its section. `configuration.show` requires a
   space. The socket is `engine.sock` under the channel's state directory.
-- [Project files](../../../app/engine/shipped.ts) use a directory opened
+- [Project files](../../../../apps/engine/shipped.ts) use a directory opened
   at composition. Replacing the path does not redirect that handle. If the
   directory cannot be opened, the program can fall back to the engine alone.
 - [Preferences](internal/infrastructure/process/preferences.ts) are read
@@ -173,7 +173,7 @@ Mac that is only paired to reach this one is not told apart from a phone, so it
 is not listed. A machine whose extension could not let go is off all the same:
 `held` says why, beside what changed on the others. That machine, or one whose
 file or choice could not be read, is
-[not done](../../../app/cli/README.md#what-does-a-command-for-several-machines-end-with),
+[not done](../../../../apps/cli/README.md#what-does-a-command-for-several-machines-end-with),
 so the command ends 1. The text ends with the command to ask again.
 
 ### How do I take a choice back?
@@ -193,10 +193,10 @@ A machine that refuses (`engine.machine-kept`) keeps Spwn open, so no other is
 asked: the refusal names the machines already stopped, which stay so, and the
 ones not asked. A competing end request can get
 `engine.busy`. Use `spwn restart --plan` to inspect a restart. The
-[process](../../../app/engine/README.md) limits how long it drains work.
+[process](../../../../apps/engine/README.md) limits how long it drains work.
 
-[The CLI](../../../app/cli/README.md) handles open, use, completion and
-preference editing locally. It also has [offline handlers](../../../app/engine/alone.ts)
+[The CLI](../../../../apps/cli/README.md) handles open, use, completion and
+preference editing locally. It also has [offline handlers](../../../../apps/engine/alone.ts)
 for status, doctor, logs and uninstall. Doctor uses the caller's search path
 only if supplied. With the engine open it names a `tart` that is missing, not
 trusted or unreadable, or that could not be put in place, with its own repair.
@@ -213,13 +213,13 @@ has no `engine.upgrade`.
 
 ## Which events reach the desktop?
 
-The [process timer](../../../app/engine/beating.ts) supplies ticks.
+The [process timer](../../../../apps/engine/beating.ts) supplies ticks.
 Busy machines can miss a beat. The explicit `engine.beat` call gives
 active jobs the same time and can run them before they are due. It holds
 its machine alone, so a silent guest keeps no other machine waiting. It can
 report the first job failure after other jobs have run.
 
-The [timer for an act](../../../app/engine/ended.ts)
+The [timer for an act](../../../../apps/engine/ended.ts)
 excludes time in the queue. Only inputs covered by confirmation trigger
 these end notices. At 30 seconds or longer the notice can name the call,
 duration, outcome and failure code. It omits input, answer and error text.

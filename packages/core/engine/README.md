@@ -1,4 +1,4 @@
-# core/engine
+# packages/core/engine
 
 The engine: what runs under the three spaces, holds the parts of the program, and names no brick of a space and no extension.
 
@@ -35,5 +35,5 @@ The engine: what runs under the three spaces, holds the parts of the program, an
   for that guest. An image description cannot supply it.
 - Pass file and process requests through the system adapter, link traffic
   through the link adapter and database writes through memory. Check the
-  [boundary rule](../../specs/architecture/__setup__/rules/doors.ts)
+  [boundary rule](../../../specs/architecture/__setup__/rules/doors.ts)
   for exceptions allowed to specific adapters.

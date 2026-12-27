@@ -4,7 +4,7 @@ import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
 // invariant: a need's tone is `bad` for what stops a part of the work now and `warn` for the rest, and never another
-// word (core/engine/findings/contract/findings.ts, `Need`); both need the owner.
+// word (packages/core/engine/findings/contract/findings.ts, `Need`); both need the owner.
 const TONES = new Set(['bad', 'warn']);
 
 function argumentsOf(value: unknown): Readonly<Record<string, string>> | undefined {

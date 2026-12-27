@@ -27,7 +27,7 @@ const archField = required(wordType, 'its architecture', label);
 
 // value: what a machine said it is when the engine last read it, one row per machine.
 export const factsDocument = new Document({
-    address: 'core/engine/engine/README.md',
+    address: 'packages/core/engine/engine/README.md',
     kind: 'facts',
     root: object(
         'the facts of a machine',

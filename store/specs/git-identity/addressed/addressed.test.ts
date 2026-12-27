@@ -1,4 +1,4 @@
-import { parseAddress } from '../../../plugins/git-identity/address.ts';
+import { parseAddress } from '../../../machines/plugins/git-identity/address.ts';
 
 // value: what Go's `net/mail` answered for each line on go 1.27.3, 2026-12-03: its display name and its address, or
 // undefined where it refused.

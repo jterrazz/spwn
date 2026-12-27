@@ -4,7 +4,7 @@ import type { Tone } from '@spwn/components/graphite';
 export type Seen = { readonly does?: string; readonly tone: Tone; readonly word: string };
 
 // value: the trust the engine read in its own copy of the hypervisor: one it would refuse says the engine's own repair
-// value: (core/machine/hypervisor/contract/modes.ts, `tartUntrusted`), which hypervisor.show does not carry; one not
+// value: (packages/core/machine/hypervisor/contract/modes.ts, `tartUntrusted`), which hypervisor.show does not carry; one not
 // value: placed is no fault, since the engine places it by itself.
 export const TRUSTS: Readonly<Record<string, Seen>> = {
     'not-placed': {

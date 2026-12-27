@@ -11,7 +11,7 @@ import { stepSaid, underwayOf } from '../../../../application/fleet/underway.ts'
 import type { Operation as Told } from '../../../../application/operations/state.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
-// value: the Library's tree as library.list answers it (primitives/library/contract/documents.ts, `Tree`): each file
+// value: the Library's tree as library.list answers it (packages/primitives/library/contract/documents.ts, `Tree`): each file
 // value: of each kind of each source an entry. A job may leave its metadata out.
 export function libraryOf(answer: unknown): readonly LibraryEntry[] | undefined {
     const sources = everyOf(isObject(answer) ? answer.sources : undefined, (source) => {
@@ -185,7 +185,7 @@ export function operationOf(told: Told): Operation {
     };
 }
 
-// value: the plan machinefile.plan answers (core/machine/machinefile/contract/documents.ts, `Plan`): the digest that
+// value: the plan machinefile.plan answers (packages/core/machine/machinefile/contract/documents.ts, `Plan`): the digest that
 // value: names it and each step in the engine's words, in its order; none when a step or the digest cannot be read.
 export function planOf(answer: unknown): Plan | undefined {
     const digest = textOf(answer, 'digest');

@@ -11,6 +11,6 @@ export async function roleOf(words: readonly string[]): Promise<Role> {
     if (rest.length > 0 || !first.includes(' ')) {
         return 'command line';
     }
-    const { asksRoot } = await import('../../../../core/engine/system/composition.ts');
+    const { asksRoot } = await import('../../../../packages/core/engine/system/composition.ts');
     return asksRoot(first) ? 'engine' : 'command line';
 }

@@ -206,7 +206,7 @@ Creations are told apart by the second they were recorded in. Setting the
 clock of the Mac back could give two machines the same one.
 
 See [revocation](internal/application/vault.ts) and the [cleanup specs](specs/vault/forgotten/).
-[Trust boundaries](../../../docs/concepts/trust.md) explains what depends on local state.
+[Trust boundaries](../../../../docs/concepts/trust.md) explains what depends on local state.
 
 ## What can the keychain refuse?
 
@@ -271,8 +271,8 @@ swap or a crash dump of the engine. Uninstalling Spwn takes no copy back from a 
 that runs: stop your machines first.
 
 [Contract](specs/vault/contract/), [entry](specs/vault/entry/), [creation](specs/vault/living/)
-and [screening](specs/vault/secrets/) tests use doubles. The [adapter case](../../../specs/adapters/security/keychain.guest.test.ts)
+and [screening](specs/vault/secrets/) tests use doubles. The [adapter case](../../../../specs/adapters/security/keychain.guest.test.ts)
 and `make mac-real` need isolated guests and disposable keychains.
-Real prompts and the hidden field remain [manual acceptance cases](../../../specs/acceptance/vault/).
+Real prompts and the hidden field remain [manual acceptance cases](../../../../specs/acceptance/vault/).
 A passing model test establishes neither the prompt's identity nor that
 the field appears on a real screen.

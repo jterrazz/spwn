@@ -28,7 +28,7 @@ export type Laid = {
 // value: a configuration `tart` wrote, the one the emulator's own cases of `tart` lay.
 const written = join(
     import.meta.dir,
-    '../../../../packages/test/systems/programs/tart/cases/__fixtures__/one/.tart/vms/zeta/config.json',
+    '../../../../test/systems/programs/tart/cases/__fixtures__/one/.tart/vms/zeta/config.json',
 );
 
 export function lay(at: string, bytes: string | Uint8Array): void {

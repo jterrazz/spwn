@@ -120,7 +120,7 @@ export const zsh = manifestOf(
 );
 
 // value: what the guard of a plan's user steps answers for the steps given, as a carry asks it before anything runs,
-// with the guard of the proofs, which judges as the one of `core/engine/system` only the core is handed: nothing, or
+// with the guard of the proofs, which judges as the one of `packages/core/engine/system` only the core is handed: nothing, or
 // the refusal it throws.
 export function guarded(steps: readonly Given[], as = owner): string {
     try {

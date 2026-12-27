@@ -2,7 +2,7 @@ import { isObject, listOf, numberOf, textOf } from './fleet/asked.ts';
 import { failureOf } from './watched.ts';
 import type { Told } from './watched.ts';
 
-// value: one fact as `facts.watch` tells it (core/engine/facts/contract/facts.ts, `Told`): the engine's own key, its
+// value: one fact as `facts.watch` tells it (packages/core/engine/facts/contract/facts.ts, `Told`): the engine's own key, its
 // value: revision, when its read began, whether an act crossed that read, and what the read answered or how it failed.
 type Changed = {
     readonly at: number;

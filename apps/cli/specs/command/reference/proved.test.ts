@@ -14,9 +14,9 @@ type Tree = {
 };
 
 const page = 'docs/reference/commands.md';
-const manual = 'core/machine/machinefile/README.md';
+const manual = 'packages/core/machine/machinefile/README.md';
 const passing = 'specs/stories/passing.txt';
-const elsewhere = 'app/cli/specs/stories/elsewhere.txt';
+const elsewhere = 'apps/cli/specs/stories/elsewhere.txt';
 
 function lines(tree: Tree, path: string): readonly string[] {
     return (tree.read(path) ?? '').split('\n').filter((line) => line !== '');
@@ -136,7 +136,7 @@ function stale(tree: Tree): readonly string[] {
 // value: a tree of two commands, one of which a story shows done, and the other refused.
 function small(more: Readonly<Record<string, string>> = {}): Tree {
     const files: Readonly<Record<string, string>> = {
-        'app/cli/specs/stories/elsewhere.txt': '',
+        'apps/cli/specs/stories/elsewhere.txt': '',
         'docs/reference/commands.md': [
             '| `spwn ports share` | `ports.share` | No | `<port>` | |',
             '| `spwn ports unshare` | `ports.unshare` | No | `<port>` | `--plan` |',
@@ -162,7 +162,7 @@ function small(more: Readonly<Record<string, string>> = {}): Tree {
 }
 
 const line = 'ports unshare | spec.ts | the spec of its brick takes the port back';
-const saying = (text: string) => small({ 'app/cli/specs/stories/elsewhere.txt': text });
+const saying = (text: string) => small({ 'apps/cli/specs/stories/elsewhere.txt': text });
 
 describe('proved', () => {
     test('each command of the reference and of the manual of the Machinefile is run by a story, or says where it is proved instead', () => {
@@ -198,7 +198,7 @@ describe('proved', () => {
         const shown =
             '`spwn ports share\n<port>`, `spwn ports list --all`, `spwn ports list --json`';
         const tree = small({
-            'app/cli/specs/stories/elsewhere.txt': line,
+            'apps/cli/specs/stories/elsewhere.txt': line,
             [manual]: shown,
         });
 
@@ -222,7 +222,7 @@ describe('proved', () => {
         expect(
             wrong.map(
                 (one) =>
-                    stale(small({ ...other, 'app/cli/specs/stories/elsewhere.txt': one })).length,
+                    stale(small({ ...other, 'apps/cli/specs/stories/elsewhere.txt': one })).length,
             ),
         ).toStrictEqual([1, 1, 1, 1, 1]);
     });

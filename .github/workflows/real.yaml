@@ -6,13 +6,13 @@ on:
         types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
         paths:
             - .github/workflows/real.yaml
-            - app/engine/specs/whole/footprint/**
-            - core/engine/engine/specs/contract/**
-            - core/engine/engine/specs/engine/guest/**
-            - core/engine/system/**
-            - core/machine/*/specs/cell/**
-            - core/machine/*/specs/contract/**
-            - native/door/**
+            - apps/engine/specs/whole/footprint/**
+            - packages/core/engine/engine/specs/contract/**
+            - packages/core/engine/engine/specs/engine/guest/**
+            - packages/core/engine/system/**
+            - packages/core/machine/*/specs/cell/**
+            - packages/core/machine/*/specs/contract/**
+            - packages/native/door/**
             - packages/test/cell/**
             - packages/test/double/src/bin.ts
             - packages/test/route/**

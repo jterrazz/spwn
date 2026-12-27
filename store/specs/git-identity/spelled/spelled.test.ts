@@ -1,4 +1,4 @@
-import { effect } from '../../../plugins/git-identity/effect.ts';
+import { effect } from '../../../machines/plugins/git-identity/effect.ts';
 
 describe('spelled', () => {
     test('theConfigurationNamesItsFileFromTheHome', () => {

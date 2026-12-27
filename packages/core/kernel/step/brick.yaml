@@ -4,4 +4,4 @@ status: living
 language: go
 ring: vocabulary
 needs:
-    - core/kernel/secret
+    - packages/core/kernel/secret

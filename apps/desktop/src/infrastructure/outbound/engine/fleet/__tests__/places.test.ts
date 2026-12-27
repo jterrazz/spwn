@@ -56,7 +56,7 @@ describe('places', () => {
         // Given - the table of the engine, and an answer that carries its words
         const table = readFileSync(
             new URL(
-                '../../../../../../../../extensions/storage/internal/domain/disk.ts',
+                '../../../../../../../../packages/extensions/machines/storage/internal/domain/disk.ts',
                 import.meta.url,
             ),
             'utf8',

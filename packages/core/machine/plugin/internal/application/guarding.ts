@@ -9,7 +9,7 @@ function namesIn(word: string): readonly string[] {
     return word.split(/[^\p{L}\p{Nd}._/+-]+/u).filter((one) => one !== '');
 }
 
-// invariant: a step that is no admin step runs as the user, judged by the guard of `core/engine/system` that judges
+// invariant: a step that is no admin step runs as the user, judged by the guard of `packages/core/engine/system` that judges
 // the engine's own steps. One whose program, or any name in the words it runs, is a program that reaches root by
 // itself refuses the whole plan before anything runs; with no guard handed, every such step does. An input
 // is read as words too, for a shell runs it or a program is told it, save one that is data: the body of a script

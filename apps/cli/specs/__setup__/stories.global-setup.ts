@@ -96,8 +96,8 @@ if (args[0] === 'list') {
 `;
 
 // invariant: the program is built once a run, before any story runs, and never by a worker: two story files never
-// build it at once. It is built from `app/cli/spwn.bin.ts` at the root of the repository, and the
-// engine a ground opens is built from `app/engine/engine.bin.ts` beside it, each under a name
+// build it at once. It is built from `apps/cli/spwn.bin.ts` at the root of the repository, and the
+// engine a ground opens is built from `apps/engine/engine.bin.ts` beside it, each under a name
 // of its own and renamed onto its place, as the stand-in and the lost engine are placed, so two runs side by side each
 // hand their stories a whole program. The stand-in hands the engine a short copy of the runner's home, never a link to
 // it: it refuses a folder of its state reached through a link, and the runner's home is too deep for the socket's path
@@ -105,8 +105,8 @@ if (args[0] === 'list') {
 export default function setup(): () => void {
     swept();
     for (const [built, entry] of [
-        [BINARY, 'app/cli/spwn.bin.ts'],
-        [ENGINE, 'app/engine/engine.bin.ts'],
+        [BINARY, 'apps/cli/spwn.bin.ts'],
+        [ENGINE, 'apps/engine/engine.bin.ts'],
     ] as const) {
         execFileSync('bun', ['build', '--compile', `--outfile=${built}.${process.pid}`, entry], {
             cwd: ROOT,

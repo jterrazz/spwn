@@ -9,7 +9,7 @@ import { writes } from '../../../extension/vocabulary.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { manifest, status, validate } from '../host.ts';
 
-const written = resolve(import.meta.dir, '../../../../extensions/example/extension.yaml');
+const written = resolve(import.meta.dir, '../../../../extensions/machines/example/extension.yaml');
 
 // value: the manifest of the specimen with one plan of admin steps, which runs what it is given as root.
 function planned(run: readonly string[]): string {

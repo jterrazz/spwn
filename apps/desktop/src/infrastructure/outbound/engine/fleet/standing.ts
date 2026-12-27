@@ -4,7 +4,7 @@ import { everyOf, isObject, listOf, textOf } from './asked.ts';
 const STATES = ['absent', 'off', 'on', 'unread'] as const;
 const DECIDERS = ['all', 'default', 'file', 'switch'] as const;
 
-// value: how one extension stands on a machine, as extensions.state answers it (core/engine/engine/contract/state.ts).
+// value: how one extension stands on a machine, as extensions.state answers it (packages/core/engine/engine/contract/state.ts).
 export function standingOf(answer: unknown): Standing | undefined {
     const [one] =
         everyOf(listOf(answer, 'extensions'), (each) => (isObject(each) ? each : undefined)) ?? [];
