@@ -232,7 +232,15 @@ for embedding: each is built on its own system, and Linux hands its own to the M
    other steps get 60 seconds each.
 
 See [ADR-017](../../../docs/decisions/017-a-guests-own-program-is-written-beside-its-place-held-to-its-sum-there-and-kept-with-one-copy-before.md).
-A failed update triggers a stop attempt.
+A failed update triggers a stop attempt, except for want of room.
+
+**A full disk leaves the machine on.** Its owner needs it running to free
+room. The partial copy is taken away, the program there before stays as it
+was, and the answer says that the disk is full. This Mac shows the same
+notice. Free some room, then restart the machine: that start updates the
+program and says nothing. Meanwhile SSH, `exec`, `cp`, stop and what the
+pages read go on working, because none of them runs the guest's program. A
+disk that is read only, or a quota that is spent, still fails the start.
 
 ## What does SSH trust?
 

@@ -12,12 +12,13 @@ export function hello(): readonly string[] {
     return [programPath, '--version'];
 }
 
-// value: the words that write the input to the staged copy, its path the script's argument, never a word of it.
+// value: the words that write the input to the staged copy, its path the script's argument, never a word of it; a disk
+// with no room is said in the one language it is known by, whatever the machine speaks.
 export function write(): readonly string[] {
     return [
         'sh',
         '-c',
-        'mkdir -p "$(dirname "$1")" && cat > "$1" && chmod 0755 "$1"',
+        'export LC_ALL=C; mkdir -p "$(dirname "$1")" && cat > "$1" && chmod 0755 "$1"',
         'sh',
         staged,
     ];
@@ -34,7 +35,7 @@ export function swap(): readonly string[] {
     return [
         'sh',
         '-c',
-        '{ [ ! -e "$1" ] || ln -f "$1" "$2"; } && mv -f "$3" "$1"',
+        'export LC_ALL=C; { [ ! -e "$1" ] || ln -f "$1" "$2"; } && mv -f "$3" "$1"',
         'sh',
         programPath,
         before,
@@ -58,6 +59,18 @@ export function back(): readonly string[] {
         programPath,
         before,
     ];
+}
+
+// value: what the owner of a machine is told when its disk had no room for the program of this build: a title, then
+// what became of the one there and what to do. The machine is on, and nothing it does for this Mac needs that program.
+export function roomless(
+    machine: string,
+    answering: boolean,
+): readonly [title: string, body: string] {
+    const left = answering
+        ? 'Spwn could not update its program in it'
+        : 'Spwn could not put its program in it, and the one there does not answer. The machine is on and SSH reaches it';
+    return [`The disk of ${machine} is full`, `${left}. Free some room, then restart ${machine}.`];
 }
 
 // value: the words that take the staged copy away.
