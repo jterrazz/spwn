@@ -24,12 +24,17 @@ const LASTING = 3;
 function sustained(values: readonly (number | undefined)[]) {
     const lasting = values.map(() => false);
     let start = 0;
-    for (const [at, value] of values.entries()) {
-        if (value === undefined || value <= 100) {
-            start = at + 1;
-        } else if (at - start >= LASTING - 1) {
-            lasting.fill(true, start, at + 1);
+
+    // invariant: mark each run once when it ends. The position past the last sample closes a final run.
+    for (let at = 0; at <= values.length; at += 1) {
+        const value = values[at];
+        if (value !== undefined && value > 100) {
+            continue;
         }
+        if (at - start >= LASTING) {
+            lasting.fill(true, start, at);
+        }
+        start = at + 1;
     }
     return lasting;
 }
