@@ -85,7 +85,8 @@ export async function keysOf(
     if (shelf.keys !== undefined) {
         return await shelf.keys(context, store);
     }
-    return (await shelf.list(context, store)).map((row) => row.key);
+    const rows = await shelf.list(context, store);
+    return rows.map((row) => row.key);
 }
 
 // invariant: a store is named `<noun>.<store>`, keeps or refills, and is read by a description, or declaring it

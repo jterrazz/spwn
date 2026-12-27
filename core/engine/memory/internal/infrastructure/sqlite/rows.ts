@@ -30,7 +30,7 @@ function hex(bytes: Uint8Array): string {
     return Buffer.from(bytes).toString('hex');
 }
 
-type Names = Pick<Kept, 'store' | 'key'>;
+type Names = Pick<Kept, 'key' | 'store'>;
 
 // invariant: report the bytes SQLite matched, even when its collation accepts another spelling.
 function decoded<T>(row: Names, read: (key: string, store: string) => T): T {

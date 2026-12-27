@@ -63,7 +63,10 @@ describe('paged', () => {
         const { shelf: under } = await shelved();
         const shelf: Shelf = {
             ...under,
-            keys: async (asked, name) => (await under.list(asked, name)).map((row) => row.key),
+            keys: async (asked, name) => {
+                const rows = await under.list(asked, name);
+                return rows.map((row) => row.key);
+            },
             list: async () => await Promise.reject(new Error('listed every document')),
         };
         await under.put(context, dev.history, dev.machine, written([sample(0)]));
@@ -71,7 +74,10 @@ describe('paged', () => {
         await under.put(context, lab.history, lab.machine, written([sample(7)]));
 
         // Then - a fresh history appends to the last page and reads just this machine
-        const histories = openHistories([declared], later(() => shelf));
+        const histories = openHistories(
+            [declared],
+            later(() => shelf),
+        );
         await histories.append(context, dev, sample(3), day);
         const read = await histories.read(context, dev, day);
         expect(read).toStrictEqual([sample(0), sample(2), sample(3)]);
