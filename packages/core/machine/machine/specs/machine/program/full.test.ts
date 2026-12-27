@@ -66,6 +66,10 @@ function script(answers: string): Uint8Array {
     return new TextEncoder().encode(`#!/bin/sh\necho ${answers}\n`);
 }
 
+// value: the system of the computer that runs the proof, whose own programs a real shell finds: each sums a file by
+// its own.
+const ownSystem = process.platform === 'darwin' ? macOS : 'linux';
+
 // value: the disk of a guest a real shell runs in, full from now until the function answered is called. Linux itself
 // refuses the copy, laid on `/dev/full`; a system with no such file has a `cat` that ends as one does there.
 function crowded(home: string): () => void {
@@ -175,7 +179,7 @@ describe('full', () => {
         mkdirSync(bin, { recursive: true });
         await Bun.write(join(home, programPath), script('0.1.0'));
         chmodSync(join(home, programPath), 0o755);
-        const dev = machine('linux', sh(home, home), script(version));
+        const dev = machine(ownSystem, sh(home, home), script(version));
         const freed = crowded(home);
 
         // When - it is started, then again once it has room
