@@ -1,19 +1,23 @@
 import { notMade } from '../../../../../engine/system/contract/errors.ts';
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
-import type { Admin, GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
+import type {
+    Admin,
+    Authorized,
+    GuestRun,
+    RootPort,
+} from '../../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
-import { noKey, unpinned, unreached, unready } from '../../../contract/modes.ts';
-import { macOS } from '../../domain/machine.ts';
+import { noKey, unpinned, unready } from '../../../contract/modes.ts';
 import { awaited, boot, carried, firstWait, LateError, longest, over } from './late.ts';
-import { hostKey, sealed, unkeyed, unprinted } from './lockdown.ts';
+import { hostKey, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
-import { verified, written } from './record.ts';
+import { systemOf, verified, written } from './record.ts';
 import type { Record } from './record.ts';
 import { refused } from './refused.ts';
 import { carries, channel, halted, joined, paused, withoutCancel, words } from './said.ts';
 import type { At } from './said.ts';
-import { answered, printed } from './steps.ts';
+import { answered, flushed, printed } from './steps.ts';
 
 // value: what a boot reads of the host whose machine it pins and keys: its records, the time a boot is given, this
 // Mac's key, whether Spwn made an image and locks a machine made from it, the port of root, whether Spwn made a guest,
@@ -69,14 +73,28 @@ export async function pin(
 // invariant: a machine never locked down is pinned from its own boot, over the hypervisor's channel into the guest and
 // never over the network, so its host key is never taken on its first use: the key it prints at its first boot is
 // pinned in its record, and every later boot must print that same key. A guest whose agent or whose key is not there yet
-// is asked again, each wait twice the one before and no ask longer than what its boot has left, until that is spent.
-async function printedKey(context: Context, host: Booting, at: At): Promise<void> {
+// is asked again, each wait twice the one before and no ask longer than what its boot has left, until that is spent. A
+// key about to be pinned for the first time is on the guest's disk first: a cut would otherwise have the next boot make
+// another one, which the pin would refuse for good.
+async function printedKey(context: Context, host: Booting, at: At, kept: Record): Promise<void> {
     const deadline = Date.now() + (host.boot === 0 ? boot : host.boot);
     const print = [printed.command.program, ...(printed.command.args ?? [])];
+    const { args = [], program } = flushed(systemOf(kept)).command;
+    const first = (kept.host_key ?? '') === '';
     for (let wait = firstWait; ; wait = Math.min(2 * wait, longest)) {
         let why: unknown;
-        const ran = await at.opened
-            .exec(context, at.name, print, { within: Math.max(deadline - Date.now(), 1) })
+        const asked = async (command: readonly string[]) =>
+            await at.opened.exec(context, at.name, command, {
+                within: Math.max(deadline - Date.now(), 1),
+            });
+        const ran = await asked(print)
+            .then(async (said) => {
+                const last = first && said.exit === 0 ? await asked([program, ...args]) : said;
+                if (last.exit !== said.exit) {
+                    throw new Error('its host key could not be put on its disk');
+                }
+                return said;
+            })
             .catch((error: unknown) => {
                 if (over(error)) {
                     throw error;
@@ -173,9 +191,14 @@ export async function listened<T>(
 
 // invariant: a guest that prints another host key than its own is stopped and is `machine.unpinned`. One that printed
 // none within its boot, or ended in it, is stopped too and is `machine.unready`: nothing was read that speaks against it.
-export async function pinBehind(context: Context, host: Booting, at: At): Promise<void> {
+export async function pinBehind(
+    context: Context,
+    host: Booting,
+    at: At,
+    kept: Record,
+): Promise<void> {
     try {
-        await printedKey(context, host, at);
+        await printedKey(context, host, at, kept);
     } catch (error) {
         const mode = over(error) || LateError.in(error) !== undefined ? unready : unpinned;
         const why = joined(error, await halted(context, at));
@@ -183,76 +206,46 @@ export async function pinBehind(context: Context, host: Booting, at: At): Promis
     }
 }
 
-// invariant: the steps run as root only through the one port of root, handed whether this host holds the record that
-// Spwn made the guest, each in its order until one fails.
+// value: the steps below, where the first that fails is the end.
 export async function rooted(
     context: Context,
     host: Booting,
     at: At,
     steps: readonly Admin[],
 ): Promise<void> {
+    await rootedOr(context, host, at, { steps });
+}
+
+// invariant: the steps run as root only through the one port of root, handed whether this host holds the record that
+// Spwn made the guest, each in its order until one fails.
+export async function rootedOr(
+    context: Context,
+    host: Booting,
+    at: At,
+    given: {
+        readonly also?: Admin;
+        readonly failed?: (authorized: Authorized, error: unknown) => Promise<void>;
+        readonly steps: readonly Admin[];
+    },
+): Promise<void> {
+    const { also, failed, steps } = given;
     const made = await host.made(context, at.name);
     if (host.root === undefined) {
         throw notMade.of(at.name);
     }
-    const authorized = await host.root(at.name, made, channel(at)).authorize(context, steps);
+    const authorized = await host
+        .root(at.name, made, channel(at))
+        .authorize(context, [...steps, ...(also === undefined ? [] : [also])]);
     try {
         await answered(context, authorized, steps);
+    } catch (error) {
+        if (failed === undefined) {
+            throw error;
+        }
+        await failed(authorized, error);
     } finally {
         await authorized.end(withoutCancel(context)).catch(() => undefined);
     }
-}
-
-// invariant: a guest an image is made from keeps no login its base gave that Spwn did not lock. On Linux the password of
-// `admin` is locked as root, by the one port of root, so a guest with no record runs nothing; an exit other than 0
-// refuses. macOS keeps it: each start of a machine of its image changes it before the network. No other system passes.
-export async function sealedFor(
-    context: Context,
-    host: Booting,
-    at: At,
-    system: string,
-): Promise<void> {
-    if (system === macOS) {
-        return;
-    }
-    if (system !== 'linux') {
-        throw new Error(
-            `${at.name} runs no system whose own login Spwn knows how to lock: ${system}`,
-        );
-    }
-    await rooted(context, host, at, [sealed]);
-}
-
-// invariant: a machine never locked down is given this Mac's device key for its user `admin` at each of its boots, over
-// the hypervisor's channel and as root through the one port of root, once its host key is pinned and before anything
-// dials it, so a dial signing with that key is let in, whatever its system. Earlier records keep their previous behavior.
-// A missing required key or a step that fails stops the machine, and the start answers `machine.unreached`.
-export async function keyBehind(
-    context: Context,
-    host: Booting,
-    at: At,
-    login: { readonly system: string; readonly steps: readonly Admin[] | undefined },
-): Promise<void> {
-    const { keys } = host;
-    let failed: unknown;
-    try {
-        if (!keys || !host.root) {
-            throw unkeyed;
-        }
-        const steps = login.steps ?? (await keys.install(context, login.system));
-        await rooted(context, host, at, steps);
-        return;
-    } catch (error) {
-        if (!login.steps && (error === unkeyed || carries(error, unkeyed))) {
-            return;
-        }
-        failed = error;
-    }
-    const why = unreached.because(
-        `${at.name}: this Mac's key was not put in for its user admin, so it was stopped`,
-        failed,
-    );
-    throw joined(why, await halted(context, at));
 }
 
 // invariant: an image Spwn fetched or built keeps no login but this Mac's key, so the key is resolved before a name is

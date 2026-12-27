@@ -13,6 +13,7 @@ import {
 import { another, code, pinned, sudoer } from '../../../__tests__/machine/owned.ts';
 import { noMachine, unlocked } from '../../../contract/modes.ts';
 import { closed, heard } from '../../../internal/infrastructure/own/closing.ts';
+import { writable } from '../../../internal/infrastructure/own/full.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
 import { lockdown } from '../../../internal/infrastructure/own/lockdown.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
@@ -77,8 +78,8 @@ describe('lockdown', () => {
         await l.host.start(context, 'mac-1');
         await l.host.start(context, 'mac-2');
 
-        // Then - root was handed the one list twice, its steps those the lockdown runs
-        const list = [...new Set(lockedDown)]
+        // Then - root was handed the one list twice, its steps those the lockdown runs and what its disk is asked by
+        const list = [...new Set([...lockedDown.slice(0, 2), rooted(writable), ...lockedDown])]
             .filter((line) => line.startsWith('as-root '))
             .map((line) => line.slice(8));
         expect(lists).toStrictEqual([list, list]);
@@ -120,10 +121,10 @@ describe('lockdown', () => {
         // When - it is started
         const started = await code(l.host.start(context, 'mac-1'));
 
-        // Then - unlocked, the print and the key and its login ran, the pin is kept, and it is never on the network
+        // Then - unlocked, the print and the key and its login ran, its disk was asked, the pin is kept, and it is never on the network
         expect([started, l.ran, await pinOf(l.host), bridged(l.technology)]).toStrictEqual([
             unlocked.code,
-            lockedDown.slice(0, 8),
+            [...lockedDown.slice(0, 9), rooted(writable)],
             pinned,
             ['', false],
         ]);
@@ -144,14 +145,14 @@ describe('lockdown', () => {
             }),
         );
 
-        // Then - unlocked, saying the password is kept: the print alone ran, the pin is kept, off the network
+        // Then - unlocked, saying the password is kept: the print and its flush alone ran, the pin is kept, off the network
         expect([
             started,
             said.includes('password is kept'),
             l.ran,
             await pinOf(l.host),
             bridged(l.technology),
-        ]).toStrictEqual([unlocked.code, true, lockedDown.slice(0, 1), pinned, ['', false]]);
+        ]).toStrictEqual([unlocked.code, true, lockedDown.slice(0, 2), pinned, ['', false]]);
     });
 
     test('testALockdownWhoseKeyLoginFailsKeepsThePassword', async () => {

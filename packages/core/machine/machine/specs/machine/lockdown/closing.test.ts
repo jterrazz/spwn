@@ -1,4 +1,4 @@
-import { rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, rmSync, statSync, writeFileSync } from 'node:fs';
 
 import {
     cleared,
@@ -307,6 +307,56 @@ describe('closing', () => {
             fresh,
             masked,
         ]);
+    });
+
+    test('a disk with no room begins no closing, loses nothing it held, and is closed once it has some', () => {
+        // Given - a guest never closed, whose disk is full, and one closed whose disk filled since
+        const [open, done] = [guest('admin'), guest('admin')];
+        done.run(closed);
+        for (const one of [open, done]) {
+            writeFileSync(one.at('full'), '');
+        }
+
+        // When - each is closed, then the first again with some room
+        const ran = [open.run(closed)[0], done.run(closed)[0]];
+        const left = [
+            open.read('password'),
+            kept(open),
+            ...open.has('db/secret', 'db/secret.spwn'),
+        ];
+        rmSync(open.at('full'));
+        const again = open.run(closed)[0];
+
+        // Then - the first refused with its account as it was, the second still read closed, then the first closed
+        expect([ran, left, again, open.read('password')]).toStrictEqual([
+            [1, 0],
+            ['admin', stock, false, false],
+            0,
+            fresh,
+        ]);
+    });
+
+    test('a guest closed before is written nothing more by a start', () => {
+        // Given - a guest barred, laid and closed, whose files and folder then take no write
+        const one = guest('admin');
+        for (const step of [barred, laid, closed]) {
+            one.run(step);
+        }
+        const files = ['sshd_config.d/000-spwn.conf', 'db/password', 'kcpassword'].map(one.at);
+        const before = files.map((file) => statSync(file).ino);
+        for (const file of files) {
+            chmodSync(file, 0o444);
+        }
+        chmodSync(one.at('sshd_config.d'), 0o555);
+        chmodSync(one.at('.'), 0o555);
+
+        // When - each step runs again
+        const ran = [barred, laid, closed].map((step) => one.run(step)[0]);
+        chmodSync(one.at('.'), 0o755);
+        chmodSync(one.at('sshd_config.d'), 0o755);
+
+        // Then - each answered, over the same files
+        expect([ran, files.map((file) => statSync(file).ino)]).toStrictEqual([[0, 0, 0], before]);
     });
 
     test('its sshd takes no password once barred, whatever its own files say, and is read back so', () => {

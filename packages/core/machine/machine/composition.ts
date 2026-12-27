@@ -156,7 +156,7 @@ export type Owned = Reads & {
 
 // value: the fleet of the engine's own, and what the engine alone asks of its host: whether a host key is pinned for a
 // machine of this Mac, the owner's ssh files written again, Spwn's block taken back from his ssh configuration, and a
-// build guest written down as Spwn's, proved by its identity, waited for until it answers, sealed, and forgotten, with
+// build guest written down as Spwn's, proved by its identity, waited for until it answers, sealed, read back, and forgotten, with
 // the builds never finished.
 export type OwnFleet = Fleet &
     ReturnType<typeof claimsOf> &
@@ -166,6 +166,8 @@ export type OwnFleet = Fleet &
         readonly awake: (context: Context, name: string) => Promise<void>;
         readonly benches: OwnHost['benches'];
         readonly mark: (context: Context, name: string, image: string) => Promise<void>;
+        // value: the public password tried in a machine made from an image, which answers only when it is refused.
+        readonly readBack: (context: Context, name: string) => Promise<void>;
         readonly seal: (context: Context, name: string, system: string) => Promise<void>;
         readonly unmark: (context: Context, name: string) => Promise<void>;
     };
@@ -230,8 +232,8 @@ export function own(given: Owned): OwnFleet {
     const upholding = upholdingOn(host, {
         journal: given.journal,
         mac: given.mac,
-        start: async (context, id) => {
-            await fleet.start(context, id);
+        start: async (...asked) => {
+            await fleet.start(...asked);
         },
         warn: given.warn,
     });
@@ -267,6 +269,7 @@ export function own(given: Owned): OwnFleet {
         benches: host.benches,
         engines: enginesOf(host, upholding),
         ...trustedOn(host),
+        readBack: host.readBack,
         seal: host.seal.bind(host),
         unmark: host.unmark.bind(host),
     };

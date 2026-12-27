@@ -7,7 +7,7 @@ import type { ImageInput, NoInput } from '../../contract/inputs.ts';
 import { noImage } from '../../contract/modes.ts';
 import { built as builtHere, find, imageOf, locks, shown } from '../domain/image.ts';
 import type { Held, Known, Recipe } from '../domain/image.ts';
-import { besideName } from '../domain/way.ts';
+import { asBuilt, besideName, openSaid } from '../domain/way.ts';
 import { compared } from './digest.ts';
 import { Fetching } from './fetching.ts';
 import { Files } from './files.ts';
@@ -110,7 +110,7 @@ export class Images {
     // its store holds meanwhile; no other image is ever said so.
     async #shown(context: Context, image: Known): Promise<Image> {
         const [held, there] = await saying(image.name, this.store.held(context, image.name));
-        return this.#fetching.shown(shown(image, held, there));
+        return this.#fetching.shown(openSaid(shown(image, held, there), held));
     }
 
     async list(context: Context, _input: NoInput): Promise<Listed> {
@@ -240,7 +240,7 @@ export class Images {
             };
             await (again ? build() : this.#fetching.during(context, name, build));
         };
-        const same = (held: Held): boolean => held.recipe === read;
+        const same = (held: Held): boolean => asBuilt(held, read);
         return await renewed(context, this.store, { again, make, name, same });
     }
 

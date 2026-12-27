@@ -1,7 +1,8 @@
 import type { Admin, Authorized } from '../../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Marker } from '../../../../hypervisor/contract/hypervisor.ts';
-import { shut } from './closing.ts';
+import { macOS } from '../../domain/machine.ts';
+import { script, shut } from './closing.ts';
 import type { Closed } from './closing.ts';
 import type { Window } from './window.ts';
 
@@ -30,6 +31,21 @@ export const looked: Admin = {
     does: 'read the marker of the lockdown back',
 };
 
+// value: all a guest wrote asked onto its disk, and waited for. macOS's own `sync` may return before that, so its volume
+// is asked by the call that waits, `FSCTL_SYNC_VOLUME` with both its words, on the one volume it writes to.
+const whole = script(
+    'put what it wrote on its disk',
+    String.raw`exec /usr/bin/perl -e 'open(my $at, "<", "/private/var/db") or die "$!"; my $how = pack("I", 3); syscall(245, fileno($at), 0x80044101, $how, 0) == -1 and die "$!"'`,
+);
+const synced: Admin = {
+    command: { program: '/bin/sync' },
+    does: whole.does,
+};
+
+export function flushed(system: string): Admin {
+    return system === macOS ? whole : synced;
+}
+
 // invariant: each step runs in its order, and the first that fails or answers another exit than 0 ends the run.
 export async function answered(
     context: Context,
@@ -39,14 +55,17 @@ export async function answered(
     for (const step of steps) {
         const ran = await authorized.run(context, step.command);
         if (ran.exit !== 0) {
-            throw new Error(`${step.does} answered exit ${String(ran.exit)}`);
+            const said = ran.errors.trim();
+            const why = said === '' ? '' : `: ${said}`;
+            throw new Error(`${step.does} answered exit ${String(ran.exit)}${why}`);
         }
     }
 }
 
 // invariant: the end of a lockdown, the same by the guest's agent and by this Mac's key: the public password closed and
-// refused by macOS, unless that was just done, then the marker left and read back. What the closing changed is told once,
-// and noted as told only after the marker was read.
+// refused by macOS, unless that was just done, then the marker left, all of it on the disk, and the marker read back: the
+// boot behind the Mac ends by a cut, before the one onto the network. What the closing changed is told once, and noted as
+// told only after the marker was read.
 export async function ended(
     context: Context,
     authorized: Authorized,
@@ -57,7 +76,7 @@ export async function ended(
     },
 ): Promise<Marker> {
     const { untold } = given.done ?? (await shut(context, authorized));
-    await answered(context, authorized, [marked]);
+    await answered(context, authorized, [marked, flushed(macOS)]);
     const ran = await authorized.run(context, looked.command);
     if (ran.exit === 0 && untold) {
         given.tells.tells(given.guest);

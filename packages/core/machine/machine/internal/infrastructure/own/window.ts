@@ -58,6 +58,12 @@ export class Window {
     // with why.
     readonly #silent = new Map<string, Silence>();
 
+    // value: what the last start of a machine has to say of its public password, by their ids, until it is told.
+    readonly #notes = new Map<string, string>();
+
+    // value: the machines whose last start left them behind the Mac, whatever network their records say, by their ids.
+    readonly #stays = new Set<string>();
+
     constructor(span: number) {
         this.span = span === 0 ? onNetwork : span;
     }
@@ -73,6 +79,8 @@ export class Window {
     closed(name: string): void {
         this.#ends.delete(name);
         this.#silent.delete(name);
+        this.#notes.delete(name);
+        this.#stays.delete(name);
     }
 
     silent(id: string, why: Silence): void {
@@ -83,13 +91,29 @@ export class Window {
         return this.#silent.has(id);
     }
 
+    notes(id: string, says: string): void {
+        this.#notes.set(id, says);
+    }
+
+    stays(id: string, says: string): void {
+        this.#stays.add(id);
+        this.notes(id, says);
+    }
+
+    isStaying(id: string): boolean {
+        return this.#stays.has(id);
+    }
+
     tells(id: string): void {
         this.#changed.add(id);
     }
 
     told(id: string): string | undefined {
         const silence = this.#silent.get(id);
+        const note = this.#notes.get(id);
+        this.#notes.delete(id);
         const notes = [
+            ...(note === undefined ? [] : [note]),
             ...(this.#changed.delete(id) ? [changed(id)] : []),
             ...(silence === undefined ? [] : [quiet(id, silence)]),
         ];

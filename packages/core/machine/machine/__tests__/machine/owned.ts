@@ -1,5 +1,5 @@
-import { notMade } from '../../../../engine/system/contract/errors.ts';
-import type { GuestRun, RootPort } from '../../../../engine/system/contract/root.ts';
+import { notMade, rootRefused } from '../../../../engine/system/contract/errors.ts';
+import type { Admin, GuestRun, RootPort } from '../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import type { Process } from '../../../../kernel/record/process.ts';
@@ -20,11 +20,16 @@ export const pinned =
 export const another =
     'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMYRnPRb0woo5J/IbiUEUkSJ8kxETUFsKOWJfNno6nc5';
 
+// value: an admin step as a guest of the proofs reads it.
+function asRoot({ args = [], program }: Admin['command']): readonly string[] {
+    return ['as-root', program, ...args];
+}
+
 // value: the port of root in a guest as a proof stands it: each admin step is its program and words behind the word
-// `as-root`, over the guest's own run; a guest Spwn did not make is refused.
+// `as-root`, over the guest's own run; a guest Spwn did not make is refused, and so is a step it was not handed.
 export function sudoer(name: string, spwns: boolean, run: GuestRun): RootPort {
     return {
-        authorize: async () => {
+        authorize: async (_context, steps) => {
             if (!spwns) {
                 throw notMade.of(name);
             }
@@ -32,8 +37,15 @@ export function sudoer(name: string, spwns: boolean, run: GuestRun): RootPort {
                 end: async () => {
                     await Promise.resolve();
                 },
-                run: async (context: Context, command) =>
-                    await run(context, ['as-root', command.program, ...(command.args ?? [])]),
+                run: async (context: Context, command) => {
+                    const asked = asRoot(command);
+                    if (
+                        !steps.some((step) => asRoot(step.command).join('\n') === asked.join('\n'))
+                    ) {
+                        throw rootRefused.of(command.program);
+                    }
+                    return await run(context, asked);
+                },
             });
         },
     };

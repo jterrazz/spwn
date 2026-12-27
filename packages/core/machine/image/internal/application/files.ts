@@ -4,6 +4,7 @@ import { imagePath } from '../../../machinefile/contract/machinefile.ts';
 import { noImage, noRecipe } from '../../contract/modes.ts';
 import { imageOf, key, recipeOf } from '../domain/image.ts';
 import type { Known, Recipe } from '../domain/image.ts';
+import { asBuilt } from '../domain/way.ts';
 import { compared, digest } from './digest.ts';
 import type { Library, Recipes, Store } from './gateway/store.ts';
 import { fieldsOf, saying } from './said.ts';
@@ -103,7 +104,8 @@ export class Files {
         for (const name of again) {
             const recipe = await this.recipe(context, built.get(name)?.machinefile ?? '');
             const there = await saying(name, standing(context, name));
-            if (there && built.get(name)?.recipe === recipe.digest) {
+            const held = built.get(name);
+            if (there && held && asBuilt(held, recipe.digest)) {
                 current.push(name);
             } else {
                 recipes.push(recipe);

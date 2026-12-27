@@ -2,7 +2,12 @@ import { createHash } from 'node:crypto';
 
 import { notMade } from '../../../../../engine/system/contract/errors.ts';
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
-import type { Admin, GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
+import type {
+    Admin,
+    Authorized,
+    GuestRun,
+    RootPort,
+} from '../../../../../engine/system/contract/root.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
@@ -10,26 +15,20 @@ import type { Hypervisor, Lockdown, Marker } from '../../../../hypervisor/contra
 import type { Shell } from '../../application/gateway/guest.ts';
 import { macOS } from '../../domain/machine.ts';
 import { barred, closed, heard, laid } from './closing.ts';
+import { staying, writable } from './full.ts';
 import { awaited, carried } from './late.ts';
 import { answering } from './mending.ts';
 import type { Record } from './record.ts';
 import { carries, channel, joined, withoutCancel } from './said.ts';
-import { answered, ended, folder, looked, marked, printed, told } from './steps.ts';
+import { answered, ended, flushed, folder, looked, marked, printed, told } from './steps.ts';
 import { unanswered } from './window.ts';
 import type { Window } from './window.ts';
 
 export type { Shell } from '../../application/gateway/guest.ts';
 
-// value: the steps of a lockdown that are the same for every guest, in their order.
+// value: the steps of a lockdown that are the same for every guest, in their order, after its print and its flush: that
+// flush is asked again once the marker is left.
 const closing: readonly Admin[] = [barred, heard, folder, laid, closed, marked, looked, told];
-
-// value: the one step that locks the login a Linux base of a registry gives its user `admin`, run as root in a guest an
-// image is made from, before the image is saved: its password locked, so no machine made from the image is reached by
-// the base's own password.
-export const sealed: Admin = {
-    command: { args: ['-l', 'admin'], program: '/usr/bin/passwd' },
-    does: 'lock the password of its user admin, which its base gave it',
-};
 
 // value: this Mac's key for the user `admin` of a guest: the steps run as root in a guest of that system that put it
 // in, and the login by that key, as `admin`, at the guest's address over the channel pinned to its host key, which
@@ -119,7 +118,7 @@ export class Keyed implements Keys {
                 command: {
                     args: [
                         '-c',
-                        `umask 077 && printf '%s\\n' "$1" > ${home}/.ssh/authorized_keys`,
+                        `[ "$(/bin/cat ${home}/.ssh/authorized_keys 2>/dev/null)" = "$1" ] || { umask 077 && printf '%s\\n' "$1" > ${home}/.ssh/authorized_keys; }`,
                         'sh',
                         own,
                     ],
@@ -175,17 +174,33 @@ export type Locking = {
     readonly boot: number;
     readonly keys: Keys | undefined;
     readonly made: (context: Context, name: string) => Promise<boolean>;
-    readonly onNetwork: Pick<Window, 'silent' | 'tells'>;
+    readonly onNetwork: Pick<Window, 'silent' | 'stays' | 'tells'>;
     readonly pin: (context: Context, guest: string, said: Ran) => Promise<string>;
     readonly pinned: (context: Context, guest: string) => Promise<string>;
     readonly reach: Reach | undefined;
     readonly root: ((name: string, made: boolean, run: GuestRun) => RootPort) | undefined;
 };
 
+// invariant: the host key a guest prints is on its disk before it is pinned the first time, as the boot ends by a cut.
+async function printing(
+    context: Context,
+    host: Locking,
+    { authorized, guest }: { readonly authorized: Authorized; readonly guest: string },
+): Promise<Ran> {
+    const said = await carried(
+        async () => await authorized.run(context, printed.command),
+        unprinted,
+    );
+    if (said.exit === 0 && (await host.pinned(context, guest)) === '') {
+        await answered(context, authorized, [flushed(macOS)]);
+    }
+    return said;
+}
+
 // invariant: the lockdown runs as root only through the one port of root, handed whether this host holds the record
 // that Spwn made the guest, read again here and never a constant: a guest with no record runs nothing. The host key
-// the guest prints is pinned in its record at its first lockdown, and kept there whatever follows, the dial dropped
-// after the print included; a guest that prints another key than the one pinned, or no key, is not locked down, and
+// the guest prints is pinned in its record at its first lockdown, once it is on the guest's disk, and kept there
+// whatever follows, the dial dropped after the print included; a guest that prints another key than the one pinned, or no key, is not locked down, and
 // nothing more runs in it. A guest that does not answer yet, or whose sshd has made no key or does not listen, is
 // asked again until its boot is spent; this Mac's key is then tried (`mending.ts`), and a guest that does not answer it
 // either is late, never said unlocked. The password of `admin` is changed only once this Mac's key is in and a login by
@@ -199,7 +214,7 @@ export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
             if (host.root === undefined) {
                 throw notMade.of(guest);
             }
-            const steps: Admin[] = [printed];
+            const steps: Admin[] = [printed, flushed(macOS), writable];
             let install: readonly Admin[] = [];
             let keyed = host.keys;
             let refusal: unknown = keyless;
@@ -218,15 +233,10 @@ export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
                 await awaited(
                     context,
                     { deadline, early: (error) => carries(error, unprinted) },
-                    async (asked) =>
-                        await host.pin(
-                            context,
-                            guest,
-                            await carried(
-                                async () => await authorized.run(asked, printed.command),
-                                unprinted,
-                            ),
-                        ),
+                    async (asked) => {
+                        const said = await printing(asked, host, { authorized, guest });
+                        return await host.pin(context, guest, said);
+                    },
                 );
             try {
                 progressOf(context).step(`verify host key ${guest}`);
@@ -239,13 +249,15 @@ export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
                 if (login === undefined) {
                     throw refusal;
                 }
-                await answered(context, authorized, [...install, barred, heard]);
-                progressOf(context).step(`verify device login ${guest}`);
-                await awaited(context, { deadline, early: unanswered }, async (asked) => {
-                    await login.prove(asked, address, key);
+                return await staying(context, authorized, { ...host, guest }, async () => {
+                    await answered(context, authorized, [...install, barred, heard]);
+                    progressOf(context).step(`verify device login ${guest}`);
+                    await awaited(context, { deadline, early: unanswered }, async (asked) => {
+                        await login.prove(asked, address, key);
+                    });
+                    await answered(context, authorized, [folder, laid]);
+                    return await ended(context, authorized, { guest, tells: host.onNetwork });
                 });
-                await answered(context, authorized, [folder, laid]);
-                return await ended(context, authorized, { guest, tells: host.onNetwork });
             } finally {
                 await authorized.end(withoutCancel(context)).catch(() => undefined);
             }

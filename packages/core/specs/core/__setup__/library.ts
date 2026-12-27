@@ -84,6 +84,7 @@ function said(output: string, exit = 0): Ran {
 const known: readonly (readonly [RegExp, Ran])[] = [
     [/^uname -s$/u, said('Linux\n')],
     [/ssh_host_ed25519_key\.pub$/u, said(`${hostKey}\n`)],
+    [/^\/bin\/sync$/u, said('')],
     [
         /^\/bin\/sh -c umask 077; export LC_ALL=C\n[^]*apt-get -q /u,
         said('/home/me/.cache/spwn-next/apt\n'),

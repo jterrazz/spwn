@@ -83,7 +83,7 @@ export { followed, openSources as sources } from './internal/application/sources
 export { channels, guards } from './internal/application/channels.ts';
 export { heard } from './internal/application/heard.ts';
 export { told } from './internal/application/notices.ts';
-export { hereAlone, rooted } from './internal/application/rooted.ts';
+export { hereAlone, rooted, seals } from './internal/application/rooted.ts';
 export { atTheTerminal, home } from './internal/infrastructure/process/environment.ts';
 export { terminalPath } from './internal/infrastructure/process/environment.ts';
 export { fileConfiguration } from './internal/infrastructure/process/configuration.ts';

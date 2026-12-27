@@ -43,8 +43,9 @@ because the inventory may have changed.
 On a Mac the engine requires a usable device key before it claims a guest
 made from an image Spwn fetched or built, because the only login left on
 it is that key's. Without one the answer is `machine.no-key` and nothing is
-made. A completed Linux build locks the base password before saving the
-image. Supported macOS images use the first-boot checks below.
+made. A completed Linux build closes the base password, asks the guest's
+disk to keep that and reads it back in a machine started from the image.
+Supported macOS images use the first-boot checks below.
 
 **An image you made with Tart works as before.** Spwn does not know how
 its login was set, so the machine is made without asking for a key and
@@ -209,7 +210,33 @@ guest, in `/var/db/spwn/secret`, and in `/etc/kcpassword` when macOS signs
 no password in the images Spwn fetches, and macOS's mask of the second one is
 public: **any program that runs as `admin` in the guest can read it.**
 
-### How do you set your own password?
+**A full disk never takes a machine away.** When the disk of a macOS machine
+is full or read-only, its lockdown cannot be written. The machine then runs
+behind this Mac alone, without its shared folders and off the network, and the
+start says so: free some room in it, stop it and start it. Nothing of a new
+password is begun on a disk that has no room for all of it.
+
+### Does the public password still open a machine running Linux?
+
+At each start the [guest tries it](internal/infrastructure/own/linux.ts) as
+root. When it is refused, nothing is written or said: a password you chose is
+never touched. A machine made from an image of Spwn that it still opens, as
+those of 0.1.0 were, is closed by that start, which says so once. Its disk
+stays, and a start cut at any point is taken up again by the next one.
+
+| What the start finds              | What it does                                                           |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| This Mac's key cannot sign in yet | Leaves the password, runs the machine, says so at each start           |
+| An image Spwn does not know       | Never touches it, says at each start that the public password opens it |
+| Its disk is full or read-only     | Leaves the password, runs the machine, says why at each start          |
+| The closing itself fails          | The same, with the words of the machine's own program                  |
+| It answers nothing any more       | Stops the machine as `machine.unlocked`: start it again                |
+
+To set your own password, run `sudo passwd admin` in a session of the
+machine. **A machine that already runs is closed at its next start only:**
+after an update of Spwn, stop and start the machines made before it.
+
+### How do you set your own password on macOS?
 
 In a session of the guest, by `spwn machines ssh <machine>`:
 

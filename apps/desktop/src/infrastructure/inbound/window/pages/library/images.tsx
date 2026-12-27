@@ -14,6 +14,7 @@ import { Refusal } from '../../parts/refused.tsx';
 import type { Refused } from '../../parts/refused.tsx';
 import { useSteady } from '../../parts/steady.ts';
 import { Head } from './head.tsx';
+import { openOf } from './named.ts';
 import { stateOf } from './state.ts';
 import { Stated } from './stated.tsx';
 import { meant, systemOf } from './systems.ts';
@@ -55,7 +56,9 @@ export function wayOutOf(image: Image): undefined | WayOut {
     }
     const { way } = image;
     if (way !== undefined && way.act !== 'delete' && way.image === meant(image.name)) {
-        return { ...ENDS[way.act], call: { inputs: { image: way.image }, name: 'images.update' } };
+        const says =
+            image.state === 'here' ? { verb: 'Update…', words: openOf(image) } : ENDS[way.act];
+        return { ...says, call: { inputs: { image: way.image }, name: 'images.update' } };
     }
     return way?.act === 'delete' && way.image === image.name
         ? {

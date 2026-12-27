@@ -91,8 +91,9 @@ export type Fleet = {
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly reaching: (project: string) => Fleet;
     readonly run: Running;
-    // value: a machine kept running started by the engine, its owner's last word left as it is.
-    readonly start: (context: Context, id: string) => Promise<void>;
+    // value: a machine kept running started by the engine, its owner's last word left as it is; what its boot has
+    // to tell him is heard first, before what is told of its program.
+    readonly start: (context: Context, id: string, heard: (note: string) => void) => Promise<void>;
     // value: whether the machine ran and is stopped now, its disk kept; one that does not run is left as it is.
     readonly stop: (context: Context, name: string) => Promise<boolean>;
     // value: the system the machine runs, `linux` or `macos`, as its record holds it; empty where it holds none.
@@ -249,9 +250,15 @@ function fleetOf(
 function running(machines: Machines): Pick<Fleet, 'run' | 'start' | 'stop' | 'system'> {
     return {
         run: machines.run,
-        start: async (context, id) => {
+        start: async (context, id, heard) => {
             const started = await machines.starting(context, { name: id });
-            await booted(context, machines.host, started, machines.keep);
+            await booted(context, machines.host, started, async (...given) => {
+                const note = machines.host.told?.(id);
+                if (note !== undefined) {
+                    heard(note);
+                }
+                return await machines.keep?.(...given);
+            });
         },
         stop: async (context, name) => await machines.stop(context, name),
         system: async (context, name) => {

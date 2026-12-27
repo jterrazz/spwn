@@ -91,7 +91,7 @@ describe('keyed', () => {
                 shell[2],
                 shell[3] === line,
                 (shell[1] ?? '').includes(line),
-                (shell[1] ?? '').endsWith(`> /${home}/.ssh/authorized_keys`),
+                (shell[1] ?? '').endsWith(`> /${home}/.ssh/authorized_keys; }`),
                 others.every((last) => last === `/${home}/.ssh`),
             ]);
         }

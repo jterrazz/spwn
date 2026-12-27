@@ -1,5 +1,5 @@
 import type { Core, Fleet, Given, Machinery, Reach, World } from './engine/engine/composition.ts';
-import { guestHomes, heard, hereAlone, over, rooted } from './engine/engine/composition.ts';
+import { guestHomes, heard, hereAlone, over, rooted, seals } from './engine/engine/composition.ts';
 import { noMachine as hostNoMachine, unreachable } from './engine/host/host.ts';
 import { guestDial } from './engine/link/composition.ts';
 import { stores as ruleStores, Upkeep } from './engine/rules/composition.ts';
@@ -229,7 +229,7 @@ type ListedFleet = Fleet &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
 function buildsOf({ by }: Builds, host: ReturnType<typeof own>) {
-    return { ...host, ...(by && { bake: by.bake }), seal: hereAlone(host.seal), ...underway() };
+    return { ...host, ...(by && { bake: by.bake }), ...seals(host), ...underway() };
 }
 
 function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {

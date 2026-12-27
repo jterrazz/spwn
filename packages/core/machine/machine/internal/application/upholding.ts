@@ -151,7 +151,9 @@ export class Upholding {
         let failed: unknown;
         try {
             await doing(context, [start.name], async () => {
-                await this.#given.start(context, one.id);
+                await this.#given.start(context, one.id, (note) => {
+                    this.#given.warn?.(`${one.name}: its password`, note);
+                });
             });
         } catch (error) {
             if (context.signal.aborted) {
@@ -165,11 +167,6 @@ export class Upholding {
         await this.#kept(context, one, failed);
         if (failed !== undefined) {
             this.#told(one);
-            return;
-        }
-        const note = this.#given.told?.(one.id);
-        if (note !== undefined) {
-            this.#given.warn?.(`${one.name}: its password`, note);
         }
     }
 

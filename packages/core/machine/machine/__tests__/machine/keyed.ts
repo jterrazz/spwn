@@ -1,5 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto';
 
+import type { Admin } from '../../../../engine/system/contract/root.ts';
 import { Program as Words } from '../../../../kernel/command/command.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -11,9 +12,12 @@ import {
 } from '../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Ran } from '../../../hypervisor/contract/hypervisor.ts';
 import { own } from '../../composition.ts';
-import type { Home, Program, Shell } from '../../composition.ts';
+import type { Fleet, Home, Program, Shell } from '../../composition.ts';
 import { programPath } from '../../internal/domain/program.ts';
+import { writable } from '../../internal/infrastructure/own/full.ts';
+import { sealed, shut, tried } from '../../internal/infrastructure/own/linux.ts';
 import { fingerprint } from '../../internal/infrastructure/own/lockdown.ts';
+import { flushed } from '../../internal/infrastructure/own/steps.ts';
 import { built, Guest } from './guest.ts';
 import { made, sudoer } from './owned.ts';
 
@@ -85,6 +89,19 @@ export const guestHomes: Readonly<Record<string, string>> = {
     macos: 'Users/admin',
 };
 
+// value: what a boot asks a guest, as `admin`, before its host key is pinned for the first time: its disk flushed.
+const flushes = new Set(
+    ['linux', 'macos'].map((system) => {
+        const { args = [], program } = flushed(system).command;
+        return [program, ...args].join(' ');
+    }),
+);
+
+// value: the file a step writes the key to.
+function written(script: string): string {
+    return /> (?<at>\S+);/u.exec(script)?.groups?.at ?? '';
+}
+
 // value: a guest of the proofs as the hypervisor's channel reaches it: it prints the fake's host key once its agent
 // answers, after booting refusals, runs each step root is handed, keeping the one line each `authorized_keys` is
 // written, by its path, and answers exit 1 to the program it refuses and to any it does not know. Its sshd lets in
@@ -97,6 +114,13 @@ export class KeyedGuest {
     asked: Context = context;
     next: readonly string[] = [];
     home: Home | undefined;
+    // value: whether the public password of its base opens its user `admin`.
+    public = false;
+    // value: whether its disk has no room left, for a closing as for a program.
+    full = false;
+    // value: whether the engine starts it by itself, as a machine kept running; and what is told at this Mac.
+    kept = false;
+    readonly told: string[] = [];
     heard: ((what: string) => void) | undefined;
     readonly refuses: string;
     readonly #trusted = new Map<string, string>();
@@ -106,6 +130,9 @@ export class KeyedGuest {
     }
 
     async inside(_name: string, command: readonly string[]): Promise<Ran> {
+        if (flushes.has(command.join(' '))) {
+            return await Promise.resolve({ exit: 0, output: '' });
+        }
         if (command[0] !== '/bin/cat') {
             return await Promise.resolve(this.#root(command));
         }
@@ -116,13 +143,28 @@ export class KeyedGuest {
         return await Promise.resolve({ exit: 0, output: `${hostKey} root@guest\n` });
     }
 
+    #closing(asked: Admin): Ran {
+        if (asked === writable) {
+            return { exit: this.full ? 4 : 0, output: '' };
+        }
+        this.public &&= asked === tried || this.full;
+        return { exit: this.public ? 3 : 0, output: '' };
+    }
+
     #root(command: readonly string[]): Ran {
+        const line = command.slice(1).join(' ');
         if (command.length < 2 || command[0] !== 'as-root' || command[1] === this.refuses) {
             return { exit: 1, output: '' };
         }
+        const asked = [tried, shut, sealed, writable].find(
+            ({ command: { args = [], program } }) => line === [program, ...args].join(' '),
+        );
+        if (asked !== undefined) {
+            return this.#closing(asked);
+        }
         if (command[1] === '/bin/sh' && command.length === 6) {
             const script = command[3] ?? '';
-            this.#trusted.set(script.slice(script.indexOf('> ') + 2), command[5] ?? '');
+            this.#trusted.set(written(script), command[5] ?? '');
             return { exit: 0, output: '' };
         }
         const known = ['/bin/mkdir', '/bin/chown', '/usr/sbin/chown', '/bin/chmod'];
@@ -142,10 +184,41 @@ function overheard(guest: Guest, inside: KeyedGuest): Shell {
         },
         run: async (...asked) => {
             inside.heard?.('command');
+            if (asked[1].join(' ') === '/usr/bin/true') {
+                return { errors: '', exit: 0, output: new Uint8Array() };
+            }
             return await guest.run(...asked);
         },
     };
 }
+
+// value: a machine made, then started by a person or, kept running, by the engine itself, and what is asked with it
+// next: what the start answered and refused, and whether it runs.
+async function lived(fleet: Fleet, inside: KeyedGuest) {
+    const words = new Words({ calls: fleet.calls, name: 'spwn' });
+    await words.told(context, ['machines', 'create', 'dev', '--image', 'base']);
+    let [answered, refused] = ['', ''];
+    if (inside.kept) {
+        await fleet.start(inside.asked, 'dev', (note) => {
+            inside.told.push(note);
+        });
+    } else {
+        [, answered, refused] = await words.told(inside.asked, ['machines', 'start', 'dev']);
+    }
+    if (inside.next.length > 0) {
+        await words.told(inside.asked, inside.next);
+    }
+    const [, listed] = await words.told(context, ['machines', 'list']);
+    return { answered, refused, running: listed.includes('"state":"running"') };
+}
+
+type Start = {
+    readonly answered: string;
+    readonly dialed: number;
+    readonly program: string | undefined;
+    readonly refused: string;
+    readonly running: boolean;
+};
 
 // value: a start of the proofs: a fleet of the engine's own over a guest of that system that holds the program 0.1.0,
 // with this Mac's device key or none, the port of root of the proofs, and an sshd that refuses the connection for the
@@ -157,7 +230,7 @@ export async function started(
     inside: KeyedGuest,
     device: (context: Context) => Promise<string>,
     programs: ReadonlyMap<string, Program>,
-): Promise<{ dialed: number; program: string | undefined; refused: string; running: boolean }> {
+): Promise<Start> {
     const technology = new Technology({ disk: 300, name: 'base' }).leases(
         'dev',
         'behind',
@@ -168,6 +241,7 @@ export async function started(
     }
     technology.inside = async (name, command) => await inside.inside(name, command);
     const guest = new Guest(fingerprint(hostKey)).lay(programPath, built('0.1.0'));
+    guest.refuses = inside.full ? 'cat: write error: No space left on device\n' : '';
     const line = await device(context).catch(() => '');
     const key = line.split(' ').slice(0, 2).join(' ');
     let dialed = 0;
@@ -175,6 +249,7 @@ export async function started(
     const fleet = own({
         clock: () => made,
         key: device,
+        knows: async () => await Promise.resolve(true),
         open: async () => await Promise.resolve(fake(technology)),
         programs,
         ...(home && { home: async () => await Promise.resolve(home) }),
@@ -197,18 +272,10 @@ export async function started(
         },
         root: sudoer,
         shelf: inProcess(),
+        warn: (...said) => {
+            inside.told.push(said.join(': '));
+        },
     });
-    const words = new Words({ calls: fleet.calls, name: 'spwn' });
-    await words.told(context, ['machines', 'create', 'dev', '--image', 'base']);
-    const told = await words.told(inside.asked, ['machines', 'start', 'dev']);
-    if (inside.next.length > 0) {
-        await words.told(inside.asked, inside.next);
-    }
-    const [, listed] = await words.told(context, ['machines', 'list']);
-    return {
-        dialed,
-        program: guest.files()[programPath],
-        refused: told[2],
-        running: listed.includes('"state":"running"'),
-    };
+    const start = await lived(fleet, inside);
+    return { ...start, dialed, program: guest.files()[programPath] };
 }

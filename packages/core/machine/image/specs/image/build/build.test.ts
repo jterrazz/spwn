@@ -2,8 +2,6 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
 import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
-import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
-import { taken } from '../../../../hypervisor/contract/modes.ts';
 import {
     base,
     bookOn,
@@ -30,36 +28,6 @@ import {
 
 const context = background();
 
-// value: a hypervisor that refuses every make as the name taken.
-function takenOnCreate(opened: Hypervisor): Hypervisor {
-    return {
-        console: async (asked, name, lines) => await opened.console(asked, name, lines),
-        create: async (_asked, name) => await Promise.reject(taken.of(name)),
-        delete: async (asked, name, expected) => {
-            await opened.delete(asked, name, expected);
-        },
-        exec: async (asked, name, command) => await opened.exec(asked, name, command),
-        fetch: async (...args) => await opened.fetch(...args),
-        identity: async (asked, name) => (await opened.identity?.(asked, name)) ?? '',
-        guests: async (asked) => await opened.guests(asked),
-        leased: async (asked, name) => await opened.leased(asked, name),
-        located: async (asked, name) => await opened.located(asked, name),
-        opened: async (asked, onNetwork, lockdown) =>
-            await opened.opened(asked, onNetwork, lockdown),
-        rename: async (asked, was, to) => {
-            await opened.rename(asked, was, to);
-        },
-        resize: async (asked, name, size) => {
-            await opened.resize(asked, name, size);
-        },
-        sized: async (asked, name) => await opened.sized(asked, name),
-        start: async (asked, name, start) => {
-            await opened.start(asked, name, start);
-        },
-        stop: opened.stop.bind(opened),
-    };
-}
-
 function project(...files: readonly (readonly [string, Map<string, string>])[]): Project {
     return new Map(files);
 }
@@ -76,7 +44,7 @@ describe('build', () => {
         const shown = await i.show(context, { image: 'dev' });
         const listed = await i.list(context, {});
 
-        // Then - it was made from a guest Spwn made, baked and sealed while it ran, which is gone after
+        // Then - it was made from a guest Spwn made, baked and sealed while it ran, read back in one made from it, both gone
         expect([
             done,
             asked,
@@ -95,11 +63,15 @@ describe('build', () => {
                 `stop ${devGuest}`,
                 `create dev ${devGuest}`,
                 `delete ${devGuest}`,
+                `create ${devGuest} dev`,
+                `boot ${devGuest}`,
+                `stop ${devGuest}`,
+                `delete ${devGuest}`,
             ],
             [`bake ${devGuest} ${devFile}`],
             [true],
             [`seal ${devGuest} linux`],
-            [true],
+            [true, true],
             [],
             {
                 fetched: '2026-11-30T09:00:00Z',
@@ -259,7 +231,7 @@ describe('build', () => {
         const changed = await i.build(context, { machinefile: '' });
 
         // Then - the unchanged file is current and the changed one is built beside the old image, then swapped
-        expect([same, changed, technology.asked().slice(5)]).toStrictEqual([
+        expect([same, changed, technology.asked().slice(9)]).toStrictEqual([
             { built: [], current: ['dev'] },
             { built: ['dev'], current: [] },
             [
@@ -267,6 +239,10 @@ describe('build', () => {
                 'boot build-dev',
                 'stop build-dev',
                 'create next-dev build-dev',
+                'delete build-dev',
+                'create build-dev next-dev',
+                'boot build-dev',
+                'stop build-dev',
                 'delete build-dev',
                 'delete dev',
                 'rename next-dev dev',
@@ -378,20 +354,5 @@ describe('build', () => {
             [],
             [],
         ]);
-    });
-
-    test('testABuildWhoseImageIsTakenLeavesNoBuildGuest', async () => {
-        // Given - a hypervisor that refuses every make as the name taken
-        const technology = new Technology();
-        const [i, b] = builder(technology, inProcess(), project([devFile, from(base)]), {
-            opened: takenOnCreate(fake(technology)),
-        });
-
-        // When - the image is built
-        const built = await code(i.build(context, { machinefile: devFile }));
-        const left = await technology.guests();
-
-        // Then - it failed, and left no build guest and no record of it
-        expect([built === '', left, [...b.made.keys()]]).toStrictEqual([false, [], []]);
     });
 });

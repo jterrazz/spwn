@@ -19,10 +19,13 @@ describe('awake', () => {
         // When - it is built again
         const refused = await said(ask('dev'));
 
-        // Then - it was up, waited for once, and its recipe came after
+        // Then - it was up, waited for, and its recipe came after, as the guest its image is read back in
         expect([refused, seen, built.baked]).toStrictEqual([
             ['', ''],
-            [[devGuest, true, 0]],
+            [
+                [devGuest, true, 0],
+                [devGuest, true, 1],
+            ],
             [`bake ${devGuest} ${devFile}`],
         ]);
     });

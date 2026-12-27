@@ -21,6 +21,27 @@ function locking(): Start {
 }
 
 describe('proof', () => {
+    test('a guest its lockdown leaves as its disk takes nothing stays in its private run, never bridged nor handed a share', async () => {
+        // Given - a guest whose lockdown could not be written
+        const technology = new Technology({ name: 'dev' })
+            .leases('dev', 'behind', '192.168.64.5')
+            .leases('dev', 'bridged', '10.0.0.5');
+        const lockdown = new Lockdown('stays');
+        const shares = [{ folder: '/code', readOnly: false, tag: 'code' }];
+
+        // When - it is started onto the network with a folder
+        const started = await code(
+            over(technology).start(context, 'dev', { lockdown, network: 'bridged', shares }),
+        );
+
+        // Then - it runs behind the Mac, by the one boot that was handed nothing
+        expect([started, technology.asked(), technology.where('dev')]).toStrictEqual([
+            '',
+            ['boot dev', 'address dev behind'],
+            'behind',
+        ]);
+    });
+
     test('a start onto the network never takes the proof another run of its guest read', async () => {
         // Given - two starts of dev onto the network, each held in its stop once the proof of its own run is read
         const technology = new Technology({ name: 'dev' })

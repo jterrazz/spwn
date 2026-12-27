@@ -251,7 +251,7 @@ describe('retry', () => {
                       ['delete', devGuest],
                   ];
         if (phase === 'unmark') {
-            deleted.push(['delete', 'dev']);
+            deleted.push(...deleted, ['delete', 'dev']);
         }
         expect([
             fault.failed,

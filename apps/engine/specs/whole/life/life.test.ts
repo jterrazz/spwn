@@ -276,6 +276,7 @@ async function releasedTree(): Promise<void> {
             'set dev --random-mac',
             'run --no-graphics --serial-path /dev/fd/0 dev',
             'exec dev /bin/cat /etc/ssh/ssh_host_ed25519_key.pub',
+            'exec dev /bin/sync',
             'exec dev sudo -n -- systemctl --no-block poweroff',
             'delete dev',
         ],

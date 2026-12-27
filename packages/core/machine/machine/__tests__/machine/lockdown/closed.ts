@@ -73,6 +73,12 @@ const sshd = `#!/bin/sh
 cat "$(dirname "$0")"/sshd_config.d/* | awk '{ k = tolower($1); if (!(k in seen)) { seen[k] = 1; print k, $2 } }'
 `;
 
+// value: a double of head: the bytes of a disk that has room, or the words of one that has none.
+const head = `#!/bin/sh
+[ -e "$(dirname "$0")/full" ] && { echo "head: stdout: No space left on device" >&2; exit 1; }
+[ "$1" = -c ] || exec /usr/bin/head "$@"
+`;
+
 // value: what the image keeps for its automatic session: `admin`, masked.
 export const stock = '1ced3f4abcbcba2ccaca4e82';
 
@@ -101,16 +107,21 @@ function ended(words: readonly string[], input = ''): readonly [number, string] 
     return [ran.exitCode ?? -1, ran.stdout.toString().trim()];
 }
 
-export function guest(login: string): Laid {
+function laidIn(): string {
     const home = mkdtempSync(join(tmpdir(), 'closing-'));
     homes.push(home);
+    mkdirSync(join(home, 'db'));
+    mkdirSync(join(home, 'sshd_config.d'));
+    return home;
+}
+
+export function guest(login: string): Laid {
+    const home = laidIn();
     const at = (name: string): string => join(home, name);
     const program = (name: string, text: string): void => {
         writeFileSync(at(name), text);
         chmodSync(at(name), 0o755);
     };
-    mkdirSync(at('db'));
-    mkdirSync(at('sshd_config.d'));
     writeFileSync(at('sshd_config.d/100-macos.conf'), 'PasswordAuthentication yes\n');
     writeFileSync(at('password'), 'admin');
     writeFileSync(at('hash'), 'admin');
@@ -124,6 +135,7 @@ export function guest(login: string): Laid {
     program('openssl', `#!/bin/sh\necho ${fresh}\n`);
     writeFileSync(at('screen'), 'root');
     program('stat', '#!/bin/sh\ncat "$(dirname "$0")/screen"\n');
+    program('head', head);
     program('id', '#!/bin/sh\necho 0\n');
     program('stty', '#!/bin/sh\n');
     program(
@@ -133,12 +145,13 @@ export function guest(login: string): Laid {
     const moved = (text: string): string =>
         text
             .replaceAll(
-                /(?:\/usr\/s?bin|\/bin)\/(?<name>dscl|openssl|defaults|chroot|sshd|id|sync|stat|stty)\b/gu,
+                /(?:\/usr\/s?bin|\/bin)\/(?<name>dscl|openssl|defaults|chroot|sshd|id|sync|stat|stty|head)\b/gu,
                 `${home}/$<name>`,
             )
             .replaceAll('/etc/ssh/sshd_config.d', at('sshd_config.d'))
             .replaceAll('/var/db/spwn', at('db'))
-            .replaceAll('/etc/kcpassword', at('kcpassword'));
+            .replaceAll('/etc/kcpassword', at('kcpassword'))
+            .replaceAll('/etc/.spwn.room', at('room'));
     return {
         at,
         has: (...names) => names.map((name) => existsSync(at(name))),

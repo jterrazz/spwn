@@ -65,15 +65,17 @@ class Bench {
                 await Promise.resolve();
             },
             sized: async (_context, id) => await Promise.resolve(this.guest(id).memory),
-            start: async (_context, id) => {
+            start: async (_context, id, heard) => {
                 this.events.push(`start ${id}`);
                 await Promise.resolve();
                 if (this.fails) {
                     throw new Error('no boot');
                 }
                 this.guest(id).runs = true;
+                if (this.note !== undefined) {
+                    heard(this.note);
+                }
             },
-            told: () => this.note,
             warn: (title) => {
                 this.events.push(`told: ${title}`);
             },
@@ -158,8 +160,8 @@ describe('upholding', () => {
         expect(got).toStrictEqual([
             'turn of web true',
             'start web',
-            'upkeep machines.start',
             'told: web: its password',
+            'upkeep machines.start',
             'turn over',
         ]);
     });

@@ -94,6 +94,9 @@ export class Built {
     // value: the boot of a build guest, answered at once when none is said.
     wakes: ((context: Context, guest: string) => Promise<void>) | undefined;
     unsealed: Error | undefined;
+    // value: every guest made from an image that was asked whether the public password is refused, and what it answers.
+    readonly read: string[] = [];
+    open: Error | undefined;
     readonly #runs: (guest: string) => boolean;
     // value: whether a guest of that name is there: a record of none holds nothing, as the machine brick reads it.
     readonly #stands: (guest: string) => Promise<boolean>;
@@ -130,6 +133,12 @@ export class Built {
             },
             prove: async (_context, guest, identity) => {
                 this.proved.set(guest, identity);
+                await Promise.resolve();
+            },
+            readBack: async (_context, guest) => {
+                this.read.push(guest);
+                this.running.push(this.made.has(guest) && this.#runs(guest));
+                failing(this.open);
                 await Promise.resolve();
             },
             seal: async (_context, guest, system: System) => {
@@ -196,6 +205,7 @@ export function builtBase() {
             fetched: fetched.toJSON(),
             machinefile: 'machines/base.yaml',
             recipe: digest(from(base)),
+            sealed: true,
             system: 'linux',
         }),
     };

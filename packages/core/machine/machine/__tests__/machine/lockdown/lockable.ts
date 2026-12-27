@@ -3,9 +3,11 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Ran } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
+import { macOS } from '../../../internal/domain/machine.ts';
 import { barred, closed, heard, laid } from '../../../internal/infrastructure/own/closing.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
 import type { Keys } from '../../../internal/infrastructure/own/lockdown.ts';
+import { flushed } from '../../../internal/infrastructure/own/steps.ts';
 import { owned, pinned, printed, sudoer } from '../owned.ts';
 
 export function rooted(step: Admin): string {
@@ -24,11 +26,18 @@ export const lockedAgain = [
     rooted(laid),
     rooted(closed),
     'as-root /usr/bin/touch /var/db/spwn/locked',
+    rooted(flushed(macOS)),
     'as-root /bin/test -f /var/db/spwn/locked',
 ];
 
-// value: the first lockdown of a guest, which changes its password and says so, and every one after it.
-export const lockedDown = [...lockedAgain, 'as-root /bin/rm -f /var/db/spwn/untold'];
+// value: the first lockdown of a guest, which puts its host key on its disk before it is pinned, changes its password
+// and says so, and every one after it.
+export const lockedDown = [
+    ...lockedAgain.slice(0, 1),
+    rooted(flushed(macOS)),
+    ...lockedAgain.slice(1),
+    'as-root /bin/rm -f /var/db/spwn/untold',
+];
 
 export const order: Order = {
     ephemeral: false,

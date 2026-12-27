@@ -105,6 +105,9 @@ export class Hypervisor implements Contract {
         await boots(name, this.technology.boot(context, name, []));
         progress.step(`verify lockdown ${name}`);
         const proof = await this.#locked(context, name, run, lockdown);
+        if (proof === undefined) {
+            return;
+        }
         if (onto !== '') {
             this.#proofs.set(name, proof);
         }
@@ -133,7 +136,8 @@ export class Hypervisor implements Contract {
     }
 
     // value: the proof of this run, read by the lockdown at the address leased behind the Mac; without either, it is cut.
-    async #locked(context: Context, name: string, run: number, lockdown: Lockdown): Promise<Proof> {
+    // None for a guest the lockdown leaves there, whose run then ends its start, with no share and no network.
+    async #locked(context: Context, name: string, run: number, lockdown: Lockdown) {
         let address = '';
         let why: unknown;
         try {
@@ -151,7 +155,7 @@ export class Hypervisor implements Contract {
             throw await this.#cut(context, name, unlocked.because(name, error));
         }
         const proof = proved(name, run, marker);
-        if (proof === undefined) {
+        if (proof === undefined && marker.stays !== true) {
             const unmarked = unlocked.of(`${name}: the dial read no marker of its lockdown`);
             throw await this.#cut(context, name, unmarked);
         }

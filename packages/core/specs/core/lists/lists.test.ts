@@ -1,7 +1,9 @@
 import { settled } from '@spwn/test/double';
 
+import type { Admin } from '../../../engine/system/contract/root.ts';
 import { given, named } from '../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
+import { sealed, tried } from '../../../machine/machine/internal/infrastructure/own/linux.ts';
 import { debian } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
@@ -24,14 +26,15 @@ function reader(): (context: unknown, name: string) => Promise<readonly [Uint8Ar
 // value: the steps a boot runs as root in a Linux guest to let this Mac's key in for its user `admin`, the key left out.
 const keyed = [
     '/bin/mkdir -p /home/admin/.ssh',
-    String.raw`/bin/sh -c umask 077 && printf '%s\n' "$1" > /home/admin/.ssh/authorized_keys sh`,
+    String.raw`/bin/sh -c [ "$(/bin/cat /home/admin/.ssh/authorized_keys 2>/dev/null)" = "$1" ] || { umask 077 && printf '%s\n' "$1" > /home/admin/.ssh/authorized_keys; } sh`,
     '/bin/chown -R admin:admin /home/admin/.ssh',
     '/bin/chmod 700 /home/admin/.ssh',
 ];
 
 // value: the one step that stops a Linux guest, and the one that seals the login of a guest an image is made from.
 const poweroff = 'systemctl --no-block poweroff';
-const sealed = '/usr/bin/passwd -l admin';
+const lineOf = ({ command: { args = [], program } }: Admin): string => [program, ...args].join(' ');
+const [closes, reads] = [lineOf(sealed), lineOf(tried)];
 
 // value: each command run as root, the key a boot puts in left out of its line.
 function lines(rooted: readonly string[]): readonly string[] {
@@ -61,7 +64,7 @@ afterEach(settled);
 describe('lists', () => {
     afterEach(released);
 
-    test("the boot: a start runs as root exactly this Mac's key put in for admin, the same list whoever asks and whichever machine, nothing of the input in it", async () => {
+    test("the boot: a start runs as root exactly this Mac's key put in for admin and the public password tried, the same list whoever asks and whichever machine, nothing of the input in it", async () => {
         // Given - the composed core, and a paired Mac whose link is answered under box's name
         const { on, rooted } = await composed();
         const far = await pairedMac(on, (context: Context) => named(given(context), 'box'));
@@ -71,11 +74,11 @@ describe('lists', () => {
         const atLab = lines(rooted).slice();
         const there = await far('machines.start', { name: 'box' });
 
-        // Then - each ran the four steps of the key, in their order, and nothing else
+        // Then - each ran the four steps of the key, in their order, then tried the public password, and nothing else
         expect([here, there]).toStrictEqual([0, '{"id":"box","name":"box","state":"running"}']);
         expect([atLab, lines(rooted).slice(atLab.length)]).toStrictEqual([
-            keyed.map((step) => `lab: ${step}`),
-            keyed.map((step) => `box: ${step}`),
+            [...keyed, reads].map((step) => `lab: ${step}`),
+            [...keyed, reads].map((step) => `box: ${step}`),
         ]);
     });
 
@@ -99,8 +102,12 @@ describe('lists', () => {
         // When - the owner builds it
         const [exit, , told] = await on.run('images', 'build', 'bare');
 
-        // Then - the build guest ran the seal as root, and nothing else
-        expect([exit, told, rooted]).toStrictEqual([0, '', [`build-bare: ${sealed}`]]);
+        // Then - the build guest ran the seal as root, a guest made from the image the read back, and nothing else
+        expect([exit, told, rooted]).toStrictEqual([
+            0,
+            '',
+            [`build-bare: ${closes}`, `build-bare: ${reads}`],
+        ]);
     });
 
     test('the far caller: a paired Mac reaches the boot and the poweroff lists alone, never the seal: its image build is refused system.root-refused before the seal, nothing run as root, no guest left', async () => {

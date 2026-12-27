@@ -142,7 +142,7 @@ export const unlocked = new Mode({
     code: 'machine.unlocked',
     repair: 'start it again with `spwn machines start <machine>`: its disk is as it was. When it fails again, the words after its name say why. If it prints another host key, ask who changed it before you use it',
     type: failed,
-    when: 'the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network',
+    when: 'the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, or the public password of its image could not be taken away, so it was stopped and never put on the network',
 });
 
 export const unready = new Mode({

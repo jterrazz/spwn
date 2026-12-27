@@ -1,5 +1,6 @@
 import type { Admin, Authorized } from '../../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { roomy } from './roomy.ts';
 
 // value: a step run as root in a guest running macOS by the shell macOS ships, its script fixed here: nothing of the
 // input is in it, and no password Spwn makes is a word of a command.
@@ -8,13 +9,17 @@ export const script = (does: string, text: string, ...words: readonly string[]):
     does,
 });
 
+// invariant: a start writes again only what is not there already, so a guest whose disk is full loses none of it.
+//
 // value: the password sign-in of a guest's sshd turned off, whatever the password is. The first value sshd reads wins,
 // and it reads the files of that folder in the order of their names, before its own.
 export const barred = script(
     'turn password sign-in off in its sshd, so a key alone signs in',
     String.raw`
 umask 022
-printf '%s\n' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' > /etc/ssh/sshd_config.d/000-spwn.conf
+at=/etc/ssh/sshd_config.d/000-spwn.conf
+says=$(printf '%s\n' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no')
+[ "$(/bin/cat "$at" 2>/dev/null)" = "$says" ] || printf '%s\n' "$says" > "$at"
 `,
 );
 
@@ -95,7 +100,7 @@ masked() {
         shift $((at % 11))
         printf "\\$(printf '%03o' $((byte ^ $1)))"
         at=$((at + 1))
-    done > "$kept.spwn"
+    done
 }
 change() {
     said=$(printf 'passwd /Users/admin %s %s\nquit\n' "$1" "$new" | /usr/bin/dscl -q . 2>&1)
@@ -103,7 +108,7 @@ change() {
     /bin/sync
 }
 follow() {
-    masked && /bin/mv -f "$kept.spwn" "$kept" && /bin/sync
+    masked > "$kept.spwn" && /bin/mv -f "$kept.spwn" "$kept" && /bin/sync
 }
 signed() {
     /usr/bin/perl -e 'local $/; @k = (125, 137, 82, 35, 210, 188, 221, 234, 163, 185, 31); $_ = <STDIN>; $i = 0; $_ = join "", map { chr(ord($_) ^ $k[$i++ % 11]) } split //; s/\0.*//s; print' < "$kept" 2>/dev/null
@@ -166,6 +171,7 @@ export const ownPassword = '/var/db/spwn/password';
 export const laid = script(
     'lay the command its owner sets a password of admin by',
     `umask 022
+[ "$(/bin/cat ${ownPassword} 2>/dev/null)" = "$(printf '%s' "$1")" ] && exit 0
 printf '%s' "$1" > ${ownPassword}.spwn && /bin/chmod 755 ${ownPassword}.spwn && /bin/mv -f ${ownPassword}.spwn ${ownPassword}`,
     'sh',
     own,
@@ -184,6 +190,8 @@ printf '%s' "$1" > ${ownPassword}.spwn && /bin/chmod 755 ${ownPassword}.spwn && 
 // macOS refuses the change. A password Spwn did not make, the one of a person, is left as it is, and what Spwn held is
 // dropped only on macOS's word that it opens nothing.
 //
+// invariant: nothing of it begins on a disk that has no room for all of it, so none ends the closing in its middle.
+//
 // invariant: macOS counts wrong passwords, so the public one is tried once, and once more only after a change; the last
 // one tried is the right one.
 //
@@ -195,6 +203,7 @@ export const closed = script(
     'give its user admin a random password, so the public one of its image opens nothing, and try the public one',
     String.raw`
 ${shared.trim()}
+${roomy.trim()}
 trap '' HUP INT TERM
 had=$(/bin/cat "$held" 2>/dev/null)
 new=$had
@@ -202,6 +211,7 @@ changed=
 public
 was=$?
 if [ "$was" = 0 ]; then
+    roomy || exit 1
     mine
     signs=$?
     [ "$signs" = 2 ] && exit 5
@@ -235,8 +245,7 @@ case $? in
         ;;
     2) exit "$busy" ;;
 esac
-masked || exit 1
-if ! /usr/bin/cmp -s "$kept.spwn" "$kept"; then
+if ! masked | /usr/bin/cmp -s - "$kept"; then
     mine
     case $? in
         0) follow && echo session || exit 1 ;;

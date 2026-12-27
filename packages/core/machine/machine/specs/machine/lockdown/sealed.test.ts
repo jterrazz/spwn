@@ -2,7 +2,11 @@ import { notMade } from '../../../../../engine/system/contract/errors.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { rooted } from '../../../__tests__/machine/lockdown/lockable.ts';
 import { code, keep, owned } from '../../../__tests__/machine/owned.ts';
+import { macOS } from '../../../internal/domain/machine.ts';
+import { sealed as closes } from '../../../internal/infrastructure/own/linux.ts';
+import { flushed } from '../../../internal/infrastructure/own/steps.ts';
 
 const context = background();
 
@@ -31,14 +35,14 @@ describe('sealed', () => {
             [...ran],
             await code(host.seal(context, 'byhand', 'linux')),
             await code(host.seal(context, 'build-mac', 'macos')),
-            ran.length,
+            ran.slice(1),
         ];
         exit = 1;
         const failing = await code(host.seal(context, 'build-dev', 'linux'));
 
-        // Then - Linux's password locked as root, nothing in a guest made by hand nor a macOS one, a failing lock refused
+        // Then - Linux's password taken away as root, macOS flushed alone, nothing in a guest made by hand, a failure refused
         expect([sealed, failing === '']).toStrictEqual([
-            ['', ['as-root /usr/bin/passwd -l admin'], notMade.code, '', 1],
+            ['', [rooted(closes)], notMade.code, '', [rooted(flushed(macOS))]],
             false,
         ]);
     });

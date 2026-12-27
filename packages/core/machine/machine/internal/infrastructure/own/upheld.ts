@@ -65,7 +65,6 @@ export function upholdingOn(host: Host, given: Pick<Upholds, 'start' | 'warn'> &
             return size.memory;
         },
         start,
-        told: host.told,
         warn,
     });
 }

@@ -3,12 +3,14 @@ import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Marker } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
+import { macOS } from '../../domain/machine.ts';
 import { barred, closed, heard, laid, shut } from './closing.ts';
+import { staying, writable } from './full.ts';
 import { boot, LateError } from './late.ts';
 import type { Locking } from './lockdown.ts';
 import { joined, withoutCancel } from './said.ts';
 import { stale } from './stale.ts';
-import { answered, ended, folder, looked, marked, told } from './steps.ts';
+import { answered, ended, flushed, folder, looked, marked, told } from './steps.ts';
 
 // value: how long a guest restarted from inside is given to answer over the hypervisor's channel again, in milliseconds.
 const restarting = 180_000;
@@ -27,9 +29,11 @@ const byKey: readonly Admin[] = [
     closed,
     restarted,
     marked,
+    flushed(macOS),
     looked,
     told,
     stale,
+    writable,
 ];
 
 // value: a guest at its address, and whether Spwn made it.
@@ -64,19 +68,21 @@ async function mended(
     progressOf(context).step(`finish the lockdown of ${guest} by this Mac's key`);
     const authorized = await host.root(guest, made, over(shell)).authorize(context, byKey);
     try {
-        await answered(context, authorized, [barred, heard, folder, laid]);
-        const done = await shut(context, authorized);
-        if (done.session) {
-            progressOf(context).step(`restart ${guest}`);
-            await authorized.run(context, restarted.command).catch(() => undefined);
-            return undefined;
-        }
-        const marker = await ended(context, authorized, { done, guest, tells: host.onNetwork });
-        if (marker.read) {
-            const seen = await authorized.run(context, stale.command);
-            host.onNetwork.silent(guest, seen.exit === 0 ? 'stale' : 'unknown');
-        }
-        return marker;
+        return await staying(context, authorized, { ...host, guest }, async () => {
+            await answered(context, authorized, [barred, heard, folder, laid]);
+            const done = await shut(context, authorized);
+            if (done.session) {
+                progressOf(context).step(`restart ${guest}`);
+                await authorized.run(context, restarted.command).catch(() => undefined);
+                return;
+            }
+            const marker = await ended(context, authorized, { done, guest, tells: host.onNetwork });
+            if (marker.read) {
+                const seen = await authorized.run(context, stale.command);
+                host.onNetwork.silent(guest, seen.exit === 0 ? 'stale' : 'unknown');
+            }
+            return marker;
+        });
     } finally {
         await authorized.end(withoutCancel(context)).catch(() => undefined);
     }

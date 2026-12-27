@@ -2,10 +2,10 @@ import { once } from 'node:events';
 
 import { steppingOn } from '../../../../../kernel/call/stepping.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { bridged, lockable, order, rooted } from '../../../__tests__/machine/lockdown/lockable.ts';
+import { code } from '../../../__tests__/machine/owned.ts';
 import { unlocked } from '../../../contract/modes.ts';
 import { closed } from '../../../internal/infrastructure/own/closing.ts';
-import { code } from '../__setup__/owned.ts';
-import { bridged, lockable, order, rooted } from './__setup__/lockable.ts';
 
 const marker = 'as-root /usr/bin/touch /var/db/spwn/locked';
 
