@@ -185,9 +185,12 @@ function Usual({
     );
 }
 
-// value: whether nothing of a setup is left to show: none was begun here, or its owner left it.
-const over = (job: Props['job'], setup: Setup | undefined): boolean =>
-    (!job && !setup) || setup?.left === true;
+// value: whether nothing of a setup is left to show: none was begun here, its owner left it, or it ended ready and its
+// value: computer rests since.
+const over = ({ job, machine }: Props, setup: Setup | undefined): boolean =>
+    (!job && !setup) ||
+    setup?.left === true ||
+    (setup?.ready === true && machine.power !== 'running');
 
 // invariant: a setup of this window shows the computer alone, for nothing else is known of it yet. One found again
 // invariant: later keeps the page of the machine under it.
@@ -197,7 +200,7 @@ export function SetupHeader(props: Props): ReactNode {
     const state = useResume(props);
     const status = statusOf(props, state);
     const { setup, step } = state;
-    if (over(job, setup)) {
+    if (over(props, setup)) {
         return <Usual props={props} state={state} status={status} />;
     }
     const file = machinefiles?.[machine.id];
