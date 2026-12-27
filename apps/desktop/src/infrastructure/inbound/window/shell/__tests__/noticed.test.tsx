@@ -1,6 +1,7 @@
-import { component, heading } from '@jterrazz/test';
+import { button, component, heading } from '@jterrazz/test';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
+import { flushSync } from 'react-dom';
 import { describe, expect, test } from 'vitest';
 
 import type { Device } from '../../../../../application/fleet/model.ts';
@@ -48,13 +49,13 @@ type Arrival = { read: () => void };
 
 const arriving = (): Arrival => ({ read: () => undefined });
 
-// value: the window whose machines are read only once told.
+// value: the window whose machines are read only once told, and read again each time they are.
 function Arriving(props: { readonly arrival: Arrival; readonly shell: Held }): ReactElement {
-    const [read, setRead] = useState(false);
+    const [read, setRead] = useState(0);
     const { arrival, shell } = props;
     useEffect(() => {
         arrival.read = () => {
-            setRead(true);
+            setRead((times) => times + 1);
         };
     }, [arrival]);
     return (
@@ -65,7 +66,7 @@ function Arriving(props: { readonly arrival: Arrival; readonly shell: Held }): R
             pages={PAGES}
             shell={shell}
             tabs={[]}
-            view={read ? SHOWN : { ...SHOWN, devices: [], reading: true }}
+            view={read > 0 ? { ...SHOWN } : { ...SHOWN, devices: [], reading: true }}
         />
     );
 }
@@ -153,6 +154,61 @@ describe('noticed', () => {
 
             // Then - the window is on that page
             expect(result.errors.text).toBe('');
+        },
+    );
+
+    test('a notice clicked before the machines are read is opened once, and never again at the next read', async () => {
+        // Given - the app opened by a click on Machines, whose page opened once its machines were read
+        globalThis.history.replaceState(null, '', '#/machines');
+        const { heard, shell } = hearing();
+        const arrival = arriving();
+
+        // When - the person goes back to Machines, and the machines are read again
+        await component.render(<Arriving arrival={arrival} shell={shell} />, async (visitor) => {
+            await visitor.see(heading('machines'));
+            for (const then of heard) {
+                then({ kind: 'need', machine: 'web-server' });
+            }
+            arrival.read();
+            await visitor.see(heading('machine'));
+            await visitor.click(button('Machines'));
+            await visitor.see(heading('machines'));
+            flushSync(arrival.read);
+        });
+
+        // Then - the window stays where the person is
+        expect(globalThis.location.hash).toBe('#/machines');
+    });
+
+    test.each([
+        ['elsewhere', ['Journal'], '#/journal'],
+        ['elsewhere and back', ['Journal', 'Machines'], '#/machines'],
+    ])(
+        'a notice clicked before the machines are read is dropped once the person goes %s',
+        async (_where, pages, last) => {
+            // Given - the app opened by a click, on Machines, its machines not read yet
+            globalThis.history.replaceState(null, '', '#/machines');
+            const { heard, shell } = hearing();
+            const arrival = arriving();
+
+            // When - the person moves by themselves, then the machines are read
+            await component.render(
+                <Arriving arrival={arrival} shell={shell} />,
+                async (visitor) => {
+                    await visitor.see(heading('machines'));
+                    for (const then of heard) {
+                        then({ kind: 'need', machine: 'web-server' });
+                    }
+                    for (const page of pages) {
+                        await visitor.click(button(page));
+                        await visitor.see(heading(page.toLowerCase()));
+                    }
+                    flushSync(arrival.read);
+                },
+            );
+
+            // Then - nothing takes them away
+            expect(globalThis.location.hash).toBe(last);
         },
     );
 

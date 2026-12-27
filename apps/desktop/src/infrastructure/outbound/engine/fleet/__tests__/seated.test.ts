@@ -131,7 +131,7 @@ describe('seated', () => {
 
         // Then - the yes names the machine, and the end says what became of it
         expect(engine.of('servers.disable').map((one) => [one.input, one.word])).toStrictEqual([
-            [{}, { confirmed: true, target: 'm1' }],
+            [{ 'by-file': 'true' }, { confirmed: true, target: 'm1' }],
         ]);
         await expect(run).resolves.toStrictEqual({
             kind: 'done',

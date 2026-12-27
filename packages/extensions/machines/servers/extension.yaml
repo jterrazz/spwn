@@ -39,8 +39,12 @@ commands:
       far: true
       plans: true
       confirms: true
+      inputs:
+          - name: by-file
+            as: switch
       refuses:
           - servers.not-a-server
+          - servers.not-by-file
       question:
           title: 'Disable this server?'
           detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it when it stops, whatever its Machinefile says.'

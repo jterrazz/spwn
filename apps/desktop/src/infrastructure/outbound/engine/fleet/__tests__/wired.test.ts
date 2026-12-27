@@ -92,7 +92,7 @@ describe('wired', () => {
         // Then - each has a row, and a keep-awake or a server takes nothing its question does not say
         expect(lists).toContain('machines.start');
         expect(lists.filter((act) => !HOLDS.has(act))).toStrictEqual([]);
-        expect(narrow).toStrictEqual([['for'], [], [], ['machine']]);
+        expect(narrow).toStrictEqual([['for'], [], ['by-file'], ['machine']]);
     });
 
     test('keep never sends typed text to a yes-only act', async () => {

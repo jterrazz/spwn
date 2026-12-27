@@ -254,7 +254,7 @@ export function Shell(shown: Shown): ReactElement {
     useArrival(address, page);
     useToldAt(address, shown.moved);
     useOwnTab(address, shown.view, shown.tabs);
-    useNoticed(shown.shell, shown.view, open);
+    useNoticed(shown.shell, shown.view, open, address.route);
     useKeys(
         useMemo(
             () => ({ drawer, find: shown.find, nav, note, setNote }),

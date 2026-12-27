@@ -15,6 +15,7 @@ import {
     stopped,
     unapproved,
     unasked,
+    unmarked,
     unreached,
     unread,
     unset,
@@ -265,10 +266,27 @@ export async function enabling(
     };
 }
 
+async function letGo(context: Context, machine: Machine): Promise<Server> {
+    const file = await machine.fileNaming(context);
+    if (file === '' || !(await machine.turnedOn(context))) {
+        throw unmarked.of(machine.name());
+    }
+    await machine.upheld(context, false);
+    return await read(context, machine);
+}
+
 // invariant: a disable is the last word of who says it: the yes to keep the machine running is taken back first, then its
 // switch is turned off, where no file decides it. A file that says on still marks the machine, and the answer says so;
 // nothing starts it. The machine keeps running, and its check and every history are kept.
-export async function disable(context: Context, machine: Machine): Promise<Server> {
+// One asked by its file takes the yes alone, and is refused before anything changes once no file makes it a server.
+export async function disable(
+    context: Context,
+    machine: Machine,
+    input: { readonly 'by-file': string },
+): Promise<Server> {
+    if (input['by-file'] === 'true') {
+        return await letGo(context, machine);
+    }
     const on = await machine.turnedOn(context);
     await machine.upheld(context, false);
     if (!on) {

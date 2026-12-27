@@ -204,7 +204,7 @@ describe('turned', () => {
         );
 
         // Then - a plain question for this machine alone, that says what stays, and its line
-        const line = 'servers disable --on domekitchen-linux --yes';
+        const line = 'servers disable --on domekitchen-linux --by-file --yes';
         expect(got.asked.map((act) => [act.call, act.title, act.typed])).toStrictEqual([
             [
                 { inputs: { machine: PLACE }, name: 'servers.disable' },

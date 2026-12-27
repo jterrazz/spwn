@@ -748,6 +748,7 @@ fn fitting(act: &str) -> Value {
         "upkeep.set" => json!({ "at": "03:00" }),
         "devices.link" | "machines.edit" => json!({ "name": "dev" }),
         "machines.create" => json!({ "name": "dev", "image": "ubuntu" }),
+        "servers.disable" => json!({ "by-file": "true" }),
         _ => json!({}),
     }
 }
@@ -845,8 +846,12 @@ fn window_acts_enforce_their_word() {
     }
     assert!(refusal("devices.forget", &json!({"device":"other"}), &typed).is_some());
     assert!(refusal("servers.enable", &json!({"machine":"other"}), &Word { seen: mark(), ..typed }).is_some());
-    assert!(refusal("servers.disable", &json!({}), &Word { target: None, ..yes.clone() }).is_some());
-    assert!(refusal("servers.disable", &json!({"machine":"other"}), &yes).is_some());
+    let filed = json!({"by-file":"true"});
+    assert_eq!(refusal("servers.disable", &filed, &yes), None);
+    assert!(refusal("servers.disable", &filed, &Word { target: None, ..yes.clone() }).is_some());
+    for input in [json!({}), json!({"by-file":"false"}), json!({"by-file":"true","machine":"other"})] {
+        assert!(refusal("servers.disable", &input, &yes).is_some(), "{input}");
+    }
 }
 
 // invariant: a link with no word is no act, and one that names no device has no plan.

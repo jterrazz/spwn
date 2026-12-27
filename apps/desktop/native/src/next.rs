@@ -166,7 +166,7 @@ pub const HOLDS: [(&str, &[&str]); 39] = [
     ("rules.choose", &["choice", "machine", "rule"]),
     ("rules.disable", &["rule"]),
     ("rules.enable", &["rule"]),
-    ("servers.disable", &[]),
+    ("servers.disable", &["by-file"]),
     ("servers.enable", &["machine"]),
     ("settings.refresh", &["name"]),
     ("settings.set", &["all", "name", "seen", "value", "with-machines"]),
@@ -463,7 +463,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
                 && NAMED.iter().any(|(name, key)| *name == call && word.names(input, key))
         }
         "storage.free" => frees(input, word),
-        "servers.disable" => word.placed(),
+        "servers.disable" => holds(input, &["by-file"], &[]) && input["by-file"] == "true" && word.placed(),
         "servers.enable" => word.names(input, "machine"),
         "machinefile.apply" if input.get("remove").is_some() => {
             if input["remove"] != "true" {

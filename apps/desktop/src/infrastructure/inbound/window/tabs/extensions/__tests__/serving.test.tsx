@@ -1,4 +1,5 @@
 import { component, content, heading } from '@jterrazz/test';
+import { flushSync } from 'react-dom';
 import { describe, expect, test } from 'vitest';
 
 import type { Serving } from '../../../../../../application/fleet/exposed.ts';
@@ -30,7 +31,10 @@ async function draw(value: Serving, title: string) {
 
 type Tell<T> = (read: Read<T>) => void;
 
-const answer = <T,>(value: T): Read<T> => ({ at: 0, kept: false, kind: 'read', value });
+const answer = <T,>(value: T, at = 0): Read<T> => ({ at, kept: false, kind: 'read', value });
+
+// value: the hour of the page these tabs are drawn in.
+const NOW = Date.parse('2026-12-13T10:00:00Z');
 
 // value: a machine whose own row changes with `turn`, and whose server is told by `serve`, with each time it was asked.
 function moving(first: Serving) {
@@ -49,6 +53,7 @@ function moving(first: Serving) {
                 machines: (servedOf(device.machines) ?? []).map((one) => ({ ...one, power })),
             })),
         );
+    let last = first;
     let [row, server] = [powered('running'), answer<Served<Serving>>(first)];
     const fleet: Fleet = {
         ...base,
@@ -72,9 +77,16 @@ function moving(first: Serving) {
         asked,
         fleet,
         serve: (value: Serving): void => {
-            server = answer<Served<Serving>>(value);
+            last = value;
+            server = answer<Served<Serving>>(value, NOW);
             for (const told of servers) {
                 told(server);
+            }
+        },
+        // value: what was read stays, kept, as while it is read again or once the engine is gone.
+        silence: (): void => {
+            for (const told of servers) {
+                told({ at: NOW, kept: true, kind: 'read', value: last });
             }
         },
         turn: (power: string): void => {
@@ -86,18 +98,27 @@ function moving(first: Serving) {
     };
 }
 
+// value: a server that runs, kept running, then the same one stopped.
+const RUNS: Serving = {
+    checked: Date.parse('2026-12-13T09:59:00Z'),
+    health: 'its check answers',
+    keeps: { says: 'Spwn starts it again when it stops by itself.', tone: 'ok' },
+    runs: true,
+    server: true,
+    tone: 'ok',
+};
+const STOPS: Serving = {
+    ...RUNS,
+    health: 'it does not answer',
+    keeps: { says: 'It is stopped. Spwn starts it within a minute.', tone: 'warn' },
+    runs: false,
+    tone: 'warn',
+};
+
 describe('serving', () => {
     test('the Servers tab follows the row of the machine, and reads its server again once for each change', async () => {
         // Given - a server that runs, kept running
-        const runs: Serving = {
-            checked: Date.parse('2026-12-13T09:59:00Z'),
-            health: 'its check answers',
-            keeps: { says: 'Spwn starts it again when it stops by itself.', tone: 'ok' },
-            runs: true,
-            server: true,
-            tone: 'ok',
-        };
-        const { asked, fleet, serve, turn } = moving(runs);
+        const { asked, fleet, serve, turn } = moving(RUNS);
         const { Tab } = module;
         const drew: string[] = [];
         const kept = (): void => {
@@ -112,13 +133,7 @@ describe('serving', () => {
                 turn('stopped');
                 await visitor.see(content('It is stopped. Spwn is reading what comes next.'));
                 kept();
-                serve({
-                    ...runs,
-                    health: 'it does not answer',
-                    keeps: { says: 'It is stopped. Spwn starts it within a minute.', tone: 'warn' },
-                    runs: false,
-                    tone: 'warn',
-                });
+                serve(STOPS);
                 await visitor.see(content('It is stopped. Spwn starts it within a minute.'));
                 turn('running');
                 await visitor.see(content('It is running again.'));
@@ -132,6 +147,75 @@ describe('serving', () => {
         expect(back).toContain('Not checked since it came back');
         expect(drew.join('')).not.toMatch(/data-tone="(?:ok|warn)"|Checked at/u);
         expect(asked).toStrictEqual([false, true, true]);
+    });
+
+    test('a server read before the row of its machine changes is drawn as it was read, never said to run again', async () => {
+        // Given - a server that runs, its machine running
+        const { fleet, serve, turn } = moving(RUNS);
+        const { Tab } = module;
+        const drew: string[] = [];
+        const kept = (): void => {
+            drew.push(document.querySelector('.xtab')?.textContent ?? '');
+        };
+
+        // When - its machine stops: its server says so first, and the row of the machine after it
+        await component.render(
+            drawn(<Tab machine="domekitchen-linux" />, fleet, heard()),
+            async (visitor) => {
+                await visitor.see(content('Spwn starts it again when it stops by itself.'));
+                flushSync(() => {
+                    serve(STOPS);
+                });
+                kept();
+                flushSync(() => {
+                    turn('stopped');
+                });
+                kept();
+            },
+        );
+
+        // Then - the same words before the row and after it
+        const [before, after] = drew;
+        expect(before).toContain('It is stopped. Spwn starts it within a minute.');
+        expect(before).toContain('It does not answer');
+        expect(drew.join('')).not.toMatch(/running again|Not checked since/u);
+        expect(after).toBe(before);
+    });
+
+    test('once a stop was read, the age of what is drawn is said again when the engine falls silent', async () => {
+        // Given - a server read again since its machine stopped
+        const { fleet, serve, silence, turn } = moving(RUNS);
+        const { Tab } = module;
+        const drew: string[] = [];
+        const kept = (): void => {
+            drew.push(document.querySelector('.xtab .aged')?.textContent ?? '');
+        };
+
+        // When - the engine keeps its answer while it is read, answers it, then falls silent
+        await component.render(
+            drawn(<Tab machine="domekitchen-linux" />, fleet, heard()),
+            async (visitor) => {
+                await visitor.see(content('Spwn starts it again when it stops by itself.'));
+                flushSync(() => {
+                    turn('stopped');
+                });
+                flushSync(() => {
+                    silence();
+                });
+                kept();
+                flushSync(() => {
+                    serve(STOPS);
+                });
+                kept();
+                flushSync(() => {
+                    silence();
+                });
+                kept();
+            },
+        );
+
+        // Then - no age while it is read again nor once it is, and its age from then on
+        expect(drew.map((one) => one.startsWith('as of '))).toStrictEqual([false, false, true]);
     });
 
     test('the Servers tab says what is kept running and what the check answered, and no figure nobody measures', async () => {

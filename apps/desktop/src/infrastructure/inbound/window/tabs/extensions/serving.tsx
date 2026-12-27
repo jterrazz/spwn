@@ -81,7 +81,7 @@ function wayOf(keeps: NonNullable<ReturnType<typeof keepsIn>>, byFile: boolean):
         return { act: 'servers.enable', line: 'servers enable --on {place} --confirm {place}' };
     }
     return keeps.given === true && byFile
-        ? { act: 'servers.disable', line: 'servers disable --on {place} --yes' }
+        ? { act: 'servers.disable', line: 'servers disable --on {place} --by-file --yes' }
         : undefined;
 }
 
@@ -126,8 +126,19 @@ function Kept({
 
 const keepsIn = (serving: Serving) => servedOf(serving.keeps);
 
-// invariant: the row of the machine is what says whether it runs. What was read of its server before that changed is
-// invariant: never drawn as if it still held: nothing green, and no hour, until the server is read again.
+// value: whether what was read of the server is older than the row of its machine: as the page opens, and once the row
+// value: changed, until both say the same. When the server is then the first to say otherwise, the row is the older one.
+function useBehind(serving: Serving, runs: boolean | undefined): boolean {
+    const [last, setLast] = useState({ behind: true, runs });
+    const behind = serving.runs !== runs && (runs !== last.runs || last.behind);
+    if (runs !== undefined && (runs !== last.runs || behind !== last.behind)) {
+        setLast({ behind, runs });
+    }
+    return behind;
+}
+
+// invariant: what was read of a server before the row of its machine changed is never drawn as if it still held: nothing
+// invariant: green, and no hour, until the server is read again.
 function sinceIt(serving: Serving, runs: boolean | undefined): Serving {
     if (serving.runs === undefined || runs === undefined || runs === serving.runs) {
         return serving;
@@ -148,11 +159,14 @@ function sinceIt(serving: Serving, runs: boolean | undefined): Serving {
 // invariant: the hour is said only of a check that was asked.
 function Server({
     here,
-    serving,
+    read,
+    runs,
 }: {
     readonly here: Here;
-    readonly serving: Serving;
+    readonly read: Serving;
+    readonly runs: boolean | undefined;
 }): ReactElement {
+    const serving = useBehind(read, runs) ? sinceIt(read, runs) : read;
     const keeps = keepsIn(serving);
     return (
         <Section title="Server">
@@ -189,7 +203,7 @@ export function Servers({ here }: { readonly here: Here }): ReactElement {
         <Exposed asked={asked} follow={follow} unserved={notRead(here, 'what it serves')}>
             {(serving) =>
                 serving.server ? (
-                    <Server here={here} serving={sinceIt(serving, runs)} />
+                    <Server here={here} read={serving} runs={runs} />
                 ) : (
                     <NoServer here={here} />
                 )

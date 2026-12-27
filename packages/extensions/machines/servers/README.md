@@ -71,6 +71,10 @@ and when the machine is deleted. Turning it on again needs a new yes.
 A Machinefile turned `off` then `on` between two looks, or while Spwn is closed, is never seen off,
 so the yes stays. To end it at once, run `spwn servers disable`.
 
+`spwn servers disable --by-file` takes back the yes alone. When no Machinefile makes the machine
+a server any more, it refuses and changes nothing. The window asks it that way, so a file that
+changed under an open page never costs the machine its own switch.
+
 ## Which machines does the list cover?
 
 `spwn servers list` reads every machine of this Mac at once, or the one `--on` names or

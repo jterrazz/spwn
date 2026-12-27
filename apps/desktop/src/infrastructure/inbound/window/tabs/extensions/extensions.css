@@ -164,54 +164,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.over {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    padding: var(--sp4);
-    background: var(--scrim);
-}
-.sheet {
-    width: min(440px, 100vw - 32px);
-    max-width: 100%;
-    max-height: calc(100vh - 32px);
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--r-card);
-    background: var(--s0);
-    box-shadow:
-        0 0 0 1px var(--edge),
-        0 24px 60px rgb(0 0 0/70%);
-    overflow: hidden;
-}
-.sheet.wide {
-    width: min(560px, 100vw - 32px);
-}
-.sbody {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp3);
-    padding: var(--sp5) var(--sp5) var(--sp4);
-}
-.sheet h2 {
-    font: var(--f-title);
-}
-.sheet p {
-    color: var(--t2);
-}
-.sheet .ft {
-    display: flex;
-    gap: var(--sp2);
-    align-items: center;
-    justify-content: flex-end;
-    padding: 0 var(--sp5) var(--sp5);
-    flex: none;
-}
 .fld {
     display: flex;
     flex-direction: column;

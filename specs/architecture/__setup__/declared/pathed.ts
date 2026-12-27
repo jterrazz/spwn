@@ -23,6 +23,8 @@ const placeWords = [
 export const notAPlace: Readonly<Record<string, string>> = {
     'ports.declare':
         "`--url` is the address a route is reached at, kept in the machine's table and never opened by this Mac",
+    'servers.disable':
+        '`--by-file` is a switch: it says the Machinefile of the machine makes it a server, and names no file',
 };
 
 function takesAPath(call: Declared): boolean {

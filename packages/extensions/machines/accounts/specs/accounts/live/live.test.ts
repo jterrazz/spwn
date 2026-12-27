@@ -286,6 +286,26 @@ describe('live', () => {
         expect(ended()).toBe(0);
     });
 
+    test('a cancelled sign-in whose program ends by a failure of its own is called cancelled', async () => {
+        // Given - a program that answers its cancel with an exit that is not zero, its code shown
+        const shows = Promise.withResolvers<undefined>();
+        const { context, dev } = signing(async (say, signal) => {
+            say(asked);
+            shows.resolve(undefined);
+            await aborted(signal);
+            return { exit: 1, output: '' };
+        });
+        const [cancellable, cancel] = withCancel(context);
+        const over = refusal(signIn(cancellable, dev, input));
+        await shows.promise;
+
+        // When - the act is cancelled
+        cancel();
+
+        // Then - it is what the person did, never a sign-in that failed
+        await expect(over).resolves.toBe('accounts.cancelled: gh on dev');
+    });
+
     test('a cancelled sign-in that was used all the same answers who is signed in', async () => {
         // Given - a code shown, used as the act is cancelled
         const { program, shown } = waiting([asked]);

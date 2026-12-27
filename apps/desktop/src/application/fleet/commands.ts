@@ -188,7 +188,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'rules.disable': (call) => `rules disable ${shell(one(call, 'rule'))} --yes`,
     'rules.enable': (call) =>
         `rules enable ${shell(one(call, 'rule'))}${call.ruleNeedsYes ? ' --yes' : ''}`,
-    'servers.disable': (call) => `servers disable --on ${shell(one(call, 'machine'))} --yes`,
+    'servers.disable': (call) => `servers disable${option(call, 'machine', 'on')} --by-file --yes`,
     'servers.enable': (call) =>
         `servers enable --on ${shell(one(call, 'machine'))} --confirm ${shell(one(call, 'machine'))}`,
     'settings.set': (call) =>

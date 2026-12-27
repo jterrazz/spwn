@@ -22,11 +22,30 @@ function useAge(read: Read<unknown>, dated: boolean): string | undefined {
         : agedOf(read, now);
 }
 
+// value: whether a read says how the last one asked ended: a value of now, or why there is none.
+const hasEnded = (read: Read<unknown>): boolean =>
+    read.kind === 'read' ? !read.kept || read.refresh?.kind === 'unread' : read.kind === 'unread';
+
+// value: whether what the page `asked` for again is still being read. Once it was answered, what is kept is only old.
+function useAsking(read: Read<unknown>, asked: number): boolean {
+    const [last, setLast] = useState({ asked: 0, from: read, over: true });
+    if (asked !== last.asked) {
+        setLast({ asked, from: read, over: false });
+    } else if (!last.over && read !== last.from && hasEnded(read)) {
+        setLast({ ...last, over: true });
+    }
+    return !last.over && read.kind === 'read' && read.kept;
+}
+
+// value: whether a read under way takes longer than it should, as one of an engine that fell silent.
+const isLate = (read: Read<unknown>): boolean =>
+    read.kind === 'read' && read.refresh?.retry !== undefined;
+
 // invariant: what an extension exposes is drawn from its own read, in the read's state: bones while it has not
 // invariant: answered, the engine's sentence when it could not be read, its empty state when no call serves it, and
 // invariant: otherwise its value, over the instant it was read once it is kept or no longer fresh, so that nothing
 // invariant: open closes. No state draws a figure of another. A value its page `asked` for again
-// invariant: stays in its place while it is read, and is told so.
+// invariant: stays in its place while it is read, and is told so; its age is said again once that read is answered or late.
 export function Exposed<T>({
     asked = 0,
     children,
@@ -43,6 +62,7 @@ export function Exposed<T>({
 }): ReactElement {
     const read = useRead(follow, asked);
     const aged = useAge(read, dated);
+    const again = useAsking(read, asked);
     if (read.kind === 'waiting') {
         return <div aria-busy="true" className="bones" />;
     }
@@ -55,12 +75,13 @@ export function Exposed<T>({
     if (isUnserved(read.value)) {
         return <Unserved sentence={unserved} />;
     }
-    const again = asked > 0 && read.kept;
     // invariant: the age comes and goes under what is drawn, so that nothing moves when the engine ends or comes back.
     return (
         <>
             {children(read.value, again)}
-            {again || aged === undefined ? null : <p className="mono t3 aged">{aged}</p>}
+            {(again && !isLate(read)) || aged === undefined ? null : (
+                <p className="mono t3 aged">{aged}</p>
+            )}
         </>
     );
 }

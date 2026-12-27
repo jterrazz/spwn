@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import type { Noticed, Shell } from '../../../../application/gateway/shell.ts';
-import { HOME } from '../../../../application/routes/route.ts';
+import { HOME, path } from '../../../../application/routes/route.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import type { ShellView } from './view.ts';
 
@@ -32,30 +32,44 @@ function isEarly(about: Noticed, view: ShellView): boolean {
     );
 }
 
+// value: the page a route is on, whatever its filters, and the tab of a machine, which the window may change by itself.
+const pageAt = (route: Route): string =>
+    route.page === 'machine' ? `machine/${route.machine}` : path(route);
+
+// value: a click kept until the machines are read, and the page the window was on as it came.
+type Kept = { readonly about: Noticed; readonly from: string };
+
 // invariant: a notice clicked opens what it speaks of over whatever page the window was left on. A click that opened
-// the app comes before the machines are read: it is kept until they are, and the last one clicked wins.
+// the app comes before the machines are read: it is kept until they are, and the last one clicked wins. It is opened
+// once, and never over the page a person went to since.
 export function useNoticed(
     shell: Shell | undefined,
     view: ShellView,
     open: (route: Route) => void,
+    route: Route,
 ): void {
-    const kept = useRef<Noticed | undefined>(undefined);
-    const latest = useRef({ open, view });
+    const at = pageAt(route);
+    const kept = useRef<Kept | undefined>(undefined);
+    const latest = useRef({ at, open, view });
     useEffect(() => {
-        latest.current = { open, view };
-        const about = kept.current;
-        if (about !== undefined && !isEarly(about, view)) {
-            kept.current = undefined;
-            open(noticedAt(about, view));
+        latest.current = { at, open, view };
+        const click = kept.current;
+        const left = click?.from !== at;
+        if (click === undefined || (!left && isEarly(click.about, view))) {
+            return;
+        }
+        kept.current = undefined;
+        if (!left) {
+            open(noticedAt(click.about, view));
         }
     });
     const noticed = shell?.noticed;
     useEffect(
         () =>
             noticed?.((about) => {
-                const { open: opens, view: drawn } = latest.current;
+                const { at: from, open: opens, view: drawn } = latest.current;
                 const early = isEarly(about, drawn);
-                kept.current = early ? about : undefined;
+                kept.current = early ? { about, from } : undefined;
                 if (!early) {
                     opens(noticedAt(about, drawn));
                 }
