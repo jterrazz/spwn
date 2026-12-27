@@ -3,6 +3,8 @@ import { asksFor, isPanic, isPlanning } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { value } from '@spwn/core/kernel/confirmation/context';
 
+import { isTold } from './told.ts';
+
 // value: what is handed every act that ended: the name of its call, how long it ran in milliseconds once it ran
 // alone, and what it ended on, none when it answered.
 export type Ended = (name: string, took: number, error: unknown) => void;
@@ -20,7 +22,8 @@ export function handing(hand: () => void): void {
 
 // invariant: an act is timed from the moment it runs alone to its end, never while it waits for the call before it,
 // and its journal keeps that time. An act that ran `long` or longer is handed whether it asked a word or not, and a
-// shorter one only when its input is covered by its confirmation; a plan, which changes nothing, never is.
+// shorter one only when its input is covered by its confirmation; a plan, which changes nothing, never is, nor one
+// whose end another act tells (`told.ts`).
 export const timing = Symbol('timing');
 
 export class Timing {
@@ -38,7 +41,7 @@ export function timed(handler: Handler, ended: Ended | undefined, clock: () => n
                 if (held instanceof Timing) {
                     held.took = Math.max(0, Math.round(took));
                 }
-                if (isPlanning(context)) {
+                if (isPlanning(context) || isTold(context)) {
                     return;
                 }
                 if (took >= long || (meta.confirms && asksFor(meta, input))) {

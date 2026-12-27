@@ -107,6 +107,7 @@ describe('fleet', () => {
             extensions: {},
             machinefiles: {},
             now: null,
+            reading: true,
             running: [],
         });
     });

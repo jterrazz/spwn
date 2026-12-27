@@ -168,6 +168,10 @@ function noticed(devices: Heard['devices']): boolean {
     );
 }
 
+// value: whether a machine not listed may only be one not read yet; a list read before that cannot be read again is final.
+const isReading = (devices: Heard['devices']): boolean =>
+    devices.kind !== 'read' || (devices.kept && devices.refresh?.kind !== 'unread');
+
 // value: the acts of this window its rows already say, which the engine has not listed yet.
 const askedIn = (devices: readonly Device[], running: readonly Operation[]): readonly Running[] =>
     devices
@@ -185,6 +189,7 @@ export function shellOf(heard: Heard, now: number): ShellView {
     const around: Around = { failing: failingOf(heard.health), heard, now, running };
     return {
         ...(noticed(heard.devices) ? { refreshing: heard.devices } : {}),
+        ...(isReading(heard.devices) ? { reading: true as const } : {}),
         devices: (valueOf(heard.devices) ?? []).map((device) => deviceOf(device, around)),
         engine: connection(heard, operations),
         ...(heard.extensions.kind === 'waiting' && heard.devices.kind === 'read'

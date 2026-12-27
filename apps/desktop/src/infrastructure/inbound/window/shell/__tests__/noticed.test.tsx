@@ -1,10 +1,14 @@
 import { component, heading } from '@jterrazz/test';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
+import type { Device } from '../../../../../application/fleet/model.ts';
+import type { Read } from '../../../../../application/fleet/read.ts';
 import type { Shell as Held, Noticed } from '../../../../../application/gateway/shell.ts';
 import { HOME } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
+import { shellOf } from '../fleet.ts';
 import type { PageModule } from '../modules.ts';
 import { noticedAt } from '../noticed.ts';
 import { Shell } from '../shell.tsx';
@@ -38,6 +42,32 @@ function hearing(): { readonly heard: Set<(about: Noticed) => void>; readonly sh
             system: 'macos',
         },
     };
+}
+
+type Arrival = { read: () => void };
+
+const arriving = (): Arrival => ({ read: () => undefined });
+
+// value: the window whose machines are read only once told.
+function Arriving(props: { readonly arrival: Arrival; readonly shell: Held }): ReactElement {
+    const [read, setRead] = useState(false);
+    const { arrival, shell } = props;
+    useEffect(() => {
+        arrival.read = () => {
+            setRead(true);
+        };
+    }, [arrival]);
+    return (
+        <Shell
+            clock={() => 0}
+            find={() => undefined}
+            fleet={FLEET}
+            pages={PAGES}
+            shell={shell}
+            tabs={[]}
+            view={read ? SHOWN : { ...SHOWN, devices: [], reading: true }}
+        />
+    );
 }
 
 describe('noticed', () => {
@@ -94,5 +124,61 @@ describe('noticed', () => {
         expect(globalThis.location.hash).toContain('web-server');
         expect(heard.size).toBeLessThanOrEqual(1);
         expect(result.errors.text).toBe('');
+    });
+
+    test.each([
+        ['opens its machine', 'web-server', 'machine'],
+        ['leads to the Command post for a machine that is gone', 'gone', 'overview'],
+    ])(
+        'a notice clicked before the machines are read %s once they are',
+        async (_leads, machine, page) => {
+            // Given - the app opened by a click, on Machines, its machines not read yet
+            globalThis.history.replaceState(null, '', '#/machines');
+            const { heard, shell } = hearing();
+            const arrival = arriving();
+
+            // When - the notice is handed, then the machines are read
+            const result = await component.render(
+                <Arriving arrival={arrival} shell={shell} />,
+                async (visitor) => {
+                    await visitor.see(heading('machines'));
+                    for (const then of heard) {
+                        then({ kind: 'need', machine });
+                    }
+                    await visitor.see(heading('machines'));
+                    arrival.read();
+                    await visitor.see(heading(page));
+                },
+            );
+
+            // Then - the window is on that page
+            expect(result.errors.text).toBe('');
+        },
+    );
+
+    test('the last known machines may still miss one while they are read again, never once that failed', () => {
+        // Given - no answer but the devices: kept while they are read again, kept as that failed, and read
+        const waiting: Read<never> = { kind: 'waiting' };
+        const read = { at: 0, kept: true, kind: 'read', value: [] } as const;
+        const devices: readonly Read<readonly Device[]>[] = [
+            { ...read, refresh: waiting },
+            { ...read, refresh: { kind: 'unread', said: 'cut' } },
+            { ...read, kept: false },
+        ];
+        const rest = {
+            engine: waiting,
+            extensions: waiting,
+            health: waiting,
+            library: waiting,
+            needs: waiting,
+            operations: waiting,
+        };
+
+        // Then - only the first may miss a machine
+        expect(devices.map((one) => shellOf({ ...rest, devices: one }, 0).reading)).toStrictEqual([
+            true,
+            undefined,
+            undefined,
+        ]);
     });
 });

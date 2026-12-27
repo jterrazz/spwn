@@ -22,21 +22,43 @@ export function noticedAt(about: Noticed, view: ShellView): Route {
     return (about.machine === undefined ? undefined : placeOf(view, about.machine)) ?? HOME;
 }
 
-// invariant: a notice clicked opens what it speaks of over whatever page the window was left on.
+// value: whether a notice speaks of a machine the window cannot tell from one that is gone, the machines not being read.
+function isEarly(about: Noticed, view: ShellView): boolean {
+    return (
+        view.reading === true &&
+        about.kind === 'need' &&
+        about.machine !== undefined &&
+        placeOf(view, about.machine) === undefined
+    );
+}
+
+// invariant: a notice clicked opens what it speaks of over whatever page the window was left on. A click that opened
+// the app comes before the machines are read: it is kept until they are, and the last one clicked wins.
 export function useNoticed(
     shell: Shell | undefined,
     view: ShellView,
     open: (route: Route) => void,
 ): void {
+    const kept = useRef<Noticed | undefined>(undefined);
     const latest = useRef({ open, view });
     useEffect(() => {
         latest.current = { open, view };
+        const about = kept.current;
+        if (about !== undefined && !isEarly(about, view)) {
+            kept.current = undefined;
+            open(noticedAt(about, view));
+        }
     });
     const noticed = shell?.noticed;
     useEffect(
         () =>
             noticed?.((about) => {
-                latest.current.open(noticedAt(about, latest.current.view));
+                const { open: opens, view: drawn } = latest.current;
+                const early = isEarly(about, drawn);
+                kept.current = early ? about : undefined;
+                if (!early) {
+                    opens(noticedAt(about, drawn));
+                }
             }),
         [noticed],
     );
