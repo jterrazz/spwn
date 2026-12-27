@@ -33,6 +33,25 @@ function cutOnce(files: Files): Files {
     };
 }
 
+// value: a folder outside the home that holds the owner's files, some under the names of Spwn's, and the link to it laid
+// at a name of the home in place of what was there.
+function ledOutside(place: ReturnType<typeof uninstallable>, name: string): string {
+    const outside = join(place.root, 'outside');
+    lay(join(outside, 'kept/precious'), "the owner's");
+    lay(join(outside, 'spwn-next/memory.db'), "the owner's rows");
+    lay(join(outside, 'sh.spwn.next/rows'), "the owner's too");
+    lay(join(outside, 'WebKit/sh.spwn.next/rows'), "the owner's too");
+    rmSync(join(place.home, name), { force: true, recursive: true });
+    mkdirSync(dirname(join(place.home, name)), { recursive: true });
+    symlinkSync(outside, join(place.home, name));
+    return outside;
+}
+
+// value: what the home, the folder of the apps and the folder outside hold.
+function laidIn({ apps, home, root }: ReturnType<typeof uninstallable>): readonly unknown[] {
+    return [home, apps, join(root, 'outside')].map(heldIn);
+}
+
 describe('kept', () => {
     test('a run killed while it discarded a folder of Spwn is finished by the next, and a neighbour of that form is kept', async () => {
         // Given - a state and an app each half discarded by a killed run, beside another's folder of that form
@@ -194,51 +213,73 @@ describe('kept', () => {
         ['the folder .local', '.local'],
         ['the folder of the command', '.local/bin'],
         ['the state', '.local/state/spwn-next'],
-        ['the folder of the caches', '.cache'],
-        ['the caches', '.cache/spwn-next'],
-        ['the Library', 'Library'],
-        ['what the window stores', 'Library/WebKit/sh.spwn.next'],
-        ['what the window caches', 'Library/Caches/sh.spwn.next'],
     ])(
-        'no link is followed out of the home: %s as a link to a folder outside is refused, and what it names is whole',
+        'no link is followed out of the home: %s as a link to a folder outside is refused, and nothing is taken away',
         async (_, name) => {
             // Given - Spwn installed, one of its folders a link to a folder outside the home
             const place = uninstallable();
             lay(join(place.home, '.cache/spwn-next/images/base'), 'cached');
-            const outside = join(place.root, 'outside');
-            lay(join(outside, 'kept/precious'), "the owner's");
-            lay(join(outside, 'spwn-next/memory.db'), "the owner's rows");
-            lay(join(outside, 'WebKit/sh.spwn.next/rows'), "the owner's too");
-            const before = heldIn(outside);
-            rmSync(join(place.home, name), { force: true, recursive: true });
-            mkdirSync(dirname(join(place.home, name)), { recursive: true });
-            symlinkSync(outside, join(place.home, name));
-            const told = await uninstalling(place, { keys: await kept() });
+            ledOutside(place, name);
+            const keys = await kept();
+            const before = laidIn(place);
+            const told = await uninstalling(place, { keys });
 
             // When - it is uninstalled
             const [exit, , refused] = await told('engine', 'uninstall', '--confirm', 'uninstall');
 
-            // Then - it stops, says the part, and the folder outside is whole
+            // Then - it says the part, and the home, the app, the items and the folder outside are whole
             expect(exit).not.toBe(0);
             expect(refused).toContain('engine.unremoved');
-            expect(heldIn(outside)).toStrictEqual(before);
+            expect([laidIn(place), keys.items().length]).toStrictEqual([before, 2]);
         },
     );
 
-    test('no link is followed out of the folder of the apps: the app as a link to a folder outside leaves that folder whole', async () => {
+    test.each([
+        ['the folder of the caches', '.cache', ['.cache/spwn-next']],
+        ['the caches', '.cache/spwn-next', ['.cache/spwn-next']],
+        ['the Library', 'Library', ['Library/WebKit/sh.spwn.next', 'Library/Caches/sh.spwn.next']],
+        ['the WebKit of the Library', 'Library/WebKit', ['Library/WebKit/sh.spwn.next']],
+        ['the Caches of the Library', 'Library/Caches', ['Library/Caches/sh.spwn.next']],
+        ['what the window stores', 'Library/WebKit/sh.spwn.next', ['Library/WebKit/sh.spwn.next']],
+        ['what the window caches', 'Library/Caches/sh.spwn.next', ['Library/Caches/sh.spwn.next']],
+    ])(
+        '%s moved behind a link is kept whole and named, and everything else goes',
+        async (_, name, spared) => {
+            // Given - Spwn installed, a folder of what it can lose led by a link to a folder outside the home
+            const place = uninstallable();
+            const outside = ledOutside(place, name);
+            const before = heldIn(outside);
+            const keys = await kept();
+            const told = await uninstalling(place, { keys });
+
+            // When - it is uninstalled
+            const [exit, answered] = await told('engine', 'uninstall', '--confirm', 'uninstall');
+
+            // Then - the state, the app and the items are gone, and what lies behind the link is whole and named
+            const gone = [names(join(place.home, '.local/state')), names(place.apps), keys.items()];
+            expect([exit, gone]).toStrictEqual([0, [['other'], ['Other.app'], []]]);
+            expect(heldIn(outside)).toStrictEqual(before);
+            expect(
+                spared.filter((one) => !answered.includes(`{"path":"${place.home}/${one}","why":`)),
+            ).toStrictEqual([]);
+        },
+    );
+
+    test('no link is followed out of the folder of the apps: the app as a link to a folder outside is refused, and nothing is taken away', async () => {
         // Given - Spwn installed, its app a link to a folder outside the folder of the apps
         const place = uninstallable();
         const outside = join(place.root, 'outside');
         lay(join(outside, program), "the owner's program", 0o755);
-        const before = heldIn(outside);
         rmSync(join(place.apps, app), { force: true, recursive: true });
         symlinkSync(outside, join(place.apps, app));
-        const told = await uninstalling(place, { keys: await kept() });
+        const keys = await kept();
+        const before = laidIn(place);
+        const told = await uninstalling(place, { keys });
 
         // When - it is uninstalled
-        await told('engine', 'uninstall', '--confirm', 'uninstall');
+        const [exit] = await told('engine', 'uninstall', '--confirm', 'uninstall');
 
-        // Then - the folder outside is whole
-        expect(heldIn(outside)).toStrictEqual(before);
+        // Then - the folder outside, the state and the items are whole
+        expect([exit === 0, laidIn(place), keys.items().length]).toStrictEqual([false, before, 2]);
     });
 });

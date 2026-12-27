@@ -11,8 +11,9 @@ type Told = {
     readonly ends: (readonly [boolean, boolean | undefined])[];
 };
 
-// value: an engine whose program was replaced or not, that runs the operations given, and each end it was asked.
-function engine(replaced: boolean, ...running: readonly string[]): Told {
+// value: an engine whose program was replaced or not, or by one that cannot open for the cause given, that runs the
+// operations given, and each end it was asked.
+function engine(replaced: boolean | string, ...running: readonly string[]): Told {
     const ends: (readonly [boolean, boolean | undefined])[] = [];
     const process: Process = {
         answers: () => true,
@@ -21,8 +22,9 @@ function engine(replaced: boolean, ...running: readonly string[]): Told {
             return true;
         },
         held: () => true,
-        replaced: async () => await Promise.resolve(replaced),
+        replaced: async () => await Promise.resolve(replaced !== false),
         running: () => running,
+        unfit: async () => await Promise.resolve(typeof replaced === 'string' ? replaced : ''),
     };
     const core = over({ process, started: { pid: 41, since: '', socket: '' } }, {}, example());
     const program = new Program({ calls: core.calls, name: 'spwn' });
@@ -68,6 +70,27 @@ describe('renewed', () => {
             [[true, false]],
         ]);
         expect(refused).toContain('machines.create');
+    });
+
+    test('a new program that cannot open is said by its cause, and what runs goes on', async () => {
+        // Given - an engine whose app is replaced by one still being copied
+        const { ask, ends } = engine('the copy is not whole');
+
+        // When - its restart is planned, then asked
+        const told = [await ask('restart', '--plan'), await ask('restart')];
+
+        // Then - both are refused with the cause, neither says the app opens again, and nothing ends
+        expect(
+            told.map(([exit, said]) => [
+                exit,
+                said.includes('engine.unfit-app') && said.includes('the copy is not whole'),
+                said.includes('opens again'),
+            ]),
+        ).toStrictEqual([
+            [2, true, false],
+            [2, true, false],
+        ]);
+        expect(ends).toStrictEqual([]);
     });
 
     test('the status and the doctor say the program that runs is not the one installed, and only then', async () => {

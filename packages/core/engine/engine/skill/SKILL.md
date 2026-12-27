@@ -122,6 +122,7 @@ Usage: `spwn-next engine restart [--plan] [--json]`
 When it fails:
 
 - `engine.busy` (refused, exit 2): the engine takes no call now. Repair: ask again once the call that holds the engine has ended, or once Spwn is open again.
+- `engine.unfit-app` (refused, exit 2): the app was replaced by one that cannot open as it is, so nothing was restarted and Spwn goes on as it was. Repair: wait until the new app is copied whole, or put it in /Applications again, then restart Spwn again.
 
 ## engine doctor
 

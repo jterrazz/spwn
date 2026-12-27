@@ -110,7 +110,7 @@ publishes:
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
-        engine.restart: []
+        engine.restart: [engine.unfit-app]
         engine.doctor: []
         engine.notices: []
         engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]

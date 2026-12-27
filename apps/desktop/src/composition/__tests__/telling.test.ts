@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import type { Granting, Permissions, Shell } from '../../application/gateway/shell.ts';
+import type { Granting, Permissions, Reached, Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
 import { telling } from '../telling.ts';
 
@@ -76,6 +76,36 @@ describe('telling', () => {
         // Then - the refusal is answered, and the engine keeps it granted
         expect(answered).toStrictEqual({ state: 'refused', why: 'not allowed' });
         expect(told).toStrictEqual(['granted']);
+    });
+
+    test.each([
+        ['another word than before', 'refused-or-unreachable', ['refused-or-unreachable']],
+        ['what was known', 'untried', []],
+    ] as const)('a press of Local Network that finds %s', async (_, found, heard) => {
+        // Given - a window whose Local Network was not asked yet
+        const told: string[] = [];
+        const work = working(() => undefined);
+        let last: Reached = 'untried';
+        const network = {
+            last: () => last,
+            open: () => undefined,
+            reach: async () => {
+                await Promise.resolve();
+                last = found;
+                return last;
+            },
+        };
+        const shell = telling({ ...holding(), network }, work, (read) => {
+            told.push(read['local-network']);
+        });
+
+        // When - it is asked
+        const answered = await shell.network?.reach();
+        await work.settled();
+
+        // Then - the press answers as before, and the engine is told at once only what changed
+        expect(answered).toBe(found);
+        expect(told).toStrictEqual(heard);
     });
 
     test('a shell with no login item is the one handed', () => {

@@ -37,6 +37,18 @@ export async function there(context: Context, files: Files, path: string): Promi
     }
 }
 
+// value: the refusal of a folder a link stands at or on the way to; none when it is reached by its own name, or absent.
+export async function led(context: Context, files: Files, folder: string): Promise<unknown> {
+    try {
+        await files.list(context, folder);
+    } catch (error) {
+        if (is(error, link.code)) {
+            return error;
+        }
+    }
+    return undefined;
+}
+
 // invariant: the home and the folder of the apps are each reached only when its own name is no link: the folder that
 // holds it lists it, and a listing refuses a link; the door on a root follows one, so the check is made beside it.
 export async function plain(

@@ -1,6 +1,6 @@
 import type { Line, Log as Logged, Process } from '@spwn/core/engine/engine';
 import type { Refused } from '@spwn/core/engine/engine/contract/status';
-import type { Held, Hold, Local, Stat } from '@spwn/core/engine/system/contract';
+import type { Held, Hold, Local } from '@spwn/core/engine/system/contract';
 import { program, socket as socketName } from '@spwn/core/kernel/configuration/place';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -10,20 +10,19 @@ import { One } from './guarded.ts';
 import { commandLine, firstOf } from './linked.ts';
 import { Log, logFile, logFolder } from './log.ts';
 import { renewal } from './renewed.ts';
+import type { Stated } from './renewed.ts';
 
-// value: what the system answers of a path, or the number of its refusal.
-type Probed = { readonly errno: number } | { readonly value: Stat };
-
-// value: what the process's life reads of the system, through the kernel and nothing else: a path stated with every
-// link followed or none at its end, a dial of a socket, the program this process runs from, and whether another replaced it since.
+// value: what the process's life reads of the system, through the kernel alone: a path stated with its links followed or
+// not, a dial of a socket, the program this process runs from, whether another replaced it, why that one cannot open.
 export type Senses = {
     readonly dial: (
         path: string,
     ) => Promise<{ readonly errno: number } | { readonly value: { readonly end: () => void } }>;
     readonly executable: string;
-    readonly lstat: (path: string) => Promise<Probed>;
+    readonly lstat: Stated;
     readonly replaced?: () => Promise<boolean>;
-    readonly stat: (path: string) => Promise<Probed>;
+    readonly stat: Stated;
+    readonly unfit?: Process['unfit'];
 };
 
 // value: the engine as it is held, once its run holds its place: its turn, what ends its run once a call asked it,
@@ -45,14 +44,14 @@ export const restarting = 'the engine starts again, and takes no call before it 
 export const quitting = 'Spwn closes, and takes no call after it';
 
 // value: the process the program runs in, as the calls of its own life ask it, for the engine held open: the folder of
-// the program's state it reads, whether it holds the engine, and the end a call asked, nothing, a quit or a restart.
-// The log it reads is the one the engine writes in that folder.
+// the program's state it reads, with the log written there, whether it holds the engine, and the end a call asked.
 // invariant: an end is asked only of an engine held open, and once: the first one asked is the one kept, and each
 // asking is told whether its end was kept. A quit and a restart close the engine's turn as they are asked, from within
 // the turn they hold, so no call asked after either runs once it answered: a call behind a quit never runs after the
 // quit said what it stopped, and none behind a restart runs before the engine starts again; the one before it ended,
 // since the turn is one. No act of this run ever runs beside an act of the next.
 export class Life implements Process {
+    readonly unfit: Process['unfit'];
     readonly #senses: Senses;
     readonly #state: string;
     readonly #foreign: () => Promise<string>;
@@ -70,6 +69,7 @@ export class Life implements Process {
         readonly state: string;
     }) {
         this.#senses = given.senses;
+        this.unfit = given.senses.unfit;
         this.#state = given.state;
         this.#foreign = given.foreign;
         this.#links = given.links ?? '';

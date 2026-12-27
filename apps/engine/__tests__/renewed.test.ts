@@ -1,11 +1,12 @@
 import { realKernel } from '@spwn/core/engine/system';
+import type { Stat } from '@spwn/core/engine/system/contract';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { existsSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Process } from '../engine.ts';
 import { heldOnce, Life, lived } from '../life.ts';
-import { renewal, replacedSince } from '../renewed.ts';
+import { renewal, replacedSince, unfitting } from '../renewed.ts';
 import { cleared, kept, real, short } from './__setup__/ground.ts';
 
 afterEach(() => {
@@ -32,6 +33,57 @@ describe('renewed', () => {
 
         // Then - only the other one counts
         expect([same, gone, await replaced()]).toStrictEqual([false, false, true]);
+    });
+
+    test.each<[string, Partial<Record<string, readonly [Stat['kind'], number]>>, boolean, string]>([
+        ['whole', {}, true, ''],
+        ['still being copied', {}, false, 'macOS cannot verify /Applications/Spwn Next.app'],
+        [
+            'under a folder others can write',
+            { '/Applications': ['folder', 0o777] },
+            true,
+            'others can write /Applications',
+        ],
+        [
+            'behind a link',
+            { '/Applications/Spwn Next.app': ['link', 0o755] },
+            true,
+            '/Applications/Spwn Next.app is a link',
+        ],
+    ])('an app %s is fit to open, or says why not', async (_, laid, sealed, why) => {
+        // Given - an app on the way to its engine, whose seal holds or not
+        const asked: string[] = [];
+        const unfit = unfitting(
+            {
+                boot: {
+                    lstat: async (path) => {
+                        const [kind, mode] = laid[path] ?? ['folder', 0o775];
+                        const told = { dev: 1n, ino: 1n, kind, mode, nlink: 1, size: 1, uid: 0 };
+                        return await Promise.resolve({ value: told });
+                    },
+                },
+                self: {
+                    executable: '/Applications/Spwn Next.app/Contents/Resources/bin/spwn-engine',
+                },
+            },
+            {
+                identifier: async (_context, path) => {
+                    await Promise.resolve();
+                    asked.push(path);
+                    if (!sealed) {
+                        throw new Error('a sealed resource is missing or invalid');
+                    }
+                    return 'sh.spwn.next';
+                },
+            },
+        );
+
+        // When - it is asked why it cannot open
+        const said = await unfit(background());
+
+        // Then - it says the cause alone, and only the whole bundle was ever verified
+        expect(said).toBe(why);
+        expect(asked.filter((path) => path !== '/Applications/Spwn Next.app')).toStrictEqual([]);
     });
 
     test.each([

@@ -1,7 +1,7 @@
 import { buildGuestOf, idOf, imagePath, nextGuestOf, pinned } from '@spwn/core';
 import { home } from '@spwn/core/engine/engine';
 import { carry } from '@spwn/core/engine/link';
-import { realKernel, rootAsked, rootPlan } from '@spwn/core/engine/system';
+import { codesign, realKernel, rootAsked, rootPlan } from '@spwn/core/engine/system';
 import { linksOf, socket } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
@@ -17,7 +17,7 @@ import { keyOf } from './keyed.ts';
 import { heldOnce, Life, lived } from './life.ts';
 import { handed, told } from './opening.ts';
 import { pipe } from './piped.ts';
-import { replacedSince } from './renewed.ts';
+import { replacedSince, unfitting } from './renewed.ts';
 import { anew, composing, placesOf } from './shipped.ts';
 import type { Shipping } from './shipped.ts';
 
@@ -85,6 +85,7 @@ async function served(): Promise<FailureError | number> {
             lstat: kernel.boot.lstat,
             replaced: await replacedSince(kernel.boot.stat, kernel.self.executable),
             stat: kernel.boot.stat,
+            unfit: unfitting(kernel, codesign(made.system.programs)),
         },
         state: place.state,
     });

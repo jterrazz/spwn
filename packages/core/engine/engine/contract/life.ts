@@ -56,12 +56,19 @@ export const quitOf: Plans<typeof quitInput, Quit> = {
         'Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running unless it is asked to stop them first.',
 };
 
+export const unfitApp = new Mode({
+    code: 'engine.unfit-app',
+    repair: 'wait until the new app is copied whole, or put it in /Applications again, then restart Spwn again',
+    type: refused,
+    when: 'the app was replaced by one that cannot open as it is, so nothing was restarted and Spwn goes on as it was',
+});
+
 // value: the engine as it comes back: the same process, which the parent that holds it never sees end.
 export type Restart = { readonly pid: number };
 
 export const restartOf: Plans<Readonly<Record<never, never>>, Restart> = {
     answers: wire.document('Restart', { again: wire.sometimes(wire.text()), pid: wire.number() }),
-    errors: [busy],
+    errors: [busy, unfitApp],
     example: 'restart',
     inputs: {},
     mark: 'plans',

@@ -24,7 +24,7 @@ import { asksFirst, written } from './ending.ts';
 import type { Log } from './gateway/log.ts';
 import type { Process } from './gateway/process.ts';
 import { logs } from './logs.ts';
-import { cutsNone, renewed, renews } from './renewing.ts';
+import { cutsNone, idle, renewed, renews } from './renewing.ts';
 import type { Damaged } from './unread.ts';
 
 // value: the machines as the calls of the engine's life ask them: their names, the id of the one a word names, and one
@@ -166,16 +166,19 @@ function quitPlan(input: { readonly 'stop-machines': string }, life: Life): Plan
     );
 }
 
-async function restart(life: Life): Promise<Restart> {
-    const anew = await renewed(life.process);
+async function restart(context: Context, life: Life): Promise<Restart> {
+    const anew = await renewed(context, life.process);
+    if (anew) {
+        idle(life.process);
+    }
     ended(life, true, anew);
     return { ...(anew ? { again: renews } : {}), pid: life.pid };
 }
 
 // invariant: the plan of a restart is the restart said in its order, with the one file it writes, the log of the
 // engine, where it says it restarts and opens again; nothing is ended to say it.
-async function restartPlan(life: Life): Promise<Plan> {
-    const anew = (await life.process.replaced?.()) === true;
+async function restartPlan(context: Context, life: Life): Promise<Plan> {
+    const anew = await renewed(context, life.process);
     return written(
         [
             'take no new call, and wait for every call already taken to answer',
@@ -259,8 +262,8 @@ export function lifeCalls(
             asksFirst(
                 bindPlan(
                     restartOf,
-                    async () => await restart(life),
-                    async () => await restartPlan(life),
+                    async (context) => await restart(context, life),
+                    async (context) => await restartPlan(context, life),
                 ),
                 life,
             ),

@@ -39,4 +39,7 @@ export type Process = {
     readonly running?: () => readonly string[];
     // value: the socket left at the engine's place when no engine answers on it; empty when there is none.
     readonly stale?: () => Promise<string>;
+    // value: why the app that replaced this one cannot open as it lies: not whole, behind a link, or where others can
+    // write; empty when it can.
+    readonly unfit?: ((context: Context) => Promise<string>) | undefined;
 };

@@ -192,7 +192,9 @@ within seconds. The answer and the plan of a quit then say so.
 A machine that refuses (`engine.machine-kept`) keeps Spwn open, so no other is
 asked: the refusal names the machines already stopped, which stay so, and the
 ones not asked. A competing end request can get
-`engine.busy`. Use `spwn restart --plan` to inspect a restart. The
+`engine.busy`. Use `spwn restart --plan` to inspect a restart. When another app
+took the place of the one that runs, a restart opens it only once it is whole:
+until then it is refused (`engine.unfit-app`) and Spwn goes on as it was. The
 [process](../../../../apps/engine/README.md) limits how long it drains work.
 
 [The CLI](../../../../apps/cli/README.md) handles open, use, completion and
