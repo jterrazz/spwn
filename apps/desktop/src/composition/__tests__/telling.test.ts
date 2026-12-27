@@ -36,14 +36,25 @@ function holding(refused?: string): Shell {
     };
 }
 
+// value: a wait that is over at once, so a loop of reads runs to its end inside the work.
+const soon = (_: number, then: () => void): (() => void) => {
+    then();
+    return () => undefined;
+};
+
 describe('telling', () => {
     test('a press of Open at login has the engine told at once what macOS then holds, with no return to the front', async () => {
         // Given - a window over a login item that is on
         const told: Permissions[] = [];
         const work = working(() => undefined);
-        const shell = telling(holding(), work, (read) => {
-            told.push(read);
-        });
+        const shell = telling(
+            holding(),
+            work,
+            (read) => {
+                told.push(read);
+            },
+            soon,
+        );
 
         // When - it is turned off
         const answered = await shell.login?.(false);
@@ -65,9 +76,14 @@ describe('telling', () => {
         // Given - a login item macOS does not let go
         const told: Granting[] = [];
         const work = working(() => undefined);
-        const shell = telling(holding('not allowed'), work, (read) => {
-            told.push(read.login);
-        });
+        const shell = telling(
+            holding('not allowed'),
+            work,
+            (read) => {
+                told.push(read.login);
+            },
+            soon,
+        );
 
         // When - it is turned off
         const answered = await shell.login?.(false);
@@ -95,9 +111,14 @@ describe('telling', () => {
                 return last;
             },
         };
-        const shell = telling({ ...holding(), network }, work, (read) => {
-            told.push(read['local-network']);
-        });
+        const shell = telling(
+            { ...holding(), network },
+            work,
+            (read) => {
+                told.push(read['local-network']);
+            },
+            soon,
+        );
 
         // When - it is asked
         const answered = await shell.network?.reach();
@@ -106,6 +127,42 @@ describe('telling', () => {
         // Then - the press answers as before, and the engine is told at once only what changed
         expect(answered).toBe(found);
         expect(told).toStrictEqual(heard);
+    });
+
+    test('an Allow of the notifications asks macOS once, and has the engine told only once the owner answered', async () => {
+        // Given - a macOS whose prompt is up for two reads, then allowed
+        const told: Permissions[] = [];
+        const work = working(() => undefined);
+        const answers: Granting[] = ['not-asked', 'not-asked', 'granted'];
+        let asks = 0;
+        const shell = telling(
+            {
+                ...holding(),
+                allow: () => {
+                    asks += 1;
+                },
+                permissions: async () =>
+                    await Promise.resolve({
+                        login: 'granted',
+                        notifications: answers.shift() ?? 'denied',
+                        'touch-id': 'unavailable',
+                    }),
+            },
+            work,
+            (read) => {
+                told.push(read);
+            },
+            soon,
+        );
+
+        // When - Allow is pressed
+        shell.notify?.();
+        await work.settled();
+
+        // Then - one ask of macOS, and one word to the engine, the last answer
+        expect(asks).toBe(1);
+        expect(told.map((read) => read.notifications)).toStrictEqual(['granted']);
+        expect(answers).toStrictEqual([]);
     });
 
     test('a shell with no login item is the one handed', () => {
@@ -118,6 +175,7 @@ describe('telling', () => {
                 bare,
                 working(() => undefined),
                 () => undefined,
+                soon,
             ),
         ).toBe(bare);
     });

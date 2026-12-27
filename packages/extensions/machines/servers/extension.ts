@@ -1,5 +1,6 @@
 import {
     asOption,
+    asSwitch,
     defineCall,
     defineExtension,
     freeGrammar,
@@ -55,6 +56,7 @@ function calls(): readonly Call[] {
             command: {
                 confirms: true,
                 far: true,
+                inputs: [{ as: asSwitch, name: 'by-file' }],
                 on: onMachine,
                 plans: true,
                 question: {
@@ -62,7 +64,7 @@ function calls(): readonly Call[] {
                     loses: 'Your yes to keep it running, and its mark as a server unless its Machinefile marks it; its check is kept for the next enable.',
                     title: 'Disable this server?',
                 },
-                refuses: ['servers.not-a-server'],
+                refuses: ['servers.not-a-server', 'servers.not-by-file'],
             },
             declaration: disable,
             run: disabling,

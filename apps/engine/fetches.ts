@@ -10,6 +10,7 @@ import { aborted, within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { unended } from './registry.ts';
 import type { Operation, Operations } from './registry.ts';
+import { toldElsewhere } from './told.ts';
 
 // value: the call that fetches an image, whose operation every make of that absent image follows.
 export const fetchCall = 'images.update';
@@ -194,6 +195,10 @@ export class Fetches {
         );
     }
 
+    #queued(image: string): boolean {
+        return this.#fetches(image).some(({ state }) => state === 'queued');
+    }
+
     async #ceased(image: string): Promise<void> {
         const { registry } = this.#asked;
         const [running] = this.#fetches(image);
@@ -206,6 +211,7 @@ export class Fetches {
     // operation of its image before the make waits for it, so every make after it finds it there. An engine that
     // serves no fetch says so as the fetch's failure, never as a fetch that ended well. A make cancelled before a fetch
     // runs starts none, and one asked while a fetch is told to end waits for that end and starts another.
+    // invariant: the make tells the end of the fetch it started, but where the owner's own is queued behind that one.
     async #ran(one: Follower, signal: AbortSignal | undefined): Promise<unknown> {
         const { image } = one;
         const { engine, registry, update } = this.#asked;
@@ -233,7 +239,8 @@ export class Fetches {
             const told = operatingOn(engine, (operation) => {
                 one.follows ??= { id: idOf(operation), own: true };
             });
-            await fetching.invoke(told, JSON.stringify({ image }));
+            const quiet = toldElsewhere(told, () => !this.#queued(image));
+            await fetching.invoke(quiet, JSON.stringify({ image }));
         } catch (error) {
             return error;
         }

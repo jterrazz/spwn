@@ -4,15 +4,15 @@ import type {
     Granted,
     Granting,
     Mac,
-    Network,
     Permission,
-    Reached,
     Shell,
 } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 import { choices } from './chosen.ts';
 import { login } from './login.ts';
 import { machineOf } from './machine.ts';
+import { networkIn } from './network.ts';
+import { noticedIn } from './noticed.ts';
 import { quitIn } from './quitting.ts';
 import { fresh, refused } from './refused.ts';
 import { keep, kept, pictureOn, webview } from './stored.ts';
@@ -52,6 +52,14 @@ async function ready(): Promise<void> {
 async function allow(): Promise<void> {
     try {
         await invoke('notices_allow');
+    } catch {
+        return;
+    }
+}
+
+async function pane(): Promise<void> {
+    try {
+        await invoke('notices_pane');
     } catch {
         return;
     }
@@ -155,63 +163,6 @@ async function permitted(): Promise<Granted | undefined> {
     }
 }
 
-// value: the words the process says an ask of Local Network in (`native/src/reach.rs`).
-export const REACHED = ['allowed', 'not-yet', 'refused-or-unreachable'] as const;
-
-// value: an ask of Local Network as `window_local_network_ask` answers it: a word the window knows, any other not read.
-export function reachedOf(said: unknown): Reached {
-    return REACHED.find((known) => known === said) ?? 'unread';
-}
-
-// invariant: each call asks once, from the process of the app, which macOS holds the grant of, and hands it nothing;
-// invariant: outside that process nothing answers, and nothing was read.
-async function reached(): Promise<Reached> {
-    try {
-        return reachedOf(await invoke('window_local_network_ask'));
-    } catch {
-        return 'unread';
-    }
-}
-
-// invariant: one ask is in flight at a time: a press, a page and a return to the front that ask while one waits for
-// invariant: the owner's answer all hear that one; what it found is kept as the last, untried before any.
-export function networkOf(
-    ask: () => Promise<Reached>,
-    open: () => void,
-    memory?: { readonly asked: () => boolean; readonly remember: () => void },
-): Network {
-    let last: Reached = memory?.asked() === true ? 'not-yet' : 'untried';
-    let flying: Promise<Reached> | undefined;
-    const landed = async (): Promise<Reached> => {
-        try {
-            last = await ask();
-            if (last === 'allowed') {
-                memory?.remember();
-            }
-        } finally {
-            flying = undefined;
-        }
-        return last;
-    };
-    return {
-        last: () => last,
-        open,
-        reach: async () => {
-            flying ??= landed();
-            return await flying;
-        },
-    };
-}
-
-// invariant: outside the process of the desktop nothing opens System Settings.
-async function paned(): Promise<void> {
-    try {
-        await invoke('window_local_network_open');
-    } catch {
-        return;
-    }
-}
-
 // invariant: the window comes back to the front by the webview's own focus; a stop leaves it heard no more.
 function focusing(heard: () => void): () => void {
     globalThis.addEventListener('focus', heard);
@@ -254,18 +205,11 @@ export function macosShell(work: Work, at: Placed, store: Store = webview): Shel
         },
         kept: () => kept(store, key),
         login: async (on) => await login(on, app),
-        network: networkOf(
-            reached,
-            () => {
-                work.begin(paned);
-            },
-            {
-                asked: () => kept(store, `${key} network`) === 'checked',
-                remember: () => {
-                    keep(store, `${key} network`, 'checked');
-                },
-            },
-        ),
+        network: networkIn(work, store, { key: `${key} network`, version }),
+        ...noticedIn(work),
+        notifyPane: () => {
+            work.begin(pane);
+        },
         permissions: permitted,
         ...quitIn(work),
         refused,

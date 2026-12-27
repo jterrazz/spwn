@@ -85,12 +85,14 @@ describe('wired', () => {
             const list = NATIVE.split(`const ${name}:`)[1]?.split(';')[1]?.split('=')[1];
             return quoted(list);
         });
-        const narrow = ['awake.keep', 'awake.off', 'servers.enable'].map((act) => HOLDS.get(act));
+        const narrow = ['awake.keep', 'awake.off', 'servers.disable', 'servers.enable'].map((act) =>
+            HOLDS.get(act),
+        );
 
         // Then - each has a row, and a keep-awake or a server takes nothing its question does not say
         expect(lists).toContain('machines.start');
         expect(lists.filter((act) => !HOLDS.has(act))).toStrictEqual([]);
-        expect(narrow).toStrictEqual([['for'], [], ['machine']]);
+        expect(narrow).toStrictEqual([['for'], [], ['by-file'], ['machine']]);
     });
 
     test('keep never sends typed text to a yes-only act', async () => {

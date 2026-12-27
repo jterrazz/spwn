@@ -6,7 +6,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Told } from '../../../composition.ts';
 import { Runner } from './runner.adapter.ts';
 
-export const pane = 'x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork';
+export const pane = 'x-apple.systempreferences:com.apple.preference.security';
 
 // value: what a window tells the engine, as a proof says it: a word per permission, or a failure.
 export function told(words: Readonly<Record<string, string>> = {}, fails?: Error): Told {

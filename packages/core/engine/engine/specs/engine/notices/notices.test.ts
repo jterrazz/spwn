@@ -71,8 +71,19 @@ function noticeOf(document: unknown): Notice {
     if (typeof document !== 'object' || document === null) {
         throw new TypeError('the watch handed no notice');
     }
-    const { body, kind, title } = { body: '', kind: '', title: '', ...document };
-    return { body: text(body), kind: text(kind), title: text(title) };
+    const { body, kind, machine, title } = {
+        body: '',
+        kind: '',
+        machine: '',
+        title: '',
+        ...document,
+    };
+    return {
+        body: text(body),
+        kind: text(kind),
+        ...(text(machine) === '' ? {} : { machine: text(machine) }),
+        title: text(title),
+    };
 }
 
 const probed = {
@@ -280,6 +291,7 @@ describe('notices', () => {
         expect(first).toStrictEqual({
             body: 'This Mac: the clock drifts',
             kind: 'need',
+            machine: 'This Mac',
             title: 'Spwn needs you',
         });
         expect(gone).toStrictEqual({ body: '', kind: 'needs-left', title: 'Less needs you' });
@@ -351,6 +363,7 @@ describe('notices', () => {
 
         // Then - the token is never told, and each long line is cut to 240 bytes or fewer, on a whole character, and its mark
         expect(screened.body).not.toContain('vq7correcthorsebattery');
+        expect(screened.machine).toBe('This Mac');
         expect(cut.body).toBe(`This Mac: ${'é'.repeat(115)}…`);
         expect(whole.body).toBe(`This Mac: a${'é'.repeat(114)}…`);
     });

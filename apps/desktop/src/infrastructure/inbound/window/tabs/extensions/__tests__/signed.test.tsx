@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Account } from '../../../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import type { Read, Served } from '../../../../../../application/fleet/read.ts';
 import type { Shell } from '../../../../../../application/gateway/shell.ts';
 import { mac } from '../../../parts/__tests__/mac.ts';
 import { PageGiven, usePage } from '../../../shell/context.tsx';
@@ -99,6 +100,43 @@ describe('signed', () => {
         // Then - the accounts were read again, and the row says what is left
         expect(times()).toBe(2);
         expect(said).toContain('Not signed in yet. Finish in Terminal, or sign in again.');
+    });
+
+    test('the row learns the end of the sign-in while the window is behind', async () => {
+        // Given - Claude, signed out after a first look, and its sign-in opened once more
+        const here = mac();
+        const follows: ((read: Read<Served<readonly Account[]>>) => void)[] = [];
+        const tell = (one: Account, kept: boolean): void => {
+            flushSync(() => {
+                follows.at(-1)?.({ at: 0, kept, kind: 'read', value: [one] });
+            });
+        };
+        const fleet: Fleet = {
+            ...fixture('unserved'),
+            accounts: () => (told) => {
+                follows.push(told);
+                told({ at: 0, kept: false, kind: 'read', value: [claude] });
+                return () => undefined;
+            },
+        };
+        const rows: string[] = [];
+        await component.render(tab(fleet, heard(), here), async (visitor) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            here.back();
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            // When - the engine reads by itself, before the end then after it, and nobody comes back
+            tell(claude, true);
+            tell(claude, false);
+            rows.push(row());
+            tell({ ...claude, said: 'Signed in', signedIn: true }, false);
+            rows.push(row());
+        });
+
+        // Then - it still waits for Terminal, then says who is in
+        expect(rows[0]).toContain('Waiting for you to finish in Terminal.');
+        expect(rows[1]).toContain('Signed in');
     });
 
     test.each([

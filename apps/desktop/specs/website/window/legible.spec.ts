@@ -199,4 +199,41 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
         await expect(page.getByRole('button', { name: 'Read again' }).count()).resolves.toBe(0);
         await page.context().close();
     });
+
+    test('the palette and a question are whole, and the buttons of the question are clear of the rule above them', async () => {
+        // Given - the palette opened by its keys over the tab of an extension, as narrow as a phone
+        const page = await windowOn(website, engine, {
+            query: 'real',
+            route: 'machine/dev/servers',
+            width: 390,
+        });
+        await page.keyboard.press('Meta+k');
+        await shown(page, '#pal input');
+        const past = await page
+            .locator('#pal .palb, #pal .pf2 span')
+            .evaluateAll(
+                (parts) =>
+                    parts.filter((one) => one.getBoundingClientRect().right > globalThis.innerWidth)
+                        .length,
+            );
+
+        // When - it opens the question of a stop
+        await page.locator('#pal input').fill('Stop dev');
+        await shown(page, '#pal .pi');
+        await page.keyboard.press('Enter');
+        const foot = page.locator('#ovl [role=alertdialog] .ft');
+        await shown(page, '#ovl [role=alertdialog] .ft');
+        const room = await foot.evaluate((one) => {
+            const { top } = one.getBoundingClientRect();
+            return [...one.querySelectorAll('.btn')].map(
+                (button) => button.getBoundingClientRect().top - top,
+            );
+        });
+
+        // Then - nothing was past the edge, and each button leaves the rule its room
+        expect(past).toBe(0);
+        expect(room).toHaveLength(2);
+        expect(Math.min(...room)).toBeGreaterThanOrEqual(8);
+        await page.context().close();
+    });
 });

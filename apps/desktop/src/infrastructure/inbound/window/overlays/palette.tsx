@@ -5,6 +5,7 @@ import { AS_TYPED } from '../parts/typed.ts';
 import type { Found } from './found.ts';
 import { Over } from './over.tsx';
 import type { Key } from './over.tsx';
+import type { Around } from './read.ts';
 
 function rowKey({ group, label, doing }: Found): string {
     const id =
@@ -16,17 +17,27 @@ function rowKey({ group, label, doing }: Found): string {
     return `${group}:${label}:${id ?? ''}`;
 }
 
+// invariant: nothing is said to match nothing while what it is looked for in is not all read.
+const NONE = {
+    late: 'Still reading your machines and Library.',
+    unread: 'Nothing matches in what Spwn could read.',
+} as const;
+
 function Rows({
+    lacks,
     on,
     rows,
     run,
 }: {
+    readonly lacks: Around['lacks'];
     readonly on: number;
     readonly rows: readonly Found[];
     readonly run: (found: Found, verb: boolean) => void;
 }): ReactElement {
     if (rows.length === 0) {
-        return <div className="empty">Nothing matches.</div>;
+        return (
+            <div className="empty">{lacks === undefined ? 'Nothing matches.' : NONE[lacks]}</div>
+        );
     }
     return (
         <>
@@ -103,10 +114,12 @@ function hints(selected: Found['doing'] | undefined) {
 export function Palette({
     close,
     find,
+    lacks,
     run,
 }: {
     readonly close: () => void;
     readonly find: (query: string) => readonly Found[];
+    readonly lacks: Around['lacks'];
     readonly run: (found: Found, verb: boolean) => void;
 }): ReactElement {
     const [query, setQuery] = useState('');
@@ -114,7 +127,6 @@ export function Palette({
     const field = useRef<HTMLInputElement>(null);
     const rows = find(query);
     const on = Math.min(at, Math.max(0, rows.length - 1));
-    const selected = rows[on]?.doing;
     useEffect(() => {
         field.current?.focus();
     }, []);
@@ -152,9 +164,9 @@ export function Palette({
                     value={query}
                 />
                 <div className="pl" id="pl" role="listbox">
-                    <Rows on={on} rows={rows} run={run} />
+                    <Rows lacks={lacks} on={on} rows={rows} run={run} />
                 </div>
-                <div className="pf2">{hints(selected)}</div>
+                <div className="pf2">{hints(rows[on]?.doing)}</div>
             </div>
         </Over>
     );

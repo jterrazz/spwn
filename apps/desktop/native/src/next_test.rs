@@ -183,6 +183,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "rules.disable",
             "rules.enable",
             "rules.list",
+            "servers.disable",
             "servers.enable",
             "servers.list",
             "settings.levels",
@@ -718,13 +719,13 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
     }
 }
 
-// invariant: the acts of the window the process lets through beside its older lists are these eighteen and no
+// invariant: the acts of the window the process lets through beside its older lists are these nineteen and no
 // other, each one a call of the engine a confirmation of that window ends with.
 #[test]
 fn the_acts_of_the_window_are_explicit() {
     assert_eq!(
         FLEET_ACTS.as_slice(),
-        ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"]
+        ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.disable", "servers.enable", "settings.set", "settings.unset"]
     );
 }
 
@@ -747,6 +748,7 @@ fn fitting(act: &str) -> Value {
         "upkeep.set" => json!({ "at": "03:00" }),
         "devices.link" | "machines.edit" => json!({ "name": "dev" }),
         "machines.create" => json!({ "name": "dev", "image": "ubuntu" }),
+        "servers.disable" => json!({ "by-file": "true" }),
         _ => json!({}),
     }
 }
@@ -844,6 +846,12 @@ fn window_acts_enforce_their_word() {
     }
     assert!(refusal("devices.forget", &json!({"device":"other"}), &typed).is_some());
     assert!(refusal("servers.enable", &json!({"machine":"other"}), &Word { seen: mark(), ..typed }).is_some());
+    let filed = json!({"by-file":"true"});
+    assert_eq!(refusal("servers.disable", &filed, &yes), None);
+    assert!(refusal("servers.disable", &filed, &Word { target: None, ..yes.clone() }).is_some());
+    for input in [json!({}), json!({"by-file":"false"}), json!({"by-file":"true","machine":"other"})] {
+        assert!(refusal("servers.disable", &input, &yes).is_some(), "{input}");
+    }
 }
 
 // invariant: a link with no word is no act, and one that names no device has no plan.

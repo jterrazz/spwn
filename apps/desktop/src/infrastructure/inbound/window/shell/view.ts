@@ -51,6 +51,8 @@ export type ShellView = {
     readonly creating?: Making['creating'];
     // value: the devices kept while their list is read again or keeps failing, or a list never read that failed.
     readonly refreshing?: Read<unknown>;
+    // value: the machines are not read yet, or are the last known ones while they are read again.
+    readonly reading?: true;
     readonly devices: readonly TreeDevice[];
     // value: `absent` is the line of an engine nobody answers, which the sidebar says in its sentence under the ghost.
     readonly engine: { readonly absent?: Absent; readonly pose: Pose; readonly said: string };

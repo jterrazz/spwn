@@ -122,6 +122,23 @@ describe('seated', () => {
         },
     );
 
+    test('a server let go leaves with a plain yes for its place, since no plan is read of it', async () => {
+        // Given - the act of its row, said yes to
+        const { engine, fleet } = told();
+        const run = fleet.run({ inputs: { machine: 'm1' }, name: 'servers.disable' }, yes);
+        await Promise.resolve();
+        engine.of('servers.disable')[0]?.tell(line({ answer: {} }));
+
+        // Then - the yes names the machine, and the end says what became of it
+        expect(engine.of('servers.disable').map((one) => [one.input, one.word])).toStrictEqual([
+            [{ 'by-file': 'true' }, { confirmed: true, target: 'm1' }],
+        ]);
+        await expect(run).resolves.toStrictEqual({
+            kind: 'done',
+            said: 'domekitchen-linux is no longer kept running',
+        });
+    });
+
     test('a yes to an update that showed no plan never leaves as the names of its apps', async () => {
         // Given - an update with no mark, run past the window's own hold
         const { engine, fleet } = told();

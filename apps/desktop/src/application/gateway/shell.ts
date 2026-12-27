@@ -35,11 +35,16 @@ export type Reached = 'allowed' | 'not-yet' | 'refused-or-unreachable' | 'unread
 /** The permissions the Guide and Settings say: each read of macOS, and Local Network as the last try found it. */
 export type Permissions = Granted & { readonly 'local-network': Reached };
 
+/** What an earlier launch last found of Local Network, and when, where it was dated. */
+export type Known = { readonly at?: number; readonly found: Reached };
+
 // value: Local Network as the process asks it: `reach` sends one datagram from the app to the group of mDNS, which
 // value: has macOS show its prompt the first time, waits for the owner's answer for a bounded time, and answers what it
 // value: found, one ask in flight at a time; `last` is what the last ask of this launch found, `untried` before any;
-// value: `open` opens System Settings on its pane.
+// value: `open` opens System Settings on Privacy & Security, whose list of Local Network has no address of its own;
+// value: `known` is what an earlier launch last found, none once this one was answered.
 export type Network = {
+    readonly known?: () => Known | undefined;
     readonly last: () => Reached;
     readonly open: () => void;
     readonly reach: () => Promise<Reached>;
@@ -65,6 +70,10 @@ export type Choices = {
     readonly choose: (choice: Choice, on: boolean) => Promise<Chosen | undefined>;
     readonly read: () => Promise<Chosen | undefined>;
 };
+
+// value: what a notice of macOS speaks of: an act that ended, or a need, on a `machine` where it names one.
+export const NOTICED = ['act-ended', 'need'] as const;
+export type Noticed = { readonly kind: (typeof NOTICED)[number]; readonly machine?: string };
 
 /** What a terminal opened on a machine became: done, or refused in the words of the process that refused it. */
 export type Opened =
@@ -131,7 +140,9 @@ export type Picture = {
  * `login` registers the app to open at login, or unregisters it, only when the owner presses
  * its switch; it is there only where a process holds a login item. `quitting` hears each Quit Spwn that waits because
  * operations run, with their labels, and `quit` is the owner's yes to quit anyway, which cancels them; both are there
- * only where a process holds the engine. `choices` are what the owner chose of the app itself,
+ * only where a process holds the engine. `noticed` hears each notice of the app the owner clicked, the one that opened
+ * the window among them, and `notify` has macOS ask for the notifications, then has the engine told his answer; both are
+ * there only where a process posts them. `choices` are what the owner chose of the app itself,
  * there only where a process keeps them. `app` is the name of the app the window says, Tauri's
  * product name as its process gives it, so each channel's window names itself; every shell names one, and no part of
  * the window says a name of its own in its place.
@@ -153,6 +164,10 @@ export type Shell = {
     readonly login?: (on: boolean) => Promise<Switched>;
     readonly mac?: Mac;
     readonly network?: Network;
+    readonly noticed?: (heard: (about: Noticed) => void) => () => void;
+    readonly notify?: () => void;
+    // value: opens the list of System Settings where the owner turns the notifications on once macOS refused.
+    readonly notifyPane?: () => void;
     readonly page?: (address: string) => Promise<Opened>;
     readonly permissions?: () => Promise<Granted | undefined>;
     readonly refused?: () => Promise<Refusal | undefined>;

@@ -126,6 +126,15 @@ const outcomes: readonly (readonly [
     ],
     [
         'accounts.sign-in',
+        'accounts.sign-in-failed',
+        'quits',
+        ['accounts', 'sign-in', '--on', 'quits', 'gh'],
+        1,
+        '',
+        'accounts.sign-in-failed: quits: `gh auth login --web` answered exit 1',
+    ],
+    [
+        'accounts.sign-in',
         'accounts.machine-ended',
         'cut',
         ['accounts', 'sign-in', '--on', 'cut', 'gh'],

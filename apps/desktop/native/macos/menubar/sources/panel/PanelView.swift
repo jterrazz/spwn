@@ -57,7 +57,9 @@ struct PanelView: View {
     }
 
     var mark: Image {
-        Image(nsImage: Glyph.image(drawn.item.form, side: Glyph.panel, dimmed: drawn.item.dimmed, label: drawn.item.label)).renderingMode(.template)
+        Image(nsImage: Glyph.image(
+            drawn.item.form, side: Glyph.panel, dimmed: drawn.item.dimmed, next: drawn.item.next, label: drawn.item.label
+        )).renderingMode(.template)
     }
 
     var header: some View {

@@ -80,11 +80,13 @@ function heldBy(answer: Answer): Held | undefined {
           };
 }
 
-// invariant: the engine is asked once the service is over, which is how it learns what nobody but this terminal saw.
+// invariant: the engine is asked once the service is over, which is how it learns what nobody but this terminal saw. It is
+// asked every sign-in of the machine, the one answer a window shows and watches, so that window is told as well: a read of
+// this service alone is another answer, which nobody watches.
 async function isIn(run: Run, context: Context, { key, machine }: Held): Promise<boolean> {
     let document: unknown;
     try {
-        const asked = ['accounts', 'list', '--service', key, '--on', machine];
+        const asked = ['accounts', 'list', '--on', machine];
         await run.composed.engine?.ask(context, asked, (answer) => {
             ({ document } = answer);
         });
@@ -95,7 +97,10 @@ async function isIn(run: Run, context: Context, { key, machine }: Held): Promise
         typeof document === 'object' && document !== null
             ? Reflect.get(document, 'signins')
             : undefined;
-    return Array.isArray(found) && found.some((one) => field(one, 'state') === 'signed-in');
+    return (
+        Array.isArray(found) &&
+        found.some((one) => field(one, 'provider') === key && field(one, 'state') === 'signed-in')
+    );
 }
 
 // invariant: the words come from the entry the engine read, never from what was typed. They run through the system's

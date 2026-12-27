@@ -11,20 +11,31 @@ export const needsLeft: Kind = 'needs-left';
 // value: a paired Mac said something the owner is told.
 export const macAnswers: Kind = 'mac-answers';
 
+// value: how long an act runs, in milliseconds, before the engine tells its end: a shorter one ends while the owner
+// still looks.
+export const long = 30_000;
+
 // value: one thing the engine tells the owner, in the words a notification of the Mac shows: its kind, a title and
-// one line. The engine writes every word; the app that posts it judges none.
-export type Notice = { readonly body: string; readonly kind: string; readonly title: string };
+// one line. The engine writes every word; the app that posts it judges none. `machine` is the machine a need is of, so
+// a click on the notification opens it, none for what is of no machine.
+export type Notice = {
+    readonly body: string;
+    readonly kind: string;
+    readonly machine?: string;
+    readonly title: string;
+};
 
 const notice = wire.document('Notice', {
     kind: wire.text(),
     title: wire.text(),
     body: wire.text(),
+    machine: wire.sometimes(wire.text()),
 });
 
 export const noticesOf: Reads<Readonly<Record<never, never>>, Notice> = {
     answers: notice,
     errors: [],
-    example: 'call engine.notices',
+    example: 'notices',
     inputs: {},
     mark: 'reads',
     name: 'engine.notices',

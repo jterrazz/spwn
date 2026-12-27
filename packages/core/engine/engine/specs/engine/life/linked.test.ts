@@ -17,6 +17,15 @@ async function told(
     return [exit, answered.trim()];
 }
 
+// value: a program no folder of the PATH holds, with another file at the place of its link, or none.
+const standing = (path: string): Process => ({
+    answers: () => true,
+    first: async () => await Promise.resolve({ own: false, path: '' }),
+    held: () => true,
+    linked: async () => await Promise.resolve(''),
+    taken: async () => await Promise.resolve(path),
+});
+
 describe('linked', () => {
     // invariant: a program linked outside the PATH that was sent is said with its folder, never as a link to make.
     test('a program linked where the install links it, outside the PATH sent, asks for the PATH and for no link', async () => {
@@ -58,6 +67,25 @@ describe('linked', () => {
         expect(answered).toMatch(/move Spwn.*\.app to Applications/u);
         expect(answered).not.toContain('ln -s');
         expect(answered).not.toContain('AppTranslocation');
+    });
+
+    // invariant: `ln -s` fails on a name another file holds, so what stands there is said before the link is.
+    test('a name another file holds where the link would go is asked to be moved first, and a free one is not', async () => {
+        // Given - a program no folder of the PATH holds, with another file at the place of its link, then none
+
+        // When - the doctor is asked with a PATH for each
+        const [, taken] = await told(
+            standing('/home/o/.local/bin/spwn'),
+            'doctor',
+            '--path',
+            '/usr/bin:/bin',
+        );
+        const [, free] = await told(standing(''), 'doctor', '--path', '/usr/bin:/bin');
+
+        // Then - the file is named and moved before the link is made, and a free place only gets the link
+        expect(taken).toMatch(/move \/home\/o\/\.local\/bin\/spwn away.*ln -s/u);
+        expect(free).toContain('ln -s');
+        expect(free).not.toContain('away');
     });
 
     // invariant: a quit never says Spwn is closed when the app is about to start its engine again.

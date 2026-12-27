@@ -141,12 +141,16 @@ sending anything. It sends a one-byte UDP datagram to `224.0.0.251:9`
 with one hop. It can try up to 20 times, one second apart. A send can
 trigger a system prompt. Later permission reads can repeat the probe. A first `not-yet` can mean the prompt is pending. A later
 `refused-or-unreachable` does not distinguish a denial from a network failure.
-After denial, change the setting in System Settings. An allowed send
+After denial, change the setting in System Settings: macOS has no address for the
+list of Local Network, so the button opens Privacy & Security. macOS gives no way
+to read the grant without asking, so a new launch says what the last ask found
+and when, and only the version that was let through asks again by itself. An allowed send
 does not prove a specific machine is reachable.
 
 [Notifications](macos/menubar/sources/panel/Notices.swift) require authorization
 or provisional delivery. The permission prompt comes from the owner's
-**Allow** action. While the app runs, [the watch](src/notices.rs) forwards
+**Allow** action, in the Guide or in Settings. A click on a notice brings the window
+back on what it speaks of: the journal for an act, its machine for a need. While the app runs, [the watch](src/notices.rs) forwards
 recognized notices about a long action ending or a new need. It needs a
 nonempty title. Each kind can be turned off in Settings: it then posts nothing,
 and the menu bar still refreshes. While no engine answers it looks every 250 ms for fifteen

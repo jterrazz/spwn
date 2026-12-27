@@ -12,6 +12,8 @@ public struct Item: Equatable {
     public let form: Glyph.Form
     public let dimmed: Bool
     public let label: String
+    // value: whether the app is another channel's than the first, `Spwn`: its mark is drawn as an outline.
+    public internal(set) var next = false
 
     init(form: Glyph.Form, dimmed: Bool = false, label: String) {
         self.form = form
@@ -87,8 +89,10 @@ public struct Drawn: Equatable {
         if case let .read(document) = needs, let foreign = document.needs.first(where: { tones[$0.tone] == nil }) {
             needs = .foreign("its need \(foreign.id) has the tone \(foreign.tone), which this panel does not draw")
         }
+        var mark = item(name: name, status: status, needs: needs, last: last, reading: seen.flying[Call.needs] != nil)
+        mark.next = name != "Spwn"
         return Drawn(
-            item: item(name: name, status: status, needs: needs, last: last, reading: seen.flying[Call.needs] != nil),
+            item: mark,
             header: header(status, name: name, zone: zone),
             notice: notice(status, needs, seen: seen),
             rows: rows(needs),
@@ -285,9 +289,8 @@ public struct Drawn: Equatable {
         if !machines.isEmpty {
             lines.append("machines:")
             for machine in machines {
-                let mark = machine.far ? "-" : machine.unfolded ? "v" : ">"
-                let needs = machine.needs.isEmpty ? "" : " · \(machine.needs)"
-                lines.append("  \(machine.under ? "  " : "")\(mark) \(machine.name)\(needs)")
+                let mark = (machine.under ? "  " : "") + (machine.far ? "-" : machine.unfolded ? "v" : ">")
+                lines.append("  \(mark) \(machine.name)\(machine.needs.isEmpty ? "" : " · \(machine.needs)")")
                 lines.append(contentsOf: machine.lines.map { "    \($0)" })
             }
         }

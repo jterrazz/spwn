@@ -69,7 +69,7 @@ describe('cut', () => {
 
         // Then - it says its command and its exit
         await expect(refusal(dev)).resolves.toBe(
-            'accounts.machine-failed: dev: `gh auth login --web` answered exit 1',
+            'accounts.sign-in-failed: dev: `gh auth login --web` answered exit 1',
         );
     });
 
@@ -83,7 +83,7 @@ describe('cut', () => {
 
         // Then - nothing says the machine left its start
         await expect(refusal(dev)).resolves.toBe(
-            'accounts.machine-failed: dev: `gh auth login --web` answered exit 64',
+            'accounts.sign-in-failed: dev: `gh auth login --web` answered exit 64',
         );
     });
 

@@ -63,6 +63,13 @@ const SEATED: Readonly<Record<string, Seated>> = {
         input: (call) => ({ port: text(call, 'port') }),
         must: ['port'],
     },
+    'servers.disable': {
+        done: (_, place) => `${place} is no longer kept running`,
+        // value: the window offers it only where the Machinefile marks the machine, and the engine holds it to that.
+        input: () => ({ 'by-file': 'true' }),
+        must: [],
+        place: 'machine',
+    },
     'servers.enable': {
         done: (_, place) => `${place} is a server`,
         input: () => ({}),

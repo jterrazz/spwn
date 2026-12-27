@@ -41,9 +41,9 @@ const TRIED: Readonly<Record<Exclude<Reached, 'untried'>, Outcome>> = {
     unread: { state: 'refused', why: 'Not read: the ask answered nothing Spwn can read.' },
 };
 
-// value: what a press of the button to the pane of Local Network says.
+// value: what a press of the button to System Settings says: macOS has no address for the list of Local Network.
 const PANED: Outcome = {
-    says: 'System Settings opens on Privacy & Security → Local Network',
+    says: 'System Settings opens on Privacy & Security: choose Local Network in its list',
     state: 'done',
 };
 

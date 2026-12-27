@@ -56,13 +56,15 @@ Make a server an ordinary machine again: it keeps running, and nothing is delete
 spwn-next servers disable --on mini-web --yes
 ```
 
-Usage: `spwn-next servers disable [--on <machine>] [--yes] [--json]`
+Usage: `spwn-next servers disable [--on <machine>] [--by-file] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
+- `--by-file`: only take back the yes to keep running a machine its Machinefile makes a server; refused when none does any more
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
 - `servers.not-a-server` (refused, exit 2): the machine is no server, so there is nothing to disable. Repair: nothing to do: `spwn servers list` names the servers.
+- `servers.not-by-file` (refused, exit 2): no Machinefile makes this machine a server any more, so nothing changed. Repair: see what it is now with `spwn servers list --on <machine>`, then decide again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.

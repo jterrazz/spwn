@@ -1,5 +1,5 @@
 import { Dot, Section } from '@spwn/components/graphite';
-import { useId, useMemo, useState } from 'react';
+import { useContext, useId, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import { lineAt } from '../../../../../application/fleet/commands.ts';
@@ -11,9 +11,10 @@ import { useSwitches } from '../../parts/switches.ts';
 import { Worded } from '../../parts/worded.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { Exposed } from './exposed.tsx';
-import { isLocal, notRead } from './here.tsx';
+import { isLocal, notRead, runsOf } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
+import { ByFile } from './turned.tsx';
 
 function NoServer({ here }: { readonly here: Here }): ReactElement {
     const { id, name } = here.spot;
@@ -71,6 +72,19 @@ function AtLogin(): null | ReactElement {
     );
 }
 
+type Way = { readonly act: 'servers.disable' | 'servers.enable'; readonly line: string };
+
+// invariant: the yes that keeps a server running is given and taken back here. One its Machinefile marks has no switch
+// invariant: beside it, so its yes is taken back by itself, and the file stays as it is.
+function wayOf(keeps: NonNullable<ReturnType<typeof keepsIn>>, byFile: boolean): undefined | Way {
+    if (keeps.waits === true) {
+        return { act: 'servers.enable', line: 'servers enable --on {place} --confirm {place}' };
+    }
+    return keeps.given === true && byFile
+        ? { act: 'servers.disable', line: 'servers disable --on {place} --by-file --yes' }
+        : undefined;
+}
+
 function Kept({
     here,
     keeps,
@@ -79,6 +93,8 @@ function Kept({
     readonly keeps: NonNullable<ReturnType<typeof keepsIn>>;
 }): ReactElement {
     const { id } = here.spot;
+    const way = wayOf(keeps, useContext(ByFile));
+    const back = way?.act === 'servers.disable';
     return (
         <>
             <div className="row">
@@ -87,38 +103,70 @@ function Kept({
                     <span className="val">
                         <Worded said={keeps.says} />
                     </span>
+                    {back ? (
+                        <span className="t3">
+                            Its Machinefile makes it a server. Keeping it running was your yes.
+                        </span>
+                    ) : null}
                 </div>
-                {keeps.waits === true ? (
-                    <Offer
-                        call={{ inputs: { machine: id }, name: 'servers.enable' }}
-                        here={here}
-                        row
-                    >
-                        Keep it running…
+                {way === undefined ? null : (
+                    <Offer call={{ inputs: { machine: id }, name: way.act }} here={here} row>
+                        {back ? 'Stop keeping it running…' : 'Keep it running…'}
                     </Offer>
-                ) : null}
+                )}
             </div>
-            {keeps.waits === true ? (
+            {way === undefined ? null : (
                 <div className="row">
-                    <InTerminal
-                        line={lineAt('servers enable --on {place} --confirm {place}', id)}
-                    />
+                    <InTerminal line={lineAt(way.line, id)} />
                 </div>
-            ) : null}
+            )}
         </>
     );
 }
 
 const keepsIn = (serving: Serving) => servedOf(serving.keeps);
 
+// value: whether what was read of the server is older than the row of its machine: as the page opens, and once the row
+// value: changed, until both say the same. When the server is then the first to say otherwise, the row is the older one.
+function useBehind(serving: Serving, runs: boolean | undefined): boolean {
+    const [last, setLast] = useState({ behind: true, runs });
+    const behind = serving.runs !== runs && (runs !== last.runs || last.behind);
+    if (runs !== undefined && (runs !== last.runs || behind !== last.behind)) {
+        setLast({ behind, runs });
+    }
+    return behind;
+}
+
+// invariant: what was read of a server before the row of its machine changed is never drawn as if it still held: nothing
+// invariant: green, and no hour, until the server is read again.
+function sinceIt(serving: Serving, runs: boolean | undefined): Serving {
+    if (serving.runs === undefined || runs === undefined || runs === serving.runs) {
+        return serving;
+    }
+    const keeps = keepsIn(serving);
+    const says = runs ? 'It is running again.' : 'It is stopped. Spwn is reading what comes next.';
+    return {
+        ...serving,
+        health: `not checked since it ${runs ? 'came back' : 'stopped'}`,
+        keeps:
+            keeps === undefined || keeps.either === true
+                ? serving.keeps
+                : { ...keeps, says, tone: 'off' },
+        tone: 'off',
+    };
+}
+
 // invariant: the hour is said only of a check that was asked.
 function Server({
     here,
-    serving,
+    read,
+    runs,
 }: {
     readonly here: Here;
-    readonly serving: Serving;
+    readonly read: Serving;
+    readonly runs: boolean | undefined;
 }): ReactElement {
+    const serving = useBehind(read, runs) ? sinceIt(read, runs) : read;
     const keeps = keepsIn(serving);
     return (
         <Section title="Server">
@@ -137,13 +185,28 @@ function Server({
     );
 }
 
+// value: how many times the machine stopped or came back while its page is open: its server is read again once for each.
+function useTurns(runs: boolean | undefined): number {
+    const [last, setLast] = useState({ runs, turns: 0 });
+    if (runs !== undefined && runs !== last.runs) {
+        setLast({ runs, turns: last.runs === undefined ? last.turns : last.turns + 1 });
+    }
+    return last.turns;
+}
+
 export function Servers({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.servers(here.spot.id), [fleet, here.spot.id]);
+    const runs = runsOf(here);
+    const asked = useTurns(runs);
     return (
-        <Exposed follow={follow} unserved={notRead(here, 'what it serves')}>
+        <Exposed asked={asked} follow={follow} unserved={notRead(here, 'what it serves')}>
             {(serving) =>
-                serving.server ? <Server here={here} serving={serving} /> : <NoServer here={here} />
+                serving.server ? (
+                    <Server here={here} read={serving} runs={runs} />
+                ) : (
+                    <NoServer here={here} />
+                )
             }
         </Exposed>
     );

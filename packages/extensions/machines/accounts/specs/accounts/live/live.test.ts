@@ -145,7 +145,7 @@ describe('live', () => {
 
         // Then - none was taken for a page elsewhere, and each told the one code
         expect(new Set(ends)).toStrictEqual(
-            new Set(['accounts.machine-failed: dev: `gh auth login --web` answered exit 1']),
+            new Set(['accounts.sign-in-failed: dev: `gh auth login --web` answered exit 1']),
         );
         expect(cuts.map(({ told }) => told.slice(2))).toStrictEqual(
             cuts.map(() => [{ address: page, code: '1A2B-3C4D' }]),
@@ -251,10 +251,10 @@ describe('live', () => {
         await expect(
             says('  -c, --clipboard   Copy one-time OAuth device code\n'),
         ).resolves.toStrictEqual([
-            'accounts.machine-failed: dev: `gh auth login --web` answered exit 2',
+            'accounts.sign-in-failed: dev: `gh auth login --web` answered exit 2',
         ]);
         await expect(says('  -w, --web   Open a browser\n')).resolves.toStrictEqual([
-            'accounts.machine-failed: dev: `gh auth login --web` answered exit 1',
+            'accounts.sign-in-failed: dev: `gh auth login --web` answered exit 1',
         ]);
     });
 
@@ -284,6 +284,26 @@ describe('live', () => {
         // Then - the program ended, and the act with it
         await expect(over).resolves.toBe('accounts.cancelled: gh on dev');
         expect(ended()).toBe(0);
+    });
+
+    test('a cancelled sign-in whose program ends by a failure of its own is called cancelled', async () => {
+        // Given - a program that answers its cancel with an exit that is not zero, its code shown
+        const shows = Promise.withResolvers<undefined>();
+        const { context, dev } = signing(async (say, signal) => {
+            say(asked);
+            shows.resolve(undefined);
+            await aborted(signal);
+            return { exit: 1, output: '' };
+        });
+        const [cancellable, cancel] = withCancel(context);
+        const over = refusal(signIn(cancellable, dev, input));
+        await shows.promise;
+
+        // When - the act is cancelled
+        cancel();
+
+        // Then - it is what the person did, never a sign-in that failed
+        await expect(over).resolves.toBe('accounts.cancelled: gh on dev');
     });
 
     test('a cancelled sign-in that was used all the same answers who is signed in', async () => {
@@ -331,7 +351,7 @@ describe('live', () => {
 
         // Then - neither stream is in the refusal
         await expect(refusal(signIn(context, dev, input))).resolves.toBe(
-            'accounts.machine-failed: dev: `gh auth login --web` answered exit 1',
+            'accounts.sign-in-failed: dev: `gh auth login --web` answered exit 1',
         );
     });
 

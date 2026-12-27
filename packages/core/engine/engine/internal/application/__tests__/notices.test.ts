@@ -1,5 +1,6 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Need } from '../../../../findings/contract/findings.ts';
+import type { Notice } from '../../../contract/notices.ts';
 import { Notices } from '../notices.ts';
 
 // value: a wait of two seconds, far past what a watch takes to end.
@@ -34,6 +35,33 @@ async function settled(): Promise<void> {
 }
 
 describe('notices', () => {
+    test('an act that ended says how long it ran in its two largest units', async () => {
+        // Given - a watch of the notices
+        const got: Notice[] = [];
+        const notices = new Notices({});
+        const [context, stop] = withCancel(background());
+        const watching = notices.watch(context, (notice) => {
+            got.push(notice);
+        });
+        await settled();
+
+        // When - acts of 45 s, 114 s, 2 min and 1 h 5 min end
+        for (const took of [45_000, 114_000, 120_000, 3_900_000]) {
+            notices.ended('machines.create', took, undefined);
+        }
+        await settled();
+        stop();
+        await watching;
+
+        // Then - each says its time whole
+        expect(got.map(({ body }) => body.split('after ')[1])).toStrictEqual([
+            '45 s',
+            '1 min 54 s',
+            '2 min',
+            '1 h 5 min',
+        ]);
+    });
+
     test('a watched reader catches up once per five quiet minutes and stops on close', async () => {
         // Given - the production reader with its default delay
         let now = 0;

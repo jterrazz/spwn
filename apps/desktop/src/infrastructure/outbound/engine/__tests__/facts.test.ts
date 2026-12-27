@@ -286,6 +286,33 @@ describe('facts', () => {
         expect(drawn(last(ports))).toStrictEqual(['p2', false, undefined]);
     });
 
+    test('a press is not answered by the failure it asks again after', async () => {
+        // Given - the ports unread, and their button pressed
+        const { engine, facts, timer } = bench();
+        const ports = heard(facts(wanted('ports.list')));
+        const start = timeOf(timer);
+        const failure = { code: 'ports.unread', when: 'the disk is slow' };
+        timer.pass(10_000);
+        engine.of('ports.list')[0]?.tell(line({ failure }));
+        const failed = last(ports);
+        timer.pass(50);
+        const press = failed?.kind === 'unread' ? failed.retry : undefined;
+        press?.();
+
+        // When - the watch tells that same failure a moment later
+        await changed(engine, 'ports.list', { failure }, { at: start });
+        const pressed = last(ports)?.kind;
+        engine.of('ports.list').at(-1)?.tell(line({ failure }));
+
+        // Then - the page waits for what was asked, and its own failure is said
+        expect([failed?.kind, pressed, last(ports)?.kind]).toStrictEqual([
+            'unread',
+            'waiting',
+            'unread',
+        ]);
+        expect(engine.of('ports.list')).toHaveLength(2);
+    });
+
     test('a wait is said for a page that says its waits, never for a quiet one', () => {
         // Given - a fact a quiet reader watches first
         const [engine, timer, { visibility }, waits] = [holding(), clock(), eyes(), waitsOf()];

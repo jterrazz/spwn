@@ -69,6 +69,13 @@ export const notAServer = new Mode({
     when: 'the machine is no server, so there is nothing to disable',
 });
 
+export const unmarked = new Mode({
+    code: 'servers.not-by-file',
+    repair: 'see what it is now with `spwn servers list --on <machine>`, then decide again',
+    type: refused,
+    when: 'no Machinefile makes this machine a server any more, so nothing changed',
+});
+
 export const list = {
     answers: servers,
     errors: [],
@@ -119,10 +126,15 @@ export const disable = {
         consequence:
             'nothing starts the machine again when it stops, whatever its Machinefile says, until a person enables it again; it is no longer marked as a server, unless its Machinefile marks it; it keeps running, and its check and its data are kept',
     }),
-    errors: [notAServer],
+    errors: [notAServer, unmarked],
     example: 'servers disable --on mini-web --yes',
     far: true,
-    inputs: {},
+    inputs: {
+        'by-file': {
+            help: 'only take back the yes to keep running a machine its Machinefile makes a server; refused when none does any more',
+            how: 'switch',
+        },
+    },
     mark: 'confirm',
     name: 'servers.disable',
     summary: 'Make a server an ordinary machine again: it keeps running, and nothing is deleted.',

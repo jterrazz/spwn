@@ -30,20 +30,21 @@ const session = ['lamp', 'login', "it's; $(id)"] as const;
 const opens = { code: '', label: 'Lamp', machine: 'build', provider: 'lamp', session };
 const signedIn = { label: 'Lamp', machine: 'build', provider: 'lamp', who: 'ada' };
 
+// value: the sign-in the machine lists beside another, `lamp` signed out unless it says otherwise.
+type Found = { readonly provider?: string; readonly state?: string };
+
 // value: an engine that refuses a sign-in nobody is said to be there for, unless it answers a code, answers it so
 // otherwise, then reaches `build`, or refuses it as unpinned; every words it was asked.
-function engine(
-    asked: string[][],
-    document: unknown,
-    reaches = true,
-    found = 'signed-out',
-): Engine {
+function engine(asked: string[][], document: unknown, reaches = true, found: Found = {}): Engine {
     return {
         ask: async (_context, words, each) => {
             asked.push([...words]);
             await Promise.resolve();
             if (words[1] === 'list') {
-                const signins = [{ provider: 'lamp', state: found }];
+                const signins = [
+                    { provider: 'other', state: 'signed-out' },
+                    { provider: 'lamp', state: 'signed-out', ...found },
+                ];
                 each({ call: 'accounts.list', document: { signins }, words: '' });
                 return;
             }
@@ -83,7 +84,7 @@ async function signIn(
     given: {
         readonly document?: unknown;
         readonly exits?: number;
-        readonly found?: string;
+        readonly found?: Found;
         readonly here: boolean;
         readonly on?: true;
         readonly reaches?: boolean;
@@ -126,7 +127,7 @@ describe('signing', () => {
             [...typed],
             [...typed, '--attended'],
             ['machines', 'exec', 'build', '--', ...session],
-            ['accounts', 'list', '--service', 'lamp', '--on', 'build'],
+            ['accounts', 'list', '--on', 'build'],
         ]);
 
         // Then - ssh ran once with a terminal, each word quoted whole
@@ -147,11 +148,25 @@ describe('signing', () => {
 
     test('a sign-in the machine then says is in is told so, without the account', async () => {
         // Given - a service whose sign-in succeeds at the terminal
-        const ended = await signIn({ exits: 0, found: 'signed-in', here: true }, ...typed);
+        const ended = await signIn(
+            { exits: 0, found: { state: 'signed-in' }, here: true },
+            ...typed,
+        );
 
         // Then - the last sentence says so
         expect(ended.told.at(-1)).toBe('build is signed in to Lamp.');
         expect(ended.exit).toBe(0);
+    });
+
+    test('another service signed in on the machine is never taken for this one', async () => {
+        // Given - a machine whose list of sign-ins holds one, and not the one asked
+        const ended = await signIn(
+            { found: { provider: 'radio', state: 'signed-in' }, here: true },
+            ...typed,
+        );
+
+        // Then - nothing says this one is
+        expect(ended.told.at(-1)).toContain('The sign-in to Lamp is over.');
     });
 
     test('a code that ran out says the command to type again, with the service and the machine of this one', async () => {

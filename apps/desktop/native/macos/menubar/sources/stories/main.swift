@@ -1,6 +1,7 @@
 import AppKit
 import MenuBar
 import ServiceManagement
+import UserNotifications
 
 // invariant: the stories are the panel's suite: each `<id>.json` holds what the engine answered and which machines are
 // invariant: unfolded, and `<id>.drawn` every word the panel draws of it. A story whose drawing differs, a story with no
@@ -171,6 +172,52 @@ for (file, form, side, pixels) in marks {
         print("ok mark \(file): largest \(largest), mean \(String(format: "%.2f", average))")
     } else {
         print("FAIL mark \(file): largest \(largest) (at most \(worst)), mean \(String(format: "%.2f", average)) (at most \(mean))")
+        failed += 1
+    }
+}
+
+// value: two channels in one bar are told apart by the mark alone, whatever the form: another channel's is an outline,
+// value: so it holds less ink than the first's and no pixel of it is drawn outside the first's.
+MainActor.assumeIsolated {
+    for form in Glyph.Form.allCases {
+        let first = Glyph.image(form, label: "Spwn")
+        let other = Glyph.image(form, next: true, label: "Spwn Next")
+        guard let one = rendered(first, side: Glyph.side, pixels: 36).map(alphas),
+              let two = rendered(other, side: Glyph.side, pixels: 36).map(alphas)
+        else {
+            print("FAIL channel \(form.rawValue): no mark is drawn")
+            failed += 1
+            continue
+        }
+        let apart = Double(two.reduce(0, +)) / Double(one.reduce(0, +))
+        if other.isTemplate, apart < 0.8, apart > 0.3 {
+            print("ok channel \(form.rawValue): \(String(format: "%.2f", apart)) of the first's ink")
+        } else {
+            print("FAIL channel \(form.rawValue): \(String(format: "%.2f", apart)) of the first's ink")
+            failed += 1
+        }
+    }
+}
+for (name, expected) in [("Spwn", false), ("Spwn Next", true)] where
+    Drawn.of(name: name, heard: [:], unfolded: []).item.next != expected
+{
+    print("FAIL channel \(name): its item is drawn as the other channel's")
+    failed += 1
+}
+
+// value: what the end of a notice opens: a click on it what it speaks of, any other end of it nothing.
+let web: [AnyHashable: Any] = ["kind": "need", "machine": "web"]
+let ends: [(String, String, [AnyHashable: Any], String?)] = [
+    ("a click", UNNotificationDefaultActionIdentifier, web, "need web"),
+    ("a click on one of an earlier build", UNNotificationDefaultActionIdentifier, [:], " "),
+    ("a dismissal", UNNotificationDismissActionIdentifier, web, nil),
+]
+for (name, action, held, expected) in ends {
+    let about = Notices.about(action: action, held).map { "\($0.kind) \($0.machine)" }
+    if about == expected {
+        print("ok notice: \(name)")
+    } else {
+        print("FAIL notice: \(name): it speaks of \(about ?? "nothing")")
         failed += 1
     }
 }

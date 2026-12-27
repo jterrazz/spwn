@@ -62,8 +62,18 @@ function askings(): readonly Asking[] {
             'Notifications',
             opened('Notifications', 'Notifications'),
             '/usr/bin/open x-apple.systempreferences:com.apple.Notifications-Settings.extension',
-            told({ Notifications: 'not-asked' }),
+            told({ Notifications: 'missing' }),
         ),
+        {
+            answered:
+                '{"permission":"Notifications","says":"macOS has not asked yet, so its list does not hold Spwn Next: open Spwn Next, then Settings, and press Allow beside Notifications."}\n',
+            args: ['permissions', 'ask', 'Notifications'],
+            door: mac(0),
+            exit: 0,
+            ran: [],
+            refused: '',
+            told: told({ Notifications: 'not-asked' }),
+        },
         openedAsking(
             'Touch ID',
             opened('Touch ID', 'Touch ID & Password'),

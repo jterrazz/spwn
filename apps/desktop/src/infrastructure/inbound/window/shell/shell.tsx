@@ -21,6 +21,7 @@ import { focusHeading } from './holding.ts';
 import { useKeys } from './keys.ts';
 import { pageOf, tabsOf } from './modules.ts';
 import type { PageModule, TabModule } from './modules.ts';
+import { useNoticed } from './noticed.ts';
 import { useRail } from './rail.tsx';
 import { Sidebar } from './sidebar.tsx';
 import { Skip } from './skip.tsx';
@@ -253,6 +254,7 @@ export function Shell(shown: Shown): ReactElement {
     useArrival(address, page);
     useToldAt(address, shown.moved);
     useOwnTab(address, shown.view, shown.tabs);
+    useNoticed(shown.shell, shown.view, open, address.route);
     useKeys(
         useMemo(
             () => ({ drawer, find: shown.find, nav, note, setNote }),

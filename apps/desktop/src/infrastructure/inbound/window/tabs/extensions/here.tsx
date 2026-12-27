@@ -39,6 +39,13 @@ const placeOf = (here: Here) => placed({ devices: here.held.devices ?? [] }, her
 // value: whether the place is this device or a machine of it, the one Spwn is open on.
 export const isLocal = (here: Here): boolean => placeOf(here).device?.local === true;
 
+// value: whether the row of the machine says it runs, not known for a device, while it is away or between the two.
+export function runsOf(here: Here): boolean | undefined {
+    const { device, machine } = placeOf(here);
+    const power = servedOf(device?.reach ?? UNSERVED) === 'away' ? undefined : machine?.power;
+    return power === 'running' ? true : power === 'stopped' ? false : undefined;
+}
+
 export function powerOf(here: Here): Power {
     const { device, machine } = placeOf(here);
     if (servedOf(device?.reach ?? UNSERVED) === 'away') {

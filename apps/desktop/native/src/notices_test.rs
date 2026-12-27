@@ -7,7 +7,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::{follow, listen, notice, pause, tried, Notice, Said, AGAIN, KINDS, SOON, SOONS, WATCHED};
+use super::{
+    follow, listen, notice, pause, tried, Clicked, Notice, Opened, Said, AGAIN, KINDS, SOON, SOONS, WATCHED,
+};
 use crate::scratch::folder;
 
 fn socket_path() -> PathBuf {
@@ -35,7 +37,7 @@ fn the_app_asks_the_watch_and_posts_each_notice_in_the_engines_words() {
     // Given - an engine that tells a long act ended, then a new need, then ends the watch
     let (path, serving) = engine(concat!(
         "{\"each\":{\"kind\":\"act-ended\",\"title\":\"A long act ended\",\"body\":\"machines.create is done, after 4 min\"}}\n",
-        "{\"each\":{\"kind\":\"need\",\"title\":\"Spwn needs you\",\"body\":\"This Mac: the disk is full\"}}\n",
+        "{\"each\":{\"kind\":\"need\",\"title\":\"Spwn needs you\",\"body\":\"lab: the disk is full\",\"machine\":\"lab\"}}\n",
     ));
     let posted = Mutex::new(Vec::new());
 
@@ -57,12 +59,14 @@ fn the_app_asks_the_watch_and_posts_each_notice_in_the_engines_words() {
             Notice {
                 kind: String::from("act-ended"),
                 title: String::from("A long act ended"),
-                body: String::from("machines.create is done, after 4 min")
+                body: String::from("machines.create is done, after 4 min"),
+                machine: String::new()
             },
             Notice {
                 kind: String::from("need"),
                 title: String::from("Spwn needs you"),
-                body: String::from("This Mac: the disk is full")
+                body: String::from("lab: the disk is full"),
+                machine: String::from("lab")
             },
         ]
     );
@@ -109,7 +113,8 @@ fn a_launch_posts_its_own_notice_only_when_its_words_name_one() {
         Some(Notice {
             kind: String::new(),
             title: String::from("Spwn Next"),
-            body: String::from("a test notice")
+            body: String::from("a test notice"),
+            machine: String::new()
         })
     );
     assert_eq!((bare, none), (None, None));
@@ -179,4 +184,20 @@ fn an_engine_that_refuses_the_watch_is_not_asked_in_a_tight_loop() {
     listener.set_nonblocking(true).expect("the listener polls");
     thread::sleep(Duration::from_secs(1));
     assert!(listener.accept().is_err());
+}
+
+#[test]
+fn a_clicked_notice_waits_for_the_window_and_is_handed_once() {
+    // Given - two notices clicked before the window asked, as when a click opens the app again
+    let clicked = Clicked::default();
+    let of = |machine: &str| Opened { kind: String::from("need"), machine: String::from(machine) };
+    assert_eq!(clicked.take(), None);
+    clicked.keep(of("web"));
+    clicked.keep(of("lab"));
+
+    // When - the window asks, then asks again as its page is drawn again
+    let handed = (clicked.take(), clicked.take());
+
+    // Then - it is handed the last one, once
+    assert_eq!(handed, (Some(of("lab")), None));
 }

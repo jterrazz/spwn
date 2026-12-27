@@ -7,7 +7,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { logging, watched } from './answering.ts';
 import { aborted, within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
-import { journaled, timed } from './ended.ts';
+import { journaled } from './ended.ts';
 import type { Acts } from './ended.ts';
 import { fetchCall, Fetches, knownCall } from './fetches.ts';
 import { foreseen } from './foreseen.ts';
@@ -31,6 +31,7 @@ import type { Logged } from './serve.ts';
 import type { Spelled } from './spelled.ts';
 import { alone } from './staged.ts';
 import type { Asking, Work } from './staged.ts';
+import { timed } from './timed.ts';
 
 // value: what the guarded calls are handed: the calls, the log, what the engine does with every act that ended, the
 // grace the journal is waited for, none waiting for it whole, and the keys each act takes, the lock table's own rows
@@ -236,9 +237,9 @@ function acted(
 }
 
 // invariant: a watch and a follow answer beside the other calls, in a context that ends with the engine; a call marked
-// `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act, a
-// call that asks its word, is timed while it runs alone and handed with what it ended on. The journal keeps a
-// line of each act that ended, but for those `lined.ts` excuses; a read never is a line. A call that fails is a line of
+// `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act is
+// timed while it runs alone and handed with what it ended on. The journal keeps a line of each act that ended, but for
+// those `lined.ts` excuses, which are handed to nothing either; a read never is a line. A call that fails is a line of
 // the log, by its code alone.
 export function guarded(one: One, watching: Context, asked: Guards): readonly Handler[] {
     const { ended, keep, operations } = asked;
@@ -257,8 +258,8 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
         const meta = handler.meta();
         const writing = lined(meta) && keep !== undefined;
         const acting =
-            writing || (meta.confirms && ended !== undefined)
-                ? timed(handler, meta.confirms ? ended : undefined, clock)
+            writing || (lined(meta) && ended !== undefined)
+                ? timed(handler, ended, clock)
                 : handler;
         const answering =
             meta.watch || meta.follows

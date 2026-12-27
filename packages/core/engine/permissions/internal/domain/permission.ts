@@ -22,6 +22,9 @@ export type Reader = 'no-one' | 'window';
 export const readByWindow: Reader = 'window';
 export const readByNoOne: Reader = 'no-one';
 
+// value: the name of the consent whose list in System Settings holds an app only once macOS asked its owner.
+export const notifications = 'Notifications';
+
 // value: one consent the program asks of the Mac it runs on: its name as the Permissions page shows it and `ask`
 // takes it, why, whether a part of the work stops without it, who can read it, the pane of System Settings that holds
 // it as `open` takes it, and that pane in the words the settings show.
@@ -40,7 +43,7 @@ export type Permission = {
 export const program: readonly Permission[] = [
     {
         name: 'Local Network',
-        pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork',
+        pane: 'x-apple.systempreferences:com.apple.preference.security',
         place: 'Privacy & Security, Local Network',
         reader: readByNoOne,
         reason: 'Spwn reaches the VMs it runs on this Mac and your Macs nearby.',
@@ -55,7 +58,7 @@ export const program: readonly Permission[] = [
         required: false,
     },
     {
-        name: 'Notifications',
+        name: notifications,
         pane: 'x-apple.systempreferences:com.apple.Notifications-Settings.extension',
         place: 'Notifications',
         reader: readByWindow,

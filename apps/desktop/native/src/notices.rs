@@ -3,6 +3,7 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -33,13 +34,41 @@ pub const SOONS: u32 = 60;
 const LONGEST: usize = 64 << 10;
 
 // value: one notice, in the words the engine wrote, which a notification of the Mac shows as they are, and its kind,
-// value: which the owner may have turned off; none for the one a launch asks.
+// value: which the owner may have turned off, none for the one a launch asks; and the machine it speaks of, if any.
 #[derive(Debug, PartialEq)]
 pub struct Notice {
     pub kind: String,
     pub title: String,
     pub body: String,
+    pub machine: String,
 }
+
+// value: the notice the owner clicked: its kind and the machine it speaks of, empty where it named none.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct Opened {
+    pub kind: String,
+    pub machine: String,
+}
+
+// value: the event that tells the window a notice was clicked; it carries nothing, the window asks which.
+pub const OPENED: &str = "spwn-notice-opened";
+
+// invariant: the last notice clicked waits here for the window, which a click may have to open first, and is handed
+// invariant: once: a page drawn again later is sent nowhere by an old click.
+#[derive(Default)]
+pub struct Clicked(Mutex<Option<Opened>>);
+
+impl Clicked {
+    pub fn keep(&self, opened: Opened) {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(opened);
+    }
+
+    pub fn take(&self) -> Option<Opened> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+}
+
+static CLICKED: Clicked = Clicked(Mutex::new(None));
 
 // value: what the app hears of the engine: a notice to post, or that what the menu bar draws may have changed, which
 // value: posts nothing.
@@ -58,10 +87,12 @@ pub fn notice(line: &str) -> Option<Notice> {
     let kind = each.get("kind")?.as_str()?;
     let title = each.get("title")?.as_str()?;
     let body = each.get("body").and_then(Value::as_str).unwrap_or_default();
+    let machine = each.get("machine").and_then(Value::as_str).unwrap_or_default();
     (KINDS.contains(&kind) && !title.is_empty()).then(|| Notice {
         kind: kind.to_owned(),
         title: title.to_owned(),
         body: body.to_owned(),
+        machine: machine.to_owned(),
     })
 }
 
@@ -81,6 +112,7 @@ pub fn tried(words: &[String]) -> Option<Notice> {
         kind: String::new(),
         title: String::from(env!("SPWN_APP")),
         body: body.clone(),
+        machine: String::new(),
     })
 }
 
@@ -162,15 +194,29 @@ pub fn follow(path: PathBuf, hear: impl Fn(Said) + Send + 'static) {
 
 #[cfg(target_os = "macos")]
 mod mac {
-    use std::ffi::{c_char, CString};
+    use std::ffi::{c_char, CStr, CString};
+    use std::sync::OnceLock;
 
-    use super::{follow, Notice, Said};
+    use tauri::{AppHandle, Emitter};
+
+    use super::{follow, Notice, Opened, Said, CLICKED, OPENED};
     use crate::menubar::socket;
 
     extern "C" {
         fn spwn_menubar_refresh();
-        fn spwn_notices_post(kind: *const c_char, title: *const c_char, body: *const c_char);
+        fn spwn_notices_post(
+            kind: *const c_char,
+            title: *const c_char,
+            body: *const c_char,
+            machine: *const c_char,
+        );
+        fn spwn_notices_hear(opened: extern "C" fn(*const c_char, *const c_char));
         fn spwn_notices_ask();
+        fn spwn_notifications_open();
+    }
+
+    pub fn pane() {
+        unsafe { spwn_notifications_open() };
     }
 
     pub fn allow() {
@@ -185,13 +231,36 @@ mod mac {
         let kind = c_text(&notice.kind);
         let title = c_text(&notice.title);
         let body = c_text(&notice.body);
-        unsafe { spwn_notices_post(kind.as_ptr(), title.as_ptr(), body.as_ptr()) };
+        let machine = c_text(&notice.machine);
+        unsafe { spwn_notices_post(kind.as_ptr(), title.as_ptr(), body.as_ptr(), machine.as_ptr()) };
+    }
+
+    static APP: OnceLock<AppHandle> = OnceLock::new();
+
+    fn text(said: *const c_char) -> String {
+        if said.is_null() {
+            return String::new();
+        }
+        unsafe { CStr::from_ptr(said) }.to_string_lossy().into_owned()
+    }
+
+    // invariant: a click on a notice brings the window back, as the Dock's click does, and tells it one was clicked:
+    // invariant: the window alone decides which page draws it.
+    extern "C" fn opened(kind: *const c_char, machine: *const c_char) {
+        CLICKED.keep(Opened { kind: text(kind), machine: text(machine) });
+        if let Some(app) = APP.get() {
+            crate::window::reopened(app);
+            let _ = app.emit(OPENED, ());
+        }
     }
 
     // invariant: the notices are read from the engine's own socket under the home; a home that places none reads none.
     // invariant: a build of development posts one notice of its own at launch when its words say `--notice <words>`,
     // invariant: through the same post; a release reads no word (`window::worded`), so it posts the engine's alone.
-    pub fn start(words: &[String]) {
+    // invariant: a click is heard from the start, so the one that opened the app again is not lost.
+    pub fn start(app: &AppHandle, words: &[String]) {
+        let _ = APP.set(app.clone());
+        unsafe { spwn_notices_hear(opened) };
         if let Some(said) = super::tried(words) {
             post(said);
         }
@@ -214,6 +283,19 @@ pub use mac::start;
 pub fn notices_allow() {
     #[cfg(target_os = "macos")]
     mac::allow();
+}
+
+// invariant: once macOS refused, it asks no more: the window's button opens the list where the owner turns them on.
+#[tauri::command]
+pub fn notices_pane() {
+    #[cfg(target_os = "macos")]
+    mac::pane();
+}
+
+// invariant: the notice the owner clicked, for the window to open what it speaks of; none once it was handed.
+#[tauri::command]
+pub fn notices_opened() -> Option<Opened> {
+    CLICKED.take()
 }
 
 #[cfg(test)]

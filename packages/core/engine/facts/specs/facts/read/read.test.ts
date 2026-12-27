@@ -81,24 +81,27 @@ describe('read', () => {
         expect(next).toBe('two');
     });
 
-    test('answers who asks within two seconds with one failure, and reads for the next', async () => {
-        // Given - a read that failed after ten seconds, asked and looked at
+    test('answers everyone who asks while it runs with one failure, and reads for who asks after', async () => {
+        // Given - a read that fails after ten seconds, asked, looked at, and asked again before its end
         const desk = new Desk({ fresh: { after: [], most: 60 } });
         desk.failure = slow.of('cups');
         desk.held = true;
-        const asked = failing(desk.ask());
-        await desk.clock.pass(10_000);
-        await desk.release();
+        const first = failing(desk.ask());
         const watched = desk.watch();
-        await desk.clock.pass(1900);
-        const said = [await asked, await failing(desk.ask())];
+        await desk.clock.pass(9000);
+        const second = failing(desk.ask());
+        await desk.clock.pass(1000);
+        await desk.release();
+        const said = [await first, await second];
         const { reads } = desk;
+
+        // When - one of them asks again a second after they were told
+        await desk.clock.pass(1000);
         desk.failure = undefined;
         desk.held = false;
-
-        // Then - it was read once for them all, and the next call reads
-        await desk.clock.pass(200);
         const next = await desk.ask();
+
+        // Then - it was read once for them both, and once more for who asked after
         expect(said.every((one) => one.includes('desk.slow'))).toBe(true);
         expect([reads, next, desk.reads]).toStrictEqual([1, 'one', 2]);
         watched.leave();

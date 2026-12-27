@@ -4,7 +4,7 @@ import { commandOf } from './commands.ts';
 import { emptied, forgottenJob, moved, signedOut, turned, unshared } from './eased.ts';
 import { deleted, imageDeleted, imageUpdated, rebuilding, unlinked } from './erased.ts';
 import type { Answer } from './gateway.ts';
-import { heldAwake, letSleep, madeServer } from './held.ts';
+import { heldAwake, letGo, letSleep, madeServer } from './held.ts';
 import type { Call } from './model.ts';
 import { servedOf, UNSERVED } from './read.ts';
 import { gb, serviceName } from './said.ts';
@@ -170,7 +170,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
         simple(text(call, 'on'), [
             `Sign ${seatName(view, text(call, 'on'))} in to ${serviceName(text(call, 'account'), call.windowService)}?`,
             'Sign in',
-            `${serviceName(text(call, 'account'), call.windowService)}'s own sign-in starts on ${seatName(view, text(call, 'on'))}, for ${thatOf(view, text(call, 'on'))} only. Spwn shows the code to use.`,
+            `${serviceName(text(call, 'account'), call.windowService)}'s own sign-in starts on ${seatName(view, text(call, 'on'))}, for ${thatOf(view, text(call, 'on'))} only. Spwn shows the page to open, and its code if it has one.`,
         ]),
     'accounts.sign-out': signedOut,
     'automations.remove': forgottenJob,
@@ -221,6 +221,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'operations.cancel': cancelling,
     'rules.disable': (call, view) => ruled(call, view, false),
     'rules.enable': (call, view) => ruled(call, view, true),
+    'servers.disable': letGo,
     'servers.enable': madeServer,
     'settings.refresh': (call, view) =>
         simple(text(call, 'machine'), [

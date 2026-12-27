@@ -6,7 +6,8 @@ import AppKit
 // invariant: never a number: the ghost alone; with a dot at its bottom right corner when something needs you, whatever
 // invariant: the count; with three dots knocked out in turn in place of its eye while an operation runs; dimmed and
 // invariant: slashed when no engine answers. Each form is drawn at 18 pt, the bar's, and 16 pt, the panel's, and the
-// invariant: stories hold each to the renders of its SVG at 1x and 2x.
+// invariant: stories hold each to the renders of its SVG at 1x and 2x. The app of any other channel than the first draws
+// invariant: the same ghost as an outline, its eye and dots filled, so two apps in one bar are told apart by the mark.
 public enum Glyph {
     public enum Form: String, CaseIterable {
         case plain = "spwn.ghost"
@@ -54,6 +55,8 @@ public enum Glyph {
     static let flatness: CGFloat = 0.01
     static let eye = NSPoint(x: 9, y: 6.538)
     static let eyeRadius: CGFloat = 2.606
+    // value: the width of the outline of the ghost of another channel, inside the body's edge.
+    static let rim: CGFloat = 1.6
 
     // value: the need's dot at the ghost's bottom right corner, and the room cut around it so it reads apart from the body.
     static let dot = NSPoint(x: 15.1, y: 14.9)
@@ -68,7 +71,7 @@ public enum Glyph {
 
     // value: a dimmed mark is the form drawn whole, then its ink cut to `dimmed`: the engine may be alive and silent.
     public static func image(
-        _ form: Form, side: CGFloat = side, phase: Int = 0, dimmed: Bool = false, label: String
+        _ form: Form, side: CGFloat = side, phase: Int = 0, dimmed: Bool = false, next: Bool = false, label: String
     ) -> NSImage {
         let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
@@ -76,7 +79,7 @@ public enum Glyph {
             context.scaleBy(x: side / Glyph.side, y: side / Glyph.side)
             context.setAlpha(dimmed ? Glyph.dimmed : 1)
             context.beginTransparencyLayer(auxiliaryInfo: nil)
-            draw(form, phase: phase, in: context)
+            draw(form, phase: phase, next: next, in: context)
             context.endTransparencyLayer()
             context.restoreGState()
             return true
@@ -86,20 +89,20 @@ public enum Glyph {
         return image
     }
 
-    static func draw(_ form: Form, phase: Int, in context: CGContext) {
+    static func draw(_ form: Form, phase: Int, next: Bool, in context: CGContext) {
         NSColor.black.set()
         switch form {
         case .plain:
-            ghost(eye: true)
+            ghost(eye: true, next: next)
         case .need:
-            ghost(eye: true)
+            ghost(eye: true, next: next)
             context.setBlendMode(.clear)
             circle(dot, room).fill()
             context.setBlendMode(.normal)
             circle(dot, dotRadius).fill()
         case .wave:
-            ghost(eye: false)
-            context.setBlendMode(.destinationOut)
+            ghost(eye: false, next: next)
+            context.setBlendMode(next ? .normal : .destinationOut)
             for (at, x) in waveDots.enumerated() {
                 let level = levels[(at + phases - phase % phases) % phases]
                 NSColor.black.withAlphaComponent(level).setFill()
@@ -110,7 +113,7 @@ public enum Glyph {
             context.saveGState()
             context.setAlpha(dimmed)
             context.beginTransparencyLayer(auxiliaryInfo: nil)
-            ghost(eye: true)
+            ghost(eye: true, next: next)
             context.endTransparencyLayer()
             context.restoreGState()
             context.setBlendMode(.clear)
@@ -120,7 +123,7 @@ public enum Glyph {
         }
     }
 
-    static func ghost(eye: Bool) {
+    static func ghost(eye: Bool, next: Bool) {
         let body = NSBezierPath()
         body.move(to: foot)
         for edge in outline {
@@ -134,9 +137,18 @@ public enum Glyph {
         body.close()
         body.flatness = flatness
         NSColor.black.set()
-        body.fill()
-        if eye, let context = NSGraphicsContext.current?.cgContext {
-            context.setBlendMode(.clear)
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        if next {
+            context.saveGState()
+            body.addClip()
+            body.lineWidth = rim * 2
+            body.stroke()
+            context.restoreGState()
+        } else {
+            body.fill()
+        }
+        if eye {
+            context.setBlendMode(next ? .normal : .clear)
             circle(Glyph.eye, eyeRadius).fill()
             context.setBlendMode(.normal)
         }

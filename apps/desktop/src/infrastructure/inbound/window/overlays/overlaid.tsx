@@ -149,12 +149,11 @@ function Paletted({
                 returned(opener.current);
             }}
             find={(query) => foundIn(around.view, around.needs, query, here())}
+            lacks={around.lacks}
             run={(found, verb) => {
                 shut();
-                const mine =
-                    verb && found.machine !== undefined
-                        ? verbOn(around.view, found.machine)
-                        : undefined;
+                const on = verb ? found.machine : undefined;
+                const mine = on === undefined ? undefined : verbOn(around.view, on);
                 doing(mine ?? found.doing);
             }}
         />

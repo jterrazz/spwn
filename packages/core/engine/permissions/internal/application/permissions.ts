@@ -12,6 +12,8 @@ import {
     asks,
     granted,
     named,
+    notAsked,
+    notifications,
     notRead,
     program,
     readByWindow,
@@ -97,6 +99,17 @@ export class Permissions {
             listed.permissions.some((one) => one.name === permission.name && one.state === granted)
         ) {
             throw alreadyGranted.of(input.permission);
+        }
+        // invariant: the list of Notifications holds an app only once macOS asked its owner, which the app alone can have
+        // it do, so a list without Spwn is never opened.
+        const unasked = listed.permissions.some(
+            (one) => one.name === permission.name && one.state === notAsked,
+        );
+        if (unasked && permission.name === notifications) {
+            return {
+                permission: permission.name,
+                says: `macOS has not asked yet, so its list does not hold ${app}: open ${app}, then Settings, and press Allow beside ${notifications}.`,
+            };
         }
         await this.#settings.open(context, permission.pane).catch((error: unknown) => {
             throw notOpened.because(permission.place, error);

@@ -113,6 +113,7 @@ export const CALLS: readonly Call[] = [
     call('storage.move', { on: 'domekitchen-linux', plugin: 'npm' }),
     call('awake.keep', { device: 'mac-mini', for: '4h' }),
     call('awake.off', { device: 'mac-mini' }),
+    call('servers.disable', { machine: 'domekitchen-linux' }),
     call('servers.enable', { machine: 'domekitchen-linux' }),
     call('checks.run', { machine: 'domekitchen-linux' }),
     call('checks.run', { machine: 'domekitchen-linux', only: 'p:node' }),

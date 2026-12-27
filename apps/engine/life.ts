@@ -1,13 +1,13 @@
 import type { Line, Log as Logged, Process } from '@spwn/core/engine/engine';
 import type { Refused } from '@spwn/core/engine/engine/contract/status';
-import type { Held, Hold, Local } from '@spwn/core/engine/system/contract';
+import type { Held, Local } from '@spwn/core/engine/system/contract';
 import { program, socket as socketName } from '@spwn/core/kernel/configuration/place';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { dirname, isAbsolute, join } from 'node:path';
 
 import { One } from './guarded.ts';
-import { commandLine, firstOf } from './linked.ts';
+import { commandLine, firstOf, takenIn } from './linked.ts';
 import { Log, logFile, logFolder } from './log.ts';
 import { renewal } from './renewed.ts';
 import type { Stated } from './renewed.ts';
@@ -181,6 +181,10 @@ export class Life implements Process {
         return own ? this.#links : '';
     }
 
+    async taken(): Promise<string> {
+        return await takenIn(this.#senses, program, this.#links);
+    }
+
     async first(
         name: string,
         search: readonly string[],
@@ -264,24 +268,6 @@ export function living(
         },
         serving,
         watching,
-    };
-}
-
-// value: the stream the process is held by, taken once for every run of the engine in this process: each run is
-// handed a hold that ends with the stream, or when that run lets it go, which lets go of nothing but itself.
-export function heldOnce(held: () => Hold): () => Hold {
-    let taken: Hold | undefined;
-    return () => {
-        taken ??= held();
-        const stream = taken;
-        const { promise, resolve } = Promise.withResolvers<undefined>();
-        return {
-            ended: Promise.race([stream.ended, promise]),
-            release: async () => {
-                resolve(undefined);
-                await Promise.resolve();
-            },
-        };
     };
 }
 

@@ -8,6 +8,7 @@ import {
     machineEnded,
     machineFailed,
     notEnded,
+    signInFailed,
     strayed,
     wordsUnknown,
 } from '../../contract/signins.ts';
@@ -22,6 +23,9 @@ const quiet = 60_000;
 const paired = 5000;
 // value: how long a machine that is starting has to answer before that, longer than the longest start seen.
 const waking = 330_000;
+
+// value: what a shell answers for a program it cannot run, or does not find.
+const unrun: ReadonlySet<number> = new Set([126, 127]);
 
 // invariant: a code is shown to the person and goes nowhere else: a program that would copy it to the clipboard of the
 // machine is asked not to, by the flag its entry names, given only where its own help knows it: another version refuses it.
@@ -49,6 +53,8 @@ function unasked({ spoke }: Began, said: string): Error {
         : machineFailed.of(`${said} asked nothing of a person in a minute`);
 }
 
+type Over = { late: () => Error; why?: Error };
+
 // invariant: the program of a sign-in is ended by its machine when it names a page its entry does not allow, asks
 // nothing in a minute, counted from when the machine answers, names its page and no code its entry describes, or waits
 // longer than its code lasts, and when the act is
@@ -64,9 +70,7 @@ export async function signedAt(context: Context, machine: Machine, one: Provider
     const [own, end] = withCancel(context);
     const asking = new Asking(asks);
     const began = new Began();
-    const over: { late: () => Error; why?: Error } = {
-        late: () => machineFailed.of(`${at}: it did not answer in its time`),
-    };
+    const over: Over = { late: () => machineFailed.of(`${at}: it did not answer in its time`) };
     const stop = (why: Error): void => {
         over.why ??= why;
         end();
@@ -113,6 +117,7 @@ export async function signedAt(context: Context, machine: Machine, one: Provider
         throw exit === ended ? why : await cut(why);
     }
     if (exit !== 0) {
-        throw await failure(machineFailed.of(`${said} answered exit ${String(exit)}`));
+        const why = `${said} answered exit ${String(exit)}`;
+        throw await failure(unrun.has(exit) ? machineFailed.of(why) : signInFailed.of(why));
     }
 }

@@ -94,6 +94,7 @@ const SEATS: Readonly<Record<string, string>> = {
     'machines.stop': 'names',
     'plugins.update': 'on',
     'ports.unshare': 'on',
+    'servers.disable': 'machine',
     'servers.enable': 'machine',
     'storage.free': 'device',
     'storage.move': 'on',
