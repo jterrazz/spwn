@@ -70,6 +70,29 @@ function driven(way: Way, by = program): boolean {
     return existsSync(mark);
 }
 
+type Option = (files: {
+    readonly mark: string;
+    readonly planted: string;
+}) => Readonly<Record<string, string>>;
+
+// value: what the engine answers with an option in its environment: how it ended, what it said, the world's folder
+// aside, and whether the mark is there.
+function answered(option: Option) {
+    const { command, mark, options } = readied(
+        (_, planted) => ({ environment: option({ mark: resolve(planted, '../ran'), planted }) }),
+        program,
+    );
+    const run = Bun.spawnSync(command, { ...options, stderr: 'pipe', stdout: 'pipe' });
+    return {
+        ended: run.exitCode,
+        said: `${run.stdout.toString()}${run.stderr.toString()}`.replaceAll(
+            resolve(mark, '..'),
+            '',
+        ),
+        wrote: existsSync(mark),
+    };
+}
+
 const patience = 15_000;
 
 // value: how long a program took, in milliseconds from its start, to dial the debugger it was told to connect to
@@ -175,5 +198,35 @@ describe('hardened', () => {
             optionsPreload: false,
             optionsRequire: false,
         });
+    }, 200_000);
+
+    test('no option of the runtime changes what the engine says, how it ends or what it writes', () => {
+        // Given - the engine, started with nothing, then with each option `closed` proves live in a program over Bun as it ships
+        const options: Readonly<Record<string, Option>> = {
+            aotOrder: ({ mark }) => ({ BUN_AOT_ORDER_OUT: mark }),
+            aotVerbose: () => ({ BUN_AOT_VERBOSE: '1' }),
+            bytecodeDigest: ({ mark }) => ({ BUN_BYTECODE_DIGEST_OUT: mark }),
+            bytecodeOrder: ({ mark }) => ({ BUN_BYTECODE_ORDER_OUT: mark }),
+            functionOverrides: ({ planted }) => ({ BUN_JSC_functionOverrides: planted }),
+            heapTooSmall: () => ({ BUN_JSC_structureHeapSizeInKB: '1' }),
+            inspectPreload: ({ planted }) => ({ BUN_INSPECT_PRELOAD: planted }),
+            ipc: () => ({ NODE_CHANNEL_FD: 'x' }),
+            options: ({ planted }) => ({ BUN_OPTIONS: `--preload=${planted}` }),
+            processors: () => ({ WTF_numberOfProcessorCores: 'x' }),
+            signalOfTheCollector: () => ({ JSC_SIGNAL_FOR_GC: '0' }),
+            unknown: () => ({ BUN_JSC_none: '1' }),
+        };
+
+        // When - each is started
+        const plain = answered(() => ({}));
+        const said = Object.entries(options).map(
+            ([name, option]) => [name, answered(option)] as const,
+        );
+
+        // Then - each answers as the one started with nothing, and none wrote a file
+        expect(plain.wrote).toBe(false);
+        expect(Object.fromEntries(said)).toStrictEqual(
+            Object.fromEntries(said.map(([name]) => [name, plain])),
+        );
     }, 200_000);
 });

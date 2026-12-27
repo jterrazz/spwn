@@ -224,7 +224,7 @@ describe('lockdown', () => {
             'has its account held locked by macOS after wrong passwords',
             closed,
             4,
-            'start it again in five minutes',
+            'macOS holds its user admin locked for some minutes after wrong passwords, so nothing says that the public password of its image is refused: start it again in five minutes',
         ],
         [
             'cannot say whether it signs admin in by itself',

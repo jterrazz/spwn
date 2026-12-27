@@ -40,11 +40,13 @@ export function sudoer(name: string, spwns: boolean, run: GuestRun): RootPort {
 }
 
 // value: the engine's own machines over a technology held in memory, through the hypervisor's own sequence, and a
-// memory that keeps a record of each machine Spwn made.
+// memory that keeps a record of each machine Spwn made. A guest is asked whether it lives as often as a proof says, or
+// as it ships.
 export function owned(
     technology: Technology,
     shelf: Process,
     pressure?: () => Promise<string>,
+    asking?: Parameters<typeof fake>[1],
 ): Host {
     return new Host({
         ...(pressure === undefined ? {} : { pressure }),
@@ -52,7 +54,7 @@ export function owned(
         clock: () => made,
         grace: 50,
         look: 1,
-        open: async () => await Promise.resolve(fake(technology)),
+        open: async () => await Promise.resolve(fake(technology, asking)),
         root: sudoer,
         shelf,
     });

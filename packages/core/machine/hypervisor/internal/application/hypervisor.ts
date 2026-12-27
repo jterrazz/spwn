@@ -22,6 +22,7 @@ import { shared } from '../domain/source.ts';
 import { bearerOf } from './bearing.ts';
 import { beforeBoot, Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
+import type { Asking } from './bounded.ts';
 import { guarded, settled, unsettled } from './guarded.ts';
 import type { Lent } from './lent.ts';
 import { boots, checked, interfaceOf, unleased, withoutCancel } from './opened.ts';
@@ -41,9 +42,11 @@ export class Hypervisor implements Contract {
     readonly #runs = new Map<string, number>();
     readonly #proofs = new Map<string, Proof>();
     readonly #booted = new Booted();
+    readonly #asking: Asking | undefined;
 
-    constructor(technology: Lent) {
+    constructor(technology: Lent, asking?: Asking) {
         this.technology = technology;
+        this.#asking = asking;
         this.pulls = technology.pulls;
         this.works = technology.works;
         this.nativeGuests = technology.nativeGuests !== false;
@@ -230,7 +233,8 @@ export class Hypervisor implements Contract {
     // invariant: a command's time is counted from the moment the turn is lent, never while the act waits for it.
     readonly exec: Contract['exec'] = async (context, name, command, given = {}) =>
         await steppingOf(context)(
-            async (inside) => await bounded(inside, this.technology, { command, name, ...given }),
+            async (inside) =>
+                await bounded(inside, this.technology, { command, name, ...given }, this.#asking),
         );
 
     async located(context: Context, name: string, on?: Network): Promise<string> {

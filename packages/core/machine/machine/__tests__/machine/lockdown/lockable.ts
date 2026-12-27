@@ -69,7 +69,10 @@ export function keyed(ran: string[], refusing = false): Keys {
 }
 
 // value: a guest whose first closing changes its password, as its own words say, unless answer says otherwise.
-export function lockable(answer?: (line: string) => Promise<Ran | undefined>): Locking {
+export function lockable(
+    answer?: (line: string) => Promise<Ran | undefined>,
+    asking?: Parameters<typeof owned>[3],
+): Locking {
     let fresh = true;
     const technology = new Technology({ disk: 256, name: 'macos' })
         .mac('macos')
@@ -93,7 +96,7 @@ export function lockable(answer?: (line: string) => Promise<Ran | undefined>): L
         fresh &&= !changes;
         return { exit: 0, output: changes ? 'session\nuntold\n' : '' };
     };
-    const host = owned(technology, inProcess());
+    const host = owned(technology, inProcess(), undefined, asking);
     host.locks = async (_context, image) => await Promise.resolve(image === 'macos');
     host.keys = keyed(ran);
     host.root = (name, spwns, run) => {

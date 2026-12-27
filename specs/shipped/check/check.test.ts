@@ -80,7 +80,7 @@ describe('check', () => {
         // Then - the switch is named, and the program is not passed
         expect(checked(program, meta)).toStrictEqual({
             exitCode: 1,
-            said: `refused: ${program} names BUN_BE_BUN, a switch of Bun that runs a file inside the program before its own code: no shipped program is built from a runtime that reads it\n`,
+            said: `refused: ${program} names BUN_BE_BUN, a switch of Bun that changes what the program does, writes or says: no shipped program is built from a runtime that reads it\n`,
         });
     });
 

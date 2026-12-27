@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { open, struck } from '../__setup__/struck.ts';
+import { asked, asking } from '../__setup__/asked.ts';
+import { open, renamed, struck } from '../__setup__/struck.ts';
 
 const strike = fileURLToPath(new URL('../__setup__/strike.ts', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'strike-'));
@@ -19,24 +20,28 @@ describe('strike', () => {
     test('strikes every place a runtime names a switch, and nothing else', () => {
         // Given - a runtime that names each switch, one twice, one as the start of a longer name, beside a name that is none
         const runtime = bytes(
-            'aBUN_BE_BUNb BUN_OPTIONS BUN_OPTIONS BUN_INSPECT BUN_INSPECT_PRELOAD BUN_INSTALL',
+            'aBUN_BE_BUNb BUN_OPTIONS BUN_OPTIONS BUN_INSPECT BUN_INSPECT_PRELOAD BUN_AOT_X BUN_BYTECODE_X BUN_CONFIG_MAX_HTTP_REQUESTS BUN_CONFIG_VERBOSE_FETCH NODE_REDIRECT_WARNINGS BUN_INSTALL',
         );
 
         // When - it is struck
-        const made = struck(runtime);
+        const made = renamed(runtime);
 
         // Then - each place begins with NUL, the rest and the runtime handed are as they were
         expect({ refused: made.refused, runtime: text(made.runtime) }).toStrictEqual({
             refused: [],
             runtime:
-                'a\0UN_BE_BUNb \0UN_OPTIONS \0UN_OPTIONS \0UN_INSPECT \0UN_INSPECT_PRELOAD BUN_INSTALL',
+                'a\0UN_BE_BUNb \0UN_OPTIONS \0UN_OPTIONS \0UN_INSPECT \0UN_INSPECT_PRELOAD \0UN_AOT_X \0UN_BYTECODE_X \0UN_CONFIG_MAX_HTTP_REQUESTS \0UN_CONFIG_VERBOSE_FETCH \0ODE_REDIRECT_WARNINGS BUN_INSTALL',
         });
         expect(text(runtime)).toContain('aBUN_BE_BUNb');
     });
 
     test('refuses a runtime that names a switch nowhere', () => {
         // Given - a runtime whose Bun reads its debugger's switch under a name the strike does not know
-        const made = struck(bytes('BUN_BE_BUN BUN_OPTIONS BUN_DEBUGGER'));
+        const made = renamed(
+            bytes(
+                'BUN_BE_BUN BUN_AOT_X BUN_BYTECODE_X BUN_OPTIONS BUN_DEBUGGER BUN_CONFIG_MAX_HTTP_REQUESTS BUN_CONFIG_VERBOSE_FETCH NODE_REDIRECT_WARNINGS',
+            ),
+        );
 
         // Then - the switch not found is named, with where its names are written
         expect(made.refused).toStrictEqual([
@@ -52,10 +57,10 @@ describe('strike', () => {
         expect(open('engine', program)).toStrictEqual(
             ['BUN_BE_BUN', 'BUN_OPTIONS', 'BUN_INSPECT'].map(
                 (name) =>
-                    `refused: engine names ${name}, a switch of Bun that runs a file inside the program before its own code: no shipped program is built from a runtime that reads it`,
+                    `refused: engine names ${name}, a switch of Bun that changes what the program does, writes or says: no shipped program is built from a runtime that reads it`,
             ),
         );
-        expect(open('engine', struck(program).runtime)).toStrictEqual([]);
+        expect(open('engine', renamed(program).runtime)).toStrictEqual([]);
     });
 
     test('the Bun that runs this proof names every switch, and its runtime is written struck', () => {
@@ -123,6 +128,65 @@ describe('strike', () => {
             said: '',
         });
     });
+
+    // invariant: a runtime is struck only when each place it asks its environment is found, as many times as it was
+    // read to be.
+    test('refuses a runtime where one of the places it asks its environment is not the one that was read', () => {
+        // Given - this Bun, and a copy whose first question of a switch was already answered nothing
+        const bun = readFileSync(process.execPath);
+        const other = Buffer.from(bun);
+        const [first = 0] = asked(other).of.get('BUN_OPTIONS') ?? [];
+        other.writeUInt32LE(0xaa_1f_03_e0, first);
+
+        // When - each is struck
+        const made = [bun, other].map((runtime) => struck(runtime).refused);
+
+        // Then - this Bun is taken, and the copy refused by its count
+        expect(made).toStrictEqual([
+            [],
+            [
+                'refused: this Bun reads BUN_OPTIONS in 2 places and not 3, so the runtime is not the one that was read: read its source again, and write what it asks in specs/shipped/__setup__/asked.ts',
+            ],
+        ]);
+    }, 60_000);
+
+    test('a program whose names alone were struck is refused for what it still takes from its environment', () => {
+        // Given - this Bun, its names struck and its questions left
+        const named = renamed(readFileSync(process.execPath)).runtime;
+
+        // Then - each question left is refused, the options of its runtime among them
+        expect(asking(named)).toStrictEqual([
+            'BUN_AOT_',
+            'BUN_BE_BUN',
+            'BUN_BYTECODE_',
+            'BUN_CRASH_REPORT_URL',
+            'BUN_DEBUG',
+            'BUN_DESTRUCT_VM_ON_EXIT',
+            'BUN_FEATURE_FLAG_INTERNAL_FOR_TESTING',
+            'BUN_INSPECT',
+            ...(process.platform === 'darwin'
+                ? ['BUN_INSTRUMENTS', 'BUN_INTERNAL_WEBVIEW_HOST']
+                : ['BUN_INTERNAL_NAPI_FORCE_MUSL_CHECK']),
+            'BUN_JSC_',
+            'BUN_OPTIONS',
+            'BUN_RUNTIME_TRANSPILER_CACHE_PATH',
+            'BUN_TCC_OPTIONS',
+            'BUN_THREADPOOL_STATS',
+            ...(process.platform === 'darwin' ? [] : ['BUN_TRACE']),
+            'BUN_WATCHER_TRACE',
+            'JSC_',
+            'NODE_CHANNEL_FD',
+            'NODE_COMPILE_CACHE',
+            'WTF_numberOfProcessorCores',
+            'the options of its runtime',
+        ]);
+        expect(open('engine', named)).toStrictEqual(
+            asking(named).map(
+                (name) =>
+                    `refused: engine still takes ${name} from its environment: no shipped program is built from a runtime that does`,
+            ),
+        );
+    }, 60_000);
 
     test('refuses a run given no target', () => {
         // Given - no word at all

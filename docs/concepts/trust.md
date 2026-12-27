@@ -61,9 +61,14 @@ and your Mac.
 
 - **The runtime listens to its own code only.** Spwn runs on Bun, which reads switches from its
   environment. The [build](../../specs/shipped/__setup__/struck.ts) disables `BUN_BE_BUN`,
-  `BUN_OPTIONS` and `BUN_INSPECT`, and fails if one is missing. The [compile flags](../../Makefile) also
-  stop it loading `bunfig.toml`, `.env`, `tsconfig.json` and `package.json` from a folder, and stop it
-  turning text into code. Every dependency is bundled, so a folder cannot supply another one.
+  `BUN_OPTIONS` and `BUN_INSPECT`, and fails if one is missing. The options known to run or write a
+  file, open a debugger, replace a function, print where the code sits in memory, print the requests
+  Spwn makes, tune the JavaScript core or stop the program as it starts are not taken from the
+  environment. A runtime that asks for them in other places than the build knows is refused. Its memory
+  allocator still listens: a name that starts with `MIMALLOC_`, as `MIMALLOC_VERBOSE`, tunes it or adds
+  lines to what Spwn prints. It runs no file. The [compile flags](../../Makefile)
+  also stop it loading `bunfig.toml`, `.env`, `tsconfig.json` and `package.json` from a folder, and stop
+  it turning text into code. Every dependency is bundled, so a folder cannot supply another one.
 - **The programs hold compiled code.** Each app's engine and command line are compiled ahead on a Mac,
   with no compiler left inside. The Linux program an engine carries for a machine is compiled ahead on Linux,
   and the Mac takes it only from the same commit, then checks it again. The parts of Bun that Spwn never uses are taken out, and the build
@@ -95,8 +100,10 @@ If you change a build, four more facts matter:
 
 ## What reaches Spwn from around it
 
-- **The network.** A proxy can redirect requests. `SSL_CERT_FILE` and `NODE_TLS_REJECT_UNAUTHORIZED`
-  change which answers are believed, so set them only if you mean it.
+- **The network.** A proxy can redirect requests. `SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS`,
+  `NODE_USE_SYSTEM_CA` and `NODE_TLS_REJECT_UNAUTHORIZED` change which answers are believed. A company
+  whose proxy signs with its own certificate needs one of the first three, so Spwn leaves them on: set
+  them only if you mean it.
 - **The scripts you approve.** A publisher can
   [change a script](../../packages/core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) without
   changing its address.
