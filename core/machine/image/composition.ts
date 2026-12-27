@@ -4,6 +4,7 @@ import { bind, bindPlan } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { marshal } from '../../kernel/call/json.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import { doing } from '../../kernel/confirmation/doing.ts';
 import { open as opened } from '../../kernel/record/record.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
@@ -20,7 +21,7 @@ import { sizedBy } from './internal/application/sized.ts';
 import { fetched, key, nextGuestOf, read } from './internal/domain/image.ts';
 import { finished } from './internal/infrastructure/own/halves.ts';
 import { settled } from './internal/infrastructure/own/interrupted.ts';
-import { buildsEnded } from './internal/infrastructure/own/orphans.ts';
+import { buildsEnded, nothingToSettle } from './internal/infrastructure/own/orphans.ts';
 import {
     downloadSaid,
     downloadsOf,
@@ -253,10 +254,16 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
     // value: what the doctor is told besides: it asked the hypervisor for its guests already.
     const all = async (context: Context) => urgent(await everyLeft(context, leaving));
     const settle = async (context: Context, tell: (said: string) => void) => {
-        await buildsEnded(context, leaving, tell);
-        const halves = await finished(context, leaving, tell);
-        const builds = await settled(context, leaving, tell);
-        return (await forgotten(context, leaving)) && builds && halves;
+        // invariant: a clean inventory leaves the engine's first reads fresh.
+        if (await nothingToSettle(context, leaving)) {
+            return true;
+        }
+        return await doing(context, [build.name, update.name], async () => {
+            await buildsEnded(context, leaving, tell);
+            const halves = await finished(context, leaving, tell);
+            const builds = await settled(context, leaving, tell);
+            return (await forgotten(context, leaving)) && builds && halves;
+        });
     };
     const pulls = pullsOver(leaving);
     return {

@@ -7,6 +7,20 @@ import type { Remains } from './interrupted.ts';
 
 type Left = { readonly all: readonly Orphan[]; readonly works: undefined | Works };
 
+// invariant: a fetch is recorded before it starts, a replacement under its next name, and a
+// build in the unfinished list. Any damage or unexpected key still takes the full recovery path.
+export async function nothingToSettle(
+    context: Context,
+    at: Pick<Copying, 'book' | 'unfinished'>,
+): Promise<boolean> {
+    const [entries, damaged] = await at.book.list(context);
+    return (
+        damaged.length === 0 &&
+        entries.every(({ document, key }) => key === document.name && document.fetched !== '') &&
+        ((await at.unfinished?.(context)) ?? []).length === 0
+    );
+}
+
 // value: the programs an earlier engine left running for the images.
 // invariant: every fetch and every build is written down before its first program runs, so with none unfinished the
 // hypervisor is not opened to be asked.
