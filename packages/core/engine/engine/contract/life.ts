@@ -60,14 +60,14 @@ export const quitOf: Plans<typeof quitInput, Quit> = {
 export type Restart = { readonly pid: number };
 
 export const restartOf: Plans<Readonly<Record<never, never>>, Restart> = {
-    answers: wire.document('Restart', { pid: wire.number() }),
+    answers: wire.document('Restart', { again: wire.sometimes(wire.text()), pid: wire.number() }),
     errors: [busy],
     example: 'restart',
     inputs: {},
     mark: 'plans',
     name: 'engine.restart',
     summary:
-        'Close and open Spwn again: every call it took answers first, then its engine starts again in the same process, and the machines that run keep running.',
+        'Close and open Spwn again: every call it took answers first, then its engine starts again in the same process, and the machines that run keep running. Where the app was replaced since it opened, the app itself opens again, as the new one, once nothing it does runs.',
 };
 
 // value: what the log of the engine is read for: how many lines from its end, how far back, and the part that wrote

@@ -1,4 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { otherBuild } from '../../../../device/contract/modes.ts';
 import { thrown } from '../../../../device/specs/device/__setup__/mac.ts';
 import { devicesOf } from '../../../composition.ts';
 import { Keychain } from '../__setup__/keychain-door.adapter.ts';
@@ -38,5 +39,24 @@ describe('head', () => {
             ['device.unchecked', 'device.unchecked'],
             ['device.head'],
         ]);
+    });
+
+    test('an item another build of Spwn made is told as that, never as a locked keychain', async () => {
+        // Given - an open keychain whose items another build made
+        const keychain = new Keychain();
+        keychain.foreign = true;
+        const { anchor } = devicesOf({ enclave: new Enclave(), keychain, kept: new File(), login });
+
+        // When - the head is read and written
+        const refused = [
+            await thrown(async () => await anchor.read(context)),
+            await thrown(async () => {
+                await anchor.write(context, { digest: 'c2Vh', generation: 1n });
+            }),
+        ];
+
+        // Then - the cause is the build, and no word asks to unlock what is open
+        expect(refused).toStrictEqual(['device.other-build', 'device.other-build']);
+        expect(otherBuild.repair).not.toContain('unlock');
     });
 });

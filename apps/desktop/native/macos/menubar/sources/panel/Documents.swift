@@ -26,7 +26,8 @@ struct Status: Decodable {
     let repair: String?
 
     static let shape = Shape.object([
-        "open": .value, "pid": .value, "refused": .value, "repair": .value, "since": .value, "socket": .value,
+        "open": .value, "outdated": .value, "pid": .value, "refused": .value, "repair": .value, "since": .value,
+        "socket": .value,
     ])
 }
 

@@ -17,19 +17,22 @@ import {
 } from '../../contract/life.ts';
 import type { Quit, Restart } from '../../contract/life.ts';
 import { busy } from '../../contract/status.ts';
+import type { Closed } from './closed.ts';
 import { doctor } from './doctor.ts';
 import type { Broken, Left, Preparing } from './doctor.ts';
 import { asksFirst, written } from './ending.ts';
 import type { Log } from './gateway/log.ts';
 import type { Process } from './gateway/process.ts';
 import { logs } from './logs.ts';
+import { cutsNone, renewed, renews } from './renewing.ts';
 import type { Damaged } from './unread.ts';
 
 // value: the machines as the calls of the engine's life ask them: their names, the id of the one a word names, and one
 // stopped, its disk kept, answering whether it ran; what an interrupted build or update of an image left; why what runs
-// them cannot; and the records of the memory that cannot be read.
+// them cannot; why no paired device is let in; and the records of the memory that cannot be read.
 export type Machines = {
     readonly broken?: Broken;
+    readonly closed?: Closed;
     readonly damaged?: Damaged;
     readonly left?: Left;
     readonly locate: (context: Context, machine: string) => Promise<string>;
@@ -119,8 +122,8 @@ async function stopped(context: Context, life: Life): Promise<readonly string[]>
 
 // invariant: an end the engine held open does not keep, another end asked before it, refuses the call that asked it
 // `engine.busy`, so it never answers what it did not do.
-function ended(life: Life, again: boolean): void {
-    if (life.process.end?.(again) === false) {
+function ended(life: Life, again: boolean, anew = false): void {
+    if (life.process.end?.(again, anew) === false) {
         throw busy.of(
             `${again ? 'starting again' : 'closing Spwn'}: the engine already ends on a call asked before it`,
         );
@@ -163,20 +166,24 @@ function quitPlan(input: { readonly 'stop-machines': string }, life: Life): Plan
     );
 }
 
-function restart(life: Life): Restart {
-    ended(life, true);
-    return { pid: life.pid };
+async function restart(life: Life): Promise<Restart> {
+    const anew = await renewed(life.process);
+    ended(life, true, anew);
+    return { ...(anew ? { again: renews } : {}), pid: life.pid };
 }
 
 // invariant: the plan of a restart is the restart said in its order, with the one file it writes, the log of the
 // engine, where it says it restarts and opens again; nothing is ended to say it.
-function restartPlan(life: Life): Plan {
+async function restartPlan(life: Life): Promise<Plan> {
+    const anew = (await life.process.replaced?.()) === true;
     return written(
         [
             'take no new call, and wait for every call already taken to answer',
             'end every watch',
             'release the socket and the lock',
-            'start the engine again in the same process, so the app that holds it never sees it end',
+            anew
+                ? renews
+                : 'start the engine again in the same process, so the app that holds it never sees it end',
             'answer again on the same socket, the machines that run still running',
         ],
         life,
@@ -248,13 +255,16 @@ export function lifeCalls(
             ),
             life,
         ),
-        asksFirst(
-            bindPlan(
-                restartOf,
-                async () => await Promise.resolve(restart(life)),
-                async () => await Promise.resolve(restartPlan(life)),
+        cutsNone(
+            asksFirst(
+                bindPlan(
+                    restartOf,
+                    async () => await restart(life),
+                    async () => await restartPlan(life),
+                ),
+                life,
             ),
-            life,
+            life.process,
         ),
         bind(
             doctorOf,

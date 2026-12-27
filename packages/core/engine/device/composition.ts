@@ -7,6 +7,7 @@ import { forget, key, list, pair, show } from './contract/device.ts';
 import type { Hardware, Row } from './contract/device.ts';
 import { addresses, routes } from './internal/application/addresses.ts';
 import type { Route } from './internal/application/addresses.ts';
+import type { Closed } from './internal/application/closed.ts';
 import { Devices } from './internal/application/device.ts';
 import { door } from './internal/application/door.ts';
 import type { Anchor, Clock, Key, Presence } from './internal/application/gateway/gateway.ts';
@@ -56,6 +57,8 @@ export type Given = Route & {
 export type Device = {
     readonly admit: (context: Context, line: string, channel: string) => Promise<Row>;
     readonly calls: readonly Handler[];
+    // value: why no paired device is let in now, and what lets them in again; none when they are.
+    readonly closed: (context: Context) => Promise<Closed | undefined>;
     readonly door: (handlers: readonly Handler[]) => readonly Handler[];
     readonly named: (context: Context, name: string) => Promise<Row>;
     readonly own: (context: Context) => Promise<string>;
@@ -125,6 +128,7 @@ export function compose(given: Given): Device {
                 async (context, input) => await devices.forgetSeen(context, input),
             ),
         ],
+        closed: async (context) => await devices.closed(context),
         door: (handlers) => door(devices, handlers),
         named: async (context, name) => await devices.named(context, name),
         own: async (context) => await devices.own(context),

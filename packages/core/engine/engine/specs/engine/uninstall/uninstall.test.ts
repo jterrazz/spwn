@@ -133,7 +133,7 @@ describe('uninstall', () => {
             ],
             [
                 2,
-                'confirmation.word-needed: uninstall: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay',
+                'confirmation.word-needed: uninstall: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, what its window keeps, its block in your ssh configuration and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay',
             ],
             [2, 'confirmation.mismatch: reset'],
         ]);

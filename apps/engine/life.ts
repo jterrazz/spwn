@@ -9,18 +9,20 @@ import { dirname, isAbsolute, join } from 'node:path';
 import { One } from './guarded.ts';
 import { commandLine, firstOf } from './linked.ts';
 import { Log, logFile, logFolder } from './log.ts';
+import { renewal } from './renewed.ts';
 
 // value: what the system answers of a path, or the number of its refusal.
 type Probed = { readonly errno: number } | { readonly value: Stat };
 
 // value: what the process's life reads of the system, through the kernel and nothing else: a path stated with every
-// link followed or none at its end, a dial of a socket, and the program this process runs from.
+// link followed or none at its end, a dial of a socket, the program this process runs from, and whether another replaced it since.
 export type Senses = {
     readonly dial: (
         path: string,
     ) => Promise<{ readonly errno: number } | { readonly value: { readonly end: () => void } }>;
     readonly executable: string;
     readonly lstat: (path: string) => Promise<Probed>;
+    readonly replaced?: () => Promise<boolean>;
     readonly stat: (path: string) => Promise<Probed>;
 };
 
@@ -56,6 +58,7 @@ export class Life implements Process {
     readonly #foreign: () => Promise<string>;
     readonly #links: string;
     readonly #refused: (context: Context) => Promise<Refused | undefined>;
+    #anew = false;
     #ending: Ending = 'none';
     #holding: Holding | undefined;
 
@@ -83,10 +86,11 @@ export class Life implements Process {
         this.#holding = undefined;
     }
 
-    end(again: boolean): boolean {
+    end(again: boolean, anew = false): boolean {
         if (this.#holding === undefined || this.#ending !== 'none') {
             return false;
         }
+        this.#anew = anew;
         this.#ending = again ? 'again' : 'quit';
         this.#holding.one.close(again ? restarting : quitting);
         return true;
@@ -107,11 +111,16 @@ export class Life implements Process {
         return this.#ending === 'again';
     }
 
-    // value: whether the run that ended was asked to start again, which is forgotten as it is read.
+    // value: whether the run that ended was asked to start again here, which is forgotten as it is read, and the status
+    // the process ends with: the one that has the app open the program that replaced this one, or none.
     restarted(): boolean {
-        const again = this.#ending === 'again';
+        const again = this.#ending === 'again' && !this.#anew;
         this.#ending = 'none';
         return again;
+    }
+
+    status(): number {
+        return this.#anew ? renewal : 0;
     }
 
     answers(): boolean {
@@ -161,6 +170,10 @@ export class Life implements Process {
     // invariant: the app starts the engine of its bundle again, held open, after every end it did not ask itself.
     comesBack(): boolean {
         return this.held() && this.bundled() !== '';
+    }
+
+    async replaced(): Promise<boolean> {
+        return this.comesBack() && (await this.#senses.replaced?.()) === true;
     }
 
     async linked(): Promise<string> {

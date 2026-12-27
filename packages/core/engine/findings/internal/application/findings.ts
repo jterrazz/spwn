@@ -25,6 +25,8 @@ import { identifier } from './identity.ts';
 import type { Identify } from './identity.ts';
 import { asked, judging } from './judging.ts';
 import type { Check, Given, Judged, Lasting, Moving } from './judging.ts';
+import { owned } from './owned.ts';
+import type { Owned } from './owned.ts';
 import { permitted } from './permitted.ts';
 import { checked } from './reading.ts';
 import { resting } from './resting.ts';
@@ -57,16 +59,16 @@ export class Findings {
     readonly #cleared: Cleared;
     // value: this Mac, whose permissions raise a need; none for a program that reads none.
     readonly #mac: Given | undefined;
-    // value: the shelf of the memory, read at each use since the engine opens it once the parts are composed, which
-    // keeps what each device tried; and the book that names each device. None for a program that keeps none.
+    // value: the shelf of what each device tried, read at each use, and the book that names each; none if none is kept.
     readonly #shelf: (() => Shelf | undefined) | undefined;
     readonly #book: Book | undefined;
     // value: what draws the id of a need from what it says.
     readonly #identify: Identify;
     // value: the acts whose line may be missing from the journal, since the engine opened.
     readonly #unwritten = new Unwritten();
-    // value: whether a machine is stopped now; none says none is.
+    readonly #owned: Owned | undefined;
     readonly #down: Down | undefined;
+    // value: whether a machine is stopped now; none says none is.
     readonly #stopped: ((context: Context, machine: string) => Promise<boolean>) | undefined;
 
     constructor(given: {
@@ -80,6 +82,7 @@ export class Findings {
         readonly mac?: Mac;
         readonly machines?: ((context: Context) => Promise<readonly string[]>) | undefined;
         readonly moving?: Moving | undefined;
+        readonly owned?: Owned | undefined;
         readonly reporters?: (() => readonly Reporter[]) | undefined;
         readonly shelf?: (() => Shelf | undefined) | undefined;
         readonly stopped?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
@@ -89,6 +92,7 @@ export class Findings {
         this.#machines = given.machines;
         this.#reporters = given.reporters;
         this.#cleared = given.cleared;
+        this.#owned = given.owned;
         this.#mac = given.mac === undefined ? undefined : asked(given.mac, given.lasting);
         this.#shelf = given.shelf;
         this.#book = given.book;
@@ -231,6 +235,7 @@ export class Findings {
             read.push(await permitted(context, this.#mac));
             drafts.push(
                 ...(read.at(-1)?.drafts ?? []),
+                ...(await owned(context, this.#owned)),
                 ...(await intruded(context, this.#shelf, this.#book)),
                 ...this.#unwritten.needs(context),
             );

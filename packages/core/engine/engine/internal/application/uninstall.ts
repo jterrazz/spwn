@@ -13,7 +13,7 @@ import { keepingApp, stillOpen, unremoved } from '../../contract/uninstall.ts';
 import type { Left, Uninstall } from '../../contract/uninstall.ts';
 import { owned } from './owned.ts';
 import type { Whose } from './owned.ts';
-import { discarding, is, plain, there } from './places.ts';
+import { discarding, is, plain, there, windowed } from './places.ts';
 
 // value: where the program keeps its parts in the home, by their path from it: the command on PATH, the state, which
 // holds its memory, its log, its socket and its lock, the caches, the data, which holds the disks of the machines, and
@@ -131,7 +131,8 @@ async function unlinked(
     }
 }
 
-// invariant: what lies in the home goes in this order: the link of the command, the state, the caches. The disks of
+// invariant: what lies in the home goes in this order: the link of the command, the state, the caches, then what the
+// window keeps. The disks of
 // the machines and the owner's preferences are never reached: each is said where it is when it is there.
 async function local(context: Context, install: Install, taken: Taken): Promise<void> {
     if (install.home === undefined) {
@@ -149,8 +150,9 @@ async function local(context: Context, install: Install, taken: Taken): Promise<
     if (install.apps !== undefined) {
         await unlinked(context, install, home, taken);
     }
-    await discard(context, { files: home, folder: state, said: inHome(install, state) }, taken);
-    await discard(context, { files: home, folder: caches, said: inHome(install, caches) }, taken);
+    for (const folder of [state, caches, ...windowed]) {
+        await discard(context, { files: home, folder, said: inHome(install, folder) }, taken);
+    }
     if (await there(context, home, data)) {
         taken.left.push({
             path: inHome(install, data),
@@ -255,7 +257,7 @@ export async function uninstallPlan(context: Context, found: Install): Promise<P
         if (install.apps !== undefined) {
             writes.push(inHome(install, command));
         }
-        writes.push(inHome(install, state), inHome(install, caches));
+        writes.push(...[state, caches, ...windowed].map((part) => inHome(install, part)));
     }
     if (install.apps !== undefined) {
         writes.push(`${install.at}/${install.app}`);
@@ -272,6 +274,7 @@ export async function uninstallPlan(context: Context, found: Install): Promise<P
                 : ['take away the link of the command on PATH, only when it points into the app']),
             'take away the folder of what Spwn keeps for itself: its memory, its log and its socket',
             "take away Spwn's caches",
+            'take away what the window of the app keeps in ~/Library',
             ...(install.apps === undefined ? [] : ['take away the app']),
             "take Spwn's block back from your ssh configuration, when it holds what Spwn wrote; say when it is left",
             `take away the items Spwn keeps in this Mac's keychain, under ${service}; say when they are left`,

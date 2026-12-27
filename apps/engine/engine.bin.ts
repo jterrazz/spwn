@@ -17,6 +17,7 @@ import { keyOf } from './keyed.ts';
 import { heldOnce, Life, lived } from './life.ts';
 import { handed, told } from './opening.ts';
 import { pipe } from './piped.ts';
+import { replacedSince } from './renewed.ts';
 import { anew, composing, placesOf } from './shipped.ts';
 import type { Shipping } from './shipped.ts';
 
@@ -64,10 +65,11 @@ const place = placesOf(shipping.home);
 const held = heldOnce(kernel.self.held);
 const naming = { built: buildGuestOf, idOf, next: nextGuestOf, pinned };
 
-// value: the engine run for as long as it restarts, each run over what it made for itself; what a run was refused.
+// value: the engine run for as long as it restarts, each run over what it made for itself; what a run was refused, or
+// the status the process ends with.
 // The guest programs this build embeds are listed by their recorded sums once for the process, and handed to every
 // run's core, each left packed until a machine is written; a build of the sources hands none.
-async function served(): Promise<FailureError | undefined> {
+async function served(): Promise<FailureError | number> {
     const shippedOnce = shipped();
     let made = anew(shipping);
     let runs = 0;
@@ -81,11 +83,12 @@ async function served(): Promise<FailureError | undefined> {
             dial: kernel.dial,
             executable: kernel.self.executable,
             lstat: kernel.boot.lstat,
+            replaced: await replacedSince(kernel.boot.stat, kernel.self.executable),
             stat: kernel.boot.stat,
         },
         state: place.state,
     });
-    return await lived(life, async () => {
+    const refused = await lived(life, async () => {
         if (runs > 0) {
             made = anew(shipping);
         }
@@ -123,6 +126,7 @@ async function served(): Promise<FailureError | undefined> {
                   typed: imagePath,
               }).run(background());
     });
+    return refused ?? life.status();
 }
 
 // invariant: started as `internal root-plan`, this program is the child of one plan the engine started for that plan
@@ -230,8 +234,8 @@ if (
     kernel.self.exit(2);
 }
 
-const refused = await served();
-if (refused !== undefined) {
-    process.stderr.write(told(refused));
+const end = await served();
+if (end instanceof FailureError) {
+    process.stderr.write(told(end));
 }
-kernel.self.exit(refused === undefined ? 0 : exit(refused.mode.type));
+kernel.self.exit(end instanceof FailureError ? exit(end.mode.type) : end);

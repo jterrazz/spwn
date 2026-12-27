@@ -24,6 +24,9 @@ pub const WORDS: [&str; 2] = ["internal", "engine"];
 // value: how long the engine has to end after SIGTERM before it is killed.
 pub const GRACE: Duration = Duration::from_secs(5);
 
+// value: the status the engine ends with once a restart found its program replaced (`apps/engine/renewed.ts`, `renewal`).
+pub const RENEW: i32 = 88;
+
 // value: the line the app asks the engine to quit by: confirmed, since Quit Spwn is the owner's yes, and with no word
 // value: that stops a machine, so every machine keeps running.
 pub const QUIT: &str = "engine.quit";
@@ -280,6 +283,7 @@ pub struct Engine {
     watching: AtomicBool,
     own: OnceLock<Option<Placed>>,
     last: Mutex<Option<Last>>,
+    renew: OnceLock<Box<dyn Fn() + Send + Sync>>,
 }
 
 impl Held {
@@ -337,6 +341,25 @@ impl Engine {
             Ok(Some(_)) => Some(held.since.elapsed()),
             _ => None,
         }
+    }
+
+    // value: how the app opens again from the program that replaced it, handed once, before the engine is watched.
+    pub fn renews_by(&self, renew: impl Fn() + Send + Sync + 'static) {
+        let _ = self.renew.set(Box::new(renew));
+    }
+
+    // invariant: the engine asked for the new program only when it ended with `RENEW` and the bundle places, by the same
+    // walk as at the app's start, another file than the one first started: this app never starts that file itself.
+    fn renewed(&self, resources: &Path) -> bool {
+        let asked = self.held.lock().ok().is_some_and(|mut slot| {
+            slot.as_mut()
+                .and_then(|held| held.child.try_wait().ok().flatten())
+                .is_some_and(|status| status.code() == Some(RENEW))
+        });
+        let own = self.own.get().copied().flatten();
+        asked
+            && own.is_some()
+            && bundled(Some(resources.to_path_buf())).is_some_and(|program| placed(&program) != own)
     }
 
     // invariant: the app records each quit it asks before it asks it, so the end that follows is the one end the
@@ -456,67 +479,74 @@ pub const LASTED: Duration = Duration::from_secs(60);
 // A bundle that places none, another file, or a start that fails, ends the watch. The app's own end stops the watch
 // at once, even during a wait, and past the last wait the engine is started no more. The watch asks nothing while the
 // engine runs: it waits on the child itself, whoever started it, and ends when no engine is held. One watch runs at a time: a second one begun while it runs
-// ends at once.
+// ends at once. An engine that ended to have the new program opened ends the watch, and the app opens again.
 pub fn watch(resources: &Path, engine: &Engine, again: &[Duration], lasted: Duration) {
     if engine.watching.swap(true, Ordering::SeqCst) {
         return;
     }
-    watched(resources, engine, again, lasted, start);
+    let renewed = watched(resources, engine, again, lasted, start);
     engine.watching.store(false, Ordering::SeqCst);
+    if let Some(renew) = engine.renew.get().filter(|_| renewed) {
+        renew();
+    }
 }
 
 // value: the watch with the start it calls handed in: the app hands `start`, and a proof a start that counts its calls,
-// so a check that keeps a start from happening is seen by the start it kept from happening.
+// so a check that keeps a start from happening is seen by the start it kept from happening. True when it ended for the
+// app to open again.
 pub fn watched(
     resources: &Path,
     engine: &Engine,
     again: &[Duration],
     lasted: Duration,
     start: impl Fn(&Path) -> io::Result<Held>,
-) {
+) -> bool {
     let mut waits = again.iter();
     loop {
         let Some(pid) = engine.held_pid() else {
-            return;
+            return false;
         };
         let told = ended(pid);
         if engine.closing.load(Ordering::SeqCst) {
-            return;
+            return false;
         }
         let Some(ran) = engine.ended_alone() else {
             if !told && engine.held_pid() == Some(pid) {
-                return;
+                return false;
             }
             continue;
         };
         if engine.quitting.load(Ordering::SeqCst) {
-            return;
+            return false;
+        }
+        if engine.renewed(resources) {
+            return true;
         }
         if ran >= lasted {
             waits = again.iter();
         }
         let Some(wait) = waits.next() else {
-            return;
+            return false;
         };
         if engine.closed_within(*wait) {
-            return;
+            return false;
         }
         if engine.ended_alone().is_none() {
             continue;
         }
         let Some(program) = bundled(Some(resources.to_path_buf())) else {
-            return;
+            return false;
         };
         let own = engine.own.get().copied().flatten();
         if own.is_none() || placed(&program) != own {
-            return;
+            return false;
         }
         let Ok(held) = start(&program) else {
-            return;
+            return false;
         };
         if held.from != own {
             held.end(GRACE);
-            return;
+            return false;
         }
         engine.hold(held);
     }

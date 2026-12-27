@@ -38,6 +38,28 @@ describe('linked', () => {
         expect(answered).not.toContain('ln -s');
     });
 
+    // invariant: a link to a place macOS takes away with the app is never offered: Spwn is moved first.
+    test('a program macOS runs from a temporary place is asked to be moved to Applications, never to be linked there', async () => {
+        // Given - a program macOS translocated, that no folder of the PATH holds
+        const place =
+            '/private/var/folders/x/AppTranslocation/1/d/Spwn.app/Contents/Resources/bin/spwn';
+        const process: Process = {
+            answers: () => true,
+            bundled: () => place,
+            first: async () => await Promise.resolve({ own: false, path: '' }),
+            held: () => true,
+            linked: async () => await Promise.resolve(''),
+        };
+
+        // When - the doctor is asked with a PATH
+        const [, answered] = await told(process, 'doctor', '--path', '/usr/bin:/bin');
+
+        // Then - it says to move Spwn, and offers no link to that place
+        expect(answered).toMatch(/move Spwn.*\.app to Applications/u);
+        expect(answered).not.toContain('ln -s');
+        expect(answered).not.toContain('AppTranslocation');
+    });
+
     // invariant: a quit never says Spwn is closed when the app is about to start its engine again.
     test.each([
         { back: true, says: 1 },

@@ -3,13 +3,13 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::{bundled, handed, kept_from, quit, start, unplaced, watch, watched, Ended, OPEN_FOLDER, Engine, Held, Last, AGAIN, GRACE, KEPT_LENGTH, KEPT_LINES, LASTED, UNDER_RESOURCES};
+use super::{bundled, handed, kept_from, quit, start, unplaced, watch, watched, Ended, OPEN_FOLDER, Engine, Held, Last, AGAIN, GRACE, KEPT_LENGTH, KEPT_LINES, LASTED, RENEW, UNDER_RESOURCES};
 use crate::scratch::{folder, program};
 
 // value: a stand-in for the engine, a script that writes its pid beside it, then runs the body given.
@@ -601,6 +601,34 @@ fn an_engine_whose_program_was_replaced_since_its_start_is_not_started_again() {
     assert_eq!(asked, 0);
     assert_eq!(starts(&count), 1);
     assert_eq!(bundled(Some(laid.resources.clone())), Some(program));
+}
+
+// value: whether the watch of an engine whose body is given asked the app to open again, and how many starts there were.
+fn asks_to_open_again(name: &str, body: &str, quitting: bool) -> (bool, usize) {
+    let (laid, program, count) = counted(name, body);
+    let engine = Engine::default();
+    let asked = std::sync::Arc::new(AtomicBool::new(false));
+    let told = std::sync::Arc::clone(&asked);
+    engine.renews_by(move || told.store(true, Ordering::SeqCst));
+    engine.quitting.store(quitting, Ordering::SeqCst);
+    engine.hold(start(&program).unwrap());
+    watch(&laid.resources, &engine, &[Duration::from_millis(20)], LASTED);
+    (asked.load(Ordering::SeqCst), starts(&count))
+}
+
+// invariant: an engine that ended for the new program has the app open again, only where another program lies at its
+// place; the new one is never started by the app that runs, and a quit asks for neither.
+#[test]
+fn an_engine_that_ends_for_the_program_that_replaced_it_has_the_app_open_again() {
+    // Given - an engine that ends to be renewed, replaced or not, and one replaced that ends otherwise
+    let replaced = "cp \"$0\" \"$0.laid\" && mv -f \"$0.laid\" \"$0\"";
+    let renewing = format!("{replaced}\nexit {RENEW}");
+
+    // Then - only the first has the app open again, started once; the same program is started again as any other
+    assert_eq!(asks_to_open_again("renewed", &renewing, false), (true, 1));
+    assert_eq!(asks_to_open_again("renewed-same", &format!("exit {RENEW}"), false), (false, 2));
+    assert_eq!(asks_to_open_again("renewed-not", replaced, false), (false, 1));
+    assert_eq!(asks_to_open_again("renewed-quit", &renewing, true), (false, 1));
 }
 
 // invariant: a program changed in place since its start, its length or its time of modification, is started no more.

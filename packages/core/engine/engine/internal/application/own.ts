@@ -9,8 +9,23 @@ import type { Status } from '../../contract/status.ts';
 import { shown } from './configuration.ts';
 import type { Resolved } from './configuration.ts';
 import type { Names } from './gateway/preferences.ts';
+import type { Process } from './gateway/process.ts';
 import { judge } from './judge.ts';
 import { showPreferences } from './preferences.ts';
+import { outdatedIn } from './renewing.ts';
+
+// value: the status, which says when the program that runs was replaced since, and by what the new one opens.
+async function status(
+    started: Omit<Status, 'open'>,
+    running: Process | undefined,
+): Promise<Status> {
+    const [old] = running === undefined ? [] : await outdatedIn(running);
+    return {
+        open: true,
+        ...started,
+        ...(old === undefined ? {} : { outdated: `${old.says}; ${old.repair}` }),
+    };
+}
 
 // value: the engine's own calls of how it runs: its status, its configuration over a space, the owner's preferences,
 // read by the names it is handed, and the judge of a face's build. A program handed no space declares no configuration:
@@ -20,10 +35,13 @@ export function own(
     started: Omit<Status, 'open'>,
     spaced: boolean,
     settled: Resolved,
-    names: Names | undefined,
+    {
+        names,
+        running,
+    }: { readonly names: Names | undefined; readonly running: Process | undefined },
 ): readonly Handler[] {
     return [
-        bind(statusOf, async () => await Promise.resolve({ open: true, ...started })),
+        bind(statusOf, async () => await status(started, running)),
         ...(spaced
             ? [bind(configurationOf, async () => await Promise.resolve(shown(settled)))]
             : []),

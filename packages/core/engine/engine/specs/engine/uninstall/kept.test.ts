@@ -88,6 +88,9 @@ describe('kept', () => {
             '.local/bin/spwn-next-foreign',
             '.local/state/spwn-next.foreign',
             '.cache/spwn-next-foreign',
+            'Library/Caches/sh.spwn.app/foreign',
+            'Library/WebKit/sh.spwn.next.other',
+            'Library/WebKit/sh.spwn.app/foreign',
             '.local/share/spwn-next/foreign',
             '.config/spwn-next/foreign',
             '.ssh/known_hosts',
@@ -163,12 +166,39 @@ describe('kept', () => {
         ]).toStrictEqual([[], 'colour: blue\n']);
     });
 
+    test('what the window keeps in the Library goes, and is said removed by its path', async () => {
+        // Given - Spwn installed, with the storage and the cache of its window in the Library
+        const place = uninstallable();
+        lay(
+            join(place.home, 'Library/WebKit/sh.spwn.next/WebsiteData/LocalStorage/kept'),
+            'a page',
+        );
+        lay(join(place.home, 'Library/Caches/sh.spwn.next/WebKit/NetworkCache/kept'), 'cached');
+        const told = await uninstalling(place, { keys: await kept() });
+
+        // When - it is uninstalled
+        const [exit, answered] = await told('engine', 'uninstall', '--confirm', 'uninstall');
+
+        // Then - both folders are gone and named, and the Library and its two folders stay
+        expect(exit).toBe(0);
+        expect(answered).toContain(
+            `"${place.home}/Library/WebKit/sh.spwn.next","${place.home}/Library/Caches/sh.spwn.next"`,
+        );
+        expect([
+            names(join(place.home, 'Library/WebKit')),
+            names(join(place.home, 'Library/Caches')),
+        ]).toStrictEqual([[], []]);
+    });
+
     test.each([
         ['the folder .local', '.local'],
         ['the folder of the command', '.local/bin'],
         ['the state', '.local/state/spwn-next'],
         ['the folder of the caches', '.cache'],
         ['the caches', '.cache/spwn-next'],
+        ['the Library', 'Library'],
+        ['what the window stores', 'Library/WebKit/sh.spwn.next'],
+        ['what the window caches', 'Library/Caches/sh.spwn.next'],
     ])(
         'no link is followed out of the home: %s as a link to a folder outside is refused, and what it names is whole',
         async (_, name) => {
@@ -178,6 +208,7 @@ describe('kept', () => {
             const outside = join(place.root, 'outside');
             lay(join(outside, 'kept/precious'), "the owner's");
             lay(join(outside, 'spwn-next/memory.db'), "the owner's rows");
+            lay(join(outside, 'WebKit/sh.spwn.next/rows'), "the owner's too");
             const before = heldIn(outside);
             rmSync(join(place.home, name), { force: true, recursive: true });
             mkdirSync(dirname(join(place.home, name)), { recursive: true });

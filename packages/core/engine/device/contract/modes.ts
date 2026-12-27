@@ -71,6 +71,15 @@ export const unchecked = new Mode({
     when: 'the login keychain could not be read, so the book is not checked and nothing is written to it',
 });
 
+// invariant: an open keychain that keeps an item from this build is no lock: macOS hands it to the builds signed as the
+// one that wrote it alone, so no unlocking ever opens it.
+export const otherBuild = new Mode({
+    code: 'device.other-build',
+    repair: 'quit this build and open the Spwn that paired your devices, or a newer release signed as it is, then ask again',
+    type: failed,
+    when: 'this build of Spwn is not signed as the one that paired the devices, so the login keychain, which may be open, keeps the check of the book from it, no device is let in and nothing is written',
+});
+
 export const rolledBack = new Mode({
     code: 'device.rolled-back',
     repair: 'quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since',
