@@ -151,7 +151,11 @@ const SOON = 40;
 export async function openedSoon(page: Page, press: Locator): Promise<boolean> {
     await page.clock.install();
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
-    await press.click();
+    await press.evaluate((one) => {
+        if (one instanceof HTMLElement) {
+            one.click();
+        }
+    });
     await page.clock.runFor(SOON - 1);
     await turned(page);
     const isEarly = await page.locator(ASKED).isVisible();

@@ -140,7 +140,7 @@ describe('calm', () => {
             await turned(page);
             await page.clock.runFor(1000);
             const opener = page.locator('.sign-state', { hasText: 'GitHub' });
-            await opener.locator('button:focus').waitFor();
+            await shown(page, '.sign-state:has-text("GitHub") button:focus');
             const back = await opener
                 .getByRole('button')
                 .evaluate((one) => one === document.activeElement);
