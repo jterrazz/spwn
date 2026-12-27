@@ -10,16 +10,16 @@ goes or moves turns it red.
 
 ## In the engine and the command
 
-| Part                                                             | License                                                                                                                             | Where it is                             |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| [Bun](https://github.com/oven-sh/bun/blob/bun-v1.5.0/LICENSE.md) | MIT, with parts under [LGPL-2](../_assets/lgpl-2.txt), [LGPL-2.1](../_assets/lgpl-2.1.txt) and [others](../_assets/bun-license.txt) | The runtime inside each program         |
-| `ssh2 1.17.0`, with [one patch](../../specs/adapters/ssh2)       | MIT                                                                                                                                 | The link between machines               |
-| `asn1 0.2.6`, `safer-buffer 2.1.2`                               | MIT                                                                                                                                 | Used by `ssh2`                          |
-| `bcrypt-pbkdf 1.0.2`                                             | BSD-3-Clause                                                                                                                        | Used by `ssh2`                          |
-| `tweetnacl 0.14.5`                                               | Unlicense                                                                                                                           | Used by `bcrypt-pbkdf`                  |
-| go-yaml 3.0.5                                                    | [MIT and Apache-2.0](../_assets/go-yaml-license.txt)                                                                                | Its reader, written again in TypeScript |
-| `libc 0.2.192`                                                   | Apache-2.0 OR MIT                                                                                                                   | The [native door](../../packages/native/door)    |
-| Rust standard library                                            | Apache-2.0 OR MIT                                                                                                                   | The native door, and the app            |
+| Part                                                             | License                                                                                                                             | Where it is                                   |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [Bun](https://github.com/oven-sh/bun/blob/bun-v1.5.0/LICENSE.md) | MIT, with parts under [LGPL-2](../_assets/lgpl-2.txt), [LGPL-2.1](../_assets/lgpl-2.1.txt) and [others](../_assets/bun-license.txt) | The runtime inside each program               |
+| `ssh2 1.17.0`, with [one patch](../../specs/adapters/ssh2)       | MIT                                                                                                                                 | The link between machines                     |
+| `asn1 0.2.6`, `safer-buffer 2.1.2`                               | MIT                                                                                                                                 | Used by `ssh2`                                |
+| `bcrypt-pbkdf 1.0.2`                                             | BSD-3-Clause                                                                                                                        | Used by `ssh2`                                |
+| `tweetnacl 0.14.5`                                               | Unlicense                                                                                                                           | Used by `bcrypt-pbkdf`                        |
+| go-yaml 3.0.5                                                    | [MIT and Apache-2.0](../_assets/go-yaml-license.txt)                                                                                | Its reader, written again in TypeScript       |
+| `libc 0.2.192`                                                   | Apache-2.0 OR MIT                                                                                                                   | The [native door](../../packages/native/door) |
+| Rust standard library                                            | Apache-2.0 OR MIT                                                                                                                   | The native door, and the app                  |
 
 `ssh2` can also use `cpu-features`, `buildcheck` and `nan`, all MIT. They are installed with it
 when you work on Spwn.
@@ -114,10 +114,10 @@ Spwn changes the Bun it ships. Each change is in [struck.ts](../../specs/shipped
 
 ## In the window
 
-| Part                                                         | License                                                           | Where it is          |
-| ------------------------------------------------------------ | ----------------------------------------------------------------- | -------------------- |
-| `react 19.3.1`, `react-dom 19.3.1`, `scheduler 0.28.0`       | MIT                                                               | The pages            |
-| `@tauri-apps/api 2.13.0`                                     | Apache-2.0 OR MIT                                                 | The calls to the app |
+| Part                                                         | License                                                                    | Where it is          |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------- | -------------------- |
+| `react 19.3.1`, `react-dom 19.3.1`, `scheduler 0.28.0`       | MIT                                                                        | The pages            |
+| `@tauri-apps/api 2.13.0`                                     | Apache-2.0 OR MIT                                                          | The calls to the app |
 | [Geist and Geist Mono](https://github.com/vercel/geist-font) | [OFL-1.1](../../packages/ui/components/package/src/graphite/fonts/LICENSE) | The letters          |
 
 ## In the app around it

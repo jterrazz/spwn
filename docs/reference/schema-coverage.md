@@ -8,7 +8,7 @@ Each check belongs in one column. **Proved** means a case exercises it. **Declar
 
 ## plugin
 
-[Cases](../../core/plugin/specs/schema/manifest.cases.yaml), [contributions](../../core/plugin/specs/schema/contributions.cases.yaml), [provisioning](../../core/plugin/specs/schema/provision.cases.yaml) and [reasons for declarations](../../core/plugin/specs/schema/no-consumer.yaml).
+[Cases](../../packages/core/plugin/specs/schema/manifest.cases.yaml), [contributions](../../packages/core/plugin/specs/schema/contributions.cases.yaml), [provisioning](../../packages/core/plugin/specs/schema/provision.cases.yaml) and [reasons for declarations](../../packages/core/plugin/specs/schema/no-consumer.yaml).
 
 | Property                                  | Proved                                                                                                                                                               | Declared without a consumer | Pending |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------- |
@@ -104,7 +104,7 @@ Each check belongs in one column. **Proved** means a case exercises it. **Declar
 
 ## pack
 
-[Cases](../../core/machine/plugin/internal/domain/specs/schema/pack.cases.yaml).
+[Cases](../../packages/core/machine/plugin/internal/domain/specs/schema/pack.cases.yaml).
 
 | Property  | Proved                                                                 | Declared without a consumer | Pending |
 | --------- | ---------------------------------------------------------------------- | --------------------------- | ------- |
