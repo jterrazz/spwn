@@ -31,7 +31,7 @@ function dayOf(now: number): (entry: JournalEntry) => string {
     const yesterday = new Date(now);
     yesterday.setDate(today.getDate() - 1);
     const [present, before] = [today.toDateString(), yesterday.toDateString()];
-    let previous: { day: string; title: string } | undefined;
+    let previous: undefined | { day: string; title: string };
     return (entry) => {
         const date = new Date(entry.at);
         const day = date.toDateString();
