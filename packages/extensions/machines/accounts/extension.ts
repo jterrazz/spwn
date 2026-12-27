@@ -80,6 +80,7 @@ function signInCall(asked: Asked): Call {
                 'accounts.not-ended',
                 'accounts.cancelled',
                 'accounts.words-unknown',
+                'accounts.sign-in-failed',
                 'accounts.machine-ended',
                 'accounts.machine-off',
                 'accounts.machine-unmade',

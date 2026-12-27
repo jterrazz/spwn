@@ -55,7 +55,9 @@ function useSigning({ again, awaited = false, machine, one, open, service }: Ask
     const { begin, shell } = usePage();
     const [phase, setPhase] = useState<Phase>(awaited ? 'back' : 'rest');
     const [why, setWhy] = useState<string>();
-    if (again.busy && phase === 'away') {
+    // invariant: a page that hears the window come back by itself is back once it is read again. Elsewhere the engine
+    // reads by itself too, as when the sign-in ends in Terminal, and that is nobody's return.
+    if (again.awaits !== undefined && again.busy && phase === 'away') {
         setPhase('back');
     }
     const look = (): void => {

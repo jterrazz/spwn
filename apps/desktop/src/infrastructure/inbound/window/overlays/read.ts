@@ -21,8 +21,10 @@ import type { View } from '../../../../application/fleet/viewed.ts';
 import { useRead } from '../shell/context.tsx';
 
 // value: what the overlays read of the fleet: the View every act is said from, the needs, and the upkeep time, each
-// value: as last read; `rules` is undefined while the rules are not read or not served.
+// value: as last read; `rules` is undefined while the rules are not read or not served, and `lacks` says that the
+// value: machines or the Library are not read yet, or could not be.
 export type Around = {
+    readonly lacks?: 'late' | 'unread';
     readonly source?: Fleet['source'];
     readonly needs: readonly Need[];
     readonly rules?: Rules;
@@ -57,6 +59,15 @@ function machinefilesOf(read: Read<MachineMachinefile> | undefined): Partial<Vie
         : { machinefiles: { [machinefile.machine]: machinefile } };
 }
 
+function lacking(...reads: readonly Read<unknown>[]): Pick<Around, 'lacks'> {
+    const kinds = new Set(reads.map((one) => one.kind));
+    return kinds.has('waiting')
+        ? { lacks: 'late' }
+        : kinds.has('unread')
+          ? { lacks: 'unread' }
+          : {};
+}
+
 // invariant: a read not answered yet adds nothing to the View, so an act is said from what is known and no more. The
 // invariant: Machinefile read is the open machine's, filed under the machine it names.
 export function aroundOf(heard: Heard, now: number, usual: View['usual']): Around {
@@ -79,6 +90,7 @@ export function aroundOf(heard: Heard, now: number, usual: View['usual']): Aroun
         ...(usual === undefined ? {} : { usual }),
     };
     return {
+        ...lacking(heard.devices, heard.library),
         needs: needsNamed(valueOf(heard.needs) ?? [], view.library),
         ...(rules === undefined ? {} : { rules }),
         view,

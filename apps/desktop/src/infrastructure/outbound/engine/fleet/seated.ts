@@ -63,6 +63,12 @@ const SEATED: Readonly<Record<string, Seated>> = {
         input: (call) => ({ port: text(call, 'port') }),
         must: ['port'],
     },
+    'servers.disable': {
+        done: (_, place) => `${place} is no longer kept running`,
+        input: () => ({}),
+        must: [],
+        place: 'machine',
+    },
     'servers.enable': {
         done: (_, place) => `${place} is a server`,
         input: () => ({}),

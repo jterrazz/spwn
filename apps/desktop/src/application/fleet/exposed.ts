@@ -120,15 +120,21 @@ export type Account = {
 };
 
 // value: whether a place is a server, what its check answered in a sentence and its tone, `off` with no check, when
-// value: it was asked, how it is kept running, in a sentence, and whether that waits for its owner's yes.
+// value: it was asked, how it is kept running, in a sentence, and whether that waits for its owner's yes; whether the
+// value: place ran when all of it was read.
 export type Serving = {
     readonly checked: number;
     readonly health: string;
     readonly keeps: Served<{
+        // value: true whether the place runs or not.
+        readonly either?: true;
+        // value: its owner said yes to it, and may take that back.
+        readonly given?: true;
         readonly says: string;
         readonly tone: 'off' | 'ok' | 'warn';
         readonly waits?: true;
     }>;
+    readonly runs?: boolean;
     readonly server: boolean;
     readonly tone: 'off' | 'ok' | 'warn';
 };

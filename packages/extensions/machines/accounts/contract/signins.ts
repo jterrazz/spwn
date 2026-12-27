@@ -103,6 +103,15 @@ export const machineFailed = new Mode({
     when: "the provider's program did not answer as its entry says it does",
 });
 
+// value: a program that ended by itself, as after a no at the page of its service: it may be there and well, so the
+// person is sent to where it says why, and nothing it printed is said here.
+export const signInFailed = new Mode({
+    code: 'accounts.sign-in-failed',
+    repair: 'sign in again; if it ends the same way, run that command yourself in a terminal of the machine, where it says why: `spwn machines ssh <machine>` opens one',
+    type: failed,
+    when: "the provider's program ended before anybody was signed in, as it does after a no at the page of its service",
+});
+
 // value: a new version of a provider's program that says its code or its page in words of its own.
 export const wordsUnknown = new Mode({
     code: 'accounts.words-unknown',
@@ -183,6 +192,7 @@ export const signIn = {
         notEnded,
         signInCancelled,
         wordsUnknown,
+        signInFailed,
         machineEnded,
         machineOff,
         machineUnmade,
@@ -196,7 +206,7 @@ export const signIn = {
     mark: 'acts',
     name: 'accounts.sign-in',
     summary:
-        'Sign a machine in to a service: show the page to open and the code to give it, then wait until it is done, or open its questions at this terminal.',
+        'Sign a machine in to a service: show the page to open, and its code if it has one, then wait until it is done, or open its questions at this terminal.',
 } as const;
 
 export const signOut = {

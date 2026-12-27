@@ -82,6 +82,12 @@ function served(run: Running): Ran {
     return said(`${text(run.call, 'machine')} is a server`);
 }
 
+function unserved(run: Running): Ran {
+    run.state.servers.delete(text(run.call, 'machine'));
+    run.changed();
+    return said(`${text(run.call, 'machine')} is no longer kept running`);
+}
+
 function cancelled(run: Running): Ran {
     const operation = run.state.operations.find(({ id }) => id === text(run.call, 'id'));
     if (operation === undefined || operation.ended !== undefined) {
@@ -150,6 +156,7 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'operations.cancel': cancelled,
     'rules.disable': (run) => ruled(run, false),
     'rules.enable': (run) => ruled(run, true),
+    'servers.disable': unserved,
     'servers.enable': served,
     'storage.free': async (run) =>
         await operate(run, {

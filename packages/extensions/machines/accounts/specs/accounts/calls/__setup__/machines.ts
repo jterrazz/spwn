@@ -19,6 +19,7 @@ export type On =
     | 'half'
     | 'newer'
     | 'off'
+    | 'quits'
     | 'seen'
     | 'stopped'
     | 'strays'
@@ -31,6 +32,12 @@ const unasked = new Mode({
     type: failed,
     when: 'it ran nothing',
 });
+// value: a program that says its words, then ends with that exit.
+const ends = (words: string, exit: number) => async (say: (said: string) => void) => {
+    say(words);
+    return await Promise.resolve({ exit, output: '' });
+};
+
 // value: `seen`, an Ubuntu of the kit signed in to one provider of two; `dev`, held in memory, since no model says yet
 // what a sign-in or a sign-out prints; `guest`, a machine Spwn runs; `off`, which does not answer;
 // `waits`, whose code nobody uses; `strays`, sent elsewhere; `deaf`, sent elsewhere, which does not end its program; `stopped` and `half`, which the engine never asks.
@@ -73,24 +80,16 @@ export function machines(): Readonly<Record<On, Machine>> {
         // value: a machine whose gh asks in words of a version to come.
         newer: newMachine('newer', e)
             .answer('', 4, 'gh', 'api', 'user', '--jq', '.login')
-            .lasts(
-                async (say) => {
-                    say('start one /held\nType 1A2B-3C4D there\n');
-                    return await Promise.resolve({ exit: 124, output: '' });
-                },
-                ...gh,
-            ),
+            .lasts(ends('start one /held\nType 1A2B-3C4D there\n', 124), ...gh),
+        // value: a machine whose gh ends at a no said on the page of its service.
+        quits: newMachine('quits', e)
+            .answer('', 4, 'gh', 'api', 'user', '--jq', '.login')
+            .lasts(ends('start one /held\none-time code: 1A2B-3C4D\n', 1), ...gh),
         // value: a guest in another start than the one its sign-in began in.
         cut: newMachine('cut', accounts())
             .hosted()
             .answer('', 4, 'gh', 'api', 'user', '--jq', '.login')
             .answer('start two\n', 0, ...starting)
-            .lasts(
-                async (say) => {
-                    say('start one\n');
-                    return await Promise.resolve({ exit: 1, output: '' });
-                },
-                ...gh,
-            ),
+            .lasts(ends('start one\n', 1), ...gh),
     };
 }

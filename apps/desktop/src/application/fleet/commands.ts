@@ -48,6 +48,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'rules.choose',
     'rules.disable',
     'rules.enable',
+    'servers.disable',
     'servers.enable',
     'settings.refresh',
     'settings.set',
@@ -187,6 +188,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'rules.disable': (call) => `rules disable ${shell(one(call, 'rule'))} --yes`,
     'rules.enable': (call) =>
         `rules enable ${shell(one(call, 'rule'))}${call.ruleNeedsYes ? ' --yes' : ''}`,
+    'servers.disable': (call) => `servers disable --on ${shell(one(call, 'machine'))} --yes`,
     'servers.enable': (call) =>
         `servers enable --on ${shell(one(call, 'machine'))} --confirm ${shell(one(call, 'machine'))}`,
     'settings.set': (call) =>
@@ -273,9 +275,7 @@ const VERBS: Readonly<Record<string, string>> = {
     'storage.free': 'Free space…',
 };
 
-export function verbOf(call: Call): string | undefined {
-    return VERBS[call.name];
-}
+export const verbOf = (call: Call): string | undefined => VERBS[call.name];
 
 // value: the word the live line says when an act ends ("Stopped domekitchen-linux in 2 s").
 // value: a setting act has no word here: its line names the setting and its place, a whole sentence its asking carries.

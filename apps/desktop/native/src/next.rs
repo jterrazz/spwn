@@ -67,8 +67,8 @@ pub const OWN: [&str; 3] = ["images.delete", "images.update", "setup.init"];
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
 // value: window acts beyond the gestures and the desktop's own. Only automatic deletion needs a yes to turn a rule on.
-pub const FLEET_ACTS: [&str; 18] =
-    ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"];
+pub const FLEET_ACTS: [&str; 19] =
+    ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.disable", "servers.enable", "settings.set", "settings.unset"];
 
 // value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
 // carries no word. The engine holds it in its memory alone.
@@ -135,7 +135,7 @@ pub const TERMS: [&str; 4] = ["1h", "4h", "until 0:00", "24h"];
 
 // value: what the input of each act may hold, by the keys the window sends; what the act is made on goes with the word.
 // invariant: the door is as narrow as the question it stands behind: a key named here is one the owner was asked about.
-pub const HOLDS: [(&str, &[&str]); 38] = [
+pub const HOLDS: [(&str, &[&str]); 39] = [
     ("accounts.sign-in", &["service"]),
     ("accounts.sign-out", &["service"]),
     ("automations.remove", &["label", "machine"]),
@@ -166,6 +166,7 @@ pub const HOLDS: [(&str, &[&str]); 38] = [
     ("rules.choose", &["choice", "machine", "rule"]),
     ("rules.disable", &["rule"]),
     ("rules.enable", &["rule"]),
+    ("servers.disable", &[]),
     ("servers.enable", &["machine"]),
     ("settings.refresh", &["name"]),
     ("settings.set", &["all", "name", "seen", "value", "with-machines"]),
@@ -462,6 +463,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
                 && NAMED.iter().any(|(name, key)| *name == call && word.names(input, key))
         }
         "storage.free" => frees(input, word),
+        "servers.disable" => word.placed(),
         "servers.enable" => word.names(input, "machine"),
         "machinefile.apply" if input.get("remove").is_some() => {
             if input["remove"] != "true" {

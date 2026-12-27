@@ -33,7 +33,7 @@ When it fails:
 
 ## accounts sign-in
 
-Sign a machine in to a service: show the page to open and the code to give it, then wait until it is done, or open its questions at this terminal.
+Sign a machine in to a service: show the page to open, and its code if it has one, then wait until it is done, or open its questions at this terminal.
 
 ```sh
 spwn-next accounts sign-in gh --on dev
@@ -55,6 +55,7 @@ When it fails:
 - `accounts.not-ended` (failed, exit 1): the sign-in stopped here, and nothing confirmed that its program ended. Repair: do not use its code: wait until the code is over, then read who is signed in with `spwn accounts list --on <machine>`.
 - `accounts.cancelled` (refused, exit 2): the sign-in was cancelled, its program ended on the machine and its code is of no use. Repair: run `spwn accounts sign-in <service> --on <machine>` again when you want it.
 - `accounts.words-unknown` (failed, exit 1): the provider's program asked for something in words Spwn does not know, so there is nothing safe to show. Repair: run that command yourself in a terminal of the machine: `spwn machines ssh <machine>` opens one.
+- `accounts.sign-in-failed` (failed, exit 1): the provider's program ended before anybody was signed in, as it does after a no at the page of its service. Repair: sign in again; if it ends the same way, run that command yourself in a terminal of the machine, where it says why: `spwn machines ssh <machine>` opens one.
 - `accounts.machine-ended` (failed, exit 1): the machine was stopped or restarted, and the sign-in under way ended with it. Repair: check with `spwn machines list` that the machine runs, start it with `spwn machines start <machine>` if it is stopped, then sign in again.
 - `accounts.machine-off` (refused, exit 2): the machine is stopped, so nobody can be read or signed in on it. Repair: start it with `spwn machines start <machine>`, then run it again.
 - `accounts.machine-unmade` (refused, exit 2): the machine is not made yet, so nobody can be read or signed in on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.

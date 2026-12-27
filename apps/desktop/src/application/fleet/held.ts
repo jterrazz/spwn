@@ -45,3 +45,14 @@ export function madeServer(call: Call, view: View): Said {
         { typed: name },
     );
 }
+
+// invariant: only the yes is taken back: the machine is not stopped, and the mark its Machinefile gives it stays there.
+export function letGo(call: Call, view: View): Said {
+    const id = text(call, 'machine');
+    const name = placed(view, id).machine?.name ?? deviceName(view, id);
+    return plain(id, {
+        body: 'This does not stop it. When it stops, Spwn leaves it stopped, even when Spwn opens. Its Machinefile still makes it a server, and Spwn asks you again before keeping it running.',
+        title: `Stop keeping ${name} running?`,
+        verb: 'Stop keeping it running',
+    });
+}

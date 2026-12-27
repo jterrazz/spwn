@@ -141,10 +141,15 @@ export function told(fact: Fact, one: Told, at: number, retry: Stop): void {
     }
 }
 
+// value: whether something read then was read before that instant, by a clock not set back since.
+const isBefore = (at: number, then: number | undefined, now: number): then is number =>
+    then !== undefined && at < then && then <= now;
+
 // invariant: one order for every road into a fact. A telling goes by its revision; an answer to the call carries none and
 // invariant: stands at the instant it was asked. Of the two the one read later stays: a telling read before an answer is
 // invariant: dropped, and a call still open when one read since is told is hung up. A clock set back orders nothing. It
-// invariant: says whether that leaves the fact with its answer: one dropped for an answer no longer true has it asked.
+// invariant: says whether that leaves the fact with its answer: one dropped for an answer no longer true has it asked. A
+// invariant: failure read before what is asked now is not said over that wait, whose own call says how it ends.
 export function tells(fact: Fact, one: Change['facts'][number], now: number, retry: Stop): boolean {
     if (one.rev < fact.rev) {
         return true;
@@ -152,13 +157,16 @@ export function tells(fact: Fact, one: Change['facts'][number], now: number, ret
     const at = Math.min(one.at, now);
     fact.rev = one.rev;
     fact.settled &&= !one.stale;
-    if (fact.answered !== undefined && at < fact.answered && fact.answered <= now) {
+    if (isBefore(at, fact.answered, now)) {
         if (one.stale) {
             doubt(fact, undefined, fact.own);
         }
         return one.stale || fact.settled || fact.asking > fact.answered;
     }
     fact.answered = undefined;
+    if (one.told.kind !== 'answer' && isBefore(at, fact.asking, now)) {
+        return true;
+    }
     if (at >= fact.asking) {
         fact.ask();
     }

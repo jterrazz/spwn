@@ -1,5 +1,5 @@
 import type { Serving } from '../../../../application/fleet/exposed.ts';
-import { UNSERVED } from '../../../../application/fleet/read.ts';
+import { isUnserved, UNSERVED } from '../../../../application/fleet/read.ts';
 import type { Served } from '../../../../application/fleet/read.ts';
 import { hm } from '../../../../application/fleet/said.ts';
 import { boolOf, everyOf, listOf, textOf } from './asked.ts';
@@ -17,22 +17,23 @@ const HEALTH: Readonly<Record<string, Health>> = {
     unset: UNSET,
 };
 
-type Keeps = {
-    readonly says: string;
-    readonly tone: 'off' | 'ok' | 'warn';
-    readonly waits?: true;
-};
+type Keeps = Exclude<Serving['keeps'], typeof UNSERVED>;
 
-// value: how a server is kept running, in a sentence, by the word servers.list says, the same whether it runs or not.
+// value: how a server is kept running, in a sentence, by the word servers.list says, and whether that holds both while it runs and while it does not.
 const KEEPS: Readonly<Record<string, Keeps>> = {
-    never: { says: 'Not kept running: Spwn never starts this Mac.', tone: 'off' },
+    never: { either: true, says: 'Not kept running: Spwn never starts this Mac.', tone: 'off' },
     stopped: { says: 'You stopped it, so Spwn leaves it stopped until you start it.', tone: 'off' },
     unapproved: {
+        either: true,
         says: 'Not kept running until you approve it.',
         tone: 'off',
         waits: true,
     },
-    unasked: { says: 'Kept running from the next time you start it.', tone: 'off' },
+    unasked: {
+        either: true,
+        says: 'Kept running from the next time you start it.',
+        tone: 'off',
+    },
 };
 
 // invariant: a server that should run and does not says why, and when it is tried next; a reason that is a whole
@@ -60,6 +61,21 @@ function keepsOf(one: unknown): Served<Keeps> {
     return { says: `${said}. ${then}.`, tone: 'warn' };
 }
 
+function runsOf(one: unknown): Pick<Serving, 'runs'> {
+    const runs = boolOf(one, 'runs');
+    return runs === undefined ? {} : { runs };
+}
+
+// value: the words of a server whose owner said yes to keep it running.
+const GIVEN: ReadonlySet<string> = new Set(['kept', 'stopped', 'unasked']);
+
+function keptOf(one: unknown): Served<Keeps> {
+    const keeps = keepsOf(one);
+    return isUnserved(keeps) || !GIVEN.has(textOf(one, 'kept') ?? '')
+        ? keeps
+        : { ...keeps, given: true };
+}
+
 // invariant: servers.list answers the machine it is asked of when it is a server, and nothing else: an empty list is
 // invariant: a machine that is no server. Its check was asked when the call was.
 export function servingOf(answer: unknown, at: number): Serving | undefined {
@@ -67,7 +83,7 @@ export function servingOf(answer: unknown, at: number): Serving | undefined {
         const health = HEALTH[textOf(one, 'health') ?? ''];
         return health === undefined || boolOf(one, 'server') !== true
             ? undefined
-            : { ...health, keeps: keepsOf(one) };
+            : { ...health, keeps: keptOf(one), ...runsOf(one) };
     });
     if (rows === undefined) {
         return undefined;

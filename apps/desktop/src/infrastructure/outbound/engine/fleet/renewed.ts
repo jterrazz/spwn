@@ -10,6 +10,7 @@ export const TURNS: ReadonlySet<string> = new Set([
     'machinefile.apply',
     'machinefile.follow',
     'machines.start',
+    'servers.disable',
     'servers.enable',
 ]);
 

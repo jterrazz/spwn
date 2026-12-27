@@ -6,6 +6,7 @@ import {
     machineOff,
     machineUnmade,
     signInCancelled,
+    signInFailed,
 } from '../../contract/signins.ts';
 
 type Reasoned = Error & { readonly unwrap: () => unknown };
@@ -27,7 +28,8 @@ export function modesOf(error: unknown): readonly Mode[] {
 
 // value: why a sign-in ended: its cancel, when that is all that broke it.
 export function endedBy(context: Context, on: string, error: unknown): unknown {
-    return context.signal.aborted && modesOf(error)[0] === machineFailed
+    const [last] = modesOf(error);
+    return context.signal.aborted && (last === machineFailed || last === signInFailed)
         ? signInCancelled.of(on)
         : error;
 }

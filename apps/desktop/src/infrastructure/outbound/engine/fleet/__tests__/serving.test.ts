@@ -69,5 +69,10 @@ describe('serving', () => {
         expect(!isUnserved(serving) && !isUnserved(serving.keeps) && serving.keeps.waits).toBe(
             said.kept === 'unapproved' ? true : undefined,
         );
+        // Then - and only one that was given a yes offers to take it back, beside whether it ran
+        expect(!isUnserved(serving) && !isUnserved(serving.keeps) && serving.keeps.given).toBe(
+            said.kept === 'unapproved' ? undefined : true,
+        );
+        expect(!isUnserved(serving) && serving.runs).toBe(said.runs);
     });
 });

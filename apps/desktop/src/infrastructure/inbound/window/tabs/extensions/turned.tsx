@@ -1,5 +1,5 @@
 import { Section } from '@spwn/components/graphite';
-import { useMemo } from 'react';
+import { createContext, useMemo } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { Standing } from '../../../../../application/fleet/exposed.ts';
@@ -12,6 +12,9 @@ import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
 import { OriginGlyph } from './why.tsx';
 import type { Why } from './why.tsx';
+
+// value: whether the Machinefile of the place is what turns on the extension drawn.
+export const ByFile = createContext(false);
 
 const FROM = {
     all: 'Chosen for all machines',
@@ -140,7 +143,9 @@ function Read({
     }
     return (
         <>
-            {standing.state === 'off' ? null : children}
+            {standing.state === 'off' ? null : (
+                <ByFile.Provider value={standing.from === 'file'}>{children}</ByFile.Provider>
+            )}
             <Switch here={here} standing={standing} />
         </>
     );

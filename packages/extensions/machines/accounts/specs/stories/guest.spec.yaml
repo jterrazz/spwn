@@ -8,8 +8,8 @@ runs:
       stdout: ''
       stderr: |
           {{any}} ask GitHub for a sign-in
-          the provider's program did not answer as its entry says it does: dev: `gh auth login --web` answered exit 64
-            repair: check that the program of the service is installed there and answers, then run it again
+          the provider's program ended before anybody was signed in, as it does after a no at the page of its service: dev: `gh auth login --web` answered exit 64
+            repair: sign in again; if it ends the same way, run that command yourself in a terminal of the machine, where it says why: `spwn-next machines ssh dev` opens one
     - command: accounts sign-out gh --on dev
       exit: 2
       stdout: ''

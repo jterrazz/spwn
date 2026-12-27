@@ -145,7 +145,7 @@ describe('live', () => {
 
         // Then - none was taken for a page elsewhere, and each told the one code
         expect(new Set(ends)).toStrictEqual(
-            new Set(['accounts.machine-failed: dev: `gh auth login --web` answered exit 1']),
+            new Set(['accounts.sign-in-failed: dev: `gh auth login --web` answered exit 1']),
         );
         expect(cuts.map(({ told }) => told.slice(2))).toStrictEqual(
             cuts.map(() => [{ address: page, code: '1A2B-3C4D' }]),
@@ -251,10 +251,10 @@ describe('live', () => {
         await expect(
             says('  -c, --clipboard   Copy one-time OAuth device code\n'),
         ).resolves.toStrictEqual([
-            'accounts.machine-failed: dev: `gh auth login --web` answered exit 2',
+            'accounts.sign-in-failed: dev: `gh auth login --web` answered exit 2',
         ]);
         await expect(says('  -w, --web   Open a browser\n')).resolves.toStrictEqual([
-            'accounts.machine-failed: dev: `gh auth login --web` answered exit 1',
+            'accounts.sign-in-failed: dev: `gh auth login --web` answered exit 1',
         ]);
     });
 
@@ -331,7 +331,7 @@ describe('live', () => {
 
         // Then - neither stream is in the refusal
         await expect(refusal(signIn(context, dev, input))).resolves.toBe(
-            'accounts.machine-failed: dev: `gh auth login --web` answered exit 1',
+            'accounts.sign-in-failed: dev: `gh auth login --web` answered exit 1',
         );
     });
 

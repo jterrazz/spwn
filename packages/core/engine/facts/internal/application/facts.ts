@@ -81,18 +81,18 @@ export class Facts {
         return another;
     }
 
-    // value: the last answer or failure when it is young enough, or that of a read made now, which every asker shares.
+    // value: the last answer or failure, when its read began soon enough, or that of a read made now, which askers share.
     async ask(fact: Fact): Promise<unknown> {
         await this.mine(fact);
         const { turn } = fact;
         const oldest = this.#time.now() - Math.min(asked, fact.fresh.most * 1000);
-        const late = (): boolean =>
-            fact.read < turn || datedOf(fact) < oldest || datedOf(fact) > this.#time.now();
-        if (late()) {
+        const late = (since: number): boolean =>
+            fact.read < turn || since < oldest || since > this.#time.now();
+        if (late(fact.at)) {
             await this.#read(fact);
         }
-        // invariant: a read that was under way may have begun too long ago to answer this call.
-        if (late()) {
+        // invariant: a read that was under way may have begun too long ago to answer this call, unless it has just failed.
+        if (late(datedOf(fact))) {
             await this.#read(fact);
         }
         if (fact.found.failure !== undefined) {

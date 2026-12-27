@@ -73,6 +73,24 @@ async function draw(standing: Standing, press?: string, disk: Disk = DISK) {
     return { asked: got.asked, text: result.content.text };
 }
 
+// value: a server kept running by a yes, on by its Machinefile or by the switch of its machine.
+const marked = (from: 'file' | 'switch') =>
+    fleetOf({
+        servers: () =>
+            answered({
+                checked: 0,
+                health: 'no check is set',
+                keeps: {
+                    given: true,
+                    says: 'Spwn starts it again when it stops by itself.',
+                    tone: 'ok',
+                },
+                server: true,
+                tone: 'off',
+            }),
+        standing: () => answered({ file: 'webdev', from, state: 'on' }),
+    });
+
 describe('turned', () => {
     test('an extension that is on is turned off for this machine alone', async () => {
         // Given - storage on by default
@@ -163,6 +181,41 @@ describe('turned', () => {
                 [{ text: 'One step' }],
             ],
         ]);
+    });
+
+    test('a server its Machinefile marks has its yes taken back in the window, and one with a switch has the switch alone', async () => {
+        // Given - a server kept running by a yes, marked by its file, then by the switch of this machine
+        const { Tab } = servers;
+        const got = heard();
+
+        // When - the yes of the first is taken back
+        const result = await component.render(
+            drawn(<Tab machine={PLACE} />, marked('file'), got),
+            async (visitor) => {
+                await visitor.see(content('Its Machinefile makes it a server.', { exact: false }));
+                await visitor.click(button('Stop keeping it running…'));
+            },
+        );
+        const switched = await component.render(
+            drawn(<Tab machine={PLACE} />, marked('switch'), heard()),
+            async (visitor) => {
+                await visitor.see(button('Turn off…'));
+            },
+        );
+
+        // Then - a plain question for this machine alone, that says what stays, and its line
+        const line = 'servers disable --on domekitchen-linux --yes';
+        expect(got.asked.map((act) => [act.call, act.title, act.typed])).toStrictEqual([
+            [
+                { inputs: { machine: PLACE }, name: 'servers.disable' },
+                `Stop keeping ${PLACE} running?`,
+                undefined,
+            ],
+        ]);
+        expect(got.asked[0]?.body).toContain('Its Machinefile still makes it a server');
+        expect(got.asked[0]?.command).toStrictEqual({ line: `spwn-next ${line}` });
+        expect(result.html.text).toContain(line);
+        expect(switched.content.text).not.toContain('Stop keeping it running…');
     });
 
     test('on this Mac the act stands on the row of .cache alone, and nothing is offered without that row', async () => {
