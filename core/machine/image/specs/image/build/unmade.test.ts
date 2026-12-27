@@ -53,11 +53,13 @@ function opening({ held = false, left = [] }: { held?: boolean; left?: readonly 
         await settle(withMaintenance(context, acquire), () => undefined);
     return {
         again,
+        book: bookOn(shelf),
         built,
         kept: async () => {
             const [, image] = await bookOn(shelf).get(context, 'macos');
             return [image, built.made.has(devGuest)];
         },
+        shelf,
         opens: async () => await again(() => (held ? undefined : release)),
         technology,
     };
@@ -142,6 +144,29 @@ describe('unmade', () => {
             [true],
             false,
             [true, true],
+        ]);
+    });
+
+    test('a make begun as the engine takes those images keeps its record', async () => {
+        // Given - the same records, and an image and a build begun between the first reading and the hold
+        const { again, book, built, kept, shelf } = opening();
+        const begun = () => {
+            plant(shelf, { fetched: '', name: 'macos-xcode', source: pinned });
+            built.made.set('build-later', base);
+            return release;
+        };
+
+        // When - the engine settles what was left
+        const done = await again(begun);
+
+        // Then - it dropped those it held, and neither of the others
+        const [, later] = await book.get(context, 'macos-xcode');
+        const left = await kept();
+        expect([done, left, later, built.made.has('build-later')]).toStrictEqual([
+            true,
+            [false, false],
+            true,
+            true,
         ]);
     });
 

@@ -30,7 +30,7 @@ export function statusOf(job: Creation, pending: boolean): string {
     );
 }
 
-// value: a restored creation has the engine's own words and no name of its own.
+// value: a creation asked elsewhere has the engine's own words and no name of its own.
 export function nameOf({ name, operation }: Creation, pending: boolean): string {
     return name ?? ((pending ? operation.label : '') || operation.target);
 }

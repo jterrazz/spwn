@@ -1,4 +1,3 @@
-import { program } from '@spwn/core/extension/display';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
@@ -14,8 +13,6 @@ import { needsNamed } from '../../../../../application/fleet/said.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useNow } from '../../parts/aged.ts';
-import { Cut } from '../../parts/dated.tsx';
-import { EmptyState } from '../../parts/empty.tsx';
 import { identified } from '../../parts/readings.ts';
 import { Refusal } from '../../parts/refused.tsx';
 import { Bones } from '../../parts/wait.tsx';
@@ -28,46 +25,13 @@ import { Picking, usePicks } from '../../tabs/machinefile/picks.tsx';
 import { useActing, valueOf } from './acting.ts';
 import { Bar } from './bar.tsx';
 import { OperationCard } from './card.tsx';
+import { Gone } from './gone.tsx';
 import { Head } from './head.tsx';
 import { failingOf, runningOn, seatOf, stateOf } from './machine.ts';
 import { OverviewOf } from './overview.tsx';
 import { keptFrom, tabItemsOf } from './tabs.ts';
 
 import sheet from './machine.css?inline';
-
-function Gone(): ReactElement {
-    const { announce, open } = usePage();
-    return (
-        <>
-            <header className="ph">
-                <div style={{ flex: 1, minWidth: 0 }}>
-                    <h1>This machine is gone</h1>
-                    <p>
-                        <Cut />
-                    </p>
-                </div>
-            </header>
-            <EmptyState
-                command={`${program} journal`}
-                docs={() => {
-                    announce('The docs open in your browser');
-                }}
-                sentence="It was deleted. Its journal lines stay."
-                verb={
-                    <button
-                        className="btn sm"
-                        onClick={() => {
-                            open({ page: 'machines', query: {} });
-                        }}
-                        type="button"
-                    >
-                        All machines
-                    </button>
-                }
-            />
-        </>
-    );
-}
 
 // value: a Machinefile nobody asks: the read of a machine whose programs do not differ, which waits and asks nothing.
 const UNASKED: Follow<MachineMachinefile> = (heard) => {
@@ -195,7 +159,7 @@ function Placed({
     const { acting, extensions, health, library, needs, operations } = around;
     const seat = useSeat(devices, machine);
     if (seat === undefined) {
-        return <Gone />;
+        return <Gone machine={machine} />;
     }
     const [operation, running] = [heldBy(operations, machine), runningOn(operations, machine)];
     const items = tabItemsOf(tabs, seat, extensions, around.failing);

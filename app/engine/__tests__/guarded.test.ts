@@ -217,7 +217,7 @@ describe('guarded', () => {
         expect(found).toStrictEqual([]);
     });
 
-    test('an act that waited its bound for the turn is refused engine.busy, naming the call that holds the engine and since when, and keeps its place so none passes it', async () => {
+    test('an act that waited its bound for the turn is refused engine.busy, saying in words what holds the engine and since when, and keeps its place so none passes it', async () => {
         // Given - a wait of 50 ms for the turn, an act that holds it until let go, and two acts asked behind it
         const letGo = Promise.withResolvers<undefined>();
         const ran: string[] = [];
@@ -250,9 +250,9 @@ describe('guarded', () => {
         const held = await holder;
         const after = await reading?.invoke(background(), '{}');
 
-        // Then - both were refused by the holder's name and moment, neither ran, and the turn is free once it ended
+        // Then - both were refused by the moment the holder began, in words, neither ran, and the turn is free once it ended
         const busy =
-            'engine.busy: specimen.slow holds the engine since 1970-01-02T00:00:00Z, and this call waited 50 ms for it';
+            'engine.busy: another act, under way since 1970-01-02T00:00:00Z, and this call waited 50 ms for it';
         expect([said(refused), said(passed), ran, held, after]).toStrictEqual([
             busy,
             busy,
@@ -357,7 +357,7 @@ describe('guarded', () => {
 
         // Then - it was refused busy by the holder, and never ran
         expect([said(refused), ran]).toStrictEqual([
-            'engine.busy: specimen.slow holds the engine since 1970-01-02T00:00:00Z, and this call waited 50 ms for it',
+            'engine.busy: another act, under way since 1970-01-02T00:00:00Z, and this call waited 50 ms for it',
             [],
         ]);
     });
@@ -370,14 +370,12 @@ describe('guarded', () => {
             log: kept(),
             now: () => 0,
         });
-        one.close('engine.quit holds the engine: Spwn closes, and takes no call after it');
+        one.close('Spwn closes, and takes no call after it');
 
         // When - a read is asked
         const refused = await settled(reading?.invoke(background(), '{}'));
 
         // Then - it was refused in the quit's words and never ran
-        expect(said(refused)).toBe(
-            'engine.busy: engine.quit holds the engine: Spwn closes, and takes no call after it',
-        );
+        expect(said(refused)).toBe('engine.busy: Spwn closes, and takes no call after it');
     });
 });

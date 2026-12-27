@@ -1,3 +1,4 @@
+import type { JournalEntry } from '../../../../application/fleet/entry.ts';
 import type { BackgroundJob } from '../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Store } from '../store.ts';
@@ -23,12 +24,43 @@ function leftOf(item: Record<string, unknown>): string | undefined {
         : `It left ${what}: Spwn cannot be sure it made what is there. Delete ${many ? 'the ones' : 'it if'} you do not need${many ? '' : ' it'}`;
 }
 
+const CANCELLED = new Set<unknown>([
+    refusals.cancelled,
+    refusals.cancelledMidway,
+    refusals.cancelledQueued,
+    refusals.signInCancelled,
+]);
+const CANCEL = /^cancel of the sign-in\b/mu;
+const NEAR = 60_000;
+
+// invariant: a sign-in its person cancelled is one line, its own, which names the service: the line of that cancel goes.
+function eachOnce(lines: readonly JournalEntry[]): readonly JournalEntry[] {
+    const told = new Set<JournalEntry>();
+    for (const signIn of lines.filter((one) => one.cancelled)) {
+        const cancel = lines.find(
+            (one) =>
+                !told.has(one) &&
+                one.who === 'operations.cancel' &&
+                one.result === 'done' &&
+                one.where === signIn.where &&
+                Math.abs(one.at - signIn.at) < NEAR &&
+                CANCEL.test(one.output ?? ''),
+        );
+        if (cancel !== undefined) {
+            told.add(cancel);
+        }
+    }
+    return told.size === 0 ? lines : lines.filter((one) => !told.has(one));
+}
+
 function details(item: Record<string, unknown>) {
     const reason =
         leftOf(item) ??
         textOf(item, 'sentence') ??
         (item.failure === refusals.badMachinefile ? 'Its Machinefile is not valid.' : undefined);
+    const cancelled = item.call === 'accounts.sign-in' && CANCELLED.has(item.failure);
     return {
+        ...(cancelled ? { cancelled } : {}),
         ...(typeof item.actor === 'string' ? { actor: item.actor } : {}),
         ...(typeof item.rule === 'string' ? { rule: item.rule } : {}),
         ...(typeof item.part === 'string' ? { part: item.part } : {}),
@@ -37,39 +69,36 @@ function details(item: Record<string, unknown>) {
     };
 }
 
+function lineOf(item: unknown): JournalEntry | undefined {
+    const at = Date.parse(textOf(item, 'at') ?? '');
+    const who = textOf(item, 'call');
+    const result = textOf(item, 'outcome');
+    const output = textOf(item, 'output');
+    if (!isObject(item) || !Number.isFinite(at) || who === undefined || result === undefined) {
+        return undefined;
+    }
+    return {
+        at,
+        who,
+        what: textOf(item, 'failure') ?? result,
+        result,
+        ...details(item),
+        call: who,
+        where: textOf(item, 'target') ?? '',
+        duration: 0,
+        ...(output === undefined ? {} : { output }),
+    };
+}
+
 export function journalOf(store: Store): Fleet['journal'] {
     return store.follow({
         loose: true,
         call: 'journal.show',
         what: 'the journal',
-        read: (answer) =>
-            isObject(answer)
-                ? everyOf(answer.lines, (item) => {
-                      const at = Date.parse(textOf(item, 'at') ?? '');
-                      const who = textOf(item, 'call');
-                      const result = textOf(item, 'outcome');
-                      const output = textOf(item, 'output');
-                      if (
-                          !isObject(item) ||
-                          !Number.isFinite(at) ||
-                          who === undefined ||
-                          result === undefined
-                      ) {
-                          return;
-                      }
-                      return {
-                          at,
-                          who,
-                          what: textOf(item, 'failure') ?? result,
-                          result,
-                          ...details(item),
-                          call: who,
-                          where: textOf(item, 'target') ?? '',
-                          duration: 0,
-                          ...(output === undefined ? {} : { output }),
-                      };
-                  })
-                : undefined,
+        read: (answer) => {
+            const lines = everyOf(listOf(answer, 'lines'), lineOf);
+            return lines && eachOnce(lines);
+        },
     });
 }
 

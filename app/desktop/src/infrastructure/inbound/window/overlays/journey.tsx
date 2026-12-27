@@ -21,7 +21,7 @@ import { Disks, useStep } from './setup.tsx';
 import type { Spawn } from './spawning.ts';
 import { turnsOf } from './turns.ts';
 import type { Turns } from './turns.ts';
-import { interrupted, nameOf, statusOf, Underway } from './underway.tsx';
+import { nameOf, statusOf, Underway } from './underway.tsx';
 
 export type Creation = {
     readonly operation: Operation;
@@ -44,31 +44,22 @@ export type Journey = {
 
 export const JourneyGiven = createContext<Journey | null>(null);
 
-function latest(view: View) {
-    const jobs = new Map<string, Creation>();
-    for (const operation of view.operations) {
-        if (!operation.spawn || !operation.target) {
-            continue;
-        }
-        const previous = jobs.get(operation.target);
-        if (!previous || operation.started >= previous.operation.started) {
-            jobs.set(operation.target, { operation });
-        }
-    }
-    return jobs;
-}
-function creations(view: View, submitted: readonly Creation[]) {
-    const jobs = latest(view);
-    for (const job of submitted) {
-        const { target, id } = job.operation;
-        const observed = jobs.get(target)?.operation;
-        if (!observed || observed.id === id || observed.started <= job.operation.started) {
-            jobs.set(target, { ...job, operation: observed?.id === id ? observed : job.operation });
-        }
-    }
+const spawned = (view: View, target: string): Operation | undefined =>
+    view.operations
+        .filter((one) => one.spawn && one.target === target)
+        .toSorted((a, b) => b.started - a.started)[0];
 
-    return jobs;
-}
+// invariant: only a creation asked in this window is one of its setups, for as long as its computer was not made again
+// invariant: elsewhere.
+const creations = (view: View, submitted: readonly Creation[]): readonly Creation[] =>
+    submitted.flatMap((job) => {
+        const { id, started, target } = job.operation;
+        const latest = spawned(view, target);
+        if (latest === undefined || latest.id === id) {
+            return [{ ...job, operation: latest ?? job.operation }];
+        }
+        return latest.started > started ? [] : [job];
+    });
 
 // invariant: a computer made again under the same name inherits nothing: what ends late on the one before is dropped.
 function recorded(before: readonly Creation[], creation: Creation): readonly Creation[] {
@@ -79,7 +70,6 @@ function recorded(before: readonly Creation[], creation: Creation): readonly Cre
         : [...before.filter((one) => one !== held), creation];
 }
 
-// invariant: a restored operation is information only. No approval or call is restored.
 export function useJourneys(
     pages: readonly PageModule[],
     view: View,
@@ -110,33 +100,16 @@ export function useJourneys(
             })),
         [pages],
     );
-    return [
-        wrapped,
-        { alive: () => alive.current, jobs: [...jobs.values()], record, shown, turns, view },
-    ];
+    return [wrapped, { alive: () => alive.current, jobs, record, shown, turns, view }];
 }
 
 function retryOf(job: Creation, view: View, machine: Machine | undefined): Spawn | undefined {
     const { operation, retry } = job;
-    if (runningOn(view, operation.target)) {
+    if (retry === undefined || runningOn(view, operation.target)) {
         return;
     }
-    if (retry !== undefined) {
-        if (retry.count === 0 || machine?.name === retry.name || machine?.id === retry.name) {
-            return;
-        }
-        return retry;
-    }
-    if (!machine && interrupted(operation)) {
-        return {
-            count: 1,
-            device: '',
-            machinefile: '',
-            name: operation.target,
-            request: undefined,
-        };
-    }
-    return undefined;
+    const { count, name } = retry;
+    return count === 0 || machine?.name === name || machine?.id === name ? undefined : retry;
 }
 
 function Progress({
@@ -230,6 +203,32 @@ function JourneyPage({
         </GuestPage>
     );
 }
+
+// value: the page of a computer this window did not ask for: its usual one, or the creation under way elsewhere.
+function Unasked({
+    children,
+    id,
+    journey,
+    machine,
+}: {
+    readonly children: ReactNode;
+    readonly id: string;
+    readonly journey: Journey;
+    readonly machine: Machine | undefined;
+}): ReactNode {
+    const making = machine ? undefined : spawned(journey.view, id);
+    if (making !== undefined && making.ended === undefined) {
+        return <Progress job={{ operation: making }} journey={journey} machine={undefined} />;
+    }
+    return machine && machine.life !== 'temporary' ? (
+        <SetupHeader journey={journey} machine={machine}>
+            {children}
+        </SetupHeader>
+    ) : (
+        children
+    );
+}
+
 function GuestPage({
     children,
     id,
@@ -246,15 +245,17 @@ function GuestPage({
         return children;
     }
     if (!job) {
-        return machine && machine.life !== 'temporary' ? (
-            <SetupHeader journey={journey} machine={machine}>
+        return (
+            <Unasked id={id} journey={journey} machine={machine}>
                 {children}
-            </SetupHeader>
-        ) : (
-            children
+            </Unasked>
         );
     }
     const pending = job.done !== true && job.operation.ended === undefined;
+    // invariant: a computer whose setup began was there, so with none left its page says that it is gone.
+    if (!machine && job.setup !== undefined && job.retry === undefined) {
+        return children;
+    }
     if (!machine || pending) {
         return <Progress job={job} journey={journey} machine={machine} />;
     }

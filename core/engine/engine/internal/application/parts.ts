@@ -193,6 +193,7 @@ export function composeParts(given: Holding): Parts {
     const { known, open, opened } = openers(given, settled, switches);
     const keys: Given = {
         ...targets(open, settled),
+        aged: given.reach.aged,
         mark: given.reach.mark,
         now: given.reach.now,
         briefs: briefsOf(held, opened, switches),

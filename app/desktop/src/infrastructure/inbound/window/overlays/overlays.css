@@ -793,7 +793,7 @@
     display: contents;
 }
 .setup-overview > .headwrap > .mh,
-.setup-overview > .op {
+.setup-overview > div.op {
     display: none;
 }
 .setup-line {

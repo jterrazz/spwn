@@ -1,4 +1,5 @@
 import type { Handler } from '../../../../kernel/call/call.ts';
+import { spelledOf } from '../../../../kernel/call/spelled.ts';
 import { admittedFor } from '../../../device/contract/presented.ts';
 import { local } from '../../../link/contract/link.ts';
 
@@ -12,10 +13,14 @@ export function peered(handler: Handler): Handler {
             if (admittedFor(context) !== undefined) {
                 const meta = handler.meta();
                 if (!meta.far) {
-                    throw local.of(`${meta.name}: asked by a far call, through another brick`);
+                    throw local.of(
+                        `${spelledOf(meta.name)}: asked by a far call, through another brick`,
+                    );
                 }
                 if (meta.here?.(raw) === true) {
-                    throw local.of(`${meta.name}: its input names a path of the Mac that answers`);
+                    throw local.of(
+                        `${spelledOf(meta.name)}: its input names a path of the Mac that answers`,
+                    );
                 }
             }
             return await handler.invoke(context, raw, each);

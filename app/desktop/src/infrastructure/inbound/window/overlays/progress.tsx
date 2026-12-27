@@ -158,7 +158,8 @@ function Going({
     );
 }
 
-// value: the usual page of a machine, with a way back into a setup that never ended.
+// value: the usual page of a machine, with a way back into a setup that never ended. One that follows no Machinefile has
+// value: nothing to set up.
 function Usual({
     props,
     state,
@@ -172,7 +173,8 @@ function Usual({
     const file = journey.view.machinefiles?.[machine.id];
     // invariant: a machine that runs is read, so nothing is said of a setup left half way before its file came.
     const coming = file === undefined && machine.power === 'running';
-    const done = state.setup?.ready === true || coming || matching(file);
+    const plain = file?.follows === false;
+    const done = plain || state.setup?.ready === true || coming || matching(file);
     return (
         <>
             {children}

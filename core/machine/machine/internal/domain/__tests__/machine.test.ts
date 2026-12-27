@@ -240,7 +240,7 @@ describe('machine', () => {
             'This Mac is the computer itself, so no machine takes its name',
         );
         expect(badName.when).toBe(
-            "a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes",
+            "a machine's name is 1 to 64 characters, with no control character and no invisible mark, and its id is lowercase letters, digits and dashes",
         );
     });
 

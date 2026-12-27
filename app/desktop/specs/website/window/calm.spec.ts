@@ -137,9 +137,13 @@ describe('calm', () => {
             await page.locator(SHEET).getByRole('button', { name: 'Cancel' }).click();
             await page.clock.runFor(3000);
             await textIn(page, [SHEET, 'GitHub'], 'hidden');
+            await turned(page);
             await page.clock.runFor(1000);
-            const opener = page.locator('.sign-state', { hasText: 'GitHub' }).getByRole('button');
-            const back = await opener.evaluate((one) => one === document.activeElement);
+            const opener = page.locator('.sign-state', { hasText: 'GitHub' });
+            await shown(page, '.sign-state:has-text("GitHub") button:focus');
+            const back = await opener
+                .getByRole('button')
+                .evaluate((one) => one === document.activeElement);
             await page.context().close();
 
             // Then - the button has the focus
@@ -153,6 +157,10 @@ describe('calm', () => {
             // Given - a sign-in that ends well, on a clock the story moves
             const page = await waitingOn(engine);
             await page.clock.runFor(3000);
+            await textIn(page, [SHEET, /signed in to GitHub/u]);
+            await turned(page);
+            await page.clock.runFor(1000);
+            await textIn(page, ['#live', /signed in to GitHub/u]);
             const live = page.locator('#live');
             const said = await live.textContent();
 

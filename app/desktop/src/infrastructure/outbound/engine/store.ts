@@ -19,6 +19,7 @@ export const FACTS: ReadonlySet<string> = new Set([
     'extensions.list',
     'hypervisor.show',
     'images.list',
+    'journal.show',
     'library.list',
     'library.show',
     'machinefile.list',

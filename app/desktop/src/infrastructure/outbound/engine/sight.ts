@@ -1,3 +1,4 @@
+import type { Pending } from '../../../application/fleet/read.ts';
 import { changeOf } from './changed.ts';
 import type { Change } from './changed.ts';
 import { request } from './deadline.ts';
@@ -56,12 +57,36 @@ function spokenBy(link: Link, fact: Fact): Link {
     };
 }
 
+// invariant: a person who asks again after a failure is told of the wait: only the window's own tries are silent. One
+// invariant: press of the request stays one here, whatever it is said with.
+function askedAgain(fact: Fact): (read: Pending) => Pending {
+    let from: Stop | undefined;
+    let press: Stop = nothing;
+    return (read) => {
+        const { retry } = read;
+        if (retry === undefined) {
+            return read;
+        }
+        if (retry !== from) {
+            from = retry;
+            press = () => {
+                if (isUnread(fact)) {
+                    doubt(fact, { kind: 'waiting' });
+                }
+                retry();
+            };
+        }
+        return { ...read, retry: press };
+    };
+}
+
 // invariant: a try the window makes on its own says no wait over a failure already said, so one that keeps failing
 // invariant: never flickers.
 function ask(on: Sight, fact: Fact, isActed = false): void {
     const { call, input } = fact.wanted;
     const at = heardAt(on.link);
     const again = againOf(on, fact);
+    const offered = askedAgain(fact);
     const isOwn = isActed && (fact.settled || fact.own);
     fact.ask();
     fact.asking = at;
@@ -85,7 +110,7 @@ function ask(on: Sight, fact: Fact, isActed = false): void {
             report: (read) => {
                 const isQuiet = isOwn && read.kind === 'waiting' && read.retry === undefined;
                 if (read.kind === 'unread' || !isUnread(fact)) {
-                    doubt(fact, isQuiet ? undefined : read, isQuiet);
+                    doubt(fact, isQuiet ? undefined : offered(read), isQuiet);
                 }
             },
             resumeAfter: () => fact.breaks.after(false),

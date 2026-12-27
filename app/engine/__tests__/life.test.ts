@@ -176,7 +176,7 @@ describe('life', () => {
         expect([
             answers[1]?.includes('"pid":7'),
             answers[2]?.includes('engine.busy'),
-            answers[2]?.includes('engine.restart holds the engine'),
+            answers[2]?.includes('the engine starts again'),
             answers[2]?.includes('waited'),
             late,
         ]).toStrictEqual([true, true, true, false, 0]);
@@ -211,7 +211,7 @@ describe('life', () => {
         expect([
             answers[1]?.includes('"stopped":[]'),
             answers[2]?.includes('engine.busy'),
-            answers[2]?.includes('engine.quit holds the engine'),
+            answers[2]?.includes('Spwn closes'),
             late,
             one.runs(),
             one.lines().endsWith('\tengine\tquit\n'),
@@ -265,11 +265,11 @@ describe('life', () => {
             .catch((error: unknown) => (error instanceof Error ? error.message : ''));
 
         // Then - the quit kept, the restart not, the end a quit, and the call refused in the quit's words
-        expect([
-            ends,
-            life.again(),
-            refused.startsWith('engine.busy: engine.quit holds the engine'),
-        ]).toStrictEqual([[true, false], false, true]);
+        expect([ends, life.again(), refused.startsWith('engine.busy: Spwn closes')]).toStrictEqual([
+            [true, false],
+            false,
+            true,
+        ]);
     });
 
     test('the stream the process is held by is taken once for every run, and ends every hold when it ends', async () => {

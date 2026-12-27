@@ -1,5 +1,6 @@
 import { operationsCancelOf } from '@spwn/core/engine/engine/contract/operations';
 import type { Operation, Target } from '@spwn/core/engine/engine/contract/operations';
+import { underwayOf } from '@spwn/core/extension/display';
 import { managerOutput, recordTarget } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
@@ -14,7 +15,7 @@ export function nounOf(call: string, { kind, name }: Target): string {
         'images.update': `the update of ${named ?? 'the system images'}`,
         'machines.create': `the creation of ${named ?? 'a machine'}`,
     };
-    return nouns[call] ?? `${call}${kind === 'host' ? '' : ` of ${name}`}`;
+    return nouns[call] ?? `the act ${underwayOf(call, kind === 'host' ? '' : name)}`;
 }
 
 // invariant: the line of a cancel says what it cancelled, and on which machine, whether it could be or not: the id of

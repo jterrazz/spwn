@@ -65,7 +65,7 @@ describe('cancelling', () => {
         expect(unnamed).toStrictEqual([
             'the creation of a machine',
             'the build of the system images',
-            'plugins.update of dev',
+            'the act Updating plugins on dev',
         ]);
     });
 });

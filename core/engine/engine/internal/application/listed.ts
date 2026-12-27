@@ -137,12 +137,9 @@ function settling(
     };
 }
 
-// value: the calls of the program, each act telling that it begins and ends, and the engine's own beat, which the process that holds the engine ticks on its clock.
-export function beaten(
-    world: Listing,
-    bricks: Bricks,
-): {
+type Beaten = {
     readonly acting: Acting;
+    readonly aged: (read: string) => void;
     readonly end: (context: Context) => Promise<void>;
     readonly last: Last;
     readonly program: {
@@ -150,7 +147,10 @@ export function beaten(
         readonly calls: readonly Handler[];
         readonly logSources: readonly string[];
     };
-} {
+};
+
+// value: the calls of the program, each act telling that it begins and ends, and the engine's own beat, which the process that holds the engine ticks on its clock.
+export function beaten(world: Listing, bricks: Bricks): Beaten {
     const beats = beatsOf(bricks.held, (acts) => begun(told)(acts));
     const again = joining(() => {
         facts.aged(needsList.name);
@@ -168,7 +168,7 @@ export function beaten(
         random: world.random,
         whose: holderOf(bricks.held.creation),
     });
-    const { acting, calls, end: readsEnded, last, seen } = facts;
+    const { acting, aged, calls, end: readsEnded, last, seen } = facts;
     const settle = settling(bricks.held, facts.settle);
     // invariant: every act has the needs read again once: one whose end the process tells is read again there.
     const told: Told = {
@@ -184,6 +184,7 @@ export function beaten(
     };
     return {
         acting,
+        aged,
         // invariant: the reads under way are ended first, and waited for last, so none holds back what a part lets go.
         end: async (context) => {
             const reads = readsEnded();

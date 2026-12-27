@@ -1,6 +1,7 @@
 import { badInput, isPanic, isPlanning, planning, unknown, writtenOnce } from '../call/call.ts';
 import type { Handler, Meta } from '../call/call.ts';
 import { marshal } from '../call/json.ts';
+import { spelledOf } from '../call/spelled.ts';
 import { isGiven, namedOf, typedOf } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import { drainingOn } from '../confirmation/drained.ts';
@@ -79,7 +80,7 @@ async function invoked(
         return await handler.invoke(context, input, each);
     } catch (error) {
         if (isPanic(error)) {
-            throw broke.of(handler.meta().name);
+            throw broke.of(spelledOf(handler.meta().name));
         }
         throw error;
     }
@@ -168,13 +169,13 @@ async function nextHeard(meta: Meta, context: Context, reading: Lines): Promise<
         }
     } catch (error) {
         if (!context.signal.aborted) {
-            throw lost.because(meta.name, error);
+            throw lost.because(spelledOf(meta.name), error);
         }
     }
     if (context.signal.aborted) {
         return undefined;
     }
-    throw lost.because(meta.name, new Error('EOF'));
+    throw lost.because(spelledOf(meta.name), new Error('EOF'));
 }
 
 async function listened(
@@ -219,7 +220,7 @@ async function remotely(
     try {
         send(connection, line);
     } catch (error) {
-        throw lost.because(meta.name, error);
+        throw lost.because(spelledOf(meta.name), error);
     }
     const answer = await listened(meta, context, lines(connection), asking.each);
     if (answer === undefined && context.signal.aborted && goesOn(meta, context, asking.input)) {
@@ -232,7 +233,7 @@ async function dialled(meta: Meta, dial: () => Promise<Dialled>): Promise<Dialle
     try {
         return await dial();
     } catch (error) {
-        throw lost.because(meta.name, error);
+        throw lost.because(spelledOf(meta.name), error);
     }
 }
 
@@ -281,7 +282,7 @@ export function remote(meta: Meta, dial: () => Promise<Dialled>): Handler {
                 const answer = await remotely(meta, connection, context, { each, input });
                 if (cancelling) {
                     if (answer === undefined) {
-                        throw cancelLost.of(meta.name);
+                        throw cancelLost.of(spelledOf(meta.name));
                     }
                     halted(context, meta, true);
                 }

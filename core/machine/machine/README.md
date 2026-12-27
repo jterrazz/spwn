@@ -64,8 +64,8 @@ The [name check](internal/domain/name.ts) reserves its name. It normalizes
 spaces and Unicode and allows 1 to 64 code points. It rejects control and
 format characters and line or paragraph separators. Names can include
 capitals and spaces, but a name cannot match another name or id after
-case folding. A rename keeps the id. Use that id for `<machine>:<path>`
-and SSH files. An id is 1 to 63 lowercase letters, digits or dashes and
+case folding. A rename keeps the id. Every command takes the name or the
+id. SSH files take the id alone. An id is 1 to 63 lowercase letters, digits or dashes and
 cannot start with a dash.
 
 Names use NFC with surrounding spaces removed and runs of spaces
@@ -282,8 +282,9 @@ including a guest sharing it. See [mount cases](specs/machine/mount/).
 
 `spwn machines cp report.pdf dev:~/` copies to a running guest. At
 least one end must be a guest. [Parsing](internal/domain/copy.ts)
-treats a colon before any slash as `<id>:<path>`. An invalid id such
-as `Dev` gives `machine.bad-name`. Empty guest paths, NUL, `..` segments
+treats a colon before any slash as `<machine>:<path>`, by its id or its
+name. A name that itself holds a colon or a slash is refused with the id
+to write. Empty guest paths, NUL, `..` segments
 and a leading `//` give `machine.bad-path`, which says why. Guest paths are absolute
 or relative to the `admin` home. Give the source a name. A final `.`,
 `~` or `/` alone cannot name the item to copy. The guest scripts can

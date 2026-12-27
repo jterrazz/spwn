@@ -69,7 +69,7 @@ describe('watching', () => {
         const said = await failing(act.invoke(background(), '{}'));
 
         // Then - it is told on both sides of what it did
-        expect(said).toContain('specimen.turn');
+        expect(said).toContain('specimen turn');
         expect(heard).toStrictEqual([
             'specimen.turn begins',
             'specimen.turn runs',

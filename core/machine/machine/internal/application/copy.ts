@@ -4,7 +4,7 @@ import { sourceChanged } from '../../contract/big.ts';
 import type { Copied } from '../../contract/documents.ts';
 import type { CopyInput } from '../../contract/inputs.ts';
 import { badPath, exists, hostFailed, unpinned, unreached } from '../../contract/modes.ts';
-import { ended, homed, keptApart, readName, unreachable } from '../domain/copy.ts';
+import { ended, homed, keptApart, readName, uncut, unreachable } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { unshared } from '../domain/machine.ts';
 import { runs } from '../domain/made.ts';
@@ -138,6 +138,10 @@ export class Copier {
     // invariant: `<machine>:<path>` names a machine that runs, by the machines' grammar, and a path that climbs by no
     // `..`; a path with no machine is of this Mac, below the home, a path that is not absolute read from the project.
     private async end(context: Context, raw: string): Promise<End> {
+        const colon = raw.indexOf(':');
+        if (colon !== -1) {
+            uncut(raw, await this.machines.known(context, raw.slice(0, colon)));
+        }
         const end = ended(raw);
         if ('mac' in end) {
             return await this.mac(context, end.mac);

@@ -31,7 +31,7 @@ function tokened(ran: string[]): Handler {
             await phases.claimed(async () => {
                 ran.push(`claim ${input.name}`);
                 return await Promise.resolve(input.name);
-            });
+            }, input.image);
             try {
                 await phases.fetched(input.image);
             } catch (error) {
@@ -336,6 +336,37 @@ describe('staged', () => {
             'dev-linux-2',
             true,
         ]);
+    });
+
+    test.each([
+        ['while it waits for its keys', gate, 'engine.cancelled-queued: Making lab'],
+        ['once it claimed its machine', () => open, 'engine.cancelled: Making lab'],
+    ])('a make cancelled %s is told so in words', async (_when, claim, words) => {
+        // Given - dev, made from an image being fetched, and lab, asked behind it
+        const registry = new Operations({ now: () => 0 });
+        const [fetch, first] = [gate(), claim()];
+        const calls = engine(
+            [fetching(fetch, []), making({ claim: first, make: open }, [])],
+            registry,
+        );
+        const create = found(calls, 'machines.create');
+        const dev = settled(create.invoke(asker([], reading), '{"name":"dev","image":"macos"}'));
+        await (first === open ? fetch.reached : first.reached);
+        const before = new Set(registry.list().map((one) => one.id));
+        const lab = settled(create.invoke(asker([], reading), '{"name":"lab","image":"macos"}'));
+        await Bun.sleep(20);
+
+        // When - lab is cancelled, then dev goes on
+        const labs = registry.list().find((one) => !before.has(one.id));
+        registry.cancel(labs?.id ?? '');
+        const refused = await lab;
+        first.letGo();
+        fetch.letGo();
+        await dev;
+
+        // Then - it reads the act, never the name of its call
+        expect(String(refused)).toContain(words);
+        expect(String(refused)).not.toContain('machines.create');
     });
 
     test('a make whose name is taken is refused at its claim before any line, and leaves no operation', async () => {

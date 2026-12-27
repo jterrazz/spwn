@@ -106,7 +106,7 @@ describe('ended', () => {
         await reads?.invoke(background(), '{}');
 
         // Then - the act ran once the engine was free, handed alone after its 50 s, the clock unread as it waited
-        expect(elapsed).toStrictEqual([50_000]);
+        expect(elapsed).toStrictEqual([70_000, 50_000]);
         expect([early === Date.parse('2026-11-30T09:00:00Z'), got, waiting]).toStrictEqual([
             true,
             [{ code: stalled.code, name: 'specimen.slow', took: 50_000 }],
@@ -178,11 +178,11 @@ describe('ended', () => {
         const failed = await settled(throws?.invoke(yes, '{}'));
         const answered = await reads?.invoke(background(), '{}');
 
-        // Then - the act failed on its own failure, the act after it answered, and each worded act asked the journal
+        // Then - the act failed on its own failure, the act after it answered, and each act asked the journal
         expect([from(failed).mode.code, answered, journaled]).toStrictEqual([
             stalled.code,
             { read: true },
-            ['specimen.stuck', 'specimen.throws'],
+            ['specimen.stuck', 'specimen.throws', 'specimen.read'],
         ]);
     });
 

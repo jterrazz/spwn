@@ -15,13 +15,14 @@ export class Names extends Ordered {
         const phases = phased(context);
         return phasedOn(context, {
             ...phases,
-            claimed: async (work) =>
+            claimed: async (work, image) =>
                 await phases.claimed(
                     async () =>
                         await this.one(async () => {
                             await check();
                             return await work();
                         }),
+                    image,
                 ),
         });
     }

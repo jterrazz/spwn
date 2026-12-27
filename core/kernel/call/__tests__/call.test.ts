@@ -1,6 +1,6 @@
 import { background } from '../../confirmation/context.ts';
 import { refused } from '../../failure/failure.ts';
-import { from, Mode, unexpected } from '../../failure/mode.ts';
+import { from, Mode, silent, unexpected } from '../../failure/mode.ts';
 import { wire } from '../../schema/schema.ts';
 import {
     ask,
@@ -137,6 +137,7 @@ describe('call', () => {
             ['a declared failure passes', '{"name":""}', nobody.of('')],
             ['an undeclared failure is named', '{}', unexpected.of('')],
             ['a plain error is named', '{}', new Error('boom')],
+            ['a machine that answers nothing passes', '{}', silent.of('dev')],
             ['an unknown input is refused', '{"colour":"red"}', undefined],
         ] as const;
 
@@ -148,6 +149,7 @@ describe('call', () => {
             ['a declared failure passes', nobody.code],
             ['an undeclared failure is named', undeclared.code],
             ['a plain error is named', undeclared.code],
+            ['a machine that answers nothing passes', silent.code],
             ['an unknown input is refused', badInput.code],
         ]);
     });
@@ -331,9 +333,9 @@ describe('call', () => {
 
         // Then - the cause names the input and never its value
         expect(refusals).toStrictEqual([
-            'call.bad-input: specimen.greet: json: the input name holds a number, not text',
-            'call.bad-input: specimen.greet: json: the input is an array, not a document',
-            'call.bad-input: specimen.greet: json: the key "NAME" writes an input written before',
+            'call.bad-input: specimen greet: json: the input name holds a number, not text',
+            'call.bad-input: specimen greet: json: the input is an array, not a document',
+            'call.bad-input: specimen greet: json: the key "NAME" writes an input written before',
         ]);
     });
 

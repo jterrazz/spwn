@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { closed, textIn, windowOn } from './__setup__/drawn.ts';
+import { closed, windowOn } from './__setup__/drawn.ts';
 import {
     answered,
     fallen,
@@ -9,10 +9,10 @@ import {
     isGone,
     keptDown,
     lit,
+    openedSoon,
     sheetOn,
     SHEETS,
     stood,
-    timed,
 } from './__setup__/raised.ts';
 
 afterAll(closed);
@@ -104,17 +104,15 @@ describe.each(['cr', 'wk'] as const)('sheets — their keys and their focus in %
             const press = page.getByRole('button', { exact: true, name: verb }).first();
 
             // When - its verb is pressed
-            const took = await timed(page, press);
+            const isEarly = await openedSoon(page, press);
             const sheet = page.getByRole('alertdialog');
-            await textIn(page, ['[role=alertdialog]', 'Reading what it would do…']);
             const isOpen = await sheet.locator('.ft button').nth(1).isEnabled();
             const drawn = await lit(page);
             await sheet.getByRole('button', { name: 'Cancel' }).click();
 
-            // Then - it opened within what a press waits for, its verb closed and dim with its key, and it left
+            // Then - it opened with no answer of the engine and no sooner than it should, its verb closed and dim, and it left
             await expect(isGone(page)).resolves.toBe(true);
-            expect([isOpen, ...drawn]).toStrictEqual([false, false, false]);
-            await expect(took()).resolves.toBeLessThan(100);
+            expect([isEarly, isOpen, ...drawn]).toStrictEqual([false, false, false, false]);
             await page.context().close();
         },
     );

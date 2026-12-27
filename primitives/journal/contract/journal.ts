@@ -111,6 +111,8 @@ export const show: Reads<typeof showInput, Shown> = {
     errors: [badSince, unread],
     example: 'journal show --since 2h',
     far: true,
+    // value: a line kept is told by the process that keeps it, by the name of this read.
+    fresh: { after: ['memory.reset'], most: 86_400 },
     inputs: showInput,
     mark: 'reads',
     name: 'journal.show',

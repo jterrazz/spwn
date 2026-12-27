@@ -93,10 +93,10 @@ describe('fetched', () => {
         expect([
             held,
             plan.includes(
-                'cancel the operations that run now, each told it was interrupted: images.update of macos',
+                'cancel the operations that run now, each told it was interrupted: Fetching macos',
             ),
             codeOf(asked),
-            asked.includes('images.update of macos'),
+            asked.includes('Fetching macos'),
             quit,
             codeOf(fetched),
             ended,
@@ -301,7 +301,7 @@ describe('fetched', () => {
         expect([
             held,
             codeOf(asked),
-            asked.includes('images.update of macos'),
+            asked.includes('Fetching macos'),
             restarted.startsWith('{"answer":{"pid":'),
             codeOf(fetched),
             again,

@@ -13,6 +13,7 @@ import {
     sources,
     steps,
     turn,
+    used,
     vault,
     whole,
 } from './keys.ts';
@@ -109,21 +110,23 @@ function copied(named: Named, input: Given): readonly Key[] {
 // act on another machine writes, never for the commands that act runs inside its guest. It never runs beside a fetch of
 // an image named as its id, or of its own image.
 function made(id: string, input: Given): readonly Key[] {
+    const image = word(input, 'image');
     return [
         alone,
         exclusive(guest(id)),
-        shared(guest(word(input, 'image'))),
+        shared(used(image)),
+        shared(guest(image)),
         shared(images),
         shared(steps),
         registered,
     ];
 }
 
-// value: an act that takes its keys one phase at a time: the keys of its claim, from its input; those of its make, from
-// the id its claim wrote and its image; and whether the engine fetches that image, between the two, when it is absent.
-// Its row holds every key of both phases.
+// value: an act that takes its keys one phase at a time: the keys of its claim, from its input and the image its make
+// names, which a Machinefile may name alone; those of its make, from the id its claim wrote and its image; and whether
+// the engine fetches that image, between the two, when it is absent. Its row holds every key of both phases.
 export type Stage = {
-    readonly claim: Hold;
+    readonly claim: (input: Given, image: string) => readonly Key[];
     readonly fetches: (image: string) => boolean;
     readonly make: (guests: { readonly id: string; readonly image: string }) => readonly Key[];
 };
@@ -135,16 +138,17 @@ export type Staged = (name: string) => Stage | undefined;
 // another act waits for while it waits.
 export const across: readonly Key[] = [registered];
 
-// invariant: a make claims under the turn and its id's guest exclusive, fetches the image it names, absent, holding
+// invariant: a make claims under the turn, its id's guest exclusive and the use of its image shared, so no clean-up
+// takes an image its claim found; it fetches the image it names, absent, holding
 // nothing, by the one images.update that fetches a pinned image or builds one of the Library, and makes under the turn,
 // its own guest exclusive and its image's guest, the image store and the steps shared: the keys of `made`, its row,
 // split, so a make never holds a key while it waits for a fetch.
 export function staged(named: Named): Staged {
     const stages: Readonly<Record<string, Stage>> = {
         'machines.create': {
-            claim: (input) => {
+            claim: (input, image) => {
                 const id = named.idOf(word(input, 'name'));
-                return [alone, exclusive(guest(id)), shared(steps)];
+                return [alone, exclusive(guest(id)), shared(used(image)), shared(steps)];
             },
             fetches: (image) => image !== '',
             make: ({ id, image }) => [
@@ -269,11 +273,6 @@ export function given(raw: string): Given {
     return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
         ? Object.fromEntries(Object.entries(parsed))
         : {};
-}
-
-// value: the keys of a machine's beat, its guest and the turn shared.
-export function beaten(machine: string): readonly Key[] {
-    return [shared(guest(machine)), shared(turn)];
 }
 
 // value: the lock table of an engine handed the core's names; one handed none takes the turn for every act.

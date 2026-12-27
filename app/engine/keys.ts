@@ -36,6 +36,11 @@ export function guest(name: string): string {
     return `guest:${name}`;
 }
 
+// value: who uses an image: shared by each claim of a machine from it, exclusive for a clean-up; a fetch takes none.
+export function used(image: string): string {
+    return `used:${image}`;
+}
+
 export const exclusive = (name: string): Key => ({ name, shared: false });
 export const shared = (name: string): Key => ({ name, shared: true });
 

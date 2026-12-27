@@ -13,6 +13,15 @@ export const TURNS: ReadonlySet<string> = new Set([
     'servers.enable',
 ]);
 
+type Of<T, K> = Extract<Read<T>, { readonly kind: K }>;
+
+// value: an answer drawn while the next one is read, with why that one is late.
+const waitingOn = <T>(last: Of<T, 'read'>, read: Of<T, 'waiting'>): Read<T> => ({
+    ...last,
+    kept: true,
+    ...(read.retry === undefined ? {} : { refresh: read }),
+});
+
 // value: a reader that had its own answer: how it hears the answer to another, and whether it draws a value.
 type Other<T> = { readonly draws: () => boolean; readonly hears: (read: Read<T>) => void };
 
@@ -38,8 +47,7 @@ export function keeping<T>(follow: Follow<T>): Follow<T> {
         };
         const stop = follow((read) => {
             if (read.kind === 'waiting') {
-                const refresh = read.retry === undefined ? {} : { refresh: read };
-                heard(last?.kind === 'read' ? { ...last, kept: true, ...refresh } : read);
+                heard(last?.kind === 'read' ? waitingOn(last, read) : read);
                 return;
             }
             others.delete(own);
@@ -63,16 +71,26 @@ export function keeping<T>(follow: Follow<T>): Follow<T> {
     };
 }
 
-// invariant: what an act may have changed is asked again once it was answered: every act, or those named in `by`.
+// invariant: what an act may have changed is asked again once it was answered: every act, or those named in `by`. The
+// invariant: last answer stays drawn, as old as it is, until the new one comes.
 export function renewed<T>(link: Link, follow: Follow<T>, by?: ReadonlySet<string>): Follow<T> {
     return (heard) => {
-        let stop = follow(heard);
+        let last: Read<T> | undefined;
+        const told = (read: Read<T>): void => {
+            if (read.kind === 'waiting' && last?.kind === 'read') {
+                heard(waitingOn(last, read));
+                return;
+            }
+            last = read;
+            heard(read);
+        };
+        let stop = follow(told);
         const off = link.acts?.heard((name) => {
             if (by !== undefined && name !== undefined && !by.has(name)) {
                 return;
             }
             stop();
-            stop = follow(heard);
+            stop = follow(told);
         });
         return () => {
             off?.();

@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 
-import { textIn } from './drawn.ts';
+import { textIn, turned } from './drawn.ts';
 
 /** A sheet as a person opens it: its page, then what they press, or the words they choose in the palette. */
 export type Opened = {
@@ -142,21 +142,26 @@ export const isGone = async (page: Page): Promise<boolean> => {
     }
 };
 
-/** How long a press takes to open its question, in milliseconds. */
-export async function timed(page: Page, press: Locator): Promise<() => Promise<number>> {
+// value: how long a question may be read, by the clock of the page, before it opens unread.
+const SOON = 40;
+
+// invariant: the clock of the page stands still but for that wait, so a slow machine draws late and never changes the
+// invariant: answer: a question that needed one millisecond more, or an answer of the engine, would never be drawn.
+/** Presses, then lets the page wait for its question and no longer: whether a sheet was drawn a moment sooner. */
+export async function openedSoon(page: Page, press: Locator): Promise<boolean> {
+    await page.clock.install();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     await press.evaluate((one) => {
-        const from = performance.now();
-        new MutationObserver((_, watching) => {
-            if (document.querySelector('#ovl [role=alertdialog]') !== null) {
-                watching.disconnect();
-                document.body.dataset.opened = String(performance.now() - from);
-            }
-        }).observe(document.body, { childList: true, subtree: true });
         if (one instanceof HTMLElement) {
             one.click();
         }
     });
-    return async () => Number(await page.locator('body').getAttribute('data-opened'));
+    await page.clock.runFor(SOON - 1);
+    await turned(page);
+    const isEarly = await page.locator(ASKED).isVisible();
+    await page.clock.runFor(1);
+    await textIn(page, [ASKED, 'Reading what it would do…']);
+    return isEarly;
 }
 
 // value: every control of a page that shows a value of the engine; one closed to the window changes nothing.

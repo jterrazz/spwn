@@ -6,7 +6,7 @@ import { wire } from '@spwn/core/kernel/schema/schema';
 
 import { guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
-import { beat, maintenance } from '../maintained.ts';
+import { maintenance } from '../maintained.ts';
 import { signing } from '../signing.ts';
 import { spelled } from '../spelled.ts';
 import type { Identified } from '../spelled.ts';
@@ -85,14 +85,10 @@ function ground(gates: Readonly<Record<string, Gate>>, ...[identified, creation]
     return { ask, one, ran };
 }
 
-// value: what an act that waited its bound for a machine an act holds is refused with.
-function busyOf(machine: string, name = 'machinefile.apply'): string {
-    return `engine.busy: ${name} holds ${machine} since 1970-01-01T00:00:00Z, and this call waited 50 ms for it`;
+// value: what an act that waited its bound is refused with, in the words its wait was shown in.
+function busyOf(machine: string, act = 'Applying the Machinefile to'): string {
+    return `engine.busy: another act: ${act} ${machine}, under way since 1970-01-01T00:00:00Z, and this call waited 50 ms for it`;
 }
-
-// value: what an act that needs the whole engine is refused with while an apply runs, whichever machine it is of.
-const underWay = (machine: string): string =>
-    `engine.busy: machinefile.apply of ${machine} is under way since 1970-01-01T00:00:00Z, and this call waited 50 ms for it`;
 
 // invariant: a second machine waits for none of the commands an apply runs inside the first, and everything else an
 // act of a Machinefile does it does alone, as every act that takes the turn.
@@ -181,7 +177,7 @@ describe('foreseen', () => {
         expect([during, await Promise.all(both), again]).toStrictEqual([
             ['read a', 'step a', 'read b', 'step b'],
             ['a', 'b'],
-            busyOf('a', 'plugins.install'),
+            busyOf('a', 'Installing plugins on'),
         ]);
     });
 
@@ -207,12 +203,12 @@ describe('foreseen', () => {
             await applying;
 
             // Then - it was refused by the apply, and did nothing
-            expect([refused, ran]).toStrictEqual([underWay('a'), ['read a', 'step a', 'record a']]);
+            expect([refused, ran]).toStrictEqual([busyOf('a'), ['read a', 'step a', 'record a']]);
         },
     );
 
     test.each([
-        ['machines.wake', 'b', underWay('a')],
+        ['machines.wake', 'b', busyOf('a')],
         ['machines.stop', 'a', busyOf('a')],
     ])(
         '%s of « %s » refused after its wait holds back no act that follows, and never runs, even once the apply ended',
@@ -282,25 +278,26 @@ describe('foreseen', () => {
         ]);
     });
 
-    test('a step of a machine leaves the beats of the others running, skips its own, and holds the upkeep of the engine', async () => {
+    test('a step of a machine leaves the clean-up of the others running, skips its own, and holds the upkeep of the engine', async () => {
         // Given - an apply of a held in its step
         const gates = { a: gate() };
         const { ask, one } = ground(gates);
         const applying = ask('machinefile.apply', 'a');
         await gates.a.reached;
 
-        // When - each machine is beaten
-        const beats = ['a', 'b'].map((machine) => {
-            const ended = beat(one, machine);
+        // When - the engine cleans up each machine, then the whole
+        const engine = maintenance(background(), one);
+        const cleaned = ['a', 'b'].map((machine) => {
+            const ended = exclusiveMaintenance(engine, [machine]);
             ended?.();
             return typeof ended;
         });
-        const upkeep = exclusiveMaintenance(maintenance(background(), one));
+        const upkeep = exclusiveMaintenance(engine);
         gates.a.letGo();
         await applying;
 
         // Then - a alone was skipped, and the upkeep found the engine held
-        expect([beats, upkeep]).toStrictEqual([['undefined', 'function'], undefined]);
+        expect([cleaned, upkeep]).toStrictEqual([['undefined', 'function'], undefined]);
     });
 
     test.each([
@@ -395,6 +392,6 @@ describe('foreseen', () => {
         await applying;
 
         // Then - it waited for the whole apply
-        expect(refused).toBe(underWay('dev-1'));
+        expect(refused).toBe(busyOf('dev-1'));
     });
 });

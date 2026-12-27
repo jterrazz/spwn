@@ -262,7 +262,7 @@ describe('bounded', () => {
         // Then - refused busy by the act that holds the engine, once it waited the minute of a turn, never the grace
         expect([
             answer.startsWith('{"failure":') && answer.includes('engine.busy'),
-            answer.includes('specimen.stuck holds the engine since'),
+            answer.includes('another act, under way since'),
             answer.includes('and this call waited 60000 ms for it'),
         ]).toStrictEqual([true, true, true]);
     });
@@ -389,11 +389,11 @@ describe('bounded', () => {
         const answered = await endedOr(asking);
         const after = await reading?.invoke(background(), '{}');
 
-        // Then - the act answered as it ended, a later call answered, and the log names each call and the act's journal line
+        // Then - the act answered as it ended, a later call answered, and the log names each call and the line each act lost
         expect([answered, after, log.lines()]).toStrictEqual([
             { quick: true },
             { read: true },
-            '1970-01-01T00:00:00Z\tspecimen\tspecimen.quick answered in 0 ms\n1970-01-01T00:00:00Z\tspecimen\tspecimen.quick ended, and its line of the journal was not kept within 100 ms\n1970-01-01T00:00:00Z\tspecimen\tspecimen.read answered in 0 ms\n',
+            '1970-01-01T00:00:00Z\tspecimen\tspecimen.quick answered in 0 ms\n1970-01-01T00:00:00Z\tspecimen\tspecimen.quick ended, and its line of the journal was not kept within 100 ms\n1970-01-01T00:00:00Z\tspecimen\tspecimen.read answered in 0 ms\n1970-01-01T00:00:00Z\tspecimen\tspecimen.read ended, and its line of the journal was not kept within 100 ms\n',
         ]);
     });
 });

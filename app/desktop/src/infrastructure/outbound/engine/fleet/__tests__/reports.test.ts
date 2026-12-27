@@ -1,9 +1,30 @@
 import { describe, expect, test } from 'vitest';
 
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { description } from '../../../../inbound/window/parts/recorded.tsx';
 import { storeOf } from '../../store.ts';
 import { jobsOf, journalOf } from '../reports.ts';
 import { clock, heard, holding, last, line, valueOf } from './bench.ts';
+
+// value: a sign-in on dev that ended with `failure`, and the cancel of an act kept beside it.
+const cancelledOn = (target: string, failure: string) => [
+    {
+        at: '2026-12-13T03:00:00Z',
+        call: 'operations.cancel',
+        outcome: 'done',
+        output: 'cancel of the sign-in on dev',
+        target: 'dev',
+    },
+    {
+        at: '2026-12-13T03:00:01Z',
+        call: 'accounts.sign-in',
+        failure,
+        outcome: 'refused',
+        output: 'sign-in to gh',
+        sentence: 'the sign-in was cancelled',
+        target,
+    },
+];
 
 describe('reports', () => {
     test('a background job named known does not become a category', () => {
@@ -81,5 +102,34 @@ describe('reports', () => {
         // Then - what it left, why, and what to do
         const said = servedOf(valueOf(last(lines)));
         expect(said?.[0]?.sentence).toBe(`It left ${target}: ${why}`);
+    });
+
+    test.each([
+        ['accounts.cancelled', 'dev', ['Cancelled the sign-in to GitHub on dev']],
+        ['engine.cancelled-running', 'dev', ['Cancelled the sign-in to GitHub on dev']],
+        [
+            'accounts.cancelled',
+            'books',
+            ['Cancelled the sign-in on dev', 'Cancelled the sign-in to GitHub on books'],
+        ],
+        [
+            'accounts.not-ended',
+            'dev',
+            [
+                'Cancelled the sign-in on dev',
+                'Could not sign in to GitHub on dev. The sign-in was cancelled.',
+            ],
+        ],
+    ])('a sign-in that ended by %s on %s is said as %o', (failure, target, said) => {
+        // Given - a person who cancelled the sign-in of dev
+        const engine = holding();
+        const store = storeOf({ timer: clock(), transport: engine.transport });
+        const lines = heard(journalOf(store));
+        const answer = { lines: cancelledOn(target, failure) };
+        engine.of('journal.show')[0]?.tell(line({ answer }));
+
+        // Then - one line for a cancel, and a failure only where its end is not known
+        const told = servedOf(valueOf(last(lines))) ?? [];
+        expect(told.map((one) => description(one))).toStrictEqual(said);
     });
 });

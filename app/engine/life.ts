@@ -37,11 +37,10 @@ export type Holding = {
 type Ending = 'again' | 'none' | 'quit';
 
 // value: the line a call refused once a restart closed the turn says.
-export const restarting =
-    'engine.restart holds the engine: it starts again, and takes no call before it has';
+export const restarting = 'the engine starts again, and takes no call before it has';
 
 // value: the line a call refused once a quit closed the turn says.
-export const quitting = 'engine.quit holds the engine: Spwn closes, and takes no call after it';
+export const quitting = 'Spwn closes, and takes no call after it';
 
 // value: the process the program runs in, as the calls of its own life ask it, for the engine held open: the folder of
 // the program's state it reads, whether it holds the engine, and the end a call asked, nothing, a quit or a restart.

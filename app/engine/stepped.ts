@@ -1,6 +1,7 @@
 import { interrupted } from '@spwn/core/engine/engine/contract';
 import type { Operation, Step, Target } from '@spwn/core/engine/engine/contract/operations';
 import { answered, stopped, unanswered, unbegun } from '@spwn/core/engine/link/contract';
+import { underwayOf } from '@spwn/core/extension/display';
 import type { Measure, Shown } from '@spwn/core/kernel/call/progress';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { from } from '@spwn/core/kernel/failure/mode';
@@ -25,21 +26,9 @@ export const cancellable = new Set([
     'machines.create',
 ]);
 
-// value: what an operation is called in the window, from its call and its target alone: a make whose claim has not
-// named its machine yet makes "a new machine".
+// value: what an operation is called in the window, from its call and its target alone.
 export function labelOf(call: string, target: Target): string {
-    const doing: Readonly<Record<string, string>> = {
-        'accounts.sign-in': 'Signing in on',
-        'images.build': 'Building',
-        'images.update': 'Fetching',
-        'machines.create': 'Making',
-        'plugins.install': 'Installing plugins on',
-        'plugins.update': 'Updating plugins on',
-    };
-    const every = call === 'images.build' ? 'images' : 'every image';
-    const unnamed = target.kind === 'machine' ? 'a new machine' : every;
-    const named = target.name === '' ? unnamed : target.name;
-    return `${doing[call] ?? call} ${named}`;
+    return underwayOf(call, target.name);
 }
 
 // invariant: what a step shows a person is theirs while it waits for them: nothing it showed stays once it ended.

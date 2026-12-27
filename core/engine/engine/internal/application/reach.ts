@@ -24,8 +24,10 @@ import { carried as switchesCarried } from './rows.ts';
 import type { Reach } from './spaces.ts';
 
 // value: the bricks the engine composes after the parts it holds, which what the spaces are handed reads once they
-// stand: the devices, the needs and the notices; and what keeps the last word of a read of the engine's own.
+// stand: the devices, the needs and the notices; what keeps the last word of a read of the engine's own; and what
+// says that a read, by its name, answers no more what is there.
 export type Late = {
+    aged?: (read: string) => void;
     devices?: Device;
     last?: Last;
     link?: Link;
@@ -129,6 +131,9 @@ export function reachOf(
         late.notices?.tell(title, body);
     };
     return {
+        aged: (read) => {
+            late.aged?.(read);
+        },
         carries: [switchesCarried, findingsCarried, vaultCarried],
         follow,
         homed: homedOf(world.home),
