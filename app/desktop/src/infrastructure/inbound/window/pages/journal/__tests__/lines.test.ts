@@ -56,6 +56,25 @@ describe('lines', () => {
         ]);
     });
 
+    test('repeats stop at local midnight even on the last row of a page', () => {
+        // Given - the same act on either side of midnight, out of order
+        const act = { call: 'start', who: 'machines.start' };
+        const late = entry(new Date(2026, 2, 29, 23, 59).getTime(), act);
+        const early = entry(new Date(2026, 2, 29, 0, 1).getTime(), act);
+        const prior = entry(early.at - 120_000, act);
+        const lines = [early, prior, late];
+
+        // Then - the first page keeps the whole run and the next day has its own title
+        expect(pagedOf(lines, NOW, 1)).toStrictEqual({
+            days: [{ title: 'Mar 29, 2026', rows: [{ entry: late, again: [early] }] }],
+            more: true,
+        });
+        expect(grouped(lines, NOW)).toStrictEqual([
+            { title: 'Mar 29, 2026', lines: [late, early] },
+            { title: 'Mar 28, 2026', lines: [prior] },
+        ]);
+    });
+
     test('a filter keeps the lines of one machine, one rule, one result and the night', () => {
         // Given - four lines
         const lines = [
