@@ -273,9 +273,14 @@ function GuestPage({
 const stopped = ({ busy, left, ready }: Setup): boolean =>
     busy !== true && left !== true && ready !== true;
 
+const NONE: Making = { creating: {}, waiting: [] };
+
 // value: what the frame says of the computers of this window: the name of each one still being made, by the address its
 // value: page already has, and those whose setup stopped until their owner looks at it.
 export function makingIn({ jobs }: Journey): Making {
+    if (jobs.length === 0) {
+        return NONE;
+    }
     const named = jobs.filter(
         ({ name, operation }) => name !== undefined || operation.ended === undefined,
     );

@@ -3,8 +3,9 @@ import { describe, expect, test } from 'vitest';
 import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
 import { historyOf, nightOf } from '../history.ts';
 
-const NOW = Date.parse('2026-12-13T10:00:00Z');
-const NIGHT = Date.parse('2026-12-13T03:00:00Z');
+// value: the journal groups entries around 03:00 on the machine's local clock.
+const NOW = Date.parse('2026-12-13T10:00:00');
+const NIGHT = Date.parse('2026-12-13T03:00:00');
 
 const entry = (at: number, what: string, night = false): JournalEntry => ({
     at,
