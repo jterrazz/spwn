@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Ask, Opens } from '../../../../application/fleet/acts.ts';
@@ -11,7 +12,7 @@ import { madeIn } from './view.ts';
 import type { Making } from './view.ts';
 import type { Voice } from './voice.ts';
 
-export function Composed({
+function Frame({
     ask,
     clock,
     find,
@@ -56,3 +57,6 @@ export function Composed({
         />
     );
 }
+
+// invariant: an overlay alone leaves the frame underneath it unchanged. The frame still follows its own fleet reads.
+export const Composed = memo(Frame);
