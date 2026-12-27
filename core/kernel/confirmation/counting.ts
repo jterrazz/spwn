@@ -7,6 +7,7 @@ const answers = Symbol('the commands a call runs on machines');
 // value: how far a call is with the commands it runs on each machine: how many each answered, and the programs it has not
 // answered yet.
 class Answers {
+    cut = false;
     unfinished: Error | undefined;
     readonly #of = new Map<string, { count: number; readonly waited: string[] }>();
 
@@ -41,20 +42,31 @@ class Answers {
 }
 
 // value: a context whose commands on machines are counted, the sentence a call cut at its bound ends with, which says
-// the machine it still waits for, or the call itself when it waits for none, and why the call could not finish in its time, when a part of it said so.
+// the machine it still waits for, or the call itself when it waits for none, and why the call could not finish in
+// its time, when a part of it said so, and whether a command of it was cut.
 export function counting(
     context: Context,
 ): readonly [
     Context,
     late: (call: string, ms: number) => string,
     unfinished: () => Error | undefined,
+    cut: () => boolean,
 ] {
     const kept = new Answers();
     return [
         withValue(context, answers, kept),
         (call, ms) => kept.late(call, ms),
         () => kept.unfinished,
+        () => kept.cut,
     ];
+}
+
+// value: tells a call that a command of it ran past the time of a reading, whatever its other parts make of it.
+export function wasCut(context: Context): void {
+    const kept = value(context, answers);
+    if (kept instanceof Answers) {
+        kept.cut = true;
+    }
 }
 
 // value: tells a call that must answer in time that work it needs goes on without it, and whether the call is one: any

@@ -151,7 +151,13 @@ type Beaten = {
 
 // value: the calls of the program, each act telling that it begins and ends, and the engine's own beat, which the process that holds the engine ticks on its clock.
 export function beaten(world: Listing, bricks: Bricks): Beaten {
-    const beats = beatsOf(bricks.held, (acts) => begun(told)(acts));
+    const beats = beatsOf(
+        bricks.held,
+        async () => {
+            await facts.again();
+        },
+        (acts) => begun(told)(acts),
+    );
     const again = joining(() => {
         facts.aged(needsList.name);
         bricks.notices.again();

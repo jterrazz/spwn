@@ -45,8 +45,12 @@ export type Call = Omit<Kept, 'handler' | 'own' | 'partly' | 'settledBy'> & {
     readonly handler: Handler;
 };
 
-// value: what a read found: its answer, or how it failed.
-export type Found = { readonly answer?: unknown; readonly failure?: FailureError };
+// value: what a read found: its answer, or how it failed, and whether a slow guest cut it, whatever it made of that.
+export type Found = {
+    readonly answer?: unknown;
+    readonly cut?: boolean;
+    readonly failure?: FailureError;
+};
 
 // value: an answer that was one, and when its read began, by the wall clock.
 export type Good = { readonly answer: unknown; readonly at: number };
@@ -59,12 +63,13 @@ export type Failed = { readonly failure: Error };
 // crossed it, `good` the last answer that was one, `holder` whose answer it is, and `rev` when its words last changed.
 // `handed` ends once every reader was handed its last change, `beside` counts the calls answered without the table, and
 // `told` those its words are later than. `acts` are those that changed a part of the last answer since it was read, none
-// when the whole of it is to be read again.
+// when the whole of it is to be read again. `cut` is set once a slow guest cut it: owed one more asking, or asked since.
 export type Fact = Kept & {
     acts?: readonly string[] | undefined;
     at: number;
     beside: number;
     crossed: boolean;
+    cut?: 'asked' | 'owed' | undefined;
     disarm?: (() => void) | undefined;
     ended: number;
     found: Found;

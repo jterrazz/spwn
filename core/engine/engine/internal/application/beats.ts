@@ -210,11 +210,20 @@ export class Beats {
 }
 
 // value: the beats of the parts the engine holds: each machine the tree names whatever the others answer, then the
-// ones the space gives, each beaten on the jobs of every part, on the lane a long action holds.
-export function beatsOf(held: Parts, begins?: Begins, lane: Lane = unheld): Beats {
+// ones the space gives, each beaten on the jobs of every part, on the lane a long action holds. `again`
+// asks once more what a slow guest cut.
+export function beatsOf(
+    held: Parts,
+    again: () => Promise<void>,
+    begins?: Begins,
+    lane: Lane = unheld,
+): Beats {
+    const first = firstOf(settling(held.settle), held.keeping);
     return new Beats({
         begins,
-        first: firstOf(settling(held.settle), held.keeping),
+        first: async (...given) => {
+            await Promise.all([first(...given), again()]);
+        },
         jobs: held.jobs,
         lane,
         looking: held.looking,
