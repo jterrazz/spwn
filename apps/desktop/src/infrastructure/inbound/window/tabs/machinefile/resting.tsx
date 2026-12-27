@@ -29,21 +29,12 @@ export function NoFile({ machine }: { readonly machine: string }): ReactElement 
     );
 }
 
-// value: a machine that is not running, whose Machinefile was never read here: nothing is asked of it.
-export function Resting({ name }: { readonly name: string }): ReactElement {
-    return (
-        <section className="unchecked">
-            <h2>{name} is not running.</h2>
-            <p className="t2">Start it to see what it holds.</p>
-        </section>
-    );
-}
-
+// value: the power of a machine that is not running, whose Machinefile is not asked for.
 export function restingOf(devices: readonly Device[], machine: string): string | undefined {
     const found = devices
         .flatMap((one) => servedOf(one.machines) ?? [])
         .find((one) => one.id === machine);
-    return found === undefined || found.power === 'running' ? undefined : found.name;
+    return found === undefined || found.power === 'running' ? undefined : found.power;
 }
 
 // invariant: what is said of a machine at rest was read before, so nothing there is asked again.

@@ -1,8 +1,10 @@
 import { Button } from '@spwn/components/graphite';
+import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import type { JournalEntry, LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
+import type { Follow } from '../../../../application/fleet/read.ts';
 import { awaiting } from '../../../../application/fleet/stage.ts';
 import type { Setup } from '../../../../application/fleet/stage.ts';
 import { actNamed } from '../../../../application/fleet/underway.ts';
@@ -168,6 +170,26 @@ function isCut({ journey, machine }: Props, lines: readonly JournalEntry[]): boo
     return isUnfinished(lines, machine) && file?.follows !== false && !isMet;
 }
 
+const Continue = ({ press }: { readonly press: () => void }): ReactNode => (
+    <button className="lnk" onClick={press} type="button">
+        Continue setup
+    </button>
+);
+
+// invariant: a machine at rest has its Machinefile read by nothing, so the engine is asked once whether it follows one:
+// invariant: with none, a press would start the machine and be refused. An answer that never comes leaves the way back.
+function Known({
+    followed,
+    press,
+}: {
+    readonly followed: Follow<boolean>;
+    readonly press: () => void;
+}): ReactNode {
+    const read = useRead(followed);
+    const isLeft = read.kind === 'read' ? read.value : read.kind === 'unread';
+    return isLeft ? <Continue press={press} /> : null;
+}
+
 // value: the usual page of a machine, with a way back into a setup that was cut.
 function Usual({
     props,
@@ -178,17 +200,28 @@ function Usual({
     readonly state: ReturnType<typeof useResume>;
     readonly status: Status;
 }): ReactNode {
-    const journal = useRead(usePage().fleet.journal);
+    const { fleet } = usePage();
+    const { id } = props.machine;
+    const journal = useRead(fleet.journal);
+    const followed = useMemo(() => fleet.followed?.(id), [fleet, id]);
     const lines = journal.kind === 'read' ? (servedOf(journal.value) ?? []) : [];
     const isOffered = isCut(props, lines) && state.setup?.ready !== true && status.active !== true;
+    const isKnown =
+        followed === undefined ||
+        props.machine.power === 'running' ||
+        props.journey.view.machinefiles?.[id] !== undefined;
+    let way: ReactNode = null;
+    if (isOffered) {
+        way = isKnown ? (
+            <Continue press={state.resume} />
+        ) : (
+            <Known followed={followed} press={state.resume} />
+        );
+    }
     return (
         <>
             {props.children}
-            {isOffered ? (
-                <button className="lnk" onClick={state.resume} type="button">
-                    Continue setup
-                </button>
-            ) : null}
+            {way}
         </>
     );
 }

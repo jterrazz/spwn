@@ -89,7 +89,7 @@ describe('page', () => {
         const { text } = result.content;
         expect(result.html.text.match(/<article/gu)).toHaveLength(7);
         expect(text.match(/another version of Spwn/gu)).toHaveLength(6);
-        expect(text.match(/nothing to measure/gu)).toHaveLength(1);
+        expect(text.match(/This machine is stopped/gu)).toHaveLength(1);
         expect(result.html.text).not.toContain('role="status"');
     });
 

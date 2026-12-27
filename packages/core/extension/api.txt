@@ -244,6 +244,7 @@ face core/extension/index.ts
     remember  core/extension/bind.ts
     resolve  core/extension/adapter.ts
     rest  core/kernel/page/cards.ts
+    restingOf  core/kernel/failure/mode.ts
     runAsRoot  core/extension/extension.ts
     runOnMachine  core/extension/extension.ts
     said  core/kernel/page/tile.ts
@@ -1685,6 +1686,7 @@ export declare class Mode {
     because(subject: string, cause: unknown): FailureError;
 }
 export declare const silent: Mode;
+export declare function restingOf(error: unknown): Mode['resting'];
 
 file core/kernel/page/block.ts
 export declare function split(given?: Init<Split>): Split;

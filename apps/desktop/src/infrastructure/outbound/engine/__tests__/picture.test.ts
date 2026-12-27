@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { servedOf } from '../../../../application/fleet/read.ts';
 import type { Picture } from '../../../../application/gateway/shell.ts';
-import { clock, FLEET, heard, holding, last, line } from '../fleet/__tests__/bench.ts';
+import { changed, clock, FLEET, heard, holding, last, line } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
 
 const AT = Date.parse('2026-12-13T09:00:00Z');
@@ -90,21 +90,36 @@ describe('picture', () => {
         );
     });
 
-    test('it is written when the page closes, never per change, and holds only what a row draws', () => {
+    test('it holds only what a row draws', () => {
         // Given - an engine that answers a machine with more than a row draws
         const sheet = paper();
         const { engine } = opened(sheet.on());
         engine.of('machines.list')[0]?.tell(line({ answer: secret }));
-        const before = sheet.texts.length;
-        sheet.close();
         const [text = ''] = sheet.texts;
 
-        // Then - nothing before the close, then one text without the rest
-        expect([before, sheet.texts.length]).toStrictEqual([0, 1]);
+        // Then - one text, without the rest
+        expect(sheet.texts).toHaveLength(1);
         expect(JSON.parse(text)).toStrictEqual({
             at: Date.parse('2026-12-13T10:00:00Z'),
             build: 'b1',
             machines: [FLEET.machines[1]],
         });
+    });
+
+    test('a machine deleted is gone from it at once, so an app that is killed draws it no more', async () => {
+        // Given - the list this build kept, told again as it was
+        const sheet = paper(kept());
+        const { engine } = opened(sheet.on());
+        engine.of('machines.list')[0]?.tell(line({ answer: FLEET }));
+        await changed(engine, 'machines.list', { answer: FLEET });
+        const same = sheet.texts.length;
+
+        // When - a machine is deleted, and nothing closes the page
+        const machines = FLEET.machines.filter((_, at) => at !== 2);
+        await changed(engine, 'machines.list', { answer: { machines } });
+
+        // Then - nothing was written for the same list, and one text once it changed
+        expect([same, sheet.texts.length]).toStrictEqual([1, 2]);
+        expect(opened(sheet.on()).drawn()).toMatchObject({ names: ['domekitchen-linux'] });
     });
 });

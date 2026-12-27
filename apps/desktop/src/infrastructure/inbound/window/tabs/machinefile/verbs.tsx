@@ -77,7 +77,7 @@ function Place({
     // invariant: a place is a name, so a sentence of the engine is drawn as it is written, its command as a command.
     if (route === undefined && !isBrief(where)) {
         return (
-            <span className="t3 small">
+            <span className="t3 small advice">
                 <Worded said={where} />
             </span>
         );
@@ -168,7 +168,7 @@ export function VerbOf({
             return <Doing verb={verb} />;
         }
         case 'elsewhere': {
-            return <span className="t3 small">{verb.said}</span>;
+            return <span className="t3 small advice">{verb.said}</span>;
         }
         case 'pick': {
             return <Pick name={verb.name} pressed={pressed} />;

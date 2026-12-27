@@ -107,13 +107,8 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     const now = useNow();
     const cpu = observed(probed, now);
     const memory = observed(useRead(ram), now);
-    const power = powerOf(here);
-    if (power !== 'on') {
-        return (
-            <Unserved
-                sentence={`It is ${power === 'stopped' ? 'stopped' : 'away'}: nothing to measure.`}
-            />
-        );
+    if (powerOf(here) === 'away') {
+        return <Unserved sentence="It is away: nothing to measure." />;
     }
     if (probed.kind === 'unread') {
         return <Unread read={probed} said={probed.said} />;

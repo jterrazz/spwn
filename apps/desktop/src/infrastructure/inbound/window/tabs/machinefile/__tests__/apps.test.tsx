@@ -224,8 +224,8 @@ describe('apps', () => {
         const other = await opened({ rows: [PRESENT, KEY], steps: [SETTING] });
 
         // Then - each says what keeps it from being full
-        expect(unread.text).toMatch(/1\/3\s*2 not read/u);
-        expect(other.text).toMatch(/1\/2\s*1 setting differs/u);
+        expect(unread.text).toMatch(/1\/3 met\s*2 not read/u);
+        expect(other.text).toMatch(/1\/2 met\s*1 setting differs/u);
     });
 
     test('a machine being read for the first time is said to be checked', async () => {
@@ -266,7 +266,7 @@ describe('apps', () => {
         const { engine, text } = await opened({ at: 'm2' });
 
         // Then - nothing is asked of it
-        expect(text).toContain('tmp-bench9 is not running.');
+        expect(text).toContain('This machine is stopped.');
         expect(engine.of('machinefile.list')).toHaveLength(0);
         expect(engine.of('machinefile.plan')).toHaveLength(0);
     });

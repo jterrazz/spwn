@@ -103,7 +103,7 @@ export type Freshened =
 
 /**
  * Where the window keeps the last list of machines it drew, one text, for the next opening: only for the `build` that
- * wrote it, and `closing` hears the page go, when it is written if the window was not hidden first.
+ * wrote it, written when a machine of it changes; and `closing` hears the page go, when it is dated a last time.
  */
 export type Picture = {
     readonly build: string;

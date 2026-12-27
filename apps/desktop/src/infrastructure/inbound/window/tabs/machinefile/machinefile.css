@@ -35,8 +35,6 @@
     grid-template-columns: minmax(96px, 1fr) minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 1.2fr);
     gap: var(--sp4);
     align-items: center;
-}
-.srow {
     position: relative;
     min-height: var(--row);
     padding: 0 var(--sp4);
@@ -91,6 +89,10 @@
     display: flex;
     justify-content: flex-end;
     min-width: 0;
+}
+/* value: a sentence in place of a button takes the lines it needs, and keeps its row's edges at a distance. */
+.srow .sverb:has(> .advice) {
+    padding: var(--sp2) 0;
 }
 .ck {
     display: inline-flex;
@@ -163,13 +165,13 @@
 /* value: where a row of a list carries a button, every row of it keeps the button's column, on its own line. */
 @media (min-width: 721px) {
     @container pg (max-width: 860px) {
-        :has(> .srow > .sverb > :not(.hvb)) > .srow {
+        :has(> .srow > .sverb > :not(.hvb, .advice)) > .srow {
             grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 1fr) 112px;
         }
-        :has(> .srow > .sverb > :not(.hvb)) > .srow .sverb {
+        :has(> .srow > .sverb > :not(.hvb, .advice)) > .srow .sverb:not(:has(> .advice)) {
             grid-column: 4;
             justify-content: flex-end;
-            padding: 0;
+            padding-bottom: 0;
         }
         .srow .sn,
         .srow .ck {
@@ -217,7 +219,13 @@
         grid-column: 2;
         grid-row: 1;
         justify-content: flex-end;
-        padding-bottom: 0;
+        padding: 0;
+    }
+    /* value: a sentence in place of a button takes the whole width, under what it is about. */
+    .srow .sverb:has(> .advice) {
+        grid-column: 1/-1;
+        grid-row: auto;
+        justify-content: flex-start;
     }
     .sdet {
         padding-left: var(--sp4);
@@ -238,7 +246,9 @@
         background-color 0.15s,
         color 0.15s;
 }
-.og svg {
+.og svg,
+.ck.pass svg,
+.later.fold .okg svg {
     width: 12px;
     height: 12px;
 }
@@ -248,10 +258,6 @@
 }
 .ck.pass {
     color: var(--t3);
-}
-.ck.pass svg {
-    width: 12px;
-    height: 12px;
 }
 .hvb {
     opacity: 0;
@@ -277,10 +283,6 @@
 .later.fold .okg {
     display: flex;
     color: var(--ok);
-}
-.later.fold .okg svg {
-    width: 12px;
-    height: 12px;
 }
 .mfline > .acts {
     display: flex;

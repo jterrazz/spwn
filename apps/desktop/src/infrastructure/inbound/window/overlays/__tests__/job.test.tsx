@@ -295,6 +295,24 @@ describe('job', () => {
         expect(page).toContain('Continue setup');
     });
 
+    test('a stopped guest that follows no Machinefile has no setup to continue', async () => {
+        // Given - a cut installation in its Journal, on a guest that follows no file since
+        const { engine, fleet } = workstation('fileless');
+        globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
+        let page = '';
+        await component.render(
+            <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
+            async (visitor) => {
+                await visitor.see(heading('Previous'));
+                page = document.querySelector('main')?.textContent ?? '';
+            },
+        );
+
+        // Then - the engine is asked once what it follows, and nothing is offered
+        expect(engine.of('machinefile.list')).toHaveLength(1);
+        expect(page).not.toContain('Continue setup');
+    });
+
     test('a guest stopped before its check is asked no check', async () => {
         // Given - a setup installed step by step, its check asked
         let page = '';

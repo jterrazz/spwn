@@ -61,6 +61,7 @@ const shareCommand = {
         'ports.still-shared',
         'ports.refused',
         'ports.unreadable',
+        'ports.machine-off',
     ],
 } as const;
 
@@ -69,7 +70,13 @@ const unshareCommand = {
     inputs: [port],
     on: onMachine,
     plans: true,
-    refuses: ['ports.not-a-port', 'ports.not-shared', 'ports.still-shared', 'ports.unreadable'],
+    refuses: [
+        'ports.not-a-port',
+        'ports.not-shared',
+        'ports.still-shared',
+        'ports.unreadable',
+        'ports.machine-off',
+    ],
 } as const;
 
 const declareCommand = {
@@ -81,7 +88,13 @@ const declareCommand = {
     ],
     on: onMachine,
     plans: true,
-    refuses: ['ports.not-a-port', 'ports.unknown-route', 'ports.bad-url', 'ports.unreadable'],
+    refuses: [
+        'ports.not-a-port',
+        'ports.unknown-route',
+        'ports.bad-url',
+        'ports.unreadable',
+        'ports.machine-off',
+    ],
 } as const;
 
 const undeclareCommand = {
@@ -89,7 +102,7 @@ const undeclareCommand = {
     inputs: [port],
     on: onMachine,
     plans: true,
-    refuses: ['ports.not-a-port', 'ports.not-declared', 'ports.unreadable'],
+    refuses: ['ports.not-a-port', 'ports.not-declared', 'ports.unreadable', 'ports.machine-off'],
 } as const;
 
 const httpsCommand = {
@@ -104,6 +117,7 @@ const httpsCommand = {
         'ports.still-shared',
         'ports.refused',
         'ports.unreadable',
+        'ports.machine-off',
     ],
 } as const;
 
@@ -116,7 +130,7 @@ function calls(used: Ports): readonly Call[] {
                 far: true,
                 inputs: [{ as: asSwitch, name: 'all' }],
                 on: onMachine,
-                refuses: ['ports.unreadable'],
+                refuses: ['ports.unreadable', 'ports.machine-off'],
             },
             declaration: list,
             run: async (context, machine, input) => await used.list(context, machine, input),

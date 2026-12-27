@@ -1,7 +1,8 @@
-import { unchanged } from '@spwn/core/extension';
+import { restingOf, unchanged } from '@spwn/core/extension';
 import type { Context, Machine, Sight } from '@spwn/core/extension';
 
 import {
+    machineOff,
     noJobManager,
     notRemoved,
     notYours,
@@ -39,6 +40,13 @@ type Shown = {
     readonly folded: readonly { readonly group: string; readonly jobs: number }[];
 };
 
+// value: why a program of a machine had no answer: the machine is stopped, or it could not be read.
+function unanswered(machine: Machine, error: unknown): Error {
+    return restingOf(error) === 'stopped'
+        ? machineOff.of(machine.name())
+        : unreadable.because(machine.name(), error);
+}
+
 // invariant: a machine whose shell has no `launchctl` has no job manager of a Mac, and is refused. A job is an orphan
 // when its file, in the user's `~/Library/LaunchAgents`, carries its label and names a program that is not
 // installed; a job whose file is not read there, on a machine the engine holds no door to among them, is not judged an orphan.
@@ -47,7 +55,7 @@ async function read(context: Context, machine: Machine): Promise<readonly Job[]>
     try {
         answered = await machine.run(context, ...listed);
     } catch (error) {
-        throw unreadable.because(machine.name(), error);
+        throw unanswered(machine, error);
     }
     if (answered.exit === noProgram) {
         throw noJobManager.of(machine.name());
@@ -111,7 +119,7 @@ async function said(
     try {
         answered = await machine.run(context, ...command);
     } catch (error) {
-        throw unreadable.because(machine.name(), error);
+        throw unanswered(machine, error);
     }
     if (answered.exit !== 0 || answered.output.trim() === '') {
         throw unreadable.of(

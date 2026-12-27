@@ -129,9 +129,9 @@ describe('tab', () => {
             await visitor.see(content('Declared at'));
         });
 
-        // Then - 8/9 checked 2 min ago, the four passing settings shown, the detail of Free disk
-        expect(result.content.text).toContain('8/9');
-        expect(result.content.text).toContain('checked 2\u202Fmin ago');
+        // Then - 8/9 met, of the checks and the programs together, checked 2 min ago, the four passing settings shown, the detail of Free disk
+        expect(result.html.text).toMatch(/title="\d of \d checks, \d of \d programs"/u);
+        expect(result.content.text).toMatch(/^8\/9 met\s*2\u202Fmin ago/u);
         expect(result.content.text).toMatch(
             /Expected\s*At least 15%\s*Read\s*14% free\s*How\s*df -h \//u,
         );

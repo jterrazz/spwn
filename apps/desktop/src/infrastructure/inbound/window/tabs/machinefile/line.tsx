@@ -29,16 +29,18 @@ function RingFacts({
                 <span className="t3">Not checked yet</span>
             ) : (
                 <>
-                    <span className="mono">{`${String(line.pass)}/${String(line.total)}`}</span>
+                    <span title={line.counted}>
+                        <span className="mono">{`${String(line.pass)}/${String(line.total)}`}</span>{' '}
+                        met
+                    </span>
                     {besideOf(line).map((said) => (
                         <span className="t2" key={said}>
                             {said}
                         </span>
                     ))}
                     <span className="t3">
-                        checked{' '}
                         <time dateTime={line.iso} title={line.title}>
-                            {line.at}
+                            {line.at === 'now' ? 'just now' : line.at}
                         </time>
                     </span>
                 </>

@@ -230,6 +230,8 @@ export type Fleet = {
     readonly leftovers: Follow<Served<readonly Leftover[]>>;
     readonly library: Follow<readonly LibraryEntry[]>;
     readonly canReview?: (id: string) => boolean;
+    // value: whether a machine follows a Machinefile, asked once: a machine at rest has nothing else of its file read.
+    readonly followed?: (machine: string) => Follow<boolean>;
     readonly machinefile: (machine: string) => Follow<MachineMachinefile>;
     readonly needs: Follow<readonly Need[]>;
     readonly network: (place: string) => Follow<Served<Network>>;

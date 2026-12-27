@@ -1,0 +1,18 @@
+description: a stopped guest is refused by its state, named once, with the command that starts it
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-stopped/]
+
+runs:
+    - command: ports list --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the machine is stopped, so nothing listens on it, and nothing was changed: dev
+            repair: start it with `spwn-next machines start <machine>`, then run it again
+
+    - command: ports share 8000 --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the machine is stopped, so nothing listens on it, and nothing was changed: dev
+            repair: start it with `spwn-next machines start <machine>`, then run it again

@@ -21,6 +21,7 @@ import type { View } from '../../../../../application/fleet/viewed.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import type { Refused } from '../../parts/refused.tsx';
+import { Stopped } from '../../parts/stopped.tsx';
 import { Worded } from '../../parts/worded.tsx';
 import type { Announce } from '../../shell/context.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -33,7 +34,7 @@ import type { Chosen } from './picked.ts';
 import { usePicks } from './picks.tsx';
 import type { Picks } from './picks.tsx';
 import type { Pressed, Unfolded } from './pressed.ts';
-import { NoFile, Reading, restedOf, Resting, restingOf } from './resting.tsx';
+import { NoFile, Reading, restedOf, restingOf } from './resting.tsx';
 import { useReview } from './review.tsx';
 import { seenOf } from './seen.ts';
 import type { Repair, Seen } from './seen.ts';
@@ -273,7 +274,7 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
                 </p>
             )}
             {resting !== undefined && machinefile === undefined ? (
-                <Resting name={resting} />
+                <Stopped known={resting === 'stopped'} />
             ) : (
                 <MachinefileBody pressed={pressed} seen={seen} unfolded={unfolded} />
             )}

@@ -25,6 +25,10 @@ const loads = () =>
         /last read/u.test(one.getAttribute('title') ?? ''),
     )[0];
 
+// value: whether the list says once, under it, when its loads were read.
+const dated = () =>
+    /^Load as of \d\d:\d\d/u.test(document.querySelector('.aged')?.textContent ?? '');
+
 describe('reads', () => {
     test('a covered window draws nothing, and its return dates a load grown old', async () => {
         // Given - the Machines page, covered for ten minutes with no answer since
@@ -32,6 +36,7 @@ describe('reads', () => {
         let now = NOW;
         const root = document.documentElement.classList;
         const seen: (boolean | undefined)[] = [];
+        const foots: boolean[] = [];
         const ticking: boolean[] = [];
         const clocks = vi.spyOn(globalThis, 'setInterval');
         await component.render(
@@ -59,6 +64,7 @@ describe('reads', () => {
                         });
                     }
                     seen.push(loads());
+                    foots.push(dated());
                     ticking.push(clocks.mock.calls.some(([, every]) => every === 60_000));
                 }
             },
@@ -68,6 +74,7 @@ describe('reads', () => {
 
         // Then - current, still and without a clock while covered, then dated before any new answer
         expect(seen).toStrictEqual([false, false, true]);
+        expect(foots).toStrictEqual([false, true]);
         expect(ticking).toStrictEqual([false, true]);
     });
 });

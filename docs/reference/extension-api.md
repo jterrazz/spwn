@@ -283,6 +283,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `remember`            | [core/extension/bind.ts](../../packages/core/extension/bind.ts)                                         |
 | `resolve`             | [core/extension/adapter.ts](../../packages/core/extension/adapter.ts)                                   |
 | `rest`                | [core/kernel/page/cards.ts](../../packages/core/kernel/page/cards.ts)                                   |
+| `restingOf`           | [core/kernel/failure/mode.ts](../../packages/core/kernel/failure/mode.ts)                               |
 | `runAsRoot`           | [core/extension/extension.ts](../../packages/core/extension/extension.ts)                               |
 | `runOnMachine`        | [core/extension/extension.ts](../../packages/core/extension/extension.ts)                               |
 | `said`                | [core/kernel/page/tile.ts](../../packages/core/kernel/page/tile.ts)                                     |

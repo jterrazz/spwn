@@ -135,6 +135,16 @@ function reads(e: Extension): readonly Outcome[] {
             [2, '', 'storage.machine-unmade: dev'],
         ),
         outcome(
+            unmadeMachine(e, 'linux', 'stopped'),
+            ['show', '--on', 'dev'],
+            [2, '', 'storage.machine-off: dev'],
+        ),
+        outcome(
+            unmadeMachine(e, 'linux', 'stopped'),
+            ['free', '--on', 'dev', '--yes'],
+            [2, '', 'storage.machine-off: dev'],
+        ),
+        outcome(
             freed,
             ['free', '--on', 'dev'],
             [

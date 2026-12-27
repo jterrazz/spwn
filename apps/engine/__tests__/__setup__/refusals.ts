@@ -15,8 +15,15 @@ import { buildLeft, noRoom, unproved } from '@spwn/core/machine/image/contract/m
 import { unproved as doubtful, strange } from '@spwn/core/machine/machine/contract/guests';
 import { badMachinefile, interrupted } from '@spwn/core/machine/machine/contract/modes';
 import { planChanged, unseen } from '@spwn/core/machine/machinefile/contract/modes';
-import { codeExpired, notEnded, signInCancelled } from '@spwn/extensions/accounts/contract/signins';
-import { notLeft } from '@spwn/extensions/storage/contract/storage';
+import {
+    machineOff as accountsOff,
+    codeExpired,
+    notEnded,
+    signInCancelled,
+} from '@spwn/extensions/accounts/contract/signins';
+import { machineOff as automationsOff } from '@spwn/extensions/automations/contract/automations';
+import { machineOff as portsOff } from '@spwn/extensions/ports/contract/ports';
+import { notLeft, machineOff as storageOff } from '@spwn/extensions/storage/contract/storage';
 import { fileURLToPath } from 'node:url';
 
 // value: the codes behind desktop confirmations, slow reads, the legacy Journal and the refusals an act leads out of.
@@ -58,6 +65,7 @@ export function emitRefusals(): string {
         planChanged: planChanged.code,
         readTimeout: readTimeout.code,
         stepFailed: stepFailed.code,
+        stopped: [accountsOff, automationsOff, portsOff, storageOff].map((one) => one.code),
         strange: strange.code,
         unknownCall: unknown.code,
         unproved: unproved.code,

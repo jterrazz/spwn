@@ -46,6 +46,7 @@ const removing: Omit<Command, 'call'> = {
         'automations.spwns-own',
         'automations.outside',
         'automations.no-job-manager',
+        'automations.machine-off',
         'automations.unreadable',
         'automations.not-removed',
     ],
@@ -73,7 +74,11 @@ export function automations(): Extension {
                     far: true,
                     inputs: [{ as: asSwitch, name: 'all' }],
                     on: onMachine,
-                    refuses: ['automations.no-job-manager', 'automations.unreadable'],
+                    refuses: [
+                        'automations.no-job-manager',
+                        'automations.machine-off',
+                        'automations.unreadable',
+                    ],
                 },
             }),
             defineCall({

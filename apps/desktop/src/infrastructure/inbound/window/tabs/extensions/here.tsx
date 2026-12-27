@@ -44,5 +44,5 @@ export function powerOf(here: Here): Power {
     if (servedOf(device?.reach ?? UNSERVED) === 'away') {
         return 'away';
     }
-    return machine === undefined || machine.power === 'running' ? 'on' : 'stopped';
+    return machine?.power === 'stopped' ? 'stopped' : 'on';
 }

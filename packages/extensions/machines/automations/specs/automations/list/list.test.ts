@@ -1,4 +1,5 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
+import { Mode, refused } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 
 import { automations } from '../../../extension.ts';
@@ -76,10 +77,30 @@ describe('list', () => {
         const machine = newMachine('box', automations());
 
         // When - its automations are listed
-        const [exit, , refused] = await machine.command('automations', 'list', '--on', 'box');
+        const [exit, , why] = await machine.command('automations', 'list', '--on', 'box');
 
         // Then - it has no job manager of a Mac
-        expect([exit, refused]).toStrictEqual([2, 'automations.no-job-manager: box']);
+        expect([exit, why]).toStrictEqual([2, 'automations.no-job-manager: box']);
+    });
+
+    test('a stopped machine is refused by its state, its name said once', async () => {
+        // Given - a Mac that is stopped, as its host says it
+        const look = { repair: 'look', type: refused, when: 'it ran nothing' };
+        const reason = new Mode({ ...look, code: 'machine.resting', resting: 'stopped' });
+        const unasked = new Mode({ ...look, code: 'machine.unasked' });
+        const machine = newMachine('mac', automations()).unplug(
+            unasked.because('mac', reason.of('mac')),
+        );
+
+        // When - its automations are listed, and one is removed
+        const told = [
+            await machine.command('automations', 'list', '--on', 'mac'),
+            await machine.command('automations', 'remove', 'com.example.gone', '--on', 'mac'),
+        ];
+
+        // Then - neither says it could not be read
+        const off = [2, '', 'automations.machine-off: mac'] as const;
+        expect(told).toStrictEqual([off, off]);
     });
 
     test('a machine with no job manager of a Mac draws its page empty, never a list that could not be read', () => {

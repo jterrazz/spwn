@@ -1,0 +1,18 @@
+description: a stopped guest is refused by its state, named once, with the command that starts it
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-stopped/]
+
+runs:
+    - command: storage show --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the machine is stopped, so nothing of it could be read and nothing changed: dev
+            repair: start it with `spwn-next machines start <machine>`, then run it again
+
+    - command: storage free --on dev --yes
+      exit: 2
+      stdout: ''
+      stderr: |
+          the machine is stopped, so nothing of it could be read and nothing changed: dev
+            repair: start it with `spwn-next machines start <machine>`, then run it again

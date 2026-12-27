@@ -1,9 +1,7 @@
 import type { Picture } from '../../../application/gateway/shell.ts';
-import type { Fact } from './fact.ts';
+import type { Fact, Held } from './fact.ts';
 import { isObject, numberOf, textOf } from './fleet/asked.ts';
 import { fleetOf } from './fleet/listed.ts';
-
-type Held = NonNullable<Fact['held']>;
 
 // invariant: the one read kept on this Mac. The words of a need and the ports of a machine may be private: never kept.
 const DRAWN = 'machines.list';
@@ -43,8 +41,7 @@ export function pictured(
 }
 
 // invariant: written field by field, what a row draws and nothing else an engine may add to a machine one day.
-function keep(picture: Picture, facts: ReadonlyMap<string, Fact>): void {
-    const held = [...facts.values()].find(({ wanted }) => wanted.call === DRAWN)?.held;
+function keep(picture: Picture, held: Held | undefined): void {
     const machines = fleetOf(held?.answer);
     if (held === undefined || machines === undefined) {
         return;
@@ -55,8 +52,21 @@ function keep(picture: Picture, facts: ReadonlyMap<string, Fact>): void {
     }
 }
 
-/** Keeps the list of machines as last drawn once the page goes, or once the window is hidden, which it returns. */
-// invariant: never per change: what is drawn is written when nobody looks any more.
+/** Keeps the list of machines again when it is no longer the one kept: an app that is killed closes nothing. */
+// invariant: an answer that only tells a later date is not written, so nothing is written while no machine changes.
+export function renewing(picture: Picture | undefined, call: string): Fact['learned'] {
+    if (picture === undefined || call !== DRAWN) {
+        return undefined;
+    }
+    return (held) => {
+        const was = readOf(picture.kept(), picture.build, held.at);
+        if (JSON.stringify(fleetOf(was?.answer)) !== JSON.stringify(fleetOf(held.answer))) {
+            keep(picture, held);
+        }
+    };
+}
+
+/** Keeps that list with its last date once the page goes, or once the window is hidden, which it returns. */
 export function picturing(
     picture: Picture | undefined,
     facts: ReadonlyMap<string, Fact>,
@@ -65,7 +75,7 @@ export function picturing(
         return () => undefined;
     }
     const write = (): void => {
-        keep(picture, facts);
+        keep(picture, [...facts.values()].find(({ wanted }) => wanted.call === DRAWN)?.held);
     };
     const off = picture.closing(write);
     return () => {
