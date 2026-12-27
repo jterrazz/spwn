@@ -31,12 +31,18 @@ describe('signed', () => {
             mode: 0o600,
         });
         const env = { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };
+        // invariant: following the file makes the disk check stale. A list can hand back its last answer
+        // while the check runs. Count the setup read from the follow, before measuring the sign-in alone.
+        const start = readFileSync(runs, 'utf8').length;
         const followed = told(place.home, ['machinefile', 'follow', file, '--on', 'dev'], env);
         const needs = async (): Promise<boolean> => {
             const listed = await call(place, '{"call":"needs.list","input":{}}');
             return listed.includes('github-auth');
         };
         const before = await needs();
+        const diskRead = await soon(() =>
+            readFileSync(runs, 'utf8').slice(start).includes(' df -Pk /\n'),
+        );
 
         // When - it is signed in, then out
         const lines = readFileSync(runs, 'utf8').split('\n').length;
@@ -61,9 +67,12 @@ describe('signed', () => {
         const looked = await soon(async () => !(await needs()));
 
         // Then - each answer is already what is true
-        expect([followed.exit, signedIn.includes('"provider":"gh"'), signedOut.exit]).toStrictEqual(
-            [0, true, 0],
-        );
+        expect([
+            followed.exit,
+            diskRead,
+            signedIn.includes('"provider":"gh"'),
+            signedOut.exit,
+        ]).toStrictEqual([0, true, true, 0]);
         expect([before, after, checks.includes('needs a look'), back, looked]).toStrictEqual([
             true,
             false,
