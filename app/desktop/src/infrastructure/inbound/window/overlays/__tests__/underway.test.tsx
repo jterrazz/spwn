@@ -1,4 +1,4 @@
-import { button, component, content, heading } from '@jterrazz/test';
+import { button, component, content, field, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import {
@@ -46,12 +46,19 @@ const signing = {
 const computer = { id: 'this-mac', kind: 'this-mac', name: 'this-mac', state: 'running' };
 const guest = (state: string) => ({ id: 'lab', name: 'Lab', state, system: 'linux' });
 
+const kinds = [{ files: [{ name: '@spwn/ubuntu-24.04', summary: 'Ubuntu' }], kind: 'image' }];
+
 // value: a window that asked for nothing, on an engine that made Lab for the command.
-function commanded(machines: readonly object[], operations: readonly object[]) {
+function commanded(
+    machines: readonly object[],
+    operations: readonly object[],
+    lines: readonly object[] = [],
+) {
     const engine = holding();
     const answers: Readonly<Record<string, unknown>> = {
         'devices.list': { devices: [] },
-        'library.list': { sources: [] },
+        'journal.show': { lines },
+        'library.list': { sources: [{ kinds, source: 'spwn' }] },
         'machinefile.list': { files: [], machine: 'lab' },
         'machines.list': { machines },
         'operations.list': { operations },
@@ -88,6 +95,13 @@ const drawn = (fleet: Parameters<typeof Overlaid>[0]['fleet'], address: string) 
     globalThis.history.replaceState(null, '', address);
     return <Overlaid clock={() => 0} fleet={fleet} pages={[machinesPage, machinePage]} tabs={[]} />;
 };
+
+const told = (call: string, at: number) => ({
+    at: new Date(at).toISOString(),
+    call,
+    outcome: 'done',
+    target: 'lab',
+});
 
 const main = () => document.querySelector('main')?.textContent ?? '';
 
@@ -159,5 +173,67 @@ describe('underway', () => {
 
         // Then - only a computer asked for here is new here
         expect(list.content.text).not.toContain('New computers');
+    });
+
+    test.each([
+        {
+            how: 'whose failure the engine keeps',
+            lines: [],
+            operations: [{ ...made, said: 'The disk is full.', state: 'failed' }],
+            says: 'Its creation failed. The disk is full.',
+        },
+        {
+            how: 'the engine did not outlive',
+            lines: [],
+            operations: [{ ...made, state: 'interrupted' }],
+            says: 'Its creation was interrupted and never finished.',
+        },
+        {
+            how: 'that only the journal remembers',
+            lines: [{ ...told('machines.create', 1), failure: 'no-room', outcome: 'failed' }],
+            operations: [],
+            says: 'Its creation did not finish. Its journal lines stay.',
+        },
+    ])(
+        'after a reload, a creation $how is said not made, and is asked again by its name',
+        async ({ lines, operations, says }) => {
+            // Given - a window that asked for nothing, on an engine where Lab was never made
+            const { fleet } = commanded([computer], operations, lines);
+            let [said, typed] = ['', ['']];
+            await component.render(drawn(fleet, '#/machine/lab/overview'), async (visitor) => {
+                await visitor.see(heading('lab was not made'));
+                said = main();
+
+                // When - its owner tries again
+                await visitor.click(button('Try again'));
+                await visitor.see(heading('Spawn a computer'));
+                await visitor.see(field('Name', { exact: false }));
+                typed = [...document.querySelectorAll('input')].map((one) => one.value);
+            });
+
+            // Then - why, never that it was deleted, and its name is already typed
+            expect(said).toContain(says);
+            expect(said).not.toContain('deleted');
+            expect(typed).toContain('lab');
+        },
+    );
+
+    test('a machine made again after a failure, then deleted, is said deleted', async () => {
+        // Given - the failure the engine keeps, and a deletion after it
+        const { fleet } = commanded(
+            [computer],
+            [{ ...made, state: 'failed' }],
+            [told('machines.delete', 5)],
+        );
+        const result = await component.render(
+            drawn(fleet, '#/machine/lab/overview'),
+            // When - its page opens
+            async (visitor) => {
+                await visitor.see(heading('This machine is gone'));
+            },
+        );
+
+        // Then - its own words
+        expect(result.content.text).toContain('It was deleted.');
     });
 });

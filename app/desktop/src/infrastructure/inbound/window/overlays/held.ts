@@ -35,7 +35,11 @@ export type Overlays = {
     readonly upkeep: (trigger?: HTMLElement) => void;
 };
 
-export type Opening = { readonly machinefile?: string; readonly on?: string };
+export type Opening = {
+    readonly machinefile?: string;
+    readonly name?: string;
+    readonly on?: string;
+};
 
 export type Layer =
     | {
@@ -211,7 +215,7 @@ export function spawnOf(around: Pick<Around, 'view'>, from?: Opening): Spawn {
         device: deviceOf(view, entry, from?.on),
         request: undefined,
         machinefile: entry?.id ?? '',
-        name: '',
+        name: from?.name ?? '',
         ...(from?.machinefile === undefined ? { proposed: true } : {}),
     };
 }
