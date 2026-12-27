@@ -1,0 +1,24 @@
+{
+    "name": "@spwn/components",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The generic components every display is drawn with.",
+    "type": "module",
+    "exports": {
+        "./graphite": "./contract/graphite.ts",
+        "./graphite/specimen": "./contract/specimen.ts",
+        "./graphite.css": "./contract/graphite.css"
+    },
+    "scripts": {
+        "test": "node ../../../test/run/unmoved.ts vitest --run"
+    },
+    "dependencies": {
+        "react": "^19.3.1"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "react-dom": "^19.3.1"
+    }
+}

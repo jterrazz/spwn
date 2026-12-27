@@ -63,9 +63,9 @@ and I-08. A repository check alone does not run the toolchain's checks.
   Avoid `sandbox`, `mock`, `fake`, `stub`, `world`, `shim` and `kit`,
   including plurals, and words beginning with `simulat`.
 - [I-35 and I-36](__setup__/rules/guard.ts) reserve `spwn-supervise` in
-  non-test zone scripts for [the plan child](../../core/engine/system/internal/application/root/steps.ts).
+  non-test zone scripts for [the plan child](../../packages/core/engine/system/internal/application/root/steps.ts).
   Its request and step types have an allowed field list with no guard
-  path. Their `input` is [bounded bytes](../../core/engine/system/specs/root/child/input.test.ts)
+  path. Their `input` is [bounded bytes](../../packages/core/engine/system/specs/root/child/input.test.ts)
   for the step's standard input. Nothing is resolved from it. The native door has a 2,460-line Rust budget, excluding `target`,
   `tests` and `*_test.rs` in the rule's scan.
 - [I-38](__setup__/rules/private.ts) refuses the names of the maintainer's
@@ -73,12 +73,12 @@ and I-08. A repository check alone does not run the toolchain's checks.
   digests. A refusal says the file and the line, never the name, and
   gives the invented ones to write. A name joined from two strings by a
   program is not seen.
-- [I-39](__setup__/rules/commands.ts) refuses a sentence of `core/`,
-  `extensions/`, `primitives/`, `app/cli/`, `app/engine/` or the window that
+- [I-39](__setup__/rules/commands.ts) refuses a sentence of `packages/core/`,
+  `packages/extensions/`, `packages/primitives/`, `apps/cli/`, `apps/engine/` or the window that
   shows a command without its program. A command is one a brick publishes, or
-  one word of `app/cli/commands.yaml`, shown alone or with its options, as
+  one word of `apps/cli/commands.yaml`, shown alone or with its options, as
   `reset --record`. A `contract/`, a `new Mode` and the `question` of a call
-  write `spwn`, which [the name of the program](../../core/kernel/program/README.md)
+  write `spwn`, which [the name of the program](../../packages/core/kernel/program/README.md)
   fills. Any other sentence writes `${program}`, so a literal `spwn` before a
   command is refused there. A `fix` or a `repair` that is a command whole is
   read as one. It reads what is written, never a command a function returns.
@@ -87,7 +87,7 @@ and I-08. A repository check alone does not run the toolchain's checks.
   the guides,
   when the [reference](../../docs/reference/commands.md) has no such command or
   no such option of it. A command of a developer, which the reference leaves
-  out, is held to its inputs in the [command line](../../app/cli/commands.yaml),
+  out, is held to its inputs in the [command line](../../apps/cli/commands.yaml),
   or to the usage its brick's guide prints.
   What a person named a thing, as in a folder named `spwn notes`, is not judged.
 - [I-41](__setup__/rules/cited.ts) refuses a comment that cites a plan, a

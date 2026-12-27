@@ -51,7 +51,7 @@ export function guest(
 }
 
 // value: the programs Spwn runs by a path of its own, which never meet a bin's PATH, read from its code:
-// `/usr/bin/ssh` (core/machine/machine/internal/infrastructure/replaced, app/cli reach), `/usr/bin/security` (vault's
+// `/usr/bin/ssh` (packages/core/machine/machine/internal/infrastructure/replaced, apps/cli reach), `/usr/bin/security` (vault's
 // keychain), `/usr/bin/sudo` and `/bin/sh` (the root plan seam), `/usr/bin/sandbox-exec` (cells), `/usr/bin/codesign`
 // and `/usr/bin/open` (the app and its upgrade). A proof of a built engine on a bin says nothing of their runs.
 

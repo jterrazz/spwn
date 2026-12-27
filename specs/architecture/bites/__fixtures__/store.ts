@@ -4,7 +4,7 @@ import type { Fixture } from '../../__setup__/bites.ts';
 const named = (extension: string, entry: string): string =>
     `${extension}: has the name of what the plugin ${entry} gives a machine: an extension adds a capability to the program, and a thing a machine can have is a plugin of the store`;
 
-const timezone = sound()['store/plugins/timezone.yaml'] ?? '';
+const timezone = sound()['store/machines/plugins/timezone.yaml'] ?? '';
 
 // value: crossings of V-04.
 export const fixturesV04: readonly Fixture[] = [
@@ -12,18 +12,18 @@ export const fixturesV04: readonly Fixture[] = [
         rule: 'V-04',
         breaks: 'an extension named after a thing a machine can have',
         patch: {
-            'store/plugins/docker.yaml': 'kind: plugin\n',
-            'extensions/docker/README.md': '# docker\n',
-            'extensions/docker/extension.yaml': manifest('docker'),
-            'extensions/docker/extension.ts': "import type { Api } from '@spwn/core/extension';\n",
+            'store/machines/plugins/docker.yaml': 'kind: plugin\n',
+            'packages/extensions/machines/docker/README.md': '# docker\n',
+            'packages/extensions/machines/docker/extension.yaml': manifest('docker'),
+            'packages/extensions/machines/docker/extension.ts': "import type { Api } from '@spwn/core/extension';\n",
         },
-        says: [named('extensions/docker', 'store/plugins/docker')],
+        says: [named('packages/extensions/machines/docker', 'store/machines/plugins/docker')],
     },
     {
         rule: 'V-04',
         breaks: 'an extension named after a command a plugin provides',
-        patch: { 'store/plugins/timezone.yaml': `${timezone}provides: [storage]\n` },
-        says: [named('extensions/storage', 'store/plugins/timezone')],
+        patch: { 'store/machines/plugins/timezone.yaml': `${timezone}provides: [storage]\n` },
+        says: [named('packages/extensions/machines/storage', 'store/machines/plugins/timezone')],
     },
 ];
 
@@ -35,14 +35,14 @@ export const fixturesS07: readonly Fixture[] = [
     {
         rule: 'S-07',
         breaks: 'an image whose document claims its own lockdown',
-        patch: { 'store/images/ubuntu.yaml': 'kind: image\nlockdown: proved\n' },
-        says: [claims('store/images/ubuntu.yaml')],
+        patch: { 'store/machines/images/ubuntu.yaml': 'kind: image\nlockdown: proved\n' },
+        says: [claims('store/machines/images/ubuntu.yaml')],
     },
     {
         rule: 'S-07',
         breaks: 'a document in a folder of an image that claims its lockdown',
-        patch: { 'store/images/ubuntu/cloud.yaml': 'kind: image\nlockdown: proved\n' },
-        says: [claims('store/images/ubuntu/cloud.yaml')],
+        patch: { 'store/machines/images/ubuntu/cloud.yaml': 'kind: image\nlockdown: proved\n' },
+        says: [claims('store/machines/images/ubuntu/cloud.yaml')],
     },
 ];
 
@@ -55,49 +55,49 @@ export const fixturesS01: readonly Fixture[] = [
         rule: 'S-01',
         breaks: 'an entry that is a folder with no file of its name',
         patch: {
-            'store/plugins/clock/entry.yaml':
+            'store/machines/plugins/clock/entry.yaml':
                 "kind: plugin\nsummary: 'The clock.'\nsettings:\n    - {name: clock, summary: 'The clock.'}\n",
         },
         says: [
-            'store/plugins/clock: an entry is one file, `plugins/<name>.yaml`, and a folder only carries the files of the entry named like it',
+            'store/machines/plugins/clock: an entry is one file, `plugins/<name>.yaml`, and a folder only carries the files of the entry named like it',
         ],
     },
     {
         rule: 'S-01',
         breaks: 'a file of a kind that is no entry',
-        patch: { 'store/plugins/notes.md': 'soon\n' },
-        says: ['store/plugins/notes.md: a kind holds its entries, `<name>.yaml`, and its README alone'],
+        patch: { 'store/machines/plugins/notes.md': 'soon\n' },
+        says: ['store/machines/plugins/notes.md: a kind holds its entries, `<name>.yaml`, and its README alone'],
     },
     {
         rule: 'S-01',
         breaks: 'an entry filed under another kind',
-        patch: { 'store/plugins/timezone.yaml': 'kind: image\n' },
-        says: ['store/plugins/timezone.yaml: an entry declares its own kind, the one of its folder'],
+        patch: { 'store/machines/plugins/timezone.yaml': 'kind: image\n' },
+        says: ['store/machines/plugins/timezone.yaml: an entry declares its own kind, the one of its folder'],
     },
     {
         rule: 'S-01',
         breaks: 'an entry that says its name',
         patch: {
-            'extensions/accounts/extension.yaml': signingIn,
-            'extensions/accounts/store/sign-in/gh.yaml': 'kind: sign-in\nname: gh\n',
+            'packages/extensions/machines/accounts/extension.yaml': signingIn,
+            'packages/extensions/machines/accounts/store/sign-in/gh.yaml': 'kind: sign-in\nname: gh\n',
         },
         says: [
-            'extensions/accounts/store/sign-in/gh.yaml: `name` is no key of an entry: it is named by its file, so remove the line',
+            'packages/extensions/machines/accounts/store/sign-in/gh.yaml: `name` is no key of an entry: it is named by its file, so remove the line',
         ],
     },
     {
         rule: 'S-01',
         breaks: 'an extension that ships entries of a kind it does not declare',
-        patch: { 'extensions/accounts/store/setting/timezone.yaml': 'kind: setting\n' },
+        patch: { 'packages/extensions/machines/accounts/store/setting/timezone.yaml': 'kind: setting\n' },
         says: [
-            'extensions/accounts/store/setting: an extension ships entries of the kinds it declares alone',
+            'packages/extensions/machines/accounts/store/setting: an extension ships entries of the kinds it declares alone',
         ],
     },
     {
         rule: 'S-01',
         breaks: 'an entry that is no document',
-        patch: { 'store/plugins/timezone.yaml': 'kind: [plugin\n' },
-        says: ['store/plugins/timezone.yaml: it is no document'],
+        patch: { 'store/machines/plugins/timezone.yaml': 'kind: [plugin\n' },
+        says: ['store/machines/plugins/timezone.yaml: it is no document'],
     },
 ];
 
@@ -108,25 +108,25 @@ export const fixturesS02: readonly Fixture[] = [
     {
         rule: 'S-02',
         breaks: 'a plugin that names a plugin pack',
-        patch: { 'store/plugins/timezone.yaml': `${timezone}packs: ['@spwn/tools']\n` },
+        patch: { 'store/machines/plugins/timezone.yaml': `${timezone}packs: ['@spwn/tools']\n` },
         says: [
-            `store/plugins/timezone: names @spwn/tools under \`packs\`, which an entry of plugins never does: ${owners}`,
+            `store/machines/plugins/timezone: names @spwn/tools under \`packs\`, which an entry of plugins never does: ${owners}`,
         ],
     },
     {
         rule: 'S-02',
         breaks: 'a plugin that requires a plugin the store does not hold',
-        patch: { 'store/plugins/timezone.yaml': `${timezone}requires: ['@spwn/ghost']\n` },
+        patch: { 'store/machines/plugins/timezone.yaml': `${timezone}requires: ['@spwn/ghost']\n` },
         says: [
-            'store/plugins/timezone: names @spwn/ghost under `requires`, which is no entry of store/plugins',
+            'store/machines/plugins/timezone: names @spwn/ghost under `requires`, which is no entry of store/machines/plugins',
         ],
     },
     {
         rule: 'S-02',
         breaks: 'a shipped plugin that names a file of the owner',
-        patch: { 'store/plugins/timezone.yaml': `${timezone}requires: [clock]\n` },
+        patch: { 'store/machines/plugins/timezone.yaml': `${timezone}requires: [clock]\n` },
         says: [
-            "store/plugins/timezone: names clock under `requires`, which is a file of the owner: what ships names what ships, `'@spwn/clock'`",
+            "store/machines/plugins/timezone: names clock under `requires`, which is a file of the owner: what ships names what ships, `'@spwn/clock'`",
         ],
     },
 ];

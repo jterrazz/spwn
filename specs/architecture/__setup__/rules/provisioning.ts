@@ -1,50 +1,56 @@
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 
-import { filesAt } from '../../../../core/engine/specs/extensiontest/__setup__/home.ts';
-import { newMachine } from '../../../../core/engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { writtenDown } from '../../../../core/engine/specs/extensiontest/__setup__/spoken.ts';
-import { withDocuments } from '../../../../core/extension/filed.ts';
-import { given } from '../../../../core/kernel/confirmation/confirmation.ts';
-import { background } from '../../../../core/kernel/confirmation/context.ts';
-import { writes } from '../../../../core/kernel/step/step.ts';
-import type { Step } from '../../../../core/kernel/step/step.ts';
+import { filesAt } from '../../../../packages/core/engine/specs/extensiontest/__setup__/home.ts';
+import { newMachine } from '../../../../packages/core/engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { writtenDown } from '../../../../packages/core/engine/specs/extensiontest/__setup__/spoken.ts';
+import { withDocuments } from '../../../../packages/core/extension/filed.ts';
+import { given } from '../../../../packages/core/kernel/confirmation/confirmation.ts';
+import { background } from '../../../../packages/core/kernel/confirmation/context.ts';
+import { writes } from '../../../../packages/core/kernel/step/step.ts';
+import type { Step } from '../../../../packages/core/kernel/step/step.ts';
 import {
     judgedBy,
     onlyOf,
-} from '../../../../core/machine/overview/specs/overview/__setup__/checked.ts';
-import { runs, source } from '../../../../core/machine/plugin/internal/application/source.ts';
-import { resolve, unruled } from '../../../../core/machine/plugin/internal/domain/resolution.ts';
-import { probesIn } from '../../../../core/machine/plugin/specs/plugin/__setup__/batch.adapter.ts';
+} from '../../../../packages/core/machine/overview/specs/overview/__setup__/checked.ts';
+import {
+    runs,
+    source,
+} from '../../../../packages/core/machine/plugin/internal/application/source.ts';
+import {
+    resolve,
+    unruled,
+} from '../../../../packages/core/machine/plugin/internal/domain/resolution.ts';
+import { probesIn } from '../../../../packages/core/machine/plugin/specs/plugin/__setup__/batch.adapter.ts';
 import {
     installing,
     recordOf,
     removal,
     updating,
-} from '../../../../core/machine/plugin/specs/plugin/__setup__/bench.ts';
-import { inWorld } from '../../../../core/machine/plugin/specs/plugin/__setup__/store.ts';
-import { run } from '../../../../core/machine/plugin/specs/plugin/files/__setup__/home.ts';
+} from '../../../../packages/core/machine/plugin/specs/plugin/__setup__/bench.ts';
+import { inWorld } from '../../../../packages/core/machine/plugin/specs/plugin/__setup__/store.ts';
+import { run } from '../../../../packages/core/machine/plugin/specs/plugin/files/__setup__/home.ts';
 import {
     fakeMac,
     held,
     mac as macHome,
-} from '../../../../core/machine/plugin/specs/plugin/files/__setup__/macos.ts';
-import { compose as settings } from '../../../../core/machine/setting/composition.ts';
-import { folder } from '../../../../core/machine/setting/specs/setting/__setup__/proofs.ts';
-import { document as manifest } from '../../../../core/plugin/manifest.ts';
-import { worker } from '../../../../core/plugin/specs/schema/provision/__setup__/batch.ts';
+} from '../../../../packages/core/machine/plugin/specs/plugin/files/__setup__/macos.ts';
+import { compose as settings } from '../../../../packages/core/machine/setting/composition.ts';
+import { folder } from '../../../../packages/core/machine/setting/specs/setting/__setup__/proofs.ts';
+import { document as manifest } from '../../../../packages/core/plugin/manifest.ts';
+import { worker } from '../../../../packages/core/plugin/specs/schema/provision/__setup__/batch.ts';
 import {
     name as cased,
     files,
     formula,
     pkg,
     shippedName,
-} from '../../../../core/plugin/specs/schema/provision/__setup__/machine.ts';
+} from '../../../../packages/core/plugin/specs/schema/provision/__setup__/machine.ts';
 import type {
     Ground,
     Machine,
     Setting,
-} from '../../../../core/plugin/specs/schema/provision/__setup__/machine.ts';
+} from '../../../../packages/core/plugin/specs/schema/provision/__setup__/machine.ts';
 import { opened, removed } from '../../../../packages/test/run/folder.ts';
 
 // value: the file the ledger runs its provisioning cases by, in a process of its own.

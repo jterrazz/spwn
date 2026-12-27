@@ -2,16 +2,16 @@ import { filesOf } from '../../__setup__/files.ts';
 import { casesIn, readiness } from './__setup__/readiness.ts';
 import type { Evidence } from './__setup__/readiness.ts';
 
-const passing = 'app/cli/specs/stories/bare/one.spec.yaml';
-const parked = 'app/cli/specs/stories/bare/two.spec.yaml';
-const uncounted = 'extensions/ports/specs/stories/new.spec.yaml';
+const passing = 'apps/cli/specs/stories/bare/one.spec.yaml';
+const parked = 'apps/cli/specs/stories/bare/two.spec.yaml';
+const uncounted = 'packages/extensions/machines/ports/specs/stories/new.spec.yaml';
 
 function story(command: string, stdout: string): string {
     return `runs:\n    - command: ${command}\n      exit: 0\n      stdout: ${stdout}\n`;
 }
 
-const cell = 'core/engine/system/specs/cell/root/root.test.ts';
-const here = 'core/kernel/specs/one.test.ts';
+const cell = 'packages/core/engine/system/specs/cell/root/root.test.ts';
+const here = 'packages/core/kernel/specs/one.test.ts';
 const passed = [
     { ended: 'passed', file: cell, name: ' root' },
     { ended: 'passed', file: here, name: 'one says' },
@@ -31,7 +31,7 @@ const ready: Evidence = {
         'specs/stories/parked.txt': `${parked} parked for the Agent space\n`,
         'specs/stories/passing.txt': `${passing}\n`,
     }),
-    tracked: [passing, parked, 'app/cli/specs/stand-in/ended/ended.test.ts'],
+    tracked: [passing, parked, 'apps/cli/specs/stand-in/ended/ended.test.ts'],
 };
 
 describe('readiness', () => {
@@ -60,7 +60,7 @@ describe('readiness', () => {
                         beyond: ['option start --wait'],
                         count: 1,
                         direction: 'ceiling',
-                        name: 'app/cli/specs/stories/pending.txt',
+                        name: 'apps/cli/specs/stories/pending.txt',
                     },
                 ],
             },
@@ -87,12 +87,13 @@ describe('readiness', () => {
             'a field a plugin declares that nothing reads',
             {
                 files: filesOf({
-                    'core/plugin/specs/schema/no-consumer.yaml': 'service: No relay runs.\n',
+                    'packages/core/plugin/specs/schema/no-consumer.yaml':
+                        'service: No relay runs.\n',
                     'specs/stories/parked.txt': `${parked} parked for the Agent space\n`,
                     'specs/stories/passing.txt': `${passing}\n`,
                 }),
             },
-            'no effect: core/plugin/specs/schema/no-consumer.yaml holds 1',
+            'no effect: packages/core/plugin/specs/schema/no-consumer.yaml holds 1',
         ],
         [
             'a generated file edited by hand',

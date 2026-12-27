@@ -35,8 +35,8 @@ const { bun, parts: held } = inside();
 if (bun !== read('.bun-version').trim()) {
     throw new Error(`the parts inside Bun are those of ${bun}: make bun-parts`);
 }
-const app = crates('app/desktop/native');
-const door = crates('native/door');
+const app = crates('apps/desktop/native');
+const door = crates('packages/native/door');
 const parts = [
     ...new Map(
         [...others(), ...packages(shipped), ...door, ...app].map((one) => [one.name, one]),
@@ -47,7 +47,7 @@ if (bare.length > 0) {
     throw new Error(`no text of the license of ${bare.join(', ')}`);
 }
 
-writeFileSync(join(tree, 'app/desktop/native/Credits.rtf'), notices(parts, read('LICENSE')));
+writeFileSync(join(tree, 'apps/desktop/native/Credits.rtf'), notices(parts, read('LICENSE')));
 
 // value: the page with one of its tables written again, the one whose second column has this title.
 function tabled(text: string, title: string, some: readonly Part[]): string {
@@ -63,10 +63,12 @@ writeFileSync(join(tree, page), tabled(first, 'Parts of Bun', held));
 
 // value: the crates a lockfile holds and no release takes, those of another platform or of the build alone.
 const unshipped = Object.fromEntries(
-    Object.entries({ 'app/desktop/native': app, 'native/door': door }).map(([folder, taken]) => {
-        const names = new Set(taken.map(({ name }) => name));
-        return [folder, locked(folder).filter((name) => !names.has(name))];
-    }),
+    Object.entries({ 'apps/desktop/native': app, 'packages/native/door': door }).map(
+        ([folder, taken]) => {
+            const names = new Set(taken.map(({ name }) => name));
+            return [folder, locked(folder).filter((name) => !names.has(name))];
+        },
+    ),
 );
 writeFileSync(
     join(tree, 'specs/shipped/licenses/__fixtures__/unshipped.json'),

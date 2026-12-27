@@ -70,7 +70,7 @@ sudo usermod -aG docker "$USER"
 
 Restart the machine, and run the checks again.
 
-This job brings a small sample with made-up data. [Run it](../../store/machinefiles/README.md#try-the-sample)
+This job brings a small sample with made-up data. [Run it](../../store/machines/machinefiles/README.md#try-the-sample)
 to see the tools work together before you sign in anywhere.
 
 ## If it goes wrong
@@ -96,4 +96,4 @@ The image stays, so the next machine starts without that download.
 ## Next
 
 - [Approve a change](../guides/approve-a-change.md) covers partial plans, nightly runs and removals.
-- [Pick another job](../../store/machinefiles/README.md#pick-a-computer) lists the five, and what each needs from you.
+- [Pick another job](../../store/machines/machinefiles/README.md#pick-a-computer) lists the five, and what each needs from you.

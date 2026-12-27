@@ -11,7 +11,7 @@ import { isAct, says } from './commands.ts';
 const page = 'docs/reference/commands.md';
 
 // value: the commands of the command line, where alone those of a developer are written.
-const developer = 'app/cli/commands.yaml';
+const developer = 'apps/cli/commands.yaml';
 
 // value: what stands in a sentence for a value written as it runs.
 const hole = '\u0000';
@@ -65,7 +65,7 @@ function rowsOf(text: string): readonly (readonly [string, Row])[] {
 // value: a call of the engine a developer types, whose options its contract declares: read from the usage its brick's
 // generated guide prints, and known by its name alone where no guide prints one.
 function guided(tree: Tree, name: string): Row {
-    const from = `core/engine/${name.split(' ')[0] ?? ''}/skill/SKILL.md`;
+    const from = `packages/core/engine/${name.split(' ')[0] ?? ''}/skill/SKILL.md`;
     const usage = (tree.files.read(from) ?? '')
         .split('\n')
         .find((one) => one.startsWith('Usage: ') && one.includes(` ${name} `));
@@ -191,9 +191,9 @@ function refused(at: string, text: string, rows: Rows, act = false): readonly st
 // value: the plugins of the store, whose checks say what to run.
 function storeOf(tree: Tree): readonly string[] {
     return tree.files
-        .list('store/plugins')
+        .list('store/machines/plugins')
         .filter(({ folder, name }) => !folder && name.endsWith('.yaml'))
-        .map(({ name }) => `store/plugins/${name}`);
+        .map(({ name }) => `store/machines/plugins/${name}`);
 }
 
 // invariant: a command a sentence or a guide shows is one of the reference, with options it reads there, so a person

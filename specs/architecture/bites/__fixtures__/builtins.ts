@@ -21,8 +21,8 @@ export const fixturesI29: readonly Fixture[] = [
     {
         rule: 'I-29',
         breaks: 'a file that sets a property of globalThis',
-        patch: { 'app/engine/engine.ts': 'globalThis.fetch = () => undefined;\n' },
-        says: [`app/engine/engine.ts: line 1 changes a built-in: ${why}`],
+        patch: { 'apps/engine/engine.ts': 'globalThis.fetch = () => undefined;\n' },
+        says: [`apps/engine/engine.ts: line 1 changes a built-in: ${why}`],
     },
     {
         rule: 'I-29',

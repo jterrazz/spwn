@@ -1,9 +1,9 @@
 import { connect } from 'node:net';
 import type { Duplex } from 'node:stream';
 
-import { guest as reached } from '../../../../core/engine/link/internal/infrastructure/door/guest.ts';
-import type { Ran } from '../../../../core/engine/link/internal/infrastructure/door/ran.ts';
-import { background } from '../../../../core/kernel/confirmation/context.ts';
+import { guest as reached } from '../../../../packages/core/engine/link/internal/infrastructure/door/guest.ts';
+import type { Ran } from '../../../../packages/core/engine/link/internal/infrastructure/door/ran.ts';
+import { background } from '../../../../packages/core/kernel/confirmation/context.ts';
 import { asynchronous } from './enclave.ts';
 import type { DeviceKey } from './enclave.ts';
 
@@ -21,7 +21,7 @@ export interface Shell {
 
 const never = new AbortController().signal;
 
-// invariant: a guest is dialed by the link's own guest dial (`core/engine/link`), with a device key that signs by a
+// invariant: a guest is dialed by the link's own guest dial (`packages/core/engine/link`), with a device key that signs by a
 // Promise, under the host key pinned for it: an ed25519 key with the print pinned, or the handshake is refused before
 // this Mac's key signs.
 export const guest = async (

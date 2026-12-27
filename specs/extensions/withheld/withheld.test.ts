@@ -2,19 +2,19 @@ import { settled } from '@spwn/test/double';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { strict } from '../../../core/extension/strict.ts';
-import { background } from '../../../core/kernel/confirmation/context.ts';
-import { compose } from '../../../core/machine/machinefile/composition.ts';
-import { applies, plan } from '../../../core/machine/machinefile/contract/documents.ts';
-import { plan as page } from '../../../core/machine/machinefile/internal/infrastructure/page/plan.ts';
+import { strict } from '../../../packages/core/extension/strict.ts';
+import { background } from '../../../packages/core/kernel/confirmation/context.ts';
+import { compose } from '../../../packages/core/machine/machinefile/composition.ts';
+import { applies, plan } from '../../../packages/core/machine/machinefile/contract/documents.ts';
+import { plan as page } from '../../../packages/core/machine/machinefile/internal/infrastructure/page/plan.ts';
 import {
     machineOf,
     projectOf,
     shownDigest,
-} from '../../../core/machine/machinefile/specs/machinefile/__setup__/proofs.ts';
-import { compose as settings } from '../../../core/machine/setting/composition.ts';
-import { Block } from '../../../core/plugin/block.ts';
-import { Effect } from '../../../core/plugin/plugin.ts';
+} from '../../../packages/core/machine/machinefile/specs/machinefile/__setup__/proofs.ts';
+import { compose as settings } from '../../../packages/core/machine/setting/composition.ts';
+import { Block } from '../../../packages/core/plugin/block.ts';
+import { Effect } from '../../../packages/core/plugin/plugin.ts';
 
 describe('withheld', () => {
     afterEach(settled);

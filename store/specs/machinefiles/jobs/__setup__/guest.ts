@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export const plugins = join(import.meta.dirname, '../../../../plugins');
+export const plugins = join(import.meta.dirname, '../../../../machines/plugins');
 const homes: string[] = [];
 
 export const installers = [

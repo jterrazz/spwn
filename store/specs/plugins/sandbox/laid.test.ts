@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const scripts = join(import.meta.dir, '../../../plugins/browser-sandbox/scripts');
+const scripts = join(import.meta.dir, '../../../machines/plugins/browser-sandbox/scripts');
 const made: string[] = [];
 
 // value: the programs of the system the scripts ask, each noting its words; the parser of AppArmor loads and unloads a

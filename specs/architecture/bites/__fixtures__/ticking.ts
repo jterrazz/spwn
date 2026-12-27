@@ -3,7 +3,7 @@ import type { Fixture } from '../../__setup__/bites.ts';
 const waited =
     'an extension keeps no time, network or program of its own: declare a job with `every` and `why`, and reach the machine through the handle it is given';
 
-const extension = 'extensions/example/extension.ts';
+const extension = 'packages/extensions/machines/example/extension.ts';
 
 // value: crossings of I-26 by an extension: every way to run beside the engine's beat.
 export const fixturesTicking: readonly Fixture[] = [

@@ -12,12 +12,12 @@ const check = workflow(
 // value: a tree of one suite a job runs, and the recipe of its target.
 const sound = {
     '.github/workflows/check.yaml': check,
-    'core/a/a.test.ts': "test('a', () => {});\n",
+    'packages/core/a/a.test.ts': "test('a', () => {});\n",
     [unplayedFile]: '',
 };
 const recipe = (target: string): string =>
     target === 'test'
-        ? "bun packages/test/route/route.ts test --path-ignore-patterns='specs/left/**' ./core ./specs\n"
+        ? "bun packages/test/route/route.ts test --path-ignore-patterns='specs/left/**' ./packages/core ./specs\n"
         : '';
 
 export function judged(added: Readonly<Record<string, string>>): readonly string[] {

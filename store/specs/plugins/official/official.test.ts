@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { installer } from '../__setup__/installer.ts';
 
 // value: the folder of the store's plugins.
-const folder = join(import.meta.dirname, '../../../plugins');
+const folder = join(import.meta.dirname, '../../../machines/plugins');
 
 // value: what the spec reads of a script of a plugin: the address it is fetched from, or the words it runs.
 type Method = {

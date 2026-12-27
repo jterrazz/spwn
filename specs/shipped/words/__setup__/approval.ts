@@ -1,6 +1,6 @@
-import { actOf } from '../../../../app/desktop/src/application/fleet/acts.ts';
-import { commandOf, readOf } from '../../../../app/desktop/src/application/fleet/commands.ts';
-import { rulesOf } from '../../../../app/desktop/src/infrastructure/outbound/engine/fleet/observed.ts';
+import { actOf } from '../../../../apps/desktop/src/application/fleet/acts.ts';
+import { commandOf, readOf } from '../../../../apps/desktop/src/application/fleet/commands.ts';
+import { rulesOf } from '../../../../apps/desktop/src/infrastructure/outbound/engine/fleet/observed.ts';
 
 // value: the same read and gestures as the window, with the channel baked in by this run.
 const answer: unknown = JSON.parse(process.argv[2] ?? '');

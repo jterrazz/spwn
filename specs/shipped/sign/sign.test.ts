@@ -189,7 +189,7 @@ describe('sign', () => {
     // ("The release build needs the JIT entitlements").
     test("asks the hardened runtime for the engine's JIT and for nothing else", () => {
         // Given - the entitlements every signature of the engine is made with
-        const asked = readFileSync(join(tree, 'app/engine/engine.entitlements'), 'utf8');
+        const asked = readFileSync(join(tree, 'apps/engine/engine.entitlements'), 'utf8');
         const granted = [...asked.matchAll(/<key>(?<key>[^<]+)<\/key>\s*<(?<value>\w+)\/>/gu)];
 
         // Then - each key it holds is read with its value, and it names the JIT alone, granted
@@ -201,7 +201,7 @@ describe('sign', () => {
 
     test("asks the hardened runtime for the command line's JIT and for nothing else", () => {
         // Given - the entitlements every signature of the command line is made with
-        const asked = readFileSync(join(tree, 'app/cli/spwn.entitlements'), 'utf8');
+        const asked = readFileSync(join(tree, 'apps/cli/spwn.entitlements'), 'utf8');
         const granted = [...asked.matchAll(/<key>(?<key>[^<]+)<\/key>\s*<(?<value>\w+)\/>/gu)];
 
         // Then - each key it holds is read with its value, and it names the JIT alone, granted

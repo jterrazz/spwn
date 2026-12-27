@@ -1,6 +1,6 @@
 import ts from 'typescript';
 
-import { brickOf } from '../place.ts';
+import { specimen } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import { lineOf, nodesOf, productFiles, sourceOf, unwrapped } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
@@ -84,7 +84,7 @@ function answersMode(node: ts.Node): node is ts.SignatureDeclaration {
 
 // value: the one file that makes a failure from a value made elsewhere: the kernel's carrier, which tells a failure
 // that crossed from another process word for word.
-const carrier = 'core/kernel/command/carried.ts';
+const carrier = 'packages/core/kernel/command/carried.ts';
 
 // value: whether a failure's one argument is written where it is, an object or a text.
 function literalOrText(node: ts.Expression): boolean {
@@ -134,15 +134,6 @@ function failureFields(
     return (written(fields.get('repair')) ?? '').trim() === ''
         ? `${at}: the failure ${code} does not hold its repair: \`repair\` is one text, what a person does next`
         : undefined;
-}
-
-// value: whether a file is of the specimen extension, whose failures copy the ones it shows.
-function specimen(tree: Tree, file: string): boolean {
-    const brick = tree.bricks.get(brickOf(tree, file));
-    return (
-        brick?.extension === true &&
-        brick.path.slice(brick.path.lastIndexOf('/') + 1) === tree.zones.get(brick.zone)?.specimen
-    );
 }
 
 const builds =
@@ -207,6 +198,8 @@ function failuresOf(tree: Tree, file: string, declaredIn: Map<string, string>): 
         }
         const judged = judgedHere(source, file, at, node);
         const wrong = judged.wrong === undefined ? [] : [judged.wrong];
+        // value: the specimen's failures copy the ones it shows.
+
         if (judged.code === undefined || specimen(tree, file)) {
             return wrong;
         }

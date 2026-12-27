@@ -74,3 +74,16 @@ export function readOnce(files: Files): Files {
         },
     };
 }
+
+// value: the folder of every extension of the tree, `packages/extensions/<domain>/<name>`: the ones that hold a
+// declaration, domain after domain.
+export function extensionFolders(files: Files): readonly string[] {
+    const inside = (folder: string): readonly string[] =>
+        files
+            .list(folder)
+            .filter((entry) => entry.folder && entry.name !== 'node_modules')
+            .map((entry) => `${folder}/${entry.name}`);
+    return inside('packages/extensions')
+        .flatMap(inside)
+        .filter((path) => files.read(`${path}/extension.yaml`) !== undefined);
+}

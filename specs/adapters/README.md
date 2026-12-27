@@ -21,7 +21,7 @@ guest check. These tests run separately from the [default suite](../../Makefile)
 - The fingerprint test makes fresh keys in a temporary home and compares
   the results with `ssh-keygen`.
 - Only a Mac can exercise the real keychain. The test lays down files in
-  a temporary home with `security` and uses the [native door](../../native/door/README.md)
+  a temporary home with `security` and uses the [native door](../../packages/native/door/README.md)
   to reach them. Check that locking, removal and repeated forgetting
   leave other services' items intact. A separate case uses the path of a
   missing login keychain. A pass off macOS cannot establish either result.

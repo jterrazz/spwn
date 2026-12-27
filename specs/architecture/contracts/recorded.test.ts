@@ -4,11 +4,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { AT_TERMINAL } from '../../../app/desktop/src/application/fleet/said.ts';
-import { ACTIONS } from '../../../app/desktop/src/infrastructure/inbound/window/parts/recorded.tsx';
-import { declared } from '../../../app/engine/declared.ts';
-import { turned } from '../../../app/engine/held.ts';
-import { excused, lined } from '../../../app/engine/lined.ts';
+import { AT_TERMINAL } from '../../../apps/desktop/src/application/fleet/said.ts';
+import { ACTIONS } from '../../../apps/desktop/src/infrastructure/inbound/window/parts/recorded.tsx';
+import { declared } from '../../../apps/engine/declared.ts';
+import { turned } from '../../../apps/engine/held.ts';
+import { excused, lined } from '../../../apps/engine/lined.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -47,7 +47,7 @@ describe('recorded', () => {
 
     test('the sign-ins the window sends to a terminal are those that ask there', () => {
         // Given - each service of the store
-        const folder = join(root, 'extensions/accounts/store/sign-in');
+        const folder = join(root, 'packages/extensions/machines/accounts/store/sign-in');
         const asking = readdirSync(folder)
             .filter((file) => /^terminal: true$/mu.test(readFileSync(join(folder, file), 'utf8')))
             .map((file) => file.replace('.yaml', ''));

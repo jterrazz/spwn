@@ -7,7 +7,7 @@ Sandboxes are a draft. No `sandboxes` command ships. See [the running commands](
 
 ## Context
 
-A sandbox is a place where agents run together. Agents, skills and teams are files of the project, each `<kind>/<name>.yaml` written through the one door of `core/engine/system`. A sandbox needs a place to be declared too.
+A sandbox is a place where agents run together. Agents, skills and teams are files of the project, each `<kind>/<name>.yaml` written through the one door of `packages/core/engine/system`. A sandbox needs a place to be declared too.
 
 ## Decision
 

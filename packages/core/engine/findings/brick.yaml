@@ -1,0 +1,41 @@
+brick: findings
+purpose: 'What needs the owner: ranked, counted per scope, and cleared only from this Mac.'
+status: living
+language: go
+needs:
+    - packages/core/kernel/call
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/record
+    - packages/core/kernel/schema
+    - packages/core/engine/device
+    - packages/core/engine/facts
+    - packages/core/engine/permissions
+publishes:
+    calls:
+        - needs.list
+        - needs.show
+        - needs.fix
+        - needs.clear
+    far:
+        - needs.list
+        - needs.show
+    plans:
+        - needs.fix
+        - needs.clear
+    inputs:
+        needs.list:
+            - { name: all, as: switch }
+        needs.show:
+            - { name: id, as: argument, of: needs, required: true, subject: true }
+        needs.fix:
+            - { name: id, as: argument, of: needs, required: true, subject: true }
+        needs.clear:
+            - { name: id, as: argument, of: needs, required: true, subject: true }
+    records:
+        - findings.tried
+    refuses:
+        needs.list: [findings.fleet-unread]
+        needs.show: [findings.fleet-unread, findings.no-need]
+        needs.fix: [findings.fleet-unread, findings.no-need, findings.far, findings.by-hand]
+        needs.clear: [findings.fleet-unread, findings.no-need]

@@ -11,9 +11,9 @@ person: you. The script runs with the same rights as Spwn.
 **So treat everything Spwn keeps as open to any program running as you.** That covers saved values,
 the record of who may use them and the list of paired Macs. No separate helper guards them yet.
 Before you save a value, read
-[what the vault does not protect against](../../core/engine/vault/README.md#what-does-the-vault-not-protect-against).
+[what the vault does not protect against](../../packages/core/engine/vault/README.md#what-does-the-vault-not-protect-against).
 
-Spwn and Spwn Next do not change this. [Each](../../core/kernel/program/channels.ts) has its own name,
+Spwn and Spwn Next do not change this. [Each](../../packages/core/kernel/program/channels.ts) has its own name,
 identifier, command, state and keychain service, so one cannot upset the other by accident. They still
 run as the same person.
 
@@ -27,7 +27,7 @@ A machine gets it only after you approve that machine:
 1. `spwn vault grant` asks for you, at this Mac. A paired Mac cannot answer in your place.
 2. The approval names one creation of the machine. Delete `build`, make a new `build`, and the new one
    gets nothing.
-3. Spwn [checks the machine and the approval](../../core/engine/vault/internal/application/handing.ts), then
+3. Spwn [checks the machine and the approval](../../packages/core/engine/vault/internal/application/handing.ts), then
    puts the value in the machine's memory. It does so again after each start Spwn makes.
 
 Inside the machine, every program of that machine's user can read it. Grant a value only to a machine
@@ -44,12 +44,12 @@ pair. It does not ask you again each time the key signs.
 
 - **A family in common grants nothing by itself.** It means two builds could talk.
 - **The app you install does not open that link yet.** Its
-  [SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route) uses the SSH access your
+  [SSH probe](../../packages/core/engine/device/README.md#how-do-i-check-an-ssh-route) uses the SSH access your
   account already has, to compare two builds. It trusts no key.
 - **Removing the address leaves that SSH access in place.** Spwn did not give it, so it does not take it
   back.
 - **Losing this Mac's device key can break every pairing.** To pair again, ask the other device for its
-  public line: [the record](../../core/engine/device/README.md#when-is-a-device-trusted) keeps only a
+  public line: [the record](../../packages/core/engine/device/README.md#when-is-a-device-trusted) keeps only a
   fingerprint.
 - **Restore the pairings whole.** If you bring them back from a backup, stop the engine, then restore
   its book and its keychain record together. Treat both as sensitive.
@@ -68,11 +68,11 @@ and your Mac.
   with no compiler left inside. The Linux program an engine carries for a machine is compiled ahead on Linux,
   and the Mac takes it only from the same commit, then checks it again. The parts of Bun that Spwn never uses are taken out, and the build
   fails if it takes one that [this list](../../specs/shipped/ahead/removed.txt) does not name.
-- **The Mac apps are signed and notarized for a release.** The [engine](../../app/engine/engine.entitlements)
-  and [command line](../../app/cli/spwn.entitlements) ask for just-in-time compilation and keep
+- **The Mac apps are signed and notarized for a release.** The [engine](../../apps/engine/engine.entitlements)
+  and [command line](../../apps/cli/spwn.entitlements) ask for just-in-time compilation and keep
   library validation on. [Release](../guides/release.md#signing-and-notarization) says how.
 - **The native addon is checked before it is written**, against a digest
-  [fixed at build time](../../core/engine/system/internal/infrastructure/local/placed.ts). Keep Spwn's
+  [fixed at build time](../../packages/core/engine/system/internal/infrastructure/local/placed.ts). Keep Spwn's
   state directory private: a program that can write there could still replace the file afterwards.
 - **A download is checked against a sum.** The list of sums comes from the same release and has no
   signature of its own, so trust it as much as the page you took it from. The update archive has its
@@ -98,7 +98,7 @@ If you change a build, four more facts matter:
 - **The network.** A proxy can redirect requests. `SSL_CERT_FILE` and `NODE_TLS_REJECT_UNAUTHORIZED`
   change which answers are believed, so set them only if you mean it.
 - **The scripts you approve.** A publisher can
-  [change a script](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) without
+  [change a script](../../packages/core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) without
   changing its address.
 - **The folder an engine starts in.** It reads [`configuration.yaml`](../reference/configuration.md) there.
   The app starts its engine at the root of the disk, so a project cannot supply one by accident.
@@ -106,4 +106,4 @@ If you change a build, four more facts matter:
 ## Next
 
 - [Approve a change](../guides/approve-a-change.md) shows how to say yes to a plan, and what can delete a disk.
-- [Keep a secret](../../core/engine/vault/README.md#how-do-i-keep-a-secret) gives the commands, from adding a value to revoking it.
+- [Keep a secret](../../packages/core/engine/vault/README.md#how-do-i-keep-a-secret) gives the commands, from adding a value to revoking it.

@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { channels } from '../../../core/kernel/program/channels.ts';
+import { channels } from '../../../packages/core/kernel/program/channels.ts';
 import { filesOnDisk } from '../../__setup__/files.ts';
 import { leafOf } from '../__setup__/rules/configured.ts';
 
@@ -51,7 +51,7 @@ describe('released', () => {
             /install .*libwebkit2gtk-4\.1-dev\n[^]*dpkg-query [^\n]*libwebkit2gtk-4\.1-dev\)" >> "\$GITHUB_OUTPUT"\n +id: webkit\n/u,
         );
         expect(key).toMatch(/\$\{\{ steps\.webkit\.outputs\.version \}\}/u);
-        expect(key).toContain("hashFiles('app/desktop/native/Cargo.lock'");
+        expect(key).toContain("hashFiles('apps/desktop/native/Cargo.lock'");
     });
 
     test("the leaf the rules judge the sources under is next's, a folder name that is not the program's", () => {
@@ -71,7 +71,7 @@ describe('released', () => {
         // Given - a list that owes one file, an empty one, and the check of the word run as make runs it
         const folder = mkdtempSync(join(tmpdir(), 'channels-'));
         const [owing, empty] = [join(folder, 'owing.txt'), join(folder, 'empty.txt')];
-        writeFileSync(owing, 'core/x/x.ts SPACES-9\n');
+        writeFileSync(owing, 'packages/core/x/x.ts SPACES-9\n');
         writeFileSync(empty, '');
         const run = (
             words: readonly string[],

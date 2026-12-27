@@ -13,7 +13,7 @@ import type { Container } from './__setup__/container.ts';
 import type { Printed } from './__setup__/docker.ts';
 
 const answers = resolve(import.meta.dir, '../../../../../.artifacts/attest');
-const store = resolve(import.meta.dir, '../../../../../store/plugins');
+const store = resolve(import.meta.dir, '../../../../../store/machines/plugins');
 const listed = readFileSync(join(import.meta.dir, '__fixtures__/ubuntu/cases.txt'), 'utf8');
 
 // value: how long the container of this file may take to go, in milliseconds: Docker removes a real one in seconds, and

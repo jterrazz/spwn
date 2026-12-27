@@ -17,7 +17,7 @@ Without a terminal, sudo keys its ticket to the process that ran it. A ticket th
 
 ## Decision
 
-On a host, the one port of root in `core/engine/system` asks `sudo -A -v` once per plan, before the plan's first step. It never does so in the engine: each plan with admin steps starts one short-lived child, `spwn-engine internal root-plan`, which asks, runs the plan's admin steps in order and exits, so the ticket dies with it.
+On a host, the one port of root in `packages/core/engine/system` asks `sudo -A -v` once per plan, before the plan's first step. It never does so in the engine: each plan with admin steps starts one short-lived child, `spwn-engine internal root-plan`, which asks, runs the plan's admin steps in order and exits, so the ticket dies with it.
 
 - The question names every admin step of the plan and its exact command, word by word. The child runs those alone.
 - Each admin step runs behind `sudo -n --`, which never asks. A program that opens with `-` is no name by [ADR-003](003-a-name-that-reaches-root-or-a-path-is-checked-by-one-rule.md), and refuses the plan.
@@ -32,7 +32,7 @@ A step is an admin step only where the manifest of its plugin says `sudo: true`.
 
 An extension declares the plans it needs root for under the grant `run-as-root` and asks for one by its name through its handle. The engine alone runs it through the port, one authorization for its steps and the steps that take them back. The extension never holds nor runs a step as root.
 
-Rule W-01 holds the port to being the only way: sudo is spelled only in the port's adapters, `core/engine/system/internal/infrastructure/root/`.
+Rule W-01 holds the port to being the only way: sudo is spelled only in the port's adapters, `packages/core/engine/system/internal/infrastructure/root/`.
 
 ## Consequences
 

@@ -11,7 +11,7 @@ The base image of a macOS machine is not built here: it is fetched from a public
 
 An image fetched from a third party names its source as `<repository>@sha256:<digest>`. Any other name is refused before anything is fetched. The digest changes only by a commit, after someone reads what changed, and the version the image reports moves in the same commit.
 
-A fetched image is kept and recorded as a built image is, with its pin as its upstream, so the same gesture lists it and clones it. A machine made from it is locked down before it reaches the network, a proof [the hypervisor](../../core/machine/hypervisor/README.md) asks for.
+A fetched image is kept and recorded as a built image is, with its pin as its upstream, so the same gesture lists it and clones it. A machine made from it is locked down before it reaches the network, a proof [the hypervisor](../../packages/core/machine/hypervisor/README.md) asks for.
 
 ## Consequences
 

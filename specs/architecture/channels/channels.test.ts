@@ -1,10 +1,15 @@
 import { join } from 'node:path';
 
-import { data, placeOf, preferences, state } from '../../../core/kernel/configuration/place.ts';
-import { channels } from '../../../core/kernel/program/channels.ts';
-import type { Channel } from '../../../core/kernel/program/channels.ts';
-import { programPath } from '../../../core/machine/machine/internal/domain/program.ts';
-import { Block } from '../../../core/plugin/block.ts';
+import {
+    data,
+    placeOf,
+    preferences,
+    state,
+} from '../../../packages/core/kernel/configuration/place.ts';
+import { channels } from '../../../packages/core/kernel/program/channels.ts';
+import type { Channel } from '../../../packages/core/kernel/program/channels.ts';
+import { programPath } from '../../../packages/core/machine/machine/internal/domain/program.ts';
+import { Block } from '../../../packages/core/plugin/block.ts';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
 import { installer, owedFile, retired, table, unbaked } from '../__setup__/channels.ts';
 
@@ -174,7 +179,7 @@ describe('channels', () => {
     test('each bundle is built as its channel, the release never with the features of development', () => {
         // Given - the scripts that build a bundle
         const read = (name: string): string =>
-            filesOnDisk(root).read(`app/desktop/specs/bench/${name}`) ?? '';
+            filesOnDisk(root).read(`apps/desktop/specs/bench/${name}`) ?? '';
         const [release, next, app, dev] = [
             'build-release.sh',
             'build-next.sh',
@@ -200,7 +205,7 @@ describe('channels', () => {
             ['"$channel"', ['"$SPWN_CHANNEL"', '"$SPWN_CHANNEL"', '"$SPWN_CHANNEL"'], false],
             ['next', ['next', 'next'], true],
         ]);
-        expect(filesOnDisk(root).read('app/desktop/native/build.rs')).toContain(
+        expect(filesOnDisk(root).read('apps/desktop/native/build.rs')).toContain(
             'a release never carries the features of development',
         );
         expect(
@@ -221,7 +226,7 @@ describe('channels', () => {
     test("the bundle's names are the channel's, handed by the build, and no file of the app holds them", () => {
         // Given - the configuration of Tauri, read as it is
         const conf: unknown = JSON.parse(
-            filesOnDisk(root).read('app/desktop/native/tauri.conf.json') ?? '{}',
+            filesOnDisk(root).read('apps/desktop/native/tauri.conf.json') ?? '{}',
         );
 
         // Then - it names no product, no program and no identifier, which the build hands from the table
@@ -268,28 +273,28 @@ describe('channels', () => {
     test.each([
         [
             'a product file that names an id',
-            { 'core/x/x.ts': "export const service = 'sh.spwn.app';\n" },
-            ['core/x/x.ts: names a channel'],
+            { 'packages/core/x/x.ts': "export const service = 'sh.spwn.app';\n" },
+            ['packages/core/x/x.ts: names a channel'],
         ],
         [
             "a product file that names the release's folder",
-            { 'core/x/x.ts': "export const state = '.local/state/spwn';\n" },
-            ['core/x/x.ts: names a channel'],
+            { 'packages/core/x/x.ts': "export const state = '.local/state/spwn';\n" },
+            ['packages/core/x/x.ts: names a channel'],
         ],
         [
             'a native file that names a leaf',
-            { 'app/x/src/x.rs': 'const LEAF: &str = "spwn-next";\n' },
-            ['app/x/src/x.rs: names a channel'],
+            { 'apps/x/src/x.rs': 'const LEAF: &str = "spwn-next";\n' },
+            ['apps/x/src/x.rs: names a channel'],
         ],
         [
             'a page that names the app of next',
-            { 'app/x/x.ts': "export const said = 'Spwn Next did not answer';\n" },
-            ['app/x/x.ts: names a channel'],
+            { 'apps/x/x.ts': "export const said = 'Spwn Next did not answer';\n" },
+            ['apps/x/x.ts: names a channel'],
         ],
         [
             'a file that names the identifier retired',
-            { 'app/x/x.json': `{ "identifier": "${retired}" }\n` },
-            ['app/x/x.json: names a channel'],
+            { 'apps/x/x.json': `{ "identifier": "${retired}" }\n` },
+            ['apps/x/x.json: names a channel'],
         ],
         [
             'a Makefile that names an app',
@@ -298,18 +303,18 @@ describe('channels', () => {
         ],
         [
             'a property list that names an id',
-            { 'app/x/Info.plist': '<string>sh.spwn.app</string>\n' },
-            ['app/x/Info.plist: names a channel'],
+            { 'apps/x/Info.plist': '<string>sh.spwn.app</string>\n' },
+            ['apps/x/Info.plist: names a channel'],
         ],
         [
             'a manifest of a crate named as a leaf',
-            { 'app/x/Cargo.toml': '[package]\nname = "spwn-next"\n' },
-            ['app/x/Cargo.toml: names a channel'],
+            { 'apps/x/Cargo.toml': '[package]\nname = "spwn-next"\n' },
+            ['apps/x/Cargo.toml: names a channel'],
         ],
         [
             'a page whose title is an app',
-            { 'app/x/index.html': '<title>Spwn Next</title>\n' },
-            ['app/x/index.html: names a channel'],
+            { 'apps/x/index.html': '<title>Spwn Next</title>\n' },
+            ['apps/x/index.html: names a channel'],
         ],
         [
             "the product's declaration that names a leaf",
@@ -318,37 +323,41 @@ describe('channels', () => {
         ],
         [
             'a script that builds a bundle, among the proofs',
-            { 'app/x/specs/bench/build-x.sh': 'name="Spwn Next"\n' },
-            ['app/x/specs/bench/build-x.sh: names a channel'],
+            { 'apps/x/specs/bench/build-x.sh': 'name="Spwn Next"\n' },
+            ['apps/x/specs/bench/build-x.sh: names a channel'],
         ],
         [
             'a folder a contract may show, and code may not name',
             {
-                'core/x/contract/x.ts': "export const x = 'move ~/.local/state/spwn/memory.db';\n",
-                'core/x/x.ts': "export const x = '~/.local/state/spwn/memory.db';\n",
+                'packages/core/x/contract/x.ts':
+                    "export const x = 'move ~/.local/state/spwn/memory.db';\n",
+                'packages/core/x/x.ts': "export const x = '~/.local/state/spwn/memory.db';\n",
             },
-            ['core/x/x.ts: names a channel'],
+            ['packages/core/x/x.ts: names a channel'],
         ],
         [
             'a listed file that names none any more',
-            { 'core/x/x.ts': "export const x = 'spwn';\n", [owedFile]: 'core/x/x.ts SPACES-2\n' },
-            [`${owedFile}: core/x/x.ts names no channel any more`],
+            {
+                'packages/core/x/x.ts': "export const x = 'spwn';\n",
+                [owedFile]: 'packages/core/x/x.ts SPACES-2\n',
+            },
+            [`${owedFile}: packages/core/x/x.ts names no channel any more`],
         ],
         [
             'a line that names no lot',
             {
-                'core/x/x.ts': "export const x = 'sh.spwn.next';\n",
-                [owedFile]: 'core/x/x.ts later\n',
+                'packages/core/x/x.ts': "export const x = 'sh.spwn.next';\n",
+                [owedFile]: 'packages/core/x/x.ts later\n',
             },
-            [`${owedFile}:1: \`core/x/x.ts later\` is no`],
+            [`${owedFile}:1: \`packages/core/x/x.ts later\` is no`],
         ],
         [
             'a file listed twice',
             {
-                'core/x/x.ts': "export const x = 'sh.spwn.next';\n",
-                [owedFile]: 'core/x/x.ts SPACES-2\ncore/x/x.ts SPACES-2\n',
+                'packages/core/x/x.ts': "export const x = 'sh.spwn.next';\n",
+                [owedFile]: 'packages/core/x/x.ts SPACES-2\npackages/core/x/x.ts SPACES-2\n',
             },
-            [`${owedFile}:2: core/x/x.ts is listed twice`],
+            [`${owedFile}:2: packages/core/x/x.ts is listed twice`],
         ],
     ] as const)('the rule bites: %s', (_case, given, says) => {
         // Given - a tree holding that file
@@ -366,9 +375,9 @@ describe('channels', () => {
         const said = unbaked(
             fixture({
                 [table]: "export const next = { id: 'sh.spwn.next', leaf: 'spwn-next' };\n",
-                'core/x/__tests__/x.test.ts': "const state = '.local/state/spwn-next';\n",
-                'app/x/specs/x.ts': "const app = 'Spwn Next';\n",
-                'core/x/x.ts':
+                'packages/core/x/__tests__/x.test.ts': "const state = '.local/state/spwn-next';\n",
+                'apps/x/specs/x.ts': "const app = 'Spwn Next';\n",
+                'packages/core/x/x.ts':
                     "import { x } from '@spwn/core';\nexport const said = 'Spwn is not open';\nexport const other = '.local/state/spwnish';\n",
             }),
         );

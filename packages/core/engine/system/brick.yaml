@@ -1,0 +1,9 @@
+brick: system
+purpose: 'The one door to the programs and the files of a computer.'
+status: living
+language: go
+needs:
+    - packages/core/kernel/call
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/secret

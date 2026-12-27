@@ -1,0 +1,31 @@
+brick: checks
+purpose: 'The last checks of each machine, read on demand.'
+status: living
+language: go
+needs:
+    - packages/core/kernel/call
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/record
+    - packages/core/kernel/schema
+    - packages/core/machine/machinefile
+    - packages/core/machine/overview
+handed:
+    - clock
+    - creation
+    - device
+    - expected
+    - file
+    - judges
+    - names
+    - shelf
+publishes:
+    calls: [checks.run, checks.list]
+    far: [checks.run, checks.list]
+    inputs:
+        checks.run:
+            - { name: only, as: option, takes: text, grammar: name }
+        checks.list: []
+    refuses:
+        checks.run: [checks.no-check, extension.no-machine, extension.machine-unreachable]
+        checks.list: []

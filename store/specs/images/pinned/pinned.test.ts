@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // value: the folder of the store's images.
-const folder = join(import.meta.dirname, '../../../images');
+const folder = join(import.meta.dirname, '../../../machines/images');
 
 // value: a base of a registry named by its digest alone.
 const pinned = /^[a-z0-9.-]+(?:\/[a-z0-9._-]+)+@sha256:[0-9a-f]{64}$/u;

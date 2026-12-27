@@ -51,7 +51,11 @@ const longest = 20;
 // value: what is no file of the repository: the folders a run or an install writes, at any depth, and the builds of the
 // window and of the native doors, each at its own place.
 const unread = new Set(['.artifacts', '.cache', '.git', 'node_modules']);
-const built = new Set(['app/desktop/dist', 'app/desktop/native/target', 'native/door/target']);
+const built = new Set([
+    'apps/desktop/dist',
+    'apps/desktop/native/target',
+    'packages/native/door/target',
+]);
 
 function filesUnder(files: Files, folder: string): readonly string[] {
     return files.list(folder).flatMap((entry) => {

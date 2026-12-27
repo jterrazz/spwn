@@ -23,7 +23,7 @@ SH
     PATH=$root/bin:$PATH
 fi
 
-tauri() { (cd app/desktop && pnpm exec tauri signer "$@" </dev/null >/dev/null 2>&1); }
+tauri() { (cd apps/desktop && pnpm exec tauri signer "$@" </dev/null >/dev/null 2>&1); }
 key() { tauri generate --ci --password '' --write-keys "$root/$1.key"; }
 key ours
 key other

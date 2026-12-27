@@ -5,7 +5,7 @@ import { productFiles } from '../syntax.ts';
 import { adapter } from './schedule.ts';
 
 // value: the brick the real kernel belongs to, and the one file of it that composes a kernel into a system.
-const systemFolder = 'core/engine/system';
+const systemFolder = 'packages/core/engine/system';
 const composing = `${systemFolder}/composition.ts`;
 
 // invariant: the system brick's policy runs over any kernel it is handed, so no file of the brick outside the real

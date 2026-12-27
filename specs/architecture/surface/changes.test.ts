@@ -5,7 +5,7 @@ import { apis, emit, root } from './__setup__/emit.ts';
 import type { Api, Overlay } from './__setup__/emit.ts';
 
 function extensionApi(): Api {
-    const api = apis.find((one) => one.folder === 'core/extension');
+    const api = apis.find((one) => one.folder === 'packages/core/extension');
     if (api === undefined) {
         throw new Error('no extension API');
     }
@@ -46,21 +46,21 @@ describe('changes', () => {
     test('a value of the API whose type inference alone knows is refused before anything is emitted', () => {
         // Given - a concept file exporting a list whose type no annotation says
         const loose = patched(
-            'core/extension/concepts.ts',
+            'packages/core/extension/concepts.ts',
             'export type Check = {\n',
             'export const loose = [1].map((n) => n);\n\nexport type Check = {\n',
         );
 
         // Then - the emitter refuses it under isolatedDeclarations, naming the place
         expect(() => emit(extension, loose)).toThrow(
-            'the API is not written for isolatedDeclarations:\ncore/extension/concepts.ts:',
+            'the API is not written for isolatedDeclarations:\npackages/core/extension/concepts.ts:',
         );
     }, 60_000);
 
     test('(g) a removed export changes api.txt', () => {
         // Given - the face without the names of the scope of a handle
         const change = moved(
-            patched('core/extension/index.ts', "export * from './scoped.ts';\n", ''),
+            patched('packages/core/extension/index.ts', "export * from './scoped.ts';\n", ''),
         );
 
         // Then - the face's line of a name it gave is gone
@@ -70,7 +70,7 @@ describe('changes', () => {
     test('(g) a narrowed parameter changes api.txt', () => {
         // Given - remember taking a text where it took any document
         const change = moved(
-            patched('core/extension/bind.ts', 'document: unknown,', 'document: string,'),
+            patched('packages/core/extension/bind.ts', 'document: unknown,', 'document: string,'),
         );
 
         // Then - its declaration moves with it
@@ -83,7 +83,7 @@ describe('changes', () => {
         // Given - a check that must say its owner
         const change = moved(
             patched(
-                'core/extension/concepts.ts',
+                'packages/core/extension/concepts.ts',
                 'export type Check = {\n',
                 'export type Check = {\n    readonly owner: string;\n',
             ),
@@ -98,7 +98,7 @@ describe('changes', () => {
         const after = emit(
             extension,
             patched(
-                'core/extension/extension.ts',
+                'packages/core/extension/extension.ts',
                 "homeFiles: Grant = 'home-files'",
                 "homeFiles: Grant = 'host-files'",
             ),
@@ -115,7 +115,7 @@ describe('changes', () => {
         // Given - the declaration of a call, a type of the kernel, whose example becomes a list
         const change = moved(
             patched(
-                'core/kernel/call/declaration.ts',
+                'packages/core/kernel/call/declaration.ts',
                 'readonly example: string;',
                 'readonly example: readonly string[];',
             ),

@@ -1,12 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { askedOf } from '../../../core/machine/overview/internal/application/check.ts';
-import { unread } from '../../../core/machine/overview/specs/overview/__setup__/checked.ts';
-import { document } from '../../../core/plugin/manifest.ts';
+import { askedOf } from '../../../packages/core/machine/overview/internal/application/check.ts';
+import { unread } from '../../../packages/core/machine/overview/specs/overview/__setup__/checked.ts';
+import { document } from '../../../packages/core/plugin/manifest.ts';
 
-const folder = join(import.meta.dir, '../../../store/plugins');
-const signIns = join(import.meta.dir, '../../../extensions/accounts/store/sign-in');
+const folder = join(import.meta.dir, '../../../store/machines/plugins');
+const signIns = join(
+    import.meta.dir,
+    '../../../packages/extensions/machines/accounts/store/sign-in',
+);
 
 // value: every check of a plugin of the store that names its own read, by its name.
 function namingTheirRead(): readonly { readonly name: string; readonly said: string }[] {

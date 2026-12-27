@@ -1,0 +1,11 @@
+brick: link
+purpose: 'Two engines talking: the door, the hello, the verdict per channel, and the far Macs this Mac dialed.'
+status: living
+language: go
+needs:
+    - packages/core/kernel/call
+    - packages/core/kernel/channel
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/schema
+    - packages/core/engine/device

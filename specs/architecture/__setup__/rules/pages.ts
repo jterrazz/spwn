@@ -71,7 +71,7 @@ function drawing(tree: Tree): readonly string[] {
 
 // value: the command line's terminal, whose own `Block` and `Cell` are cells of a table drawn in a terminal and no
 // page's.
-const terminal = 'app/cli/presentation/ui/view.ts';
+const terminal = 'apps/cli/presentation/ui/view.ts';
 
 function terminals(file: string, own: string): boolean {
     return file === terminal && (own === 'Block' || own === 'Cell');
@@ -115,5 +115,5 @@ export const blocked: Rule = {
     id: 'P-03',
     name: 'the blocks of a page are one list',
     protects:
-        'the desktop app draws what the kernel writes and nothing else: each kind of block is written by `core/kernel/page`, read by the API under the same word, and declared by no face, which declares no document, no read of a page and no tree of its own either',
+        'the desktop app draws what the kernel writes and nothing else: each kind of block is written by `packages/core/kernel/page`, read by the API under the same word, and declared by no face, which declares no document, no read of a page and no tree of its own either',
 };

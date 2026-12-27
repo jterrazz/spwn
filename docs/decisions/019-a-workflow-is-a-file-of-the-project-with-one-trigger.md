@@ -7,7 +7,7 @@ Workflows are a draft. No `workflows` command ships. See [the running commands](
 
 ## Context
 
-`workflows run` runs a workflow once, now, as its trigger would. A run reads a workflow before anything else, so the workflow needs a form on disk. Agents, skills, teams and sandboxes are files of the project, each read through the one door of `core/engine/system` ([ADR-018](018-a-sandbox-is-a-file-of-the-project.md)).
+`workflows run` runs a workflow once, now, as its trigger would. A run reads a workflow before anything else, so the workflow needs a form on disk. Agents, skills, teams and sandboxes are files of the project, each read through the one door of `packages/core/engine/system` ([ADR-018](018-a-sandbox-is-a-file-of-the-project.md)).
 
 ## Decision
 

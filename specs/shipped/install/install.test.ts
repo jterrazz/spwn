@@ -15,8 +15,8 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { channels } from '../../../core/kernel/program/channels.ts';
-import type { Channel } from '../../../core/kernel/program/channels.ts';
+import { channels } from '../../../packages/core/kernel/program/channels.ts';
+import type { Channel } from '../../../packages/core/kernel/program/channels.ts';
 
 const installer = fileURLToPath(new URL('../../../scripts/install/install.sh', import.meta.url));
 

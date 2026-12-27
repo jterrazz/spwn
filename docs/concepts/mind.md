@@ -37,7 +37,7 @@ Everything would be ordinary Markdown, read with no special loader: `agents/<nam
 folder with `SOUL.md` and the layers.
 
 **Neither one grants access.** Values guide judgment and enforce nothing. What an agent may touch would still
-depend on the machine and its [permissions](../../core/engine/permissions/README.md).
+depend on the machine and its [permissions](../../packages/core/engine/permissions/README.md).
 
 ## Dream: look back after a task
 

@@ -29,7 +29,7 @@ function saidIn(node: ts.Node): readonly ts.Node[] {
 
 // value: the refusals of a file whose subject is the raw name of a call.
 function refusing(tree: Tree, file: string): readonly string[] {
-    const bare = file.startsWith('app/engine/');
+    const bare = file.startsWith('apps/engine/');
     return nodesOf(sourceOf(tree, file)).flatMap((node) => {
         if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) {
             return [];

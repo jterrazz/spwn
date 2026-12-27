@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { titles } from '../../../store.ts';
 
-const store = join(import.meta.dirname, '../../..');
+const store = join(import.meta.dirname, '../../../machines');
 
 function parsed(text: string): Readonly<Record<string, unknown>> {
     const value: unknown = Bun.YAML.parse(text);

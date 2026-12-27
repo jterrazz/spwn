@@ -1,7 +1,7 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const described = 'core/machine/machine/contract/document.ts';
-const kept = 'core/machine/machine/internal/application/kept.ts';
+const described = 'packages/core/machine/machine/contract/document.ts';
+const kept = 'packages/core/machine/machine/internal/application/kept.ts';
 
 const schema = "import { Document } from '../../../kernel/schema/schema.ts';\n";
 const memoryRecord = `${schema}export const kept = new Document<object>({ kind: 'kept' });\n`;
@@ -53,7 +53,7 @@ export const fixturesS13: readonly Fixture[] = [
         breaks: 'a record of the memory declared by a proof alone',
         patch: {
             [described]: memoryRecord,
-            'core/machine/machine/specs/kept/kept.test.ts':
+            'packages/core/machine/machine/specs/kept/kept.test.ts':
                 "import { declare, kept as keeping } from '../../../../kernel/record/record.ts';\nimport { kept } from '../../contract/document.ts';\nexport const store = declare('machine.kept', keeping, kept);\n",
         },
         says: [unheld],
@@ -66,9 +66,9 @@ export const fixturesS13: readonly Fixture[] = [
 export const heldKept: Readonly<Record<string, string>> = {
     [described]: memoryRecord,
     [kept]: memoryStore,
-    'core/machine/plugin/contract/seen.ts': memoryRecord,
-    'core/machine/plugin/internal/application/seen.ts':
+    'packages/core/machine/plugin/contract/seen.ts': memoryRecord,
+    'packages/core/machine/plugin/internal/application/seen.ts':
         "import { declare, kept as keeping } from '../../../../kernel/record/record.ts';\nimport { kept } from '../../contract/seen.ts';\nexport const store = declare('plugins.seen', keeping, kept, (key) => key);\n",
-    'core/machine/setting/contract/notes.ts': memoryMade,
-    'core/machine/setting/internal/application/notes.ts': memoryMadeStore.replace('document.ts', 'notes.ts'),
+    'packages/core/machine/setting/contract/notes.ts': memoryMade,
+    'packages/core/machine/setting/internal/application/notes.ts': memoryMadeStore.replace('document.ts', 'notes.ts'),
 };

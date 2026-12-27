@@ -6,10 +6,10 @@ on:
         types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
         paths:
             - .github/workflows/mac.yaml
-            - app/desktop/native/**
-            - app/desktop/specs/bench/**
-            - core/engine/system/**
-            - native/door/**
+            - apps/desktop/native/**
+            - apps/desktop/specs/bench/**
+            - packages/core/engine/system/**
+            - packages/native/door/**
             - specs/shipped/plist/**
             - specs/shipped/sign/**
             - '!**/*.md'

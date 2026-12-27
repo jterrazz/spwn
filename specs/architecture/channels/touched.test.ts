@@ -43,7 +43,7 @@ function answer(files: readonly string[], { event = 'pull_request', merged = tru
     return ran.stdout.toString().trim();
 }
 
-// value: the folders at the root of the tree that hold a file the run on Ubuntu imports, near or far.
+// value: the folders at the root of the tree, or of `packages/`, that hold a file the run on Ubuntu imports, near or far.
 function readBy(tree: Tree, files: readonly string[]): readonly string[] {
     const seen = new Set<string>();
     const left = [...files];
@@ -57,7 +57,13 @@ function readBy(tree: Tree, files: readonly string[]): readonly string[] {
             }
         }
     }
-    return [...new Set([...seen].map((file) => file.split('/')[0] ?? ''))];
+    return [
+        ...new Set(
+            [...seen].map((file) =>
+                file.split('/', file.startsWith('packages/') ? 2 : 1).join('/'),
+            ),
+        ),
+    ];
 }
 
 describe('touched', () => {
@@ -87,20 +93,23 @@ describe('touched', () => {
         // Given - pull requests that change a face alone, then each kind of file the run may read beside it
         const beside = [
             'packages/test/case/own.ts',
-            'store/plugins/bat.yaml',
+            'packages/README.md',
+            'store/machines/plugins/bat.yaml',
             'Makefile',
             '.github/workflows/check.yaml',
             'new/folder.txt',
-        ].map((file) => answer(['app/cli/a.ts', file]));
+        ].map((file) => answer(['apps/cli/a.ts', file]));
 
         // Then - the face alone leaves it out, and any other file runs it
-        expect(answer(['app/cli/a.ts', 'docs/a.md'])).toBe('systems=skip');
+        expect(answer(['apps/cli/a.ts', 'packages/core/engine/a.ts', 'docs/a.md'])).toBe(
+            'systems=skip',
+        );
         expect(beside).toStrictEqual(beside.map(() => 'systems=run'));
     });
 
     test('a push, a change of nothing, and a commit that is no merge run it', () => {
         // Given - each, on files that a pull request would leave it out for
-        const file = ['app/cli/a.ts'];
+        const file = ['apps/cli/a.ts'];
 
         // Then - nothing is left out by default
         expect([
@@ -128,7 +137,7 @@ describe('touched', () => {
 
         // Then - the two share none
         expect(unread.length).toBeGreaterThan(0);
-        expect(read).toStrictEqual(['packages']);
+        expect(read).toStrictEqual(['packages/test']);
         expect(both).toStrictEqual([]);
     });
 });

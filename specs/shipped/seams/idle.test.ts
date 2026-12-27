@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
-const desktop = new URL('../../../app/desktop/', import.meta.url);
+const desktop = new URL('../../../apps/desktop/', import.meta.url);
 
 const source = (path: string): string => readFileSync(new URL(path, desktop), 'utf8');
 

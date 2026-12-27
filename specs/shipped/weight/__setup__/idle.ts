@@ -1,23 +1,23 @@
 import { mkdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { servedOf } from '../../../../app/desktop/src/application/fleet/read.ts';
-import { sealed } from '../../../../app/desktop/src/infrastructure/outbound/engine/deadline.ts';
-import { engineFleet } from '../../../../app/desktop/src/infrastructure/outbound/engine/fleet/fleet.ts';
+import { servedOf } from '../../../../apps/desktop/src/application/fleet/read.ts';
+import { sealed } from '../../../../apps/desktop/src/infrastructure/outbound/engine/deadline.ts';
+import { engineFleet } from '../../../../apps/desktop/src/infrastructure/outbound/engine/fleet/fleet.ts';
 import {
     homed,
     opened,
     placed,
     soon,
     unmade,
-} from '../../../../app/engine/specs/whole/__setup__/homes.ts';
-import type { Place } from '../../../../app/engine/specs/whole/__setup__/homes.ts';
+} from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
+import type { Place } from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
 import {
     call,
     guests,
     holding,
     ownTart,
-} from '../../../../app/engine/specs/whole/__setup__/life.ts';
+} from '../../../../apps/engine/specs/whole/__setup__/life.ts';
 import { socketOf, timer } from '../../__setup__/socket.ts';
 import { windowOf } from '../../__setup__/window.ts';
 

@@ -11,7 +11,7 @@ The memory is one table of JSON documents, `(store, key, document)`, and holds n
 
 ## Decision
 
-A ledger in [`releases.ts`](../../core/engine/memory/internal/domain/releases.ts) lists `{ release, stamp, step? }` in order, with no library and no table of its own.
+A ledger in [`releases.ts`](../../packages/core/engine/memory/internal/domain/releases.ts) lists `{ release, stamp, step? }` in order, with no library and no table of its own.
 
 - A build is a release when its stamp is the ledger's head. It opens its own stamp, makes an empty file, and brings a memory of an earlier release of the ledger forward.
 - A memory of any other stamp is refused as `memory.other-shape` before anything is written, kept byte for byte, and offered a fresh start, which sets it aside and never removes it.

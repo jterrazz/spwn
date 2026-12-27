@@ -10,14 +10,14 @@ export const fixturesI19: readonly Fixture[] = [
     {
         rule: 'I-19',
         breaks: 'a product file that imports the emulator by its name',
-        patch: { 'core/engine/host/host.ts': "import { State } from '@spwn/test/double';\n" },
-        says: [`core/engine/host/host.ts: imports @spwn/test/double: ${proofs}`],
+        patch: { 'packages/core/engine/host/host.ts': "import { State } from '@spwn/test/double';\n" },
+        says: [`packages/core/engine/host/host.ts: imports @spwn/test/double: ${proofs}`],
     },
     {
         rule: 'I-19',
         breaks: 'a product file that imports a file of the emulator by its path',
-        patch: { 'extensions/storage/extension.ts': "import '../../packages/test/double/src/state.ts';\n" },
-        says: [`extensions/storage/extension.ts: imports ../../packages/test/double/src/state.ts: ${proofs}`],
+        patch: { 'packages/extensions/machines/storage/extension.ts': "import '../../../test/double/src/state.ts';\n" },
+        says: [`packages/extensions/machines/storage/extension.ts: imports ../../../test/double/src/state.ts: ${proofs}`],
     },
 ];
 
@@ -26,19 +26,19 @@ export const fixturesI20: readonly Fixture[] = [
         rule: 'I-20',
         breaks: "an extension's proof that reaches into the emulator's source by a path",
         patch: {
-            'extensions/accounts/__tests__/accounts.test.ts':
-                "import { test } from 'bun:test';\nimport { State } from '../../../packages/test/double/src/state.ts';\n",
+            'packages/extensions/machines/accounts/__tests__/accounts.test.ts':
+                "import { test } from 'bun:test';\nimport { State } from '../../../../test/double/src/state.ts';\n",
         },
-        says: [`extensions/accounts/__tests__/accounts.test.ts: imports ../../../packages/test/double/src/state.ts: ${api}`],
+        says: [`packages/extensions/machines/accounts/__tests__/accounts.test.ts: imports ../../../../test/double/src/state.ts: ${api}`],
     },
     {
         rule: 'I-20',
         breaks: "an extension's proof that names a subpath the emulator does not export",
         patch: {
-            'extensions/accounts/__tests__/accounts.test.ts':
+            'packages/extensions/machines/accounts/__tests__/accounts.test.ts':
                 "import { test } from 'bun:test';\nimport { State } from '@spwn/test/double/src/state.ts';\n",
         },
-        says: [`extensions/accounts/__tests__/accounts.test.ts: imports @spwn/test/double/src/state.ts: ${api}`],
+        says: [`packages/extensions/machines/accounts/__tests__/accounts.test.ts: imports @spwn/test/double/src/state.ts: ${api}`],
     },
 ];
 
@@ -148,8 +148,8 @@ export const fixturesI21: readonly Fixture[] = [
     {
         rule: 'I-21',
         breaks: 'the emulator that imports an extension',
-        patch: { 'packages/test/double/src/state.ts': "import '../../../../extensions/accounts/extension.ts';\n" },
-        says: [`packages/test/double/src/state.ts: imports ../../../../extensions/accounts/extension.ts: ${alone}`],
+        patch: { 'packages/test/double/src/state.ts': "import '../../../../packages/extensions/machines/accounts/extension.ts';\n" },
+        says: [`packages/test/double/src/state.ts: imports ../../../../packages/extensions/machines/accounts/extension.ts: ${alone}`],
     },
     {
         rule: 'I-21',

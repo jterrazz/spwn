@@ -90,7 +90,7 @@ describe('macs', () => {
         expect(runs(table)).toBe(false);
         expect(runs(table, 'README.md')).toBe(false);
         expect(runs(table, 'packages/test/route/deal.ts')).toBe(true);
-        expect(runs('core/engine/system/contract/kernel.ts', table)).toBe(true);
+        expect(runs('packages/core/engine/system/contract/kernel.ts', table)).toBe(true);
         expect(runs(table, '.github/workflows/real.yaml')).toBe(true);
     });
 

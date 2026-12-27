@@ -2,9 +2,9 @@ import { settled } from '@spwn/test/double';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import core from '../../../core/studio.config.ts';
-import extensions from '../../../extensions/studio.config.ts';
-import primitives from '../../../primitives/studio.config.ts';
+import core from '../../../packages/core/studio.config.ts';
+import extensions from '../../../packages/extensions/studio.config.ts';
+import primitives from '../../../packages/primitives/studio.config.ts';
 import store from '../../../store/studio.config.ts';
 import { filesOnDisk, readOnce } from '../../__setup__/files.ts';
 import { debtsOf, judged, owed } from '../__setup__/bites.ts';
@@ -92,9 +92,9 @@ describe('repository', () => {
         // Then - each is the layers of a brick at its depth
         expect(maps).toStrictEqual([
             brickLayers('[^/]+/[^/]+'),
+            brickLayers('[^/]+/[^/]+'),
             brickLayers('[^/]+'),
-            brickLayers('[^/]+'),
-            brickLayers('[^/]+'),
+            brickLayers('[^/]+/[^/]+'),
         ]);
     });
 

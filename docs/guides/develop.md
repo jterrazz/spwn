@@ -11,7 +11,7 @@ tests must never touch a real person's keychain or machines.
 - The Bun named in [`.bun-version`](../../.bun-version). The Makefile refuses any other.
 - The pnpm named in [`package.json`](../../package.json).
 - Cargo and Rust with the targets `aarch64-unknown-linux-gnu` and `aarch64-apple-darwin`, and
-  `rust-lld`, for the [native door](../../native/door/README.md): the small library that asks the system what
+  `rust-lld`, for the [native door](../../packages/native/door/README.md): the small library that asks the system what
   Bun cannot.
 - `gitleaks` on your `PATH`, if you can. Without it `make lint` looks for only a few kinds of secret,
   and says so. CI [installs it](../../.github/release/gitleaks.sh) and refuses to go without.
@@ -31,23 +31,23 @@ does generating the pages.
 ## Where does the change go?
 
 Say you want the ports page to show one more column. [The map](../reference/map.md) leads to
-`extensions/ports`. Read its declaration, its README and the nearest test before you write.
+`packages/extensions/machines/ports`. Read its declaration, its README and the nearest test before you write.
 
 | You change                          | Its owner                                                                                                                              |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| A call's inputs, errors or example  | The contract of its brick. The [terminal](../../app/cli/README.md) follows it                                                          |
-| Something the core can live without | An [extension](../../extensions/README.md), and its line in [the program](../../app/engine/extensions.ts)                              |
+| A call's inputs, errors or example  | The contract of its brick. The [terminal](../../apps/cli/README.md) follows it                                                         |
+| Something the core can live without | An [extension](../../packages/extensions/README.md), and its line in [the program](../../apps/engine/extensions.ts)                    |
 | Something a machine can install     | A [plugin manifest](../reference/plugin-manifest.md), and any effect beside it                                                         |
 | An operation on the system          | The gateway of the unit that needs it, and an adapter. See [the layers](../concepts/architecture.md#what-breaks-if-you-cross-a-border) |
-| How an answer looks in the window   | The [desktop](../../app/desktop/README.md) and the shared [components](../../ui/components/README.md)                                  |
+| How an answer looks in the window   | The [desktop](../../apps/desktop/README.md) and the shared [components](../../packages/ui/components/README.md)                        |
 | A rule about the repository         | The [architecture specs](../../specs/architecture/README.md), with a fixture that breaks the rule                                      |
 
-- **A lasting idea about machines** goes in [core/machine](../../core/machine/README.md).
-- **A [primitive](../../primitives/README.md)** may depend on the kernel, and on no other zone of the core.
-- **A new name in the [extension API](../../core/extension/README.md)** waits until a living extension needs
-  it. A new key of a [plugin](../../core/plugin/README.md) waits until a manifest does.
+- **A lasting idea about machines** goes in [packages/core/machine](../../packages/core/machine/README.md).
+- **A [primitive](../../packages/primitives/README.md)** may depend on the kernel, and on no other zone of the core.
+- **A new name in the [extension API](../../packages/core/extension/README.md)** waits until a living extension needs
+  it. A new key of a [plugin](../../packages/core/plugin/README.md) waits until a manifest does.
 - **Environment variables** are read in one place, the
-  [process adapter](../../core/engine/engine/internal/infrastructure/process/environment.ts). Everything
+  [process adapter](../../packages/core/engine/engine/internal/infrastructure/process/environment.ts). Everything
   else declares a configuration section.
 - **`__drafts__/` is not part of the build.** [Nothing may import it](../../specs/architecture/__setup__/rules/drafts.ts).
 
@@ -67,7 +67,7 @@ calls it. [A rule](../../specs/architecture/__setup__/rules/readme.ts) checks th
 2. **Change the owner.** Keep the declaration, the failure message and the example together. Run the test
    again, and look at what stayed the same too.
 3. **Check what others see.** For an extension, its [public surface](../reference/extension-api.md). For a
-   plugin, the [manifest cases](../../core/plugin/specs/schema/manifest.cases.yaml).
+   plugin, the [manifest cases](../../packages/core/plugin/specs/schema/manifest.cases.yaml).
 4. **Run the [proofs for your change](test.md).** `make fix` repairs what a tool can. Read its whole diff
    before you keep it.
 
@@ -79,13 +79,16 @@ the product gets a [decision record](../reference/decisions.md).
 
 Name a file or a folder for the subject it holds, as `tree.ts` or `fields.ts`.
 The lint refuses `utils`, `helpers`, `types`, `common` and their like in every folder.
+[The baseline](../../.studio/baseline.json) counts only names the check has no setting for: the `__setup__/`
+of a brick, and two icon folders whose names Apple's tools read.
+After adding or removing such a folder, run `pnpm exec typescript baseline` and commit the count.
 
 ## What can a Linux build miss?
 
 `make lint` and `make skeleton` build the macOS programs too, through `make darwin`. That proves they compile. It
 does not prove they run on a Mac.
 
-- [Missing system symbols](../../native/door/README.md#why-are-two-builds-tested) can break the native library.
+- [Missing system symbols](../../packages/native/door/README.md#why-are-two-builds-tested) can break the native library.
   Test the door, the desktop and the Swift code in a
   [throwaway macOS VM](test-on-a-real-system.md#what-needs-a-macos-vm).
 - The [bundle check](../../specs/shipped/__setup__/unproved.ts) refuses a program that carries anything from

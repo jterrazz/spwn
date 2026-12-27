@@ -12,8 +12,8 @@ You ask the agent on your Mac to cut a video on the machine `dev`. The file of `
 about video. The agent sees none of them, because they live on `dev`.
 
 An agent that runs on `dev` itself is already served. Spwn
-[places the guides](../../core/machine/plugin/internal/application/agentry.ts) and
-[registers the MCP servers](../../core/machine/plugin/internal/application/serving.ts) in the settings of
+[places the guides](../../packages/core/machine/plugin/internal/application/agentry.ts) and
+[registers the MCP servers](../../packages/core/machine/plugin/internal/application/serving.ts) in the settings of
 Claude Code, Codex and Gemini CLI on that machine.
 
 With one server per machine, you could ask from your Mac "What can `dev` do for video?" and get those
@@ -45,7 +45,7 @@ A guide is text for a model. It would grant no permission, and Spwn would write 
 descriptions.
 
 **This would not contain an agent.** A program running as you can already run `spwn` or reach its
-[local socket](../../app/engine/README.md#what-can-run-at-the-same-time). The refusals limit what the server
+[local socket](../../apps/engine/README.md#what-can-run-at-the-same-time). The refusals limit what the server
 offers, not what that program can do.
 
 ## The smallest first step

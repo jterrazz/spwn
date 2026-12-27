@@ -179,6 +179,7 @@ function unitsDescribed(tree: Tree, product: Fields): readonly string[] {
 
 function kindDescribed(tree: Tree, zone: string, kind: Fields): readonly string[] {
     const name = textOf(kind.kind);
+    const domain = textOf(kind.domain);
     const owner = textOf(kind.owner);
     return [
         ...(tree.bricks.has(owner)
@@ -190,7 +191,7 @@ function kindDescribed(tree: Tree, zone: string, kind: Fields): readonly string[
             textOf(kind['decided-by']),
         ),
         ...readme(tree, {
-            dir: `${zone}/${name}`,
+            dir: `${zone}/${domain}/${name}`,
             owes: 'bare',
             purpose: textOf(kind.purpose),
             title: name,

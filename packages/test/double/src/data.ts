@@ -63,12 +63,12 @@ export function readPackageData(at: string, label: string): Folder {
     return new Made(key, 'package', read(at), label);
 }
 
-// value: where an extension's ledgers may be read from: its own `extensions/<name>/specs/programs`, or the folder of a
+// value: where an extension's ledgers may be read from: its own `packages/extensions/<domain>/<name>/specs/programs`, or the folder of a
 // fixture of the emulator's own tests; the real path, symlinks followed, inside the root of the repository.
 
 const root = join(import.meta.dir, '..', '..', '..', '..');
 const homes = [
-    /^extensions\/[^/]+\/specs\/programs$/u,
+    /^packages\/extensions\/[^/]+\/[^/]+\/specs\/programs$/u,
     /^packages\/test\/specs\/emulator\/extension\/__fixtures__\/[^/]+\/specs\/programs$/u,
 ];
 
@@ -86,7 +86,7 @@ export function readExtensionFolder(at: string, label: string): Folder {
     }
     if (!homes.some((home) => home.test(inside))) {
         throw new RefusedError(
-            `readExtensionFolder refuses ${inside}: an extension's folder is extensions/<name>/specs/programs, or the folder of a fixture of the emulator's own tests`,
+            `readExtensionFolder refuses ${inside}: an extension's folder is packages/extensions/<domain>/<name>/specs/programs, or the folder of a fixture of the emulator's own tests`,
         );
     }
     return new Made(key, 'extension', read(real), label);

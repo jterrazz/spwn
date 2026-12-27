@@ -1,0 +1,42 @@
+brick: memory
+purpose: 'What the engine remembers, in one embedded database file: each row a document read by its one description.'
+status: living
+language: go
+decided-by: chair, to confirm
+needs:
+    - packages/core/kernel/call
+    - packages/core/kernel/configuration
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/program
+    - packages/core/kernel/record
+    - packages/core/kernel/schema
+publishes:
+    calls:
+        - memory.dump
+        - memory.reset
+    plans:
+        - memory.reset
+    names:
+        - memory.reset
+    inputs:
+        memory.dump:
+            - { name: store, as: option, takes: text, grammar: name }
+        memory.reset: []
+    refuses:
+        memory.dump: [memory.no-store, memory.closed]
+        memory.reset:
+            [
+                memory.closed,
+                memory.keychain-kept,
+                memory.unsettled,
+                memory.half-fresh,
+                memory.no-record,
+                memory.readable,
+                memory.two-resets,
+            ]
+    questions:
+        memory.reset:
+            title: 'Reset the memory?'
+            detail: 'What the program fills again by itself is emptied.'
+            loses: 'What it mirrors and what it saw, until it reads them again. What a machine follows, shares or holds stays.'

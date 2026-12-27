@@ -9,7 +9,7 @@ An app is installed by a system manager that runs as root, or by a release fetch
 
 ## Decision
 
-Each kind of name has one rule, owned by the library that names and resolves entries, `primitives/library`. The rule is checked where the document is read, and again by every installer where it builds an argument list or a path, since a name also arrives from a peer and a record is read back from a disk. A name never opens with `-`, and an argument list ends its options with `--` before a name.
+Each kind of name has one rule, owned by the library that names and resolves entries, `packages/primitives/library`. The rule is checked where the document is read, and again by every installer where it builds an argument list or a path, since a name also arrives from a peer and a record is read back from a disk. A name never opens with `-`, and an argument list ends its options with `--` before a name.
 
 ## Consequences
 

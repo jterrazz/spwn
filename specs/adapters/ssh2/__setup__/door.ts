@@ -1,12 +1,12 @@
 import type { Duplex } from 'node:stream';
 
-import { answer as answered } from '../../../../core/engine/link/internal/infrastructure/door/door.ts';
+import { answer as answered } from '../../../../packages/core/engine/link/internal/infrastructure/door/door.ts';
 import {
     askChallenge,
     askGreet,
     askSend,
-} from '../../../../core/engine/link/internal/infrastructure/door/wire.ts';
-import { background } from '../../../../core/kernel/confirmation/context.ts';
+} from '../../../../packages/core/engine/link/internal/infrastructure/door/wire.ts';
+import { background } from '../../../../packages/core/kernel/confirmation/context.ts';
 import { asynchronous } from './enclave.ts';
 import type { DeviceKey } from './enclave.ts';
 import type { Reply } from './link.ts';
@@ -31,7 +31,7 @@ const served = async (
     return reply?.body ?? new Uint8Array();
 };
 
-// invariant: one connection is answered by the link's own door (`core/engine/link`), with a device key that signs by a
+// invariant: one connection is answered by the link's own door (`packages/core/engine/link`), with a device key that signs by a
 // Promise, a book that trusts what `recognize` says and a link that serves what `serve` says; what ends the
 // connection is its verdict, never an error of the run. The door refuses a peer that does not ask for the strict key
 // exchange, so every connection it proves was one.

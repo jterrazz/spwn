@@ -1,6 +1,6 @@
 # The device key is made once, in the Secure Enclave, and only its blob opens it
 
-- Where: a real Mac with a Secure Enclave, in the test account of the new engine, never an account of the owner. A throwaway macOS guest answers a virtual enclave: its run proves the key is made once and kept (`app/engine/__tests__/enclaving.test.ts`), never the hardware.
+- Where: a real Mac with a Secure Enclave, in the test account of the new engine, never an account of the owner. A throwaway macOS guest answers a virtual enclave: its run proves the key is made once and kept (`apps/engine/__tests__/enclaving.test.ts`), never the hardware.
 - Given: Spwn Next never opened in that account; a build whose device key is the enclave's.
 - Do: open Spwn Next; run `spwn-next devices show`; quit it; open it again; run `spwn-next devices show` again.
 - Expect:

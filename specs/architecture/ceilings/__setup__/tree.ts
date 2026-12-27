@@ -54,20 +54,22 @@ export function tree(
     more: Readonly<Record<string, string>> = {},
 ): Readonly<Record<string, string>> {
     return {
-        'app/cli/messages.yaml': messages,
-        'app/cli/specs/stories/__fixtures__/spare/not-open.spec.yaml': closed.replace(
+        'apps/cli/messages.yaml': messages,
+        'apps/cli/specs/stories/__fixtures__/spare/not-open.spec.yaml': closed.replace(
             'reset --confirm reset',
             'quit',
         ),
-        'app/cli/specs/stories/pending.txt': 'refusal reset needs-confirmation\n',
-        'app/cli/specs/stories/reset/not-open.spec.yaml': closed,
+        'apps/cli/specs/stories/pending.txt': 'refusal reset needs-confirmation\n',
+        'apps/cli/specs/stories/reset/not-open.spec.yaml': closed,
         'docs/reference/commands.md': page,
-        'extensions/ports/specs/stories/not-open.spec.yaml': portsClosed,
-        'extensions/ports/specs/stories/open.spec.yaml': portsOpen,
-        'extensions/ports/specs/stories/pending.txt': 'option ports share --plan\n',
+        'packages/extensions/machines/ports/extension.yaml': 'extension: ports\n',
+        'packages/extensions/machines/ports/specs/stories/not-open.spec.yaml': portsClosed,
+        'packages/extensions/machines/ports/specs/stories/open.spec.yaml': portsOpen,
+        'packages/extensions/machines/ports/specs/stories/pending.txt':
+            'option ports share --plan\n',
         'specs/architecture/baseline.txt':
             'I-04 a.tsx 2 T5-DESKTOP a reason\nI-04 b.tsx 4 T5-DESKTOP a reason\n',
-        'specs/stories/passing.txt': 'app/cli/specs/stories/bare/configuration.spec.yaml\n',
+        'specs/stories/passing.txt': 'apps/cli/specs/stories/bare/configuration.spec.yaml\n',
         'packages/test/systems/__fixtures__/pending.txt': 'a fixture is never a debt\n',
         'packages/test/systems/pending.txt': 'a\nb\n',
         ...more,
@@ -81,8 +83,8 @@ export function without(...paths: readonly string[]): Readonly<Record<string, st
 
 // value: the file of counts the tree stands at.
 export const written = [
-    'app/cli/specs/stories/pending.txt ceiling 3',
-    'extensions/ports/specs/stories/pending.txt ceiling 4',
+    'apps/cli/specs/stories/pending.txt ceiling 3',
+    'packages/extensions/machines/ports/specs/stories/pending.txt ceiling 4',
     'specs/architecture/baseline.txt ceiling 6',
     'specs/stories/passing.txt floor 1',
     'packages/test/systems/pending.txt ceiling 2',

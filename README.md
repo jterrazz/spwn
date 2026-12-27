@@ -18,7 +18,7 @@ real machine and shows you only the steps that are missing.
 ## How it works
 
 The file is called a **Machinefile**. This one is cut from
-[the developer job](store/machinefiles/developer.yaml) that ships with Spwn:
+[the developer job](store/machines/machinefiles/developer.yaml) that ships with Spwn:
 
 ```yaml
 image: '@spwn/ubuntu-24.04'

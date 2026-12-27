@@ -8,7 +8,7 @@ unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY
 if [[ $SIGNED == true ]]; then test -n "$SPWN_SIGNING_IDENTITY"; fi
 
 if [[ $GITHUB_REF == refs/tags/v* ]]; then
-    config=app/desktop/native/tauri.conf.json
+    config=apps/desktop/native/tauri.conf.json
     jq --arg version "${GITHUB_REF#refs/tags/v}" '.version = $version' "$config" > "$RUNNER_TEMP/version.json"
     mv "$RUNNER_TEMP/version.json" "$config"
 fi
@@ -16,7 +16,7 @@ fi
 for channel in next release; do
     words=$(bun specs/shipped/__setup__/words.ts "$channel")
     eval "$words"
-    sh "app/desktop/specs/bench/build-$channel.sh"
+    sh "apps/desktop/specs/bench/build-$channel.sh"
     app="$RUNNER_TEMP/$SPWN_APP.app"
     ditto ".artifacts/desktop/target/release/bundle/macos/$SPWN_APP.app" "$app"
     cli="$app/Contents/Resources/bin/spwn"

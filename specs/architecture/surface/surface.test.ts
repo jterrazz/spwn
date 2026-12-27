@@ -16,7 +16,7 @@ function twinsOf(
 ): readonly { readonly name: string; readonly same: boolean }[] {
     const paths = faces.map((face) => join(root, face));
     const parsed = ts.getParsedCommandLineOfConfigFile(
-        join(root, 'core/tsconfig.json'),
+        join(root, 'packages/core/tsconfig.json'),
         {},
         {
             ...ts.sys,
@@ -84,7 +84,10 @@ describe('surface', () => {
 
     test('a name both faces of the extension API export is one declaration, or a twin twins.txt lists', () => {
         // Given - the names both faces export, and the list of twins
-        const twins = twinsOf(['core/extension/index.ts', 'core/extension/display.ts']);
+        const twins = twinsOf([
+            'packages/core/extension/index.ts',
+            'packages/core/extension/display.ts',
+        ]);
         const kept = listed(readFileSync(join(root, twinsFile), 'utf8'));
 
         // Then - every twin that is two declarations is listed, and every line names one

@@ -7,14 +7,14 @@ const root = join(import.meta.dir, '../../..');
 // value: the files that hold a secret between the keychain and a machine: the one that opens it and hands it as the
 // input of a command, and the one that asks this of it.
 const reaching = [
-    'core/engine/vault/internal/application/handing.ts',
-    'core/engine/vault/internal/application/items.ts',
+    'packages/core/engine/vault/internal/application/handing.ts',
+    'packages/core/engine/vault/internal/application/items.ts',
 ];
 
 describe('delivered', () => {
     test('one file alone opens a secret of the vault, and it hands it as the input of a command, never as a word of one', () => {
         // Given - every file of the programs that opens a kept secret
-        const found = ['core', 'extensions', 'app/engine', 'app/cli']
+        const found = ['packages/core', 'packages/extensions', 'apps/engine', 'apps/cli']
             .flatMap((zone) =>
                 [...new Glob('**/*.ts').scanSync(join(root, zone))].map(
                     (path) => `${zone}/${path}`,

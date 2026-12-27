@@ -57,8 +57,8 @@ for way in "plain" "minified --minify" "bytecode --bytecode --format=esm" "both 
     kind=${ways[0]}
     ways=("${ways[@]:1}")
     # shellcheck disable=SC2086
-    built "engine-$kind" app/engine/engine.bin.ts $guests
-    built "spwn-$kind" app/cli/spwn.bin.ts
+    built "engine-$kind" apps/engine/engine.bin.ts $guests
+    built "spwn-$kind" apps/cli/spwn.bin.ts
     # shellcheck disable=SC2086
     built "one-$kind" specs/shipped/one/__setup__/one.bin.ts $guests
     for name in "spwn-$kind" "one-$kind"; do

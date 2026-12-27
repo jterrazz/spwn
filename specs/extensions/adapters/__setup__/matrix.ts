@@ -1,9 +1,10 @@
 import { applies, resolve } from '@spwn/core/extension';
 import type { Extension, Traits } from '@spwn/core/extension';
-import { existsSync, readdirSync } from 'node:fs';
-import { join, resolve as resolvePath } from 'node:path';
+import { basename, join, resolve as resolvePath } from 'node:path';
 
-export const extensions = resolvePath(import.meta.dir, '../../../../extensions');
+import { extensionFolders, filesOnDisk } from '../../../__setup__/files.ts';
+
+const root = resolvePath(import.meta.dir, '../../../..');
 
 // value: the file the matrix is written to, beside its test: no file stands at the root of the extensions.
 export const matrixFile = resolvePath(import.meta.dir, '../adapters.txt');
@@ -69,20 +70,14 @@ function isValue(exported: unknown): exported is () => Extension {
 // invariant: every extension of the tree written in TypeScript, by its folder, its value the function its
 // `extension.ts` exports under its own name: this matrix names no extension and leaves none out.
 export async function built(): Promise<readonly Extension[]> {
-    const names = readdirSync(extensions, { withFileTypes: true })
-        .filter(
-            (entry) =>
-                entry.isDirectory() && existsSync(join(extensions, entry.name, 'extension.ts')),
-        )
-        .map((entry) => entry.name)
-        .toSorted();
     const values: Extension[] = [];
-    for (const name of names) {
-        const loaded: unknown = await import(join(extensions, name, 'extension.ts'));
+    for (const folder of extensionFolders(filesOnDisk(root))) {
+        const name = basename(folder);
+        const loaded: unknown = await import(join(root, folder, 'extension.ts'));
         const exported: unknown =
             typeof loaded === 'object' && loaded !== null ? Reflect.get(loaded, name) : undefined;
         if (!isValue(exported)) {
-            throw new TypeError(`extensions/${name}/extension.ts exports no \`${name}\``);
+            throw new TypeError(`${folder}/extension.ts exports no \`${name}\``);
         }
         values.push(exported());
     }

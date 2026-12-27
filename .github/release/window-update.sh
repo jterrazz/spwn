@@ -80,7 +80,7 @@ sign() {
     [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ] || fail "sign: TAURI_SIGNING_PRIVATE_KEY is not set (docs/guides/release.md, \"The Tauri updater key\")"
     version=$(packed_version "$archive")
     rm -f "$archive.sig"
-    (cd app/desktop && pnpm exec tauri signer sign --app-version "$version" "$archive" </dev/null >/dev/null) ||
+    (cd apps/desktop && pnpm exec tauri signer sign --app-version "$version" "$archive" </dev/null >/dev/null) ||
         fail "sign: tauri signer could not sign $archive with TAURI_SIGNING_PRIVATE_KEY"
     [ -s "$archive.sig" ] || fail "sign: tauri signer wrote no $archive.sig"
     unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD

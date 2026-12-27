@@ -1,7 +1,7 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const domain = 'primitives/board/internal/domain/__tests__';
-const kit = 'primitives/board/specs/fake';
+const domain = 'packages/primitives/board/internal/domain/__tests__';
+const kit = 'packages/primitives/board/specs/fake';
 
 const home = (file: string, line: number, said: string): string =>
     `${file}: line ${String(line)} reads the home, ${said}, in a proof: a proof runs in a folder made for it and is handed that home`;
@@ -47,9 +47,9 @@ export const fixturesT01: readonly Fixture[] = [
     {
         rule: 'T-01',
         breaks: 'a listed proof that no longer reads the home',
-        patch: { 'app/engine/specs/whole/__setup__/apart.ts': 'export const roots: readonly string[] = [];\n' },
+        patch: { 'apps/engine/specs/whole/__setup__/apart.ts': 'export const roots: readonly string[] = [];\n' },
         says: [
-            'app/engine/specs/whole/__setup__/apart.ts: listed as a proof that reads the real home, and reads none: its line leaves the list',
+            'apps/engine/specs/whole/__setup__/apart.ts: listed as a proof that reads the real home, and reads none: its line leaves the list',
         ],
     },
 ];
@@ -177,7 +177,7 @@ export const fixturesT04: readonly Fixture[] = [
     },
 ];
 
-const window = 'app/desktop/src/__tests__';
+const window = 'apps/desktop/src/__tests__';
 
 // value: the forms the rules of the proofs once let pass: the window's proofs left out, a skip chosen by a binding
 // named for the guest that asks no marker, the home taken out of an environment by its name or asked of the module of
@@ -269,7 +269,7 @@ export const fixturesProofsProbed: readonly Fixture[] = [
         breaks: 'a suite skipped off CI beside the onGuest of the guest marker',
         patch: {
             [`${kit}/guest.ts`]: marked,
-            [`${domain}/ci.test.ts`]: `import { onGuest } from '../../../specs/fake/guest.ts';\nconst onCi = process.env['CI'] === undefined ? onGuest : describe.skip;\nonCi${suite}`,
+            [`${domain}/ci.test.ts`]: `import { onGuest } from '../../fake/guest.ts';\nconst onCi = process.env['CI'] === undefined ? onGuest : describe.skip;\nonCi${suite}`,
         },
         says: [skipped(`${domain}/ci.test.ts`, 2, 'describe.skip')],
     },
@@ -278,7 +278,7 @@ export const fixturesProofsProbed: readonly Fixture[] = [
         breaks: 'a suite skipped beside an onGuest imported from a file that binds it to no guest',
         patch: {
             [`${kit}/bound.ts`]: 'export const onGuest = describe;\n',
-            [`${domain}/bound.test.ts`]: `import { onGuest } from '../../../specs/fake/bound.ts';\nconst onAMac = process.platform === 'darwin' ? onGuest : describe.skip;\nonAMac${suite}`,
+            [`${domain}/bound.test.ts`]: `import { onGuest } from '../../fake/bound.ts';\nconst onAMac = process.platform === 'darwin' ? onGuest : describe.skip;\nonAMac${suite}`,
         },
         says: [skipped(`${domain}/bound.test.ts`, 2, 'describe.skip')],
     },
@@ -300,11 +300,11 @@ export const fixturesProofsProbed: readonly Fixture[] = [
         rule: 'T-04',
         breaks: "a wait on a locator of its own in the window's proofs in a browser",
         patch: {
-            'app/desktop/specs/website/measure/__setup__/homemade.ts':
+            'apps/desktop/specs/website/measure/__setup__/homemade.ts':
                 "const locator = () => ({ waitFor: async () => undefined });\nexport async function drawn(): Promise<void> {\n    await locator().waitFor();\n}\n",
         },
         says: [
-            tolerant('app/desktop/specs/website/measure/__setup__/homemade.ts', 3, 'calls waitFor in a proof: a proof does not wait for a state to come; the state is handed, or the event is'),
+            tolerant('apps/desktop/specs/website/measure/__setup__/homemade.ts', 3, 'calls waitFor in a proof: a proof does not wait for a state to come; the state is handed, or the event is'),
         ],
     },
 ];
@@ -321,9 +321,9 @@ export const proofsKept: Readonly<Record<string, string>> = {
         "import { onGuest } from '../../../specs/fake/guest.ts';\nconst onAMac = process.platform === 'darwin' ? onGuest : describe.skip;\nonAMac('mac', () => {\n    test('one', () => {\n        expect(1).toBe(1);\n    });\n});\n",
     [`${domain}/table.test.ts`]:
         "const cases = [1, 2];\ntest('each', () => {\n    for (const each of cases) {\n        expect(each).toBe(each);\n    }\n    let mine = 0;\n    mine += 1;\n    expect(mine).toBe(1);\n    expect(stdout).toBe('hello\\n');\n});\nafterEach(() => {\n    expect(1).toBe(1);\n});\n",
-    'app/desktop/specs/website/measure/__setup__/drawn.ts':
+    'apps/desktop/specs/website/measure/__setup__/drawn.ts':
         "import type { Page } from 'playwright';\nexport async function drawn(page: Page): Promise<void> {\n    await page.locator('.nav').first().waitFor();\n}\n",
-    'app/desktop/specs/website/measure/__setup__/opened.ts':
+    'apps/desktop/specs/website/measure/__setup__/opened.ts':
         "import type { Browser, Page } from 'playwright';\nasync function paged(browser: Browser): Promise<Page> {\n    return await browser.newPage();\n}\nexport async function opened(browser: Browser): Promise<void> {\n    const page = await paged(browser);\n    await page.locator('.nav').waitFor();\n}\n",
 };
 
@@ -367,11 +367,11 @@ export const fixturesProofsRead: readonly Fixture[] = [
         rule: 'T-04',
         breaks: "a wait on a page of the file's own making in the window's proofs in a browser",
         patch: {
-            'app/desktop/specs/website/measure/__setup__/own-page.ts':
+            'apps/desktop/specs/website/measure/__setup__/own-page.ts':
                 "const page = { locator: () => ({ waitFor: async () => undefined }) };\nexport async function drawn(): Promise<void> {\n    await page.locator().waitFor();\n}\n",
         },
         says: [
-            tolerant('app/desktop/specs/website/measure/__setup__/own-page.ts', 3, 'calls waitFor in a proof: a proof does not wait for a state to come; the state is handed, or the event is'),
+            tolerant('apps/desktop/specs/website/measure/__setup__/own-page.ts', 3, 'calls waitFor in a proof: a proof does not wait for a state to come; the state is handed, or the event is'),
         ],
     },
 ];

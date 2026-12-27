@@ -1,0 +1,8 @@
+brick: failure
+purpose: 'One error, with its code, its type, its exit status and its repair.'
+status: living
+language: go
+ring: vocabulary
+needs:
+    - packages/core/kernel/program
+    - packages/core/kernel/secret

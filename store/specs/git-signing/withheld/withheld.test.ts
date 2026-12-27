@@ -1,6 +1,6 @@
 import { withholds } from '@spwn/core/plugin/effecttest';
 
-import { effect } from '../../../plugins/git-signing/effect.ts';
+import { effect } from '../../../machines/plugins/git-signing/effect.ts';
 
 describe('withheld', () => {
     test('testNoSecretCrossesTheOutputsOfSigning', () => {

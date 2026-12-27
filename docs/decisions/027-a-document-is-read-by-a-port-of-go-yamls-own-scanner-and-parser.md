@@ -11,7 +11,7 @@ Two ways were weighed: a YAML library behind a screen that refuses what it reads
 
 ## Decision
 
-[`core/kernel/schema`](../../core/kernel/schema/README.md) holds the reader: a port of go-yaml 3.0.5's reader, scanner, parser, node composer and resolver, kept under its license. No YAML library is in the workspace.
+[`packages/core/kernel/schema`](../../packages/core/kernel/schema/README.md) holds the reader: a port of go-yaml 3.0.5's reader, scanner, parser, node composer and resolver, kept under its license. No YAML library is in the workspace.
 
 It keeps go-yaml's grammar, its words for a refusal and the line it names. It is stricter in four places: a file past 4 MiB, a nesting past 256 levels, a yes or no written otherwise than `true` or `false`, and the refusals of one file past the first thousand.
 

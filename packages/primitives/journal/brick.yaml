@@ -1,0 +1,29 @@
+brick: journal
+purpose: 'What happened, one line per act, kept and read back by time and by subject.'
+status: living
+language: go
+needs:
+    - packages/core/kernel/call
+    - packages/core/kernel/command
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/record
+    - packages/core/kernel/schema
+    - packages/core/kernel/secret
+publishes:
+    calls:
+        - journal.show
+        - journal.kept
+    far:
+        - journal.show
+    uncommanded:
+        journal.kept: 'a developer, by hand through `spwn call`: it says how long lines are kept, and no page of the help needs it'
+    inputs:
+        journal.show:
+            - { name: since, as: option, takes: duration }
+        journal.kept: []
+    refuses:
+        journal.show: [journal.bad-since, journal.unread]
+        journal.kept: []
+    records:
+        - journal.lines

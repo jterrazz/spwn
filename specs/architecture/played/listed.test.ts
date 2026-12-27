@@ -10,13 +10,13 @@ describe('listed', () => {
         const found = judged({
             'other/d.test.ts': '',
             [unplayedFile]:
-                '    other/d.test.ts\nnobody: no job holds it\n    other/d.test.ts\n    other/d.test.ts\n    core/a/a.test.ts\n',
+                '    other/d.test.ts\nnobody: no job holds it\n    other/d.test.ts\n    other/d.test.ts\n    packages/core/a/a.test.ts\n',
         });
 
         // Then - the silent file is held, and each wrong line is named
         expect(found).toStrictEqual([
             stale('other/d.test.ts'),
-            stale('core/a/a.test.ts'),
+            stale('packages/core/a/a.test.ts'),
             `${unplayedFile} holds a line that says neither who runs what and why, nor a file, nor a target:     other/d.test.ts`,
         ]);
     });

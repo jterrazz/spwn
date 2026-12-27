@@ -180,7 +180,15 @@ describe('extension', () => {
     test('a forged folder in a temporary place, or a link to one, is no extension folder: the loader reads the repository alone', () => {
         // Given - a folder shaped as an extension's, written in a temporary place, a link to it, and a link to a folder of the repository that is no extension's
         const place = mkdtempSync(join(tmpdir(), 'forged-'));
-        const forged = join(place, 'extensions', 'forged', 'specs', 'programs');
+        const forged = join(
+            place,
+            'packages',
+            'extensions',
+            'machines',
+            'forged',
+            'specs',
+            'programs',
+        );
         mkdirSync(forged, { recursive: true });
         writeFileSync(join(forged, 'unattested.txt'), 'ubuntu-24.04: zzprobe\n');
         const linked = join(place, 'linked');
@@ -198,7 +206,7 @@ describe('extension', () => {
         expect(refused).toStrictEqual([
             `readExtensionFolder refuses ${real}: ${outside}`,
             `readExtensionFolder refuses ${real}: ${outside}`,
-            "readExtensionFolder refuses packages/test/specs/emulator/extension: an extension's folder is extensions/<name>/specs/programs, or the folder of a fixture of the emulator's own tests",
+            "readExtensionFolder refuses packages/test/specs/emulator/extension: an extension's folder is packages/extensions/<domain>/<name>/specs/programs, or the folder of a fixture of the emulator's own tests",
         ]);
     });
 

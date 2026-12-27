@@ -2,14 +2,14 @@ import { realKernel } from '@spwn/core/engine/system';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { declared } from '../../../app/engine/declared.ts';
+import { declared } from '../../../apps/engine/declared.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const command = /name: (?<family>[a-z]+) (?<verb>[a-z-]+), group: (?:agent|os)\b/gu;
 
 // value: the calls the commands of the later spaces would ask, by the names the command line lists them under.
 function later(): readonly string[] {
-    const listed = readFileSync(join(root, 'app/cli/commands.yaml'), 'utf8');
+    const listed = readFileSync(join(root, 'apps/cli/commands.yaml'), 'utf8');
     return [...listed.matchAll(command)].map(
         ({ groups }) => `${groups?.family ?? ''}.${groups?.verb ?? ''}`,
     );

@@ -1,0 +1,36 @@
+brick: overview
+purpose: 'One read of everything a machine needs from its owner.'
+status: living
+language: go
+needs:
+    - packages/core/kernel/call
+    - packages/core/kernel/configuration
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/page
+    - packages/core/kernel/program
+    - packages/core/kernel/schema
+    - packages/core/kernel/secret
+    - packages/core/kernel/step
+    - packages/core/engine/findings
+handed:
+    - briefs
+    - needs
+    - reads
+    - stopped
+publishes:
+    calls:
+        - overview.read
+        - overview.brief
+    far:
+        - overview.read
+    uncommanded:
+        overview.brief: 'the overview and the menu bar of the desktop app, for the one line each page says of a machine'
+    pages:
+        - overview
+    inputs:
+        overview.read:
+            - { name: all, as: switch, owed: true }
+        overview.brief: []
+    refuses:
+        overview.brief: [extension.no-machine, extension.machine-unreachable]
+        overview.read: [extension.no-machine, extension.machine-unreachable]

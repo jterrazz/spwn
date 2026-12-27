@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const plugins = join(import.meta.dir, '../../../plugins');
+const plugins = join(import.meta.dir, '../../../machines/plugins');
 
 const scripts = readdirSync(plugins, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('scripts/install.sh'))

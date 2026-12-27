@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { installer } from '../__setup__/installer.ts';
 
 // value: the folder of the store's plugins.
-const folder = join(import.meta.dirname, '../../../plugins');
+const folder = join(import.meta.dirname, '../../../machines/plugins');
 
 // value: the generic tools of a Linux bench, each the store's because nothing in it is one person's, with the packages
 // it asks of apt on Debian (generic tools go to `@spwn`, the owner's pins stay in his fleet).

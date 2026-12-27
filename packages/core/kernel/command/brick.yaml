@@ -1,0 +1,12 @@
+brick: command
+purpose: 'The command of a program, derived from the declaration of a call.'
+status: living
+language: go
+ring: machinery
+needs:
+    - packages/core/kernel/call
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/failure
+    - packages/core/kernel/program
+    - packages/core/kernel/schema
+    - packages/core/kernel/secret

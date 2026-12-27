@@ -54,7 +54,7 @@ function build(
 describe('unproved', () => {
     test('passes a program built from product code alone', () => {
         // Given - a build that took the entry of the engine alone
-        const meta = metafile(['app/engine/engine.bin.ts']);
+        const meta = metafile(['apps/engine/engine.bin.ts']);
 
         // Then - nothing is refused
         expect(unproved(engine, meta)).toStrictEqual([]);
@@ -63,23 +63,23 @@ describe('unproved', () => {
     test('refuses a fake under a brick of the specs', () => {
         // Given - a build that took a fake system beside the entry
         const meta = metafile([
-            'app/engine/engine.bin.ts',
-            'core/engine/system/specs/fake/system.ts',
+            'apps/engine/engine.bin.ts',
+            'packages/core/engine/system/specs/fake/system.ts',
         ]);
 
         // Then - the fake is named as a seam of a proof
         expect(unproved(engine, meta)).toStrictEqual([
-            `refused: ${engine} was built from core/engine/system/specs/fake/system.ts, a seam of a proof, which no shipped program carries`,
+            `refused: ${engine} was built from packages/core/engine/system/specs/fake/system.ts, a seam of a proof, which no shipped program carries`,
         ]);
     });
 
     test('refuses a fake outside any specs folder', () => {
         // Given - a build that took a fake that sits under no specs folder
-        const meta = metafile(['core/kernel/fake/clock.ts']);
+        const meta = metafile(['packages/core/kernel/fake/clock.ts']);
 
         // Then - it is refused all the same
         expect(unproved(engine, meta)).toStrictEqual([
-            `refused: ${engine} was built from core/kernel/fake/clock.ts, a seam of a proof, which no shipped program carries`,
+            `refused: ${engine} was built from packages/core/kernel/fake/clock.ts, a seam of a proof, which no shipped program carries`,
         ]);
     });
 
@@ -95,7 +95,7 @@ describe('unproved', () => {
 
     test('passes a name that only contains a seam word', () => {
         // Given - folders whose names hold a seam word without being one
-        const meta = metafile(['core/kernel/specsheet/fakery.ts']);
+        const meta = metafile(['packages/core/kernel/specsheet/fakery.ts']);
 
         // Then - nothing is refused
         expect(unproved(engine, meta)).toStrictEqual([]);
@@ -127,7 +127,7 @@ describe('unproved', () => {
 
     test('refuses the metafile of another program', () => {
         // Given - the metafile of the command line, read for the engine
-        const meta = metafile(['app/engine/engine.bin.ts'], './spwn');
+        const meta = metafile(['apps/engine/engine.bin.ts'], './spwn');
 
         // Then - it is refused as unreadable
         expect(unproved(engine, meta)).toStrictEqual(unknown);
@@ -135,7 +135,7 @@ describe('unproved', () => {
 
     test('passes the engine as bun really built it', () => {
         // Given - the engine compiled by bun, with the metafile of that build
-        const program = build('app/engine/engine.bin.ts', 'engine');
+        const program = build('apps/engine/engine.bin.ts', 'engine');
 
         // Then - nothing is refused
         expect(unproved(program.program, program.metafile)).toStrictEqual([]);

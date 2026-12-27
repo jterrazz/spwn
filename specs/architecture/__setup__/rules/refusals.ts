@@ -28,8 +28,8 @@ function named(field: ts.Node, key: string): field is ts.PropertyAssignment {
 const apiFace = '@spwn/core/extension';
 
 const makersFiles: ReadonlySet<string> = new Set([
-    'core/extension/bind.ts',
-    'core/extension/index.ts',
+    'packages/core/extension/bind.ts',
+    'packages/core/extension/index.ts',
 ]);
 
 // value: the names a statement imports by value from the API's face or, by its path, from the API's file of the makers

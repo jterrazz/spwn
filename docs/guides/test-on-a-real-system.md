@@ -58,14 +58,14 @@ stop someone who means to get past it, so never write the mark on a machine you 
 ## What needs a macOS VM?
 
 The window, the menu bar, the keychain and signing. Use a throwaway VM: changing `HOME` is not enough, because WebKit can
-still write in the Library of the person signed in. The [footprint tests](../../app/desktop/native/src/footprint_test.rs) read
+still write in the Library of the person signed in. The [footprint tests](../../apps/desktop/native/src/footprint_test.rs) read
 our own source, and cannot answer for everything our dependencies write.
 
 1. **Prepare the VM** at the same revision as your Linux checkout. It needs Node, Corepack, Rust, the Xcode command line tools
    and the pinned Bun, first on the `PATH`. Take pnpm through Corepack: another major version can rewrite the lockfile.
 2. **Bring what Linux built.** On Linux, run `make guest-programs CHANNEL=next`, then the same with `CHANNEL=release`. Copy
    `.artifacts/door/shipped/` to the same path: it holds the door, and the guest's Linux program that the apps embed.
-   `mac-door` wants the addon, its sum and the tree it came from. It refuses changes in `native/door`, another tree, or a
+   `mac-door` wants the addon, its sum and the tree it came from. It refuses changes in `packages/native/door`, another tree, or a
    copy identical to the Mac's own build. The apps refuse a program from another commit or channel.
 3. **Install**, with `pnpm install --frozen-lockfile`. With no network, bring the commit as a Git bundle, with the verified
    archives and the dependency cache.
@@ -126,7 +126,7 @@ its children apart. It drives the desktop's adapter directly, so WebKit, the nat
 
 Add `--fresh` to check a watch that has slowed down. Another client renames a guest. Then Tart's state changes behind the engine,
 and the same watch must report the start within five seconds, then the stop. A
-[separate test](../../core/engine/engine/internal/application/__tests__/notices.test.ts) moves a simulated clock across two
+[separate test](../../packages/core/engine/engine/internal/application/__tests__/notices.test.ts) moves a simulated clock across two
 five-minute waits.
 
 ## Record what you ran

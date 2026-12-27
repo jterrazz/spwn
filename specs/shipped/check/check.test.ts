@@ -23,7 +23,7 @@ function laid(name: string, bytes: string, report?: string): readonly string[] {
     writeFileSync(program, bytes);
     writeFileSync(
         `${program}.json`,
-        `{"inputs":{"app/cli/spwn.bin.ts":{}},"outputs":{"./${name}":{}}}`,
+        `{"inputs":{"apps/cli/spwn.bin.ts":{}},"outputs":{"./${name}":{}}}`,
     );
     if (report === undefined) {
         return [program, `${program}.json`];
@@ -49,7 +49,7 @@ describe('check', () => {
         // Given - a program path with nothing at it, and a metafile that reads
         const program = join(scratch, 'gone');
         const meta = join(scratch, 'gone.json');
-        writeFileSync(meta, '{"inputs":{"app/engine/engine.bin.ts":{}},"outputs":{"./gone":{}}}');
+        writeFileSync(meta, '{"inputs":{"apps/engine/engine.bin.ts":{}},"outputs":{"./gone":{}}}');
 
         // Then - it is refused before its metafile is read
         expect(checked(program, meta)).toStrictEqual({
@@ -75,7 +75,7 @@ describe('check', () => {
         const program = join(scratch, 'open');
         const meta = join(scratch, 'open.json');
         writeFileSync(program, 'a runtime that reads BUN_BE_BUN');
-        writeFileSync(meta, '{"inputs":{"app/engine/engine.bin.ts":{}},"outputs":{"./open":{}}}');
+        writeFileSync(meta, '{"inputs":{"apps/engine/engine.bin.ts":{}},"outputs":{"./open":{}}}');
 
         // Then - the switch is named, and the program is not passed
         expect(checked(program, meta)).toStrictEqual({

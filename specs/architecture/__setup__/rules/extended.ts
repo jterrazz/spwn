@@ -177,7 +177,7 @@ export const spaced: Rule = {
 
 const recordName = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/u;
 
-const engineZone = 'core/engine';
+const engineZone = 'packages/core/engine';
 
 function recordsOf(tree: Tree, declaration: string): readonly string[] {
     const publishes = parsed(tree.files.read(declaration))?.publishes;
@@ -213,7 +213,7 @@ function homeless(
     const zone = tree.bricks.get(brick)?.zone ?? '';
     const noun = record.slice(0, record.indexOf('.'));
     const name = brick.slice(brick.lastIndexOf('/') + 1);
-    if (zone === 'primitives') {
+    if (zone === 'packages/primitives') {
         return noun === name
             ? undefined
             : `${declaration}: keeps the record ${record}: a primitive keeps only a record of its own noun, ${name}`;

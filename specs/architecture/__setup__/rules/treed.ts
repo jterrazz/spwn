@@ -153,5 +153,5 @@ export const treed: Rule = {
     id: 'P-04',
     name: 'the tree is one shape in the kernel and the API',
     protects:
-        'a face draws the tree the engine answered: each shape of the tree is written by `core/kernel/page` and read by the API under the same keys, each optional on both sides or on neither and of one type, so a key one side changes is changed on the other in the same change',
+        'a face draws the tree the engine answered: each shape of the tree is written by `packages/core/kernel/page` and read by the API under the same keys, each optional on both sides or on neither and of one type, so a key one side changes is changed on the other in the same change',
 };

@@ -11,10 +11,10 @@ const ownSchedule =
 const kernelled =
     'what a simulated world composes reaches time, chance, the process and the system through the kernel it is handed alone';
 
-const brick = 'core/machine/machine/composition.ts';
-const door = 'core/engine/system/internal/infrastructure/local/door.ts';
-const policy = 'core/engine/system/internal/infrastructure/local/peer.ts';
-const engine = 'app/engine/engine.ts';
+const brick = 'packages/core/machine/machine/composition.ts';
+const door = 'packages/core/engine/system/internal/infrastructure/local/door.ts';
+const policy = 'packages/core/engine/system/internal/infrastructure/local/peer.ts';
+const engine = 'apps/engine/engine.ts';
 
 const listed = 'async function listed(): Promise<void> {}\n';
 
@@ -215,9 +215,9 @@ export const fixturesI26: readonly Fixture[] = [
         breaks: 'the process read by a file the engine reaches',
         patch: {
             [engine]: "import { pid } from './pid.ts';\nexport const started = pid;\n",
-            'app/engine/pid.ts': 'export function pid(): number {\n    return process.pid;\n}\n',
+            'apps/engine/pid.ts': 'export function pid(): number {\n    return process.pid;\n}\n',
         },
-        says: [`app/engine/pid.ts: says process.pid: ${kernelled}`],
+        says: [`apps/engine/pid.ts: says process.pid: ${kernelled}`],
     },
     {
         rule: 'I-26',

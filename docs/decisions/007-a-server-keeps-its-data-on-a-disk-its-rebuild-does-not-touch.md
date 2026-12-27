@@ -3,7 +3,7 @@
 **Status:** Proposed
 **Date:** 2026-11-30
 
-This is a design and is not built. Deleting a server deletes its one disk. See [what server mode does](../../extensions/servers/README.md).
+This is a design and is not built. Deleting a server deletes its one disk. See [what server mode does](../../packages/extensions/machines/servers/README.md).
 
 ## Context
 

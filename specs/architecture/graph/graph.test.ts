@@ -23,20 +23,20 @@ describe('graph', () => {
     test('every form of an import is an edge, the type-only ones included', () => {
         // Given - a file that imports in each form TypeScript has
         const read = factsOf(
-            tree({ 'core/kernel/call/every.ts': every }),
-            'core/kernel/call/every.ts',
+            tree({ 'packages/core/kernel/call/every.ts': every }),
+            'packages/core/kernel/call/every.ts',
         );
 
         // Then - each is an edge of its kind, resolved to its file
         expect(read.edges.map((edge) => [edge.kind, edge.target])).toStrictEqual([
-            ['import', { kind: 'local', path: 'core/kernel/call/a.ts' }],
-            ['type', { kind: 'local', path: 'core/kernel/call/b.ts' }],
-            ['export', { kind: 'local', path: 'core/kernel/call/c.ts' }],
-            ['export', { kind: 'local', path: 'core/kernel/call/d.ts' }],
-            ['dynamic', { kind: 'local', path: 'core/kernel/call/e.ts' }],
-            ['require', { kind: 'local', path: 'core/kernel/call/f.ts' }],
-            ['type', { kind: 'local', path: 'core/kernel/call/g.ts' }],
-            ['require', { kind: 'local', path: 'core/kernel/call/h.ts' }],
+            ['import', { kind: 'local', path: 'packages/core/kernel/call/a.ts' }],
+            ['type', { kind: 'local', path: 'packages/core/kernel/call/b.ts' }],
+            ['export', { kind: 'local', path: 'packages/core/kernel/call/c.ts' }],
+            ['export', { kind: 'local', path: 'packages/core/kernel/call/d.ts' }],
+            ['dynamic', { kind: 'local', path: 'packages/core/kernel/call/e.ts' }],
+            ['require', { kind: 'local', path: 'packages/core/kernel/call/f.ts' }],
+            ['type', { kind: 'local', path: 'packages/core/kernel/call/g.ts' }],
+            ['require', { kind: 'local', path: 'packages/core/kernel/call/h.ts' }],
         ]);
         expect(read.unread).toStrictEqual([]);
     });
@@ -46,8 +46,8 @@ describe('graph', () => {
         const said =
             "const name = 'x';\nexport const a = await import(name);\nexport const b = require(name + '.ts');\n";
         const read = factsOf(
-            tree({ 'core/kernel/call/value.ts': said }),
-            'core/kernel/call/value.ts',
+            tree({ 'packages/core/kernel/call/value.ts': said }),
+            'packages/core/kernel/call/value.ts',
         );
 
         // Then - both are named as unread, and no edge is made of them
@@ -66,14 +66,17 @@ describe('graph', () => {
         const said =
             "import '@spwn/core/kernel/call';\nimport '@spwn/core/plugin';\nimport '@spwn/core/engine';\nimport 'node:fs';\nimport 'yaml';\n";
         const read = factsOf(
-            tree({ 'core/package.json': exported, 'primitives/board/x.ts': said }),
-            'primitives/board/x.ts',
+            tree({
+                'packages/core/package.json': exported,
+                'packages/primitives/board/x.ts': said,
+            }),
+            'packages/primitives/board/x.ts',
         );
 
         // Then - each lands on its file, or says why it lands nowhere
         expect(read.edges.map((edge) => edge.target)).toStrictEqual([
-            { kind: 'local', path: 'core/kernel/call/call.ts' },
-            { kind: 'local', path: 'core/plugin/plugin.ts' },
+            { kind: 'local', path: 'packages/core/kernel/call/call.ts' },
+            { kind: 'local', path: 'packages/core/plugin/plugin.ts' },
             { kind: 'unexported', member: '@spwn/core' },
             { kind: 'builtin', name: 'node:fs' },
             { kind: 'library', name: 'yaml' },
@@ -85,17 +88,17 @@ describe('graph', () => {
         const said = "import './call';\nimport '../command';\nimport './call.js';\n";
         const read = factsOf(
             tree({
-                'core/kernel/command/index.ts': 'export {};\n',
-                'core/kernel/call/probe.ts': said,
+                'packages/core/kernel/command/index.ts': 'export {};\n',
+                'packages/core/kernel/call/probe.ts': said,
             }),
-            'core/kernel/call/probe.ts',
+            'packages/core/kernel/call/probe.ts',
         );
 
         // Then - the file, the folder's index and the source of the built file are found
         expect(read.edges.map((edge) => edge.target)).toStrictEqual([
-            { kind: 'local', path: 'core/kernel/call/call.ts' },
-            { kind: 'local', path: 'core/kernel/command/index.ts' },
-            { kind: 'local', path: 'core/kernel/call/call.ts' },
+            { kind: 'local', path: 'packages/core/kernel/call/call.ts' },
+            { kind: 'local', path: 'packages/core/kernel/command/index.ts' },
+            { kind: 'local', path: 'packages/core/kernel/call/call.ts' },
         ]);
     });
 
@@ -104,9 +107,13 @@ describe('graph', () => {
         const read = tree({});
 
         // Then - each file belongs to the deepest member that holds it
-        expect(memberOf(read, 'primitives/spec/package/src/index.ts')?.name).toBe('@spwn/spec');
-        expect(memberOf(read, 'primitives/board/composition.ts')?.name).toBe('@spwn/primitives');
-        expect(memberOf(read, 'core/extension/extension.ts')?.name).toBe('@spwn/core');
-        expect(memberOf(read, 'store/plugins/timezone.yaml')).toBeUndefined();
+        expect(memberOf(read, 'packages/primitives/spec/package/src/index.ts')?.name).toBe(
+            '@spwn/spec',
+        );
+        expect(memberOf(read, 'packages/primitives/board/composition.ts')?.name).toBe(
+            '@spwn/primitives',
+        );
+        expect(memberOf(read, 'packages/core/extension/extension.ts')?.name).toBe('@spwn/core');
+        expect(memberOf(read, 'store/machines/plugins/timezone.yaml')).toBeUndefined();
     });
 });

@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { FACTS } from '../../../app/desktop/src/infrastructure/outbound/engine/store.ts';
+import { FACTS } from '../../../apps/desktop/src/infrastructure/outbound/engine/store.ts';
 import { declaredIn } from '../__setup__/declared/declared.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));

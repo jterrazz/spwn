@@ -13,7 +13,7 @@ export type Command = {
 };
 
 // value: the pending list of the command line's own stories, which answers for every command no extension owns.
-export const ownList = 'app/cli/specs/stories/pending.txt';
+export const ownList = 'apps/cli/specs/stories/pending.txt';
 
 const storySuffix = '.spec.yaml';
 const fixtures = '__fixtures__';
@@ -136,7 +136,7 @@ function columnsOf(header: readonly string[]): Columns | undefined {
 function commandOf(
     row: readonly string[],
     columns: Columns,
-    extensions: ReadonlySet<string>,
+    extensions: ReadonlyMap<string, string>,
 ): Command | undefined {
     const [form = ''] = quoted(row[columns.command] ?? '');
     const [call = ''] = quoted(row[columns.call] ?? '');
@@ -144,9 +144,9 @@ function commandOf(
     if (!form.startsWith('spwn ') || words === '') {
         return undefined;
     }
-    const owner = call.split('.')[0] ?? '';
+    const folder = extensions.get(call.split('.')[0] ?? '');
     return {
-        list: extensions.has(owner) ? `extensions/${owner}/specs/stories/pending.txt` : ownList,
+        list: folder === undefined ? ownList : `${folder}/specs/stories/pending.txt`,
         options: [
             ...new Set([
                 ...optionsIn(row[columns.takes] ?? ''),
@@ -159,7 +159,10 @@ function commandOf(
 
 // invariant: the commands are read from every table of the reference page whose header has a command, its call, what
 // it takes and its options; a command whose call is named for an extension answers on that extension's list.
-export function commandsOf(page: string, extensions: ReadonlySet<string>): readonly Command[] {
+export function commandsOf(
+    page: string,
+    extensions: ReadonlyMap<string, string>,
+): readonly Command[] {
     let columns: Columns | undefined;
     const found: Command[] = [];
     for (const line of page.split('\n')) {

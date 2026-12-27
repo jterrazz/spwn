@@ -1,13 +1,13 @@
-import { placeOf } from '../../../core/kernel/configuration/place.ts';
-import { channelOf, channels } from '../../../core/kernel/program/channels.ts';
-import type { Channel } from '../../../core/kernel/program/channels.ts';
-import { folder as mark } from '../../../core/kernel/program/typed.ts';
+import { placeOf } from '../../../packages/core/kernel/configuration/place.ts';
+import { channelOf, channels } from '../../../packages/core/kernel/program/channels.ts';
+import type { Channel } from '../../../packages/core/kernel/program/channels.ts';
+import { folder as mark } from '../../../packages/core/kernel/program/typed.ts';
 import type { Files } from '../../__setup__/files.ts';
 
 // value: the file of the files that still name a channel outside its table, one line `<path> <lot>` each, the lot the
 // one that draws the name from the table instead; the list only falls. And the table itself.
 export const owedFile = 'specs/architecture/channels/owed.txt';
-export const table = 'core/kernel/program/channels.ts';
+export const table = 'packages/core/kernel/program/channels.ts';
 
 // value: the one script fetched alone, with no program beside it to ask its channel: it writes one channel's words, which
 // the suite holds to the table instead.

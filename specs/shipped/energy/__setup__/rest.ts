@@ -3,14 +3,19 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { homed, opened, placed, soon } from '../../../../app/engine/specs/whole/__setup__/homes.ts';
-import type { Place } from '../../../../app/engine/specs/whole/__setup__/homes.ts';
+import {
+    homed,
+    opened,
+    placed,
+    soon,
+} from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
+import type { Place } from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
 import {
     call,
     guests,
     holding,
     ownTart,
-} from '../../../../app/engine/specs/whole/__setup__/life.ts';
+} from '../../../../apps/engine/specs/whole/__setup__/life.ts';
 import { paced } from '../../__setup__/paced.ts';
 import { windowOf } from '../../__setup__/window.ts';
 import type { Page } from '../../__setup__/window.ts';

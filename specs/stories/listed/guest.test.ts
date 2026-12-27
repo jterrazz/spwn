@@ -13,13 +13,14 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
-import { OWN_TART } from '../../../app/cli/specs/__setup__/stories.global-setup.ts';
-import { background } from '../../../core/kernel/confirmation/context.ts';
+import { OWN_TART } from '../../../apps/cli/specs/__setup__/stories.global-setup.ts';
+import { background } from '../../../packages/core/kernel/confirmation/context.ts';
 import {
     beside,
     inGuest,
-} from '../../../core/machine/machine/internal/infrastructure/here/local.ts';
+} from '../../../packages/core/machine/machine/internal/infrastructure/here/local.ts';
 import { heldFolder } from '../../../packages/test/run/folder.ts';
+import { extensionFolders, filesOnDisk } from '../../__setup__/files.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const fixtures = [
@@ -52,8 +53,8 @@ const fixtures = [
 // value: the stories a fixture belongs to: those of the command line for the plugins, else its extension's.
 function storiesOf(owner: string): string {
     return owner === 'plugins'
-        ? 'app/cli/specs/stories/plugins'
-        : `extensions/${owner}/specs/stories`;
+        ? 'apps/cli/specs/stories/plugins'
+        : `packages/extensions/machines/${owner}/specs/stories`;
 }
 
 type Reply = { readonly argv: readonly string[]; readonly exit: number; readonly output?: string };
@@ -171,17 +172,18 @@ describe('guest', () => {
         // Given - the guest fixture of one story, and stories that name it from every place, one of them -linux, and one with its own ground
         const at = heldFolder('stories');
         borrowed.push(at);
-        const ports = 'extensions/ports/specs/stories';
+        const ports = 'packages/extensions/machines/ports/specs/stories';
         const replies = `${ports}/__fixtures__/full/home/vms/replies.json`;
         const stories = {
             [`${ports}/beside.spec.yaml`]: './__fixtures__/full/',
             [`${ports}/deep/below.spec.yaml`]: '../__fixtures__/full/',
             [`${ports}/full-linux.spec.yaml`]: './__fixtures__/full/',
             [`${ports}/own.spec.yaml`]: './__fixtures__/fuller/',
-            'extensions/storage/specs/stories/away.spec.yaml':
+            'packages/extensions/machines/storage/specs/stories/away.spec.yaml':
                 '../../../ports/specs/stories/__fixtures__/full/',
-            'extensions/storage/specs/stories/linked.spec.yaml': './__fixtures__/mine/',
-            'extensions/storage/specs/stories/listed.spec.yaml':
+            'packages/extensions/machines/storage/specs/stories/linked.spec.yaml':
+                './__fixtures__/mine/',
+            'packages/extensions/machines/storage/specs/stories/listed.spec.yaml':
                 '[./none/, ../../../ports/specs/stories/__fixtures__/full/home/]',
         };
         const put = (path: string, text: string): void => {
@@ -193,7 +195,7 @@ describe('guest', () => {
         for (const [path, fixture] of Object.entries(stories)) {
             put(path, `description: one\nfixture: ${fixture}\n`);
         }
-        const mine = join(at, 'extensions/storage/specs/stories/__fixtures__');
+        const mine = join(at, 'packages/extensions/machines/storage/specs/stories/__fixtures__');
         mkdirSync(mine);
         symlinkSync(join(at, `${ports}/__fixtures__/full`), join(mine, 'mine'));
 
@@ -207,10 +209,7 @@ describe('guest', () => {
 
     test('every story with guest replies runs on Linux alone', () => {
         // Given - each fixture of the tree that answers for a guest, and the stories that may use it
-        const files = [
-            'app/cli',
-            ...readdirSync(join(root, 'extensions')).map((one) => `extensions/${one}`),
-        ]
+        const files = ['apps/cli', ...extensionFolders(filesOnDisk(root))]
             .map((owner) => `${owner}/specs/stories`)
             .filter((folder) => existsSync(join(root, folder)))
             .flatMap((folder) =>

@@ -18,4 +18,4 @@ This is the law of [ADR-001](001-an-effect-writes-a-file-of-its-own.md): an undo
 ## Consequences
 
 - The record outlives its program when a removal stops between the manager's run and the rewrite of the record. A program you then install by hand stays recorded, so a later removal takes it.
-- A removal is an admin step, and it runs as root through the one port of `core/engine/system`. In a guest Spwn made, it runs behind `sudo -n` and asks nothing. On a host, the plan names its admin steps and asks you once ([ADR-011](011-root-on-a-host-is-one-sudo-authorization-per-plan-given-back-at-its-end.md)).
+- A removal is an admin step, and it runs as root through the one port of `packages/core/engine/system`. In a guest Spwn made, it runs behind `sudo -n` and asks nothing. On a host, the plan names its admin steps and asks you once ([ADR-011](011-root-on-a-host-is-one-sudo-authorization-per-plan-given-back-at-its-end.md)).

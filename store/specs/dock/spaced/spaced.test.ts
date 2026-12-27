@@ -2,7 +2,7 @@ import { restartOf } from '@spwn/core/plugin';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { effect } from '../../../plugins/dock/effect.ts';
+import { effect } from '../../../machines/plugins/dock/effect.ts';
 import { refusal } from '../../__setup__/said.ts';
 import { cleanup, dockOf, mac, run, tile } from '../__setup__/mac.ts';
 

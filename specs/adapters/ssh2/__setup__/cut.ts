@@ -1,4 +1,4 @@
-import { CutError } from '../../../../core/engine/link/internal/infrastructure/door/ran.ts';
+import { CutError } from '../../../../packages/core/engine/link/internal/infrastructure/door/ran.ts';
 import { check } from './checks.ts';
 import type { Check } from './checks.ts';
 import type { Shell } from './guest.ts';

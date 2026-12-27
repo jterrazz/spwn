@@ -31,7 +31,7 @@ async function refusal(): Promise<string | undefined> {
         `${String(told.passing)} of ${String(told.stories.length)} stories pass, ${String(split.told.length)} story files parked by a decision\n`,
     );
     const passing = passingFiles(told);
-    const sentence = notOpenSentence(await text(join(root, 'app/cli/messages.yaml')));
+    const sentence = notOpenSentence(await text(join(root, 'apps/cli/messages.yaml')));
     let telling = 0;
     for (const file of passing) {
         telling += tells(file, await text(join(root, file)), sentence) ? 1 : 0;

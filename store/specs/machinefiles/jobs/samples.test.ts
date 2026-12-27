@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { nothingMounted } from './__setup__/guest.ts';
 
-const plugins = join(import.meta.dirname, '../../../plugins');
+const plugins = join(import.meta.dirname, '../../../machines/plugins');
 const homes: string[] = [];
 
 function guest() {

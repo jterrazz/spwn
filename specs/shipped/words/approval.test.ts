@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { rulesOf } from '../../../app/desktop/src/infrastructure/outbound/engine/fleet/observed.ts';
-import config from '../../../app/desktop/vite.config.ts';
-import { as } from '../../../app/engine/specs/whole/__setup__/apart.ts';
+import { rulesOf } from '../../../apps/desktop/src/infrastructure/outbound/engine/fleet/observed.ts';
+import config from '../../../apps/desktop/vite.config.ts';
+import { as } from '../../../apps/engine/specs/whole/__setup__/apart.ts';
 import {
     answers,
     endedWithin,
@@ -14,10 +14,10 @@ import {
     soon,
     told,
     unmade,
-} from '../../../app/engine/specs/whole/__setup__/homes.ts';
-import { call } from '../../../app/engine/specs/whole/__setup__/life.ts';
-import { placeOf } from '../../../core/kernel/configuration/place.ts';
-import type { Channel } from '../../../core/kernel/program/channels.ts';
+} from '../../../apps/engine/specs/whole/__setup__/homes.ts';
+import { call } from '../../../apps/engine/specs/whole/__setup__/life.ts';
+import { placeOf } from '../../../packages/core/kernel/configuration/place.ts';
+import type { Channel } from '../../../packages/core/kernel/program/channels.ts';
 
 const script = fileURLToPath(new URL('__setup__/approval.ts', import.meta.url));
 const both = ['next', 'release'] as const;
@@ -104,7 +104,7 @@ describe('approval', () => {
     test('source and demo builds use Next while the proof draws the release references', () => {
         // Given - the build the development bundle invokes, and the modes outside the two installed apps
         const scripts = readFileSync(
-            new URL('../../../app/desktop/package.json', import.meta.url),
+            new URL('../../../apps/desktop/package.json', import.meta.url),
             'utf8',
         );
 
@@ -131,7 +131,7 @@ describe('approval', () => {
     test('both installed windows bake the bundle channel without the development fixture', () => {
         // Given - the app build used by both channels and the Vite config it invokes
         const build = readFileSync(
-            new URL('../../../app/desktop/specs/bench/build-app.sh', import.meta.url),
+            new URL('../../../apps/desktop/specs/bench/build-app.sh', import.meta.url),
             'utf8',
         );
 

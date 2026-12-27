@@ -78,7 +78,7 @@ gives no digest, in JSON and in the window too. Narrow the work with `--only` an
 
 ### Remove an inherited setting
 
-A setting can come from [several levels](../../core/machine/setting/README.md#which-choice-wins).
+A setting can come from [several levels](../../packages/core/machine/setting/README.md#which-choice-wins).
 Take away a shared choice and other machines may change with it, so Spwn can ask for both
 `--seen` and `--yes`. Check which machines are affected, and what value they fall back to.
 
@@ -102,13 +102,13 @@ Three things can surprise you:
 - **An interrupted night tries once more.** One that finished, even with a failure, does not.
 - **The storage key can empty caches.** Below its free-space limit it clears what
   `spwn storage free` clears, without that command's questions. On This Mac that includes the
-  whole `.cache` folder. Check [what a cleanup removes](../../extensions/storage/README.md#what-will-a-cleanup-remove)
+  whole `.cache` folder. Check [what a cleanup removes](../../packages/extensions/machines/storage/README.md#what-will-a-cleanup-remove)
   before you follow such a file.
 
 To see what last night left for you, run `spwn machinefile list --on dev`. To stop the nights, write
 `update-at: never` in the file. If neither the file nor its parents set an hour, use
 `--no-nightly` on `spwn machinefile follow`. Following again with no schedule flag keeps the
-old hour. [All the rules of a night](../../core/machine/machinefile/README.md#when-is-a-file-followed)
+old hour. [All the rules of a night](../../packages/core/machine/machinefile/README.md#when-is-a-file-followed)
 are with the code.
 
 ## Install one plugin
@@ -123,15 +123,15 @@ spwn plugins install git --on dev --confirm git
 `--seen` is optional here. Without it, you approve the plan as it stands when the command runs.
 
 - **A plugin can carry its own script.** Read the path, the digest and the lines the plan shows. If the
-  [script](../../core/plugin/README.md#how-do-i-add-an-installer-file) that a step runs changes,
+  [script](../../packages/core/plugin/README.md#how-do-i-add-an-installer-file) that a step runs changes,
   the digest you had no longer counts.
 - **A script behind a web address can change after you read it.** Both plans download it, show its
   address and never its text, and count its bytes in the digest. Give that digest with `--seen`, and
   Spwn runs those bytes or refuses. Without it, Spwn runs what the address serves at that moment.
-  See [what a plan covers](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover).
+  See [what a plan covers](../../packages/core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover).
 - **`spwn plugins move` asks nothing.** It installs the new copy, checks it, then removes the old one.
   If it fails you may have both, and the answer names what is left. Check
-  [which manager wins](../../core/machine/plugin/README.md#which-manager-wins) first.
+  [which manager wins](../../packages/core/machine/plugin/README.md#which-manager-wins) first.
 
 ## Can I keep or rebuild it?
 
@@ -143,9 +143,9 @@ spwn machines keep dev
 
 **A cleanup you run does not wait.** With no name, `spwn machines cleanup` can take every stopped
 throwaway, even one made today. Read the list before you give `--yes`.
-[Server mode](../../extensions/servers/README.md) does not protect a machine from it. Before you
+[Server mode](../../packages/extensions/machines/servers/README.md) does not protect a machine from it. Before you
 give a deleted machine's id to a new one,
-[check for remaining grants](../../core/engine/vault/README.md#before-reusing-a-machine-id).
+[check for remaining grants](../../packages/core/engine/vault/README.md#before-reusing-a-machine-id).
 
 **Rebuild is not available yet.** `spwn machines rebuild dev` answers `machine.rebuild-unavailable`
 with exit 2, whatever you confirm, and a paired Mac cannot run it either. Leave the machine as it
@@ -167,7 +167,7 @@ identity the file system gives it. Some file systems give an old identity to a n
 could erase the wrong one.
 
 A choice you made earlier survives a
-[normal reset](../../core/engine/memory/README.md#what-does-reset-erase). To make sure, run this on
+[normal reset](../../packages/core/engine/memory/README.md#what-does-reset-erase). To make sure, run this on
 the Mac itself:
 
 ```sh

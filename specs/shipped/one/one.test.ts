@@ -9,8 +9,8 @@ import type { Role } from './__setup__/role.ts';
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const entries: Readonly<Record<Role, string>> = {
-    'command line': 'app/cli/spwn.bin.ts',
-    engine: 'app/engine/engine.bin.ts',
+    'command line': 'apps/cli/spwn.bin.ts',
+    engine: 'apps/engine/engine.bin.ts',
 };
 
 // invariant: an entry is started under what keeps it from the sudo of the computer that runs the proof, which the steps

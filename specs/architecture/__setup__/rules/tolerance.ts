@@ -113,7 +113,7 @@ function pagesOfTheBrowser(source: ts.SourceFile): boolean {
 }
 
 // value: the window's proofs in a browser, which draw a page the browser lays out on its own schedule.
-const drawnInABrowser = 'app/desktop/specs/website';
+const drawnInABrowser = 'apps/desktop/specs/website';
 
 // value: whether a wait is a browser's wait for an element of the page it draws: a `waitFor` of a locator of the
 // page, `page.locator(…).first().waitFor()`, a chain that starts at `page`, playwright's `Page` wherever the file

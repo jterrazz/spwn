@@ -2,7 +2,7 @@ import type { Told } from './said.ts';
 import type { Step } from './steps.ts';
 
 // value: the states of the files the system brick's policy depends on, each with the lines of the policy that read it
-// (core/engine/system/internal/infrastructure/local/): the fuzz's gate must reach every one, on both systems.
+// (packages/core/engine/system/internal/infrastructure/local/): the fuzz's gate must reach every one, on both systems.
 export const policyStates = {
     'a file held is replaced at its name by a rename': 'held.ts:126 (still), held.ts:159 (locked)',
     'a file replaced under its descriptor is stated through it': 'held.ts:176 (the lock stated)',

@@ -1,10 +1,10 @@
 import { accountsMore, manifest } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const kernelIcons = 'core/kernel/page/icon.ts';
-const apiIcons = 'core/extension/values.ts';
-const accounts = 'extensions/accounts/extension.yaml';
-const awake = 'extensions/awake/extension.yaml';
+const kernelIcons = 'packages/core/kernel/page/icon.ts';
+const apiIcons = 'packages/core/extension/values.ts';
+const accounts = 'packages/extensions/machines/accounts/extension.yaml';
+const awake = 'packages/extensions/machines/awake/extension.yaml';
 
 const oneList = 'the icons are one list in the kernel and the API';
 
@@ -43,13 +43,13 @@ export const fixturesP06: readonly Fixture[] = [
         rule: 'P-06',
         breaks: 'an icon the kernel draws and the package does not read',
         patch: iconed({ [kernelIcons]: icons('key', 'layers', 'plug') }),
-        says: [`${apiIcons}: reads no icon \`plug\`, which core/kernel/page draws: ${oneList}`],
+        says: [`${apiIcons}: reads no icon \`plug\`, which packages/core/kernel/page draws: ${oneList}`],
     },
     {
         rule: 'P-06',
         breaks: 'an icon the package reads and the kernel does not draw',
         patch: iconed({ [apiIcons]: "export type Icon = 'key' | 'layers' | 'sun';\n" }),
-        says: [`${apiIcons}: reads the icon \`sun\`, which core/kernel/page does not draw: ${oneList}`],
+        says: [`${apiIcons}: reads the icon \`sun\`, which packages/core/kernel/page does not draw: ${oneList}`],
     },
     {
         rule: 'P-06',

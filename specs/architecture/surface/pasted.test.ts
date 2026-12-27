@@ -8,13 +8,13 @@ const named = /--on \$\{(?!pasted\()[^}]*\}/gu;
 
 // value: a name that is already quoted where it is read, by its file.
 const quoted = new Map([
-    ['extensions/accounts/internal/application/signins.ts', `--on \${target}`],
+    ['packages/extensions/machines/accounts/internal/application/signins.ts', `--on \${target}`],
 ]);
 
 describe('pasted', () => {
     test('every command a face prints names its machine as a shell reads it', () => {
         // Given - the sources of the engine and of its extensions, and of the command line
-        const sources = ['app/cli', 'core', 'extensions']
+        const sources = ['apps/cli', 'packages/core', 'packages/extensions']
             .flatMap((folder) => [...new Bun.Glob(`${folder}/**/*.ts`).scanSync(root)])
             .filter((file) => !/\.test\.ts$|__setup__|\/specs\/|node_modules/u.test(file));
 

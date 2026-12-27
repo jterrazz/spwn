@@ -1,4 +1,4 @@
-import { effect } from '../../../plugins/authorized-key/effect.ts';
+import { effect } from '../../../machines/plugins/authorized-key/effect.ts';
 import { refusal } from '../../__setup__/said.ts';
 import { pub } from '../__setup__/keys.ts';
 

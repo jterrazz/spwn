@@ -6,7 +6,7 @@ import { messages, tree, without, written } from './__setup__/tree.ts';
 const sentence = notOpenSentence(messages);
 const notOpen = 'Spwn is not open. Open it: spwn-next open\n';
 const share = {
-    list: 'extensions/ports/specs/stories/pending.txt',
+    list: 'packages/extensions/machines/ports/specs/stories/pending.txt',
     options: ['--to', '--confirm'],
     words: 'ports share',
 };
@@ -75,11 +75,11 @@ describe('told', () => {
     test('a stories list counted with no reference page or no messages is refused, never read as standing for nothing', () => {
         // Given - the tree without its reference page of commands, then without the command line's messages
         const pageless = filesOf(without('docs/reference/commands.md'));
-        const messageless = filesOf(without('app/cli/messages.yaml'));
+        const messageless = filesOf(without('apps/cli/messages.yaml'));
 
         // Then - each is refused, naming the file that is missing
         expect(() => measure(pageless)).toThrow('docs/reference/commands.md is not in the tree');
-        expect(() => measure(messageless)).toThrow('app/cli/messages.yaml is not in the tree');
+        expect(() => measure(messageless)).toThrow('apps/cli/messages.yaml is not in the tree');
     });
 
     test('the messages of the command line with no sentence for not-open are refused', () => {

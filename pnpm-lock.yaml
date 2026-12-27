@@ -40,21 +40,21 @@ importers:
         specifier: ^2.3.0
         version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
 
-  app/cli:
+  apps/cli:
     dependencies:
       '@spwn/core':
         specifier: workspace:*
-        version: link:../../core
+        version: link:../../packages/core
       '@spwn/engine':
         specifier: workspace:*
         version: link:../engine
     devDependencies:
       '@spwn/extensions':
         specifier: workspace:*
-        version: link:../../extensions
+        version: link:../../packages/extensions
       '@spwn/primitives':
         specifier: workspace:*
-        version: link:../../primitives
+        version: link:../../packages/primitives
       '@spwn/test':
         specifier: workspace:*
         version: link:../../packages/test
@@ -65,14 +65,14 @@ importers:
         specifier: ^26.6.12
         version: 26.6.12
 
-  app/desktop:
+  apps/desktop:
     dependencies:
       '@spwn/components':
         specifier: workspace:*
-        version: link:../../ui/components/package
+        version: link:../../packages/ui/components/package
       '@spwn/core':
         specifier: workspace:*
-        version: link:../../core
+        version: link:../../packages/core
       '@tauri-apps/api':
         specifier: ^2.13.0
         version: 2.13.0
@@ -102,17 +102,17 @@ importers:
         specifier: ~8.3.8
         version: 8.3.8(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
 
-  app/engine:
+  apps/engine:
     dependencies:
       '@spwn/core':
         specifier: workspace:*
-        version: link:../../core
+        version: link:../../packages/core
       '@spwn/extensions':
         specifier: workspace:*
-        version: link:../../extensions
+        version: link:../../packages/extensions
       '@spwn/primitives':
         specifier: workspace:*
-        version: link:../../primitives
+        version: link:../../packages/primitives
       '@spwn/store':
         specifier: workspace:*
         version: link:../../store
@@ -127,7 +127,7 @@ importers:
         specifier: 1.5.0
         version: 1.5.0
 
-  core:
+  packages/core:
     dependencies:
       ssh2:
         specifier: 1.17.0
@@ -138,18 +138,18 @@ importers:
         version: link:../extensions
       '@spwn/test':
         specifier: workspace:*
-        version: link:../packages/test
+        version: link:../test
       '@types/bun':
         specifier: 1.5.0
         version: 1.5.0
       '@types/ssh2':
         specifier: workspace:*
-        version: link:../packages/ssh2-types
+        version: link:../ssh2-types
       bun-types:
         specifier: 1.5.0
         version: 1.5.0
 
-  extensions:
+  packages/extensions:
     dependencies:
       '@spwn/core':
         specifier: workspace:*
@@ -157,7 +157,20 @@ importers:
     devDependencies:
       '@spwn/test':
         specifier: workspace:*
-        version: link:../packages/test
+        version: link:../test
+      '@types/bun':
+        specifier: 1.5.0
+        version: 1.5.0
+      bun-types:
+        specifier: 1.5.0
+        version: 1.5.0
+
+  packages/primitives:
+    dependencies:
+      '@spwn/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
       '@types/bun':
         specifier: 1.5.0
         version: 1.5.0
@@ -183,24 +196,30 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
-  primitives:
+  packages/ui/components/package:
     dependencies:
-      '@spwn/core':
-        specifier: workspace:*
-        version: link:../core
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
     devDependencies:
-      '@types/bun':
-        specifier: 1.5.0
-        version: 1.5.0
-      bun-types:
-        specifier: 1.5.0
-        version: 1.5.0
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
 
   specs:
     devDependencies:
       '@spwn/core':
         specifier: workspace:*
-        version: link:../core
+        version: link:../packages/core
       '@spwn/test':
         specifier: workspace:*
         version: link:../packages/test
@@ -224,7 +243,7 @@ importers:
     dependencies:
       '@spwn/core':
         specifier: workspace:*
-        version: link:../core
+        version: link:../packages/core
     devDependencies:
       '@spwn/test':
         specifier: workspace:*
@@ -235,25 +254,6 @@ importers:
       bun-types:
         specifier: 1.5.0
         version: 1.5.0
-
-  ui/components/package:
-    dependencies:
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      '@types/react':
-        specifier: ^19.3.4
-        version: 19.3.4
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.4)
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
 
 packages:
 

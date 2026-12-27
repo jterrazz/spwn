@@ -14,7 +14,7 @@ const rootSpelled = new RegExp(
 );
 
 // value: the folder of the one port of root, whose files right in it alone spell root to run it.
-const port = 'core/engine/system/internal/application/root';
+const port = 'packages/core/engine/system/internal/application/root';
 
 // value: the keys whose words tell the owner the line to type, or describe a thing, and the key a word of a closed
 // list names its value by, beside the words that say it.
@@ -160,11 +160,11 @@ function spelled(tree: Tree, file: string): readonly string[] {
     }
     return [...lines].map(
         (line) =>
-            `${file}: line ${String(line)} spells a way to root outside the one port: a run as root goes through the root port of core/engine/system, whose files alone spell it; the owner is told a line in a repair or a summary`,
+            `${file}: line ${String(line)} spells a way to root outside the one port: a run as root goes through the root port of packages/core/engine/system, whose files alone spell it; the owner is told a line in a repair or a summary`,
     );
 }
 
-// invariant: a run as root goes through the one port of core/engine/system; the files right in its folder alone spell
+// invariant: a run as root goes through the one port of packages/core/engine/system; the files right in its folder alone spell
 // a way to root, and anywhere else in the product a text that spells one is refused, but in the words that tell the
 // owner the line to type, the word of the manifest that names the need, or a type.
 export const unprivileged: Rule = {
@@ -175,7 +175,7 @@ export const unprivileged: Rule = {
     id: 'W-01',
     name: 'root is reached through one port',
     protects:
-        'a run as root goes through the root port of `core/engine/system`: `sudo -n` in a guest Spwn made, one authorization per plan on a host; its files alone spell sudo, or another way to root, and anywhere else it is refused, but in a repair or a summary that tells the owner the line to type',
+        'a run as root goes through the root port of `packages/core/engine/system`: `sudo -n` in a guest Spwn made, one authorization per plan on a host; its files alone spell sudo, or another way to root, and anywhere else it is refused, but in a repair or a summary that tells the owner the line to type',
 };
 
 // value: the names of the transport library that are the code of an ssh agent; the folder that alone speaks to one;
@@ -189,7 +189,7 @@ const agents = new Set([
     'createAgent',
 ]);
 const library = 'ssh2';
-const agentOwner = 'core/engine/link/';
+const agentOwner = 'packages/core/engine/link/';
 const agentVariable = ['SSH', 'AUTH', 'SOCK'].join('_');
 
 function fromLibrary(source: ts.SourceFile): ReadonlySet<string> {
@@ -251,5 +251,5 @@ export const agentless: Rule = {
     id: 'W-04',
     name: 'an ssh agent is spoken to by the link alone',
     protects:
-        "the one agent the program serves holds this Mac's device key and signs a login to a pinned guest alone: only `core/engine/link` imports the code of an ssh agent, and no code names `SSH_AUTH_SOCK`, so nothing relays the owner's own agent or offers another key",
+        "the one agent the program serves holds this Mac's device key and signs a login to a pinned guest alone: only `packages/core/engine/link` imports the code of an ssh agent, and no code names `SSH_AUTH_SOCK`, so nothing relays the owner's own agent or offers another key",
 };

@@ -43,7 +43,7 @@ describe('manual', () => {
 
         // Then - none is made, so the one the tree holds stays as it was
         expect(page).toThrow(
-            /^docs\/reference\/schema-coverage\.md is left as it was: \d+ of the proofs it is made from did not hold\. Run `make door`, then `make generate`; if they still fail, `make test` names each\. The first: core\/plugin\//u,
+            /^docs\/reference\/schema-coverage\.md is left as it was: \d+ of the proofs it is made from did not hold\. Run `make door`, then `make generate`; if they still fail, `make test` names each\. The first: packages\/core\/plugin\//u,
         );
     });
 });

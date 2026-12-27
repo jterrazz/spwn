@@ -1,4 +1,4 @@
-import { document as manifest } from '../../../../core/plugin/manifest.ts';
+import { document as manifest } from '../../../../packages/core/plugin/manifest.ts';
 import { brickOf } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';

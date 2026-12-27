@@ -10,11 +10,11 @@ export const fixturesI32: readonly Fixture[] = [
         breaks: 'a brick of the engine that imports a draft by its path',
         patch: {
             [draft]: 'export const check = 0;\n',
-            'core/machine/machine/composition.ts':
-                "import { check } from '../../../__drafts__/outline/primitives/spec/package/src/index.ts';\nexport const checked = check;\n",
+            'packages/core/machine/machine/composition.ts':
+                "import { check } from '../../../../__drafts__/outline/primitives/spec/package/src/index.ts';\nexport const checked = check;\n",
         },
         says: [
-            `core/machine/machine/composition.ts: imports ../../../__drafts__/outline/primitives/spec/package/src/index.ts: ${imported}`,
+            `packages/core/machine/machine/composition.ts: imports ../../../../__drafts__/outline/primitives/spec/package/src/index.ts: ${imported}`,
         ],
     },
     {
@@ -33,7 +33,7 @@ export const fixturesI32: readonly Fixture[] = [
         breaks: 'a target of the Makefile that reads a draft',
         patch: {
             Makefile:
-                '# value: a comment may name __drafts__, a recipe may not.\ncheck:\n\tbun test ./core\n\tbun test ./__drafts__/outline\n',
+                '# value: a comment may name __drafts__, a recipe may not.\ncheck:\n\tbun test ./packages/core\n\tbun test ./__drafts__/outline\n',
         },
         says: [`Makefile:4: reads __drafts__: ${read}`],
     },

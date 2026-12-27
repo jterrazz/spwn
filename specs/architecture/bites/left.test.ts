@@ -13,8 +13,11 @@ describe('left', () => {
         // Given - the sound tree whose OS space is no zone, and whose product says its part Workflows is drafted under __drafts__/outline/core/os
         const files = {
             ...sound(),
-            'core/os/zone.yaml': zone('core/os', osZone.replace('space: os\n', '')),
-            '__drafts__/outline/core/os/zone.yaml': zone('core/os', osZone),
+            'packages/core/os/zone.yaml': zone(
+                'packages/core/os',
+                osZone.replace('space: os\n', ''),
+            ),
+            '__drafts__/outline/core/os/zone.yaml': zone('packages/core/os', osZone),
             'product.yaml': `${product}parts:\n    - {name: Workflows, space: os, state: drafted, home: [__drafts__/outline/core/os]}\n`,
         };
 
@@ -34,7 +37,7 @@ describe('left', () => {
             '__drafts__/outline/primitives/spec/package/src/internal/check.ts':
                 'export const check = 0;\n',
             Makefile:
-                '# value: the drafts, __drafts__/, are read by no target.\ncheck:\n\tbun test ./core\n',
+                '# value: the drafts, __drafts__/, are read by no target.\ncheck:\n\tbun test ./packages/core\n',
         };
 
         // Then - no rule says anything of them
@@ -45,11 +48,11 @@ describe('left', () => {
         // Given - the sound tree with 2460 lines of the door's Rust, and as many again in its tests, its proofs and its build
         const files = {
             ...sound(),
-            'native/door/src/verbs.rs': rust(2459),
-            'native/door/build.rs': rust(1),
-            'native/door/src/verbs_test.rs': rust(2460),
-            'native/door/tests/supervise.rs': rust(2460),
-            'native/door/target/debug/build/out.rs': rust(2460),
+            'packages/native/door/src/verbs.rs': rust(2459),
+            'packages/native/door/build.rs': rust(1),
+            'packages/native/door/src/verbs_test.rs': rust(2460),
+            'packages/native/door/tests/supervise.rs': rust(2460),
+            'packages/native/door/target/debug/build/out.rs': rust(2460),
         };
 
         // Then - the rule of the door's budget says nothing of it
@@ -60,11 +63,11 @@ describe('left', () => {
 
     test('a file in a folder the anatomy does not name is refused, whatever its language', () => {
         // Given - the sound tree with a Go file where the anatomy knows no folder
-        const files = { ...sound(), 'primitives/board/helpers/x.go': 'package helpers\n' };
+        const files = { ...sound(), 'packages/primitives/board/helpers/x.go': 'package helpers\n' };
 
         // Then - the anatomy of the TypeScript judges it as any other name
         expect(
             said(rules, files, { breaks: '', patch: {}, rule: anatomy.id, says: [] }),
-        ).toStrictEqual(['primitives/board/helpers: not a name of the anatomy']);
+        ).toStrictEqual(['packages/primitives/board/helpers: not a name of the anatomy']);
     });
 });

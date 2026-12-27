@@ -227,16 +227,18 @@ export const featured: Rule = {
 
 const claimsLockdown = /^lockdown\s*:/mu;
 
-// invariant: every document under a zone's `images`, at any depth is read.
+// invariant: every document under the `images` of a domain, at any depth is read, whether its zone lists the kind or not.
 function lockdowns(tree: Tree): readonly string[] {
-    return zonePaths(tree).flatMap((zone) =>
-        walk(tree, `${zone}/images`, (path) => path.endsWith('.yaml'))
-            .filter((file) => claimsLockdown.test(tree.files.read(file) ?? ''))
-            .map(
-                (file) =>
-                    `${file}: says \`lockdown\`: the proof of lockdown is the hypervisor's, and the document of an image never claims it`,
-            ),
-    );
+    return [...tree.zones.values()]
+        .flatMap((zone) => zone.domains.map((domain) => `${zone.path}/${domain}/images`))
+        .flatMap((images) =>
+            walk(tree, images, (path) => path.endsWith('.yaml'))
+                .filter((file) => claimsLockdown.test(tree.files.read(file) ?? ''))
+                .map(
+                    (file) =>
+                        `${file}: says \`lockdown\`: the proof of lockdown is the hypervisor's, and the document of an image never claims it`,
+                ),
+        );
 }
 
 // invariant: a guest that is not locked down never runs on the network: the brick that starts a machine proves it,

@@ -141,5 +141,5 @@ export const handed: Rule = {
     id: 'I-15',
     name: 'only one file names the bricks of the spaces',
     protects:
-        'a space is reached from outside the spaces by `core/core.ts` alone, which hands its bricks to the engine: a program composes the core and never reaches into a space',
+        'a space is reached from outside the spaces by `packages/core/core.ts` alone, which hands its bricks to the engine: a program composes the core and never reaches into a space',
 };

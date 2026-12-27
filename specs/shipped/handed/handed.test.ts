@@ -32,10 +32,10 @@ function clones(name: string) {
     const [linux, mac] = [join(scratch, name, 'linux'), join(scratch, name, 'mac')];
     const held = '.artifacts/door/shipped/guest/release';
     const program = '.artifacts/guest-programs/linux-arm64/spwn';
-    mkdirSync(join(linux, 'app/desktop'), { recursive: true });
+    mkdirSync(join(linux, 'apps/desktop'), { recursive: true });
     writeFileSync(join(linux, '.gitignore'), '.artifacts\n');
     writeFileSync(join(linux, 'spwn.ts'), 'the command line\n');
-    writeFileSync(join(linux, 'app/desktop/version'), '0\n');
+    writeFileSync(join(linux, 'apps/desktop/version'), '0\n');
     ran(linux, ['git', 'init', '-q']);
     const commit = committed(linux);
     cpSync(linux, mac, { recursive: true });
@@ -65,7 +65,7 @@ describe('handed', () => {
         const c = clones('taken');
         const laid = c.lay('release', 'refs/tags/v1.2.3');
         c.carried();
-        writeFileSync(join(c.mac, 'app/desktop/version'), '1.2.3\n');
+        writeFileSync(join(c.mac, 'apps/desktop/version'), '1.2.3\n');
 
         // Then - the Mac holds the program, its metafile and its report
         expect([laid, c.take('release', 'refs/tags/v1.2.3')]).toStrictEqual([

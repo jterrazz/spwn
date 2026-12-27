@@ -1,0 +1,25 @@
+brick: hypervisor
+purpose: 'The contract of what runs a virtual machine, below images and machines.'
+status: living
+language: go
+handed:
+    - data
+    - folder
+    - hosting
+    - installs
+    - runner
+needs:
+    - packages/core/kernel/call
+    - packages/core/kernel/confirmation
+    - packages/core/kernel/configuration
+    - packages/core/kernel/failure
+    - packages/core/kernel/schema
+    - packages/core/kernel/secret
+    - packages/core/engine/system
+publishes:
+    calls:
+        - hypervisor.show
+    inputs:
+        hypervisor.show: []
+    refuses:
+        hypervisor.show: []

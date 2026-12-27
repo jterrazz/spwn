@@ -262,7 +262,7 @@ describe('bites', () => {
         // Given - the sound tree with a file of the kernel that declares one
         const files = {
             ...sound(),
-            'core/kernel/call/limit.ts':
+            'packages/core/kernel/call/limit.ts':
                 "import { wire } from '../schema/schema.ts';\nexport const limit = wire.vocabulary('Limit', {});\n",
         };
 
@@ -276,7 +276,7 @@ describe('bites', () => {
         // Given - a frozen table, a map no code changes, and a parameter named as the module's map
         const files = {
             ...sound(),
-            'core/machine/machine/composition.ts':
+            'packages/core/machine/machine/composition.ts':
                 "const table = { a: 1 } as const;\nconst seen = new Map([['a', 1]]);\nexport function list(seen: Map<string, number>): number {\n    seen.set('b', table.a);\n    return seen.size;\n}\nexport const known = seen.get('a');\n",
         };
 
@@ -290,7 +290,7 @@ describe('bites', () => {
         // Given - the engine that imports a type of bun alone
         const files = {
             ...sound(),
-            'app/engine/engine.ts':
+            'apps/engine/engine.ts':
                 "import type { Socket } from 'bun';\nexport function open(socket: Socket): Socket {\n    return socket;\n}\n",
         };
 
@@ -304,11 +304,11 @@ describe('bites', () => {
         // Given - the composition that imports the real kernel by value, and a policy file that imports the door's type
         const files = {
             ...sound(),
-            'core/engine/system/composition.ts':
+            'packages/core/engine/system/composition.ts':
                 "import { realKernel } from './internal/infrastructure/local/kernel.ts';\nexport const kernel = realKernel;\n",
-            'core/engine/system/internal/infrastructure/local/kernel.ts':
+            'packages/core/engine/system/internal/infrastructure/local/kernel.ts':
                 'export const realKernel = {};\n',
-            'core/engine/system/internal/infrastructure/local/peer.ts':
+            'packages/core/engine/system/internal/infrastructure/local/peer.ts':
                 "import type { Door } from './door.ts';\nexport type Peer = Door;\n",
         };
 

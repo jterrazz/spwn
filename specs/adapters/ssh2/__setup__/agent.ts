@@ -1,12 +1,12 @@
 import type { Duplex } from 'node:stream';
 
-import { agent } from '../../../../core/engine/link/internal/infrastructure/door/agent.ts';
-import { bytesOf } from '../../../../core/engine/link/specs/link/__setup__/linktest.ts';
-import { background } from '../../../../core/kernel/confirmation/context.ts';
+import { agent } from '../../../../packages/core/engine/link/internal/infrastructure/door/agent.ts';
+import { bytesOf } from '../../../../packages/core/engine/link/specs/link/__setup__/linktest.ts';
+import { background } from '../../../../packages/core/kernel/confirmation/context.ts';
 import { asynchronous } from './enclave.ts';
 import type { DeviceKey } from './enclave.ts';
 
-// invariant: one connection of the link's own agent (`core/engine/link`) is served, with a device key that signs by a
+// invariant: one connection of the link's own agent (`packages/core/engine/link`) is served, with a device key that signs by a
 // Promise: the agent holds the device key alone, signs only the publickey login of that key, and its login bound to
 // the host is pinned and not forwarded. The connection is closed once the agent has answered, as the engine closes it.
 export const serveAgent = async (

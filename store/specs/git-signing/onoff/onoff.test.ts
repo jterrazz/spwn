@@ -1,4 +1,4 @@
-import { effect } from '../../../plugins/git-signing/effect.ts';
+import { effect } from '../../../machines/plugins/git-signing/effect.ts';
 import { refusal } from '../../__setup__/said.ts';
 
 describe('onoff', () => {

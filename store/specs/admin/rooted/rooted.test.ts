@@ -1,6 +1,6 @@
-import { effect as firewall } from '../../../plugins/firewall/effect.ts';
-import { effect as neverSleeps } from '../../../plugins/never-sleeps/effect.ts';
-import { effect as restartAfterPowerCut } from '../../../plugins/restart-after-power-cut/effect.ts';
+import { effect as firewall } from '../../../machines/plugins/firewall/effect.ts';
+import { effect as neverSleeps } from '../../../machines/plugins/never-sleeps/effect.ts';
+import { effect as restartAfterPowerCut } from '../../../machines/plugins/restart-after-power-cut/effect.ts';
 import { refusal } from '../../__setup__/said.ts';
 
 // value: the three admin settings of the store, each by its name.

@@ -16,7 +16,7 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const loadingTheContracts = 20_000;
 
 // value: the commands whose call no `contract/` declares, each with whether it is far and how many inputs it takes:
-// the specimen's one call, declared in its root file (`extensions/example/extension.ts`), local and taking nothing, so
+// the specimen's one call, declared in its root file (`packages/extensions/machines/example/extension.ts`), local and taking nothing, so
 // no rule of the declarations has anything to judge of it. Another one is a call the rules never read.
 const declaredBeside = [['example.read', false, 0]];
 
@@ -48,11 +48,11 @@ describe('contracts', () => {
             const read = new Map(calls.map((one) => [one.name, one]));
 
             // Then - each zone gives its calls, the extensions' commands are found, and each is its call's
-            const zones = new Set(calls.map((one) => one.at.split('/')[0] ?? ''));
+            const zones = new Set(calls.map((one) => one.at.split('/', 2).join('/')));
             expect([...zones].toSorted((one, other) => one.localeCompare(other))).toStrictEqual([
-                'core',
-                'extensions',
-                'primitives',
+                'packages/core',
+                'packages/extensions',
+                'packages/primitives',
             ]);
             expect(
                 ['machines.delete', 'storage.erase', 'library.edit'].filter(

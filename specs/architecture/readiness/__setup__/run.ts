@@ -58,7 +58,7 @@ async function elsewhere(tracked: readonly string[]): Promise<readonly string[]>
             specification === undefined
                 ? 'emulated'
                 : await tierRead(join(dirname(file), specification));
-        const left = !file.startsWith('app/cli/') && ignored.some((glob) => glob.match(file));
+        const left = !file.startsWith('apps/cli/') && ignored.some((glob) => glob.match(file));
         if (tier !== 'emulated' || left) {
             found.push(file);
         }

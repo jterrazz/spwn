@@ -1,0 +1,28 @@
+{
+    "name": "@spwn/extensions",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Every feature of the program that is not the core, each one a folder that gives the core one value through the API, on Bun.",
+    "type": "module",
+    "exports": {
+        "./accounts": "./machines/accounts/extension.ts",
+        "./accounts/contract/bounded": "./machines/accounts/contract/bounded.ts",
+        "./accounts/contract/signins": "./machines/accounts/contract/signins.ts",
+        "./activity": "./machines/activity/extension.ts",
+        "./automations": "./machines/automations/extension.ts",
+        "./awake": "./machines/awake/extension.ts",
+        "./example": "./machines/example/extension.ts",
+        "./ports": "./machines/ports/extension.ts",
+        "./servers": "./machines/servers/extension.ts",
+        "./storage": "./machines/storage/extension.ts",
+        "./storage/contract/storage": "./machines/storage/contract/storage.ts"
+    },
+    "dependencies": {
+        "@spwn/core": "workspace:*"
+    },
+    "devDependencies": {
+        "@spwn/test": "workspace:*",
+        "@types/bun": "1.5.0",
+        "bun-types": "1.5.0"
+    }
+}

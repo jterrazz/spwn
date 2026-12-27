@@ -7,6 +7,10 @@ const up = '../../../..';
 
 export const root: string = resolve(import.meta.dir, up);
 
+// invariant: a surface names a file from the folder of the packages, so where that folder lies is no part of the mark,
+// which tells two builds apart by their API alone.
+const packages = join(root, 'packages');
+
 // value: one API of the core: the faces a package export names, and its folder, where its `api.txt` is written.
 export type Api = {
     readonly folder: string;
@@ -15,18 +19,18 @@ export type Api = {
 
 // value: the API whose surface tells two builds apart, and the module its mark is written in.
 export const marked = {
-    file: 'core/extension/mark.generated.ts',
-    folder: 'core/extension',
+    file: 'packages/core/extension/mark.generated.ts',
+    folder: 'packages/core/extension',
 } as const;
 
 export const apis: readonly Api[] = [
     {
-        faces: ['core/extension/index.ts', 'core/extension/display.ts'],
-        folder: 'core/extension',
+        faces: ['packages/core/extension/index.ts', 'packages/core/extension/display.ts'],
+        folder: 'packages/core/extension',
     },
     {
-        faces: ['core/plugin/plugin.ts', 'core/plugin/manifest.ts'],
-        folder: 'core/plugin',
+        faces: ['packages/core/plugin/plugin.ts', 'packages/core/plugin/manifest.ts'],
+        folder: 'packages/core/plugin',
     },
 ];
 
@@ -44,7 +48,7 @@ type Read = {
 
 function optionsOf(): ts.CompilerOptions {
     const parsed = ts.getParsedCommandLineOfConfigFile(
-        join(root, 'core/tsconfig.json'),
+        join(root, 'packages/core/tsconfig.json'),
         {},
         {
             ...ts.sys,
@@ -54,13 +58,13 @@ function optionsOf(): ts.CompilerOptions {
         },
     );
     if (parsed === undefined) {
-        throw new Error('core/tsconfig.json is not read');
+        throw new Error('packages/core/tsconfig.json is not read');
     }
     return { ...parsed.options, declaration: true, emitDeclarationOnly: true, noEmit: false };
 }
 
 // invariant: a file of the disk is parsed once for every program of a run: each is built from the same options of
-// `core/tsconfig.json`, which alone say how a file is parsed and bound, and no proof writes in the tree it reads.
+// `packages/core/tsconfig.json`, which alone say how a file is parsed and bound, and no proof writes in the tree it reads.
 const parsed = new Map<string, ts.SourceFile | undefined>();
 
 function parsedOnce(
@@ -141,7 +145,9 @@ function resolvedOf(read: Read, symbol: ts.Symbol): Named | undefined {
     const [declaration] = target.declarations ?? [];
     const file = declaration?.getSourceFile().fileName;
     const inside =
-        file !== undefined && file.startsWith(`${root}/core/`) && !file.includes('/node_modules/');
+        file !== undefined &&
+        file.startsWith(`${packages}/core/`) &&
+        !file.includes('/node_modules/');
     return inside ? { file, name: target.name } : undefined;
 }
 
@@ -154,9 +160,9 @@ function exportsOf(read: Read, face: string): readonly ts.Symbol[] {
 function faceLines(read: Read, face: string): readonly string[] {
     const lines = exportsOf(read, face).map((symbol) => {
         const at = resolvedOf(read, symbol);
-        return `    ${symbol.name}${at === undefined ? '' : `  ${relative(root, at.file)}`}`;
+        return `    ${symbol.name}${at === undefined ? '' : `  ${relative(packages, at.file)}`}`;
     });
-    return [`face ${face}`, ...lines.toSorted()];
+    return [`face ${relative(packages, join(root, face))}`, ...lines.toSorted()];
 }
 
 function scopeOf(read: Read, file: string): ReadonlyMap<string, ts.Symbol> {
@@ -231,7 +237,7 @@ function rolledUp(read: Read, api: Api): ReadonlyMap<string, readonly string[]> 
         if (!seen.has(key)) {
             seen.add(key);
             const { reached, text } = declarationOf(read, next);
-            const file = relative(root, next.file);
+            const file = relative(packages, next.file);
             printed.set(file, [...(printed.get(file) ?? []), text]);
             queue.push(...reached);
         }

@@ -9,7 +9,7 @@ The vault keeps each secret of a Mac in its keychain and asks you at that Mac be
 
 ## Decision
 
-- The keychain is reached by the [native door](../../native/door/README.md) alone, a library called in the engine's own process. No program is run and no value crosses a pipe or an argument. Every item is under the channel's own service, and no other service is ever named.
+- The keychain is reached by the [native door](../../packages/native/door/README.md) alone, a library called in the engine's own process. No program is run and no value crosses a pipe or an argument. Every item is under the channel's own service, and no other service is ever named.
 - What macOS says of a refusal is screened of the value before it reaches an error.
 - You are asked by `/usr/bin/osascript`, running LocalAuthentication with the policy of the device's owner (Touch ID, or the account's password). Only an exit 0 with the word that says you were recognised accepts.
 - Both are used on a Mac only.

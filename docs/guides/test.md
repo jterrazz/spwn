@@ -17,7 +17,7 @@ see [Test on a real system](test-on-a-real-system.md).
 [Prepare the checkout](develop.md#what-do-i-need-in-a-fresh-checkout) first. Then run one spec by its path:
 
 ```sh
-bun test app/cli/specs/command/reference
+bun test apps/cli/specs/command/reference
 ```
 
 - **Put a unit test beside its module**, in `__tests__/`. What a unit's tests share goes in its `specs/`.
@@ -45,9 +45,9 @@ pnpm --filter @spwn/cli run test:stories specs/stories/machines/rebuild-unavaila
   Those stories run on Linux only, so that a Mac running the tests never joins the fleet or opens its own keychain.
 - **A story that uses `replies.json` must carry it.** Without a matching reply, the call can reach the host, and a
   throwaway home cannot stop that.
-- **A story cannot bring its own `env`, `serve` or code.** [A rule](../../app/cli/specs/runner/stories/stories.test.ts)
-  refuses it. The [runner](../../app/cli/specs/stories/cli.specification.ts) gives each story a home. Put
-  `spwn-next-open` in its folder, and a [stand-in](../../app/cli/specs/__setup__/stand-in.ts) opens the built
+- **A story cannot bring its own `env`, `serve` or code.** [A rule](../../apps/cli/specs/runner/stories/stories.test.ts)
+  refuses it. The [runner](../../apps/cli/specs/stories/cli.specification.ts) gives each story a home. Put
+  `spwn-next-open` in its folder, and a [stand-in](../../apps/cli/specs/__setup__/stand-in.ts) opens the built
   engine for it.
 
 `make cli-stories` runs every listed story against the full list, on Linux only. `make test` runs the CLI project;
@@ -56,15 +56,15 @@ pnpm --filter @spwn/cli run test:stories specs/stories/machines/rebuild-unavaila
 ## What must a change to the program preserve?
 
 **A call keeps its word.** Prove each declared outcome in its unit, with the exact output and errors. For an
-extension, also run the [host contract](../../core/engine/specs/extensiontest/) and the check of its
+extension, also run the [host contract](../../packages/core/engine/specs/extensiontest/) and the check of its
 [manifest](../../specs/extensions/manifest/manifest.test.ts).
 
-**The core works without the extensions.** [One test](../../app/engine/__tests__/extensions.test.ts) compares what
+**The core works without the extensions.** [One test](../../apps/engine/__tests__/extensions.test.ts) compares what
 the core declares with and without them. It deletes no file. When you remove an extension, drop its line,
 regenerate, build, run the core suites and look at what else moved.
 
-**The whole story still holds.** [It](../../app/engine/specs/whole/story/story.test.ts) crosses the fleet, the
-pages and the menu bar. The [demo documents](../../app/engine/specs/whole/documents/documents.test.ts) expect certain
+**The whole story still holds.** [It](../../apps/engine/specs/whole/story/story.test.ts) crosses the fleet, the
+pages and the menu bar. The [demo documents](../../apps/engine/specs/whole/documents/documents.test.ts) expect certain
 refusals on listed pages. Neither proves that each button reaches a live call, so check the action and its handler.
 
 **The borders hold.** The [architecture fixtures](../../specs/architecture/README.md) check imports, layers and exact
@@ -72,50 +72,50 @@ refusals. [API coverage](../reference/api-coverage.md) counts declarations. It d
 
 ### Starting, stopping and reading
 
-A read should leave nothing behind. The [footprint test](../../app/engine/specs/whole/footprint/footprint.test.ts)
+A read should leave nothing behind. The [footprint test](../../apps/engine/specs/whole/footprint/footprint.test.ts)
 puts another program's files in a home, reads, kills the engine, restarts it, and compares the home. It also
 checks that Tart, which runs the virtual machines, never started.
-[The exceptions](../../app/engine/specs/whole/__setup__/footprint.ts) are the state folder and device ID of `gh`, and
+[The exceptions](../../apps/engine/specs/whole/__setup__/footprint.ts) are the state folder and device ID of `gh`, and
 an empty `.npm`.
 
-The [lifecycle tests](../../app/engine/specs/whole/life/) and the [engine tests](../../app/engine/__tests__/) cover a
+The [lifecycle tests](../../apps/engine/specs/whole/life/) and the [engine tests](../../apps/engine/__tests__/) cover a
 closed input, signals, a second engine, locks, stale sockets, private modes and
-[a failure after files exist](../../app/engine/README.md). A clean quit can leave machines running.
+[a failure after files exist](../../apps/engine/README.md). A clean quit can leave machines running.
 
-A [separate test](../../app/engine/specs/whole/footprint/mac.test.ts) runs the binary in a marked macOS guest, and
-holds page reads to [the commands allowed](../../app/engine/specs/whole/footprint/reads-on-a-mac.txt). It leaves out
+A [separate test](../../apps/engine/specs/whole/footprint/mac.test.ts) runs the binary in a marked macOS guest, and
+holds page reads to [the commands allowed](../../apps/engine/specs/whole/footprint/reads-on-a-mac.txt). It leaves out
 the real keychain, devices and prompts.
 
 ## What does an effect case prove?
 
 That a field of a plugin's file does something, not only that it can be read. A
-[schema case](../../core/plugin/specs/schema/manifest.cases.yaml) gives the reader a small document and the refusals to
-expect. An [effect case](../../core/plugin/specs/schema/provision.cases.yaml) hands the document to
+[schema case](../../packages/core/plugin/specs/schema/manifest.cases.yaml) gives the reader a small document and the refusals to
+expect. An [effect case](../../packages/core/plugin/specs/schema/provision.cases.yaml) hands the document to
 [the engine's own bricks](../../specs/architecture/__setup__/rules/provisioning.ts), on
 [invented systems](../../packages/test/systems/README.md). An `effect` claim anywhere else fails, because no run
 receives its document.
 
-| Case                                                                            | What it checks                                                                                           |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [Apps and files](../../core/plugin/specs/schema/provision/__setup__/install.ts) | The installer plans and runs the exact steps, a plugin's own script by its exact bytes                   |
-| [Defaults](../../core/plugin/specs/schema/provision/__setup__/bricks.ts)        | The installer writes the key in a throwaway home and plans the restart. The restart is recorded, not run |
-| [Checks](../../core/plugin/specs/schema/provision/__setup__/bricks.ts)          | A read of the machine finds the check in the Library and answers each state of the tool                  |
-| [Settings](../../core/plugin/specs/schema/provision/__setup__/bricks.ts)        | A command and a Machinefile keep each listed value and refuse any other                                  |
+| Case                                                                                     | What it checks                                                                                           |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [Apps and files](../../packages/core/plugin/specs/schema/provision/__setup__/install.ts) | The installer plans and runs the exact steps, a plugin's own script by its exact bytes                   |
+| [Defaults](../../packages/core/plugin/specs/schema/provision/__setup__/bricks.ts)        | The installer writes the key in a throwaway home and plans the restart. The restart is recorded, not run |
+| [Checks](../../packages/core/plugin/specs/schema/provision/__setup__/bricks.ts)          | A read of the machine finds the check in the Library and answers each state of the tool                  |
+| [Settings](../../packages/core/plugin/specs/schema/provision/__setup__/bricks.ts)        | A command and a Machinefile keep each listed value and refuse any other                                  |
 
 **Never read a field in the test and pass its value on.** The product could stop reading it, and the test would still be
-green. The code of a store plugin's setting has [its own proof](../../core/plugin/specs/effecttest/proof/__setup__/effecttest.ts),
+green. The code of a store plugin's setting has [its own proof](../../packages/core/plugin/specs/effecttest/proof/__setup__/effecttest.ts),
 which sets it, undoes it, and compares what programs read and files hold. A real undo can still fail. A setting that accepts
 any text lists its trial values under `proves`. A pack has no effect runner.
 
-A [property proof](../../core/kernel/schema/proof.ts) passes with the property and fails without it. It also fails when a
+A [property proof](../../packages/core/kernel/schema/proof.ts) passes with the property and fails without it. It also fails when a
 boolean or a choice takes another allowed value.
 
 [Schema coverage](../reference/schema-coverage.md) gives each field one state:
 
 - **Proved**: a case covers it, in the manifest cases, the
-  [contributions](../../core/plugin/specs/schema/contributions.cases.yaml) or the effect cases.
+  [contributions](../../packages/core/plugin/specs/schema/contributions.cases.yaml) or the effect cases.
 - **Declared without a consumer**: the reader accepts it and nothing uses it, for
-  [a written reason](../../core/plugin/specs/schema/no-consumer.yaml). A
+  [a written reason](../../packages/core/plugin/specs/schema/no-consumer.yaml). A
   [check](../../specs/architecture/surface/consumers.test.ts) watches for the day something reads it. Then write an effect
   case instead.
 - **Pending**: the proof is missing. Delete the line when a case covers it.
@@ -142,7 +142,7 @@ every file named `.test.ts`, `.test.tsx` or `.spec.ts`.
 A file counts when it, or a file it loads, holds the emulator or writes a program that stands in for a real one, such as
 `tart` or `apt-get`. When such a file is green, Spwn does the right thing if the real program answers as the simulated one
 does. The other files need no such program: they prove rules, texts and files alone. The number leaves out the tests of the
-emulator itself, the desktop app's Swift tests and the [stories](../../app/cli/specs/stories/). It is no target: a higher
+emulator itself, the desktop app's Swift tests and the [stories](../../apps/cli/specs/stories/). It is no target: a higher
 number says that more of the behavior waits for a [real system](test-on-a-real-system.md) to agree.
 
 [A check](../../specs/architecture/ceilings/simulated.test.ts) goes red when the number above is more than five away from
@@ -156,7 +156,7 @@ Use a Linux checkout with its full history, and fetch `main`: limits are compare
 ```sh
 bun test specs/architecture/rules/repository.test.ts
 make generate
-bun test specs/architecture/surface app/cli/specs/command/reference
+bun test specs/architecture/surface apps/cli/specs/command/reference
 make lint
 ```
 
@@ -177,8 +177,8 @@ builds the macOS programs.
 
 `make check` is long and heavy. Do not run it on a machine other people are using. For the door alone, `make door-test`
 runs the Rust on throwaway files and sockets. Run `make door` before the
-[addon tests](../../core/engine/system/internal/infrastructure/local/__tests__/door.test.ts); the
-[placement test](../../core/engine/system/specs/files/placed/placed.spec.ts) also loads it from a compiled program.
+[addon tests](../../packages/core/engine/system/internal/infrastructure/local/__tests__/door.test.ts); the
+[placement test](../../packages/core/engine/system/specs/files/placed/placed.spec.ts) also loads it from a compiled program.
 
 ### What CI runs for you
 
@@ -212,9 +212,9 @@ longer than the others, download its run's `test-*` reports into `.artifacts/par
 
 ### When a desktop job is red
 
-- **Native.** This job holds [the gate](../../app/desktop/native/src/next.rs) that decides what a page of the window may
+- **Native.** This job holds [the gate](../../apps/desktop/native/src/next.rs) that decides what a page of the window may
   ask of the engine. Open it to one more act, and it stays red until
-  [its tests](../../app/desktop/native/src/next_test.rs) say so too. To run it yourself, install `libwebkit2gtk-4.1-dev`.
+  [its tests](../../apps/desktop/native/src/next_test.rs) say so too. To run it yourself, install `libwebkit2gtk-4.1-dev`.
   Tests that read a real Mac show as `ignored, runs on a Mac alone, by make mac-native`.
 - **Stories.** They run in Chromium and WebKit on Ubuntu 24.04 for arm64, where the references were recorded. A red one
   leaves its picture and reasons in `.artifacts/desktop/stories/red/`, and CI keeps them as `red-stories-<part>`. A part that

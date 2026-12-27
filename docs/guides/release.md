@@ -17,7 +17,7 @@ Only the publish job can write to the repository's contents. The
 ## How do I prepare the commit?
 
 1. Commit the new version of the command line in its
-   [package](../../app/cli/package.json).
+   [package](../../apps/cli/package.json).
 2. Record the store that version ships, by the ID of that commit:
 
     ```sh
@@ -25,7 +25,7 @@ Only the publish job can write to the repository's contents. The
     ```
 
     It writes [the sums](../../store/specs/plugins/worded/shipped.json) that keep
-    [a new word alone](../../store/machinefiles/README.md#when-a-sentence-may-change)
+    [a new word alone](../../store/machines/machinefiles/README.md#when-a-sentence-may-change)
     from installing a plugin again.
 
 3. Commit the sums. Check that commit before you approve and tag it:
@@ -185,8 +185,8 @@ with the tag without its leading `v`.
 For both `spwn --version --json` and `spwn-next --version --json`, check
 that `data.version` matches the bundle version on a tagged release.
 The [desktop build](../../.github/release/desktop.sh) checks each bundled
-command. Untagged builds report [`dev`](../../core/kernel/configuration/place.ts).
-Check [`data.commit` and `data.day`](../../app/cli/infrastructure/outbound/terminal/version.ts)
+command. Untagged builds report [`dev`](../../packages/core/kernel/configuration/place.ts).
+Check [`data.commit` and `data.day`](../../apps/cli/infrastructure/outbound/terminal/version.ts)
 against the tagged commit's abbreviated ID and date. The date comes
 from [the commit](../../Makefile), so a later rebuild can show the same day.
 

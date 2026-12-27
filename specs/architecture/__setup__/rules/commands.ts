@@ -7,12 +7,12 @@ import type { Tree } from '../tree.ts';
 
 // value: the folders whose sentences a person reads: from the engine, the command line or the window.
 export const says = [
-    'app/cli/',
-    'app/desktop/src/',
-    'app/engine/',
-    'core/',
-    'extensions/',
-    'primitives/',
+    'apps/cli/',
+    'apps/desktop/src/',
+    'apps/engine/',
+    'packages/core/',
+    'packages/extensions/',
+    'packages/primitives/',
 ];
 
 // value: what stands in a sentence for a value written as it runs.
@@ -84,7 +84,7 @@ function releasedIn(text: string, commands: Commands): readonly string[] {
 }
 
 function commandsOf(tree: Tree): Commands {
-    const listed = fieldOf(parsed(tree.files.read('app/cli/commands.yaml')), 'commands');
+    const listed = fieldOf(parsed(tree.files.read('apps/cli/commands.yaml')), 'commands');
     const names = Array.isArray(listed)
         ? listed.map((one: unknown) => textOf(fieldOf(one, 'name')))
         : [];

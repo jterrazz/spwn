@@ -9,7 +9,7 @@ A story of the command line is a document: a `description`, a `fixture`, then `r
 
 ## Decision
 
-The stories run on the `cli` specification of `@jterrazz/test`. `app/cli` is a member of the workspace. Its stories run the program [built once before them](../../app/cli/specs/__setup__/built.ts), and each run gets a home under its own working directory, with the variables that lead out of it removed. A story names its ground by its `fixture`, in the `__fixtures__/` of the lowest folder its stories share.
+The stories run on the `cli` specification of `@jterrazz/test`. `apps/cli` is a member of the workspace. Its stories run the program [built once before them](../../apps/cli/specs/__setup__/built.ts), and each run gets a home under its own working directory, with the variables that lead out of it removed. A story names its ground by its `fixture`, in the `__fixtures__/` of the lowest folder its stories share.
 
 ## Consequences
 

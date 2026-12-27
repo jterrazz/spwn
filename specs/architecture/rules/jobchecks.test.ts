@@ -11,10 +11,10 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { judge } from '../../../core/machine/overview/internal/application/check.ts';
-import { document } from '../../../core/plugin/manifest.ts';
+import { judge } from '../../../packages/core/machine/overview/internal/application/check.ts';
+import { document } from '../../../packages/core/plugin/manifest.ts';
 
-const plugins = join(import.meta.dir, '../../../store/plugins');
+const plugins = join(import.meta.dir, '../../../store/machines/plugins');
 const homes: string[] = [];
 
 // value: the program the jobs ask their tools through, as the installer of the job writes it.
