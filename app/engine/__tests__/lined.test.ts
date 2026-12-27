@@ -1,5 +1,5 @@
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { background, recordedTarget } from '@spwn/core/kernel/confirmation/context';
+import { background, recordedTarget, recordTarget } from '@spwn/core/kernel/confirmation/context';
 
 import { guarded, One } from '../guarded.ts';
 import { excused, lined } from '../lined.ts';
@@ -68,6 +68,27 @@ describe('lined', () => {
 
         // Then - its line names no single one
         expect(seen).toStrictEqual(['settings.set none']);
+    });
+
+    test('a choice made for every machine names none, even when what it did says one', async () => {
+        // Given - a setting whose run says the machine it was asked from
+        const choice = naming('settings.set', ['machine', 'all'], answers);
+        const saying: Handler = {
+            invoke: async (context, input, each) => {
+                recordTarget(context, 'settings.set', 'dev');
+                return await choice.invoke(context, input, each);
+            },
+            meta: () => choice.meta(),
+        };
+
+        // When - it is asked for every machine, then for that one
+        const seen = await lines([
+            [saying, '{"machine":"dev","all":"true"}'],
+            [saying, '{"machine":"dev"}'],
+        ]);
+
+        // Then - the choice of that one alone names it
+        expect(seen).toStrictEqual(['settings.set none', 'settings.set dev']);
     });
 
     test.each(Object.keys(excused))('%s is excused, and leaves no line', (name) => {

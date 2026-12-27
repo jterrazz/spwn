@@ -1,3 +1,7 @@
+import { realKernel } from '@spwn/core/engine/system';
+
+import { declared } from '../../../../declared.ts';
+import { lined } from '../../../../lined.ts';
 import type { Place } from '../../__setup__/homes.ts';
 import { call } from '../../__setup__/life.ts';
 
@@ -7,11 +11,10 @@ export type State = 'absent' | 'running' | 'stopped';
 export type Fleet = Readonly<Record<string, State>>;
 
 // value: what one call does to a machine in each state it can be in: the state it leaves, or the code it is refused with,
-// which leaves the machine as it was; `kept` says the journal holds a line of it.
+// which leaves the machine as it was.
 export interface Act {
     readonly call: string;
     readonly from: Readonly<Record<State, { readonly code: string } | { readonly to: State }>>;
-    readonly kept: boolean;
     readonly line: (name: string) => string;
     // value: said of an act whose answer names its machine and no state.
     readonly stateless?: boolean;
@@ -40,7 +43,6 @@ export const acts: readonly Act[] = [
             running: { code: 'machine.taken' },
             stopped: { code: 'machine.taken' },
         },
-        kept: true,
         line: (name) => line('machines.create', { image: 'base', name }),
     },
     {
@@ -50,25 +52,21 @@ export const acts: readonly Act[] = [
             running: { code: 'machine.already-running' },
             stopped: { to: 'running' },
         },
-        kept: true,
         line: (name) => line('machines.start', { name }),
     },
     {
         call: 'machines.stop',
         from: { absent: none, running: { to: 'stopped' }, stopped: { to: 'stopped' } },
-        kept: true,
         line: (name) => line('machines.stop', { machine: name }, yes),
     },
     {
         call: 'machines.restart',
         from: { absent: none, running: { to: 'running' }, stopped: { to: 'running' } },
-        kept: true,
         line: (name) => line('machines.restart', { machine: name }, yes),
     },
     {
         call: 'machines.keep',
         from: { absent: none, running: { to: 'running' }, stopped: { to: 'stopped' } },
-        kept: false,
         line: (name) => line('machines.keep', { machine: name }),
     },
     {
@@ -78,19 +76,16 @@ export const acts: readonly Act[] = [
             running: { code: 'machine.running' },
             stopped: { to: 'absent' },
         },
-        kept: true,
         line: (name) => line('machines.delete', { name }, { ...yes, typed: name }),
     },
     {
         call: 'machines.stop',
         from: unanswered('confirmation.needed'),
-        kept: false,
         line: (name) => line('machines.stop', { machine: name }),
     },
     {
         call: 'machines.delete',
         from: { ...unanswered('confirmation.mismatch'), absent: none },
-        kept: true,
         line: (name) => line('machines.delete', { name }, { ...yes, typed: 'another' }),
     },
 ];
@@ -116,7 +111,6 @@ export function working(name: string): readonly Act[] {
             running: { to: 'running' },
             stopped: { code: unreachable },
         },
-        kept: true,
         line: (machine) => line('plugins.install', { machine, plugin }, { ...yes, typed: plugin }),
         stateless: true,
     };
@@ -171,10 +165,25 @@ export function done(ends: string): boolean {
     return ends.startsWith('answer ');
 }
 
-// value: the line the journal keeps of an act that ended so; none for an act it keeps no line of.
+// value: the calls the engine keeps a line of, by its own rule over what it declares, so no table here says it again.
+const keeps: ReadonlySet<string> = new Set(
+    declared(
+        realKernel(() => {
+            throw new Error('a declaration of the program ends nothing');
+        }),
+    )
+        .map((handler) => handler.meta())
+        .filter((meta) => lined(meta))
+        .map(({ name }) => name),
+);
+
+// value: the line the journal keeps of an act that ended so; none for a call it keeps no line of, nor for an ask that
+// still waits for its yes.
 export function journaled(act: Act, ends: string): readonly string[] {
     const outcome = ends === unreachable ? 'failed' : 'refused';
-    return act.kept ? [`${act.call} ${done(ends) ? 'done' : `${outcome} ${ends}`}`] : [];
+    return keeps.has(act.call) && ends !== 'confirmation.needed'
+        ? [`${act.call} ${done(ends) ? 'done' : `${outcome} ${ends}`}`]
+        : [];
 }
 
 // value: how a call ended: the machine its answer names, and its state when it says one, or the code of its failure.
