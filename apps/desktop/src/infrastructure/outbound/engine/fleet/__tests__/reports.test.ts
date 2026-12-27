@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'vitest';
 
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { isUnfinished } from '../../../../../application/fleet/unfinished.ts';
 import { description } from '../../../../inbound/window/parts/recorded.tsx';
 import { storeOf } from '../../store.ts';
-import { jobsOf, journalOf } from '../reports.ts';
+import { jobsOf, journalOf, linesOf } from '../reports.ts';
+import applied from './applied.json' with { type: 'json' };
 import { clock, heard, holding, last, line, valueOf } from './bench.ts';
 
 // value: a sign-in on dev that ended with `failure`, and the cancel of an act kept beside it.
@@ -27,6 +29,20 @@ const cancelledOn = (target: string, failure: string) => [
 ];
 
 describe('reports', () => {
+    // invariant: the sample is what the engine answers, held to it by `cut.test.ts` of the engine: the window concludes
+    // from these very lines that a setup is left, or is not.
+    test.each([
+        ['cut', [applied.cut], true],
+        ['cut, then applied to its end', [applied.cut, applied.done], false],
+    ])('an installation %s is read from the lines of the engine', (_, lines, isLeft) => {
+        // Given - the answer of the engine
+        const read = linesOf({ damaged: [], lines }) ?? [];
+
+        // Then - every line is read, and a setup is left only when the last one was cut
+        expect(read).toHaveLength(lines.length);
+        expect(isUnfinished(read, { id: 'dev', name: 'dev' })).toBe(isLeft);
+    });
+
     test('a background job named known does not become a category', () => {
         // Given - an individual automation and a folded group with identical names
         const jobs = jobsOf({

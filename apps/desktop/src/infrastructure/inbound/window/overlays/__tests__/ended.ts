@@ -1,24 +1,11 @@
-// value: how an installation of a whole Machinefile ended, by its line in the Journal: cut by the end of its engine, by its
-// value: person, or ended well.
-const ENDINGS = {
-    cut: {
-        failure: 'machinefile.step-failed',
-        outcome: 'failed',
-        sentence:
-            "a step did not succeed on the machine; the steps of its key after it, and of every key that waits on it, were not run, and every other key's steps were",
-    },
-    done: { outcome: 'done', output: 'Unpacking tool (1.0) ...\n' },
-} as const;
+import applied from '../../../../outbound/engine/fleet/__tests__/applied.json' with { type: 'json' };
 
-// value: the line the Journal keeps of it. `cut.test.ts` of the engine holds this shape to what the engine answers.
-export const lineOf = (ending: keyof typeof ENDINGS, target = 'lab-2', at = 4) => ({
-    actor: 'you',
+// value: the line the Journal keeps of an installation of a whole Machinefile, cut or ended well, on the guest of these
+// value: proofs. The engine's own proof, `cut.test.ts`, holds the sample to what the engine answers.
+export const lineOf = (ending: keyof typeof applied, at = 4) => ({
+    ...applied[ending],
     at: new Date(at).toISOString(),
-    call: 'machinefile.apply',
-    ...ENDINGS[ending],
-    part: 'whole',
-    target,
-    took: 1000,
+    target: 'lab-2',
 });
 
 const CUT = new Set(['cut', 'unfinished']);

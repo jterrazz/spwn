@@ -240,7 +240,7 @@ describe('job', () => {
                 await visitor.see(button('Continue setup'));
 
                 // When - the installation ends well, and the guest is stopped before its file is read again
-                const lines = [lineOf('cut'), lineOf('done', 'lab-2', 5)];
+                const lines = [lineOf('cut'), lineOf('done', 5)];
                 await changed(engine, 'journal.show', { answer: { damaged: [], lines } });
                 await changed(engine, 'machines.list', { answer: { machines: [stopped] } });
                 await visitor.see(button('Start'));
@@ -262,8 +262,10 @@ describe('job', () => {
             <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
             async (visitor) => {
                 await visitor.see(heading('Previous'));
-                await expect.poll(() => engine.of('journal.show').length).toBeGreaterThan(0);
-                await expect.poll(() => engine.of('machinefile.list').length).toBeGreaterThan(0);
+                const files = [{ file: '@spwn/developer', source: '@spwn', matches: false }];
+                const lines = [lineOf('done')];
+                await changed(engine, 'journal.show', { answer: { damaged: [], lines } });
+                await changed(engine, 'machinefile.list', { answer: { machine: 'lab-2', files } });
 
                 // When - it is stopped at once
                 await changed(engine, 'machines.list', { answer: { machines: [stopped] } });

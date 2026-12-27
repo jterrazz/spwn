@@ -26,13 +26,15 @@ function Fill({ clip }: { readonly clip: string }): ReactElement {
     );
 }
 
-// invariant: a ghost is still as it is first drawn, and moves once each time its pose turns, never by itself.
+// invariant: a ghost is still as it is first drawn, and moves once each time its pose turns, never by itself. It breathes
+// invariant: while what it says is still being read: the first answer, however late, tells its pose and turns nothing.
 function useTurned(pose: Pose): boolean {
     const [drawn, draw] = useState({ pose, turned: false });
+    const turned = drawn.turned || (drawn.pose !== pose && drawn.pose !== 'breath');
     if (drawn.pose !== pose) {
-        draw({ pose, turned: true });
+        draw({ pose, turned });
     }
-    return drawn.turned || drawn.pose !== pose;
+    return turned;
 }
 
 export function Ghost({
