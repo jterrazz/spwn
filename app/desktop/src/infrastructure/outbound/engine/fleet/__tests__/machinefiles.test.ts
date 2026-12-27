@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { changed, FLEET, heard, last, line, valueOf } from './bench.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
+import { changed, FLEET, heard, last, line, timeOf, valueOf } from './bench.ts';
 import { app, installs, listing, SETTING } from './drift.ts';
 import { told } from './told.ts';
 
@@ -76,6 +77,47 @@ describe('machinefiles', () => {
             undefined,
         ]);
     });
+
+    test.each([
+        ['whole', 'done', 5000, undefined],
+        ['whole', 'failed', 5000, false],
+        ['bun', 'done', 5000, false],
+        ['whole', 'done', -5000, false],
+    ])(
+        'an answer read before a %s installation %s, %i ms from it, is trusted only when nothing ended since',
+        async (part, state, after, matches) => {
+            // Given - a machine read as not matched, then an installation told on it
+            const { engine, fleet, timer } = told();
+            const reads = heard(fleet.machinefile(DEV));
+            engine.of('operations.list')[0]?.tell(line({ answer: { operations: [] } }));
+            const answer = { files: [{ file: 'base', matches: false, source: '@spwn' }] };
+            engine.of('machinefile.list')[0]?.tell(line({ answer: { ...answer, machine: DEV } }));
+            const isMatched = () => {
+                const { matches: read } = valueOf(last(reads));
+                return servedOf(read);
+            };
+            const before = isMatched();
+            const applied = {
+                call: 'machinefile.apply',
+                cancellable: false,
+                ended: timeOf(timer) + after,
+                id: 'applied',
+                label: 'Installing',
+                part,
+                started: 1,
+                state,
+                steps: [],
+                target: { kind: 'machine', name: DEV },
+            };
+            engine.of('operations.watch')[0]?.tell(line({ each: applied }));
+
+            // When - it stops
+            await changed(engine, 'machines.list', powered('stopped'));
+
+            // Then - its last answer says it does not match only when no installation ended well since
+            expect([before, isMatched()]).toStrictEqual([false, matches]);
+        },
+    );
 
     test('while a machine is read again its last answer stays and says so', async () => {
         // Given - a machine read, that stopped

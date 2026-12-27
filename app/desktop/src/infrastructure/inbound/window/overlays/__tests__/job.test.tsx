@@ -1,10 +1,27 @@
 import { button, component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import { changed, line as lineOf } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { module as machine } from '../../pages/machine/page.tsx';
 import { Overlaid } from '../overlaid.tsx';
 import { digest, workstation } from './oneclick.ts';
 import { spawn } from './pressed.tsx';
+
+const stopped = { id: 'lab-2', name: 'Previous', state: 'stopped' };
+
+// value: an installation the command asked, ended after the file of the guest was read.
+const applied = {
+    call: 'machinefile.apply',
+    cancellable: false,
+    ended: Date.parse('2026-12-13T10:00:05Z'),
+    id: 'applied-by-command',
+    label: 'Installing on Previous',
+    part: 'whole',
+    started: Date.parse('2026-12-13T10:00:01Z'),
+    state: 'done',
+    steps: [],
+    target: { kind: 'machine', name: 'lab-2' },
+};
 
 async function visited(fault: string) {
     const { fleet } = workstation(fault);
@@ -223,6 +240,48 @@ describe('job', () => {
         // Then - setup can be resumed without automatically starting it
         expect(page).toContain('Continue setup');
         expect(engine.of('machines.start')).toHaveLength(0);
+    });
+
+    test('a guest stopped once an installation ended has no setup to continue', async () => {
+        // Given - a guest whose file was read as not matched, before the command installed it
+        const { fleet, engine } = workstation('unfinished');
+        globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
+        let page = '';
+        await component.render(
+            <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
+            async (visitor) => {
+                await visitor.see(button('Continue setup'));
+
+                // When - the installation ends well, and the guest is stopped before its file is read again
+                engine
+                    .of('operations.watch')
+                    .at(-1)
+                    ?.tell(lineOf({ each: applied }));
+                await changed(engine, 'machines.list', { answer: { machines: [stopped] } });
+                await visitor.see(button('Start'));
+                await visitor.gone(button('Continue setup'));
+                page = document.querySelector('main')?.textContent ?? '';
+            },
+        );
+
+        // Then - its usual page
+        expect(page).toContain('Previous');
+    });
+
+    test('a guest this window set up, then stopped, has its usual page', async () => {
+        // Given - a setup that ended ready
+        let page = '';
+        await spawn('', async (visitor, { engine }) => {
+            await visitor.see(button('Open terminal'));
+
+            // When - the command stops the guest
+            await changed(engine, 'machines.list', { answer: { machines: [stopped] } });
+            await visitor.see(button('Start'));
+            page = document.querySelector('main')?.textContent ?? '';
+        });
+
+        // Then - nothing of a setup that ended
+        expect(page).not.toMatch(/Continue|setup/u);
     });
 
     test('an unread job names the missing preview before creation', async () => {

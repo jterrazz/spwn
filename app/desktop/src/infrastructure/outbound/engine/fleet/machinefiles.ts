@@ -1,11 +1,13 @@
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
-import type { Device, MachineMachinefile } from '../../../../application/fleet/model.ts';
+import type { Device, MachineMachinefile, Operation } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import type { Follow, Pending, Read } from '../../../../application/fleet/read.ts';
 import { shared } from '../visible.ts';
+import { placedOf } from './placed.ts';
 import type { Known } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
 import type { Reading } from './planned.ts';
+import { settledBy } from './settled.ts';
 
 type File = MachineMachinefile;
 type Last = Extract<Read<File>, { kind: 'read' }>;
@@ -69,6 +71,7 @@ export function machinefilesOf(
     from: {
         readonly devices: Follow<readonly Device[]>;
         readonly local: (id: string) => boolean;
+        readonly operations: Follow<readonly Operation[]>;
     },
 ): Fleet['machinefile'] {
     const held = new Map<string, Follow<File>>();
@@ -103,7 +106,15 @@ export function machinefilesOf(
         };
     };
     return (machine) => (heard) => {
-        const follow = held.get(machine) ?? shared(followed(machine));
+        const follow =
+            held.get(machine) ??
+            shared(
+                settledBy(
+                    followed(machine),
+                    from.operations,
+                    () => placedOf(known, machine)?.names ?? [],
+                ),
+            );
         held.set(machine, follow);
         return follow(heard);
     };
