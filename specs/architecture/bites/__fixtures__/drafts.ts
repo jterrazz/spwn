@@ -33,7 +33,7 @@ export const fixturesI32: readonly Fixture[] = [
         breaks: 'a target of the Makefile that reads a draft',
         patch: {
             Makefile:
-                '# value: a comment may name __drafts__, a recipe may not.\ncheck:\n\tbun test ./core\n\tbun test ./__drafts__/outline\n',
+                '# value: a comment may name __drafts__, a recipe may not.\ncheck:\n\tbun test ./packages/core\n\tbun test ./__drafts__/outline\n',
         },
         says: [`Makefile:4: reads __drafts__: ${read}`],
     },

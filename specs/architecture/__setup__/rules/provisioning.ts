@@ -13,8 +13,14 @@ import {
     judgedBy,
     onlyOf,
 } from '../../../../packages/core/machine/overview/specs/overview/__setup__/checked.ts';
-import { runs, source } from '../../../../packages/core/machine/plugin/internal/application/source.ts';
-import { resolve, unruled } from '../../../../packages/core/machine/plugin/internal/domain/resolution.ts';
+import {
+    runs,
+    source,
+} from '../../../../packages/core/machine/plugin/internal/application/source.ts';
+import {
+    resolve,
+    unruled,
+} from '../../../../packages/core/machine/plugin/internal/domain/resolution.ts';
 import { probesIn } from '../../../../packages/core/machine/plugin/specs/plugin/__setup__/batch.adapter.ts';
 import {
     installing,

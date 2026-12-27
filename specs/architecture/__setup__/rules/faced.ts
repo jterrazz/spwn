@@ -118,7 +118,7 @@ function displayImports(tree: Tree, display: string, file: string): readonly str
         const path = localPath(target);
         const allowed =
             path.startsWith(`${display}/`) ||
-            zoneOf(tree, path) === 'ui' ||
+            zoneOf(tree, path) === 'packages/ui' ||
             path === displayApi ||
             proves(tree, file, specifier);
         return allowed
@@ -214,7 +214,7 @@ function faceReaches(tree: Tree, face: string, { specifier, target }: Edge): boo
         path.startsWith(`${face}/`) ||
         (path !== '' && inside.startsWith('display/')) ||
         specifier.startsWith('node:') ||
-        zoneOf(tree, path) === 'ui' ||
+        zoneOf(tree, path) === 'packages/ui' ||
         path === displayApi
     );
 }

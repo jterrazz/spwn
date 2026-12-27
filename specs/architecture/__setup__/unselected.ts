@@ -1,9 +1,10 @@
+import { extensionFolders } from '../../__setup__/files.ts';
 import type { Files } from '../../__setup__/files.ts';
 import { parkedStories, storiesParked } from './debts.ts';
 import { lines } from './port.ts';
 
 const passing = 'specs/stories/passing.txt';
-const story = /^(?:app\/cli|extensions\/[^/]+)\/specs\/stories\/.*\.spec\.yaml$/u;
+const story = /^(?:apps\/cli|packages\/extensions\/[^/]+\/[^/]+)\/specs\/stories\/.*\.spec\.yaml$/u;
 
 // value: the story files that count nowhere: neither passing nor parked. One whose every run says Spwn is
 // not open counts as any other: it tells no command (`standsFor`), and it still has to run.
@@ -14,11 +15,7 @@ export function unselected(files: Files, tracked: readonly string[]): readonly s
 
 // value: the folders that hold stories: the command line's, and each extension's own.
 function storyFolders(files: Files): readonly string[] {
-    const extensions = files.list('extensions').filter((entry) => entry.folder);
-    return [
-        'apps/cli/specs/stories',
-        ...extensions.map((entry) => `packages/extensions/${entry.name}/specs/stories`),
-    ];
+    return ['apps/cli', ...extensionFolders(files)].map((folder) => `${folder}/specs/stories`);
 }
 
 // value: every story file below a folder as the tree holds it, a folder of fixtures left aside: what a story reads there

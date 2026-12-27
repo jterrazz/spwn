@@ -2,17 +2,20 @@
 
 The door supplies the operating system calls that the engine cannot make directly through Bun.
 
-| To change                      | Read                                                    | Proof                                           |
-| ------------------------------ | ------------------------------------------------------- | ----------------------------------------------- |
+| To change                      | Read                                                     | Proof                                           |
+| ------------------------------ | -------------------------------------------------------- | ----------------------------------------------- |
 | The interface Bun loads        | [Library](src/door.rs) and [N-API bindings](src/napi.rs) | [Verb tests](src/verbs_test.rs)                 |
-| A system operation             | [Verbs](src/verbs.rs)                                   | [System specs](../../core/engine/system/specs/) |
-| Keychain access                | [Keychain](src/keychain.rs)                             | [Keychain tests](src/keychain_test.rs)          |
-| Device signatures and presence | [Enclave](src/enclave.rs)                               | [Enclave tests](src/enclave_test.rs)            |
-| An admin child process         | [Supervisor](src/supervise/main.rs)                     | [Process tests](tests/supervise.rs)             |
+| A system operation             | [Verbs](src/verbs.rs)                                    | [System specs](../../core/engine/system/specs/) |
+| Keychain access                | [Keychain](src/keychain.rs)                              | [Keychain tests](src/keychain_test.rs)          |
+| Device signatures and presence | [Enclave](src/enclave.rs)                                | [Enclave tests](src/enclave_test.rs)            |
+| An admin child process         | [Supervisor](src/supervise/main.rs)                      | [Process tests](tests/supervise.rs)             |
 
 ## Owns
 
 - The [native library and supervisor binary](Cargo.toml).
+- `spwn-supervise`, a program of its own that ships beside the engine. It is
+  built here because it shares the [runtime](src/runtime.rs), the [build script](build.rs)
+  and the [symbol lists](darwin/) of the library.
 - The translation between a system operation and the value or failure returned to
   [the local adapter](../../core/engine/system/internal/infrastructure/local/door.ts).
 

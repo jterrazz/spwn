@@ -37,7 +37,11 @@ describe('simulated', () => {
     test.each([
         ['loads the emulator', 'apps/engine/specs/whole/imported/imported.test.ts', 100],
         ['loads a file that writes a program', 'apps/engine/specs/whole/fleet/order.test.ts', 100],
-        ['proves a rule alone', 'packages/core/machine/plugin/specs/plugin/resolve/resolve.test.ts', 0],
+        [
+            'proves a rule alone',
+            'packages/core/machine/plugin/specs/plugin/resolve/resolve.test.ts',
+            0,
+        ],
         [
             'draws a part of the window',
             'packages/ui/components/package/src/graphite/__tests__/button.test.tsx',

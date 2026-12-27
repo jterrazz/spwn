@@ -18,7 +18,7 @@ const paths: Readonly<Record<string, string>> = {
 
 // value: the folders whose runs are Spwn's own. A plugin of the store is a script of a plugin, which keeps the
 // person's PATH.
-const owns = ['core/', 'extensions/'];
+const owns = ['packages/core/', 'packages/extensions/'];
 
 // value: the lines of a script that set its folders to the system's, by the names a file imports them under.
 const settling = new Set(['ownPath', 'prelude']);

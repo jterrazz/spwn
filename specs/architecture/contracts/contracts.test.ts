@@ -48,11 +48,11 @@ describe('contracts', () => {
             const read = new Map(calls.map((one) => [one.name, one]));
 
             // Then - each zone gives its calls, the extensions' commands are found, and each is its call's
-            const zones = new Set(calls.map((one) => one.at.split('/')[0] ?? ''));
+            const zones = new Set(calls.map((one) => one.at.split('/', 2).join('/')));
             expect([...zones].toSorted((one, other) => one.localeCompare(other))).toStrictEqual([
-                'core',
-                'extensions',
-                'primitives',
+                'packages/core',
+                'packages/extensions',
+                'packages/primitives',
             ]);
             expect(
                 ['machines.delete', 'storage.erase', 'library.edit'].filter(

@@ -2,10 +2,10 @@
 
 What every surface is drawn with, which knows no space.
 
-| To change                             | Start with                                                                   |
-| ------------------------------------- | ---------------------------------------------------------------------------- |
-| A reusable visual element             | [Components](components/README.md)                                           |
-| The proposed source of design values  | [Theme](theme/README.md)                                                     |
+| To change                             | Start with                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| A reusable visual element             | [Components](components/README.md)                                               |
+| The proposed source of design values  | [Theme](theme/README.md)                                                         |
 | How a particular machine page behaves | [Desktop window](../../apps/desktop/src/infrastructure/inbound/window/README.md) |
 
 ## Owns

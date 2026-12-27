@@ -3,4 +3,6 @@ purpose: 'Every feature of the program that is not the core, each one a folder t
 imports:
     - packages/core/extension
 extensions: true
+domains:
+    - machines
 specimen: example

@@ -5,7 +5,12 @@ import { join } from 'node:path';
 import { sealed } from '../../../../apps/desktop/src/infrastructure/outbound/engine/deadline.ts';
 import { engineFleet } from '../../../../apps/desktop/src/infrastructure/outbound/engine/fleet/fleet.ts';
 import { apart, variables } from '../../../../apps/engine/specs/whole/__setup__/apart.ts';
-import { homed, placed, soon, unmade } from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
+import {
+    homed,
+    placed,
+    soon,
+    unmade,
+} from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
 import type { Place } from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
 import {
     call,

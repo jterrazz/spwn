@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { installer } from '../../__setup__/installer.ts';
 
-const at = join(import.meta.dir, '../../../..');
+const at = join(import.meta.dir, '../../../../machines');
 
 type Scripted = {
     readonly family?: string;

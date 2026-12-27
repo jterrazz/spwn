@@ -92,9 +92,9 @@ describe('repository', () => {
         // Then - each is the layers of a brick at its depth
         expect(maps).toStrictEqual([
             brickLayers('[^/]+/[^/]+'),
+            brickLayers('[^/]+/[^/]+'),
             brickLayers('[^/]+'),
-            brickLayers('[^/]+'),
-            brickLayers('[^/]+'),
+            brickLayers('[^/]+/[^/]+'),
         ]);
     });
 

@@ -63,8 +63,8 @@ describe('surface', () => {
 
         // Then - each opens with its first face, and no line of it is a number of the API
         expect(emitted.map((surface) => surface.split('\n')[0])).toStrictEqual([
-            'face packages/core/extension/index.ts',
-            'face packages/core/plugin/plugin.ts',
+            'face core/extension/index.ts',
+            'face core/plugin/plugin.ts',
         ]);
         expect(emitted.map((surface) => /^api: /mu.test(surface))).toStrictEqual([false, false]);
     });
@@ -84,7 +84,10 @@ describe('surface', () => {
 
     test('a name both faces of the extension API export is one declaration, or a twin twins.txt lists', () => {
         // Given - the names both faces export, and the list of twins
-        const twins = twinsOf(['packages/core/extension/index.ts', 'packages/core/extension/display.ts']);
+        const twins = twinsOf([
+            'packages/core/extension/index.ts',
+            'packages/core/extension/display.ts',
+        ]);
         const kept = listed(readFileSync(join(root, twinsFile), 'utf8'));
 
         // Then - every twin that is two declarations is listed, and every line names one

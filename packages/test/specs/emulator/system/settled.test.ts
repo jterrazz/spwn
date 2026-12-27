@@ -194,9 +194,9 @@ describe('settled', () => {
     test('a test file that reaches the system by the name of its package, and never settles, is named', () => {
         // Given - an extension's test that imports @spwn/test/double and hands nothing to afterEach
         const root = mkdtempSync(join(tmpdir(), 'settled-'));
-        mkdirSync(join(root, 'extensions', 'bells'), { recursive: true });
+        mkdirSync(join(root, 'packages/extensions/machines/bells'), { recursive: true });
         writeFileSync(
-            join(root, 'extensions', 'bells', 'bells.test.ts'),
+            join(root, 'packages/extensions/machines/bells', 'bells.test.ts'),
             "import { composeMachine } from '@spwn/test/double';\n",
         );
         const named = unsettled(root);
@@ -209,9 +209,9 @@ describe('settled', () => {
     test('a test file that imports the system by its name at run time, and never settles, is named', () => {
         // Given - an extension's test that loads @spwn/test/double by a dynamic import and hands nothing to afterEach
         const root = mkdtempSync(join(tmpdir(), 'settled-'));
-        mkdirSync(join(root, 'extensions', 'bells'), { recursive: true });
+        mkdirSync(join(root, 'packages/extensions/machines/bells'), { recursive: true });
         writeFileSync(
-            join(root, 'extensions', 'bells', 'late.test.ts'),
+            join(root, 'packages/extensions/machines/bells', 'late.test.ts'),
             "const system = await import('@spwn/test/double');\n",
         );
         const named = unsettled(root);

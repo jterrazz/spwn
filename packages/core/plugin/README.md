@@ -2,11 +2,11 @@
 
 The one API a plugin of the store is: the manifest its document is read as, and what its code is written with.
 
-| To change                       | Start with                                                                                        |
-| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| To change                       | Start with                                                                                           |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | The fields a plugin can declare | [Manifest](manifest.ts) and [reference](../../../docs/reference/plugin-manifest.md)                  |
-| An effect implemented in code   | [Effect](plugin.ts) and [blocks](block.ts)                                                        |
-| What happens during install     | [The machine's plugin brick](../machine/plugin/README.md)                                         |
+| An effect implemented in code   | [Effect](plugin.ts) and [blocks](block.ts)                                                           |
+| What happens during install     | [The machine's plugin brick](../machine/plugin/README.md)                                            |
 | What a document proves          | [Cases](specs/schema/manifest.cases.yaml) and [coverage](../../../docs/reference/schema-coverage.md) |
 
 ## Owns

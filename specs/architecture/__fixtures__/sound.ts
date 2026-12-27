@@ -27,15 +27,15 @@ export function member(name: string, more: Readonly<Record<string, unknown>> = {
 
 // value: the product's declaration, the order of its zones kept.
 export const product =
-    'product: spwn\nprogram: spwn\nzones: [packages/core/kernel, packages/core/extension, packages/core/plugin, packages/core/engine, packages/core/machine, packages/core/agent, packages/core/os, primitives, extensions, ui, store, app]\nlaws: laws\nbeside: [docs]\n';
+    'product: spwn\nprogram: spwn\nzones: [packages/core/kernel, packages/core/extension, packages/core/plugin, packages/core/engine, packages/core/machine, packages/core/agent, packages/core/os, packages/primitives, packages/extensions, packages/ui, store, apps]\nlaws: laws\nbeside: [docs, packages/native]\n';
 
 // value: what the manifest of accounts declares beside its name: the reach its owner granted, and its Machinefile key.
 export const accountsMore = 'grants:\n    - host-files\nkeys:\n    - signins\n';
 
 export const workspace = members(
-    'core',
-    'extensions',
-    'primitives',
+    'packages/core',
+    'packages/extensions',
+    'packages/primitives',
     'packages/primitives/*/package',
     'apps/engine',
     'apps/cli',
@@ -109,9 +109,9 @@ export const primitivesExports = member('@spwn/primitives', {
 export const engineZone = 'imports: [packages/core/kernel, packages/core/extension]\nholds:\n    - host\n    - specs\n';
 
 export const osZone =
-    'imports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/core/agent, primitives]\nspace: os\n';
+    'imports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/core/agent, packages/primitives]\nspace: os\n';
 
-export const primitivesZone = zone('primitives', 'imports: [packages/core/kernel]\n', 'standalone: true\n');
+export const primitivesZone = zone('packages/primitives', 'imports: [packages/core/kernel]\n', 'standalone: true\n');
 
 export const engineComposition =
     "import { host } from '../host/host.ts';\nimport type { Call } from '../../kernel/call/call.ts';\n";
@@ -226,7 +226,7 @@ const spaces = {
 };
 
 const core = {
-    'packages/core/README.md': '# core\n',
+    'packages/core/README.md': '# packages/core\n',
     'packages/core/package.json': member('@spwn/core', { exports: coreExports }),
     'packages/core/studio.config.ts': 'export default {};\n',
     'packages/core/tsconfig.json': '{}\n',
@@ -270,7 +270,7 @@ const extensions = {
             './storage': './machines/storage/extension.ts',
         },
     }),
-    'packages/extensions/zone.yaml': zone('extensions', 'imports: [packages/core/extension]\n', 'extensions: true\n', 'specimen: example\n'),
+    'packages/extensions/zone.yaml': zone('packages/extensions', 'imports: [packages/core/extension]\n', 'extensions: true\n', 'domains: [machines]\n', 'specimen: example\n'),
     'packages/extensions/machines/example/extension.yaml': manifest('example'),
     'packages/extensions/machines/example/extension.ts':
         "import type { Api } from '@spwn/core/extension';\nexport function example(): void {}\n",
@@ -295,9 +295,9 @@ const extensions = {
 };
 
 const app = {
-    'apps/README.md': '# app\n',
+    'apps/README.md': '# apps\n',
     'apps/program.yaml':
-        "program: spwn\npurpose: 'It is app.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine]\nneeds: [packages/core/kernel/command, packages/core/engine/engine, packages/core/machine/machine, packages/primitives/board]\nimports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/core/agent, primitives, extensions, ui, store]\n",
+        "program: spwn\npurpose: 'It is apps.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine]\nneeds: [packages/core/kernel/command, packages/core/engine/engine, packages/core/machine/machine, packages/primitives/board]\nimports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/core/agent, packages/primitives, packages/extensions, packages/ui, store]\n",
     'apps/cli/face.yaml': face('cli', 'living'),
     'apps/desktop/face.yaml': face('desktop', 'living'),
     'apps/desktop/src/window.ts': "import { mark } from '@spwn/core/extension/display';\n",
@@ -326,7 +326,8 @@ function outlined(title: string): string {
 
 // value: the README of every unit of the tree, each as its declaration says it (D-01).
 const readmes = {
-    'packages/core/README.md': '# core\n\nThe zones of the core.\n',
+    'packages/README.md': '# packages\n\nThe zones of the packages.\n',
+    'packages/core/README.md': '# packages/core\n\nThe zones of the core.\n',
     ...Object.fromEntries(
         [
             'packages/core/kernel',
@@ -336,13 +337,13 @@ const readmes = {
             'packages/core/machine',
             'packages/core/agent',
             'packages/core/os',
-            'primitives',
-            'extensions',
-            'ui',
+            'packages/primitives',
+            'packages/extensions',
+            'packages/ui',
             'store',
         ].map((zone) => [`${zone}/README.md`, bordered(zone)]),
     ),
-    'apps/README.md': `${readme('app')}\n## Owns\n\n- What it is.\n\n## Never\n\n- What it is not.\n`,
+    'apps/README.md': `${readme('apps')}\n## Owns\n\n- What it is.\n\n## Never\n\n- What it is not.\n`,
     'packages/core/kernel/call/README.md': readme('call'),
     'packages/core/kernel/command/README.md': readme('command'),
     ...Object.fromEntries(
@@ -387,12 +388,12 @@ export function sound(): Record<string, string> {
         ...emulator,
         ...harness,
         ...declarations,
-        'packages/ui/zone.yaml': zone('ui'),
+        'packages/ui/zone.yaml': zone('packages/ui'),
         'packages/ui/theme/brick.yaml': brick('theme', 'living'),
         'packages/ui/theme/package/src/tone.ts': "export const tone = 'calm';\n",
         'store/zone.yaml': zone(
             'store',
-            "imports: [packages/core/plugin]\neffects: {purpose: 'It is an effect.'}\nkinds:\n    - {kind: plugins, purpose: 'It is plugins.', owner: packages/core/machine/setting, status: living}\n",
+            "imports: [packages/core/plugin]\neffects: {purpose: 'It is an effect.'}\nkinds:\n    - {kind: plugins, domain: machines, purpose: 'It is plugins.', owner: packages/core/machine/setting, status: living}\n",
         ),
         'store/machines/plugins/README.md': readme('plugins'),
         'store/machines/plugins/timezone.yaml':

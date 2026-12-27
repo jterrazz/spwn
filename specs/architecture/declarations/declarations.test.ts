@@ -28,7 +28,10 @@ const fixturesW03: readonly Fixture[] = [
     {
         breaks: 'a call that resets and states nothing lost',
         program: added(
-            call({ at: 'packages/core/engine/memory/contract/memory.ts#empty', name: 'memory.reset' }),
+            call({
+                at: 'packages/core/engine/memory/contract/memory.ts#empty',
+                name: 'memory.reset',
+            }),
         ),
         rule: 'W-03',
         says: [

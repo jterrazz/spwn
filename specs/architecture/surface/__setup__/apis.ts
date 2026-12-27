@@ -2,6 +2,7 @@ import { table } from '@spwn/core/kernel/generator/generator';
 import ts from 'typescript';
 
 import { extensions } from '../../../../apps/engine/extensions.ts';
+import { extensionFolders } from '../../../__setup__/files.ts';
 import type { Files } from '../../../__setup__/files.ts';
 import { keysOf, parsed } from '../../__setup__/fields.ts';
 
@@ -43,7 +44,7 @@ export function extensionPage(files: Files): string {
         const [face, ...lines] = section.split('\n');
         const entries = lines.slice(0, lines.indexOf('')).map((line) => {
             const [name = '', path = ''] = line.trim().split(/\s+/u);
-            return [`\`${name}\``, `[${path}](../../${path})`];
+            return [`\`${name}\``, `[${path}](../../packages/${path})`];
         });
         text += `\n## ${face}\n\n`;
         text += table(['Export', 'Defined in'], entries);
@@ -52,8 +53,9 @@ export function extensionPage(files: Files): string {
 }
 
 export function coverage(files: Files): string {
+    const folders = extensionFolders(files);
     const provided = extensions.map((extension) => [
-        `[${extension.name}](../../packages/extensions/${extension.name}/README.md)`,
+        `[${extension.name}](../../${folders.find((path) => path.endsWith(`/${extension.name}`)) ?? ''}/README.md)`,
         names(Object.keys(extension).toSorted()),
         names(extension.grants ?? []),
     ]);

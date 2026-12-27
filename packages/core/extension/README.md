@@ -2,12 +2,12 @@
 
 The one API everything that extends the core is written against, the core's own bricks included.
 
-| To describe                  | Start with                                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| The value a part contributes | [Extension](extension.ts) and [its public exports](index.ts)                                     |
-| The machine it runs on       | [Machine](machine.ts) and [adapters](adapter.ts)                                                 |
-| What a face draws            | [Display exports](display.ts), [pages](page.ts) and [navigation](navigation.ts)                  |
-| A file contribution          | [Key](key.ts)                                                                                    |
+| To describe                  | Start with                                                                                          |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| The value a part contributes | [Extension](extension.ts) and [its public exports](index.ts)                                        |
+| The machine it runs on       | [Machine](machine.ts) and [adapters](adapter.ts)                                                    |
+| What a face draws            | [Display exports](display.ts), [pages](page.ts) and [navigation](navigation.ts)                     |
+| A file contribution          | [Key](key.ts)                                                                                       |
 | The published names          | [Extension API](../../../docs/reference/extension-api.md) and [the generated declarations](api.txt) |
 
 ## Owns

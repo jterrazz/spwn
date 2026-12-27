@@ -18,7 +18,10 @@ function networkIn(answer: object) {
 // value: the fields of `ports.list`, as its contract writes them.
 function fieldsOfPorts(): readonly string[] {
     const contract = readFileSync(
-        new URL('../../../../../../../../packages/extensions/machines/ports/contract/answered.ts', import.meta.url),
+        new URL(
+            '../../../../../../../../packages/extensions/machines/ports/contract/answered.ts',
+            import.meta.url,
+        ),
         'utf8',
     );
     const body = /export type Ports = \{(?<body>[^}]*)\}/u.exec(contract)?.groups?.body ?? '';

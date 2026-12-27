@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // value: the folders the proof reads: the store, the owner's target fleet and the Library's launch jobs.
-const store = join(import.meta.dir, '../../../../../store');
+const store = join(import.meta.dir, '../../../../../store/machines');
 const fleet = join(import.meta.dir, '__fixtures__/aimed/harbour-fleet');
 const library = join(import.meta.dir, 'target/library');
 

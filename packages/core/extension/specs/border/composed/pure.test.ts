@@ -8,7 +8,7 @@ import { manifest } from '../../../../engine/specs/extensiontest/__setup__/suite
 const api = resolve(import.meta.dir, '../../..');
 const face = join(api, 'index.ts');
 const display = join(api, 'display.ts');
-const specimen = join(api, '../../extensions/example/extension.ts');
+const specimen = join(api, '../../extensions/machines/example/extension.ts');
 
 const folders: string[] = [];
 

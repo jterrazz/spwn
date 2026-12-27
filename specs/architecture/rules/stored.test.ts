@@ -6,7 +6,10 @@ import { unread } from '../../../packages/core/machine/overview/specs/overview/_
 import { document } from '../../../packages/core/plugin/manifest.ts';
 
 const folder = join(import.meta.dir, '../../../store/machines/plugins');
-const signIns = join(import.meta.dir, '../../../packages/extensions/machines/accounts/store/sign-in');
+const signIns = join(
+    import.meta.dir,
+    '../../../packages/extensions/machines/accounts/store/sign-in',
+);
 
 // value: every check of a plugin of the store that names its own read, by its name.
 function namingTheirRead(): readonly { readonly name: string; readonly said: string }[] {

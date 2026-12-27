@@ -3,7 +3,12 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { homed, opened, placed, soon } from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
+import {
+    homed,
+    opened,
+    placed,
+    soon,
+} from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
 import type { Place } from '../../../../apps/engine/specs/whole/__setup__/homes.ts';
 import {
     call,

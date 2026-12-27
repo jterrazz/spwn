@@ -1,6 +1,6 @@
 import ts from 'typescript';
 
-import { brickOf } from '../place.ts';
+import { specimen } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import { lineOf, nodesOf, productFiles, sourceOf, unwrapped } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
@@ -136,15 +136,6 @@ function failureFields(
         : undefined;
 }
 
-// value: whether a file is of the specimen extension, whose failures copy the ones it shows.
-function specimen(tree: Tree, file: string): boolean {
-    const brick = tree.bricks.get(brickOf(tree, file));
-    return (
-        brick?.extension === true &&
-        brick.path.slice(brick.path.lastIndexOf('/') + 1) === tree.zones.get(brick.zone)?.specimen
-    );
-}
-
 const builds =
     'a failure is one literal of a contract, with its code, its type, its sentence and its repair written in it, and no function builds one';
 
@@ -207,6 +198,8 @@ function failuresOf(tree: Tree, file: string, declaredIn: Map<string, string>): 
         }
         const judged = judgedHere(source, file, at, node);
         const wrong = judged.wrong === undefined ? [] : [judged.wrong];
+        // value: the specimen's failures copy the ones it shows.
+
         if (judged.code === undefined || specimen(tree, file)) {
             return wrong;
         }

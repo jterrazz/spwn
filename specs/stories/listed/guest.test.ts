@@ -20,6 +20,7 @@ import {
     inGuest,
 } from '../../../packages/core/machine/machine/internal/infrastructure/here/local.ts';
 import { heldFolder } from '../../../packages/test/run/folder.ts';
+import { extensionFolders, filesOnDisk } from '../../__setup__/files.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const fixtures = [
@@ -53,7 +54,7 @@ const fixtures = [
 function storiesOf(owner: string): string {
     return owner === 'plugins'
         ? 'apps/cli/specs/stories/plugins'
-        : `packages/extensions/${owner}/specs/stories`;
+        : `packages/extensions/machines/${owner}/specs/stories`;
 }
 
 type Reply = { readonly argv: readonly string[]; readonly exit: number; readonly output?: string };
@@ -180,7 +181,8 @@ describe('guest', () => {
             [`${ports}/own.spec.yaml`]: './__fixtures__/fuller/',
             'packages/extensions/machines/storage/specs/stories/away.spec.yaml':
                 '../../../ports/specs/stories/__fixtures__/full/',
-            'packages/extensions/machines/storage/specs/stories/linked.spec.yaml': './__fixtures__/mine/',
+            'packages/extensions/machines/storage/specs/stories/linked.spec.yaml':
+                './__fixtures__/mine/',
             'packages/extensions/machines/storage/specs/stories/listed.spec.yaml':
                 '[./none/, ../../../ports/specs/stories/__fixtures__/full/home/]',
         };
@@ -207,10 +209,7 @@ describe('guest', () => {
 
     test('every story with guest replies runs on Linux alone', () => {
         // Given - each fixture of the tree that answers for a guest, and the stories that may use it
-        const files = [
-            'apps/cli',
-            ...readdirSync(join(root, 'extensions')).map((one) => `packages/extensions/${one}`),
-        ]
+        const files = ['apps/cli', ...extensionFolders(filesOnDisk(root))]
             .map((owner) => `${owner}/specs/stories`)
             .filter((folder) => existsSync(join(root, folder)))
             .flatMap((folder) =>

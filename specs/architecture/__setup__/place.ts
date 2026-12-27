@@ -194,6 +194,15 @@ export function extensions(tree: Tree): readonly string[] {
     return brickPaths(tree).filter((path) => tree.bricks.get(path)?.extension === true);
 }
 
+// value: whether a file is of the specimen extension, the one the zone of extensions names.
+export function specimen(tree: Tree, file: string): boolean {
+    const brick = tree.bricks.get(brickOf(tree, file));
+    return (
+        brick?.extension === true &&
+        brick.path.slice(brick.path.lastIndexOf('/') + 1) === tree.zones.get(brick.zone)?.specimen
+    );
+}
+
 export function within(path: string, folder: string): boolean {
     return `${path}/`.startsWith(`${folder}/`);
 }

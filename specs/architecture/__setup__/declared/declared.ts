@@ -170,7 +170,7 @@ export function declaredFrom(
 }
 
 // value: where a brick declares its calls: the `contract/` of every brick of the three zones that hold them.
-const contracts = new Bun.Glob('{core,extensions,primitives}/**/contract/**/*.ts');
+const contracts = new Bun.Glob('packages/{core,extensions,primitives}/**/contract/**/*.ts');
 
 // value: where an extension is made: its root file, whose exported function with no argument returns it.
 const extensions = new Bun.Glob('packages/extensions/*/*/extension.ts');

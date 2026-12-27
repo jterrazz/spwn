@@ -1,5 +1,12 @@
-import { carried } from '@spwn/store';
-import { lstatSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { carried, domains } from '@spwn/store';
+import {
+    existsSync,
+    lstatSync,
+    readdirSync,
+    readFileSync,
+    unlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,13 +24,13 @@ function kept(path: string): boolean {
 }
 
 // invariant: the store as the engine carries it, read from a folder at generation time: every file below a folder of a
-// kind, by its path from the store, as its bytes in base64, a path the store does not carry (a hidden step, a folder of
+// kind, by its kind and its path below it, as its bytes in base64, a path the store does not carry (a hidden step, a folder of
 // no kind) left out. A link, or anything that is no file and no folder, refuses it, as `go:embed` refuses an irregular
-// file; the kinds are the ones `carried` names.
+// file; the kinds and the domain each is in are the ones of `domains`.
 export function walked(root: string): Readonly<Record<string, string>> {
     const files: Record<string, string> = {};
     const walk = (path: string): void => {
-        const at = join(root, path);
+        const at = join(root, domains.get(path.split('/')[0] ?? '') ?? '', path);
         const found = lstatSync(at);
         if (found.isDirectory()) {
             for (const name of readdirSync(at).toSorted()) {
@@ -40,9 +47,9 @@ export function walked(root: string): Readonly<Record<string, string>> {
         }
         files[path] = readFileSync(at).toString('base64');
     };
-    for (const name of readdirSync(root).toSorted()) {
-        if (kept(`${name}/x`)) {
-            walk(name);
+    for (const kind of [...domains.keys()].toSorted()) {
+        if (existsSync(join(root, domains.get(kind) ?? '', kind))) {
+            walk(kind);
         }
     }
     return files;

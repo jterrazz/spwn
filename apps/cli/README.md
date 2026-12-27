@@ -2,13 +2,13 @@
 
 The command line of the program: one binary, every command derived from a call.
 
-| Question                               | Start with                                                                                                                 |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| What words can I type?                 | [Commands](../../docs/reference/commands.md) and [the name table](commands.yaml)                                           |
+| Question                               | Start with                                                                                                                          |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| What words can I type?                 | [Commands](../../docs/reference/commands.md) and [the name table](commands.yaml)                                                    |
 | Why does a name reach this call?       | [Command construction](infrastructure/outbound/terminal/commands.ts) and [the parser](../../packages/core/kernel/command/README.md) |
-| Which target receives the request?     | [Placement](application/command/placed.ts) and [reach](application/command/reach.ts)                                       |
-| How does an answer look?               | [Presenters](presentation/presenter/) and [terminal output](infrastructure/outbound/terminal/terminal.ts)                  |
-| How can I prove the exact interaction? | [CLI stories](specs/stories/) and [the test guide](../../docs/guides/test.md)                                              |
+| Which target receives the request?     | [Placement](application/command/placed.ts) and [reach](application/command/reach.ts)                                                |
+| How does an answer look?               | [Presenters](presentation/presenter/) and [terminal output](infrastructure/outbound/terminal/terminal.ts)                           |
+| How can I prove the exact interaction? | [CLI stories](specs/stories/) and [the test guide](../../docs/guides/test.md)                                                       |
 
 ## Owns
 

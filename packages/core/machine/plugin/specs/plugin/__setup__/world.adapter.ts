@@ -83,8 +83,8 @@ export const bunInstaller = 'https://bun.sh/install';
 export const miseInstaller = 'https://mise.run';
 
 // value: the line a machine of the world ran once the store's written script of Bun was handed to `sh`.
-const bunScript = join(import.meta.dir, '../../../../../../../store/machines/plugins/bun/scripts/install.sh');
-export const bunPlaced = `/bin/sh -c ${readFileSync(bunScript, 'utf8')}`;
+const store = join(import.meta.dir, '../../../../../../../store/machines');
+export const bunPlaced = `/bin/sh -c ${readFileSync(join(store, 'plugins/bun/scripts/install.sh'), 'utf8')}`;
 
 // value: the program each installer of the world puts on the machine once it ran, by the script it served.
 const installers = new Map([

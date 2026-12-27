@@ -59,9 +59,7 @@ describe('path', () => {
         // Given - every TypeScript file of the product, its proofs left out
         const root = fileURLToPath(new URL('../../../../../', import.meta.url));
         const takers: string[] = [];
-        for await (const file of new Bun.Glob('{app,core,extensions,packages}/**/*.ts').scan({
-            cwd: root,
-        })) {
+        for await (const file of new Bun.Glob('{apps,packages}/**/*.ts').scan({ cwd: root })) {
             if (/(?:^|\/)(?:specs|__tests__|node_modules|\.artifacts)\//u.test(file)) {
                 continue;
             }

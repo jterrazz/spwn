@@ -7,6 +7,10 @@ const up = '../../../..';
 
 export const root: string = resolve(import.meta.dir, up);
 
+// invariant: a surface names a file from the folder of the packages, so where that folder lies is no part of the mark,
+// which tells two builds apart by their API alone.
+const packages = join(root, 'packages');
+
 // value: one API of the core: the faces a package export names, and its folder, where its `api.txt` is written.
 export type Api = {
     readonly folder: string;
@@ -141,7 +145,9 @@ function resolvedOf(read: Read, symbol: ts.Symbol): Named | undefined {
     const [declaration] = target.declarations ?? [];
     const file = declaration?.getSourceFile().fileName;
     const inside =
-        file !== undefined && file.startsWith(`${root}/core/`) && !file.includes('/node_modules/');
+        file !== undefined &&
+        file.startsWith(`${packages}/core/`) &&
+        !file.includes('/node_modules/');
     return inside ? { file, name: target.name } : undefined;
 }
 
@@ -154,9 +160,9 @@ function exportsOf(read: Read, face: string): readonly ts.Symbol[] {
 function faceLines(read: Read, face: string): readonly string[] {
     const lines = exportsOf(read, face).map((symbol) => {
         const at = resolvedOf(read, symbol);
-        return `    ${symbol.name}${at === undefined ? '' : `  ${relative(root, at.file)}`}`;
+        return `    ${symbol.name}${at === undefined ? '' : `  ${relative(packages, at.file)}`}`;
     });
-    return [`face ${face}`, ...lines.toSorted()];
+    return [`face ${relative(packages, join(root, face))}`, ...lines.toSorted()];
 }
 
 function scopeOf(read: Read, file: string): ReadonlyMap<string, ts.Symbol> {
@@ -231,7 +237,7 @@ function rolledUp(read: Read, api: Api): ReadonlyMap<string, readonly string[]> 
         if (!seen.has(key)) {
             seen.add(key);
             const { reached, text } = declarationOf(read, next);
-            const file = relative(root, next.file);
+            const file = relative(packages, next.file);
             printed.set(file, [...(printed.get(file) ?? []), text]);
             queue.push(...reached);
         }

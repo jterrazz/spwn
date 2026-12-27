@@ -13,7 +13,10 @@ describe('left', () => {
         // Given - the sound tree whose OS space is no zone, and whose product says its part Workflows is drafted under __drafts__/outline/core/os
         const files = {
             ...sound(),
-            'packages/core/os/zone.yaml': zone('packages/core/os', osZone.replace('space: os\n', '')),
+            'packages/core/os/zone.yaml': zone(
+                'packages/core/os',
+                osZone.replace('space: os\n', ''),
+            ),
             '__drafts__/outline/core/os/zone.yaml': zone('packages/core/os', osZone),
             'product.yaml': `${product}parts:\n    - {name: Workflows, space: os, state: drafted, home: [__drafts__/outline/core/os]}\n`,
         };
@@ -34,7 +37,7 @@ describe('left', () => {
             '__drafts__/outline/primitives/spec/package/src/internal/check.ts':
                 'export const check = 0;\n',
             Makefile:
-                '# value: the drafts, __drafts__/, are read by no target.\ncheck:\n\tbun test ./core\n',
+                '# value: the drafts, __drafts__/, are read by no target.\ncheck:\n\tbun test ./packages/core\n',
         };
 
         // Then - no rule says anything of them

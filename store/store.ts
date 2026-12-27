@@ -27,14 +27,15 @@ export const effects: readonly Effect[] = [
 
 // value: the folders of a kind the program carries, as the store writes them: nothing else of its folder is carried,
 // neither its zone file, nor its README, nor its specs.
-const kinds = new Set([
-    'agents',
-    'images',
-    'machinefiles',
-    'packs',
-    'plugins',
-    'teams',
-    'templates',
+// Each is held in the folder of its domain, which no address says: a file is `<kind>/<name>` wherever it is carried.
+export const domains: ReadonlyMap<string, string> = new Map([
+    ['agents', 'agents'],
+    ['images', 'machines'],
+    ['machinefiles', 'machines'],
+    ['packs', 'machines'],
+    ['plugins', 'machines'],
+    ['teams', 'agents'],
+    ['templates', 'machines'],
 ]);
 
 // value: a step hidden as an embedded folder hides it: a name that opens with a dot or an underscore.
@@ -56,7 +57,7 @@ export function carried(path: string): string {
         throw new Error('it is no clean path inside the store');
     }
     const [kind = ''] = steps;
-    if (!kinds.has(kind) || steps.length < 2 || steps.some(hidden)) {
+    if (!domains.has(kind) || steps.length < 2 || steps.some(hidden)) {
         throw new Error('it is no file the store carries');
     }
     return path;

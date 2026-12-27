@@ -1,7 +1,16 @@
 import type { Tree } from './tree.ts';
 
 // value: where a person reads how Spwn is used: the first page, and every folder that holds a guide.
-const roots = ['app', 'core', 'docs', 'extensions', 'native', 'primitives', 'store', 'ui'];
+const roots = [
+    'apps',
+    'docs',
+    'packages/core',
+    'packages/extensions',
+    'packages/native',
+    'packages/primitives',
+    'packages/ui',
+    'store',
+];
 
 // value: what is no guide: a design not built yet, a record of its day, the extension that only shows how one is made,
 // and what a tool installs or builds.

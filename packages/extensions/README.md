@@ -2,8 +2,8 @@
 
 Every feature of the program that is not the core, each one a folder that gives the core one value through the API.
 
-| To work on                           | Read                                 |
-| ------------------------------------ | ------------------------------------ |
+| To work on                           | Read                                          |
+| ------------------------------------ | --------------------------------------------- |
 | A tool's sign-in                     | [Accounts](machines/accounts/README.md)       |
 | Resource use over time               | [Activity](machines/activity/README.md)       |
 | Background jobs on a Mac             | [Automations](machines/automations/README.md) |
@@ -15,7 +15,7 @@ Every feature of the program that is not the core, each one a folder that gives 
 
 ## Owns
 
-- One folder per capability. Each returns a value through the
+- One folder per capability, in the domain of the space it declares. Each returns a value through the
   [extension API](../core/extension/README.md).
 - Each capability's calls, presentation and tests, including any Machinefile keys it contributes.
 

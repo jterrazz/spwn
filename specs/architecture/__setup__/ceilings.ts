@@ -1,3 +1,4 @@
+import { extensionFolders } from '../../__setup__/files.ts';
 import type { Files } from '../../__setup__/files.ts';
 import { commandsOf, notOpenSentence, ownList, runsOf, standsFor } from '../../__setup__/told.ts';
 import { debtsOf } from './bites.ts';
@@ -164,7 +165,11 @@ export function loosened(
 const lists = new Set(['declared.txt', 'pending.txt', 'typed.txt', 'unattested.txt']);
 const debts = 'baseline.txt';
 const unread = new Set(['.artifacts', '.git', '__drafts__', '__fixtures__', 'node_modules']);
-const built = new Set(['apps/desktop/dist', 'apps/desktop/native/target', 'packages/native/door/target']);
+const built = new Set([
+    'apps/desktop/dist',
+    'apps/desktop/native/target',
+    'packages/native/door/target',
+]);
 
 function found(files: Files, folder: string): readonly string[] {
     return files
@@ -197,11 +202,8 @@ function storiesBeyond(files: Files, list: string, text: string): readonly strin
     const why = `${list} is counted with the lines a not-open run alone stands for`;
     const page = needed(files, commandsPage, why);
     const messages = needed(files, messagesFile, why);
-    const extensions = new Set(
-        files
-            .list('extensions')
-            .filter((entry) => entry.folder)
-            .map((entry) => entry.name),
+    const extensions = new Map(
+        extensionFolders(files).map((path) => [path.slice(path.lastIndexOf('/') + 1), path]),
     );
     const folder = list.slice(0, list.lastIndexOf('/'));
     return standsFor(list, {
@@ -222,7 +224,8 @@ function listCount(files: Files, path: string): Measured {
         };
     }
     const beyond =
-        path === ownList || /^extensions\/[^/]+\/specs\/stories\/pending\.txt$/u.test(path)
+        path === ownList ||
+        /^packages\/extensions\/[^/]+\/[^/]+\/specs\/stories\/pending\.txt$/u.test(path)
             ? storiesBeyond(files, path, text)
             : [];
     return { beyond, count: lines(text).length + beyond.length, direction: 'ceiling', name: path };

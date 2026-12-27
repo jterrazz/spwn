@@ -9,7 +9,11 @@ const tree = fileURLToPath(new URL('../../../../', import.meta.url));
 
 // value: the pages an agent reads to use a brick, `<brick>/skill/SKILL.md`, by their path from the root, in order.
 export function skillPages(): readonly string[] {
-    return ['packages/core/*/*/skill/SKILL.md', 'packages/extensions/*/*/skill/SKILL.md', 'packages/primitives/*/skill/SKILL.md']
+    return [
+        'packages/core/*/*/skill/SKILL.md',
+        'packages/extensions/*/*/skill/SKILL.md',
+        'packages/primitives/*/skill/SKILL.md',
+    ]
         .flatMap((pattern) => [...new Bun.Glob(pattern).scanSync({ cwd: tree })])
         .toSorted();
 }

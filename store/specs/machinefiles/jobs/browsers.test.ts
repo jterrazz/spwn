@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const store = join(import.meta.dirname, '../../..');
+const store = join(import.meta.dirname, '../../../machines');
 
 // value: what the store hands a machine: its files, its own proofs left out.
 const handed = ['machinefiles', 'packs', 'plugins'].flatMap((folder) =>

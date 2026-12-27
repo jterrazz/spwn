@@ -92,7 +92,7 @@ export class Folders {
         const { program } = this.compiled('program');
         const read = inputs(`${program}.json`)
             .map((input) => relative(root, resolve(input)))
-            .filter((file) => file.startsWith('core/'));
+            .filter((file) => file.startsWith('packages/core/'));
         for (const each of [local, ...read]) {
             cpSync(join(root, each), this.at(`tree/${each}`), { recursive: true });
         }

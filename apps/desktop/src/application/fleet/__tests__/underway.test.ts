@@ -27,7 +27,9 @@ const CONTRACTS = [
     'machine/image/contract/images.ts',
     'machine/machine/contract/machines.ts',
     'machine/plugin/contract/plugins.ts',
-].map((path) => readFileSync(new URL(`../../../../../../packages/core/${path}`, import.meta.url), 'utf8'));
+].map((path) =>
+    readFileSync(new URL(`../../../../../../packages/core/${path}`, import.meta.url), 'utf8'),
+);
 const LASTING = CONTRACTS.flatMap((text) =>
     [
         ...text.matchAll(/lasts: 'operation',\s(?:(?!\n\};)[\s\S])*?\bname: '(?<call>[^']+)'/gu),

@@ -5,6 +5,7 @@ import {
     engineZone,
     kernel,
     proof,
+    specimen,
     zoneOf,
     zonePaths,
     zoneScripts,
@@ -55,18 +56,8 @@ function neededOrder(tree: Tree): readonly string[] {
     return said;
 }
 
-// value: whether an import is the specimen extension, named by a proof: the one extension anything but a program's list
-// may name, so that no proof of the core names an extension a program ships.
-function specimenInAProof(tree: Tree, file: string, inside: string): boolean {
-    const zone = tree.zones.get(zoneOf(tree, inside));
-    return (
-        zone !== undefined &&
-        zone.specimen !== '' &&
-        proof(tree, file) &&
-        `${inside}/`.startsWith(`${zone.path}/${zone.specimen}/`)
-    );
-}
-
+// invariant: a proof may name the specimen, the one extension anything but a program's list may name, so that no proof
+// of the core names an extension a program ships.
 function importedOrder(tree: Tree): readonly string[] {
     const said: string[] = [];
     for (const file of zoneScripts(tree)) {
@@ -80,7 +71,7 @@ function importedOrder(tree: Tree): readonly string[] {
                 to !== from &&
                 !allowed &&
                 !suite &&
-                !specimenInAProof(tree, file, inside)
+                !(proof(tree, file) && specimen(tree, inside))
             ) {
                 said.push(
                     `${file}: imports ${inside}, and ${from} does not import ${to}: zones import downward only`,
@@ -96,7 +87,7 @@ export const zoneOrder: Rule = {
     id: 'I-01',
     name: 'zones import downward only',
     protects:
-        'packages/core/kernel <- packages/core/extension <- packages/core/engine <- packages/core/machine <- packages/core/agent <- packages/core/os <- app; a primitive sees the kernel alone, an extension the API of extensions alone, the store the plugin API alone, and ui sees nothing',
+        'packages/core/kernel <- packages/core/extension <- packages/core/engine <- packages/core/machine <- packages/core/agent <- packages/core/os <- apps; a primitive sees the kernel alone, an extension the API of extensions alone, the store the plugin API alone, and ui sees nothing',
 };
 
 export const standalone: Rule = {

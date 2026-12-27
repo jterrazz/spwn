@@ -73,8 +73,8 @@ and I-08. A repository check alone does not run the toolchain's checks.
   digests. A refusal says the file and the line, never the name, and
   gives the invented ones to write. A name joined from two strings by a
   program is not seen.
-- [I-39](__setup__/rules/commands.ts) refuses a sentence of `core/`,
-  `extensions/`, `primitives/`, `apps/cli/`, `apps/engine/` or the window that
+- [I-39](__setup__/rules/commands.ts) refuses a sentence of `packages/core/`,
+  `packages/extensions/`, `packages/primitives/`, `apps/cli/`, `apps/engine/` or the window that
   shows a command without its program. A command is one a brick publishes, or
   one word of `apps/cli/commands.yaml`, shown alone or with its options, as
   `reset --record`. A `contract/`, a `new Mode` and the `question` of a call

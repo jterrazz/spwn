@@ -44,7 +44,7 @@ function unit(path: string, declaration: Fields | undefined, files?: Files): rea
 }
 
 function beside(files: Files): readonly (readonly string[])[] {
-    return ['native', 'packages/test', 'scripts', 'specs'].flatMap((base) =>
+    return ['packages/native', 'packages/test', 'scripts', 'specs'].flatMap((base) =>
         files.list(base).flatMap(({ folder, name }) => {
             if (!folder || name.startsWith('.') || name === 'node_modules') {
                 return [];
@@ -93,7 +93,7 @@ export function mapPage(tree: Tree): string {
                 }),
             ),
             ...fieldsOfList(declaration?.kinds).map((kind) =>
-                unit(`${path}/${textOf(kind.kind)}`, kind, files),
+                unit(`${path}/${textOf(kind.domain)}/${textOf(kind.kind)}`, kind, files),
             ),
         ];
         text += `\n## ${path}\n\n`;

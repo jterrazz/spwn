@@ -6,8 +6,8 @@ import { describe, expect, test } from 'vitest';
 import { Specimen } from '../specimen.tsx';
 import { TOKENS } from './specimen.fixtures.ts';
 
-import base from '../elements.css?inline';
 import components from '../components.css?inline';
+import base from '../elements.css?inline';
 import light from '../light.css?inline';
 import tokens from '../tokens.css?inline';
 

@@ -1,6 +1,11 @@
 import { join } from 'node:path';
 
-import { data, placeOf, preferences, state } from '../../../packages/core/kernel/configuration/place.ts';
+import {
+    data,
+    placeOf,
+    preferences,
+    state,
+} from '../../../packages/core/kernel/configuration/place.ts';
 import { channels } from '../../../packages/core/kernel/program/channels.ts';
 import type { Channel } from '../../../packages/core/kernel/program/channels.ts';
 import { programPath } from '../../../packages/core/machine/machine/internal/domain/program.ts';
@@ -324,14 +329,18 @@ describe('channels', () => {
         [
             'a folder a contract may show, and code may not name',
             {
-                'packages/core/x/contract/x.ts': "export const x = 'move ~/.local/state/spwn/memory.db';\n",
+                'packages/core/x/contract/x.ts':
+                    "export const x = 'move ~/.local/state/spwn/memory.db';\n",
                 'packages/core/x/x.ts': "export const x = '~/.local/state/spwn/memory.db';\n",
             },
             ['packages/core/x/x.ts: names a channel'],
         ],
         [
             'a listed file that names none any more',
-            { 'packages/core/x/x.ts': "export const x = 'spwn';\n", [owedFile]: 'packages/core/x/x.ts SPACES-2\n' },
+            {
+                'packages/core/x/x.ts': "export const x = 'spwn';\n",
+                [owedFile]: 'packages/core/x/x.ts SPACES-2\n',
+            },
             [`${owedFile}: packages/core/x/x.ts names no channel any more`],
         ],
         [

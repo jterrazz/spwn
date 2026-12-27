@@ -2,8 +2,8 @@
 
 The built-in Library of images, plugins, packs, templates and Machinefiles for specific jobs.
 
-| To provide             | Write                                   | Example                                           |
-| ---------------------- | --------------------------------------- | ------------------------------------------------- |
+| To provide             | Write                                            | Example                                                    |
+| ---------------------- | ------------------------------------------------ | ---------------------------------------------------------- |
 | A computer for a job   | A [Machinefile](machines/machinefiles/README.md) | [Video editor](machines/machinefiles/video-editor.yaml)    |
 | A starting system      | An [image](machines/images/README.md)            | [Ubuntu](machines/images/ubuntu-24.04.yaml)                |
 | One installable item   | A [plugin](machines/plugins/README.md)           | [Git](machines/plugins/git.yaml)                           |
@@ -30,8 +30,9 @@ The built-in Library of images, plugins, packs, templates and Machinefiles for s
 
 ## How do I add an item?
 
-Read a file of the same kind and its owner's contract. Each entry is
-`<kind>/<name>.yaml`. Declare `kind` and omit `name`. The filename
+Read a file of the same kind and its owner's contract. Each kind is in the
+folder of its domain, `machines/` or `agents/`. Each entry is
+`<kind>/<name>.yaml`, the address a machine records, which never says the domain. Declare `kind` and omit `name`. The filename
 supplies the name. A folder beside it with that name holds extra files.
 
 Give it the name a person reads. A pack says it under `title`, a job in its
@@ -100,13 +101,13 @@ managed blocks. The core performs the changes. When removing a procedure,
 update the registration and manifest together. Remove dependent references
 including pack entries before deleting a plugin.
 
-| Procedure                                  | Example                                                                                                          | What to check on undo                                                             |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Manage a block                             | [Authorized key](machines/plugins/authorized-key/effect.ts)                                                               | [An edited block stays with the user.](specs/authorized-key/held/)                |
+| Procedure                                  | Example                                                                                                                            | What to check on undo                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Manage a block                             | [Authorized key](machines/plugins/authorized-key/effect.ts)                                                                        | [An edited block stays with the user.](specs/authorized-key/held/)                |
 | Include a file after existing Git settings | [Identity](machines/plugins/git-identity/effect.ts) and [signing](machines/plugins/git-signing/effect.ts)                          | [The user's own entries survive.](specs/git-identity/after/)                      |
-| Change Mac preferences                     | [Dock](machines/plugins/dock/effect.ts)                                                                                   | Check the list of apps and automatic hiding independently.                        |
+| Change Mac preferences                     | [Dock](machines/plugins/dock/effect.ts)                                                                                            | Check the list of apps and automatic hiding independently.                        |
 | Change a system setting                    | [Firewall](machines/plugins/firewall/effect.ts) and [restart after power loss](machines/plugins/restart-after-power-cut/effect.ts) | [Keep the original choice across repeated applications.](specs/admin/given-back/) |
-| Change a value per power source            | [System sleep](machines/plugins/never-sleeps/effect.ts)                                                                   | Restore only waits that still have the value Spwn left.                           |
+| Change a value per power source            | [System sleep](machines/plugins/never-sleeps/effect.ts)                                                                            | Restore only waits that still have the value Spwn left.                           |
 
 [Git signing](specs/git-signing/after/) writes a separate file and adds
 a conditional include after existing settings. Undo targets that include

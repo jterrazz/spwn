@@ -20,6 +20,7 @@ function story(command: string, stdout: string): string {
 // value: a tree whose stories are each counted: one passing, one parked, one that passes and only says Spwn is not
 // open, and a file of a fixture.
 const counted = {
+    'packages/extensions/machines/ports/extension.yaml': 'extension: ports\n',
     [closed]: story('ports list', 'Spwn is not open.'),
     [fixture]: story('ports list', 'none'),
     [left]: story('agents list', 'none'),

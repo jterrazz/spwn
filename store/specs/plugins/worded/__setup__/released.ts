@@ -49,7 +49,7 @@ export function named(call: string): string | undefined {
 
 export function released(name: string): Released {
     const commit = git('rev-parse', '--verify', '--end-of-options', `${name}^{commit}`).trim();
-    const { version } = parsed(git('show', `${commit}:app/cli/package.json`));
+    const { version } = parsed(git('show', `${commit}:apps/cli/package.json`));
     const files = git('ls-tree', '-r', '--name-only', commit, '--', 'store')
         .split('\n')
         .filter((path) => isWorded(path) && !path.startsWith('store/specs/'))

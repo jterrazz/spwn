@@ -27,7 +27,7 @@ import { portOrBuilder, withinSandbox } from './sandbox.ts';
 // through Tauri's API. The link rides ssh2 in the one folder of its transport (ADR-028).
 const libraries: Readonly<Record<string, readonly string[]>> = {
     '@tauri-apps/api': ['apps/desktop'],
-    react: ['apps/desktop', 'ui'],
+    react: ['apps/desktop', 'packages/ui'],
     'react-dom': ['apps/desktop'],
     ssh2: ['packages/core/engine/link/internal/infrastructure/door'],
 };

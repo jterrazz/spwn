@@ -1,17 +1,18 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { carried, effects } from '../../../store.ts';
+import { carried, domains, effects } from '../../../store.ts';
 import { refusal } from '../../__setup__/said.ts';
 
+// value: the folder of every kind of the store, by its domain.
 const kinds = new Set([
-    'agents',
-    'images',
-    'machinefiles',
-    'packs',
-    'plugins',
-    'teams',
-    'templates',
+    'agents/agents',
+    'agents/teams',
+    'machines/images',
+    'machines/machinefiles',
+    'machines/packs',
+    'machines/plugins',
+    'machines/templates',
 ]);
 
 // value: every file of a folder, as a path from the store, but what installing the workspace laid in it.
@@ -49,19 +50,23 @@ describe('carried', () => {
             path.slice(2),
         );
 
-        // When - each is named as a file the program carries
-        const said = files.map((path) => refusal(() => carried(path)));
+        // When - each is named as a file the program carries: a file of a domain by its kind, any other as it stands
+        const addressed = files.map((path) => {
+            const [domain = '', kind = '', ...rest] = path.split('/');
+            return domains.get(kind) === domain ? [kind, ...rest].join('/') : path;
+        });
+        const said = addressed.map((path) => refusal(() => carried(path)));
 
         // Then - exactly the files of the seven folders are carried, README files and manifests alike, and the manifests are among them
         expect(files.filter((_, at) => said[at] === undefined)).toStrictEqual(
             files.filter(
                 (path) =>
-                    kinds.has(path.split('/')[0] ?? '') &&
+                    kinds.has(path.split('/', 2).join('/')) &&
                     !path.split('/').some((step) => step.startsWith('.') || step.startsWith('_')),
             ),
         );
-        expect(files).toContain('plugins/git-signing.yaml');
-        expect(files).toContain('images/ubuntu-24.04.yaml');
+        expect(files).toContain('machines/plugins/git-signing.yaml');
+        expect(files).toContain('machines/images/ubuntu-24.04.yaml');
         expect(carried('machinefiles/developer.yaml')).toBe('machinefiles/developer.yaml');
         expect(files).toContain('zone.yaml');
     });

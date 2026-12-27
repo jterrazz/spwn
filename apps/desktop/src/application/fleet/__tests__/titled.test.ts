@@ -7,10 +7,10 @@ const STORE = new URL('../../../../../../store/', import.meta.url);
 
 const read = (path: string): string => readFileSync(new URL(path, STORE), 'utf8');
 
-const SHIPPED = readdirSync(new URL('plugins/', STORE))
+const SHIPPED = readdirSync(new URL('machines/plugins/', STORE))
     .filter((file) => file.endsWith('.yaml'))
     .flatMap((file) => {
-        const [, checks = ''] = read(`plugins/${file}`).split(/^checks:$/mu);
+        const [, checks = ''] = read(`machines/plugins/${file}`).split(/^checks:$/mu);
         const [own = ''] = checks.split(/^\S/mu);
         return [...own.matchAll(/^ {4}- name: ['"]?(?<name>[a-z0-9-]+)/gmu)].map(
             ({ groups }) => groups?.name ?? '',

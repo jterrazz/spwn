@@ -95,8 +95,8 @@ expect. An [effect case](../../packages/core/plugin/specs/schema/provision.cases
 [invented systems](../../packages/test/systems/README.md). An `effect` claim anywhere else fails, because no run
 receives its document.
 
-| Case                                                                            | What it checks                                                                                           |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Case                                                                                     | What it checks                                                                                           |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [Apps and files](../../packages/core/plugin/specs/schema/provision/__setup__/install.ts) | The installer plans and runs the exact steps, a plugin's own script by its exact bytes                   |
 | [Defaults](../../packages/core/plugin/specs/schema/provision/__setup__/bricks.ts)        | The installer writes the key in a throwaway home and plans the restart. The restart is recorded, not run |
 | [Checks](../../packages/core/plugin/specs/schema/provision/__setup__/bricks.ts)          | A read of the machine finds the check in the Library and answers each state of the tool                  |

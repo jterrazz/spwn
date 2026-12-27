@@ -25,7 +25,7 @@ describe('toolchain', () => {
             { name: 'apps/desktop', sources: ['src/page.tsx', 'specs/page.spec.ts'] },
             { name: '.', sources: ['packages/ui/theme/theme.ts'] },
         ]);
-        expect(units.map(foldersOf)).toStrictEqual([['src', 'specs'], ['ui']]);
+        expect(units.map(foldersOf)).toStrictEqual([['src', 'specs'], ['packages']]);
     });
 
     test('a layer check that reads no source, or all but one, is said with its unit', () => {
@@ -45,7 +45,7 @@ describe('toolchain', () => {
     test('a program that holds no source is a sentence, and any other failure the words of the compiler', () => {
         // Given - what the compiler answers of a new package, and of a config it cannot parse
         const empty =
-            "error TS18003: No inputs were found in config file '/work/app/new/tsconfig.json'.";
+            "error TS18003: No inputs were found in config file '/work/apps/new/tsconfig.json'.";
 
         // Then - the first is said in a sentence, the second as it came, each with its config
         expect(unlisted('apps/new/tsconfig.json', empty)).toBe(

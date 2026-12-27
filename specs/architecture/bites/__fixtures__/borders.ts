@@ -123,7 +123,7 @@ export const fixturesI04: readonly Fixture[] = [
         rule: 'I-04',
         breaks: 'a zone of bricks that declares effects and exports its store.ts',
         patch: {
-            'packages/primitives/zone.yaml': zone('primitives', 'imports: [packages/core/kernel]\n', 'standalone: true\n', "effects: {purpose: 'It is an effect.'}\n"),
+            'packages/primitives/zone.yaml': zone('packages/primitives', 'imports: [packages/core/kernel]\n', 'standalone: true\n', "effects: {purpose: 'It is an effect.'}\n"),
             'packages/primitives/package.json': member('@spwn/primitives', {
                 exports: { './board': './board/composition.ts', './board/contract': './board/contract/post.ts', './store': './store.ts' },
             }),
@@ -144,7 +144,7 @@ export const fixturesI04: readonly Fixture[] = [
             'store/store.ts': "import '@spwn/core/plugin/effecttest';\n",
         },
         says: [
-            'store/store.ts: imports packages/core/plugin/specs/effecttest/proof/__setup__/effecttest.ts, under the specs of core: a file of a product never reaches the proofs of another member',
+            'store/store.ts: imports packages/core/plugin/specs/effecttest/proof/__setup__/effecttest.ts, under the specs of packages/core: a file of a product never reaches the proofs of another member',
         ],
     },
     {
@@ -158,7 +158,7 @@ export const fixturesI04: readonly Fixture[] = [
         breaks: 'an import that leaves its member by its path',
         patch: { 'packages/extensions/machines/accounts/contract/list.ts': "import type { Api } from '../../../../core/extension/extension.ts';\n" },
         says: [
-            'packages/extensions/machines/accounts/contract/list.ts: imports packages/core/extension/extension.ts by its path, out of extensions: another member is reached by its package',
+            'packages/extensions/machines/accounts/contract/list.ts: imports packages/core/extension/extension.ts by its path, out of packages/extensions: another member is reached by its package',
         ],
     },
     {
@@ -362,7 +362,7 @@ export const fixturesI10: readonly Fixture[] = [
     {
         rule: 'I-10',
         breaks: 'an import of what is replaced',
-        patch: { 'packages/core/kernel/call/call.ts': "import '../../../outside/machines/x.ts';\n" },
+        patch: { 'packages/core/kernel/call/call.ts': "import '../../../../outside/machines/x.ts';\n" },
         says: ['packages/core/kernel/call/call.ts: imports outside/machines/x.ts, which is not the skeleton'],
     },
     {
@@ -374,7 +374,7 @@ export const fixturesI10: readonly Fixture[] = [
     {
         rule: 'I-10',
         breaks: 'an import of a package outside every zone',
-        patch: { 'packages/core/kernel/call/call.ts': "import '../../../packages/world/index.ts';\n" },
+        patch: { 'packages/core/kernel/call/call.ts': "import '../../../../packages/world/index.ts';\n" },
         says: ['packages/core/kernel/call/call.ts: imports packages/world/index.ts, which is not the skeleton'],
     },
     {

@@ -212,7 +212,10 @@ describe('declared', () => {
         const metas = new Map(declared(kernel).map((call) => [call.meta().name, call.meta()]));
 
         // Then - confirmation cannot open rebuild and JSON cannot wrap SSH output
-        const machines = emitSkill(skillText('packages/core/machine/machine/skill/SKILL.md'), metas);
+        const machines = emitSkill(
+            skillText('packages/core/machine/machine/skill/SKILL.md'),
+            metas,
+        );
         expect(machines).toContain('Accepted for compatibility only. Rebuild always refuses.');
         expect(machines).toContain('SSH passes through its streams and exit status');
     });

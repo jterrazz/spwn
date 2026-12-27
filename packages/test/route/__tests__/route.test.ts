@@ -122,7 +122,10 @@ describe('route', () => {
 
     test('a contract suite of the tree that a run leaves out is named', () => {
         // Given - the tree's two contract suites, and a run under the folder of one
-        const held = ['packages/core/a/keychain.spec.ts', 'packages/test/specs/contract/kept.spec.ts'];
+        const held = [
+            'packages/core/a/keychain.spec.ts',
+            'packages/test/specs/contract/kept.spec.ts',
+        ];
 
         // Then - the one outside is named, and a run of the whole tree leaves none
         expect([

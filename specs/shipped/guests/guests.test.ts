@@ -72,11 +72,14 @@ describe('guests', () => {
         // Given - the Makefile, the scripts of an app, those of a release, and the workflows
         const lines = readFileSync(join(tree, 'Makefile'), 'utf8').split('\n');
         const builds = lines.flatMap((line, at) => (/ build --compile /u.test(line) ? [at] : []));
-        const callers = ['apps/desktop/specs/bench', '.github/release', '.github/workflows'].flatMap(
-            (folder) =>
-                readdirSync(join(tree, folder))
-                    .filter((name) => /\.(?:sh|yaml)$/u.test(name))
-                    .map((name) => readFileSync(join(tree, folder, name), 'utf8')),
+        const callers = [
+            'apps/desktop/specs/bench',
+            '.github/release',
+            '.github/workflows',
+        ].flatMap((folder) =>
+            readdirSync(join(tree, folder))
+                .filter((name) => /\.(?:sh|yaml)$/u.test(name))
+                .map((name) => readFileSync(join(tree, folder, name), 'utf8')),
         );
         const handing = callers.filter((text) => text.includes('name: linux-door'));
 

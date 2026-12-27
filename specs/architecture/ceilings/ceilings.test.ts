@@ -91,7 +91,10 @@ describe('ceilings', () => {
                 '',
             ].join('\n'),
         ).counts;
-        const counted = new Set(['told', 'packages/extensions/machines/ports/specs/stories/pending.txt']);
+        const counted = new Set([
+            'told',
+            'packages/extensions/machines/ports/specs/stories/pending.txt',
+        ]);
 
         // Then - the four wrong moves are named, the right ones are not
         expect(loosened(base, now, counted)).toStrictEqual([

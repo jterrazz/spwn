@@ -64,7 +64,7 @@ describe('changes', () => {
         );
 
         // Then - the face's line of a name it gave is gone
-        expect(change.removed).toContain('    Missed  packages/core/extension/scoped.ts');
+        expect(change.removed).toContain('    Missed  core/extension/scoped.ts');
     }, 60_000);
 
     test('(g) a narrowed parameter changes api.txt', () => {

@@ -68,7 +68,7 @@ export function readPackageData(at: string, label: string): Folder {
 
 const root = join(import.meta.dir, '..', '..', '..', '..');
 const homes = [
-    /^extensions\/[^/]+\/specs\/programs$/u,
+    /^packages\/extensions\/[^/]+\/[^/]+\/specs\/programs$/u,
     /^packages\/test\/specs\/emulator\/extension\/__fixtures__\/[^/]+\/specs\/programs$/u,
 ];
 

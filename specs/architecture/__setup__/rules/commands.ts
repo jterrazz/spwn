@@ -10,9 +10,9 @@ export const says = [
     'apps/cli/',
     'apps/desktop/src/',
     'apps/engine/',
-    'core/',
-    'extensions/',
-    'primitives/',
+    'packages/core/',
+    'packages/extensions/',
+    'packages/primitives/',
 ];
 
 // value: what stands in a sentence for a value written as it runs.

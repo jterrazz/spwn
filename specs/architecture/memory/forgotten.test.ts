@@ -16,7 +16,7 @@ import { levelStore } from '../../../packages/core/machine/setting/composition.t
 const root = join(import.meta.dir, '..', '..', '..');
 
 // value: the folders whose code declares the stores of the program.
-const members = ['core', 'app', 'primitives', 'extensions'];
+const members = ['packages/core', 'apps', 'packages/primitives', 'packages/extensions'];
 
 // value: every file of code of the program, its tests, specs and fixtures left out.
 function sources(folder: string): readonly string[] {

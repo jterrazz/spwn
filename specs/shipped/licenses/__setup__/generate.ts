@@ -63,10 +63,12 @@ writeFileSync(join(tree, page), tabled(first, 'Parts of Bun', held));
 
 // value: the crates a lockfile holds and no release takes, those of another platform or of the build alone.
 const unshipped = Object.fromEntries(
-    Object.entries({ 'apps/desktop/native': app, 'packages/native/door': door }).map(([folder, taken]) => {
-        const names = new Set(taken.map(({ name }) => name));
-        return [folder, locked(folder).filter((name) => !names.has(name))];
-    }),
+    Object.entries({ 'apps/desktop/native': app, 'packages/native/door': door }).map(
+        ([folder, taken]) => {
+            const names = new Set(taken.map(({ name }) => name));
+            return [folder, locked(folder).filter((name) => !names.has(name))];
+        },
+    ),
 );
 writeFileSync(
     join(tree, 'specs/shipped/licenses/__fixtures__/unshipped.json'),

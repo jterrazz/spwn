@@ -13,7 +13,7 @@ export type Shipped = {
 };
 
 // invariant: the store's own files, never a copy of what they say.
-const STORE = '../../../../../store/';
+const STORE = '../../../../../store/machines/';
 const FILES = import.meta.glob<string>(
     [
         '../../../../../store/machines/machinefiles/*.yaml',

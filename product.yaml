@@ -15,7 +15,7 @@ beside:
     - specs
     - scripts
     - docs
-    - packages
+    - packages/native
 units:
     - unit: docs/concepts
       purpose: 'What the tree is, and why it is so.'

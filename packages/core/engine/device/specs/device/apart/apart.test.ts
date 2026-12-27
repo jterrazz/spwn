@@ -21,7 +21,9 @@ const root = resolve(import.meta.dir, '../../../../../../..');
 const composition = resolve(import.meta.dir, '../../../composition.ts');
 
 // value: the one module of the runtime the brick may reach, and the folder of the one adapter that may reach it.
-const allowed = new Map([['node:crypto', 'packages/core/engine/device/internal/infrastructure/crypto/']]);
+const allowed = new Map([
+    ['node:crypto', 'packages/core/engine/device/internal/infrastructure/crypto/'],
+]);
 
 // value: what a module of the brick, or of the kernel under it, would say to reach a file, a socket, a process, the
 // environment or the owner's agent and keys.
@@ -119,7 +121,9 @@ describe('apart', () => {
         // When - each is read for the modules of the runtime it names, and the words that reach the world
         const modules = closure();
         const outside = [...modules.keys()].filter(
-            (one) => !one.startsWith('packages/core/engine/device/') && !one.startsWith('packages/core/kernel/'),
+            (one) =>
+                !one.startsWith('packages/core/engine/device/') &&
+                !one.startsWith('packages/core/kernel/'),
         );
         const runtime = [...modules].flatMap(([path, named]) =>
             named
@@ -140,9 +144,9 @@ describe('apart', () => {
         });
 
         // Then - the brick and the kernel alone, no module of the runtime but crypto, no word that reaches the world
-        expect(modules.has('packages/core/engine/device/internal/infrastructure/crypto/crypto.ts')).toBe(
-            true,
-        );
+        expect(
+            modules.has('packages/core/engine/device/internal/infrastructure/crypto/crypto.ts'),
+        ).toBe(true);
         expect([outside, runtime, said]).toStrictEqual([[], [], []]);
     });
 

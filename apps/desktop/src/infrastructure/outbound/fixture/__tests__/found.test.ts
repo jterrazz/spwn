@@ -15,12 +15,20 @@ const word = (declared: string, field: string): string =>
         declared.slice(declared.search(/^pages:/mu)),
     )?.groups?.said ?? '';
 
-const DECLARED = readdirSync(SHIPPED, { withFileTypes: true })
-    .filter((one) => one.isDirectory() && !/^(?:\.|example|node_modules)/u.test(one.name))
-    .map(({ name }) => {
-        const declared = readFileSync(new URL(`${name}/extension.yaml`, SHIPPED), 'utf8');
-        return [name, `${word(declared, 'title')}, ${word(declared, 'icon')}`] as const;
-    });
+const inside = (folder: URL): readonly string[] =>
+    readdirSync(folder, { withFileTypes: true })
+        .filter((one) => one.isDirectory() && !/^(?:\.|example|node_modules)/u.test(one.name))
+        .map(({ name }) => name);
+
+// value: each shipped extension, by its domain and its id.
+const FOLDERS = inside(SHIPPED).flatMap((domain) =>
+    inside(new URL(`${domain}/`, SHIPPED)).map((name) => [domain, name] as const),
+);
+
+const DECLARED = FOLDERS.map(([domain, name]) => {
+    const declared = readFileSync(new URL(`${domain}/${name}/extension.yaml`, SHIPPED), 'utf8');
+    return [name, `${word(declared, 'title')}, ${word(declared, 'icon')}`] as const;
+});
 
 describe('found', () => {
     test('each extension is named and drawn as the shipped extension declares it, and none is made up', () => {

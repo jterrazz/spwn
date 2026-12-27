@@ -62,9 +62,11 @@ export function tree(
         'apps/cli/specs/stories/pending.txt': 'refusal reset needs-confirmation\n',
         'apps/cli/specs/stories/reset/not-open.spec.yaml': closed,
         'docs/reference/commands.md': page,
+        'packages/extensions/machines/ports/extension.yaml': 'extension: ports\n',
         'packages/extensions/machines/ports/specs/stories/not-open.spec.yaml': portsClosed,
         'packages/extensions/machines/ports/specs/stories/open.spec.yaml': portsOpen,
-        'packages/extensions/machines/ports/specs/stories/pending.txt': 'option ports share --plan\n',
+        'packages/extensions/machines/ports/specs/stories/pending.txt':
+            'option ports share --plan\n',
         'specs/architecture/baseline.txt':
             'I-04 a.tsx 2 T5-DESKTOP a reason\nI-04 b.tsx 4 T5-DESKTOP a reason\n',
         'specs/stories/passing.txt': 'apps/cli/specs/stories/bare/configuration.spec.yaml\n',

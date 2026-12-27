@@ -141,9 +141,12 @@ describe('stored', () => {
     test('a growing group of plugins stays in order across bounded modules', () => {
         // Given - enough files under one initial to overflow a single module
         const root = join(above, 'growing');
-        mkdirSync(join(root, 'plugins'), { recursive: true });
+        mkdirSync(join(root, 'machines/plugins'), { recursive: true });
         for (let i = 0; i < 160; i++) {
-            writeFileSync(join(root, 'plugins', `sample-${String(i)}.yaml`), 'x'.repeat(100));
+            writeFileSync(
+                join(root, 'machines/plugins', `sample-${String(i)}.yaml`),
+                'x'.repeat(100),
+            );
         }
 
         // Then - every file appears once in traversal order within the module limit
@@ -162,15 +165,15 @@ describe('stored', () => {
     test('a link in a folder of a kind refuses the store, and a hidden file or a folder of no kind is left out', () => {
         // Given - a store of one plugin, a hidden file, a folder of no kind, then a link beside the plugin
         const root = join(above, 'walked');
-        mkdirSync(join(root, 'plugins/_inner'), { recursive: true });
+        mkdirSync(join(root, 'machines/plugins/_inner'), { recursive: true });
         mkdirSync(join(root, 'specs'));
-        writeFileSync(join(root, 'plugins/p.yaml'), new Uint8Array([107, 0, 255, 10]));
-        writeFileSync(join(root, 'plugins/.hidden'), 'hidden\n');
-        writeFileSync(join(root, 'plugins/_inner/q.yaml'), 'inner\n');
+        writeFileSync(join(root, 'machines/plugins/p.yaml'), new Uint8Array([107, 0, 255, 10]));
+        writeFileSync(join(root, 'machines/plugins/.hidden'), 'hidden\n');
+        writeFileSync(join(root, 'machines/plugins/_inner/q.yaml'), 'inner\n');
         writeFileSync(join(root, 'specs/s.ts'), 'spec\n');
         writeFileSync(join(root, 'README.md'), 'readme\n');
         const clean = walked(root);
-        symlinkSync(join(root, 'README.md'), join(root, 'plugins/leak.yaml'));
+        symlinkSync(join(root, 'README.md'), join(root, 'machines/plugins/leak.yaml'));
 
         // When - the store is walked again
         const linked = (): unknown => walked(root);

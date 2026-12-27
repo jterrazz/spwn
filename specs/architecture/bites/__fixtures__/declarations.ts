@@ -30,7 +30,7 @@ export const fixturesI01: readonly Fixture[] = [
         breaks: 'a core brick that imports an extension',
         patch: { 'packages/core/machine/setting/composition.ts': "import '@spwn/extensions/storage';\n" },
         says: [
-            `packages/core/machine/setting/composition.ts: imports packages/extensions/machines/storage/extension.ts, and packages/core/machine does not import extensions: ${downward}`,
+            `packages/core/machine/setting/composition.ts: imports packages/extensions/machines/storage/extension.ts, and packages/core/machine does not import packages/extensions: ${downward}`,
         ],
     },
     {
@@ -38,7 +38,7 @@ export const fixturesI01: readonly Fixture[] = [
         breaks: 'the specimen imported by code that is no proof',
         patch: { 'packages/core/engine/engine/composition.ts': "import '@spwn/extensions/example';\n" },
         says: [
-            `packages/core/engine/engine/composition.ts: imports packages/extensions/machines/example/extension.ts, and packages/core/engine does not import extensions: ${downward}`,
+            `packages/core/engine/engine/composition.ts: imports packages/extensions/machines/example/extension.ts, and packages/core/engine does not import packages/extensions: ${downward}`,
         ],
     },
     {
@@ -54,7 +54,7 @@ export const fixturesI01: readonly Fixture[] = [
         breaks: 'a primitive that imports the API',
         patch: { 'packages/primitives/board/composition.ts': "import '@spwn/core/extension';\n" },
         says: [
-            `packages/primitives/board/composition.ts: imports packages/core/extension/index.ts, and primitives does not import packages/core/extension: ${downward}`,
+            `packages/primitives/board/composition.ts: imports packages/core/extension/index.ts, and packages/primitives does not import packages/core/extension: ${downward}`,
         ],
     },
     {
@@ -66,21 +66,21 @@ export const fixturesI01: readonly Fixture[] = [
     {
         rule: 'I-01',
         breaks: 'a zone that imports no zone',
-        patch: { 'packages/primitives/zone.yaml': zone('primitives', 'imports: [kernel]\n', 'standalone: true\n') },
+        patch: { 'packages/primitives/zone.yaml': zone('packages/primitives', 'imports: [kernel]\n', 'standalone: true\n') },
         says: [
             'packages/primitives/zone.yaml: imports kernel, which is no other zone',
-            `packages/primitives/board: needs packages/core/kernel/call, and primitives does not import packages/core/kernel: ${downward}`,
-            `packages/primitives/journal: needs packages/core/kernel/call, and primitives does not import packages/core/kernel: ${downward}`,
-            `packages/primitives/board/contract/post.ts: imports packages/core/kernel/call/call.ts, and primitives does not import packages/core/kernel: ${downward}`,
-            `packages/primitives/journal/contract/journal.ts: imports packages/core/kernel/call/call.ts, and primitives does not import packages/core/kernel: ${downward}`,
+            `packages/primitives/board: needs packages/core/kernel/call, and packages/primitives does not import packages/core/kernel: ${downward}`,
+            `packages/primitives/journal: needs packages/core/kernel/call, and packages/primitives does not import packages/core/kernel: ${downward}`,
+            `packages/primitives/board/contract/post.ts: imports packages/core/kernel/call/call.ts, and packages/primitives does not import packages/core/kernel: ${downward}`,
+            `packages/primitives/journal/contract/journal.ts: imports packages/core/kernel/call/call.ts, and packages/primitives does not import packages/core/kernel: ${downward}`,
         ],
     },
     {
         rule: 'I-01',
         breaks: 'two zones that import each other',
-        patch: { 'packages/core/kernel/zone.yaml': zone('packages/core/kernel', 'imports: [primitives]\n') },
+        patch: { 'packages/core/kernel/zone.yaml': zone('packages/core/kernel', 'imports: [packages/primitives]\n') },
         says: [
-            'packages/core/kernel/zone.yaml: imports primitives, which imports it back',
+            'packages/core/kernel/zone.yaml: imports packages/primitives, which imports it back',
             'packages/primitives/zone.yaml: imports packages/core/kernel, which imports it back',
         ],
     },
@@ -91,7 +91,7 @@ export const fixturesI02: readonly Fixture[] = [
         rule: 'I-02',
         breaks: 'a primitive that needs a primitive',
         patch: { 'packages/primitives/flow/brick.yaml': brick('flow', 'outline', 'needs: [packages/primitives/board]\n') },
-        says: ['packages/primitives/flow: needs packages/primitives/board, and a brick of primitives needs no brick of it'],
+        says: ['packages/primitives/flow: needs packages/primitives/board, and a brick of packages/primitives needs no brick of it'],
     },
 ];
 
@@ -154,7 +154,7 @@ export const fixturesI13: readonly Fixture[] = [
     {
         rule: 'I-13',
         breaks: 'the primitives, which the OS space composes, that import a space',
-        patch: { 'packages/primitives/zone.yaml': zone('primitives', 'imports: [packages/core/kernel, packages/core/machine]\n', 'standalone: true\n') },
+        patch: { 'packages/primitives/zone.yaml': zone('packages/primitives', 'imports: [packages/core/kernel, packages/core/machine]\n', 'standalone: true\n') },
         says: [`packages/primitives/zone.yaml: imports packages/core/machine, a space: ${spaced}`],
     },
     {
@@ -235,7 +235,7 @@ export const fixturesI13: readonly Fixture[] = [
         breaks: 'a space outside the folder of its name',
         patch: {
             'packages/core/os/zone.yaml': lostOs,
-            'packages/primitives/zone.yaml': zone('primitives', 'imports: [packages/core/kernel]\n', 'standalone: true\n', 'space: os\n'),
+            'packages/primitives/zone.yaml': zone('packages/primitives', 'imports: [packages/core/kernel]\n', 'standalone: true\n', 'space: os\n'),
         },
         says: ['packages/primitives/zone.yaml: the space os lives in packages/core/os'],
     },
@@ -251,8 +251,8 @@ export const fixturesI14: readonly Fixture[] = [
     {
         rule: 'I-14',
         breaks: 'the engine whose zone imports the primitives',
-        patch: { 'packages/core/engine/zone.yaml': zone('packages/core/engine', engineZone.replace('packages/core/extension]', 'packages/core/extension, primitives]')) },
-        says: ['packages/core/engine/zone.yaml: imports primitives: the engine stands on the kernel and the APIs alone'],
+        patch: { 'packages/core/engine/zone.yaml': zone('packages/core/engine', engineZone.replace('packages/core/extension]', 'packages/core/extension, packages/primitives]')) },
+        says: ['packages/core/engine/zone.yaml: imports packages/primitives: the engine stands on the kernel and the APIs alone'],
     },
     {
         rule: 'I-14',

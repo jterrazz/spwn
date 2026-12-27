@@ -27,7 +27,7 @@ function toldBy(report: string): readonly Told[] {
     const read: unknown = JSON.parse(readFileSync(new URL(report, REPORTS), 'utf8'));
     return listed(read, 'testResults').flatMap((file) =>
         listed(file, 'assertionResults').map((test) => ({
-            file: word(file, 'name').replace(/^.*\/app\/desktop\//u, ''),
+            file: word(file, 'name').replace(/^.*\/apps\/desktop\//u, ''),
             name: word(test, 'title'),
             status: word(test, 'status'),
         })),

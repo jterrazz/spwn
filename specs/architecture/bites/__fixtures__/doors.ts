@@ -29,7 +29,7 @@ const specAdapter = 'packages/primitives/spec/internal/infrastructure/files/file
 
 const doorIndex = 'packages/core/engine/system/internal/infrastructure/local/index.ts';
 
-const doorPath = '../../../../../core/engine/system/internal/infrastructure/local';
+const doorPath = '../../../../../../core/engine/system/internal/infrastructure/local';
 
 // value: the ways around the door's rule a read found, each refused: a global reached by a binding or a key, the
 // door's own adapter exporting it again, the runtime's other loaders, and the face named by its built file.
@@ -318,7 +318,7 @@ export const fixturesI16: readonly Fixture[] = [
     {
         rule: 'I-16',
         breaks: 'an adapter of an extension that calls the system on a descriptor itself',
-        patch: { [localAdapter]: "import { constants } from '../../../../../core/engine/system/internal/infrastructure/local/door.ts';\n" },
+        patch: { [localAdapter]: "import { constants } from '../../../../../../core/engine/system/internal/infrastructure/local/door.ts';\n" },
         says: [`${localAdapter}: imports ${doorFace}: ${door}`],
     },
     {

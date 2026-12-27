@@ -124,7 +124,7 @@ export const fixturesD05: readonly Fixture[] = [
         rule: 'D-05',
         breaks: 'the window that imports a domain',
         patch: {
-            [window]: `${windowSays}import { rule } from '../../../../primitives/spec/package/src/internal/domain/rule.ts';\n`,
+            [window]: `${windowSays}import { rule } from '../../../packages/primitives/spec/package/src/internal/domain/rule.ts';\n`,
         },
         says: [
             `${window}: imports packages/primitives/spec/package/src/internal/domain/rule.ts: ${holdsNoRule}`,
@@ -135,7 +135,7 @@ export const fixturesD05: readonly Fixture[] = [
         breaks: 'a fourth face of the program',
         patch: {
             'apps/program.yaml':
-                "program: spwn\npurpose: 'It is app.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine, menubar]\nneeds: [packages/core/kernel/command, packages/core/engine/engine, packages/core/machine/machine, packages/primitives/board]\nimports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/core/agent, primitives, extensions, ui, store]\n",
+                "program: spwn\npurpose: 'It is apps.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine, menubar]\nneeds: [packages/core/kernel/command, packages/core/engine/engine, packages/core/machine/machine, packages/primitives/board]\nimports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/core/agent, packages/primitives, packages/extensions, packages/ui, store]\n",
             'apps/menubar/README.md': '# menubar\n',
             'apps/menubar/face.yaml': face('menubar', 'outline'),
         },
@@ -213,7 +213,7 @@ export const fixturesD05: readonly Fixture[] = [
 // value: a desktop whose window imports a display and asks the runtime by `node:`, and whose composition imports the
 // shell, which D-05 leaves be.
 export const thinFace: Readonly<Record<string, string>> = {
-    [window]: `${windowSays}import { thread } from '../../../primitives/board/display/thread.ts';\nimport { join } from 'node:path';\n`,
+    [window]: `${windowSays}import { thread } from '../../../packages/primitives/board/display/thread.ts';\nimport { join } from 'node:path';\n`,
     'packages/primitives/board/display/thread.ts': 'export const thread = 0;\n',
     'apps/desktop/src/composition/shell.ts': "import { invoke } from '@tauri-apps/api/core';\n",
 };

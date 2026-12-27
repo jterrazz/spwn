@@ -7,10 +7,13 @@ import type { Member } from './members.ts';
 // value: one zone as its `zone.yaml` declares it, or the program as its `program.yaml` does.
 export type Zone = {
     readonly api: boolean;
+    // value: the folders between a zone and its bricks or its kinds, each a domain of the product, by its name.
+    readonly domains: readonly string[];
     readonly effects: boolean;
     readonly extensions: boolean;
     readonly holds: readonly string[];
     readonly imports: readonly string[];
+    // value: the folder of each kind, from the zone: `<domain>/<kind>`.
     readonly kinds: readonly string[];
     readonly path: string;
     readonly program: boolean;
@@ -57,14 +60,26 @@ export type Tree = {
 function kindsOf(value: unknown): readonly string[] {
     return Array.isArray(value)
         ? value.map((kind: unknown) =>
-              textOf(typeof kind === 'object' && kind !== null ? Reflect.get(kind, 'kind') : kind),
+              ['domain', 'kind']
+                  .map((key) =>
+                      textOf(
+                          typeof kind === 'object' && kind !== null ? Reflect.get(kind, key) : '',
+                      ),
+                  )
+                  .join('/'),
           )
         : [];
+}
+
+function domainsOf(fields: Fields): readonly string[] {
+    const ofKinds = kindsOf(fields.kinds).map((kind) => kind.slice(0, kind.indexOf('/')));
+    return [...new Set([...listOf(fields.domains), ...ofKinds])];
 }
 
 function zoneOf(path: string, fields: Fields, program: boolean): Zone {
     return {
         api: fields.api === true,
+        domains: domainsOf(fields),
         effects: typeof fields.effects === 'object' && fields.effects !== null,
         extensions: fields.extensions === true,
         holds: listOf(fields.holds),
@@ -110,12 +125,17 @@ export function artefact(name: string): boolean {
 
 function bricksOfZone(files: Files, zone: Zone): readonly Brick[] {
     const bricks: Brick[] = [];
-    for (const entry of files.list(zone.path)) {
-        const path = `${zone.path}/${entry.name}`;
-        if (!entry.folder || artefact(entry.name)) {
+    const folders = zone.extensions
+        ? zone.domains.map((domain) => `${zone.path}/${domain}`)
+        : [zone.path];
+    const entries = folders.flatMap((folder) =>
+        files.list(folder).map((entry) => ({ ...entry, path: `${folder}/${entry.name}` })),
+    );
+    const declaration = zone.extensions ? 'extension.yaml' : 'brick.yaml';
+    for (const { folder, name, path } of entries) {
+        if (!folder || artefact(name)) {
             continue;
         }
-        const declaration = zone.extensions ? 'extension.yaml' : 'brick.yaml';
         const fields = parsed(files.read(`${path}/${declaration}`));
         if (fields !== undefined || zone.extensions) {
             bricks.push(brickOf(path, zone.path, fields ?? {}, declaration));
@@ -125,8 +145,8 @@ function bricksOfZone(files: Files, zone: Zone): readonly Brick[] {
 }
 
 // invariant: the tree is read from its declarations alone: `product.yaml` lists the zones, a
-// zone's `zone.yaml` declares it, a folder of a zone is a brick when it holds a `brick.yaml`, and every folder of the
-// zone of extensions is one. The one program is a zone and its only brick at once: its folder holds a `program.yaml`.
+// zone's `zone.yaml` declares it, a folder of a zone is a brick when it holds a `brick.yaml`, and every folder of a
+// domain of the zone of extensions is one. The one program is a zone and its only brick at once: its folder holds a `program.yaml`.
 export function load(files: Files): Tree {
     const product = parsed(files.read('product.yaml')) ?? {};
     const zones = new Map<string, Zone>();

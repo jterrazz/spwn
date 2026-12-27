@@ -213,7 +213,7 @@ function homeless(
     const zone = tree.bricks.get(brick)?.zone ?? '';
     const noun = record.slice(0, record.indexOf('.'));
     const name = brick.slice(brick.lastIndexOf('/') + 1);
-    if (zone === 'primitives') {
+    if (zone === 'packages/primitives') {
         return noun === name
             ? undefined
             : `${declaration}: keeps the record ${record}: a primitive keeps only a record of its own noun, ${name}`;

@@ -17,7 +17,7 @@ function said(...argv: readonly string[]): string {
 // value: a workflow of one job on a system, which marks its runner or does something else, then runs every suite.
 const on = (system: string, mark: string): Readonly<Record<string, string>> => ({
     '.github/workflows/real.yaml': workflow(
-        `    real:\n        runs-on: ${system}\n        steps:\n            - run: |\n                  ${mark}\n                  bun test ./core\n`,
+        `    real:\n        runs-on: ${system}\n        steps:\n            - run: |\n                  ${mark}\n                  bun test ./packages/core\n`,
     ),
 });
 
@@ -57,7 +57,7 @@ describe('played', () => {
         const found = judged({
             'packages/core/b/b.spec.ts': "import { b } from './b.specification.ts';\n",
             'packages/core/b/b.specification.ts': specification,
-            'native/c/c_test.rs': '#[test]\nfn c() {}\n',
+            'packages/native/c/c_test.rs': '#[test]\nfn c() {}\n',
             'other/d.test.ts': '',
             'specs/left/e.test.ts': '',
         });
@@ -67,7 +67,7 @@ describe('played', () => {
         expect(found).toStrictEqual(
             [
                 'packages/core/b/b.spec.ts',
-                'native/c/c_test.rs',
+                'packages/native/c/c_test.rs',
                 'other/d.test.ts',
                 'specs/left/e.test.ts',
             ].map((file) => lacking(file, none)),
@@ -79,10 +79,10 @@ describe('played', () => {
         const makefile = {
             Makefile: [
                 'ROUTE := bun packages/test/route/route.ts',
-                'test: bun rust ## Every test\n\t$(ROUTE) test ./core',
+                'test: bun rust ## Every test\n\t$(ROUTE) test ./packages/core',
                 'rust:\n\tcd native/a && cargo test',
                 'mac: mac-test ## Each of a Mac',
-                'mac-test: bun ## On a Mac\n\t$(ROUTE) test ./core',
+                'mac-test: bun ## On a Mac\n\t$(ROUTE) test ./packages/core',
                 'app: ## Built\n\tbun build packages/core/a',
                 '',
             ].join('\n'),
@@ -114,9 +114,9 @@ describe('played', () => {
                 '',
             ].join('\n'),
             'tools/far.sh': 'exec bash "$(dirname "$0")/run.sh"\n',
-            'tools/near.ts': "Bun.spawnSync(['bun', 'test', './core']);\n",
+            'tools/near.ts': "Bun.spawnSync(['bun', 'test', './packages/core']);\n",
             'tools/quiet.ts': '// value: what bun test leaves\n',
-            'tools/run.sh': 'bun test ./core\n',
+            'tools/run.sh': 'bun test ./packages/core\n',
         });
 
         // Then - the first two are named
@@ -165,9 +165,9 @@ describe('played', () => {
         // Given - a crate a job runs, with a test ignored but on a marked guest, and jobs that run ignored tests
         const crate = {
             '.github/workflows/mac.yaml': workflow(
-                '    native:\n        runs-on: macos-26\n        steps:\n            - run: cd native/c && cargo test\n',
+                '    native:\n        runs-on: macos-26\n        steps:\n            - run: cd packages/native/c && cargo test\n',
             ),
-            'native/c/c_test.rs':
+            'packages/native/c/c_test.rs':
                 '#[test]\n#[ignore = "runs on a marked guest alone"]\nfn c() {}\n',
         };
         const marked = (module: string): readonly string[] =>
@@ -175,11 +175,11 @@ describe('played', () => {
                 ...crate,
                 ...on(
                     'macos-26',
-                    `echo "a mark" | sudo tee /var/tmp/spwn-proof-guest\n                  cd native/c && cargo test ${module} -- --ignored`,
+                    `echo "a mark" | sudo tee /var/tmp/spwn-proof-guest\n                  cd packages/native/c && cargo test ${module} -- --ignored`,
                 ),
             });
         const skipped = lacking(
-            'native/c/c_test.rs',
+            'packages/native/c/c_test.rs',
             'its suites of a marked guest are skipped by the job that runs it',
         );
 
@@ -201,9 +201,9 @@ describe('played', () => {
                 "test('a', () => {\n    if (!existsSync('/var/tmp/spwn-proof-guest')) {\n        // no guest\n        return;\n    }\n});\n",
             'packages/core/a/refused.test.ts':
                 "test('a', () => {\n    if (!guest(guestMarker)) {\n        throw new Error('refused');\n    }\n});\n",
-            'native/c/c_test.rs':
+            'packages/native/c/c_test.rs':
                 '#[test]\nfn c() {\n    if !Path::new("/var/tmp/spwn-proof-guest").exists() {\n        return;\n    }\n}\n',
-            [unplayedFile]: 'nobody: no job runs the crate\n    native/c/c_test.rs\n',
+            [unplayedFile]: 'nobody: no job runs the crate\n    packages/native/c/c_test.rs\n',
         });
 
         // Then - each that leaves is named, the one of the list too
@@ -212,7 +212,7 @@ describe('played', () => {
                 'packages/core/a/early.test.ts',
                 'packages/core/a/named.test.ts',
                 'packages/core/a/noted.test.ts',
-                'native/c/c_test.rs',
+                'packages/native/c/c_test.rs',
             ].map(
                 (file) =>
                     `${file}: a test returns where no marker is, so it passes there without running`,

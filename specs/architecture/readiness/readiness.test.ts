@@ -87,7 +87,8 @@ describe('readiness', () => {
             'a field a plugin declares that nothing reads',
             {
                 files: filesOf({
-                    'packages/core/plugin/specs/schema/no-consumer.yaml': 'service: No relay runs.\n',
+                    'packages/core/plugin/specs/schema/no-consumer.yaml':
+                        'service: No relay runs.\n',
                     'specs/stories/parked.txt': `${parked} parked for the Agent space\n`,
                     'specs/stories/passing.txt': `${passing}\n`,
                 }),

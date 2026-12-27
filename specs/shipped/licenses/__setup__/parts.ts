@@ -78,7 +78,13 @@ function toldIn(folder: string): readonly string[] {
 }
 
 // value: the folders of what the programs ship.
-export const shipped = ['apps/cli', 'apps/desktop', 'apps/engine', 'core', 'packages/ui/components/package'];
+export const shipped = [
+    'apps/cli',
+    'apps/desktop',
+    'apps/engine',
+    'packages/core',
+    'packages/ui/components/package',
+];
 
 // value: the packages of other people that the programs of these folders hold, and those they need in turn.
 export function packages(folders: readonly string[]): readonly Part[] {

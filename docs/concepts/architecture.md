@@ -69,11 +69,11 @@ migrated, an unknown one is refused.
 
 The core is what Spwn is with every extension removed.
 
-| Part                                                                                       | What it does                                                                        |
-| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| [Kernel](../../packages/core/kernel/README.md)                                                      | Describes a call, reads its inputs, carries its result and reports a failure.       |
-| [Engine](../../packages/core/engine/README.md)                                                      | Runs calls, keeps state, compares channels and gives the rest access to the system. |
-| [Machines](../../packages/core/machine/README.md)                                                   | Knows what a machine is, how to reach it, what its file means and how to change it. |
+| Part                                                                                                         | What it does                                                                        |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| [Kernel](../../packages/core/kernel/README.md)                                                               | Describes a call, reads its inputs, carries its result and reports a failure.       |
+| [Engine](../../packages/core/engine/README.md)                                                               | Runs calls, keeps state, compares channels and gives the rest access to the system. |
+| [Machines](../../packages/core/machine/README.md)                                                            | Knows what a machine is, how to reach it, what its file means and how to change it. |
 | [Extension](../../packages/core/extension/README.md) and [plugin](../../packages/core/plugin/README.md) APIs | Say what others can add.                                                            |
 
 A **brick** is one unit of this code, with a declaration, a README and a public boundary. A **zone**
@@ -90,10 +90,10 @@ The engine names no brick of a space and no particular extension.
 
 Ask who gets something new. If it is Spwn, write an extension. If it is a machine, write a plugin.
 
-| If you want to                                 | Write                                                                                                 | Example                                              |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| If you want to                                 | Write                                                                                                          | Example                                                                |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Give the program a capability                  | An [extension](../../packages/extensions/README.md) against the [extension API](../reference/extension-api.md) | [List accounts](../../packages/extensions/machines/accounts/README.md) |
-| Give a machine something it can install or set | A [manifest](../reference/plugin-manifest.md) in the [store](../../store/README.md)                   | [Set the Dock](../../store/machines/plugins/dock.yaml)        |
+| Give a machine something it can install or set | A [manifest](../reference/plugin-manifest.md) in the [store](../../store/README.md)                            | [Set the Dock](../../store/machines/plugins/dock.yaml)                 |
 
 ### An extension is one value
 
@@ -144,9 +144,9 @@ source. It does not prove that your editor and the reader accept the same files.
 
 ## Whose value is it?
 
-| A value that                                  | Belongs to                                                                  |
-| --------------------------------------------- | --------------------------------------------------------------------------- |
-| Changes how the program runs                  | A section of [configuration](../reference/configuration.md)                 |
+| A value that                                  | Belongs to                                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Changes how the program runs                  | A section of [configuration](../reference/configuration.md)                          |
 | Changes a machine and can be read back        | A [setting](../../packages/core/machine/setting/README.md)                           |
 | Describes desired work under a name in a file | A [Machinefile key](../../packages/core/machine/machinefile/README.md) and its owner |
 

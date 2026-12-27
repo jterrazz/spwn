@@ -11,5 +11,8 @@ export function installer(
     if (!/^scripts\/install(?:-(?:linux|debian|macos))?\.sh$/u.test(method.from)) {
         throw new Error(`${name}: unexpected installer path`);
     }
-    return readFileSync(join(import.meta.dir, '../../../machines/plugins', name, method.from), 'utf8');
+    return readFileSync(
+        join(import.meta.dir, '../../../machines/plugins', name, method.from),
+        'utf8',
+    );
 }

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
@@ -86,7 +86,11 @@ describe('stories', () => {
     test('testEveryStoryRunsThroughTheOneRunner: the stories of the face and of every extension', () => {
         // Given - the stories of the command line, and those of each extension that has some
         const folders = readdirSync(extensions)
-            .map((name) => join(extensions, name, 'specs', 'stories'))
+            .map((domain) => join(extensions, domain))
+            .filter((domain) => statSync(domain).isDirectory())
+            .flatMap((domain) =>
+                readdirSync(domain).map((name) => join(domain, name, 'specs', 'stories')),
+            )
             .filter((folder) => existsSync(folder));
 
         // Then - each one runs through the one runner

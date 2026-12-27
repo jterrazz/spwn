@@ -66,7 +66,10 @@ describe('graph', () => {
         const said =
             "import '@spwn/core/kernel/call';\nimport '@spwn/core/plugin';\nimport '@spwn/core/engine';\nimport 'node:fs';\nimport 'yaml';\n";
         const read = factsOf(
-            tree({ 'packages/core/package.json': exported, 'packages/primitives/board/x.ts': said }),
+            tree({
+                'packages/core/package.json': exported,
+                'packages/primitives/board/x.ts': said,
+            }),
             'packages/primitives/board/x.ts',
         );
 
@@ -104,8 +107,12 @@ describe('graph', () => {
         const read = tree({});
 
         // Then - each file belongs to the deepest member that holds it
-        expect(memberOf(read, 'packages/primitives/spec/package/src/index.ts')?.name).toBe('@spwn/spec');
-        expect(memberOf(read, 'packages/primitives/board/composition.ts')?.name).toBe('@spwn/primitives');
+        expect(memberOf(read, 'packages/primitives/spec/package/src/index.ts')?.name).toBe(
+            '@spwn/spec',
+        );
+        expect(memberOf(read, 'packages/primitives/board/composition.ts')?.name).toBe(
+            '@spwn/primitives',
+        );
         expect(memberOf(read, 'packages/core/extension/extension.ts')?.name).toBe('@spwn/core');
         expect(memberOf(read, 'store/machines/plugins/timezone.yaml')).toBeUndefined();
     });

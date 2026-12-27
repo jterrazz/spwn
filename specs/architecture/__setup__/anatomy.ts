@@ -1,4 +1,5 @@
 import type { Entry } from '../../__setup__/files.ts';
+import { listOf, parsed } from './fields.ts';
 import { factsOf } from './graph.ts';
 import {
     brickPaths,
@@ -82,7 +83,7 @@ function declaredByZone(tree: Tree, zone: Zone, entry: Entry): boolean {
         (zone.effects && name === 'store.ts') ||
         zoneFiles.has(name) ||
         zone.holds.includes(name) ||
-        zone.kinds.includes(name) ||
+        zone.domains.includes(name) ||
         ofTheWorkspace(tree, zone.path, name)
     );
 }
@@ -93,13 +94,29 @@ function zones(tree: Tree): readonly string[] {
         if (zone === undefined || zone.program) {
             return [];
         }
-        return entriesOf(tree, path)
-            .filter((entry) => !declaredByZone(tree, zone, entry))
-            .map((entry) => `${path}/${entry.name}: neither a brick nor a name its zone declares`);
+        const inDomains = zone.domains.flatMap((domain) =>
+            entriesOf(tree, `${path}/${domain}`)
+                .map((entry) => `${domain}/${entry.name}`)
+                .filter(
+                    (name) => !tree.bricks.has(`${path}/${name}`) && !zone.kinds.includes(name),
+                ),
+        );
+        return [
+            ...entriesOf(tree, path)
+                .filter((entry) => !declaredByZone(tree, zone, entry))
+                .map((entry) => entry.name),
+            ...inDomains,
+        ].map((name) => `${path}/${name}: neither a brick nor a name its zone declares`);
     });
 }
 
+// value: the folder of the composition's proofs, beside the one file that composes the core.
+const coreProofs = `${coreFile.slice(0, coreFile.lastIndexOf('/'))}/${marker}`;
+
+// invariant: a folder of zones holds its zones, the folders of its zones, the other members of the workspace, and what
+// the product declares beside them.
 function parents(tree: Tree): readonly string[] {
+    const beside = listOf(parsed(tree.files.read('product.yaml'))?.beside);
     const held = [
         ...new Set(
             zonePaths(tree)
@@ -110,22 +127,21 @@ function parents(tree: Tree): readonly string[] {
     return held.flatMap((parent) =>
         entriesOf(tree, parent)
             .filter((entry) => {
-                const composed =
-                    `${parent}/${entry.name}` === coreFile ||
-                    (parent === 'core' && entry.name === marker);
+                const path = `${parent}/${entry.name}`;
                 return (
-                    !tree.zones.has(`${parent}/${entry.name}`) &&
+                    !tree.zones.has(path) &&
+                    !held.includes(path) &&
+                    !beside.includes(path) &&
+                    !tree.members.some((member) => member.folder === path) &&
                     entry.name !== 'README.md' &&
-                    !composed &&
+                    path !== coreFile &&
+                    path !== coreProofs &&
                     !ofTheWorkspace(tree, parent, entry.name)
                 );
             })
             .map((entry) => `${parent}/${entry.name}: sits among zones and is not one`),
     );
 }
-
-// value: the folder of the composition's proofs, beside the one file that composes the core.
-const coreProofs = `${coreFile.slice(0, coreFile.lastIndexOf('/'))}/${marker}`;
 
 const ofTheCore = `${coreProofs} holds the proofs of ${coreFile} alone`;
 

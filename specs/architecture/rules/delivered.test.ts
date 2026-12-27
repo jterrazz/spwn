@@ -14,7 +14,7 @@ const reaching = [
 describe('delivered', () => {
     test('one file alone opens a secret of the vault, and it hands it as the input of a command, never as a word of one', () => {
         // Given - every file of the programs that opens a kept secret
-        const found = ['core', 'extensions', 'apps/engine', 'apps/cli']
+        const found = ['packages/core', 'packages/extensions', 'apps/engine', 'apps/cli']
             .flatMap((zone) =>
                 [...new Glob('**/*.ts').scanSync(join(root, zone))].map(
                     (path) => `${zone}/${path}`,

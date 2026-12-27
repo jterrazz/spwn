@@ -17,7 +17,7 @@ const sound = {
 };
 const recipe = (target: string): string =>
     target === 'test'
-        ? "bun packages/test/route/route.ts test --path-ignore-patterns='specs/left/**' ./core ./specs\n"
+        ? "bun packages/test/route/route.ts test --path-ignore-patterns='specs/left/**' ./packages/core ./specs\n"
         : '';
 
 export function judged(added: Readonly<Record<string, string>>): readonly string[] {

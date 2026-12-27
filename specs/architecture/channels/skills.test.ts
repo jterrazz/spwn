@@ -8,7 +8,10 @@ describe('skills', () => {
     test.each([
         [
             "a skill page that names another channel than the sources'",
-            { 'packages/core/x/x/skill/SKILL.md': '# x\n\nRepair: remove the items under sh.spwn.app.\n' },
+            {
+                'packages/core/x/x/skill/SKILL.md':
+                    '# x\n\nRepair: remove the items under sh.spwn.app.\n',
+            },
             ['packages/core/x/x/skill/SKILL.md: names a channel'],
         ],
         [

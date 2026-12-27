@@ -81,10 +81,10 @@ spwn library list
 This is the difference people miss. A **plugin** gives something to a machine. An
 **extension** gives something to Spwn.
 
-| You want                             | It is        | Example                                          |
-| ------------------------------------ | ------------ | ------------------------------------------------ |
-| Docker on `lab`                      | A plugin     | [`docker.yaml`](../../store/machines/plugins/docker.yaml) |
-| Spwn to show which ports `lab` opens | An extension | [`ports`](../../packages/extensions/machines/ports/README.md)      |
+| You want                             | It is        | Example                                                       |
+| ------------------------------------ | ------------ | ------------------------------------------------------------- |
+| Docker on `lab`                      | A plugin     | [`docker.yaml`](../../store/machines/plugins/docker.yaml)     |
+| Spwn to show which ports `lab` opens | An extension | [`ports`](../../packages/extensions/machines/ports/README.md) |
 
 Seven extensions ship today: accounts, activity, automations, awake, ports, servers and storage.
 
