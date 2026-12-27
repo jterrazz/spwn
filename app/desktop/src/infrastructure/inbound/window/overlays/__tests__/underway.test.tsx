@@ -1,4 +1,5 @@
-import { button, component, content, field, heading } from '@jterrazz/test';
+import { button, component, content, dialog, field, heading } from '@jterrazz/test';
+import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import {
@@ -12,7 +13,7 @@ import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import { module as machinePage } from '../../pages/machine/page.tsx';
 import { module as machinesPage } from '../../pages/machines/page.tsx';
-import { Overlaid } from '../overlaid.tsx';
+import { Overlaid, useOverlays } from '../overlaid.tsx';
 import { later } from './later.ts';
 
 const making = {
@@ -97,6 +98,15 @@ const drawn = (fleet: Parameters<typeof Overlaid>[0]['fleet'], address: string) 
     globalThis.history.replaceState(null, '', address);
     return <Overlaid clock={() => 0} fleet={fleet} pages={[machinesPage, machinePage]} tabs={[]} />;
 };
+
+function Opener(): ReactElement {
+    const { pair } = useOverlays();
+    return (
+        <button onClick={pair} type="button">
+            Open the sheet
+        </button>
+    );
+}
 
 const told = (call: string, at: number) => ({
     at: new Date(at).toISOString(),
@@ -253,5 +263,37 @@ describe('underway', () => {
         // Then - the page says what it could not read
         expect(result.content.text).toContain('The Journal could not be read');
         expect(result.content.text).not.toContain('It was deleted');
+    });
+
+    test('under an open sheet, its page follows a machine stopped, renamed, then deleted', async () => {
+        // Given - the page of a running guest, and a sheet over it
+        const { engine, fleet } = commanded([computer, guest('running')], []);
+        const listed = async (...machines: readonly object[]) => {
+            await changed(engine, 'machines.list', {
+                answer: { machines: [computer, ...machines] },
+            });
+        };
+        globalThis.history.replaceState(null, '', '#/machine/lab/overview');
+        const result = await component.render(
+            <Overlaid clock={() => 0} fleet={fleet} pages={[machinesPage, machinePage]} tabs={[]}>
+                <Opener />
+            </Overlaid>,
+            async (visitor) => {
+                await visitor.see(heading('Lab'));
+                await visitor.click(button('Open the sheet'));
+                await visitor.see(dialog('Add a device'));
+
+                // When - the command stops it, renames it, then deletes it
+                await listed(guest('stopped'));
+                await visitor.see(button('Start'));
+                await listed({ ...guest('stopped'), name: 'Atelier' });
+                await visitor.see(heading('Atelier'));
+                await listed();
+                await visitor.see(heading('This machine is gone'));
+            },
+        );
+
+        // Then - each was drawn while the sheet stayed open
+        expect(result.html.text).toContain('aria-modal');
     });
 });
