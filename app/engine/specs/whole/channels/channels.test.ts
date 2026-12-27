@@ -171,9 +171,9 @@ describe('channels', () => {
     // under the other's folders is never hidden by the other's own writes there.
     test.each(both)(
         'testEachChannelWritesOnlyItsOwn: the $channel engine alone makes and lists its machine, and writes nothing of the other channel',
-        async (entry) => {
+        async (guest) => {
             // Given - one home holding a place for each channel, and a tart on PATH that must never run
-            const { channel, machine } = entry;
+            const { channel, machine } = guest;
             const home = homed();
             const places = both.map((one) => laid(home, one.channel));
             const place = places[both.findIndex((one) => one.channel === channel)] ?? placed(home);
@@ -200,7 +200,7 @@ describe('channels', () => {
             const ended = await endedWithin(engine);
             const written = moved(
                 before,
-                await afterGuests(home, [entry]),
+                await afterGuests(home, [guest]),
                 (name) => beside.has(name) || under(name, ownOf(channel)),
             );
 
