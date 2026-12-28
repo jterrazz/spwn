@@ -1,3 +1,5 @@
+import { button, focused } from '@jterrazz/test';
+
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../../../../outbound/fixture/fleet.ts';
@@ -82,9 +84,33 @@ export async function copying<T>(
     }
 }
 
+/** Cancel once it has the focus, which moves just after the words of a question are drawn, not with them. */
+export const CANCEL_HELD = focused(button('Cancel', { exact: false }));
+
 /** The sheet on top, shown for as long as a Return must wait to answer it. */
 export async function stood(): Promise<void> {
     await new Promise((resolve) => {
         setTimeout(resolve, STANDS + 50);
     });
+}
+
+/**
+ * The clock the page stamps its events with, held still: a press made while a test holds it comes when the test says,
+ * however late the machine makes it.
+ */
+export function heldPresses(): Disposable & { readonly advance: (ms: number) => void } {
+    const own = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp');
+    if (own === undefined) {
+        throw new Error('No clock of events to hold');
+    }
+    let at = new Event('held').timeStamp;
+    Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => at });
+    return {
+        advance: (ms) => {
+            at += ms;
+        },
+        [Symbol.dispose]: () => {
+            Object.defineProperty(Event.prototype, 'timeStamp', own);
+        },
+    };
 }

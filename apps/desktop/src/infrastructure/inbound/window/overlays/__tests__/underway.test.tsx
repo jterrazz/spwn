@@ -15,6 +15,7 @@ import { module as machinePage } from '../../pages/machine/page.tsx';
 import { module as machinesPage } from '../../pages/machines/page.tsx';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
 import { later } from './later.ts';
+import { CANCEL_HELD } from './world.ts';
 
 const making = {
     call: 'machines.create',
@@ -241,9 +242,10 @@ describe('underway', () => {
                 // When - its owner tries again
                 await visitor.click(button('Try again'));
                 await visitor.see(heading('Spawn a computer'));
-                asked.push(document.activeElement?.getAttribute('role'));
-                await visitor.press('Enter');
-                asked.push(document.querySelector('[role=option][aria-selected=true]'));
+                asked.push(
+                    document.activeElement?.getAttribute('role'),
+                    document.querySelector('[role=option][aria-selected=true]'),
+                );
 
                 // When - its owner chooses the image, then creates it
                 await visitor.click(option('Ubuntu 24.04', { exact: false }));
@@ -317,6 +319,7 @@ describe('underway', () => {
                 // When - the command deletes it
                 await lists();
                 await visitor.see(content('This machine is gone.'));
+                await visitor.see(CANCEL_HELD);
                 left.push(
                     document.querySelector<HTMLButtonElement>('#ovl .ft .btn:last-child')?.disabled,
                     document.activeElement?.textContent,

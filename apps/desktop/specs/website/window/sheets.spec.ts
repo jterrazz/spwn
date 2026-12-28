@@ -6,6 +6,7 @@ import {
     answered,
     fallen,
     focusOf,
+    heldPresses,
     isGone,
     keptDown,
     lit,
@@ -84,9 +85,11 @@ describe.each(['cr', 'wk'] as const)('sheets — their keys and their focus in %
         const kept = await keptDown(page, 'Stop dev');
         await page.keyboard.press('Escape');
         await expect(isGone(page)).resolves.toBe(true);
+        const released = await heldPresses(page);
         await sheetOn(page, { chosen: 'Stop dev', name: 'a question', route: '' });
         await page.keyboard.press('Enter');
         const twice = await page.locator('#ovl [role=alertdialog]').isVisible();
+        await released();
 
         // Then - it was still asked both times, and a Return pressed once it was read answers it
         expect([kept, twice]).toStrictEqual([true, true]);

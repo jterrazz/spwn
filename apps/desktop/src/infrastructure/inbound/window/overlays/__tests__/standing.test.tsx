@@ -1,4 +1,4 @@
-import { button, component, content, heading } from '@jterrazz/test';
+import { button, component, content, focused } from '@jterrazz/test';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
 import { describe, expect, test } from 'vitest';
@@ -8,7 +8,8 @@ import type { Call } from '../../../../../application/fleet/model.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { Overlaid } from '../overlaid.tsx';
-import { aroundIn, fleetOf, NOW, stood } from './world.ts';
+import { STANDS } from '../standing.ts';
+import { aroundIn, fleetOf, heldPresses, NOW, stood } from './world.ts';
 
 const STOP: Call = { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' };
 const CANCEL: Call = { inputs: { id: 'operation-1' }, name: 'operations.cancel' };
@@ -57,13 +58,20 @@ describe('standing', () => {
     test('a stop is not answered by the Return that opened it, kept down or pressed twice', async () => {
         // Given - the question of a stop
         const open: boolean[] = [];
+        using presses = heldPresses();
         const result = await component.render(asking(STOP), async (visitor) => {
             await visitor.click(button('Open'));
-            await visitor.see(heading('Stop domekitchen-linux?'));
+            await visitor.see(focused(button('Stop')));
 
-            // When - Return is pressed at once, on its verb and beside it, then repeats once the sheet has stood
+            // When - Return is pressed at once, on its verb and beside it, then just before the sheet has stood
             await visitor.press('Enter');
-            open.push(await returned(), await returned(true));
+            open.push(await returned());
+            presses.advance(STANDS - 1);
+            open.push(await returned());
+
+            // When - it repeats once the sheet has stood
+            presses.advance(1);
+            open.push(await returned(true));
             await visitor.see(content('nothing answered'));
 
             // When - it is pressed anew
@@ -72,7 +80,7 @@ describe('standing', () => {
         });
 
         // Then - that one alone was the yes
-        expect(open).toStrictEqual([true, true]);
+        expect(open).toStrictEqual([true, true, true]);
         expect(result.html.text).toContain('answered yes');
     });
 
