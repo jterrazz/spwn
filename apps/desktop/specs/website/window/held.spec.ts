@@ -6,10 +6,12 @@ import { asks, countOf, heldBy, left, unfocusing } from './__setup__/raised.ts';
 
 afterAll(closed);
 
+const RULES = 'overview/rules';
+
 // value: every page with a control that holds a value of the engine, and what its list of machines is set to first.
 const PAGES: readonly { readonly machine?: string; readonly route: string }[] = [
-    { route: 'overview/rules' },
-    { machine: 'dev', route: 'overview/rules' },
+    { route: RULES },
+    { machine: 'dev', route: RULES },
     { route: 'settings' },
     { route: 'extensions' },
     { route: 'machine/this-mac/awake' },
@@ -26,6 +28,10 @@ describe.each(['cr', 'wk'] as const)('held — what a control shows in %s', (eng
             if (machine !== undefined) {
                 await page.getByLabel('Rules for').selectOption(machine);
                 await shown(page, '.rrow select');
+            }
+            // invariant: the title is drawn before the rules are read: counted then, no control would be used.
+            if (route === RULES) {
+                await shown(page, '.rrow :is(.swt, select)');
             }
             await unfocusing(page);
             const count = await countOf(page);

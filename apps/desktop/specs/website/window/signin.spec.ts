@@ -82,6 +82,9 @@ describe('signin', () => {
 
             // When - it is cancelled
             await page.locator(SHEET).getByRole('button', { name: 'Cancel' }).click();
+            // invariant: a notice stays under a pointer, and on a phone it is drawn where Cancel was: one left there holds it
+            // invariant: whenever the browser tells the page what came under it.
+            await page.mouse.move(0, 0);
             await page.clock.runFor(3000);
             await textIn(page, [SHEET, 'GitHub'], 'hidden');
             const notices = page.locator(NOTICE);
