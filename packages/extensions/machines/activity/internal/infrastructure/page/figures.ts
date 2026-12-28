@@ -9,6 +9,7 @@ import {
     named,
     ok,
     percent as percentUnit,
+    plain,
     quantity,
     said,
     series,
@@ -195,7 +196,7 @@ export function rowOf(read: Activity): readonly Cell[] {
 
 function stoppedRow(row: readonly Cell[]): readonly Cell[] {
     const none = text({ quiet: true, text: 'stopped' });
-    return [...row.slice(0, 2), none, none, badge({ text: 'Stopped', tone: ok })];
+    return [...row.slice(0, 2), none, none, badge({ text: 'Stopped', tone: plain })];
 }
 
 function figuredRow(read: Activity, unfilled: readonly Cell[], state: string): readonly Cell[] {

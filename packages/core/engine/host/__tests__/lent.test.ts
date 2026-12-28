@@ -94,6 +94,23 @@ describe('lent', () => {
         expect([...said, again].every((one) => one.includes(ended))).toBe(true);
     });
 
+    test('whether a machine is stopped is answered to a handler, and refused once it ended', async () => {
+        // Given - a machine that is stopped, and a handler that asks it and keeps its handle
+        const kept: Machine[] = [];
+        const still = { ...machine([]), stopped: async () => await Promise.resolve(true) };
+        const during = await lent('poller', still, async (own) => {
+            kept.push(own);
+            return await own.stopped?.(background());
+        });
+
+        // When - it is asked again after the handler
+        const after = await refusal(async () => await kept[0]?.stopped?.(background()));
+
+        // Then - it was answered then, and reads nothing more of the machine now
+        expect(during).toBe(true);
+        expect(after).toContain(ended);
+    });
+
     test('the Mac of a guest is one machine for the time of a handler', async () => {
         // Given - a handler that asks for the Mac twice
         const ran: string[] = [];

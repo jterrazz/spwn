@@ -86,7 +86,7 @@ describe('stopped', () => {
         const said = JSON.stringify(drawn);
         expect(drawn.says).toBe('dev · stopped · last 6 min');
         expect(said.split('"words":"Stopped"')).toHaveLength(5);
-        expect(said).toContain('{"kind":"badge","text":"Stopped","tone":"ok"}');
+        expect(said).toContain('{"kind":"badge","text":"Stopped","tone":"plain"}');
         expect(said).not.toContain('Running');
         expect(all.says).toBe('All machines · the figures of web · last 6 min');
     });
