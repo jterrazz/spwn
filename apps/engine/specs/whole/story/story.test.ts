@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
@@ -11,7 +11,8 @@ import {
     told,
     unmade,
 } from '../__setup__/homes.ts';
-import { call, guests, ownTart, thisMacRow } from '../__setup__/life.ts';
+import type { Place } from '../__setup__/homes.ts';
+import { call, guests, ownTart, staying, thisMacRow } from '../__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();
@@ -148,6 +149,43 @@ function said(step: Step, ran: { exit: number; stderr: string; stdout: string })
     return `${step.does}: exit ${String(ran.exit)}\nstdout ${printed}\nstderr ${ran.stderr}`;
 }
 
+// value: the place of a story: the engine's own `tart`, its source changed as asked, the base image of its machines, and
+// the programs found inside them.
+function grounded(tart: (source: string) => string): Place {
+    const place = placed();
+    const runs = join(homed(), 'tart-runs');
+    ownTart(place, tart(guests(runs)));
+    const base = join(place.machines, 'vms', 'base');
+    mkdirSync(base, { mode: 0o700, recursive: true });
+    writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
+    const programs = join(place.machines, 'programs');
+    mkdirSync(programs, { mode: 0o700, recursive: true });
+    for (const [name, script] of Object.entries(inside)) {
+        writeFileSync(join(programs, name), script, { mode: 0o700 });
+    }
+    return place;
+}
+
+const activity = '{"call":"activity.show","input":{"machine":"dev","span":"1h"}}';
+
+// value: what an engine opened again on that place says of `dev`: its activity, asked first, then its state; and how
+// the engine ended.
+async function reopened(place: Place, adds: Record<string, string>, project: string) {
+    const engine = opened(place.home, adds, project);
+    const ready = await soon(async () => await answers(place.socket));
+    const after = await call(place, activity);
+    const listed = await call(place, '{"call":"machines.list","input":{}}');
+    await engine.stdin.end();
+    const closed = await endedWithin(engine);
+    const state = /"name":"dev","state":"(?<state>[a-z]+)"/u.exec(listed)?.groups?.state;
+    return { after, closed, ready, state };
+}
+
+// value: the points an activity holds, as it wrote them.
+function points(answer: string): string | undefined {
+    return /"samples":\[.*?\]/u.exec(answer)?.[0];
+}
+
 describe('story', () => {
     // invariant: one story crosses the core and every extension the program lists, through the command line and the
     // engine and nothing else: the engine is opened as Spwn Next opens it, its stdin held by the proof, and each command
@@ -157,17 +195,7 @@ describe('story', () => {
     // and no `tart` of its PATH ran.
     test('testOneStoryAcrossTheProgram: the fleet, the pages, three beats, the brief, then a clean end', async () => {
         // Given - the engine's own tart holding dev running and lab stopped with the story's programs, a tart on PATH
-        const place = placed();
-        const runs = join(homed(), 'tart-runs');
-        ownTart(place, guests(runs));
-        const base = join(place.machines, 'vms', 'base');
-        mkdirSync(base, { mode: 0o700, recursive: true });
-        writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
-        const programs = join(place.machines, 'programs');
-        mkdirSync(programs, { mode: 0o700, recursive: true });
-        for (const [name, script] of Object.entries(inside)) {
-            writeFileSync(join(programs, name), script, { mode: 0o700 });
-        }
+        const place = grounded((source) => source);
         const bin = homed();
         const ran = join(bin, 'tart-ran');
         writeFileSync(join(bin, 'tart'), `#!/bin/sh\n: > '${ran}'\n`, { mode: 0o755 });
@@ -188,20 +216,32 @@ describe('story', () => {
 
         // When - the story is told, each step by the command line
         const answered = story.map((step) => said(step, told(place.home, step.args, adds)));
-        const activity = '{"call":"activity.show","input":{"machine":"dev","span":"1h"}}';
         const before = await call(place, activity);
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        const reopened = opened(place.home, adds, project);
-        const ready = await soon(async () => await answers(place.socket));
-        const after = await call(place, activity);
-        await reopened.stdin.end();
-        const closed = await endedWithin(reopened);
+        // When - it is opened again, once dev, which ran as its child, ended with it
+        const run = join(place.machines, 'vms', 'dev', 'running');
+        const off = await soon(() => !existsSync(run));
+        const again = await reopened(place, adds, project);
+        const says = [before, again.after].map((answer) => [
+            answer.includes('"now":200'),
+            answer.includes('"stopped":true'),
+        ]);
 
-        // Then - the graph survives the process, with each point still present
+        // Then - each point survives the process, and dev, now stopped, has no figure of now
         expect(before.match(/"busy":200/gu)).toHaveLength(3);
-        expect([ready, after, closed]).toStrictEqual([true, before, 0]);
+        expect([off, again.ready, again.state, again.closed]).toStrictEqual([
+            true,
+            true,
+            'stopped',
+            0,
+        ]);
+        expect(points(again.after)).toBe(points(before));
+        expect(says).toStrictEqual([
+            [true, false],
+            [false, true],
+        ]);
 
         // Then - each step answered, the engine ended cleanly, and no `tart` of its PATH ran
         expect([opening, made, answered, ended, existsSync(ran)]).toStrictEqual([
@@ -210,6 +250,35 @@ describe('story', () => {
             story.map((step) => said(step, step)),
             0,
             false,
+        ]);
+    }, 90_000);
+
+    test('the first answer of an engine opened again says a machine that stayed up as it was, never stopped', async () => {
+        // Given - a dev that stays up without its engine, sampled three times
+        const place = grounded(staying);
+        const adds = { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };
+        const project = homed();
+        writeFileSync(join(project, 'configuration.yaml'), configured, { mode: 0o600 });
+        const engine = opened(place.home, adds, project);
+        await soon(async () => await answers(place.socket));
+        await call(place, '{"call":"machines.create","input":{"name":"dev","image":"base"}}');
+        await call(place, '{"call":"machines.start","input":{"name":"dev"}}');
+        for (const step of story.filter(({ args }) => args[1] === 'beat')) {
+            told(place.home, step.args, adds);
+        }
+        const before = await call(place, activity);
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // When - an engine is opened again, and its first call asks the activity
+        const again = await reopened(place, adds, project);
+        rmSync(join(place.machines, 'vms', 'dev', 'running'), { force: true });
+
+        // Then - dev runs, and the answer is the same, its figure of now with it
+        expect(before).toContain('"now":200');
+        expect([ended, again]).toStrictEqual([
+            0,
+            { after: before, closed: 0, ready: true, state: 'running' },
         ]);
     }, 90_000);
 });

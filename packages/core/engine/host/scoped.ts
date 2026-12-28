@@ -113,9 +113,10 @@ function homeReach(
 
 // invariant: the handle an extension is given reaches what its grants declare, and nothing else.
 export function scoped(e: Extension, machine: Machine): Machine {
-    const { mac } = machine;
+    const { mac, stopped } = machine;
     return {
         ...(mac === undefined ? {} : { mac: async (context) => scoped(e, await mac(context)) }),
+        ...(stopped === undefined ? {} : { stopped: async (context) => await stopped(context) }),
         address: async (context, name) =>
             await after(granted(e, runOnMachine), async () => await machine.address(context, name)),
         configuration: () => configurationOf(e, machine),

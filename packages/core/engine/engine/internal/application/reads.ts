@@ -18,6 +18,15 @@ async function titleOf(
 // value: what the spaces settled that a read of a machine asks: the machines, and the name the first run gave This Mac.
 type Settled = { readonly fleet: Fleet; readonly here?: Here };
 
+// invariant: a machine is stopped only when the space says so, and one it could not say of is not.
+export async function isStopped(
+    fleet: Pick<Fleet, 'stopped'>,
+    context: Context,
+    machine: string,
+): Promise<boolean> {
+    return await (fleet.stopped?.(context, machine) ?? Promise.resolve(false)).catch(() => false);
+}
+
 // invariant: a machine is stopped, or holds a size, only when the space says so; a space that cannot say, or refuses,
 // leaves every read of it as it was: a machine that runs, holding none. A machine read stopped is told to `seen`, so
 // what it is is asked again after its next start. It is shown by a title only when the space says it is always there
@@ -45,9 +54,7 @@ export function readsOf(
         },
         reads,
         stopped: async (context, machine) => {
-            const stopped = await (
-                fleet().stopped?.(context, machine) ?? Promise.resolve(false)
-            ).catch(() => false);
+            const stopped = await isStopped(fleet(), context, machine);
             if (stopped) {
                 seen.stopped(machine);
             }

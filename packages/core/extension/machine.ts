@@ -193,6 +193,9 @@ export type Machine = {
     // invariant: whether the machine is a virtual machine a Mac runs, which sleeps and wakes with that Mac: every
     // machine of the fleet but `This Mac`, the computer the engine runs on.
     readonly guest: () => boolean;
+    // invariant: whether the machine is stopped now, as what runs it says and never by a command run there, so a figure
+    // of when it ran is not said of now. A state that could not be read is not said stopped; This Mac has none.
+    readonly stopped?: (context: Context) => Promise<boolean>;
     // invariant: the address This Mac reaches a machine of its fleet at, by its name, as the hypervisor says it on the
     // Mac and never as the machine says it: on the network when it runs there, else behind the Mac. A machine that
     // runs nowhere, is gone, or is This Mac has none, and is answered empty.

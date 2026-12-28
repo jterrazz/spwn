@@ -171,7 +171,21 @@ export type Inside = {
     readonly figures: Figures;
     readonly rates: readonly Rate[];
     readonly samples: readonly Sample[];
+    readonly stopped?: boolean;
 };
+
+// invariant: a machine that is stopped has no figure of now: what it is stays, with what its samples date.
+export function resting(taken: Inside): Inside {
+    const { cores, system } = taken.figures;
+    return {
+        ...taken,
+        figures: {
+            ...(system === undefined ? {} : { system }),
+            ...(cores === undefined ? {} : { cores }),
+        },
+        stopped: true,
+    };
+}
 
 // invariant: the figures are those of the last sample read in the span, and what it wrote and received those of the
 // rate that ends at the last sample, when the sample before it was read too.
@@ -212,6 +226,7 @@ export function activityOf(machine: string, span: string, taken: Inside): Activi
     return {
         machine,
         span,
+        ...(taken.stopped === true ? { stopped: true } : {}),
         ...(system === undefined ? {} : { system }),
         ...(cores === undefined ? {} : { cores }),
         ...(now === undefined ? {} : { now }),

@@ -11,6 +11,7 @@ import {
 import type { Block, Cell, Document, Option, Tile } from '@spwn/core/extension';
 
 import { activity } from '../../../contract/activity.ts';
+import type { Activity } from '../../../contract/activity.ts';
 import { blanks, rowOf, tilesOf, unread } from './figures.ts';
 
 // value: the label each span is picked by, in the order the page offers them.
@@ -68,7 +69,7 @@ function blocks(held: readonly Tile[] | undefined, rows: readonly (readonly Cell
 export function page(answer: string): Document {
     const read = strict(answer, activity);
     const picked = spanOf(read.span);
-    const says = `last ${picked.label}`;
+    const says = `${read.stopped === true ? 'stopped · ' : ''}last ${picked.label}`;
     const head = {
         none,
         says: read.machine === '' ? says : `${read.machine} · ${says}`,
@@ -80,17 +81,27 @@ export function page(answer: string): Document {
     return document({ ...head, blocks: blocks(tilesOf(read), [rowOf(read)]) });
 }
 
+function figured(answer: Activity | undefined): boolean {
+    return answer !== undefined && answer.samples.length > 0 && answer.stopped !== true;
+}
+
+// value: the scope as the page says it, with the machine whose figures its tiles are, when there is one.
+function scopeOf(scope: string, shown: string | undefined): string {
+    if (scope !== everywhere) {
+        return scope;
+    }
+    return shown === undefined ? everyLabel : `${everyLabel} · the figures of ${shown}`;
+}
+
 // invariant: the presenter of every machine folds each row of the scope into a row of "By machine", in the order of
 // the scope: a machine read is its own row; one that was never sampled says so; one that could not be read says why,
 // marked "Not read", and holds no figure. The tiles are the figures of the first machine read, the one the tree lists
-// first, which the page says, and no tile adds machines together.
+// first, which the page says, and no tile adds machines together. One that is stopped has none to give.
 export function every(scoped: string): Document {
     const read = strict(scoped, scopedActivity);
     let picked = spanOf(read.span ?? '');
     const options: Option[] = [option({ id: everywhere, label: everyLabel })];
     const rows: (readonly Cell[])[] = [];
-    let held: readonly Tile[] | undefined;
-    let first = '';
     for (const each of read.rows) {
         options.push(option({ id: each.target, label: each.target }));
         const { answer } = each;
@@ -104,20 +115,15 @@ export function every(scoped: string): Document {
             continue;
         }
         rows.push(rowOf(answer));
-        if (held === undefined) {
-            held = tilesOf(answer);
-            first = each.target;
-        }
     }
-    const scope = read.scope === everywhere ? everyLabel : read.scope;
-    const figures = read.scope === everywhere && first !== '' ? ` · the figures of ${first}` : '';
+    const shown = read.rows.find(({ answer }) => figured(answer));
     const head = {
         none,
-        says: `${scope}${figures} · last ${picked.label}`,
+        says: `${scopeOf(read.scope, shown?.target)} · last ${picked.label}`,
         scope: pick({ options, picked: read.scope }),
         span: pick({ options: [...spans], picked: picked.id }),
     };
     return read.rows.length === 0
         ? document(head)
-        : document({ ...head, blocks: blocks(held, rows) });
+        : document({ ...head, blocks: blocks(shown?.answer && tilesOf(shown.answer), rows) });
 }

@@ -13,7 +13,7 @@ The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf02
 | Family        | Class   | Needs | Calls | Mark                                                                      |
 | ------------- | ------- | ----- | ----- | ------------------------------------------------------------------------- |
 | `accounts`    | Channel |       | 1     | `sha256:4faa50957586241d9231b2308fca9c87a3e381e2f750a8f1971a2d427e614852` |
-| `activity`    | Channel |       | 1     | `sha256:eb9f70b3c13874378d1091a05f9a930640c69bbf62ed8db16d4c1f0c7c6ffcdd` |
+| `activity`    | Channel |       | 1     | `sha256:b4e56f322a8a5da7c2966c8eae7b02a57db99c19715b0c68654c5142a196b668` |
 | `automations` | Channel |       | 2     | `sha256:a10d290a0a7126dc56e7aa7dd5dd881f939e599e66db580ce2701b6110f577b6` |
 | `awake`       | Channel |       | 3     | `sha256:70b4828b19f3160637a51e4b0328578c9430670eaff1784dc78c476cf98e9f4e` |
 | `checks`      | Channel |       | 2     | `sha256:172d14fc749b55a34c398798ad21ec1f2ae131555a00f0fee4012beb4df6d0d0` |
