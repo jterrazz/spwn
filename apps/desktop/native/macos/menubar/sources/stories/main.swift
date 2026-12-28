@@ -452,7 +452,8 @@ func answer(_ key: String, _ heard: Heard, at seconds: TimeInterval) {
 }
 func panel(at seconds: TimeInterval) -> [String] {
     clock = moment.addingTimeInterval(seconds)
-    return Drawn.of(name: "Spwn Next", heard: flights.heard, unfolded: ["dev"], seen: flights.seen).written()
+    let zone = TimeZone(identifier: "UTC")!
+    return Drawn.of(name: "Spwn Next", heard: flights.heard, unfolded: ["dev"], zone: zone, seen: flights.seen).written()
 }
 func asks(_ key: String) -> Int {
     asked.filter { $0 == key }.count

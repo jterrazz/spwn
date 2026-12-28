@@ -33,10 +33,17 @@ func buttons(_ picture: NSBitmapImageRep) -> [Int] {
     }
 }
 
-// invariant: with no need, one, three or ten, the panel is no taller than 560 pt and ends on the same two buttons, seen
-// invariant: with no scroll. `--pictures <folder>` keeps each picture.
+// value: what the panel draws of an engine that refuses its status with a sentence of `words` words, and its repair.
 @MainActor
-func folding() -> Int {
+func refusing(_ words: Int) -> Drawn {
+    let long = Array(repeating: "stopped", count: words).joined(separator: " ")
+    let failure = ["code": "command.call-broke", "type": "failed", "when": long, "repair": long, "subject": Call.status]
+    let line = (try? JSONSerialization.data(withJSONObject: ["failure": failure])) ?? Data()
+    return Drawn.of(name: "Spwn Next", heard: [Call.status: Heard.fromLine(line)], unfolded: [])
+}
+
+// value: how the height is shared out, for each way the needs and the machines can be long.
+func sharing() -> Int {
     var failed = 0
     let shares: [(String, [CGFloat], [CGFloat])] = [
         ("all fits", [50, 200, 100, 40], [50, 200, 100, 40]),
@@ -54,21 +61,30 @@ func folding() -> Int {
             failed += 1
         }
     }
+    return failed
+}
+
+// invariant: with no need, one, three or ten, or a failure said in very many words, the panel is no taller than 560 pt
+// invariant: and ends on the same two buttons, seen with no scroll. `--pictures <folder>` keeps each picture.
+@MainActor
+func folding() -> Int {
+    var failed = sharing()
     let arguments = CommandLine.arguments
     let folder = arguments.firstIndex(of: "--pictures").flatMap { at in
         at + 1 < arguments.count ? URL(fileURLWithPath: arguments[at + 1]) : nil
     }
     var first: [Int]?
-    for count in [0, 1, 3, 10] {
-        guard let picture = needing(count).pictured() else {
-            print("FAIL panel of \(count) needs: no picture")
+    let panels = [0, 1, 3, 10].map { ("\($0)-needs", needing($0)) } + [("long-failure", refusing(400))]
+    for (name, drawn) in panels {
+        guard let picture = drawn.pictured() else {
+            print("FAIL panel \(name): no picture")
             failed += 1
             continue
         }
         if let folder {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try? picture.representation(using: .png, properties: [:])?
-                .write(to: folder.appendingPathComponent("panel-\(count)-needs.png"))
+                .write(to: folder.appendingPathComponent("panel-\(name).png"))
         }
         let seen = buttons(picture)
         let ink = seen.reduce(0, +)
@@ -76,9 +92,9 @@ func folding() -> Int {
         first = same
         let strays = zip(same, seen).map { abs($0 - $1) }.reduce(0, +)
         if picture.pixelsHigh <= 560, ink > 0, same.count == seen.count, Double(strays) <= Double(ink) * 0.02 {
-            print("ok panel of \(count) needs: \(picture.pixelsHigh) pt tall, its buttons seen")
+            print("ok panel \(name): \(picture.pixelsHigh) pt tall, its buttons seen")
         } else {
-            print("FAIL panel of \(count) needs: \(picture.pixelsHigh) pt tall, ink \(ink) at its end, \(strays) astray")
+            print("FAIL panel \(name): \(picture.pixelsHigh) pt tall, ink \(ink) at its end, \(strays) astray")
             failed += 1
         }
     }

@@ -4,5 +4,5 @@ machines:
   v dev · nothing needs you
     Load: CPU 12 %, memory 3.1 GB
   v lab · nothing needs you
-    Load: not read while stopped
+    Stopped
 footer: Open Spwn Next, Quit Spwn Next

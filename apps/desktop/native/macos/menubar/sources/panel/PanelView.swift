@@ -95,6 +95,7 @@ struct PanelView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(drawn.header.line)
                     .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
                 if let under = drawn.header.under {
                     Text(under)
