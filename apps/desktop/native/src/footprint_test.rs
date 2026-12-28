@@ -123,7 +123,7 @@ fn the_process_writes_the_opener_of_a_terminal_and_sets_the_memory_aside_and_no_
         .contains("if !crate::refusal::refusal(&engine, &state).is_some_and(|refused| refused.fresh) {"));
 }
 
-const PANEL: [(&str, &str); 14] = [
+const PANEL: [(&str, &str); 15] = [
     (
         "Chosen.swift",
         include_str!("../macos/menubar/sources/panel/Chosen.swift"),
@@ -155,6 +155,10 @@ const PANEL: [(&str, &str); 14] = [
     (
         "Drawn.swift",
         include_str!("../macos/menubar/sources/panel/Drawn.swift"),
+    ),
+    (
+        "Folded.swift",
+        include_str!("../macos/menubar/sources/panel/Folded.swift"),
     ),
     (
         "Glyph.swift",

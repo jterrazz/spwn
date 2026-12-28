@@ -57,7 +57,15 @@ export class Overviews {
         this.#titled = reads.titled;
     }
 
-    async #lines(context: Context, machine: Machine): Promise<readonly Line[]> {
+    async #still(context: Context, machine: Machine): Promise<boolean> {
+        return (await this.#stopped?.(context, machine.name())) === true;
+    }
+
+    // invariant: no page is asked its line of a machine that is stopped: what one kept of it was read while it ran.
+    async #lines(context: Context, machine: Machine, still: boolean): Promise<readonly Line[]> {
+        if (still) {
+            return [];
+        }
         const lines: Line[] = [];
         for (const shown of this.#briefs) {
             if (shown.brief === undefined) {
@@ -89,10 +97,12 @@ export class Overviews {
     }
 
     async brief(context: Context, machine: Machine): Promise<Briefs> {
+        const stopped = await this.#still(context, machine);
         return {
             ...(await this.#result(context, machine)),
             machine: machine.name(),
-            lines: await this.#lines(context, machine),
+            lines: await this.#lines(context, machine, stopped),
+            ...(stopped ? { stopped } : {}),
         };
     }
 
@@ -103,7 +113,7 @@ export class Overviews {
     // could not be read is left out.
     async read(context: Context, machine: Machine): Promise<Overview> {
         const needs = await this.#needs(context, machine.name());
-        const stopped = (await this.#stopped?.(context, machine.name())) === true;
+        const stopped = await this.#still(context, machine);
         const sized: Sized =
             this.#sized === undefined
                 ? {}
@@ -113,7 +123,7 @@ export class Overviews {
             machine: machine.name(),
             needs,
             ...(await this.#result(context, machine)),
-            lines: await this.#lines(context, machine),
+            lines: await this.#lines(context, machine, stopped),
             ...(stopped ? { stopped } : {}),
             ...(sized.cpus === undefined ? {} : { cpus: sized.cpus }),
             ...(sized.memory === undefined ? {} : { memory: sized.memory }),

@@ -7,10 +7,10 @@ use std::time::Duration;
 
 // value: the words an ask of Local Network is answered in, as the window reads them (`shell/macos.ts`, `reachedOf`):
 // value: the datagram left, so macOS lets the app through; macOS held every one of the first ask this process made,
-// value: whose prompt may still be on screen; or it held them on a later ask, or on the first after an earlier launch
-// value: was held, whose prompt was answered or left there; or the datagram failed another way, which
-// value: is a refusal or a Mac on no network, and nothing here tells them apart.
-pub const SAID: [&str; 3] = ["allowed", "not-yet", "refused-or-unreachable"];
+// value: whose prompt may still be on screen; or the datagram failed another way, which is a refusal or a Mac on no
+// value: network, and nothing here tells them apart; or macOS held an ask that follows one it had held whole, so the
+// value: owner had the time of its prompt: the one word the next launch is told of.
+pub const SAID: [&str; 4] = ["allowed", "not-yet", "refused-or-unreachable", "held"];
 
 // value: where the one datagram goes: the group of mDNS, which every local network has and no router passes on, at the
 // value: discard port, where no service reads.
@@ -94,9 +94,9 @@ pub fn answered(
 }
 
 // invariant: an ask is the first only once per process: `once` is turned at each, whatever it then finds, so a held
-// invariant: ask is said not yet one time and refused or unreachable at every later one. Once macOS held one
-// invariant: whole, in this launch or an earlier one, the next sends `BRIEF` times at most; a network that was down is
-// invariant: no refusal and shortens nothing.
+// invariant: ask is said not yet one time. Once macOS held one whole, in this launch or an earlier one, the next sends
+// invariant: `BRIEF` times at most, and is said held when macOS holds it whole too; a network that was down is no
+// invariant: refusal, is never said held and shortens nothing.
 pub fn asked(
     stood: &Stood,
     earlier: bool,
@@ -106,7 +106,8 @@ pub fn asked(
 ) -> &'static str {
     stood.recall(earlier);
     let first = !stood.asked.swap(true, Ordering::SeqCst);
-    let tries = if stood.kept_out.load(Ordering::SeqCst) { tries.min(BRIEF) } else { tries };
+    let again = stood.kept_out.load(Ordering::SeqCst);
+    let tries = if again { tries.min(BRIEF) } else { tries };
     let holding = Cell::new(true);
     let word = answered(
         first,
@@ -118,8 +119,13 @@ pub fn asked(
         },
         wait,
     );
-    stood.kept_out.store(word != SAID[0] && holding.get(), Ordering::SeqCst);
-    word
+    let kept_out = word != SAID[0] && holding.get();
+    stood.kept_out.store(kept_out, Ordering::SeqCst);
+    if again && kept_out && tries > 0 {
+        SAID[3]
+    } else {
+        word
+    }
 }
 
 // invariant: the ask of this process, which macOS holds the grant of: the datagram to the group, and nothing the

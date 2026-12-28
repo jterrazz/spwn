@@ -509,7 +509,7 @@ mac-native: mac-host door-test native-test ## On a Mac: cargo test of the door, 
 RELEASED_DEV = mkdir -p .artifacts/desktop && words=$$(bun specs/shipped/__setup__/words.ts release) && eval "$$words" && (cd apps/desktop/native && CARGO_TARGET_DIR=$(CURDIR)/.artifacts/desktop/target cargo build --features dev > $(CURDIR)/.artifacts/desktop/release-dev.log 2>&1; ran=$$?; rm -rf gen; exit $$ran) && { echo "refused: a release was built with the features of development (.artifacts/desktop/release-dev.log)" >&2; exit 2; }; grep -q 'a release never carries the features of development' .artifacts/desktop/release-dev.log || { echo "refused: the release with dev failed for another reason than its refusal (.artifacts/desktop/release-dev.log)" >&2; exit 2; }; echo "a release with dev was refused by build.rs"
 
 mac-menubar: mac-host ## On a Mac: the menu bar's stories and the placements of its panel
-	cd apps/desktop/native/macos/menubar && swift run -c release --scratch-path $(CURDIR)/.artifacts/desktop/menubar-stories menubar-stories
+	cd apps/desktop/native/macos/menubar && swift run -c release --scratch-path $(CURDIR)/.artifacts/desktop/menubar-stories menubar-stories --pictures $(CURDIR)/.artifacts/desktop/panel
 
 mac-bundle: mac-host bun ## On a Mac, for the checks on the built apps, never for mac-test: build-next.sh and build-release.sh build and sign each channel's app, then the plist case reads both bundles and fails if one is missing
 	sh apps/desktop/specs/bench/build-next.sh

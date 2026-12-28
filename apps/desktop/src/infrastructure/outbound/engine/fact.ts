@@ -26,7 +26,8 @@ export type Held = { readonly answer: unknown; readonly at: number };
 // value: one fact as the window holds it: its last answer, the revision told with it, whether that answer is true now,
 // value: from which instant a telling makes it so, and what its readers were last told. `asking` is when it was last
 // value: asked by its call, `answered` the same of the answer held, and `own` whether it is only read again after an act
-// value: of this window. `loud`, how many of its readers have its waits said.
+// value: of this window. `broken`, when a failure the watch told since `asking` was read. `loud`, how many of its readers
+// value: have its waits said.
 export type Fact = {
     answered: number | undefined;
     asking: number;
@@ -36,6 +37,7 @@ export type Fact = {
     readonly learned?: (held: Held) => void;
     readonly wanted: Wanted;
     ask: Stop;
+    broken: number | undefined;
     failed: boolean;
     held: Held | undefined;
     loud: number;
@@ -54,6 +56,7 @@ export function factOf(wanted: Wanted, held?: Held, learned?: Fact['learned']): 
         ask: nothing,
         asking: 0,
         breaks: breaking(),
+        broken: undefined,
         failed: false,
         held,
         ...(learned === undefined ? {} : { learned }),
@@ -145,11 +148,23 @@ export function told(fact: Fact, one: Told, at: number, retry: Stop): void {
 const isBefore = (at: number, then: number | undefined, now: number): then is number =>
     then !== undefined && at < then && then <= now;
 
+// value: what a telling read before the call ended leaves of the fact. The call may have been told a read older than that
+// value: one, so a last word that is not what the call said has the fact asked again; one no longer true waits for its next.
+function passed(fact: Fact, { stale, told: { kind } }: Change['facts'][number], ended: number) {
+    if (stale && !fact.failed) {
+        doubt(fact, undefined, fact.own);
+    }
+    const isKept = kind === 'answer' ? fact.settled : fact.failed;
+    fact.failed ||= kind !== 'answer';
+    return stale || isKept || fact.asking > ended;
+}
+
 // invariant: one order for every road into a fact. A telling goes by its revision; an answer to the call carries none and
 // invariant: stands at the instant it was asked. Of the two the one read later stays: a telling read before an answer is
-// invariant: dropped, and a call still open when one read since is told is hung up. A clock set back orders nothing. It
-// invariant: says whether that leaves the fact with its answer: one dropped for an answer no longer true has it asked. A
-// invariant: failure read before what is asked now is not said over that wait, whose own call says how it ends.
+// invariant: dropped, and a call still open when an answer read since is told is hung up. A clock set back orders nothing.
+// invariant: It says whether that leaves the fact with its answer: one dropped for an answer no longer true has it asked.
+// invariant: A failure read before what is asked now is not said over that wait, and one read since hangs up nothing: its
+// invariant: next try is still made, and only an answer it would give of before that failure is not heard (`isOutdone`).
 export function tells(fact: Fact, one: Change['facts'][number], now: number, retry: Stop): boolean {
     if (one.rev < fact.rev) {
         return true;
@@ -158,26 +173,30 @@ export function tells(fact: Fact, one: Change['facts'][number], now: number, ret
     fact.rev = one.rev;
     fact.settled &&= !one.stale;
     if (isBefore(at, fact.answered, now)) {
-        if (one.stale) {
-            doubt(fact, undefined, fact.own);
-        }
-        return one.stale || fact.settled || fact.asking > fact.answered;
+        return passed(fact, one, fact.answered);
     }
     fact.answered = undefined;
     if (one.told.kind !== 'answer' && isBefore(at, fact.asking, now)) {
+        // invariant: the engine's last word is then a failure, so what is held is never taken for it once the call is cut.
+        fact.failed = true;
         return true;
     }
-    if (at >= fact.asking) {
-        fact.ask();
-    }
     if (one.told.kind === 'answer') {
+        if (at >= fact.asking) {
+            fact.ask();
+        }
         fact.breaks.clear();
         learn(fact, { answer: one.told.answer, at }, !one.stale && at >= Math.min(fact.since, now));
     } else {
+        fact.broken = at;
         told(fact, one.told, at, retry);
     }
     return true;
 }
+
+// value: whether the watch told a failure read since this fact was last asked by its call.
+export const isOutdone = ({ asking, broken }: Fact, now: number): boolean =>
+    broken !== undefined && asking <= broken && broken <= now;
 
 // value: whether what is held is the last thing the engine said of the fact.
 export const isHeld = ({ failed, held }: Fact): boolean => held !== undefined && !failed;

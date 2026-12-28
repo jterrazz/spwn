@@ -313,6 +313,33 @@ describe('facts', () => {
         expect(engine.of('ports.list')).toHaveLength(2);
     });
 
+    test('a button pressed once its page left, or its window hid, asks nothing', () => {
+        // Given - two reads that failed, each with its button
+        const [engine, timer, { see, visibility }] = [holding(), clock(), eyes()];
+        const facts = factsOf({ timer, transport: engine.transport, visibility });
+        const presses: (() => void)[] = [];
+        const shows = (call: string) =>
+            facts(wanted(call))((read) => {
+                presses.push(...(read.kind === 'unread' && read.retry ? [read.retry] : []));
+            });
+        const [leaves] = [shows('ports.list'), shows('rules.list')];
+        const failure = { code: 'ports.unread', when: 'the disk is slow' };
+        engine.of('ports.list')[0]?.tell(line({ failure }));
+        engine.of('rules.list')[0]?.tell(line({ failure }));
+
+        // When - one page leaves and the window hides, each before its button is pressed
+        leaves?.();
+        presses[0]?.();
+        see(false);
+        presses[1]?.();
+
+        // Then - neither read is asked again
+        expect(presses).toHaveLength(2);
+        expect(
+            [engine.of('ports.list'), engine.of('rules.list')].map((all) => all.length),
+        ).toStrictEqual([1, 1]);
+    });
+
     test('a wait is said for a page that says its waits, never for a quiet one', () => {
         // Given - a fact a quiet reader watches first
         const [engine, timer, { visibility }, waits] = [holding(), clock(), eyes(), waitsOf()];

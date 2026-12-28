@@ -1,7 +1,7 @@
 import { asLook, background, withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Changed, Fact, Failed, Good, Kept, Reader, Time } from './fact.ts';
-import { datedOf, factOf, leftOf, partOf, unread, worthOf } from './fact.ts';
-import { finding } from './finding.ts';
+import { factOf, leftOf, partOf, unread, worthOf } from './fact.ts';
+import { finding, patiently } from './finding.ts';
 import { words } from './words.ts';
 
 // value: the worst wait of the timer, in milliseconds: a Mac that slept counts none of it, so no wait outlives a wake by
@@ -83,17 +83,17 @@ export class Facts {
 
     // value: the last answer or failure, when its read began soon enough, or that of a read made now, which askers share.
     async ask(fact: Fact): Promise<unknown> {
+        const since = this.#time.now();
         await this.mine(fact);
         const { turn } = fact;
         const oldest = this.#time.now() - Math.min(asked, fact.fresh.most * 1000);
-        const late = (since: number): boolean =>
-            fact.read < turn || since < oldest || since > this.#time.now();
-        if (late(fact.at)) {
+        const late = () => fact.read < turn || fact.at < oldest || fact.at > this.#time.now();
+        if (late()) {
             await this.#read(fact);
         }
-        // invariant: a read that was under way may have begun too long ago to answer this call, unless it has just failed.
-        if (late(datedOf(fact))) {
-            await this.#read(fact);
+        // invariant: a read under way may have begun too long ago to answer this call, by its answer or by its failure.
+        if (late()) {
+            await patiently(this.#time, fact, since, this.#read(fact));
         }
         if (fact.found.failure !== undefined) {
             throw fact.found.failure;

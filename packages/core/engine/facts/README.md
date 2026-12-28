@@ -25,7 +25,7 @@ and `most` is the oldest answer, in seconds, someone looking may see.
 | What happens                           | What the table does                                                                     |
 | -------------------------------------- | --------------------------------------------------------------------------------------- |
 | You ask, and the answer is young       | It hands the kept answer. Young is two seconds at most, or `most` when that is less.    |
-| You ask, and it is not                 | It reads once and answers everyone who asked meanwhile, even with a failure.            |
+| You ask, and it is not                 | It reads once and answers everyone who asked by then, even with a failure.              |
 | An act named in `after` begins or ends | The answer is stale, even if the act failed. It is read again at once if it is watched. |
 | An act settles a part of an answer     | That part alone is read again, for its machine, before the act answers.                 |
 | Such an act is still running           | Your call reads for itself, so an act sees what it just did. The next read is told.     |
@@ -36,7 +36,8 @@ and `most` is the oldest answer, in seconds, someone looking may see.
 | The engine ends                        | Each read under way is cancelled, and none begins after.                                |
 
 A read that takes ten seconds to fail is no longer young when it fails. Ask
-again, and it is read again.
+again, before or after it failed, and it is read again: you are never told how
+a read begun more than two seconds before your question failed.
 
 The two seconds are there for what you do outside Spwn. Stop a guest by
 hand, list your machines again, and the list is right.

@@ -29,6 +29,7 @@ type Stop = () => void;
 type Silent = 'facts.watch' | 'operations.watch';
 type Quiet<Call extends string> = [Call] extends [Silent] ? unknown : { readonly quiet?: never };
 type Options = {
+    readonly begun?: () => void;
     readonly report?: ((read: Pending) => void) | undefined;
     readonly resumeAfter?: () => number;
     readonly ready?: () => boolean;
@@ -41,7 +42,6 @@ type Options = {
     readonly coming?: Hearing['coming'];
 };
 const nothing = () => undefined;
-
 const dated = (read: Pending, last: number | undefined): Pending =>
     last === undefined ? read : { ...read, last };
 
@@ -98,7 +98,6 @@ function notices(link: Link, asked: Request, options: Options) {
         coming = true;
         sayComing(options.coming, show);
     };
-    const held = () => coming;
     return {
         act,
         deadline: deadlineOf(asked),
@@ -106,7 +105,7 @@ function notices(link: Link, asked: Request, options: Options) {
         date,
         operated,
         hold,
-        held,
+        held: () => coming,
         stuck: asked.stuck,
         begin: act ? undefined : options.report,
     };
@@ -165,7 +164,7 @@ export function request<const Call extends string>(
 ): Stop {
     const notice = notices(link, asked, options);
     let stop: Stop = nothing;
-    const tries = triesOf(link, notice, options.ready);
+    const tries = triesOf(link, notice, options);
     function start(): void {
         if (!tries.begin()) {
             return;

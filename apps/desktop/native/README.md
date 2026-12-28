@@ -140,7 +140,8 @@ The [Local Network probe](src/reach.rs) waits for the first press before
 sending anything. It sends a one-byte UDP datagram to `224.0.0.251:9`
 with one hop. It can try up to 20 times, one second apart. A send can
 trigger a system prompt. Once macOS held an ask, in this launch or an earlier
-one, the next tries three times: no prompt is left to wait for. Later permission reads can repeat the probe. A first `not-yet` can mean the prompt is pending. A later
+one after its prompt had its time (`held`), the next tries three times: no prompt is left to wait for. An ask
+that found no network, or a prompt left up when Spwn quit, shortens nothing. Later permission reads can repeat the probe. A first `not-yet` can mean the prompt is pending. A later
 `refused-or-unreachable` does not distinguish a denial from a network failure.
 After denial, change the setting in System Settings: macOS has no address for the
 list of Local Network, so the button opens Privacy & Security. macOS gives no way

@@ -81,16 +81,16 @@ describe('read', () => {
         expect(next).toBe('two');
     });
 
-    test('answers everyone who asks while it runs with one failure, and reads for who asks after', async () => {
-        // Given - a read that fails after ten seconds, asked, looked at, and asked again before its end
+    test('answers everyone who asked by then with one failure, and reads for who asks after', async () => {
+        // Given - a read that fails after ten seconds, asked, looked at, and asked again a second after it began
         const desk = new Desk({ fresh: { after: [], most: 60 } });
         desk.failure = slow.of('cups');
         desk.held = true;
         const first = failing(desk.ask());
         const watched = desk.watch();
-        await desk.clock.pass(9000);
-        const second = failing(desk.ask());
         await desk.clock.pass(1000);
+        const second = failing(desk.ask());
+        await desk.clock.pass(9000);
         await desk.release();
         const said = [await first, await second];
         const { reads } = desk;
@@ -106,6 +106,51 @@ describe('read', () => {
         expect([reads, next, desk.reads]).toStrictEqual([1, 'one', 2]);
         watched.leave();
         await watched.ended;
+    });
+
+    test('never tells who asked while it ran how a read begun long before failed', async () => {
+        // Given - a read under way for five seconds, asked again, that then fails as its cause ends
+        const desk = new Desk();
+        desk.failure = slow.of('cups');
+        desk.held = true;
+        const first = failing(desk.ask());
+        await desk.clock.pass(5000);
+        const second = desk.ask();
+        await settled();
+        await desk.release();
+        desk.failure = undefined;
+        await desk.release();
+
+        // Then - who asked first hears the failure, and who asked later what is true since
+        await expect(first).resolves.toContain('desk.slow');
+        await expect(second).resolves.toBe('one');
+        expect(desk.reads).toBe(2);
+    });
+
+    test('tells who asked while it ran why it failed when the next read has not ended in time', async () => {
+        // Given - a read that fails five seconds after a second question, and a next one that never ends
+        const desk = new Desk();
+        desk.failure = slow.of('cups');
+        desk.held = true;
+        const first = failing(desk.ask());
+        await desk.clock.pass(5000);
+        let said = '';
+        const hears = async (): Promise<void> => {
+            said = await failing(desk.ask());
+        };
+        const second = hears();
+        await desk.clock.pass(5000);
+        await desk.release();
+        await first;
+
+        // When - twenty-nine seconds passed since that question
+        await desk.clock.pass(23_900);
+        const early = said;
+        await desk.clock.pass(100);
+        await second;
+
+        // Then - it was told nothing before, and the reason then
+        expect([early, said.includes('desk.slow'), desk.reads]).toStrictEqual(['', true, 2]);
     });
 
     test('ends within its bound, and says so', async () => {

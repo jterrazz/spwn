@@ -151,7 +151,10 @@ export function overview(answer: string): Document {
                 briefs: read.lines.map((line) =>
                     brief({ says: kept(line.says), title: line.title }),
                 ),
-                none: `No page says anything of ${read.machine} yet.`,
+                none:
+                    read.stopped === true
+                        ? `${read.machine} is stopped, so nothing is read of it.`
+                        : `No page says anything of ${read.machine} yet.`,
             }),
         ],
         says: `${read.machine} · ${summary(standingOf(read))}`,
