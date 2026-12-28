@@ -147,11 +147,14 @@ export type Boot = {
 
 // value: a program to start: named from the root, its arguments, its environment whole (no name empty or holding
 // `=`, EINVAL otherwise), the folder it runs in, whether it leads a session of its own (so a group, and no terminal to
-// ask through), and whether it is handed pipes or the three streams of this process, its terminal.
+// ask through), whether it is handed pipes or the three streams of this process, its terminal, and `onto`, a file named
+// from the root that is its input in place of a pipe, opened once to be read and written: every descriptor the program
+// makes of it has one place, moved by its writes, so it never reads back what it wrote.
 export type Spawn = {
     readonly args: readonly string[];
     readonly environment: Readonly<Record<string, string>>;
     readonly folder?: string;
+    readonly onto?: string;
     readonly program: string;
     readonly reason?: string;
     readonly session: boolean;

@@ -109,8 +109,8 @@ export class Tart implements Technology {
     }
 
     async boot(context: Context, name: string, shares: readonly Share[]): Promise<void> {
-        const args = await this.#consoles.ran(context, name, shares);
-        await this.#live.start(context, name, this.#runs.command([...args, name]), this.poll);
+        const { args, onto } = await this.#consoles.ran(context, name, shares);
+        await this.#live.start(context, name, this.#runs.command([...args, name], onto), this.poll);
     }
 
     // invariant: a bridged run is never started without the proof of this guest's lockdown: no proof, or another
@@ -119,8 +119,8 @@ export class Tart implements Technology {
         if (run.proof?.names(name) !== true) {
             throw unlocked.of(`${name}: no proof of its lockdown`);
         }
-        const args = await this.#consoles.ran(context, name, run.shares);
-        const command = this.#runs.command([...args, '--net-bridged', run.onto, name]);
+        const { args, onto } = await this.#consoles.ran(context, name, run.shares);
+        const command = this.#runs.command([...args, '--net-bridged', run.onto, name], onto);
         await this.#live.start(context, name, command, this.poll);
     }
 

@@ -66,6 +66,7 @@ export class Runner implements Runs {
             args: [...(command.args ?? [])],
             environment,
             ...(command.dir === undefined || command.dir === '' ? {} : { folder: command.dir }),
+            ...(command.onto === undefined ? {} : { onto: command.onto }),
             program,
             reason: reasonOf(context),
             session: this.#sessions === 'own',

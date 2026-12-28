@@ -245,9 +245,16 @@ or newline. Use 1–63 lowercase letters, digits or dashes for the tag,
 starting with a letter or digit. Each folder gets a `--dir` argument
 with its tag and, for read-only access, `ro`.
 
-A run clears `consoles/<guest>` with mode `0600` and passes it as
-`--serial-path`. Treat the [console](internal/infrastructure/tart/consoles.ts)
-as private. A read gives its last 64 MiB, from a whole line on. Starting,
+### The console of a guest
+
+A run clears `consoles/<guest>` with mode `0600` and hands it to Tart as its
+standard input, named `--serial-path /dev/fd/0`. Tart opens that path once to
+read and once to write. Given the file's own path, it would type the guest its
+own words back, and a Linux login would answer them without end. Through the one
+descriptor both share a single place, past the last word written, so the guest
+is typed nothing.
+
+Treat the [console](internal/infrastructure/tart/consoles.ts) as private. A read gives its last 64 MiB, from a whole line on. Starting,
 renaming and deleting never read what comes before, so its length stops
 none of them. Nothing caps the file while the guest runs. Tart holds it
 open and writes at its own place, not at the end, so a file cut under it

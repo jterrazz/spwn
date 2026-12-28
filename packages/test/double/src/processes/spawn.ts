@@ -15,6 +15,7 @@ export interface Spawn {
     readonly args: readonly string[];
     readonly environment: Readonly<Record<string, string>>;
     readonly folder?: string;
+    readonly onto?: string;
     readonly program: string;
     readonly session: boolean;
     readonly streams: 'attended' | 'piped';
@@ -163,6 +164,7 @@ function handedOf(double: Doubled, spawn: Spawn): Handed {
             each.args.every((word, at) => spawn.args[at] === word) &&
             sameEnvironment(each.environment, spawn.environment) &&
             each.folder === (spawn.folder !== undefined) &&
+            spawn.onto === undefined &&
             each.session === spawn.session,
     );
     return (

@@ -1,3 +1,4 @@
+import { closeSync, constants as files, openSync } from 'node:fs';
 import { constants as system } from 'node:os';
 import { isatty } from 'node:tty';
 
@@ -80,6 +81,30 @@ function child(started: Started, numbered: Numbering['numbered']): Child {
     };
 }
 
+// invariant: a file a program writes on is opened here once, never through a link, and this process's descriptor of it
+// is let go once the program was started or refused: the program alone holds it, so it outlives this process.
+function begun(spawn: Spawn): Started {
+    const streams = spawn.streams === 'piped' ? 'pipe' : 'inherit';
+    const onto =
+        spawn.onto === undefined
+            ? undefined
+            : openSync(spawn.onto, files.O_RDWR + files.O_NOFOLLOW);
+    try {
+        return Bun.spawn([spawn.program, ...spawn.args], {
+            ...(spawn.folder === undefined ? {} : { cwd: spawn.folder }),
+            detached: spawn.session,
+            env: { ...spawn.environment },
+            stderr: streams,
+            stdin: onto ?? streams,
+            stdout: streams,
+        });
+    } finally {
+        if (onto !== undefined) {
+            closeSync(onto);
+        }
+    }
+}
+
 export async function spawned(
     numbered: Numbering['numbered'],
     spawn: Spawn,
@@ -87,23 +112,15 @@ export async function spawned(
     const unwritable = Object.keys(spawn.environment).some(
         (name) => name === '' || name.includes('='),
     );
-    if (unwritable || !spawn.program.startsWith('/') || spawn.folder?.startsWith('/') === false) {
+    if (
+        unwritable ||
+        !spawn.program.startsWith('/') ||
+        spawn.folder?.startsWith('/') === false ||
+        spawn.onto?.startsWith('/') === false
+    ) {
         return { errno: system.errno.EINVAL };
     }
-    const streams = spawn.streams === 'piped' ? 'pipe' : 'inherit';
-    return await settled(numbered, () =>
-        child(
-            Bun.spawn([spawn.program, ...spawn.args], {
-                ...(spawn.folder === undefined ? {} : { cwd: spawn.folder }),
-                detached: spawn.session,
-                env: { ...spawn.environment },
-                stderr: streams,
-                stdin: streams,
-                stdout: streams,
-            }),
-            numbered,
-        ),
-    );
+    return await settled(numbered, () => child(begun(spawn), numbered));
 }
 
 // invariant: a signal is sent to one process, or to the group one leads when its number is below zero, named by a
