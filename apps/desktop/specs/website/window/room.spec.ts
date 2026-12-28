@@ -105,7 +105,9 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
                 route: 'settings',
                 width,
             });
-            const row = page.locator('.setrow').last();
+            // invariant: the first row is drawn with the title, where the last one is only the last until a later read
+            // invariant: draws another below it.
+            const row = page.locator('.setrow').first();
             await row.evaluate((drawn, said) => {
                 drawn.innerHTML =
                     `<div class="tx"><b>Local Network</b><span>${said}</span></div>` +
