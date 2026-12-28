@@ -27,6 +27,7 @@ export function swapped(files: Files, folder: string, from: { at: number }): Fil
         read: files.read.bind(files),
         remove: files.remove.bind(files),
         stream: files.stream.bind(files),
+        tail: files.tail.bind(files),
         tighten: files.tighten.bind(files),
         under: files.under.bind(files),
         unlink: files.unlink.bind(files),

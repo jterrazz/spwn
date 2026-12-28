@@ -6,6 +6,7 @@ import { readFileSync, renameSync } from 'node:fs';
 import { BINARY, ENGINE, GUARD, LEFT, LOST, OPENED, ROOT, TART, TART_SUM } from './built.js';
 import { placed } from './placed.js';
 import { standIn } from './stand-in.js';
+import { watched } from './stuck.js';
 import { swept } from './swept.js';
 
 // invariant: an engine that stops answering in the middle of a call: it holds the socket, takes each connection, and
@@ -142,7 +143,14 @@ export default function setup(): () => void {
         }),
         0o755,
     );
+    const unwatched = watched({
+        program: OPENED,
+        say: (text) => {
+            process.stderr.write(text);
+        },
+    });
     return () => {
+        unwatched();
         swept();
     };
 }

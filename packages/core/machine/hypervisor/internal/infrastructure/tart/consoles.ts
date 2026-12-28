@@ -1,14 +1,21 @@
 import { noFile } from '../../../../../engine/system/contract/errors.ts';
-import type { Files, Read } from '../../../../../engine/system/contract/files.ts';
+import type { Files, Tail } from '../../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import type { Share } from '../../../contract/hypervisor.ts';
 import type { Console } from '../../application/gateway/technology.ts';
 import { absent, nothing } from './said.ts';
 
-// value: the folder of the consoles of the guests, in the engine's own folder of data, and how much of one is read.
+// value: the folder of the consoles of the guests, in the engine's own folder of data, and how much of the end of one is
+// read: a guest on for weeks writes far more.
 const consoles = 'consoles';
 export const runBound = 64 * 1024 * 1024;
+
+// value: the words of a console, from its first whole line on when its start was left out.
+function decoded({ bytes, cut }: Tail): string {
+    const from = cut ? bytes.indexOf(0x0a) + 1 : 0;
+    return new TextDecoder().decode(bytes.subarray(from));
+}
 
 // value: the consoles of the guests: what each guest's last run wrote, in the engine's folder of data when one is
 // given, and what each run said as it ended, held in the engine's memory alone.
@@ -36,7 +43,8 @@ export class Consoles {
 
     // invariant: a run writes its guest's serial console to a file of its own in the engine's folder of data, emptied
     // before the run so the console is one run's, and made there first, since `tart` refuses a console that is not
-    // there; each share is one `--dir`, its folder, then `ro` when the guest may only read it, then its tag. With no
+    // there. None of the console before it is read, so its length never keeps a guest from starting; a link, or a file of
+    // another, is refused and never emptied. Each share is one `--dir`, its folder, then `ro` when the guest may only read it, then its tag. With no
     // folder of data, a proof that names none, the run writes no console.
     async ran(
         context: Context,
@@ -49,7 +57,7 @@ export class Consoles {
             await this.files.make(context, consoles);
             let seen = nothing;
             try {
-                const before = await this.files.read(context, console, runBound);
+                const before = await this.files.tail(context, console, 0);
                 ({ seen } = before);
             } catch (error) {
                 if (held(error)?.mode.code !== noFile.code) {
@@ -66,23 +74,23 @@ export class Consoles {
         return args;
     }
 
-    // invariant: the console is the file the last run of the guest wrote, read through the door of the engine's folder
+    // invariant: the console is the end of the file the last run of the guest wrote, read through the door of the engine's folder
     // of data, then what that run said; a guest that never ran here has neither.
     async read(context: Context, name: string): Promise<Console> {
         const said = this.told(name);
         const written = await this.#written(context, name);
         return {
-            console: written === undefined ? '' : new TextDecoder().decode(written.bytes),
+            console: written === undefined ? '' : decoded(written),
             said,
         };
     }
 
-    async #written(context: Context, name: string): Promise<Read | undefined> {
+    async #written(context: Context, name: string): Promise<Tail | undefined> {
         if (this.files === undefined) {
             return undefined;
         }
         try {
-            return await this.files.read(context, `${consoles}/${name}`, runBound);
+            return await this.files.tail(context, `${consoles}/${name}`, runBound);
         } catch (error) {
             if (absent(error)) {
                 return undefined;
@@ -91,8 +99,8 @@ export class Consoles {
         }
     }
 
-    // invariant: a guest renamed takes its console with it: written whole at its new name over what was there, then
-    // removed from its old one only while it is still what was read, and what its last run said kept under its new
+    // invariant: a guest renamed takes its console with it, as much of its end as a read gives: written at its new name
+    // over what was there, then removed from its old one only while it is still the file that was read, and what its last run said kept under its new
     // name; a guest that never ran has none to carry.
     async carried(context: Context, from: string, to: string): Promise<void> {
         this.remember(to, this.told(from));
@@ -103,7 +111,7 @@ export class Consoles {
         }
         let seen = nothing;
         try {
-            const there = await this.files.read(context, `${consoles}/${to}`, runBound);
+            const there = await this.files.tail(context, `${consoles}/${to}`, 0);
             ({ seen } = there);
         } catch {
             seen = nothing;
@@ -117,7 +125,7 @@ export class Consoles {
     }
 
     // invariant: a guest deleted leaves nothing of its own in the engine's folder of data: its console goes with it,
-    // and what its last run said is forgotten.
+    // however long it is, and what its last run said is forgotten.
     async forgotten(context: Context, name: string): Promise<void> {
         this.remember(name, '');
         if (this.files === undefined) {
@@ -125,7 +133,7 @@ export class Consoles {
         }
         let read;
         try {
-            read = await this.files.read(context, `${consoles}/${name}`, runBound);
+            read = await this.files.tail(context, `${consoles}/${name}`, 0);
         } catch {
             return;
         }

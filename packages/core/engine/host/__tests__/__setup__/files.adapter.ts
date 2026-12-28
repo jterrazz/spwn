@@ -21,6 +21,7 @@ export function door(given: Partial<Files>): Files {
         remove: unused,
         stream: unused,
         folderMode: unused,
+        tail: unused,
         tighten: unused,
         under: unused,
         unlink: unused,

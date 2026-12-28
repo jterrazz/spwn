@@ -1,10 +1,10 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { changed, noFile, tooLarge, twoNames } from '../../contract/errors.ts';
-import type { Read, Stream } from '../../contract/files.ts';
+import type { Read, Stream, Tail } from '../../contract/files.ts';
 import type { Described } from '../../contract/kernel.ts';
 import { PastError } from '../../contract/past.ts';
 import { rights } from '../domain/rights.ts';
-import { chunks, readAll } from './chunks.ts';
+import { chunk, chunks, readAll } from './chunks.ts';
 import { openedFile } from './named.ts';
 import type { Opened } from './named.ts';
 import type { Reach } from './reach.ts';
@@ -59,6 +59,34 @@ export async function readFile(reach: Reach, name: string, most: number): Promis
             mode: rights(file.stat.mode),
             owner: file.stat.uid,
             seen: { sum: data.sum, there: true },
+        };
+    });
+}
+
+// invariant: the end is read from its own place in the file, so what comes before it costs nothing, whatever its size;
+// what is written past the length the file had when it was opened is left to the next read.
+export async function tailOf(reach: Reach, name: string, most: number): Promise<Tail> {
+    return await inspected(reach, name, Number.MAX_SAFE_INTEGER, async ({ fd, stat }) => {
+        const bytes = new Uint8Array(Math.min(stat.size, most));
+        const from = stat.size - bytes.length;
+        let done = 0;
+        while (done < bytes.length) {
+            const into = bytes.subarray(done, done + chunk);
+            const told = await reach.kernel.boot.read(fd, into.length, into, from + done);
+            const part = reach.sure(name, told);
+            if (part.length === 0) {
+                break;
+            }
+            bytes.set(part, done);
+            done += part.length;
+        }
+        const file = { dev: stat.dev, ino: stat.ino };
+        return {
+            bytes: bytes.subarray(0, done),
+            cut: from > 0,
+            mode: rights(stat.mode),
+            owner: stat.uid,
+            seen: { file, sum: '', there: true },
         };
     });
 }

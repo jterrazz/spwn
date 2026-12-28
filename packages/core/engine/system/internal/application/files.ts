@@ -9,6 +9,7 @@ import type {
     Read,
     Seen,
     Stream,
+    Tail,
 } from '../../contract/files.ts';
 import type { Kernel, Door as Verbs } from '../../contract/kernel.ts';
 import type { FolderIdentity, Identity } from '../../contract/local.ts';
@@ -27,7 +28,7 @@ import { moved } from './move.ts';
 import { held, ownFolder, still } from './named.ts';
 import { Reach } from './reach.ts';
 import type { Spot } from './reach.ts';
-import { digestFile, readFile, sizeOf, streamFile } from './reading.ts';
+import { digestFile, readFile, sizeOf, streamFile, tailOf } from './reading.ts';
 import { tightened } from './tighten.ts';
 import { unlinked } from './unlink.ts';
 import { unpacked } from './unpack.ts';
@@ -69,6 +70,9 @@ export class Files implements Door {
     async read(_context: Context, name: string, most: number): Promise<Read> {
         return await readFile(this.#reach, name, most);
     }
+
+    readonly tail = async (_context: Context, name: string, most: number): Promise<Tail> =>
+        await tailOf(this.#reach, name, most);
 
     readonly stream = async (_context: Context, name: string, most: number): Promise<Stream> =>
         await streamFile(this.#reach, name, most);
