@@ -1,31 +1,12 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import type { Extension } from '../../../../../extension/extension.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { leftOf } from '../__setup__/listed.ts';
-import { fails, machineOf, projectOf, refusedOf, shownDigest, words } from '../__setup__/proofs.ts';
+import { beat, machineOf, projectOf, refusedOf, shownDigest, words } from '../__setup__/proofs.ts';
 import { following, updating } from '../__setup__/updating.ts';
 
 function at(local: string): Date {
     return new Date(local);
-}
-
-// value: the beat of the job `nightly` at a time: what ran on the machine, and what the job threw, if anything.
-async function beat(
-    part: Extension,
-    machine: Machine,
-    when: Date,
-): Promise<readonly [readonly string[], string]> {
-    const nightly = (part.jobs ?? []).find((job) => job.name === 'nightly');
-    const before = machine.ran.length;
-    try {
-        await nightly?.run(background(), machine, when);
-        return [machine.ran.slice(before), ''];
-    } catch (error) {
-        return [machine.ran.slice(before), fails(error)];
-    }
 }
 
 // value: what `machinefile follow` answers, of the hour given, none for no night.

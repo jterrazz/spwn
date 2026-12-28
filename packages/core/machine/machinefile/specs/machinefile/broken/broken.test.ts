@@ -1,36 +1,17 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import type { Extension } from '../../../../../extension/extension.ts';
 import { moving } from '../../../../../extension/filed.ts';
 import { defineKey } from '../../../../../extension/key.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
 import { echo } from '../../../../../kernel/failure/failure.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
 import { leftOf } from '../__setup__/listed.ts';
-import { fails, machineOf, projectOf } from '../__setup__/proofs.ts';
+import { beat, machineOf, projectOf } from '../__setup__/proofs.ts';
 
 // value: a time with no offset is this computer's own, as the hour of a nightly update is.
 function at(local: string): Date {
     return new Date(local);
-}
-
-// value: the beat of the job `nightly` at a time: what ran on the machine, and what the job threw, if anything.
-async function beat(
-    part: Extension,
-    machine: Machine,
-    when: Date,
-): Promise<readonly [readonly string[], string]> {
-    const nightly = (part.jobs ?? []).find((job) => job.name === 'nightly');
-    const before = machine.ran.length;
-    try {
-        await nightly?.run(background(), machine, when);
-        return [machine.ran.slice(before), ''];
-    } catch (error) {
-        return [machine.ran.slice(before), fails(error)];
-    }
 }
 
 // value: a key that plans one step, `say` what it wants, and whose update fails in the words given.
