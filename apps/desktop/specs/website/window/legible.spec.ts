@@ -4,6 +4,7 @@ import { website } from '../website.specification.ts';
 import {
     boxOf,
     closed,
+    contrastOf,
     shown,
     stalled,
     textIn,
@@ -102,6 +103,85 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
         const row = (name: string) => page.locator('.tbl.fleet tbody tr', { hasText: name });
         await expect(visible(row('support'))).resolves.toMatch(/Running/u);
         await expect(visible(row('books'))).resolves.toMatch(/Stopped/u);
+        await page.context().close();
+    });
+
+    test('the 100% line and the last figures of a device away stay readable', async () => {
+        // Given - a machine with its load, then a device that no longer answers
+        const load = await windowOn(website, engine, {
+            query: 'real',
+            route: 'machine/dev/overview',
+            width: 1440,
+        });
+        const away = await windowOn(website, engine, {
+            query: 'drawn',
+            route: 'machine/mac-mini-old/overview',
+            width: 1440,
+        });
+        await shown(load, 'main .scale-line');
+        await shown(away, 'main .wg.dim .share i');
+
+        // Then - a mark stands out 3 to 1, a text 4.5 to 1
+        const line = await contrastOf(load.locator('main .scale-line'), 'border-bottom-color');
+        const share = await contrastOf(
+            away.locator('main .wg.dim .share i').first(),
+            'background-color',
+        );
+        const unit = await contrastOf(away.locator('main .wg.dim .fig small').first(), 'color');
+        expect(line).toBeGreaterThanOrEqual(3);
+        expect(share).toBeGreaterThanOrEqual(3);
+        expect(unit).toBeGreaterThanOrEqual(4.5);
+        await load.context().close();
+        await away.context().close();
+    });
+
+    test('the ring of the keyboard is whole on a fact and on a tab', async () => {
+        // Given - the page of a machine, driven by the keyboard
+        const page = await windowOn(website, engine, {
+            query: 'real',
+            route: 'machine/dev/overview',
+            width: 1440,
+        });
+        await page.keyboard.press('Tab');
+
+        // Then - the ring is drawn on the four sides, across the middle and down it
+        const sidesOf = async (control: string): Promise<readonly number[]> => {
+            const item = page.locator(`main ${control}`).first();
+            await item.focus();
+            const box = await boxOf(item);
+            const clip = {
+                height: box.height + 12,
+                width: box.width + 12,
+                x: box.x - 6,
+                y: box.y - 6,
+            };
+            const picture = await page.screenshot({ clip });
+            return await item.evaluate(async (el, png) => {
+                const bytes = Uint8Array.from(atob(png), (one) => one.codePointAt(0) ?? 0);
+                const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+                const canvas = new OffscreenCanvas(image.width, image.height);
+                const pixels = canvas.getContext('2d');
+                if (!pixels) {
+                    throw new Error('Cannot read the drawn ring');
+                }
+                pixels.fillStyle = getComputedStyle(el).getPropertyValue('--focus');
+                pixels.fillRect(0, 0, 1, 1);
+                const ring = [...pixels.getImageData(0, 0, 1, 1).data];
+                pixels.drawImage(image, 0, 0);
+                const strokes = (across: boolean): number => {
+                    const { data } = across
+                        ? pixels.getImageData(0, Math.floor(image.height / 2), image.width, 1)
+                        : pixels.getImageData(Math.floor(image.width / 2), 0, 1, image.height);
+                    const on = Array.from({ length: data.length / 4 }, (_, at) =>
+                        ring.every((value, i) => Math.abs(value - (data[at * 4 + i] ?? 0)) < 16),
+                    );
+                    return on.filter((one, at) => one && on[at - 1] !== true).length;
+                };
+                return [strokes(true), strokes(false)];
+            }, picture.toString('base64'));
+        };
+        await expect(sidesOf('.facts button')).resolves.toStrictEqual([2, 2]);
+        await expect(sidesOf('.tabs [aria-selected="false"]')).resolves.toStrictEqual([2, 2]);
         await page.context().close();
     });
 

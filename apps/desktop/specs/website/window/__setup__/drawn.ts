@@ -160,3 +160,48 @@ export async function leavable(site: URL, address: string): Promise<Page> {
     await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
     return page;
 }
+
+/** The contrast of one colour of an element with what lies under it, each opacity above it counted. */
+export async function contrastOf(
+    item: Locator,
+    colour: '--bar' | 'background-color' | 'border-bottom-color' | 'color',
+): Promise<number> {
+    return await item.evaluate((el, drawn) => {
+        const pixel = document.createElement('canvas').getContext('2d');
+        if (!pixel) {
+            throw new Error('Cannot measure colours');
+        }
+        type Paint = readonly [number, number, number, number];
+        const read = (color: string): Paint => {
+            pixel.clearRect(0, 0, 1, 1);
+            pixel.fillStyle = color;
+            pixel.fillRect(0, 0, 1, 1);
+            const [red = 0, green = 0, blue = 0, alpha = 0] = pixel.getImageData(0, 0, 1, 1).data;
+            return [red, green, blue, alpha / 255];
+        };
+        const over = (top: Paint, base: Paint): Paint => {
+            const alpha = top[3] + base[3] * (1 - top[3]);
+            const mix = (i: 0 | 1 | 2) =>
+                alpha === 0 ? 0 : (top[i] * top[3] + base[i] * base[3] * (1 - top[3])) / alpha;
+            return [mix(0), mix(1), mix(2), alpha];
+        };
+        const light = (own: Paint): number => {
+            let seen = own;
+            for (let node: Element | null = el; node; node = node.parentElement) {
+                const style = getComputedStyle(node);
+                if (node !== el || drawn === 'border-bottom-color' || drawn === 'color') {
+                    seen = over(seen, read(style.backgroundColor));
+                }
+                seen = [seen[0], seen[1], seen[2], seen[3] * Number(style.opacity)];
+            }
+            const linear = (i: 0 | 1 | 2) => {
+                const c = (seen[i] * seen[3]) / 255;
+                return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.05 + 0.2126 * linear(0) + 0.7152 * linear(1) + 0.0722 * linear(2);
+        };
+        const mark = light(read(getComputedStyle(el).getPropertyValue(drawn)));
+        const ground = light([0, 0, 0, 0]);
+        return Math.max(mark, ground) / Math.min(mark, ground);
+    }, colour);
+}

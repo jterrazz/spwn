@@ -72,6 +72,17 @@
 .mh .facts .lnk {
     color: var(--t2);
 }
+/* invariant: the ring of a fact goes around its words, clear of the margin the line is clipped of. */
+.mh .facts > :focus-visible {
+    outline: none;
+}
+.mh .facts > :focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 20px;
+    border: 2px solid var(--focus);
+    border-radius: inherit;
+}
 .mh .away2 {
     color: var(--t3);
     margin-top: var(--sp1);
