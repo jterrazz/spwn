@@ -154,7 +154,10 @@ export type Opened = { readonly local: Local } | { readonly refused: string };
 // told its output and its errors alike, for a program that says on either what a person must read while it waits, and
 // says how long it may wait. `bytes`
 // asks for its output as the bytes it said too, for a program whose output is no text. `talk` asks a program as it runs,
-// in place of an `input`. `started` is told the pid of the program as soon as it runs, which leads a group of its own.
+// in place of an `input`. `onto` is a file, by a path from the root, the program is handed as its standard input in
+// place of both, to write on through `/dev/fd/0`: it stays the program's own once the engine ended, and what the
+// program writes there it never reads back. `started` is told the pid of the program as soon as it runs, which leads a
+// group of its own.
 export type Command = {
     readonly args?: readonly string[];
     readonly bytes?: boolean;
@@ -163,6 +166,7 @@ export type Command = {
     readonly heard?: (said: string) => void;
     readonly input?: Value;
     readonly most?: number;
+    readonly onto?: string;
     readonly overheard?: Hearing;
     readonly program: string;
     readonly started?: (pid: number) => void;

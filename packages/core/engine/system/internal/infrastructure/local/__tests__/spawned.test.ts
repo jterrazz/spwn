@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { constants as system } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,6 +9,10 @@ import { onGuest, settled } from './__setup__/guest.ts';
 import { temporaryFolder } from './__setup__/temporary.ts';
 
 const states: string[] = [];
+
+// value: a program's input opened twice, to read and to write: by its path on a Mac, as `tart` opens a console, and by
+// its descriptor elsewhere, where that path would open the file anew.
+const twice = process.platform === 'darwin' ? 'exec 4</dev/fd/0 5<>/dev/fd/0' : 'exec 4<&0 5>&0';
 
 async function drained(next: () => Promise<Uint8Array | undefined>): Promise<string> {
     const chunks: Uint8Array[] = [];
@@ -133,6 +137,62 @@ onGuest('spawned', () => {
 
         // Then - it holds the one variable, and nothing of this process's own
         expect([printed, await child?.exited]).toStrictEqual(['A=1\n', { code: 0 }]);
+    });
+
+    test('a program handed a file to write on is never given back what it wrote there, and the file keeps it', async () => {
+        // Given - an empty file, and a program that opens its input twice, writes on one and reads the other
+        const kernel = realKernel(ending);
+        const state = temporaryFolder('onto');
+        states.push(state);
+        const console = join(state, 'console');
+        writeFileSync(console, '', { mode: 0o600 });
+        const started = await kernel.spawn({
+            args: ['-c', `${twice}; echo login: >&5; read back <&4; echo "back=$back"`],
+            environment: {},
+            onto: console,
+            program: '/bin/sh',
+            session: true,
+            streams: 'piped',
+        });
+        const child = 'value' in started ? started.value : undefined;
+        const printed = child === undefined ? '' : await drained(child.output);
+
+        // Then - it read nothing back, and the file holds its words
+        expect([printed, await child?.exited, readFileSync(console, 'utf8')]).toStrictEqual([
+            'back=\n',
+            { code: 0 },
+            'login:\n',
+        ]);
+    });
+
+    test('a file to write on that is a link or is not there starts nothing', async () => {
+        // Given - a link to a file, and a name with nothing at it
+        const kernel = realKernel(ending);
+        const state = temporaryFolder('onto');
+        states.push(state);
+        writeFileSync(join(state, 'file'), 'kept', { mode: 0o600 });
+        symlinkSync(join(state, 'file'), join(state, 'link'));
+
+        // When - a program that would write is started on each
+        const told = await Promise.all(
+            ['link', 'absent'].map(
+                async (name) =>
+                    await kernel.spawn({
+                        args: ['-c', 'echo written >&0'],
+                        environment: {},
+                        onto: join(state, name),
+                        program: '/bin/sh',
+                        session: true,
+                        streams: 'piped',
+                    }),
+            ),
+        );
+
+        // Then - each is refused by the system, and the file the link leads to is as it was
+        expect([told, readFileSync(join(state, 'file'), 'utf8')]).toStrictEqual([
+            [{ errno: system.errno.ELOOP }, { errno: system.errno.ENOENT }],
+            'kept',
+        ]);
     });
 
     test('an environment with an empty name or a name holding "=" is refused, and nothing is started', async () => {

@@ -11,6 +11,15 @@ import { absent, nothing } from './said.ts';
 const consoles = 'consoles';
 export const runBound = 64 * 1024 * 1024;
 
+// invariant: `tart` 2.42.0 opens the path of a console twice, to read what the guest is typed and to write what it says
+// (`Run.swift`), so a file named by its path types the guest its own words back, which its login answers for ever. A
+// console is handed to `tart` as its standard input, one file opened once, and named by that descriptor: on a Mac both
+// openings share its one place, always past the last word written, so the guest is typed nothing.
+const handed = '/dev/fd/0';
+
+// value: what a run of a guest is told, and the file of its console it is handed, none with no folder of data.
+type Told = { readonly args: readonly string[]; readonly onto: string | undefined };
+
 // value: the words of a console, from its first whole line on when its start was left out.
 function decoded({ bytes, cut }: Tail): string {
     const from = cut ? bytes.indexOf(0x0a) + 1 : 0;
@@ -42,16 +51,13 @@ export class Consoles {
     }
 
     // invariant: a run writes its guest's serial console to a file of its own in the engine's folder of data, emptied
-    // before the run so the console is one run's, and made there first, since `tart` refuses a console that is not
-    // there. None of the console before it is read, so its length never keeps a guest from starting; a link, or a file of
+    // before the run so the console is one run's, and made there first, since a console that is not there
+    // starts nothing. None of the console before it is read, so its length never keeps a guest from starting; a link, or a file of
     // another, is refused and never emptied. Each share is one `--dir`, its folder, then `ro` when the guest may only read it, then its tag. With no
     // folder of data, a proof that names none, the run writes no console.
-    async ran(
-        context: Context,
-        name: string,
-        shares: readonly Share[],
-    ): Promise<readonly string[]> {
+    async ran(context: Context, name: string, shares: readonly Share[]): Promise<Told> {
         const args = ['run', '--no-graphics'];
+        let onto: string | undefined;
         if (this.files !== undefined) {
             const console = `${consoles}/${name}`;
             await this.files.make(context, consoles);
@@ -65,13 +71,14 @@ export class Consoles {
                 }
             }
             await this.files.write(context, console, { data: new Uint8Array(), mode: 0o600, seen });
-            args.push('--serial-path', `${this.#data}/${console}`);
+            onto = `${this.#data}/${console}`;
+            args.push('--serial-path', handed);
         }
         for (const share of shares) {
             args.push(`--dir=${share.folder}:${share.readOnly ? 'ro,' : ''}tag=${share.tag}`);
         }
         this.remember(name, '');
-        return args;
+        return { args, onto };
     }
 
     // invariant: the console is the end of the file the last run of the guest wrote, read through the door of the engine's folder

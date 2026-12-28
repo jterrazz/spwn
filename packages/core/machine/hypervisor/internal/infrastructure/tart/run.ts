@@ -58,8 +58,9 @@ export class Runs {
         this.#own = own;
     }
 
-    command(args: readonly string[]): Command {
-        return { args, env: environment(this.folder), program: this.binary };
+    command(args: readonly string[], onto?: string): Command {
+        const command = { args, env: environment(this.folder), program: this.binary };
+        return onto === undefined ? command : { ...command, onto };
     }
 
     // invariant: a run of `tart` is made only once its file was looked at again, is still the one the engine read, and
