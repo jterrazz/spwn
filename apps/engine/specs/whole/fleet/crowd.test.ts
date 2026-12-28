@@ -5,7 +5,7 @@ import { drawer } from '../../../__tests__/support/shapes.ts';
 import type { Draw } from '../../../__tests__/support/shapes.ts';
 import { homed, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
-import { call } from '../__setup__/life.ts';
+import { call, lingering } from '../__setup__/life.ts';
 import {
     acts,
     done,
@@ -25,8 +25,8 @@ import { followed, replaced } from './__setup__/repairs.ts';
 // value: one call of a crowd: what it does, and the machine it names.
 type Asked = { readonly act: Act; readonly name: string };
 
-// value: a call of a crowd that ended, and how.
-type Heard = Asked & { readonly ends: string };
+// value: a call of a crowd that ended, how, and the words it was answered.
+type Heard = Asked & { readonly ends: string; readonly said: string };
 
 // value: the calls asked at one moment.
 const crowd = 6;
@@ -131,8 +131,8 @@ async function late(): Promise<string> {
 
 // value: how a call ended, or that no answer came in time.
 async function answered(place: Place, { act, name }: Asked): Promise<Heard> {
-    const answer = async (): Promise<string> => ended(await call(place, act.line(name)));
-    return { act, ends: await Promise.race([answer(), late()]), name };
+    const said = await Promise.race([call(place, act.line(name)), late()]);
+    return { act, ends: ended(said), name, said };
 }
 
 // value: what is drawn, and for how many moments, from the fleet as it stands.
@@ -158,7 +158,7 @@ async function crowds(
         const now = await listed(place);
         const found = explained(fleet, heard, now);
         if (found === undefined) {
-            const calls = heard.map((one) => `${one.act.line(one.name)} ${one.ends}`);
+            const calls = heard.map((one) => `${one.act.line(one.name)} ${one.said}`);
             return { kept, unexplained: [{ before: listing(fleet), calls, moment, now }] };
         }
         fleet = found;
@@ -211,6 +211,23 @@ describe('crowd', () => {
         },
         60_000,
     );
+
+    // invariant: the emulated system never ends a machine by itself: a run of a guest that is slow to end leaves the
+    // next one its place, as the real one does.
+    test('a machine restarted stays up when its run before is slow to end', async () => {
+        // Given - a machine that runs, over a system whose runs end only once the next one began
+        const { engine, place } = await openedOver('linux', lingering);
+        await expect(started(place, 'one')).resolves.toStrictEqual([true, true]);
+
+        // When - it is restarted
+        const line = '{"call":"machines.restart","input":{"machine":"one"},"confirmed":true}';
+        const said = await call(place, line);
+
+        // Then - it is answered running, and is listed so
+        expect(said).toBe('{"answer":{"id":"one","name":"one","state":"running"}}');
+        await expect(listed(place)).resolves.toStrictEqual(['one running']);
+        await engine.stdin.end();
+    }, 60_000);
 
     // invariant: a machine whose guest runs the steps of an install is held by its name to the end of that install: a
     // stop asked meanwhile waits and cuts it nowhere, and an install said failed ran no step.
