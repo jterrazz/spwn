@@ -1,4 +1,4 @@
-import { installing } from '../../../packages/core/machine/plugin/specs/plugin/__setup__/asked.ts';
+import { installing } from '../../../packages/core/machine/plugin/__tests__/plugin/asked.ts';
 import { leaving, opened, patience } from './__setup__/ubuntu.ts';
 import type { Box } from './__setup__/ubuntu.ts';
 

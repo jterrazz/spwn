@@ -1,5 +1,3 @@
-import { audience } from '../../../contract/ports.ts';
-import { Ports } from '../../../internal/application/ports.ts';
 import {
     failure,
     share,
@@ -8,8 +6,10 @@ import {
     signedOut,
     tailnet,
     unbounded,
-} from '../__setup__/machines.ts';
-import type { Flaky } from '../__setup__/machines.ts';
+} from '../../../__tests__/ports/machines.ts';
+import type { Flaky } from '../../../__tests__/ports/machines.ts';
+import { audience } from '../../../contract/ports.ts';
+import { Ports } from '../../../internal/application/ports.ts';
 
 // value: whether `ports share 3000` on box, with the words given, was refused with each part said.
 async function refusedWith(

@@ -1,7 +1,16 @@
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { document } from '../../../../../kernel/page/page.ts';
+import {
+    asked,
+    asleep,
+    fleet,
+    given,
+    spaces,
+    these,
+    two,
+    unlisted,
+} from '../../../__tests__/navigation/given.ts';
 import { compose } from '../../../composition.ts';
-import { asked, asleep, fleet, given, spaces, these, two, unlisted } from '../__setup__/given.ts';
 
 const dev = '{"label":"dev","mark":"blue","nested":true,"page":"machine/dev"}';
 const lab =

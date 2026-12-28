@@ -1,6 +1,12 @@
 import { settled } from '@spwn/test/double';
 
-import { address, bench, fetchedPlugin, installing, serve } from '../__setup__/bench.ts';
+import {
+    address,
+    bench,
+    fetchedPlugin,
+    installing,
+    serve,
+} from '../../../__tests__/plugin/bench.ts';
 
 // value: the plugin of the proofs whose fetched script is declared a script of bash, its address the same.
 const bashPlugin = `${fetchedPlugin}              shell: bash\n`;

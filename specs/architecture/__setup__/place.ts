@@ -7,7 +7,7 @@ import type { Tree } from './tree.ts';
 // composes its machines from.
 export const kernel = 'packages/core/kernel';
 export const api = 'packages/core/extension';
-export const conformance = 'packages/core/engine/specs/extensiontest';
+export const conformance = 'packages/core/engine/__tests__/extensiontest';
 export const engineZone = 'packages/core/engine';
 export const coreFile = 'packages/core/core.ts';
 export const marker = 'specs';
@@ -152,6 +152,11 @@ export function proves(tree: Tree, file: string, specifier: string): boolean {
 
 // value: the layer a folder of a brick is in, its folders of tests read as the folder they test; -1 for none.
 export function layerOf(folder: string): number {
+    // invariant: shared helpers live at the root of the brick. A layer's own tests keep that layer.
+    if (folder.startsWith('__tests__/')) {
+        return layers.indexOf(marker);
+    }
+
     const tested = folder
         .split('/')
         .filter((part) => !testFolders.has(part))

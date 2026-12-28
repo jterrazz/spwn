@@ -3,9 +3,7 @@ import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
-import { absent, accepted, compose, declined } from '../../../composition.ts';
-import type { Answer } from '../../../composition.ts';
-import { assertRemoved, assertRow } from '../__setup__/answers.ts';
+import { assertRemoved, assertRow } from '../../../__tests__/vault/answers.ts';
 import {
     ask,
     asked,
@@ -17,7 +15,9 @@ import {
     newMac,
     thrown,
     typed,
-} from '../__setup__/mac.ts';
+} from '../../../__tests__/vault/mac.ts';
+import { absent, accepted, compose, declined } from '../../../composition.ts';
+import type { Answer } from '../../../composition.ts';
 
 const context = background();
 const decoder = new TextDecoder();

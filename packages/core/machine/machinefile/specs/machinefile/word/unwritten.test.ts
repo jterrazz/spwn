@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
-import { commit, hooked, quiet, sleeping } from '../__setup__/nights.ts';
-import type { Shelf, Sleeping } from '../__setup__/nights.ts';
-import { fails } from '../__setup__/proofs.ts';
+import { commit, hooked, quiet, sleeping } from '../../../__tests__/machinefile/nights.ts';
+import type { Shelf, Sleeping } from '../../../__tests__/machinefile/nights.ts';
+import { fails } from '../../../__tests__/machinefile/proofs.ts';
 
 const went =
     'Spwn went on applying everything in @studio/dev, as it did before this version; a source that joins it later will wait for you';

@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
+import { cleared, homedWith, laid, mac, npmHome, sums } from '../../../__tests__/storage/homes.ts';
 import { storage } from '../../../extension.ts';
-import { cleared, homedWith, laid, mac, npmHome, sums } from '../__setup__/homes.ts';
 
 const erase = ['storage', 'erase', '--on', mac, 'npm'];
 

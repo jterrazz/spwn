@@ -2,16 +2,23 @@ import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import { hearingOn } from '../../../../../kernel/call/hearing.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import { Runner, words } from '../../../__tests__/environment/runner.adapter.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { HeldInstalls } from '../../../__tests__/hypervisor/installs.adapter.ts';
+import { binary, data, guests } from '../../../__tests__/hypervisor/places.ts';
+import {
+    argsOf,
+    hosting,
+    none,
+    ownTart,
+    sealed,
+    told,
+} from '../../../__tests__/hypervisor/told.ts';
 import { tart as composed } from '../../../composition.ts';
 import { noInput } from '../../../contract/modes.ts';
 import { proved } from '../../../internal/domain/proof.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
-import { code } from '../../__setup__/contract.ts';
-import { Runner, words } from '../../__setup__/runner.adapter.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { HeldInstalls } from '../__setup__/installs.adapter.ts';
-import { binary, data, guests } from '../__setup__/places.ts';
-import { argsOf, hosting, none, ownTart, sealed, told } from '../__setup__/told.ts';
 
 const context = background();
 

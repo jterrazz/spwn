@@ -1,12 +1,12 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Built, clock, images, pinned } from '../../../__tests__/image/images.ts';
 import { own } from '../../../composition.ts';
 import type { Image } from '../../../contract/documents.ts';
 import { sizedBy } from '../../../internal/application/sized.ts';
-import { Built, clock, images, pinned } from '../__setup__/images.ts';
 
 const context = background();
 const volume = '/dev/disk3s5';

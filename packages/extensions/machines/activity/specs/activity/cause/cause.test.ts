@@ -1,6 +1,8 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 
+import { stamp } from '../../../__tests__/activity/clock.ts';
+import { fake } from '../../../__tests__/activity/fake.adapter.ts';
 import { samples } from '../../../contract/activity.ts';
 import { activity } from '../../../extension.ts';
 import { Causes } from '../../../internal/application/cause.ts';
@@ -8,8 +10,6 @@ import type { Load } from '../../../internal/domain/programs.ts';
 import { plain } from '../../../internal/domain/programs.ts';
 import { linuxReading } from '../../../internal/domain/reducing.ts';
 import { kernel } from '../../../internal/infrastructure/kernel/meter.ts';
-import { stamp } from '../__setup__/clock.ts';
-import { fake } from '../__setup__/fake.adapter.ts';
 
 // value: a machine whose last samples were that busy, a minute apart.
 async function busied(...percents: readonly (number | undefined)[]): Promise<Machine> {

@@ -1,11 +1,11 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { Effect, restarts, writes } from '../../../../../plugin/plugin.ts';
+import { fails } from '../../../__tests__/setting/proofs.ts';
+import { Store } from '../../../__tests__/setting/shelf.adapter.ts';
 import { over } from '../../../composition.ts';
-import { fails } from '../__setup__/proofs.ts';
-import { Store } from '../__setup__/shelf.adapter.ts';
 
 // value: an effect whose value is a document, which lays a panel out and restarts the Dock, as the store's Dock does.
 const layout = new Effect({

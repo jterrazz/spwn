@@ -1,8 +1,8 @@
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
-import { bytes, code, context } from '../__setup__/disk.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
+import { bytes, code, context } from '../../../__tests__/files/disk.ts';
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
+import { once, raced } from '../../../__tests__/files/races/raced.ts';
 import { integration, marked } from '../files.specification.ts';
-import { once, raced } from './__setup__/raced.ts';
 
 const none = { sum: '', there: false };
 // value: what a race does at the step it waits for, set by each test once its folders are laid.

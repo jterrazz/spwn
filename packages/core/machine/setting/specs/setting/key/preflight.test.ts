@@ -1,11 +1,11 @@
 import { settled } from '@spwn/test/double';
 
-import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { filesAt } from '../../../../../engine/__tests__/extensiontest/home.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { doorOf, motd, read, seed } from '../../../__tests__/setting/proofs.ts';
+import { Store } from '../../../__tests__/setting/shelf.adapter.ts';
 import { compose, over } from '../../../composition.ts';
-import { doorOf, motd, read, seed } from '../__setup__/proofs.ts';
-import { Store } from '../__setup__/shelf.adapter.ts';
 
 const carry = async () => await Promise.reject(new Error('no root'));
 

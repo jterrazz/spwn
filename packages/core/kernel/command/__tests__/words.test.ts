@@ -1,8 +1,8 @@
 import { bind } from '../../call/call.ts';
 import { wire } from '../../schema/schema.ts';
 import { help } from '../usage.ts';
-import { demo, tell, unread, wanted, wrong } from './__setup__/told.ts';
-import type { Case } from './__setup__/told.ts';
+import { demo, tell, unread, wanted, wrong } from './support/told.ts';
+import type { Case } from './support/told.ts';
 
 const same = async <T>(_context: unknown, input: T): Promise<T> => await Promise.resolve(input);
 

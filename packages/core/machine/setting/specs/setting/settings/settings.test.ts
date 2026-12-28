@@ -1,13 +1,11 @@
 import { settled } from '@spwn/test/double';
 
-import { conformances } from '../../../../../engine/specs/extensiontest/__setup__/conforms.ts';
-import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { conformances } from '../../../../../engine/__tests__/extensiontest/conforms.ts';
+import { filesAt } from '../../../../../engine/__tests__/extensiontest/home.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
-import { compose, over } from '../../../composition.ts';
-import { storeFailed as failedStore, unknownSetting } from '../../../contract/errors.ts';
 import {
     atHome,
     awake,
@@ -17,8 +15,10 @@ import {
     motd,
     painted,
     wallpaper,
-} from '../__setup__/proofs.ts';
-import { Store } from '../__setup__/shelf.adapter.ts';
+} from '../../../__tests__/setting/proofs.ts';
+import { Store } from '../../../__tests__/setting/shelf.adapter.ts';
+import { compose, over } from '../../../composition.ts';
+import { storeFailed as failedStore, unknownSetting } from '../../../contract/errors.ts';
 
 const unknown = 'settings.unknown-setting: volume';
 const notSet = 'settings.not-set: timezone';

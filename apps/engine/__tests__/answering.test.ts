@@ -8,7 +8,7 @@ import { imageFiles, imagePath } from '@spwn/core/machine/machinefile/contract/m
 
 import { logging } from '../answering.ts';
 import { timing } from '../spent.ts';
-import { leaked, settled } from './__setup__/specimens.ts';
+import { leaked, settled } from './support/specimens.ts';
 
 // value: a log that keeps each line it is handed, and a clock that says the next of the times it is told on each
 // reading, the last one again once they are spent.

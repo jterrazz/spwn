@@ -3,7 +3,7 @@ import { managerOutput, recording } from '@spwn/core/kernel/confirmation/context
 import { failed } from '@spwn/core/kernel/failure/failure';
 import { from, Mode } from '@spwn/core/kernel/failure/mode';
 
-import { brokeAct, clocked, context } from '../__setup__/acts.ts';
+import { brokeAct, clocked, context } from '../../../__tests__/journal/acts.ts';
 
 const token = ['sk', 'ant-api03-abcdefghijklmnopqrstuv'].join('-');
 

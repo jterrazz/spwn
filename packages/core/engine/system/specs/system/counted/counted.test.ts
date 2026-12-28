@@ -5,7 +5,7 @@ import type { Child, Described, Kernel } from '../../../contract/kernel.ts';
 import { counted } from '../../../internal/application/counted.ts';
 import { Runner } from '../../../internal/application/runner.ts';
 import { Counts } from '../../../internal/domain/counts.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
 
 const tart: Described = {
     born: 0n,

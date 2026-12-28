@@ -7,8 +7,13 @@ import type { Key, Prepared } from '../../../../../extension/key.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import {
+    machineOf,
+    projectOf,
+    refusedOf,
+    shownDigest,
+} from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
-import { machineOf, projectOf, refusedOf, shownDigest } from '../__setup__/proofs.ts';
 
 const copies = 'the install can also replace libtool';
 const silent = 'one source of packages did not answer';

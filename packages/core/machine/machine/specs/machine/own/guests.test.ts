@@ -6,11 +6,11 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { personAsked, shownAs } from '../../../../../kernel/confirmation/known.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { owned } from '../../../__tests__/machine/owned.ts';
 import { over } from '../../../composition.ts';
 import { cleanup, create, edit, list, remove, read as show } from '../../../contract/machines.ts';
 import { store, unread, written } from '../../../internal/infrastructure/own/record.ts';
-import { owned } from '../__setup__/owned.ts';
 
 const context = background();
 const spwns = 'mark/1/10/1/20';

@@ -5,9 +5,9 @@ import type { Meta } from '../../../../../kernel/call/call.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import type { Mac } from '../../../__tests__/vault/mac.ts';
+import { ask, asked, must, newMac } from '../../../__tests__/vault/mac.ts';
 import { absent, declined } from '../../../composition.ts';
-import type { Mac } from '../__setup__/mac.ts';
-import { ask, asked, must, newMac } from '../__setup__/mac.ts';
 
 // value: words that said, before a build handed a value, that none did.
 const former = /no build of Spwn hands|is a record|hands? nothing/iu;

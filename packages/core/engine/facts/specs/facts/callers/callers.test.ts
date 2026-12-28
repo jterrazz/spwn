@@ -1,8 +1,8 @@
 import { planning } from '../../../../../kernel/call/call.ts';
 import { asReading, background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { admitting } from '../../../../device/contract/presented.ts';
-import { settled } from '../__setup__/clock.ts';
-import { Desk, failing } from '../__setup__/desk.ts';
+import { settled } from '../../../__tests__/facts/clock.ts';
+import { Desk, failing } from '../../../__tests__/facts/desk.ts';
 
 // value: a signal that counts who listens to it still.
 function counted(signal: AbortSignal): () => number {

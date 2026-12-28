@@ -2,15 +2,15 @@ import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { compose, keychainFile } from '../../../composition.ts';
 import {
     authFailed,
     interactionNotAllowed,
     invalidOwnerEdit,
     Keys,
     unlike,
-} from '../__setup__/keychain-door.adapter.ts';
-import { ask, clock, newMac } from '../__setup__/mac.ts';
+} from '../../../__tests__/vault/keychain-door.adapter.ts';
+import { ask, clock, newMac } from '../../../__tests__/vault/mac.ts';
+import { compose, keychainFile } from '../../../composition.ts';
 
 const here = given(background());
 const name = 'deploy-token';

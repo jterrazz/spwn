@@ -1,5 +1,5 @@
+import { asked, given, these } from '../../../__tests__/navigation/given.ts';
 import { compose } from '../../../composition.ts';
-import { asked, given, these } from '../__setup__/given.ts';
 
 const dev = '{"label":"dev","mark":"blue","nested":true,"page":"machine/dev"}';
 const back = '{"label":"All machines","page":"machine/overview"}';

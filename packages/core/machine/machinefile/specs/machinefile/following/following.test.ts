@@ -9,9 +9,9 @@ import {
     split,
     unprovenOf,
     unreadables,
-} from '../__setup__/outcomes.ts';
-import type { Outcome } from '../__setup__/outcomes.ts';
-import { digest, named } from '../__setup__/proofs.ts';
+} from '../../../__tests__/machinefile/outcomes.ts';
+import type { Outcome } from '../../../__tests__/machinefile/outcomes.ts';
+import { digest, named } from '../../../__tests__/machinefile/proofs.ts';
 
 function was(file: string, nightly: string): string {
     return `{"machine":"fen","file":"Machinefile","was":"${file}"${nightly}}`;

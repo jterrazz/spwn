@@ -23,8 +23,8 @@ import { named, text } from '../../../../../kernel/page/cells.ts';
 import { document } from '../../../../../kernel/page/document.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { noMachine } from '../../../../host/host.ts';
+import { awake } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
-import { awake } from '../__setup__/opened.ts';
 
 // value: what a machine said, as the probe answers it: a text the owner of the machine wrote, never the program.
 const said = wire.document('', { said: wire.text() });

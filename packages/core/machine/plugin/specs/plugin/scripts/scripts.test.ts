@@ -2,12 +2,12 @@ import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { bench, installing, recordOf, updating } from '../../../__tests__/plugin/bench.ts';
+import type { Bench } from '../../../__tests__/plugin/bench.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { source } from '../../../internal/application/source.ts';
 import { scriptOf } from '../../../internal/domain/handed.ts';
 import { files } from '../../../internal/infrastructure/library/library.ts';
-import { bench, installing, recordOf, updating } from '../__setup__/bench.ts';
-import type { Bench } from '../__setup__/bench.ts';
-import { inWorld } from '../__setup__/store.ts';
 
 const context = background();
 const path = 'scripts/install.sh';

@@ -2,9 +2,9 @@ import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
+import { refusedOf, shownDigest } from '../../../__tests__/machinefile/proofs.ts';
+import { following } from '../../../__tests__/machinefile/updating.ts';
 import { applied, plan as planOf } from '../../../contract/documents.ts';
-import { refusedOf, shownDigest } from '../__setup__/proofs.ts';
-import { following } from '../__setup__/updating.ts';
 
 // value: what a change asked for its plan answers.
 const foretold = wire.document('', {

@@ -4,8 +4,8 @@ import { inProcess } from '@spwn/core/kernel/record/process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { cleared } from '../../../__tests__/__setup__/ground.ts';
-import { laidOut, lay } from '../../../__tests__/__setup__/laid.ts';
+import { cleared } from '../../../__tests__/support/ground.ts';
+import { laidOut, lay } from '../../../__tests__/support/laid.ts';
 import { program } from '../../../program.ts';
 import { inTree } from '../__setup__/homes.ts';
 

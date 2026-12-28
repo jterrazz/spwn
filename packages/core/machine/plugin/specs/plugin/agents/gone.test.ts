@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 import { rmSync, writeFileSync } from 'node:fs';
 
-import { roots } from '../__setup__/shell.ts';
-import { back, bare, codexs, lair, shared } from './__setup__/older.ts';
-import type { Lair } from './__setup__/older.ts';
+import { back, bare, codexs, lair, shared } from '../../../__tests__/plugin/agents/older.ts';
+import type { Lair } from '../../../__tests__/plugin/agents/older.ts';
+import { roots } from '../../../__tests__/plugin/shell.ts';
 
 // value: what a step prints, run by the real shell in a home.
 function printed(home: string, run: readonly string[]): string {

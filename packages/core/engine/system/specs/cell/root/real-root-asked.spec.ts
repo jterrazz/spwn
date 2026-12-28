@@ -1,10 +1,10 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { Owner } from '../../../__tests__/environment/root/owner.ts';
+import { admin, command, planOf } from '../../../__tests__/environment/root/plan.ts';
+import { code } from '../../../__tests__/environment/runner.adapter.ts';
 import { createRoot, realKernel, startOf } from '../../../composition.ts';
 import { rootRefused } from '../../../contract/errors.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { Owner } from '../../__setup__/root/owner.ts';
-import { admin, command, planOf } from '../../__setup__/root/plan.ts';
-import { code } from '../../__setup__/runner.adapter.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
 import { integration } from '../root.specification.ts';
 
 describe('real root asked', () => {

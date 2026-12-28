@@ -7,18 +7,10 @@ import { Mode } from '../../failure/mode.ts';
 import { wire } from '../../schema/schema.ts';
 import { Program } from '../command.ts';
 import { help } from '../usage.ts';
-import {
-    drink,
-    greet,
-    greeting,
-    machined,
-    nobody,
-    refresh,
-    status,
-} from './__setup__/specimens.ts';
-import type { Greeting } from './__setup__/specimens.ts';
-import { demo, failure, tell, unread, wanted } from './__setup__/told.ts';
-import type { Case } from './__setup__/told.ts';
+import { drink, greet, greeting, machined, nobody, refresh, status } from './support/specimens.ts';
+import type { Greeting } from './support/specimens.ts';
+import { demo, failure, tell, unread, wanted } from './support/told.ts';
+import type { Case } from './support/told.ts';
 
 const refreshUsage =
     'command.bad-usage: demo specimen refresh [<name>] [--on <machine>] [--confirm <name> | <machine>] [--json]';

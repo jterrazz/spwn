@@ -4,9 +4,9 @@ import { defineKey } from '../../../../../extension/key.ts';
 import type { Key } from '../../../../../extension/key.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import { commit, sleeping } from '../../../__tests__/machinefile/nights.ts';
+import { eachWord, listOfWords } from '../../../__tests__/machinefile/proofs.ts';
 import { plan } from '../../../contract/documents.ts';
-import { commit, sleeping } from '../__setup__/nights.ts';
-import { eachWord, listOfWords } from '../__setup__/proofs.ts';
 
 const file = '@studio/dev';
 const shelf = { [file]: { commit, text: 'words: [hello, left]\n' } };

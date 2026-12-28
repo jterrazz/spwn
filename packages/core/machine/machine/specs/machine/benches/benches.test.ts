@@ -1,8 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { Host } from '../../../internal/infrastructure/own/host.ts';
 import { inventory, store, written } from '../../../internal/infrastructure/own/record.ts';
 

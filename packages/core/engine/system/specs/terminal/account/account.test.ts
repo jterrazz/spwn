@@ -1,13 +1,13 @@
+import { Places } from '../../../__tests__/environment/installed.ts';
 import { account, realKernel } from '../../../composition.ts';
 import type { Account, Answer, Door } from '../../../contract/kernel.ts';
-import { kernelDoor } from '../../../internal/infrastructure/local/__tests__/__setup__/door.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import { kernelDoor } from '../../../internal/infrastructure/local/__tests__/support/door.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
 import {
     onGuest,
     settled,
-} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
-import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
-import { Places } from '../../__setup__/installed.ts';
+} from '../../../internal/infrastructure/local/__tests__/support/guest.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/support/temporary.ts';
 
 const places = new Places(temporaryFolder);
 

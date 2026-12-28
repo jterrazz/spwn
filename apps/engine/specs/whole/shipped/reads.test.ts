@@ -5,9 +5,9 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { cleared, short } from '../../../__tests__/__setup__/ground.ts';
-import { found } from '../../../__tests__/__setup__/lasting.ts';
-import { shipped } from '../../../__tests__/__setup__/shipped.ts';
+import { cleared, short } from '../../../__tests__/support/ground.ts';
+import { found } from '../../../__tests__/support/lasting.ts';
+import { shipped } from '../../../__tests__/support/shipped.ts';
 import { guarded, One } from '../../../guarded.ts';
 
 afterEach(cleared);

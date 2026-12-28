@@ -25,7 +25,7 @@ import {
     words,
 } from '../page.ts';
 import type { Block, Briefs, Browser, Document, Open, Table } from '../page.ts';
-import { off } from './__setup__/wire.ts';
+import { off } from './support/wire.ts';
 
 type Emptiable = Briefs | Browser | Document | Table;
 

@@ -8,8 +8,8 @@ import { holds } from '../held.ts';
 import { exclusive, shared as together } from '../keys.ts';
 import type { Key } from '../keys.ts';
 import { maintenance } from '../maintained.ts';
-import { kept } from './__setup__/ground.ts';
-import { names, naming, read, settled } from './__setup__/specimens.ts';
+import { kept } from './support/ground.ts';
+import { names, naming, read, settled } from './support/specimens.ts';
 
 // value: what a call was refused with, as its failure says it, or what it answered.
 function said(answer: unknown): unknown {

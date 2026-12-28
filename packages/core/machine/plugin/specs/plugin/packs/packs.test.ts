@@ -5,8 +5,8 @@ import { keptOf, recordedOf, withDocuments } from '../../../../../extension/file
 import type { Key, Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { bench, packOf, recordOf, simulates } from '../__setup__/bench.ts';
-import type { Bench } from '../__setup__/bench.ts';
+import { bench, packOf, recordOf, simulates } from '../../../__tests__/plugin/bench.ts';
+import type { Bench } from '../../../__tests__/plugin/bench.ts';
 
 const context = background();
 

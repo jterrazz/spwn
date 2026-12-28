@@ -2,7 +2,7 @@ import type { Machine } from '@spwn/test/double';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { spoken } from '../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { spoken } from '../../../engine/__tests__/extensiontest/spoken.ts';
 import type { KernelClock } from '../../../engine/system/contract/kernel.ts';
 import type { Command, Ran, Runner } from '../../../engine/system/contract/local.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';

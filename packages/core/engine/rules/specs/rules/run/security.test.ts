@@ -1,5 +1,5 @@
+import { context } from '../../../__tests__/rules/calls.ts';
 import { security } from '../../../composition.ts';
-import { context } from '../__setup__/calls.ts';
 
 async function commands(dnf: boolean, config: string): Promise<string[]> {
     const commandsRun: string[] = [];

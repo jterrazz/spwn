@@ -1,12 +1,18 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { program } from '../../../../../kernel/configuration/place.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
+import {
+    machineOf,
+    projectOf,
+    refusedOf,
+    shownDigest,
+    words,
+} from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
-import { machineOf, projectOf, refusedOf, shownDigest, words } from '../__setup__/proofs.ts';
 
 const applying = ['machinefile', 'apply', '--on', 'dev', 'Machinefile'];
 const bare = { machinefile: 'Machinefile', remove: 'true' };

@@ -2,9 +2,9 @@ import { settled } from '@spwn/test/double';
 
 import { hold } from '../../../../../kernel/secret/value.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import { groundOf } from '../../../__tests__/machinefile/outcomes.ts';
+import { named } from '../../../__tests__/machinefile/proofs.ts';
 import { shown } from '../../../internal/application/planning.ts';
-import { groundOf } from '../__setup__/outcomes.ts';
-import { named } from '../__setup__/proofs.ts';
 
 // invariant: every call that declares `shows` runs no step and answers `machinefile.unseen` when asked with no
 // digest, with a yes and without: what it would run is shown, never run.

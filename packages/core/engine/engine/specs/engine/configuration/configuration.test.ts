@@ -9,9 +9,9 @@ import { declare } from '../../../../../kernel/configuration/configuration.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { noMachine } from '../../../../host/host.ts';
+import { awake } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
 import type { Sections, Spaces, World } from '../../../composition.ts';
-import { awake } from '../__setup__/opened.ts';
 
 const started = { pid: 0, since: '', socket: '' };
 

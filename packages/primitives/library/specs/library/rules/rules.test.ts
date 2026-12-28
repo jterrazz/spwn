@@ -1,11 +1,11 @@
 import { background } from '@spwn/core/kernel/confirmation/context';
 
+import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
+import { shipped } from '../../../__tests__/library/sources.ts';
 import { read } from '../../../internal/application/layout.ts';
 import { addressed, same } from '../../../internal/domain/address.ts';
 import { fileOf, references, said, summary } from '../../../internal/domain/layout.ts';
 import { inside, named } from '../../../internal/domain/name.ts';
-import { Mapped } from '../__setup__/filesystem.adapter.ts';
-import { shipped } from '../__setup__/sources.ts';
 
 const context = background();
 

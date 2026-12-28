@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 import { guests, shipped } from '../guests.ts';
 
-const carrying = fileURLToPath(new URL('__setup__/carrying.ts', import.meta.url));
+const carrying = fileURLToPath(new URL('support/carrying.ts', import.meta.url));
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

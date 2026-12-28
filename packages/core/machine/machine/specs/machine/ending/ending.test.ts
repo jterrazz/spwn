@@ -1,12 +1,12 @@
 import { progressingOn } from '../../../../../kernel/call/progress.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Ran } from '../../../../hypervisor/contract/hypervisor.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { code, keep, owned } from '../../../__tests__/machine/owned.ts';
 import { smallDisk } from '../../../contract/modes.ts';
 import { macDisk } from '../../../internal/domain/machine.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
-import { code, keep, owned } from '../__setup__/owned.ts';
 
 const context = background();
 

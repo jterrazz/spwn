@@ -22,7 +22,7 @@ import {
     unique,
 } from '../schema.ts';
 import type { Described } from '../schema.ts';
-import { noted, recipes } from './__setup__/recipes.ts';
+import { noted, recipes } from './support/recipes.ts';
 
 const way = exactlyOne('way', 'is cooked one way, by `boil` or by `fry`');
 

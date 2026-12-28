@@ -3,13 +3,13 @@ import { join } from 'node:path';
 
 import { progressingOn } from '../../../../../kernel/call/progress.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import { Technology } from '../../../__tests__/environment/technology.adapter.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { Lockdown } from '../../../__tests__/hypervisor/lockdown.adapter.ts';
+import { none, told } from '../../../__tests__/hypervisor/told.ts';
 import { over } from '../../../composition.ts';
 import { interrupted, unstopped } from '../../../contract/modes.ts';
-import { code } from '../../__setup__/contract.ts';
-import { Technology } from '../../__setup__/technology.adapter.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { Lockdown } from '../__setup__/lockdown.adapter.ts';
-import { none, told } from '../__setup__/told.ts';
 
 const context = background();
 

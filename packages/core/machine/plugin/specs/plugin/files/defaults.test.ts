@@ -3,14 +3,7 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Default } from '../../../../../plugin/manifest.ts';
-import { acted } from '../../../internal/application/giving.ts';
-import { consented } from '../../../internal/application/judged.ts';
-import { carriedOn } from '../../../internal/application/marked.ts';
-import { markAt } from '../../../internal/application/marking.ts';
-import { isSaid } from '../../../internal/domain/agented.ts';
-import { unwritesDefault } from '../../../internal/domain/defaulted.ts';
-import { marks } from '../../../internal/domain/filed.ts';
-import { home, owner, plugin, roots } from './__setup__/home.ts';
+import { home, owner, plugin, roots } from '../../../__tests__/plugin/files/home.ts';
 import {
     applied,
     autohide,
@@ -28,7 +21,14 @@ import {
     scaling,
     set,
     tilesize,
-} from './__setup__/macos.ts';
+} from '../../../__tests__/plugin/files/macos.ts';
+import { acted } from '../../../internal/application/giving.ts';
+import { consented } from '../../../internal/application/judged.ts';
+import { carriedOn } from '../../../internal/application/marked.ts';
+import { markAt } from '../../../internal/application/marking.ts';
+import { isSaid } from '../../../internal/domain/agented.ts';
+import { unwritesDefault } from '../../../internal/domain/defaulted.ts';
+import { marks } from '../../../internal/domain/filed.ts';
 
 async function oldMark(): Promise<string> {
     const at = mac();

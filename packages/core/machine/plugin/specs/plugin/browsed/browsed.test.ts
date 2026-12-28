@@ -2,9 +2,9 @@ import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
 import { program } from '../../../../../kernel/configuration/place.ts';
+import { installing } from '../../../__tests__/plugin/asked.ts';
+import { inWorld, ubuntu } from '../../../__tests__/plugin/store.ts';
 import { changed } from '../../../contract/documents.ts';
-import { installing } from '../__setup__/asked.ts';
-import { inWorld, ubuntu } from '../__setup__/store.ts';
 
 const agent = '@spwn/agent-browser';
 const none = `${agent}: it drives a browser, and Spwn finds none on dev: `;

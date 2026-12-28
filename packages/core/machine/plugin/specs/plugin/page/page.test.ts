@@ -1,5 +1,5 @@
+import { Shelf } from '../../../__tests__/plugin/shelf.adapter.ts';
 import { compose } from '../../../composition.ts';
-import { Shelf } from '../__setup__/shelf.adapter.ts';
 
 const brick = compose({ shelf: new Shelf() });
 

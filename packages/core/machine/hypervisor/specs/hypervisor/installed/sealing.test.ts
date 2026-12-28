@@ -4,13 +4,13 @@ import { join } from 'node:path';
 import { leaf } from '../../../../../kernel/configuration/place.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import type { Disk } from '../../../__tests__/environment/disk.ts';
+import { Runner } from '../../../__tests__/environment/runner.adapter.ts';
+import { disk, realInstalls } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { hosting, macho, program, sealed, sumName } from '../../../__tests__/hypervisor/told.ts';
 import { tartUntrusted } from '../../../contract/modes.ts';
 import { own } from '../../../internal/infrastructure/tart/own.ts';
-import { code } from '../../__setup__/contract.ts';
-import type { Disk } from '../../__setup__/disk.ts';
-import { Runner } from '../../__setup__/runner.adapter.ts';
-import { disk, realInstalls } from '../__setup__/disk.adapter.ts';
-import { hosting, macho, program, sealed, sumName } from '../__setup__/told.ts';
 
 const context = background();
 const minute = 60_000;

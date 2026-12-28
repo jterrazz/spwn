@@ -1,8 +1,8 @@
 import { macos, settled, ubuntu } from '@spwn/test/double';
 
+import { hardware } from '../../../__tests__/activity/meter.ts';
+import { accepted, said } from '../../../__tests__/activity/said.ts';
 import { diskstats, ioreg, netDev, netstat } from '../../../internal/domain/counts.ts';
-import { hardware } from '../__setup__/meter.ts';
-import { accepted, said } from '../__setup__/said.ts';
 
 describe('counts', () => {
     afterEach(settled);

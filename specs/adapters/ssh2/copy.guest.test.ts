@@ -3,12 +3,12 @@ import { chmodSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../packages/core/kernel/confirmation/context.ts';
-import type { Shell } from '../../../packages/core/machine/machine/internal/application/gateway/guest.ts';
 import {
     bytesOf,
     cleaned,
     copying,
-} from '../../../packages/core/machine/machine/specs/machine/__setup__/copying.ts';
+} from '../../../packages/core/machine/machine/__tests__/machine/copying.ts';
+import type { Shell } from '../../../packages/core/machine/machine/internal/application/gateway/guest.ts';
 import { arranged } from './__setup__/arranged.ts';
 import { check, messageOf } from './__setup__/checks.ts';
 import type { Check } from './__setup__/checks.ts';

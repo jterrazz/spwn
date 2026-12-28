@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { asked } from '../../../__tests__/__setup__/ground.ts';
+import { asked } from '../../../__tests__/support/ground.ts';
 import { alive, answers, endedWithin, homed, inTree, opened, pidOf, soon } from './homes.ts';
 import type { Place } from './homes.ts';
 import { ownPath } from './kept.ts';

@@ -3,7 +3,7 @@ import { bind } from '@spwn/core/kernel/call/call';
 
 import { Shares } from '../shares.ts';
 import { unbound } from '../unbound.ts';
-import { asked, cleared, grounded } from './__setup__/ground.ts';
+import { asked, cleared, grounded } from './support/ground.ts';
 import {
     aborting,
     answeredWithin,
@@ -18,7 +18,7 @@ import {
     user,
     whole,
     wired,
-} from './__setup__/sharing.ts';
+} from './support/sharing.ts';
 
 const came = process.cwd();
 

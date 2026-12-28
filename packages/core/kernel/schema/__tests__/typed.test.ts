@@ -1,7 +1,7 @@
 import { describe as described, wire } from '../schema.ts';
 import type { Carried, Type } from '../schema.ts';
-import type { recipe } from './__setup__/recipes.ts';
-import { recipes } from './__setup__/recipes.ts';
+import type { recipe } from './support/recipes.ts';
+import { recipes } from './support/recipes.ts';
 
 type Recipe = typeof recipe extends Type<infer T> ? T : never;
 

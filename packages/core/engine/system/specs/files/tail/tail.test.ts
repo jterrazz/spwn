@@ -1,8 +1,8 @@
 import { appendFileSync, truncateSync } from 'node:fs';
 
-import { code, context, text } from '../__setup__/disk.ts';
-import { asLaid, hazardous, link, untouched } from '../__setup__/hazardous.ts';
-import { realKernels, settled } from '../__setup__/real.ts';
+import { code, context, text } from '../../../__tests__/files/disk.ts';
+import { asLaid, hazardous, link, untouched } from '../../../__tests__/files/hazardous.ts';
+import { realKernels, settled } from '../../../__tests__/files/real.ts';
 
 const gibi = 1024 * 1024 * 1024;
 

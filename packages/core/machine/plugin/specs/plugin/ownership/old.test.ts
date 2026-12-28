@@ -5,9 +5,15 @@ import { strict } from '../../../../../extension/strict.ts';
 import { given, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import {
+    digestOf,
+    installing,
+    planning,
+    removal,
+    seeing,
+} from '../../../__tests__/plugin/asked.ts';
+import { following, inWorld } from '../../../__tests__/plugin/store.ts';
 import { changed } from '../../../contract/documents.ts';
-import { digestOf, installing, planning, removal, seeing } from '../__setup__/asked.ts';
-import { following, inWorld } from '../__setup__/store.ts';
 
 const filter = '@fleet/jq';
 const editor = '@fleet/zed';

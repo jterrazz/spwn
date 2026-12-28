@@ -10,10 +10,10 @@ import type { Dialled } from '../lines.ts';
 import { lines } from '../lines.ts';
 import { cancelLost } from '../modes.ts';
 import { remote } from '../wire.ts';
-import { pipe, servedOn } from './__setup__/connection.ts';
-import { erase, greeting, nobody, status } from './__setup__/specimens.ts';
-import type { Greeting } from './__setup__/specimens.ts';
-import { failure } from './__setup__/told.ts';
+import { pipe, servedOn } from './support/connection.ts';
+import { erase, greeting, nobody, status } from './support/specimens.ts';
+import type { Greeting } from './support/specimens.ts';
+import { failure } from './support/told.ts';
 
 const encoder = new TextEncoder();
 

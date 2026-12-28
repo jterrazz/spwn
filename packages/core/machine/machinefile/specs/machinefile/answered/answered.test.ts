@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
+import { greeter, machineOf, projectOf } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
-import { greeter, machineOf, projectOf } from '../__setup__/proofs.ts';
 
 // value: what a step of the proofs answers, by a machine that ends its one command so, refused unless an exit is given.
 type Answer = { readonly errors?: string; readonly exit?: number; readonly output: string };

@@ -1,12 +1,12 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { program } from '../../../../../kernel/configuration/place.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
-import { bench, installing, recordOf, simulates } from '../__setup__/bench.ts';
-import type { Bench } from '../__setup__/bench.ts';
+import { bench, installing, recordOf, simulates } from '../../../__tests__/plugin/bench.ts';
+import type { Bench } from '../../../__tests__/plugin/bench.ts';
 
 const context = background();
 const removing = ['plugins', 'remove', '--on', 'dev', 'tool'];

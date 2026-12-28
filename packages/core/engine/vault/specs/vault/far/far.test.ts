@@ -2,7 +2,7 @@ import { planning } from '../../../../../kernel/call/call.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
-import { ask, code, must, newMac } from '../__setup__/mac.ts';
+import { ask, code, must, newMac } from '../../../__tests__/vault/mac.ts';
 
 const secret = 'deploy-token';
 const inputs: Readonly<Record<string, unknown>> = {

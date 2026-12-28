@@ -1,8 +1,8 @@
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { outcomesOf, told, unproved } from '../../../__tests__/machine/outcomes.ts';
 import { macCalls, pairedMacs } from '../../../composition.ts';
 import type { Macs, Paired } from '../../../composition.ts';
-import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
 
 // value: a name no device can take, which climbs out of the folder of the pre-boot known hosts to a file of keys.
 const climbing = '../../../Users/x/.ssh/authorized_keys';

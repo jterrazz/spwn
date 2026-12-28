@@ -2,9 +2,16 @@ import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import {
+    bench,
+    installing,
+    laid,
+    recordOf,
+    removal,
+    simulates,
+} from '../../../__tests__/plugin/bench.ts';
+import type { Bench } from '../../../__tests__/plugin/bench.ts';
 import { command } from '../../../internal/application/authorizing.ts';
-import { bench, installing, laid, recordOf, removal, simulates } from '../__setup__/bench.ts';
-import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
 

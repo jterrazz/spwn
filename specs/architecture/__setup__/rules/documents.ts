@@ -1,6 +1,5 @@
 import { packDocument } from '../../../../packages/core/machine/plugin/internal/domain/pack.ts';
-import { document as manifest } from '../../../../packages/core/plugin/manifest.ts';
-import { provisioned } from '../../../../packages/core/plugin/specs/schema/provision/__setup__/batch.ts';
+import { provisioned } from '../../../../packages/core/plugin/__tests__/schema/provision/batch.ts';
 import {
     casesFrom,
     checkDeclared,
@@ -10,12 +9,13 @@ import {
     owedOf,
     pendingLine,
     pendingOf,
-} from '../../../../packages/core/plugin/specs/schema/provision/__setup__/cases.ts';
+} from '../../../../packages/core/plugin/__tests__/schema/provision/cases.ts';
 import type {
     Case,
     Described,
     Ledger,
-} from '../../../../packages/core/plugin/specs/schema/provision/__setup__/cases.ts';
+} from '../../../../packages/core/plugin/__tests__/schema/provision/cases.ts';
+import { document as manifest } from '../../../../packages/core/plugin/manifest.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 import { machineFile } from './provisioning.ts';

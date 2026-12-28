@@ -3,10 +3,10 @@ import { join } from 'node:path';
 
 import type { Answer } from '../../../../contract/kernel.ts';
 import { realKernel } from '../kernel.ts';
-import { kernelDoor } from './__setup__/door.ts';
-import { ending } from './__setup__/ending.ts';
-import { onGuest, settled } from './__setup__/guest.ts';
-import { temporaryFolder } from './__setup__/temporary.ts';
+import { kernelDoor } from './support/door.ts';
+import { ending } from './support/ending.ts';
+import { onGuest, settled } from './support/guest.ts';
+import { temporaryFolder } from './support/temporary.ts';
 
 const states: string[] = [];
 

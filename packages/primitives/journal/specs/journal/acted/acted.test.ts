@@ -1,6 +1,6 @@
 import { recording, recordPart, recordTarget } from '@spwn/core/kernel/confirmation/context';
 
-import { clocked, context, refusedAct } from '../__setup__/acts.ts';
+import { clocked, context, refusedAct } from '../../../__tests__/journal/acts.ts';
 
 async function first(): Promise<void> {
     const { journal, shelf } = clocked();

@@ -1,6 +1,14 @@
+import {
+    mac,
+    pluginWords,
+    rows,
+    run,
+    states,
+    told,
+    unexplained,
+} from '../../../__tests__/permissions/mac.ts';
+import { words } from '../../../__tests__/permissions/runner.adapter.ts';
 import { compose, over } from '../../../composition.ts';
-import { mac, pluginWords, rows, run, states, told, unexplained } from '../__setup__/mac.ts';
-import { words } from '../__setup__/runner.adapter.ts';
 
 const unread = {
     'Local Network': 'not-read',

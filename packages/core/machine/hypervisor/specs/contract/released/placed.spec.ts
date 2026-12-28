@@ -1,5 +1,5 @@
+import { placedFrom, release, sumOf } from '../../../__tests__/environment/released.ts';
 import { unplaced } from '../../../contract/modes.ts';
-import { placedFrom, release, sumOf } from '../../__setup__/released.ts';
 import { integration } from '../contract.specification.ts';
 
 describe('placed', () => {

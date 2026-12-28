@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
 import { Machines } from '../../../internal/application/machines.ts';
-import { Host } from '../__setup__/host.adapter.ts';
 
 describe('resize', () => {
     test('a guest starting after listing gets the edit repair', async () => {

@@ -1,8 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { installOf, update } from '../../../contract/plugins.ts';
-import { digestOf, planning, seeing } from '../__setup__/asked.ts';
+import { digestOf, planning, seeing } from '../../../__tests__/plugin/asked.ts';
 import {
     archivedAt,
     archiveRead,
@@ -15,7 +14,8 @@ import {
     simulates,
     simulating,
     updating,
-} from '../__setup__/bench.ts';
+} from '../../../__tests__/plugin/bench.ts';
+import { installOf, update } from '../../../contract/plugins.ts';
 
 const context = background();
 

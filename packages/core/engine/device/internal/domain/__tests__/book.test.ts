@@ -1,5 +1,5 @@
 import { Book } from '../book.ts';
-import { Counting, entry } from './__setup__/counting.ts';
+import { Counting, entry } from './support/counting.ts';
 
 describe('book', () => {
     test('the holder of a key is looked for in every entry, whether the key is first, last or absent', () => {

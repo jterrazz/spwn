@@ -9,7 +9,9 @@ cd "$(dirname "$0")/../../.."
 out=.artifacts/one
 rm -rf "$out" && mkdir -p "$out"
 bun specs/shipped/__setup__/strike.ts bun-linux-arm64 "$out/runtime"
-guests=$(ls .artifacts/guest-programs/*.program.zst .artifacts/guest-programs/*.sha256 2> /dev/null || true)
+shopt -s nullglob
+guests=(.artifacts/guest-programs/*.program.zst .artifacts/guest-programs/*.sha256)
+shopt -u nullglob
 
 built() {
     local name=$1 entry=$2
@@ -56,11 +58,9 @@ for way in "plain" "minified --minify" "bytecode --bytecode --format=esm" "both 
     read -ra ways <<< "$way"
     kind=${ways[0]}
     ways=("${ways[@]:1}")
-    # shellcheck disable=SC2086
-    built "engine-$kind" apps/engine/engine.bin.ts $guests
+    built "engine-$kind" apps/engine/engine.bin.ts "${guests[@]}"
     built "spwn-$kind" apps/cli/spwn.bin.ts
-    # shellcheck disable=SC2086
-    built "one-$kind" specs/shipped/one/__setup__/one.bin.ts $guests
+    built "one-$kind" specs/shipped/one/__setup__/one.bin.ts "${guests[@]}"
     for name in "spwn-$kind" "one-$kind"; do
         [ -x "$out/$name" ] || continue
         echo "$name --version us $(timed "$PWD/$out/$name" --version), status us $(timed "$PWD/$out/$name" status)"

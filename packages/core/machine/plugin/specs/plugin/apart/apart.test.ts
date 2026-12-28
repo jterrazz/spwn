@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
-import { asMac, Limits } from '../__setup__/mac.adapter.ts';
-import { recordedAs } from '../__setup__/recorded.ts';
-import { following, inWorld } from '../__setup__/store.ts';
+import { asMac, Limits } from '../../../__tests__/plugin/mac.adapter.ts';
+import { recordedAs } from '../../../__tests__/plugin/recorded.ts';
+import { following, inWorld } from '../../../__tests__/plugin/store.ts';
 
 const url = 'https://get.example/viewer.pkg';
 const viewer = `kind: plugin\nsummary: 'A viewer.'\napp:\n    bundle: Viewer\n    installed-if: { path: [/Applications/Older.app, /Applications/Viewer.app] }\n    install:\n        pkg: { url: '${url}' }\n`;

@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { bigWorld, plannedBy } from './__setup__/big.ts';
+import { bigWorld, plannedBy } from '../../../__tests__/plugin/budget/big.ts';
 
 // value: a machine whose connection is lost at its first question of the kind given, and the questions of that kind
 // it was asked, the lost ones too.

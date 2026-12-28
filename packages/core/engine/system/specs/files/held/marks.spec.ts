@@ -1,6 +1,6 @@
-import { kernels, open } from '../__setup__/kernels.ts';
+import { held, homed, trusted } from '../../../__tests__/files/held/held.ts';
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
-import { held, homed, trusted } from './__setup__/held.ts';
 
 describe('marks', () => {
     test.each(kernels(marked))(

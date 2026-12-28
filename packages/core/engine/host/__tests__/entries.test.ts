@@ -5,7 +5,7 @@ import type { Kind } from '../../../extension/concepts.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import { noFolder } from '../../system/contract/errors.ts';
 import { entries } from '../host.ts';
-import { door } from './__setup__/files.adapter.ts';
+import { door } from './support/files.adapter.ts';
 
 // value: the frozen documents, entries of the stores and the proof's own, and the frozen answer to each, line for line.
 const frozen = join(import.meta.dir, '__fixtures__/frozen');

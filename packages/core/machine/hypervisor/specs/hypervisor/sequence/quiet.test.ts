@@ -1,8 +1,8 @@
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
 import { steppingOn } from '../../../../../kernel/call/stepping.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { argsOf, listing, told } from '../../../__tests__/hypervisor/told.ts';
 import { onLoan } from '../../../internal/application/lent.ts';
-import { argsOf, listing, told } from '../__setup__/told.ts';
 
 const context = background();
 async function ending(asked: Promise<unknown>): Promise<string> {

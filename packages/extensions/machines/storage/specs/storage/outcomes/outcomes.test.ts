@@ -6,10 +6,6 @@ import { settled } from '@spwn/test/double';
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { rebuilt } from '../../../contract/acts.ts';
-import { replaced, untold } from '../../../contract/storage.ts';
-import { storage } from '../../../extension.ts';
-import { clearing } from '../../../internal/domain/clearing.ts';
 import {
     asleep,
     broken,
@@ -25,7 +21,11 @@ import {
     set,
     unborn,
     unmadeMachine,
-} from '../__setup__/homes.ts';
+} from '../../../__tests__/storage/homes.ts';
+import { rebuilt } from '../../../contract/acts.ts';
+import { replaced, untold } from '../../../contract/storage.ts';
+import { storage } from '../../../extension.ts';
+import { clearing } from '../../../internal/domain/clearing.ts';
 
 const npm = '.npm/_cacache';
 const xcode = 'Library/Developer/Xcode/DerivedData';

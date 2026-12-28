@@ -4,11 +4,11 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { shownAs } from '../../../../../kernel/confirmation/known.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { clock } from '../../../__tests__/device/fake.ts';
+import { device } from '../../../__tests__/device/lines.ts';
+import { ask, code, list, newMac } from '../../../__tests__/device/mac.ts';
+import type { Asked, Mac } from '../../../__tests__/device/mac.ts';
 import { compose } from '../../../composition.ts';
-import { clock } from '../__setup__/fake.ts';
-import { device } from '../__setup__/lines.ts';
-import { ask, code, list, newMac } from '../__setup__/mac.ts';
-import type { Asked, Mac } from '../__setup__/mac.ts';
 
 const link = 'devices.link';
 const name = 'mini';

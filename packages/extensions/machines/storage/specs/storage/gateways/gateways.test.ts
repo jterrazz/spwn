@@ -3,11 +3,11 @@ import { settled } from '@spwn/test/double';
 import { lstatSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { cleared, scratch } from '../../../__tests__/storage/homes.ts';
+import { Images } from '../../../__tests__/storage/images.adapter.ts';
+import { context, said } from '../../../__tests__/storage/said.ts';
 import type { Images as Gateway } from '../../../internal/application/gateway/images.ts';
 import { Host } from '../../../internal/infrastructure/local/folder.ts';
-import { cleared, scratch } from '../__setup__/homes.ts';
-import { Images } from '../__setup__/images.adapter.ts';
-import { context, said } from '../__setup__/said.ts';
 
 // invariant: every adapter of Images passes this suite, the fake included. open answers a place and the folder of it
 // that keeps exactly the images it is given, each by its size in bytes: a folder that is not there yet keeps zero,

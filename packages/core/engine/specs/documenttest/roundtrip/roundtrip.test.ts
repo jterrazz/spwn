@@ -59,7 +59,7 @@ import {
 } from '../../../../kernel/page/page.ts';
 import type { Block, Document } from '../../../../kernel/page/page.ts';
 import { series } from '../../../../kernel/page/quantity.ts';
-import { document } from '../__setup__/decode.ts';
+import { document } from '../../../__tests__/documenttest/decode.ts';
 
 const call = ask({
     arguments: { mode: 'on' },

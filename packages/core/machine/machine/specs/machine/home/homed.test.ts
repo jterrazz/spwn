@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { cleaned, copying } from '../../../__tests__/machine/copying.ts';
+import { code } from '../../../__tests__/machine/owned.ts';
 import { homeOf } from '../../../internal/infrastructure/own/homed.ts';
-import { cleaned, copying } from '../__setup__/copying.ts';
-import { code } from '../__setup__/owned.ts';
 
 const linux = `Filesystem     1024-blocks      Used Available Capacity Mounted on
 /dev/nvme0n1p2   244506940 134029012  97984800      58% /

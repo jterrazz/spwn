@@ -1,8 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { localOf } from '../__setup__/disk.ts';
-import { realKernels, settled } from '../__setup__/real.ts';
+import { localOf } from '../../../__tests__/files/disk.ts';
+import { realKernels, settled } from '../../../__tests__/files/real.ts';
 
 // value: the bytes of a file moved: many times the chunk a copy reads at a time, and few enough to make on a guest.
 const size = 256;

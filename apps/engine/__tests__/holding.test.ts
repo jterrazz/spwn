@@ -12,8 +12,8 @@ import {
     listed,
     startedIn,
     stateOf,
-} from './__setup__/entry.ts';
-import { heldAt } from './__setup__/ground.ts';
+} from './support/entry.ts';
+import { heldAt } from './support/ground.ts';
 
 const homes: string[] = [];
 

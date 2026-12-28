@@ -1,8 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { Technology } from '../../../__tests__/environment/technology.adapter.ts';
 import { over as fake } from '../../../composition.ts';
 import type { Ran } from '../../../contract/hypervisor.ts';
-import { Technology } from '../../__setup__/technology.adapter.ts';
 
 // value: a run that never ends until its signal ends it, then answers as a command killed; `ended` counts those ends.
 async function holding(signal: AbortSignal, ended: { count: number }): Promise<Ran> {

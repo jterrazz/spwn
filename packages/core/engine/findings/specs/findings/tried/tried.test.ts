@@ -2,8 +2,6 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { admitting } from '../../../../device/contract/presented.ts';
-import { compose } from '../../../composition.ts';
-import type { Given } from '../../../composition.ts';
 import {
     book,
     code,
@@ -17,7 +15,9 @@ import {
     need,
     needsFrom,
     needsOf,
-} from '../__setup__/mac.ts';
+} from '../../../__tests__/findings/mac.ts';
+import { compose } from '../../../composition.ts';
+import type { Given } from '../../../composition.ts';
 
 const context = background();
 const keyOfStudio = 'SHA256:studio';

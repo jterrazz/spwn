@@ -1,9 +1,9 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Last, Own } from '../../../../facts/contract/lasting.ts';
+import { fleet, needsOf, stopped } from '../../../__tests__/findings/mac.ts';
 import { compose } from '../../../composition.ts';
 import type { Check } from '../../../composition.ts';
-import { fleet, needsOf, stopped } from '../__setup__/mac.ts';
 
 // value: how long a read is given to end, in milliseconds.
 const turn = 5;

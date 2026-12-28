@@ -10,8 +10,6 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { loadedAt, marks } from '../../../internal/domain/filed.ts';
-import { included } from '../../../internal/domain/landed.ts';
 import {
     applied,
     at2,
@@ -27,7 +25,9 @@ import {
     run,
     runsOf,
     zsh,
-} from './__setup__/home.ts';
+} from '../../../__tests__/plugin/files/home.ts';
+import { loadedAt, marks } from '../../../internal/domain/filed.ts';
+import { included } from '../../../internal/domain/landed.ts';
 
 // value: a `.zshrc` shaped as a real one: a shebang-less script with tabs, CRLF on one line, bytes that are no UTF-8,
 // a NUL, a line that looks like a marker of another program, trailing spaces, and no line end at its end.

@@ -1,6 +1,6 @@
+import { mac, rows, run, states } from '../../../__tests__/permissions/mac.ts';
+import { words } from '../../../__tests__/permissions/runner.adapter.ts';
 import { compose } from '../../../composition.ts';
-import { mac, rows, run, states } from '../__setup__/mac.ts';
-import { words } from '../__setup__/runner.adapter.ts';
 
 describe('tell', () => {
     test('what the window tells is what the list reads, Local Network still read by no one', async () => {

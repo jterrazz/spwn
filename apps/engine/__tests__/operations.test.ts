@@ -7,8 +7,8 @@ import { build } from '@spwn/core/machine/image/contract/images';
 import { holds } from '../held.ts';
 import { Operations, targetOf } from '../operations.ts';
 import { labelOf } from '../stepped.ts';
-import { conditional } from './__setup__/conditional.ts';
-import { store } from './__setup__/kept.ts';
+import { conditional } from './support/conditional.ts';
+import { store } from './support/kept.ts';
 import {
     asker,
     engine,
@@ -21,8 +21,8 @@ import {
     reading,
     states,
     stubborn,
-} from './__setup__/lasting.ts';
-import { names, settled } from './__setup__/specimens.ts';
+} from './support/lasting.ts';
+import { names, settled } from './support/specimens.ts';
 
 describe('operations', () => {
     test('the first operation line is written before the act waits for its keys, queued, and holds a random id', async () => {

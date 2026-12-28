@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { laid, parsed, Shelf } from '../../../__tests__/plugin/bench.ts';
 import { carried } from '../../../composition.ts';
-import { laid, parsed, Shelf } from '../__setup__/bench.ts';
 
 const context = background();
 

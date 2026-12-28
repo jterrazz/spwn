@@ -10,8 +10,8 @@ import { within } from '../bounded.ts';
 import type { Fields } from '../engine.ts';
 import { Process } from '../engine.ts';
 import { guarded, One } from '../guarded.ts';
-import { asked, cleared, kept, real, short } from './__setup__/ground.ts';
-import { act, change, read, settled, watch } from './__setup__/specimens.ts';
+import { asked, cleared, kept, real, short } from './support/ground.ts';
+import { act, change, read, settled, watch } from './support/specimens.ts';
 
 afterEach(() => {
     cleared();

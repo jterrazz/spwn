@@ -1,8 +1,8 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { admitting, presenting } from '../../../../device/contract/presented.ts';
+import { opened } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
-import { opened } from '../__setup__/opened.ts';
 
 // value: the words of `link.local`, a call answered at This Mac alone.
 const local = 'is answered at this Mac alone, and never to a device that asks over a link';

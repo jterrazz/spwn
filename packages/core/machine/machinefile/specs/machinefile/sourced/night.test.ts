@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
 import { Key } from '../../../../../extension/key.ts';
+import { beat, machineOf, projectOf, words } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
-import { beat, machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 describe('night', () => {
     afterEach(settled);

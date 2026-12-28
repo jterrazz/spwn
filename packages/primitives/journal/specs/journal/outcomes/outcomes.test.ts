@@ -1,8 +1,6 @@
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Exit } from '@spwn/core/kernel/failure/failure';
 
-import { compose } from '../../../composition.ts';
-import type { Journal } from '../../../composition.ts';
 import {
     before,
     brokeAct,
@@ -12,7 +10,9 @@ import {
     noon,
     refusedAct,
     waitsAct,
-} from '../__setup__/acts.ts';
+} from '../../../__tests__/journal/acts.ts';
+import { compose } from '../../../composition.ts';
+import type { Journal } from '../../../composition.ts';
 
 const shown = String.raw`{"lines":[{"at":"2026-11-30T09:00:00Z","call":"machine.start","outcome":"done"},{"at":"2026-11-30T11:00:00Z","call":"machine.delete","outcome":"refused","sentence":"no machine of that name","failure":"machine.no-machine"},{"at":"2026-11-30T11:59:00Z","call":"machine.start","outcome":"failed","sentence":"it did not start","failure":"machine.start-failed"}],"damaged":[]}`;
 const sinceAnHour = String.raw`{"lines":[{"at":"2026-11-30T11:00:00Z","call":"machine.delete","outcome":"refused","sentence":"no machine of that name","failure":"machine.no-machine"},{"at":"2026-11-30T11:59:00Z","call":"machine.start","outcome":"failed","sentence":"it did not start","failure":"machine.start-failed"}],"damaged":[]}`;

@@ -1,11 +1,19 @@
 import type { Plan } from '../../../../../kernel/call/call.ts';
 import { planning } from '../../../../../kernel/call/planning.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { clock } from '../../../__tests__/device/fake.ts';
+import { device } from '../../../__tests__/device/lines.ts';
+import {
+    ask,
+    asked,
+    code,
+    newMac,
+    paired,
+    restarted,
+    written,
+} from '../../../__tests__/device/mac.ts';
+import type { Asked, Mac } from '../../../__tests__/device/mac.ts';
 import { accepted, compose } from '../../../composition.ts';
-import { clock } from '../__setup__/fake.ts';
-import { device } from '../__setup__/lines.ts';
-import { ask, asked, code, newMac, paired, restarted, written } from '../__setup__/mac.ts';
-import type { Asked, Mac } from '../__setup__/mac.ts';
 
 const target = 'mini.tail.example';
 

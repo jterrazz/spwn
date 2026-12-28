@@ -3,7 +3,7 @@ import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { refusedLast } from '../refusing.ts';
-import { cleared, real, short } from './__setup__/ground.ts';
+import { cleared, real, short } from './support/ground.ts';
 
 afterEach(() => {
     cleared();

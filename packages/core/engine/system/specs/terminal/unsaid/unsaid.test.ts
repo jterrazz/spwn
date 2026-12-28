@@ -2,7 +2,7 @@ import { constants } from 'node:os';
 
 import { realKernel, sessions } from '../../../composition.ts';
 import { Sessions } from '../../../internal/application/sessions.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
 
 // value: a number the system refuses to say.
 const refused = async () => await Promise.resolve({ errno: constants.errno.EPERM });

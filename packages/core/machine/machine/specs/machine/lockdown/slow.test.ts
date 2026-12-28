@@ -1,10 +1,15 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import { full } from '../../../../hypervisor/contract/modes.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import {
+    bridged,
+    lockable,
+    lockedDown,
+    order,
+} from '../../../__tests__/machine/lockdown/lockable.ts';
+import { code, owned } from '../../../__tests__/machine/owned.ts';
 import { twoMacs, unlocked, unready } from '../../../contract/modes.ts';
-import { code, owned } from '../__setup__/owned.ts';
-import { bridged, lockable, lockedDown, order } from './__setup__/lockable.ts';
 
 const context = background();
 

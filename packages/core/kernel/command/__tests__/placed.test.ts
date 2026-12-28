@@ -1,7 +1,7 @@
 import { bind } from '../../call/call.ts';
 import { wire } from '../../schema/schema.ts';
 import { Program } from '../command.ts';
-import { greet } from './__setup__/specimens.ts';
+import { greet } from './support/specimens.ts';
 
 const same = async <T>(_context: unknown, input: T): Promise<T> => await Promise.resolve(input);
 

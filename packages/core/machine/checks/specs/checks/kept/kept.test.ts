@@ -1,4 +1,4 @@
-import { first, ground, later } from '../__setup__/checks.ts';
+import { first, ground, later } from '../../../__tests__/checks/checks.ts';
 
 describe('kept', () => {
     test('a later list preserves the run and its time without another read', async () => {

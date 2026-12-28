@@ -2,10 +2,10 @@ import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { progressingOn } from '../../../../../kernel/call/progress.ts';
 import type { Measure } from '../../../../../kernel/call/progress.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import type { Said } from '../../__setup__/runner.adapter.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { configured } from '../__setup__/places.ts';
-import { none, told } from '../__setup__/told.ts';
+import type { Said } from '../../../__tests__/environment/runner.adapter.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { configured } from '../../../__tests__/hypervisor/places.ts';
+import { none, told } from '../../../__tests__/hypervisor/told.ts';
 
 // value: what the real `tart clone` 2.42.0 printed on its output, a pipe and no terminal, as it pulled the ubuntu image
 // pinned by its digest into an empty TART_HOME, each chunk as it arrived (recorded on 2026-12-05): its two steps, then

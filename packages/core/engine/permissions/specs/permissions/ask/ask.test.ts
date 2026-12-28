@@ -1,7 +1,7 @@
+import { mac, pane, run, told } from '../../../__tests__/permissions/mac.ts';
+import { Runner, words } from '../../../__tests__/permissions/runner.adapter.ts';
 import { over } from '../../../composition.ts';
 import type { Told } from '../../../composition.ts';
-import { mac, pane, run, told } from '../__setup__/mac.ts';
-import { Runner, words } from '../__setup__/runner.adapter.ts';
 
 // value: one way of asking a permission: the words typed, the door and what the window told, then the outcome the
 // declaration lists for it: what is answered, the exit, the programs run, and what is refused.

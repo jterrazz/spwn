@@ -3,7 +3,7 @@ import { connect } from 'node:net';
 
 import { background } from '../../../../../../../kernel/confirmation/context.ts';
 import { guest } from '../../guest.ts';
-import { Held } from '../__setup__/held.ts';
+import { Held } from '../support/held.ts';
 
 // value: the most memory this program held, in kibibytes: Linux's own count of its pages, its usage of resources
 // elsewhere.

@@ -14,12 +14,12 @@ images update | packages/core/specs/core/build/build.test.ts | a whole system is
 machinefile apply | packages/core/machine/machinefile/specs/machinefile/outcomes/outcomes.test.ts | the machine takes several steps: each of them runs, and is run once
 machinefile covered | apps/engine/specs/whole/fleet/previewed.test.ts | a machine must be made from an image: its plan is then held to its preview
 machinefile update | packages/core/machine/machinefile/specs/machinefile/updating/updating.test.ts | a manager must hold a newer version: the steps shown are the steps run
-machines cp | packages/core/machine/machine/specs/machine/machines/__setup__/reached.ts | the file crosses SSH: the row done copies it to the machine
+machines cp | packages/core/machine/machine/__tests__/machine/machines/reached.ts | the file crosses SSH: the row done copies it to the machine
 machines create | packages/core/machine/machine/specs/machine/machines/machines.test.ts | a disk is made: the row done makes the machine and records it
-machines exec | packages/core/machine/machine/specs/machine/machines/__setup__/reached.ts | the command crosses SSH: the row done runs it in the machine
+machines exec | packages/core/machine/machine/__tests__/machine/machines/reached.ts | the command crosses SSH: the row done runs it in the machine
 machines rebuild | packages/core/machine/machine/specs/machine/rebuild/unavailable.test.ts | this build refuses every rebuild, before the host is touched
 machines restart | packages/core/machine/machine/specs/machine/machines/machines.test.ts | a machine stops and starts: the row done restarts it
-machines ssh | packages/core/machine/machine/specs/machine/machines/__setup__/reached.ts | a person types in it: the row done opens the terminal
+machines ssh | packages/core/machine/machine/__tests__/machine/machines/reached.ts | a person types in it: the row done opens the terminal
 machines start | packages/core/machine/machine/specs/machine/machines/machines.test.ts | a machine boots: the row done starts it
 machines watch | packages/core/machine/machine/specs/machine/machines/machines.test.ts | it never ends: the fleet is answered, then again as it changes
 needs fix | packages/core/engine/findings/specs/findings/far/far.test.ts | the call a need carries opens System Settings: this Mac's own is run, another's never

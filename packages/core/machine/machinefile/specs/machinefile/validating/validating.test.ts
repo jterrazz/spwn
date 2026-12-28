@@ -4,10 +4,10 @@ import { defineKey } from '../../../../../extension/key.ts';
 import { held, refused } from '../../../../../kernel/failure/failure.ts';
 import { Mode } from '../../../../../kernel/failure/mode.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
+import { machineOf, projectOf, words } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
 import { invalid, keyRefused } from '../../../contract/modes.ts';
 import { validation } from '../../../internal/application/validating.ts';
-import { machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 // value: a key of the proof whose document reads as any text, and whose owner refuses, as it plans, a plugin no
 // source holds, as the key `plugins` refuses one.

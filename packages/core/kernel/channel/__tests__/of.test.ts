@@ -22,7 +22,7 @@ import {
     sung,
     told,
     toldOf,
-} from './__setup__/build.ts';
+} from './support/build.ts';
 
 function byChannel(descriptions: readonly Description[]): ReadonlyMap<string, Description> {
     return new Map(descriptions.map((d) => [d.channel, d]));

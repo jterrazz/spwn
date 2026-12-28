@@ -1,8 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { device } from '../../../__tests__/device/lines.ts';
+import { asked, list, newMac, paired, restarted } from '../../../__tests__/device/mac.ts';
+import type { Mac } from '../../../__tests__/device/mac.ts';
 import { otherBuild, rolledBack, unchecked } from '../../../contract/modes.ts';
-import { device } from '../__setup__/lines.ts';
-import { asked, list, newMac, paired, restarted } from '../__setup__/mac.ts';
-import type { Mac } from '../__setup__/mac.ts';
 
 const context = background();
 

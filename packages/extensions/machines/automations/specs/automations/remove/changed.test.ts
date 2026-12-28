@@ -4,8 +4,16 @@ import { settled } from '@spwn/test/double';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import {
+    backup,
+    cleared,
+    lay,
+    mac,
+    plist,
+    removing,
+    runs,
+} from '../../../__tests__/automations/ground.ts';
 import { automations } from '../../../extension.ts';
-import { backup, cleared, lay, mac, plist, removing, runs } from '../__setup__/ground.ts';
 
 // value: a system that does something of its own just before its job manager takes a job out.
 function before(system: System, does: () => void): System {

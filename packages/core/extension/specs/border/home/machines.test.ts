@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { newMachine, scoped } from '../../../../engine/specs/extensiontest/__setup__/suite.ts';
+import { newMachine, scoped } from '../../../../engine/__tests__/extensiontest/suite.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { hostFiles, thisMac } from '../../../index.ts';
 import type { Extension } from '../../../index.ts';

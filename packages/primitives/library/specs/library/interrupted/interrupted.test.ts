@@ -1,9 +1,9 @@
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 
+import { Clones } from '../../../__tests__/library/clones.adapter.ts';
+import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
 import type { Sources } from '../../../internal/application/gateway/gateways.ts';
 import { updated } from '../../../internal/application/sources.ts';
-import { Clones } from '../__setup__/clones.adapter.ts';
-import { Mapped } from '../__setup__/filesystem.adapter.ts';
 
 async function refused(): Promise<never> {
     return await Promise.reject(new Error('no writes'));

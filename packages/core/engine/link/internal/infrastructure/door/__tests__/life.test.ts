@@ -10,9 +10,9 @@ import type { Shell } from '../guest.ts';
 import { Life, usual } from '../life.ts';
 import type { Pulse } from '../life.ts';
 import { SilentError } from '../silent.ts';
-import { book, Held, outcome } from './__setup__/held.ts';
-import { brisk, byHand, faltered, line, stood } from './__setup__/sshd.ts';
-import type { Line } from './__setup__/sshd.ts';
+import { book, Held, outcome } from './support/held.ts';
+import { brisk, byHand, faltered, line, stood } from './support/sshd.ts';
+import type { Line } from './support/sshd.ts';
 
 const none = new Uint8Array();
 const most = 1024;

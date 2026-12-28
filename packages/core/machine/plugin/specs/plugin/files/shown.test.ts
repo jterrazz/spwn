@@ -2,12 +2,20 @@ import { createHash } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.ts';
+import { machineOf } from '../../../../../extension/__tests__/support/machine.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
+import {
+    applied,
+    guarded,
+    home,
+    manifestOf,
+    planned,
+    plugin,
+    roots,
+} from '../../../__tests__/plugin/files/home.ts';
 import { digestOf } from '../../../internal/application/seen.ts';
 import { blocksFile } from '../../../internal/domain/placed.ts';
-import { applied, guarded, home, manifestOf, planned, plugin, roots } from './__setup__/home.ts';
 
 // value: what a step is handed on its input, as text.
 function handedOf(step: Step | undefined): string {

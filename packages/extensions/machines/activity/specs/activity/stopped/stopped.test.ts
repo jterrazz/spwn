@@ -1,13 +1,13 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 
+import { stamp } from '../../../__tests__/activity/clock.ts';
+import { fake } from '../../../__tests__/activity/fake.adapter.ts';
 import { samples } from '../../../contract/activity.ts';
 import { activity } from '../../../extension.ts';
 import { Causes } from '../../../internal/application/cause.ts';
 import { brief, read } from '../../../internal/application/work.ts';
 import { every, page } from '../../../internal/infrastructure/page/activity.ts';
-import { stamp } from '../__setup__/clock.ts';
-import { fake } from '../__setup__/fake.adapter.ts';
 
 // value: a sample of a Linux machine that busy, a minute after the one before it.
 function sampled(minute: number, busy: number): string {

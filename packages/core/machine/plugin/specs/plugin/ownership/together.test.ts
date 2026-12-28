@@ -2,10 +2,10 @@ import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { installing, removal, updating } from '../../../__tests__/plugin/asked.ts';
+import { following, inWorld, planOf } from '../../../__tests__/plugin/store.ts';
+import type { World } from '../../../__tests__/plugin/world.adapter.ts';
 import { carries, changed, planned } from '../../../contract/documents.ts';
-import { installing, removal, updating } from '../__setup__/asked.ts';
-import { following, inWorld, planOf } from '../__setup__/store.ts';
-import type { World } from '../__setup__/world.adapter.ts';
 
 const one = '@fleet/lint';
 const two = '@fleet/check';

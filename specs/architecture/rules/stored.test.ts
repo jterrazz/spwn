@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { unread } from '../../../packages/core/machine/overview/__tests__/overview/checked.ts';
 import { askedOf } from '../../../packages/core/machine/overview/internal/application/check.ts';
-import { unread } from '../../../packages/core/machine/overview/specs/overview/__setup__/checked.ts';
 import { document } from '../../../packages/core/plugin/manifest.ts';
 
 const folder = join(import.meta.dir, '../../../store/machines/plugins');

@@ -24,8 +24,8 @@ import {
     startedIn,
     stateOf,
     told,
-} from './__setup__/entry.ts';
-import { asked } from './__setup__/ground.ts';
+} from './support/entry.ts';
+import { asked } from './support/ground.ts';
 
 const homes: string[] = [];
 

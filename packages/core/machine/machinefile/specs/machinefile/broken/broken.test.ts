@@ -5,9 +5,9 @@ import { defineKey } from '../../../../../extension/key.ts';
 import { echo } from '../../../../../kernel/failure/failure.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import { leftOf } from '../../../__tests__/machinefile/listed.ts';
+import { beat, machineOf, projectOf } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
-import { leftOf } from '../__setup__/listed.ts';
-import { beat, machineOf, projectOf } from '../__setup__/proofs.ts';
 
 // value: a time with no offset is this computer's own, as the hour of a nightly update is.
 function at(local: string): Date {

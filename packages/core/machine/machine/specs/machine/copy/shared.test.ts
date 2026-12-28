@@ -2,10 +2,10 @@ import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { cleaned, copying, names, text } from '../../../__tests__/machine/copying.ts';
+import type { Copying } from '../../../__tests__/machine/copying.ts';
+import { sh } from '../../../__tests__/machine/shell.adapter.ts';
 import { sweeper } from '../../../internal/domain/leftovers.ts';
-import { cleaned, copying, names, text } from '../__setup__/copying.ts';
-import type { Copying } from '../__setup__/copying.ts';
-import { sh } from '../__setup__/shell.adapter.ts';
 
 const context = background();
 

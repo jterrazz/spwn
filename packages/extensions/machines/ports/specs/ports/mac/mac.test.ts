@@ -1,8 +1,5 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 
-import { audience } from '../../../contract/ports.ts';
-import { ports } from '../../../extension.ts';
-import { Ports } from '../../../internal/application/ports.ts';
 import {
     address,
     bridgeAddress,
@@ -11,8 +8,11 @@ import {
     neighbour,
     servedBy,
     signedInMac,
-} from '../__setup__/mac.ts';
-import { failure, share, shared, unbounded } from '../__setup__/machines.ts';
+} from '../../../__tests__/ports/mac.ts';
+import { failure, share, shared, unbounded } from '../../../__tests__/ports/machines.ts';
+import { audience } from '../../../contract/ports.ts';
+import { ports } from '../../../extension.ts';
+import { Ports } from '../../../internal/application/ports.ts';
 
 const guestPort = 9000;
 const target = `http://${address}:${String(guestPort)}`;

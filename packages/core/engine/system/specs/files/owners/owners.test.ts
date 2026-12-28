@@ -1,5 +1,5 @@
-import { code, context, fresh } from '../__setup__/disk.ts';
-import { realKernels, settled, strangers } from '../__setup__/real.ts';
+import { code, context, fresh } from '../../../__tests__/files/disk.ts';
+import { realKernels, settled, strangers } from '../../../__tests__/files/real.ts';
 
 describe('owners', () => {
     afterEach(settled);

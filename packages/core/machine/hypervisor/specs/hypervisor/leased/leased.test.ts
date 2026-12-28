@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { Technology } from '../../../__tests__/environment/technology.adapter.ts';
 import { over } from '../../../composition.ts';
-import { Technology } from '../../__setup__/technology.adapter.ts';
 
 const context = background();
 

@@ -1,4 +1,4 @@
-import { fleet } from '../__setup__/fleet.ts';
+import { fleet } from '../../../__tests__/setting/fleet.ts';
 
 async function checkResult(): Promise<void> {
     const { mac, files, values } = fleet();

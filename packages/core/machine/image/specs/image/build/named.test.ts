@@ -1,7 +1,7 @@
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
-import { bookOn, code, devFile, devGuest } from '../__setup__/images.ts';
-import { answering, held, listed } from '../__setup__/replaced.ts';
-import { asked, cloned, cuts } from './__setup__/cloned.ts';
+import { asked, cloned, cuts } from '../../../__tests__/image/build/cloned.ts';
+import { bookOn, code, devFile, devGuest } from '../../../__tests__/image/images.ts';
+import { answering, held, listed } from '../../../__tests__/image/replaced.ts';
 
 const removal = (guest: string): string =>
     `\`TART_HOME=~/.local/share/spwn-next/vms ~/.local/share/spwn-next/tart/tart.app/Contents/MacOS/tart delete ${guest}\``;

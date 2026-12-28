@@ -1,8 +1,18 @@
 import { background, withMaintenance } from '../../../../../kernel/confirmation/context.ts';
 import { held as failureOf } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import {
+    base,
+    builder,
+    code,
+    devFile,
+    devGuest,
+    from,
+    plant,
+} from '../../../__tests__/image/images.ts';
+import { answering } from '../../../__tests__/image/replaced.ts';
 import type { Image } from '../../../contract/documents.ts';
 import { buildLeft } from '../../../contract/modes.ts';
 import {
@@ -11,8 +21,6 @@ import {
     settled,
     taken,
 } from '../../../internal/infrastructure/own/interrupted.ts';
-import { base, builder, code, devFile, devGuest, from, plant } from '../__setup__/images.ts';
-import { answering } from '../__setup__/replaced.ts';
 
 const context = background();
 // value: the row of that guest, and the repair of it by what is known: nothing, or that it is another one.

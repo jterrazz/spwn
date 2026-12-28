@@ -1,6 +1,6 @@
 import { example } from '@spwn/extensions/example';
 
-import { newMachine, scoped } from '../../../../engine/specs/extensiontest/__setup__/suite.ts';
+import { newMachine, scoped } from '../../../../engine/__tests__/extensiontest/suite.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { defineKind, homeFiles, wire } from '../../../index.ts';
 import type { Extension } from '../../../index.ts';

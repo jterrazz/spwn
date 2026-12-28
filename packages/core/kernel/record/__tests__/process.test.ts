@@ -1,6 +1,6 @@
 import { background } from '../../confirmation/context.ts';
 import { inProcess } from '../process.ts';
-import { cases } from './__setup__/gatewaytest.ts';
+import { cases } from './support/gatewaytest.ts';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

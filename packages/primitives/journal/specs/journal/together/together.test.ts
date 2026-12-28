@@ -1,8 +1,8 @@
 import { inProcess } from '@spwn/core/kernel/record/process';
 
+import { clocked, context, noon } from '../../../__tests__/journal/acts.ts';
 import { store } from '../../../composition.ts';
 import { keyOf } from '../../../internal/application/line.ts';
-import { clocked, context, noon } from '../__setup__/acts.ts';
 
 async function preserved(): Promise<void> {
     const { journal, shelf } = clocked();

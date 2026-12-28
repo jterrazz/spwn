@@ -1,8 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { Runner } from '../../../__tests__/environment/runner.adapter.ts';
+import { binary, data } from '../../../__tests__/hypervisor/places.ts';
+import { hosting } from '../../../__tests__/hypervisor/told.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
-import { Runner } from '../../__setup__/runner.adapter.ts';
-import { binary, data } from '../__setup__/places.ts';
-import { hosting } from '../__setup__/told.ts';
 
 describe('space', () => {
     test.each([

@@ -2,8 +2,7 @@ import { readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Command, Ran, Runner } from '../../../../system/contract/local.ts';
-import { Keys } from '../../../../vault/specs/vault/__setup__/keychain-door.adapter.ts';
-import { loginOf } from '../../../composition.ts';
+import { Keys } from '../../../../vault/__tests__/vault/keychain-door.adapter.ts';
 import {
     app,
     cleaned,
@@ -23,7 +22,8 @@ import {
     uninstalling,
     untouched,
     without,
-} from '../__setup__/installed.ts';
+} from '../../../__tests__/engine/installed.ts';
+import { loginOf } from '../../../composition.ts';
 
 afterEach(cleaned);
 

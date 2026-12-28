@@ -1,7 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { conformances } from '../../../../../engine/specs/extensiontest/__setup__/conforms.ts';
-import { compose } from '../../../composition.ts';
+import { conformances } from '../../../../../engine/__tests__/extensiontest/conforms.ts';
 import {
     asked,
     badFile,
@@ -18,8 +17,8 @@ import {
     unprovenOf,
     unreadable,
     unreadables,
-} from '../__setup__/outcomes.ts';
-import type { Outcome } from '../__setup__/outcomes.ts';
+} from '../../../__tests__/machinefile/outcomes.ts';
+import type { Outcome } from '../../../__tests__/machinefile/outcomes.ts';
 import {
     admin,
     argvs,
@@ -32,8 +31,9 @@ import {
     rooted,
     shownDigest,
     updateDigest,
-} from '../__setup__/proofs.ts';
-import { Held } from '../__setup__/root.adapter.ts';
+} from '../../../__tests__/machinefile/proofs.ts';
+import { Held } from '../../../__tests__/machinefile/root.adapter.ts';
+import { compose } from '../../../composition.ts';
 
 const rootRefused = 'machinefile.root-refused: dev: system.root-refused: the owner';
 const rootKept = 'machinefile.root-kept: dev: system.root-kept: /usr/bin/sudo';

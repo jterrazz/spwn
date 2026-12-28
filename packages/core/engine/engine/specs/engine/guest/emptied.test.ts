@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { mountedIn, mounts } from '../../../../../kernel/step/mounts.ts';
-import { cleared, laid, madeHome, onGuest } from './__setup__/guest.ts';
+import { cleared, laid, madeHome, onGuest } from '../../../__tests__/engine/guest/guest.ts';
 
 // value: a disk of memory is mounted by `mount -t tmpfs`, which a marked Linux guest has and a Mac does not.
 const onLinux = process.platform === 'linux' ? onGuest : describe.skip;

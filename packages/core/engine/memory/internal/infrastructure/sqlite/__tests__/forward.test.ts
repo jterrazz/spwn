@@ -10,10 +10,10 @@ import type { Release, Rows, Step } from '../../../domain/releases.ts';
 import { disk } from '../driver.ts';
 import { copied, copyOf, fillingOf, forwarded, freeAt, stamped } from '../forward.ts';
 import { file, open, Shelf } from '../sqlite.ts';
-import { clockedAt, held, names, outside, rowsIn, shapeOf } from './__setup__/held.ts';
-import { ran } from './__setup__/killed.ts';
-import { refusing } from './__setup__/refusing.ts';
-import { between, earlier, kept, later, ledger, made, toC } from './__setup__/released.ts';
+import { clockedAt, held, names, outside, rowsIn, shapeOf } from './support/held.ts';
+import { ran } from './support/killed.ts';
+import { refusing } from './support/refusing.ts';
+import { between, earlier, kept, later, ledger, made, toC } from './support/released.ts';
 
 const context = background();
 const decoder = new TextDecoder();

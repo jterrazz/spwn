@@ -2,9 +2,15 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import {
+    body,
+    mac,
+    release,
+    taken,
+    textOf,
+} from '../../../__tests__/hypervisor/place/mac.adapter.ts';
+import { program } from '../../../__tests__/hypervisor/told.ts';
 import { owned } from '../../../internal/infrastructure/tart/owned.ts';
-import { program } from '../__setup__/told.ts';
-import { body, mac, release, taken, textOf } from './__setup__/mac.adapter.ts';
 
 const context = background();
 

@@ -2,7 +2,7 @@ import { lastingFolder } from '@spwn/test/run';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { filesAt } from '../../../../../../engine/specs/extensiontest/__setup__/home.ts';
+import { filesAt } from '../../../../../../engine/__tests__/extensiontest/home.ts';
 import type { Declared } from '../../../domain/setting.ts';
 import { Store } from '../store.ts';
 

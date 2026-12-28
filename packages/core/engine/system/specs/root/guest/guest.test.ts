@@ -1,13 +1,13 @@
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
+import { admin, command, context, GuestRun } from '../../../__tests__/environment/plan.ts';
+import { code, thrown } from '../../../__tests__/environment/runner.adapter.ts';
 import { guest } from '../../../composition.ts';
 import { notMade, rootRefused, tooLong } from '../../../contract/errors.ts';
 import type { KernelClock } from '../../../contract/kernel.ts';
 import type { Ran } from '../../../contract/local.ts';
 import type { GuestRun as Runs } from '../../../contract/root.ts';
 import { unasked, unwatched } from '../../../internal/application/root/steps.ts';
-import { admin, command, context, GuestRun } from '../../__setup__/plan.ts';
-import { code, thrown } from '../../__setup__/runner.adapter.ts';
 
 type Clock = Pick<KernelClock, 'now' | 'timer'>;
 

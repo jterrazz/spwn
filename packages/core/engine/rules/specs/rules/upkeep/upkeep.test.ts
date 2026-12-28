@@ -1,4 +1,4 @@
-import { setup } from '../__setup__/calls.ts';
+import { setup } from '../../../__tests__/rules/calls.ts';
 
 async function first(): Promise<void> {
     const { call, shelf } = setup();

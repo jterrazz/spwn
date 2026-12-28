@@ -1,7 +1,7 @@
 import { background, readingWithin } from '../../../../../kernel/confirmation/context.ts';
+import { minute, settledTurns, timers } from '../../../__tests__/engine/life/beating.ts';
 import { Beats } from '../../../internal/application/beats.ts';
 import type { Job } from '../../../internal/application/life.ts';
-import { minute, settledTurns, timers } from './__setup__/beating.ts';
 
 // value: the beats of one running machine, dev, on the jobs given, on timers moved by hand, each told sentence
 // written down.

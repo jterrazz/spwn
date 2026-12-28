@@ -2,8 +2,8 @@ import { settled } from '@spwn/test/double';
 
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { bench, installing, recordOf, updating } from '../__setup__/bench.ts';
-import type { Bench } from '../__setup__/bench.ts';
+import { bench, installing, recordOf, updating } from '../../../__tests__/plugin/bench.ts';
+import type { Bench } from '../../../__tests__/plugin/bench.ts';
 
 const context = background();
 

@@ -1,10 +1,10 @@
 import { settled } from '@spwn/test/double';
 
-import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { wordsOf } from '../../../../../engine/__tests__/extensiontest/spoken.ts';
 import { progressingOn } from '../../../../../kernel/call/progress.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { installing, updating } from '../__setup__/asked.ts';
-import { one, paired, plugins, two } from './__setup__/paired.ts';
+import { installing, updating } from '../../../__tests__/plugin/asked.ts';
+import { one, paired, plugins, two } from '../../../__tests__/plugin/ownership/paired.ts';
 
 afterEach(settled);
 

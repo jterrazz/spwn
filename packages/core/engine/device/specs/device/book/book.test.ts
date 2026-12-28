@@ -2,9 +2,8 @@ import { createHash } from 'node:crypto';
 
 import { marshal } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { rolledBack, unchecked, unknown, unpaired } from '../../../contract/modes.ts';
-import { storedOf } from '../__setup__/answers.ts';
-import { device } from '../__setup__/lines.ts';
+import { storedOf } from '../../../__tests__/device/answers.ts';
+import { device } from '../../../__tests__/device/lines.ts';
 import {
     asked,
     brief,
@@ -17,8 +16,9 @@ import {
     restarted,
     thrown as thrownBy,
     written,
-} from '../__setup__/mac.ts';
-import type { Mac } from '../__setup__/mac.ts';
+} from '../../../__tests__/device/mac.ts';
+import type { Mac } from '../../../__tests__/device/mac.ts';
+import { rolledBack, unchecked, unknown, unpaired } from '../../../contract/modes.ts';
 
 const context = background();
 const encoder = new TextEncoder();

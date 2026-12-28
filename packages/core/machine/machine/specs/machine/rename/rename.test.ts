@@ -7,15 +7,18 @@ import {
 } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
-import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import {
+    hostKey,
+    Technology,
+} from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { image } from '../../../__tests__/machine/gateway.ts';
+import { Host as Fake } from '../../../__tests__/machine/host.adapter.ts';
+import { keep, made, owned } from '../../../__tests__/machine/owned.ts';
 import { over } from '../../../composition.ts';
 import { edit as editCall } from '../../../contract/machines.ts';
 import { badName, running, taken, thisMacName } from '../../../contract/modes.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
-import { image } from '../__setup__/gateway.ts';
-import { Host as Fake } from '../__setup__/host.adapter.ts';
-import { keep, made, owned } from '../__setup__/owned.ts';
 
 const context = background();
 const encoder = new TextEncoder();

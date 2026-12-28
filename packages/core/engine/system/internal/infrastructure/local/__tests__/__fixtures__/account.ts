@@ -1,8 +1,8 @@
 import { rmSync } from 'node:fs';
 
 import { realKernel } from '../../kernel.ts';
-import { kernelDoor } from '../__setup__/door.ts';
-import { temporaryFolder } from '../__setup__/temporary.ts';
+import { kernelDoor } from '../support/door.ts';
+import { temporaryFolder } from '../support/temporary.ts';
 
 // invariant: a program that writes, as JSON, the account the door answers for the user it runs as, in whatever
 // environment it was started with.

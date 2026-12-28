@@ -1,7 +1,7 @@
+import { context } from '../../../__tests__/environment/plan.ts';
+import { lines, Recorded, thrown } from '../../../__tests__/environment/runner.adapter.ts';
 import { chosen, errNoGit } from '../../../composition.ts';
 import { ownGit } from '../../../contract/chosen.ts';
-import { context } from '../../__setup__/plan.ts';
-import { lines, Recorded, thrown } from '../../__setup__/runner.adapter.ts';
 
 const brewed = '/opt/homebrew/bin/git';
 const said = (output: string) => () => ({ errors: '', exit: 0, output });

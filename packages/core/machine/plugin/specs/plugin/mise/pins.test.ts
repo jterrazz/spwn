@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { saidLeft } from '../../../internal/application/saying.ts';
 import { mise } from '../../../internal/domain/providers/mise.ts';
-import { inWorld } from '../__setup__/store.ts';
 
 describe('pins', () => {
     afterEach(settled);

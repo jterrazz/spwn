@@ -1,4 +1,4 @@
-import { namedStderr } from '../../__setup__/system.ts';
+import { namedStderr } from '../../../__tests__/environment/system.ts';
 import { integration } from '../cell.specification.ts';
 
 describe('streams', () => {

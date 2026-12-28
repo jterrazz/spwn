@@ -19,16 +19,20 @@ glyph() {
 
 case "${1:-}" in
 dock)
-    mkdir -p spwn.iconset
+    mkdir -p dock
     for size in 16 32 128 256 512; do
-        dock "$size" "spwn.iconset/icon_${size}x${size}.png"
-        dock "$((size * 2))" "spwn.iconset/icon_${size}x${size}@2x.png"
+        dock "$size" "dock/icon_${size}x${size}.png"
+        dock "$((size * 2))" "dock/icon_${size}x${size}@2x.png"
     done
-    cp spwn.iconset/icon_32x32.png 32x32.png
-    cp spwn.iconset/icon_128x128.png 128x128.png
-    cp spwn.iconset/icon_128x128@2x.png 128x128@2x.png
-    cp spwn.iconset/icon_512x512@2x.png icon.png
-    iconutil --convert icns --output icon.icns spwn.iconset
+    cp dock/icon_32x32.png 32x32.png
+    cp dock/icon_128x128.png 128x128.png
+    cp dock/icon_128x128@2x.png 128x128@2x.png
+    cp dock/icon_512x512@2x.png icon.png
+    # invariant: iconutil reads an iconset bundle with the native suffix.
+    staging=$(mktemp -d)
+    trap 'rm -rf "$staging"' EXIT
+    cp -R dock "$staging/spwn.iconset"
+    iconutil --convert icns --output icon.icns "$staging/spwn.iconset"
     ;;
 glyph)
     for form in "" -need -wave -slashed; do

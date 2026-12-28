@@ -4,12 +4,12 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { personAsked, shownAs } from '../../../../../kernel/confirmation/known.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import type { FieldDoor } from '../../../../system/contract/local.ts';
+import { Keychain } from '../../../__tests__/engine/keychain-door.adapter.ts';
+import { memories } from '../../../__tests__/engine/memories.ts';
+import { opened } from '../../../__tests__/engine/opened.ts';
+import type { Run } from '../../../__tests__/engine/opened.ts';
 import { fieldOf, loginOf, over } from '../../../composition.ts';
 import type { Reach } from '../../../composition.ts';
-import { Keychain } from '../__setup__/keychain-door.adapter.ts';
-import { memories } from '../__setup__/memories.ts';
-import { opened } from '../__setup__/opened.ts';
-import type { Run } from '../__setup__/opened.ts';
 
 const decoder = new TextDecoder();
 

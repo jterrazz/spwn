@@ -3,9 +3,15 @@ import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { strict } from '../../../../../extension/strict.ts';
+import {
+    greeting,
+    machineOf,
+    projectOf,
+    tools,
+    words,
+} from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
 import { plan } from '../../../contract/documents.ts';
-import { greeting, machineOf, projectOf, tools, words } from '../__setup__/proofs.ts';
 
 // value: one mebibyte, the most bytes of a Machinefile that is read.
 const mebibyte = 1_048_576;

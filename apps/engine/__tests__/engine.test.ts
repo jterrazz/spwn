@@ -8,8 +8,8 @@ import { join } from 'node:path';
 import { Process } from '../engine.ts';
 import { foreign, held, unplaced } from '../modes.ts';
 import { unbound } from '../unbound.ts';
-import { asked, cleared, grounded, real as opened, short, swapped } from './__setup__/ground.ts';
-import type { Ground } from './__setup__/ground.ts';
+import { asked, cleared, grounded, real as opened, short, swapped } from './support/ground.ts';
+import type { Ground } from './support/ground.ts';
 
 const came = process.cwd();
 

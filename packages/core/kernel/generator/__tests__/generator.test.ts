@@ -21,8 +21,8 @@ import {
     unique,
 } from '../../schema/schema.ts';
 import { jsonSchema } from '../generator.ts';
-import { around, structural, witness } from './__setup__/around.ts';
-import { accepts, weakened } from './__setup__/judge.ts';
+import { around, structural, witness } from './support/around.ts';
+import { accepts, weakened } from './support/judge.ts';
 
 const fuel = exactlyOne('fuel', 'burns one thing, `oil` or a `wick`');
 const word = string(pattern('^[a-z]+$', 'lowercase letters'));

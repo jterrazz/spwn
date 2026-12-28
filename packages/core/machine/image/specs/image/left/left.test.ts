@@ -6,13 +6,13 @@ import { personAsked, shownAs } from '../../../../../kernel/confirmation/known.t
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import { stalled } from '../../../../hypervisor/contract/modes.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Built, clock, older, pinned, plant } from '../../../__tests__/image/images.ts';
 import { own, reclaimable } from '../../../composition.ts';
 import { list, remove, update } from '../../../contract/images.ts';
 import { store } from '../../../internal/infrastructure/own/record.ts';
-import { Built, clock, older, pinned, plant } from '../__setup__/images.ts';
 
 const context = background();
 

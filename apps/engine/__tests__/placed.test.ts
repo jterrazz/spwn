@@ -1,8 +1,8 @@
 import { chmodSync, existsSync, mkdirSync, readdirSync, rmdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { cleared } from './__setup__/ground.ts';
-import { app, confirmed, inside, laid, macOf, there, uninstalled } from './__setup__/placing.ts';
+import { cleared } from './support/ground.ts';
+import { app, confirmed, inside, laid, macOf, there, uninstalled } from './support/placing.ts';
 
 afterEach(() => {
     cleared();

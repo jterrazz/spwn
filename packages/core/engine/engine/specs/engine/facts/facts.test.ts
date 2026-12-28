@@ -9,10 +9,10 @@ import { background, withCancel } from '../../../../../kernel/confirmation/conte
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { refillable } from '../../../../../kernel/record/record.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
+import { awake } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
 import { notHere } from '../../../contract/facts.ts';
 import { asked, askedOfAMac, factsOf, Known, store } from '../../../internal/application/facts.ts';
-import { awake } from '../__setup__/opened.ts';
 
 // value: what a work was refused with, empty when it was not.
 async function refusedOf(work: () => Promise<void>): Promise<string> {

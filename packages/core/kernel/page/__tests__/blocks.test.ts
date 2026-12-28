@@ -22,8 +22,8 @@ import {
     waits,
 } from '../page.ts';
 import type { Block, Preview } from '../page.ts';
-import { everyBlock, plain } from './__setup__/blocks.ts';
-import { refusedBlocks } from './__setup__/refused.ts';
+import { everyBlock, plain } from './support/blocks.ts';
+import { refusedBlocks } from './support/refused.ts';
 
 const empties: readonly (readonly [string, unknown, string])[] = [
     ['a split', split(), '{"kind":"split","main":[],"side":[]}'],

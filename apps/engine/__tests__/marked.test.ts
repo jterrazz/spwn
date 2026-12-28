@@ -8,8 +8,8 @@ import { Process } from '../engine.ts';
 import { marked, refusedIn } from '../marked.ts';
 import { held, unplaced } from '../modes.ts';
 import { told } from '../opening.ts';
-import { entry, stateOf } from './__setup__/entry.ts';
-import { cleared, grounded, heldAt, real, short, swapped } from './__setup__/ground.ts';
+import { entry, stateOf } from './support/entry.ts';
+import { cleared, grounded, heldAt, real, short, swapped } from './support/ground.ts';
 
 const came = process.cwd();
 

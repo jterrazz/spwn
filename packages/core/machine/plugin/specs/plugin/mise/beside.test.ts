@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { inWorld, planOf } from '../__setup__/store.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 
 // value: what Homebrew 7.0.22 says it would install for JupyterLab, by its own source (2026-12-23), with the lines of
 // what it needs that are given.

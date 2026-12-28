@@ -10,7 +10,7 @@ import {
     terminatedForked,
     terminatedLate,
     terminatedStubborn,
-} from '../../__setup__/root/acts.ts';
+} from '../../../__tests__/environment/root/acts.ts';
 import { integration } from '../contract.specification.ts';
 
 // value: what is left of a plan ended mid-step: what it gave, its exit, what it said, whether the step wrote, and

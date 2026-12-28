@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { canonical, verify } from '../channel.ts';
-import { buildA, described, named, refusal } from './__setup__/build.ts';
+import { buildA, described, named, refusal } from './support/build.ts';
 
 const past = '9007199254740993';
 

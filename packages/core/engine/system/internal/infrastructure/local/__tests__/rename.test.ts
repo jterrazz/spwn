@@ -12,9 +12,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { exclusive as landed, swapped as traded } from '../rename.ts';
-import { loadedDoor } from './__setup__/door.ts';
-import { settled as kit, onGuest } from './__setup__/guest.ts';
-import { temporaryFolder } from './__setup__/temporary.ts';
+import { loadedDoor } from './support/door.ts';
+import { settled as kit, onGuest } from './support/guest.ts';
+import { temporaryFolder } from './support/temporary.ts';
 
 const { door, state } = loadedDoor(temporaryFolder);
 const { constants, renameat } = door;

@@ -4,7 +4,7 @@ import type { Kernel } from '../../../contract/kernel.ts';
 import type { Ran } from '../../../contract/local.ts';
 import { Chosen } from '../../../internal/application/chosen.ts';
 import { Runner } from '../../../internal/application/runner.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
 
 const program = '/bin/sh';
 

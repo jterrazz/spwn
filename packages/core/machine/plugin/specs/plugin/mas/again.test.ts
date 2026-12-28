@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
-import { digestOf, seeing } from '../__setup__/asked.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
+import { digestOf, seeing } from '../../../__tests__/plugin/asked.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 
 const editor =
     "kind: plugin\nsummary: 'An editor.'\napp:\n    install:\n        mas: '424389933'\n";

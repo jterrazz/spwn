@@ -1,17 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { structural } from '../../../../kernel/generator/__tests__/__setup__/around.ts';
-import { namesOf, writtenIn } from '../../../../kernel/generator/__tests__/__setup__/covered.ts';
-import { drawn } from '../../../../kernel/generator/__tests__/__setup__/drawn.ts';
-import { accepts, weakened } from '../../../../kernel/generator/__tests__/__setup__/judge.ts';
+import { structural } from '../../../../kernel/generator/__tests__/support/around.ts';
+import { namesOf, writtenIn } from '../../../../kernel/generator/__tests__/support/covered.ts';
+import { drawn } from '../../../../kernel/generator/__tests__/support/drawn.ts';
+import { accepts, weakened } from '../../../../kernel/generator/__tests__/support/judge.ts';
 import {
     ofSchema,
     ofShape,
     rulesOf,
-} from '../../../../kernel/generator/__tests__/__setup__/places.ts';
-import { strengthened } from '../../../../kernel/generator/__tests__/__setup__/stricter.ts';
-import type { Drift } from '../../../../kernel/generator/__tests__/__setup__/stricter.ts';
+} from '../../../../kernel/generator/__tests__/support/places.ts';
+import { strengthened } from '../../../../kernel/generator/__tests__/support/stricter.ts';
+import type { Drift } from '../../../../kernel/generator/__tests__/support/stricter.ts';
 import { document } from '../../../manifest.ts';
 
 const file = fileURLToPath(new URL('../../../manifest.schema.json', import.meta.url));

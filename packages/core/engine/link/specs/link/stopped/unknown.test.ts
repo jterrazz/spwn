@@ -1,11 +1,11 @@
 import { background, withCancel, withStop } from '../../../../../kernel/confirmation/context.ts';
+import { cutAll, reachOf } from '../../../__tests__/link/linktest.ts';
+import type { Mac } from '../../../__tests__/link/linktest.ts';
+import { asked, code, said } from '../../../__tests__/link/reading.ts';
+import { act, ending, jobbed } from '../../../__tests__/link/stopped/act.ts';
+import { Wire } from '../../../__tests__/link/transport.adapter.ts';
 import { UnansweredError } from '../../../internal/application/gateway/transport.ts';
 import type { Transport } from '../../../internal/application/gateway/transport.ts';
-import { cutAll, reachOf } from '../__setup__/linktest.ts';
-import type { Mac } from '../__setup__/linktest.ts';
-import { asked, code, said } from '../__setup__/reading.ts';
-import { Wire } from '../__setup__/transport.adapter.ts';
-import { act, ending, jobbed } from './__setup__/act.ts';
 
 afterEach(cutAll);
 

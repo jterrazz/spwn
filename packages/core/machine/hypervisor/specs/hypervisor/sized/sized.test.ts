@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { configured } from '../__setup__/places.ts';
-import { argsOf, none, told } from '../__setup__/told.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { configured } from '../../../__tests__/hypervisor/places.ts';
+import { argsOf, none, told } from '../../../__tests__/hypervisor/told.ts';
 
 const context = background();
 

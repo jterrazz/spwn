@@ -1,11 +1,11 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import { bind, Router } from '../../../../../kernel/call/call.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { needsOf } from '../../../../findings/__tests__/findings/mac.ts';
 import { compose as composeFindings } from '../../../../findings/composition.ts';
 import type { Findings } from '../../../../findings/composition.ts';
-import { needsOf } from '../../../../findings/specs/findings/__setup__/mac.ts';
-import { join, newMacOf, pairOf } from '../../../../link/specs/link/__setup__/linktest.ts';
-import type { Mac } from '../../../../link/specs/link/__setup__/linktest.ts';
+import { join, newMacOf, pairOf } from '../../../../link/__tests__/link/linktest.ts';
+import type { Mac } from '../../../../link/__tests__/link/linktest.ts';
 import { list as permissionsList } from '../../../../permissions/contract/permissions.ts';
 import { reporting } from '../../../internal/application/reporting.ts';
 

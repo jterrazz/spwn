@@ -118,7 +118,7 @@ missing cases and is limited by the [ceiling](../../../specs/architecture/ceilin
 Regenerate with `make generate`. The [surface check](../../../specs/architecture/surface/documents.test.ts)
 compares both the page and JSON Schema byte for byte.
 
-For listed values, the [effect checks](specs/effecttest/proof/__setup__/check.ts)
+For listed values, the [effect checks](__tests__/effecttest/proof/check.ts)
 exercise command effects on fake systems. They check declared writes,
 undo and setting again after interruption at step boundaries. Block
 cases check the returned blocks. A declaration with no listed values

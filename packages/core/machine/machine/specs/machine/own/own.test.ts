@@ -3,12 +3,12 @@ import type { Phases } from '../../../../../kernel/call/phased.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { image, imageDisk, suite } from '../../../__tests__/machine/gateway.ts';
+import { code, keep, keepOwn, owned } from '../../../__tests__/machine/owned.ts';
 import { over } from '../../../composition.ts';
 import { noImage, noMachine, taken } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
-import { image, imageDisk, suite } from '../__setup__/gateway.ts';
-import { code, keep, keepOwn, owned } from '../__setup__/owned.ts';
 
 const context = background();
 

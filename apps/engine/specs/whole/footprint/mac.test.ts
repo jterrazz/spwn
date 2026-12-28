@@ -7,7 +7,7 @@ import { settled } from '@spwn/test/double';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked } from '../../../__tests__/__setup__/ground.ts';
+import { asked } from '../../../__tests__/support/ground.ts';
 import { anew, composing } from '../../../shipped.ts';
 import {
     looking,

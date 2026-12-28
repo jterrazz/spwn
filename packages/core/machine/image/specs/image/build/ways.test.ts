@@ -1,7 +1,14 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import {
+    base,
+    devFile,
+    devGuest,
+    older,
+    pinned,
+    plantAt,
+} from '../../../__tests__/image/images.ts';
+import { fetchedAt, held, listed, names } from '../../../__tests__/image/replaced.ts';
 import type { Way } from '../../../contract/documents.ts';
-import { base, devFile, devGuest, older, pinned, plantAt } from '../__setup__/images.ts';
-import { fetchedAt, held, listed, names } from '../__setup__/replaced.ts';
 
 const context = background();
 

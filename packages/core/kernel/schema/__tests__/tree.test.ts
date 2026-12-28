@@ -8,8 +8,8 @@ import {
     linear,
     rewritten,
     steps,
-} from './__setup__/hostile.ts';
-import { recipes } from './__setup__/recipes.ts';
+} from './support/hostile.ts';
+import { recipes } from './support/recipes.ts';
 
 const separator = String.fromCodePoint(0x20_28);
 

@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
-import { pointed } from '../__setup__/bench.ts';
-import { alone, bigWorld, count, plannedBy } from './__setup__/big.ts';
-import type { Bend } from './__setup__/big.ts';
+import { pointed } from '../../../__tests__/plugin/bench.ts';
+import { alone, bigWorld, count, plannedBy } from '../../../__tests__/plugin/budget/big.ts';
+import type { Bend } from '../../../__tests__/plugin/budget/big.ts';
 
 const systems = ['linux', 'macos'] as const;
 

@@ -219,8 +219,19 @@ drawings. The [test guide](../../../docs/guides/test.md) separates the native VM
 ### Which icon files travel together?
 
 [The app bundle](tauri.conf.json) includes `icons/Assets.car`.
-[Info.plist](Info.plist) names `AppIcon`. Changing the [layered source](icons/source/AppIcon.icon/)
-requires a Mac development environment with Xcode's `actool`.
+[Info.plist](Info.plist) names `AppIcon`. To change the [layered source](icons/source/app-icon/),
+stage the folder under its Apple bundle name before using Xcode's `actool`.
+From this directory, prepare a copy with the exact layer paths Apple expects.
+
+```sh
+stage=$(mktemp -d)
+mkdir "$stage/AppIcon.icon"
+cp icons/source/app-icon/icon.json "$stage/AppIcon.icon/"
+cp -R icons/source/app-icon/layers "$stage/AppIcon.icon/Assets"
+```
+
+Compile `"$stage/AppIcon.icon"` and record the source sum from inside that copy.
+Keep the source files in `icons/source/app-icon/` in sync with it.
 A build VM without Xcode needs the compiled catalogue. Keep it with
 the recorded source sum. The [icon check](../../../specs/shipped/plist/icon.test.ts)
 compares the source with that sum. It cannot establish which bytes

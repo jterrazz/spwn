@@ -1,5 +1,5 @@
 import type { Form } from '../schema.ts';
-import { recipes } from './__setup__/recipes.ts';
+import { recipes } from './support/recipes.ts';
 
 // value: each scalar, with the form go-yaml v3 gives it (`0` nothing, `1` text, `2` a number, `3` a yes
 // or no).

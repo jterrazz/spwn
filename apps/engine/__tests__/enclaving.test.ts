@@ -16,8 +16,8 @@ import { join } from 'node:path';
 
 import { enclaveOf } from '../enclaving.ts';
 import type { Opens } from '../enclaving.ts';
-import { answered as answering, endedWithin, startedIn, stateOf } from './__setup__/entry.ts';
-import { asked as askedOn, local } from './__setup__/ground.ts';
+import { answered as answering, endedWithin, startedIn, stateOf } from './support/entry.ts';
+import { asked as askedOn, local } from './support/ground.ts';
 
 const context = background();
 const decoder = new TextDecoder();

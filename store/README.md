@@ -126,7 +126,7 @@ values and starting states they exercise.
 
 ## What goes into a build?
 
-The [store generator](../apps/engine/__tests__/__setup__/stored.ts) embeds files below the
+The [store generator](../apps/engine/__tests__/support/stored.ts) embeds files below the
 carried folders, including their READMEs. This top-level page stays outside that payload.
 [Carried paths](store.ts) must start with a recognized folder and name a
 file below it. The check rejects absolute paths, empty components, `.`,

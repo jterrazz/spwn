@@ -1,7 +1,6 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/test/double';
 
-import { awake } from '../../../extension.ts';
 import {
     answering,
     batt,
@@ -13,8 +12,9 @@ import {
     refusedWith,
     term,
     watched,
-} from '../__setup__/awake.ts';
-import { laptop, on } from '../__setup__/laptop.ts';
+} from '../../../__tests__/awake/awake.ts';
+import { laptop, on } from '../../../__tests__/awake/laptop.ts';
+import { awake } from '../../../extension.ts';
 
 describe('held', () => {
     afterEach(settled);

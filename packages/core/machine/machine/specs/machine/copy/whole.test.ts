@@ -3,11 +3,11 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { bytesOf, cleaned, copying, names, spread } from '../../../__tests__/machine/copying.ts';
+import type { Copying } from '../../../__tests__/machine/copying.ts';
+import { sh } from '../../../__tests__/machine/shell.adapter.ts';
 import type { Shell } from '../../../internal/application/gateway/guest.ts';
 import { noFile } from '../../../internal/domain/copy.ts';
-import { bytesOf, cleaned, copying, names, spread } from '../__setup__/copying.ts';
-import type { Copying } from '../__setup__/copying.ts';
-import { sh } from '../__setup__/shell.adapter.ts';
 
 const context = background();
 const part = 512 * 1024;

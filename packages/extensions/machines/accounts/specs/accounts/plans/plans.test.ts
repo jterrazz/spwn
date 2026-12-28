@@ -2,7 +2,7 @@ import { newMachine } from '@spwn/core/engine/extensiontest';
 import { settled, ubuntu } from '@spwn/core/engine/extensiontest/systems';
 import { accounts } from '@spwn/extensions/accounts';
 
-import { grounded } from '../__setup__/planted.ts';
+import { grounded } from '../../../__tests__/accounts/planted.ts';
 
 const hosts = 'github.com:\n    oauth_token: a-token-github-takes\n    user: ada\n';
 

@@ -2,7 +2,7 @@ import { background } from '../../../kernel/confirmation/context.ts';
 import { noFile, noFolder, respelled } from '../../system/contract/errors.ts';
 import { claimed, home } from '../host.ts';
 import type { Held } from '../host.ts';
-import { door } from './__setup__/files.adapter.ts';
+import { door } from './support/files.adapter.ts';
 
 async function failureOf(promise: Promise<unknown>): Promise<string> {
     try {

@@ -3,9 +3,9 @@ import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { home, plugin, removed, roots, run } from '../../../__tests__/plugin/files/home.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { scriptOf } from '../../../internal/domain/handed.ts';
-import { inWorld } from '../__setup__/store.ts';
-import { home, plugin, removed, roots, run } from './__setup__/home.ts';
 
 const manifest = `kind: plugin
 summary: Tool and settings

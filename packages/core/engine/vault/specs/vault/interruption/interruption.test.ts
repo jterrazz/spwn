@@ -3,7 +3,7 @@ import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
-import type { Mac } from '../__setup__/mac.ts';
+import type { Mac } from '../../../__tests__/vault/mac.ts';
 import {
     ask,
     asked,
@@ -15,7 +15,7 @@ import {
     restart,
     signedIn,
     typed,
-} from '../__setup__/mac.ts';
+} from '../../../__tests__/vault/mac.ts';
 
 const here = given(background());
 const name = 'deploy-token';

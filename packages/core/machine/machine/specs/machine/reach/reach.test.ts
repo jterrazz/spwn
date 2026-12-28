@@ -1,6 +1,9 @@
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { built, Guest, shippedOf } from '../../../__tests__/machine/guest.ts';
+import { Guests } from '../../../__tests__/machine/guests.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
 import { login, over } from '../../../composition.ts';
 import type { Reaching } from '../../../composition.ts';
 import { unreached } from '../../../contract/modes.ts';
@@ -9,9 +12,6 @@ import { Machines } from '../../../internal/application/machines.ts';
 import { exec, ssh } from '../../../internal/application/reach.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
 import { programPath } from '../../../internal/domain/program.ts';
-import { built, Guest, shippedOf } from '../__setup__/guest.ts';
-import { Guests } from '../__setup__/guests.ts';
-import { Host } from '../__setup__/host.adapter.ts';
 
 const context = background();
 

@@ -5,12 +5,6 @@ import { join } from 'node:path';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { markAt } from '../../../internal/application/filing.ts';
-import { acted } from '../../../internal/application/giving.ts';
-import { consented } from '../../../internal/application/judged.ts';
-import { isSaid } from '../../../internal/domain/agented.ts';
-import { loadedAt, markLine } from '../../../internal/domain/filed.ts';
-import { inWorld } from '../__setup__/store.ts';
 import {
     applied,
     begin,
@@ -22,7 +16,13 @@ import {
     plugin,
     roots,
     zsh,
-} from './__setup__/home.ts';
+} from '../../../__tests__/plugin/files/home.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
+import { markAt } from '../../../internal/application/filing.ts';
+import { acted } from '../../../internal/application/giving.ts';
+import { consented } from '../../../internal/application/judged.ts';
+import { isSaid } from '../../../internal/domain/agented.ts';
+import { loadedAt, markLine } from '../../../internal/domain/filed.ts';
 
 const context = background();
 const name = '@fleet/shell';

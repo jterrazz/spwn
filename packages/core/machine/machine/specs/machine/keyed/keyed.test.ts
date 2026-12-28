@@ -1,12 +1,10 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import type { Program } from '../../../composition.ts';
-import { unpinned, unreached, unready } from '../../../contract/modes.ts';
-import type { Order } from '../../../internal/domain/machine.ts';
-import { fingerprint, Keyed, unkeyed } from '../../../internal/infrastructure/own/lockdown.ts';
-import { written } from '../../../internal/infrastructure/own/record.ts';
-import { shippedOf } from '../__setup__/guest.ts';
+import {
+    hostKey,
+    Technology,
+} from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { shippedOf } from '../../../__tests__/machine/guest.ts';
 import {
     deviceLine,
     dialing,
@@ -15,9 +13,14 @@ import {
     keyless,
     lined,
     started,
-} from '../__setup__/keyed.ts';
-import type { Dialing } from '../__setup__/keyed.ts';
-import { code, owned, pinned } from '../__setup__/owned.ts';
+} from '../../../__tests__/machine/keyed.ts';
+import type { Dialing } from '../../../__tests__/machine/keyed.ts';
+import { code, owned, pinned } from '../../../__tests__/machine/owned.ts';
+import type { Program } from '../../../composition.ts';
+import { unpinned, unreached, unready } from '../../../contract/modes.ts';
+import type { Order } from '../../../internal/domain/machine.ts';
+import { fingerprint, Keyed, unkeyed } from '../../../internal/infrastructure/own/lockdown.ts';
+import { written } from '../../../internal/infrastructure/own/record.ts';
 
 const context = background();
 

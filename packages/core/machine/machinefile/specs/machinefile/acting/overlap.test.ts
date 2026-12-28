@@ -5,8 +5,8 @@ import { defineKey } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import { machineOf, projectOf } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
-import { machineOf, projectOf } from '../__setup__/proofs.ts';
 
 const owner = defineKey({
     name: 'apps',

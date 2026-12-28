@@ -3,11 +3,11 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { strict } from '../../../../../extension/strict.ts';
+import { installing, removal } from '../../../__tests__/plugin/bench.ts';
+import { chosen, forgotten, ground } from '../../../__tests__/plugin/ownership/rustup.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 import { planned } from '../../../contract/documents.ts';
 import { rusted } from '../../../internal/domain/rusted.ts';
-import { installing, removal } from '../__setup__/bench.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
-import { chosen, forgotten, ground } from './__setup__/rustup.ts';
 
 const plugin = '@fleet/tool';
 const rust = '@spwn/rustup';

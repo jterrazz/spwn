@@ -10,7 +10,7 @@ import {
     readFrame,
     readGreeting,
 } from '../channel.ts';
-import { refusal } from './__setup__/build.ts';
+import { refusal } from './support/build.ts';
 
 function reads(read: () => unknown): boolean {
     try {

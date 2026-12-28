@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 import { packaged } from '../../../internal/domain/providers/package.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
 
 const context = background();
 

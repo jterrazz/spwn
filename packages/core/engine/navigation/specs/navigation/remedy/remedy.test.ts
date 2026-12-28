@@ -4,9 +4,9 @@ import { failed, held } from '../../../../../kernel/failure/failure.ts';
 import { Mode } from '../../../../../kernel/failure/mode.ts';
 import { group, navigation, unread } from '../../../../../kernel/page/navigation.ts';
 import { ask, asks, navigationWire, readWire, refusal } from '../../../../../kernel/page/page.ts';
+import { asked, asleep, fleet, given, two } from '../../../__tests__/navigation/given.ts';
 import type { Machines } from '../../../composition.ts';
 import { compose } from '../../../composition.ts';
-import { asked, asleep, fleet, given, two } from '../__setup__/given.ts';
 
 // value: the button a judge hands for the failure it knows, asking a yes.
 const button = ask({

@@ -1,13 +1,16 @@
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import {
+    hostKey,
+    Technology,
+} from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { deviceLine, KeyedGuest, keyless, lined } from '../../../__tests__/machine/keyed.ts';
+import { made, sudoer } from '../../../__tests__/machine/owned.ts';
 import { own } from '../../../composition.ts';
 import { noKey } from '../../../contract/modes.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
-import { deviceLine, KeyedGuest, keyless, lined } from '../__setup__/keyed.ts';
-import { made, sudoer } from '../__setup__/owned.ts';
 
 const locks = async () => await Promise.resolve(false);
 const knows = async () => await Promise.resolve(true);

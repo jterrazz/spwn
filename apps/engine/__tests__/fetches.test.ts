@@ -5,9 +5,9 @@ import { from } from '@spwn/core/kernel/failure/mode';
 
 import { aborted } from '../bounded.ts';
 import { Operations } from '../operations.ts';
-import { asker, found, reached, reading } from './__setup__/lasting.ts';
-import { dropping, engine, gate, lasts, making, open, sorted } from './__setup__/staged.ts';
-import type { Gate } from './__setup__/staged.ts';
+import { asker, found, reached, reading } from './support/lasting.ts';
+import { dropping, engine, gate, lasts, making, open, sorted } from './support/staged.ts';
+import type { Gate } from './support/staged.ts';
 
 // value: a fetch that holds at its gate, then fails as the registry did not answer.
 function failing(at: Gate): Handler {

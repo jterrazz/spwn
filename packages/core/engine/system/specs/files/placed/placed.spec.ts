@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
+import type { Ground } from '../../../__tests__/files/disk.ts';
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
 import type { Carried } from '../../../contract/kernel.ts';
 import {
     built,
@@ -10,10 +12,8 @@ import {
     listed,
     sha,
     system,
-} from '../../../internal/infrastructure/local/__tests__/__setup__/programs.ts';
+} from '../../../internal/infrastructure/local/__tests__/support/programs.ts';
 import { loaded, opened, placed } from '../../../internal/infrastructure/local/placed.ts';
-import type { Ground } from '../__setup__/disk.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
 const folders = foldersOfTest();

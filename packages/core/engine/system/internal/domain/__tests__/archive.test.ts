@@ -1,4 +1,4 @@
-import { tar, tarGz, zip } from '../../../specs/files/__setup__/archives.ts';
+import { tar, tarGz, zip } from '../../../__tests__/files/archives.ts';
 import { entries, pulled } from '../archive.ts';
 
 describe('archive', () => {

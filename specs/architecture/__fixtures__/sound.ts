@@ -93,7 +93,7 @@ const emulator = {
 export const coreExports: Readonly<Record<string, string>> = {
     '.': './core.ts',
     './agent/agent/contract': './agent/agent/contract/place.ts',
-    './engine/specs/extensiontest': './engine/specs/extensiontest/suite.ts',
+    './engine/extensiontest': './engine/__tests__/extensiontest/suite.ts',
     './extension': './extension/index.ts',
     './extension/display': './extension/display.ts',
     './kernel/call': './kernel/call/call.ts',
@@ -106,7 +106,7 @@ export const primitivesExports = member('@spwn/primitives', {
     exports: { './board': './board/composition.ts', './board/contract': './board/contract/post.ts' },
 });
 
-export const engineZone = 'imports: [packages/core/kernel, packages/core/extension]\nholds:\n    - host\n    - specs\n';
+export const engineZone = 'imports: [packages/core/kernel, packages/core/extension]\nholds:\n    - host\n    - __tests__\n    - specs\n';
 
 export const osZone =
     'imports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/core/agent, packages/primitives]\nspace: os\n';
@@ -164,7 +164,7 @@ const apis = {
         'packages/core/plugin',
         'imports: [packages/core/kernel]\n',
         'api: true\n',
-        'holds:\n    - specs\n',
+        'holds:\n    - __tests__\n    - specs\n',
     ),
     'packages/core/plugin/plugin.ts': "import type { Call } from '../kernel/call/call.ts';\n",
     'packages/core/plugin/specs/schema/pending.txt': allPending,
@@ -173,7 +173,7 @@ const apis = {
 const engine = {
     'packages/core/engine/zone.yaml': zone('packages/core/engine', engineZone),
     'packages/core/engine/host/host.ts': "import type { Api } from '../../extension/extension.ts';\n",
-    'packages/core/engine/specs/extensiontest/suite.ts': "import type { Api } from '../../../extension/extension.ts';\n",
+    'packages/core/engine/__tests__/extensiontest/suite.ts': "import type { Api } from '../../../extension/extension.ts';\n",
     'packages/core/engine/link/README.md': '# link\n',
     'packages/core/engine/link/brick.yaml': brick('link', 'living'),
     'packages/core/engine/link/internal/infrastructure/door/door.ts': "import { Server } from 'ssh2';\n",
@@ -285,7 +285,7 @@ const extensions = {
     [localAdapter]: "import { constants } from 'node:fs';\n",
     'packages/extensions/machines/accounts/specs/fake/fake.ts': 'export const fake = 0;\n',
     'packages/extensions/machines/accounts/__tests__/accounts.test.ts':
-        "import { test } from 'bun:test';\nimport '@spwn/core/engine/specs/extensiontest';\nimport { State } from '@spwn/test/double';\nimport '../extension.ts';\nimport '../specs/fake/fake.ts';\n",
+        "import { test } from 'bun:test';\nimport '@spwn/core/engine/extensiontest';\nimport { State } from '@spwn/test/double';\nimport '../extension.ts';\nimport '../specs/fake/fake.ts';\n",
     'packages/extensions/machines/accounts/display/contract.ts': 'export interface SignIns {}\n',
     'packages/extensions/machines/storage/extension.yaml': manifest('storage', 'grants:\n    - host-files\n'),
     'packages/extensions/machines/storage/extension.ts':

@@ -1,9 +1,9 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { memories } from '../../../__tests__/engine/memories.ts';
+import { opened } from '../../../__tests__/engine/opened.ts';
+import type { Run } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
 import type { Reach } from '../../../composition.ts';
-import { memories } from '../__setup__/memories.ts';
-import { opened } from '../__setup__/opened.ts';
-import type { Run } from '../__setup__/opened.ts';
 
 const context = background();
 const encoder = new TextEncoder();

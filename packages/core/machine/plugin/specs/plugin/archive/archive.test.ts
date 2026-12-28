@@ -2,7 +2,6 @@ import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { counting } from '../../../../../kernel/confirmation/counting.ts';
-import { reading } from '../../../internal/application/archive.ts';
 import {
     archiveRead,
     bench,
@@ -13,7 +12,8 @@ import {
     pointed,
     readsTheArchive,
     simulating,
-} from '../__setup__/bench.ts';
+} from '../../../__tests__/plugin/bench.ts';
+import { reading } from '../../../internal/application/archive.ts';
 
 // value: how many times a machine of the proofs asked apt-cache for one name, from the archive a plan reads or from
 // its own lists.

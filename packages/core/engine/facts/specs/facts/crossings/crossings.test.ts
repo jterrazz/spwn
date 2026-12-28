@@ -1,6 +1,6 @@
-import { drawing } from '../__setup__/chance.ts';
-import { settled } from '../__setup__/clock.ts';
-import { cups, Desk } from '../__setup__/desk.ts';
+import { drawing } from '../../../__tests__/facts/chance.ts';
+import { settled } from '../../../__tests__/facts/clock.ts';
+import { cups, Desk } from '../../../__tests__/facts/desk.ts';
 
 // value: what one step may do, drawn by its number: an act that begins, one that changes the cups and ends, a call, a
 // reader that comes, one that leaves, time that passes, and the reads held back let go.

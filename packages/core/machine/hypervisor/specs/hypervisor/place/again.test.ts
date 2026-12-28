@@ -3,14 +3,10 @@ import { join } from 'node:path';
 
 import { app } from '../../../../../kernel/configuration/place.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { opener, standing, unplaced as unread } from '../../../composition.ts';
-import { tartHeld, tartUntrusted, unplaced } from '../../../contract/modes.ts';
-import { owned } from '../../../internal/infrastructure/tart/owned.ts';
-import { code } from '../../__setup__/contract.ts';
-import type { Disk } from '../../__setup__/disk.ts';
-import { fetching } from '../../__setup__/release.adapter.ts';
-import type { Program } from '../../__setup__/runner.adapter.ts';
-import { hex, program, sealed, sumName } from '../__setup__/told.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import type { Disk } from '../../../__tests__/environment/disk.ts';
+import { fetching } from '../../../__tests__/environment/release.adapter.ts';
+import type { Program } from '../../../__tests__/environment/runner.adapter.ts';
 import {
     archive,
     body,
@@ -21,7 +17,11 @@ import {
     release,
     taken,
     textOf,
-} from './__setup__/mac.adapter.ts';
+} from '../../../__tests__/hypervisor/place/mac.adapter.ts';
+import { hex, program, sealed, sumName } from '../../../__tests__/hypervisor/told.ts';
+import { opener, standing, unplaced as unread } from '../../../composition.ts';
+import { tartHeld, tartUntrusted, unplaced } from '../../../contract/modes.ts';
+import { owned } from '../../../internal/infrastructure/tart/owned.ts';
 
 const context = background();
 

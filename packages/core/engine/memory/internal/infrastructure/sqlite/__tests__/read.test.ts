@@ -8,8 +8,8 @@ import type { Place } from '../../../../contract/memory.ts';
 import { disk } from '../driver.ts';
 import { read } from '../read.ts';
 import { file, open } from '../sqlite.ts';
-import { held, names, ours, placeOf, scratch, theirs } from './__setup__/held.ts';
-import { between, earlier, later, ledger, made } from './__setup__/released.ts';
+import { held, names, ours, placeOf, scratch, theirs } from './support/held.ts';
+import { between, earlier, later, ledger, made } from './support/released.ts';
 
 const context = background();
 const encoder = new TextEncoder();

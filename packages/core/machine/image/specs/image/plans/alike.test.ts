@@ -1,8 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { base, devFile, from, older, plantAt, tagged } from '../__setup__/images.ts';
-import { fetchedAt, held } from '../__setup__/replaced.ts';
-import { acted, empty, planned, whole, words } from './__setup__/planned.ts';
-import type { Mac } from './__setup__/planned.ts';
+import { base, devFile, from, older, plantAt, tagged } from '../../../__tests__/image/images.ts';
+import { acted, empty, planned, whole, words } from '../../../__tests__/image/plans/planned.ts';
+import type { Mac } from '../../../__tests__/image/plans/planned.ts';
+import { fetchedAt, held } from '../../../__tests__/image/replaced.ts';
 
 const context = background();
 

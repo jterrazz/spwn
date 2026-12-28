@@ -5,14 +5,14 @@ import type { Prepared } from '../../../../../extension/key.ts';
 import { given, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { confine, escalates } from '../../../__tests__/plugin/bench.ts';
+import { recordedAs as record } from '../../../__tests__/plugin/recorded.ts';
+import { Shelf } from '../../../__tests__/plugin/shelf.adapter.ts';
+import { following, readers } from '../../../__tests__/plugin/store.ts';
+import { rootOf } from '../../../__tests__/plugin/sudo.adapter.ts';
+import { World } from '../../../__tests__/plugin/world.adapter.ts';
+import type { System } from '../../../__tests__/plugin/world.adapter.ts';
 import { composed } from '../../../composition.ts';
-import { confine, escalates } from '../__setup__/bench.ts';
-import { recordedAs as record } from '../__setup__/recorded.ts';
-import { Shelf } from '../__setup__/shelf.adapter.ts';
-import { following, readers } from '../__setup__/store.ts';
-import { rootOf } from '../__setup__/sudo.adapter.ts';
-import { World } from '../__setup__/world.adapter.ts';
-import type { System } from '../__setup__/world.adapter.ts';
 
 // value: jq, a formula of Homebrew, as the user; a tool apt installs, as root; and a tool a script fetched from its
 // address installs, as the user.

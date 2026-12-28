@@ -7,10 +7,10 @@ import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Carried, Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
+import { rootOf } from '../../../__tests__/plugin/sudo.adapter.ts';
+import { bunPlaced } from '../../../__tests__/plugin/world.adapter.ts';
 import { source } from '../../../internal/application/source.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
-import { rootOf } from '../__setup__/sudo.adapter.ts';
-import { bunPlaced } from '../__setup__/world.adapter.ts';
 
 // value: the step of agent-browser a plan names before Bun is on the machine.
 const checkedLater =

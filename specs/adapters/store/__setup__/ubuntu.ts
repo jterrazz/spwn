@@ -1,15 +1,15 @@
 import { inGuest } from '@spwn/core/machine/machine';
 
-import { newMachine } from '../../../../packages/core/engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import type { Machine } from '../../../../packages/core/engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../packages/core/engine/__tests__/extensiontest/machine.adapter.ts';
+import type { Machine } from '../../../../packages/core/engine/__tests__/extensiontest/machine.adapter.ts';
 import type { Machine as Handle, Ran } from '../../../../packages/core/extension/machine.ts';
-import { compose } from '../../../../packages/core/machine/plugin/composition.ts';
 import {
     escalates,
     Shelf,
-} from '../../../../packages/core/machine/plugin/specs/plugin/__setup__/bench.ts';
-import { readers } from '../../../../packages/core/machine/plugin/specs/plugin/__setup__/store.ts';
-import { rootOf } from '../../../../packages/core/machine/plugin/specs/plugin/__setup__/sudo.adapter.ts';
+} from '../../../../packages/core/machine/plugin/__tests__/plugin/bench.ts';
+import { readers } from '../../../../packages/core/machine/plugin/__tests__/plugin/store.ts';
+import { rootOf } from '../../../../packages/core/machine/plugin/__tests__/plugin/sudo.adapter.ts';
+import { compose } from '../../../../packages/core/machine/plugin/composition.ts';
 
 // value: the Ubuntu the emulator models, by the digest `packages/test/specs/oracle/attest` pins.
 const image =

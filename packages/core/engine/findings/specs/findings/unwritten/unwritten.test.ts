@@ -1,8 +1,16 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { admitting } from '../../../../device/contract/presented.ts';
+import {
+    device,
+    fleet,
+    handlerOf,
+    id,
+    need,
+    needsFrom,
+    needsOf,
+} from '../../../__tests__/findings/mac.ts';
 import { compose } from '../../../composition.ts';
-import { device, fleet, handlerOf, id, need, needsFrom, needsOf } from '../__setup__/mac.ts';
 
 const context = background();
 

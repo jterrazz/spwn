@@ -1,10 +1,10 @@
-import { interrupted, tooLoud } from '../../../contract/errors.ts';
 import {
     askedNoTerminal,
     cancelledWhileArmed,
     floodedPastBound,
     leftRunning,
-} from '../../__setup__/system.ts';
+} from '../../../__tests__/environment/system.ts';
+import { interrupted, tooLoud } from '../../../contract/errors.ts';
 import { integration } from '../cell.specification.ts';
 
 const ends = 'testACommandEndsWithEverythingItStarted';

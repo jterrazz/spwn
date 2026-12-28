@@ -1,10 +1,8 @@
 import { background } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/extension';
 
-import { audience } from '../../../contract/ports.ts';
-import { Ports } from '../../../internal/application/ports.ts';
-import { address, guestOf, servedBy, signedInMac } from '../__setup__/mac.ts';
-import type { Mac } from '../__setup__/mac.ts';
+import { address, guestOf, servedBy, signedInMac } from '../../../__tests__/ports/mac.ts';
+import type { Mac } from '../../../__tests__/ports/mac.ts';
 import {
     failure,
     share,
@@ -13,8 +11,10 @@ import {
     signedOut,
     tailnet,
     unbounded,
-} from '../__setup__/machines.ts';
-import type { Flaky } from '../__setup__/machines.ts';
+} from '../../../__tests__/ports/machines.ts';
+import type { Flaky } from '../../../__tests__/ports/machines.ts';
+import { audience } from '../../../contract/ports.ts';
+import { Ports } from '../../../internal/application/ports.ts';
 
 const context = background();
 

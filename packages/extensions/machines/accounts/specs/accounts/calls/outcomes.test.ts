@@ -4,10 +4,10 @@ import { settled } from '@spwn/core/engine/extensiontest/systems';
 import { changed, writesUnknown } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
+import { machines } from '../../../__tests__/accounts/calls/machines.ts';
+import type { On } from '../../../__tests__/accounts/calls/machines.ts';
+import { planned } from '../../../__tests__/accounts/planted.ts';
 import { notSignedIn, signInCancelled } from '../../../contract/signins.ts';
-import { planned } from '../__setup__/planted.ts';
-import { machines } from './__setup__/machines.ts';
-import type { On } from './__setup__/machines.ts';
 
 const noProvider = 'accounts.no-provider: eas';
 const unplugged = 'accounts.machine-failed: off: the machine does not answer';

@@ -1,11 +1,11 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { code } from '../../../__tests__/environment/runner.adapter.ts';
 import { realKernel } from '../../../composition.ts';
 import { interrupted, UnstartedError } from '../../../contract/errors.ts';
 import type { Kernel } from '../../../contract/kernel.ts';
 import { Runner } from '../../../internal/application/runner.ts';
 import type { Sessions } from '../../../internal/application/runner.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { code } from '../../__setup__/runner.adapter.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
 
 const program = '/bin/sh';
 

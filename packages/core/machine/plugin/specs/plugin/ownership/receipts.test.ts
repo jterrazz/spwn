@@ -1,9 +1,8 @@
 import { settled } from '@spwn/test/double';
 
-import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { wordsOf } from '../../../../../engine/__tests__/extensiontest/spoken.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { changed } from '../../../contract/documents.ts';
 import {
     bench,
     installing,
@@ -12,8 +11,9 @@ import {
     removal,
     simulates,
     updating,
-} from '../__setup__/bench.ts';
-import { requirements, walk } from './__setup__/walk.adapter.ts';
+} from '../../../__tests__/plugin/bench.ts';
+import { requirements, walk } from '../../../__tests__/plugin/ownership/walk.adapter.ts';
+import { changed } from '../../../contract/documents.ts';
 
 const tool = '@fleet/tool';
 const plain = '@fleet/plain';

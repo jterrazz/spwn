@@ -13,8 +13,8 @@ import type { AdminPlan, Machine } from '../../../../extension/machine.ts';
 import { writes } from '../../../../extension/vocabulary.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { known } from '../../../../kernel/secret/value.ts';
+import { newMachine } from '../../../__tests__/extensiontest/machine.adapter.ts';
 import { keeps, notGranted, scoped, refused as unheld } from '../../../host/host.ts';
-import { newMachine } from '../__setup__/machine.adapter.ts';
 
 async function said(promise: Promise<unknown>): Promise<string> {
     try {

@@ -1,8 +1,14 @@
 import { settled } from '@spwn/test/double';
 
+import {
+    greeter,
+    greeting,
+    machineOf,
+    projectOf,
+    words,
+} from '../../../__tests__/machinefile/proofs.ts';
 import { composed } from '../../../composition.ts';
 import type { Judges } from '../../../composition.ts';
-import { greeter, greeting, machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 // value: the rows the overview judged of a machine in the proofs: an app held, and a check that reads another value.
 const judged: Awaited<ReturnType<Judges>> = {

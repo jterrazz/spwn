@@ -6,9 +6,9 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { clock } from '../../../../engine/device/__tests__/device/fake.ts';
+import { newMac } from '../../../../engine/device/__tests__/device/mac.ts';
 import { compose } from '../../../../engine/device/composition.ts';
-import { clock } from '../../../../engine/device/specs/device/__setup__/fake.ts';
-import { newMac } from '../../../../engine/device/specs/device/__setup__/mac.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import { planning } from '../../../../kernel/call/planning.ts';
 import { leaf } from '../../../../kernel/configuration/place.ts';
@@ -16,8 +16,8 @@ import { given } from '../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
-import { older, plant } from '../../../../machine/image/specs/image/__setup__/images.ts';
-import { fetchedAt, held } from '../../../../machine/image/specs/image/__setup__/replaced.ts';
+import { older, plant } from '../../../../machine/image/__tests__/image/images.ts';
+import { fetchedAt, held } from '../../../../machine/image/__tests__/image/replaced.ts';
 import { fleet, released } from '../../__setup__/machines.ts';
 import { asking, dev, readied, typed } from '../../__setup__/remade.ts';
 

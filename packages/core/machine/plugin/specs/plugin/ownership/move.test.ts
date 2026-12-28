@@ -2,10 +2,10 @@ import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { recordOf } from '../../../__tests__/plugin/bench.ts';
+import { mover } from '../../../__tests__/plugin/ownership/mover.adapter.ts';
+import type { Side } from '../../../__tests__/plugin/ownership/mover.adapter.ts';
 import { changed } from '../../../contract/documents.ts';
-import { recordOf } from '../__setup__/bench.ts';
-import { mover } from './__setup__/mover.adapter.ts';
-import type { Side } from './__setup__/mover.adapter.ts';
 
 const context = background();
 const sides: readonly Side[] = ['brew', 'cask'];

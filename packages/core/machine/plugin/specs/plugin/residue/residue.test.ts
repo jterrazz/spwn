@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { installing, plugins, recordOf, removal } from '../__setup__/bench.ts';
-import { inWorld } from '../__setup__/store.ts';
+import { installing, plugins, recordOf, removal } from '../../../__tests__/plugin/bench.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 
 const plain = '@fleet/plain';
 

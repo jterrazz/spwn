@@ -1,7 +1,6 @@
 import { settled } from '@spwn/test/double';
 import { chmodSync, mkdirSync, rmSync } from 'node:fs';
 
-import { roots } from '../__setup__/shell.ts';
 import {
     back,
     claudes,
@@ -11,8 +10,9 @@ import {
     lair,
     linked,
     shared,
-} from './__setup__/older.ts';
-import type { Lair } from './__setup__/older.ts';
+} from '../../../__tests__/plugin/agents/older.ts';
+import type { Lair } from '../../../__tests__/plugin/agents/older.ts';
+import { roots } from '../../../__tests__/plugin/shell.ts';
 
 // invariant: an older copy stays while a path of a folder of skills Spwn knows, or one level inside an entry of it, ends
 // there or cannot be followed, and the plan names that path.

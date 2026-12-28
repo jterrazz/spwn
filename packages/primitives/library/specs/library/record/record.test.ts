@@ -4,12 +4,12 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { unreached } from '../../../__tests__/library/clones.adapter.ts';
+import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
+import { tools } from '../../../__tests__/library/sources.ts';
 import { compose } from '../../../composition.ts';
 import { errNoFile, errNoFolder } from '../../../contract/ports.ts';
 import type { Clone, Folder, Git, Kept, Record } from '../../../contract/ports.ts';
-import { unreached } from '../__setup__/clones.adapter.ts';
-import { Mapped } from '../__setup__/filesystem.adapter.ts';
-import { tools } from '../__setup__/sources.ts';
 
 // value: a record of the sources as another brick could leave it, written by no `sources add`.
 class Tampered implements Record {

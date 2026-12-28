@@ -1,24 +1,24 @@
 import { settled } from '@spwn/test/double';
 
-import { wordsOf } from '../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { wordsOf } from '../../../engine/__tests__/extensiontest/spoken.ts';
 import { strict } from '../../../extension/strict.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
-import { compose } from '../../../machine/machinefile/composition.ts';
-import { plan } from '../../../machine/machinefile/contract/documents.ts';
 import {
     machineOf,
     projectOf,
     shownDigest,
-} from '../../../machine/machinefile/specs/machinefile/__setup__/proofs.ts';
-import { changed } from '../../../machine/plugin/contract/documents.ts';
+} from '../../../machine/machinefile/__tests__/machinefile/proofs.ts';
+import { compose } from '../../../machine/machinefile/composition.ts';
+import { plan } from '../../../machine/machinefile/contract/documents.ts';
 import {
     bench,
     packOf,
     recordOf,
     simulates,
-} from '../../../machine/plugin/specs/plugin/__setup__/bench.ts';
-import { homeAnswers } from '../../../machine/plugin/specs/plugin/__setup__/home.adapter.ts';
-import { inWorld } from '../../../machine/plugin/specs/plugin/__setup__/store.ts';
+} from '../../../machine/plugin/__tests__/plugin/bench.ts';
+import { homeAnswers } from '../../../machine/plugin/__tests__/plugin/home.adapter.ts';
+import { inWorld } from '../../../machine/plugin/__tests__/plugin/store.ts';
+import { changed } from '../../../machine/plugin/contract/documents.ts';
 import { debian, library } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 

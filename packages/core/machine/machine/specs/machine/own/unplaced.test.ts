@@ -5,10 +5,10 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
 import { tartMissing, tartUntrusted } from '../../../../hypervisor/contract/modes.ts';
+import { code, keep, made } from '../../../__tests__/machine/owned.ts';
 import { own } from '../../../composition.ts';
 import { list, read, remove } from '../../../contract/machines.ts';
 import { hostFailed } from '../../../contract/modes.ts';
-import { code, keep, made } from '../__setup__/owned.ts';
 
 const context = background();
 const note = 'its tart is missing: install Spwn again';

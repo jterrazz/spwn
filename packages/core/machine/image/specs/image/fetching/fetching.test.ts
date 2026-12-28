@@ -1,14 +1,14 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { withBegins } from '../../../../../kernel/confirmation/doing.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { bookOn, clock, code, pinned } from '../../../__tests__/image/images.ts';
 import { absent, fetching, here } from '../../../contract/images.ts';
 import type { Store } from '../../../internal/application/gateway/store.ts';
 import { Images } from '../../../internal/application/images.ts';
 import { fetched as known } from '../../../internal/domain/image.ts';
 import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
-import { bookOn, clock, code, pinned } from '../__setup__/images.ts';
 
 const context = background();
 

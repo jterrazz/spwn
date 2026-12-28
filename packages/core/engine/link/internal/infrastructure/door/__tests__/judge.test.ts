@@ -4,7 +4,7 @@ import { background } from '../../../../../../kernel/confirmation/context.ts';
 import type { Row } from '../../../../../device/contract/device.ts';
 import { judge } from '../judge.ts';
 import type { Judged } from '../judge.ts';
-import { book, Held, hostKey, row } from './__setup__/held.ts';
+import { book, Held, hostKey, row } from './support/held.ts';
 
 const studio = new Held();
 const stranger = new Held();

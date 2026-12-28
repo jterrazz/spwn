@@ -16,15 +16,15 @@ import { dirname, join } from 'node:path';
 
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../../kernel/failure/failure.ts';
-import { cases } from '../../../../../../kernel/record/__tests__/__setup__/gatewaytest.ts';
+import { cases } from '../../../../../../kernel/record/__tests__/support/gatewaytest.ts';
 import { closed, foreign, otherShape } from '../../../../contract/memory.ts';
 import type { Place } from '../../../../contract/memory.ts';
 import { disk } from '../driver.ts';
 import { read } from '../read.ts';
 import { file, open } from '../sqlite.ts';
 import type { Shelf } from '../sqlite.ts';
-import { held, names, ours, placeOf, scratch, shapeOf, theirs } from './__setup__/held.ts';
-import { after, hundred, ran } from './__setup__/killed.ts';
+import { held, names, ours, placeOf, scratch, shapeOf, theirs } from './support/held.ts';
+import { after, hundred, ran } from './support/killed.ts';
 
 const context = background();
 const encoder = new TextEncoder();

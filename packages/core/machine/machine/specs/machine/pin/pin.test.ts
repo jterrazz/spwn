@@ -4,10 +4,13 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess, Process } from '../../../../../kernel/record/process.ts';
 import type { Row } from '../../../../../kernel/record/record.ts';
-import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import {
+    hostKey,
+    Technology,
+} from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { another, code, owned, sudoer } from '../../../__tests__/machine/owned.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
-import { another, code, owned, sudoer } from '../__setup__/owned.ts';
 
 const context = background();
 

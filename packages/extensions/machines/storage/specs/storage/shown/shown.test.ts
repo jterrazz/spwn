@@ -4,9 +4,6 @@ import { settled } from '@spwn/test/double';
 import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { machineOff, untold } from '../../../contract/storage.ts';
-import { storage } from '../../../extension.ts';
-import { erase } from '../../../internal/application/acts.ts';
 import {
     asleep,
     cleared,
@@ -17,8 +14,11 @@ import {
     replacedIn,
     swapping,
     unsure,
-} from '../__setup__/homes.ts';
-import { context } from '../__setup__/said.ts';
+} from '../../../__tests__/storage/homes.ts';
+import { context } from '../../../__tests__/storage/said.ts';
+import { machineOff, untold } from '../../../contract/storage.ts';
+import { storage } from '../../../extension.ts';
+import { erase } from '../../../internal/application/acts.ts';
 
 // value: the erase of npm's folder as a face asks it on the wire, with what it was given back.
 async function erased(here: Machine, word: Readonly<Record<string, unknown>>): Promise<string> {

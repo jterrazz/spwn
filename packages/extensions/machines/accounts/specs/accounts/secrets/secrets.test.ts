@@ -3,8 +3,8 @@ import { settled } from '@spwn/core/engine/extensiontest/systems';
 import { strict } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
+import { drawn, everything, findings, planted } from '../../../__tests__/accounts/planted.ts';
 import { signIns } from '../../../contract/signins.ts';
-import { drawn, everything, findings, planted } from '../__setup__/planted.ts';
 
 // value: each kind of account the store offers a sign-in to, with where its program keeps its token in the home, the
 // line that keeps it there, and a recognisable secret of each shape its service has issued: its prefixed token, a

@@ -56,7 +56,7 @@ pnpm --filter @spwn/cli run test:stories specs/stories/machines/rebuild-unavaila
 ## What must a change to the program preserve?
 
 **A call keeps its word.** Prove each declared outcome in its unit, with the exact output and errors. For an
-extension, also run the [host contract](../../packages/core/engine/specs/extensiontest/) and the check of its
+extension, also run the [host contract](../../packages/core/engine/__tests__/extensiontest/) and the check of its
 [manifest](../../specs/extensions/manifest/manifest.test.ts).
 
 **The core works without the extensions.** [One test](../../apps/engine/__tests__/extensions.test.ts) compares what
@@ -95,15 +95,15 @@ expect. An [effect case](../../packages/core/plugin/specs/schema/provision.cases
 [invented systems](../../packages/test/systems/README.md). An `effect` claim anywhere else fails, because no run
 receives its document.
 
-| Case                                                                                     | What it checks                                                                                           |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [Apps and files](../../packages/core/plugin/specs/schema/provision/__setup__/install.ts) | The installer plans and runs the exact steps, a plugin's own script by its exact bytes                   |
-| [Defaults](../../packages/core/plugin/specs/schema/provision/__setup__/bricks.ts)        | The installer writes the key in a throwaway home and plans the restart. The restart is recorded, not run |
-| [Checks](../../packages/core/plugin/specs/schema/provision/__setup__/bricks.ts)          | A read of the machine finds the check in the Library and answers each state of the tool                  |
-| [Settings](../../packages/core/plugin/specs/schema/provision/__setup__/bricks.ts)        | A command and a Machinefile keep each listed value and refuse any other                                  |
+| Case                                                                               | What it checks                                                                                           |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [Apps and files](../../packages/core/plugin/__tests__/schema/provision/install.ts) | The installer plans and runs the exact steps, a plugin's own script by its exact bytes                   |
+| [Defaults](../../packages/core/plugin/__tests__/schema/provision/bricks.ts)        | The installer writes the key in a throwaway home and plans the restart. The restart is recorded, not run |
+| [Checks](../../packages/core/plugin/__tests__/schema/provision/bricks.ts)          | A read of the machine finds the check in the Library and answers each state of the tool                  |
+| [Settings](../../packages/core/plugin/__tests__/schema/provision/bricks.ts)        | A command and a Machinefile keep each listed value and refuse any other                                  |
 
 **Never read a field in the test and pass its value on.** The product could stop reading it, and the test would still be
-green. The code of a store plugin's setting has [its own proof](../../packages/core/plugin/specs/effecttest/proof/__setup__/effecttest.ts),
+green. The code of a store plugin's setting has [its own proof](../../packages/core/plugin/__tests__/effecttest/proof/effecttest.ts),
 which sets it, undoes it, and compares what programs read and files hold. A real undo can still fail. A setting that accepts
 any text lists its trial values under `proves`. A pack has no effect runner.
 

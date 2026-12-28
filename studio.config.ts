@@ -11,15 +11,14 @@ export default defineConfig({
     presets: [docs(), test()],
     typescript: {
         knip: {
-            ignore: {
-                '__drafts__/**':
-                    'what the beta leaves out and keeps to migrate later: nothing of the target imports it, so every file of it reads as unused',
+            entry: {
+                '__drafts__/outline/primitives/spec/package/{studio.config,vitest.config,src/index}.ts':
+                    'The preserved spec package has its own public entry and standalone configuration files.',
             },
         },
         names: [
             {
                 fix: 'name it for the subject it holds, as `tree.ts` or `fields.ts`',
-                ignore: ['**/__fixtures__', '__drafts__'],
                 ls: {
                     '**': {
                         '.dir': SUBJECT,

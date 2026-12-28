@@ -6,4 +6,5 @@ imports:
     - packages/core/plugin
 holds:
     - host
+    - __tests__
     - specs

@@ -1,10 +1,17 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { withBegins } from '../../../../../kernel/confirmation/doing.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import {
+    base,
+    clock,
+    devGuest,
+    fetched,
+    pinned,
+    plantAt,
+} from '../../../__tests__/image/images.ts';
 import { reclaimable } from '../../../composition.ts';
 import { nextGuestOf } from '../../../internal/domain/image.ts';
 import { store } from '../../../internal/infrastructure/own/record.ts';
-import { base, clock, devGuest, fetched, pinned, plantAt } from '../__setup__/images.ts';
 
 // value: the two inventories read at opening, and what the engine is told when recovery can change them.
 function inventory() {

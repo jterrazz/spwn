@@ -2,17 +2,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { createSystem, git, realKernel } from '../../../composition.ts';
-import type { Command, Ran, Runner } from '../../../contract/local.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import {
-    onGuest,
-    settled,
-} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
-import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
-import { Places } from '../../__setup__/installed.ts';
-import { context } from '../../__setup__/plan.ts';
-import { thrown } from '../../__setup__/runner.adapter.ts';
+import { Places } from '../../../__tests__/environment/installed.ts';
+import { context } from '../../../__tests__/environment/plan.ts';
+import { thrown } from '../../../__tests__/environment/runner.adapter.ts';
 import {
     filesBelow,
     first,
@@ -21,7 +13,15 @@ import {
     overFiles,
     second,
     twice,
-} from '../__setup__/repository.ts';
+} from '../../../__tests__/typed/repository.ts';
+import { createSystem, git, realKernel } from '../../../composition.ts';
+import type { Command, Ran, Runner } from '../../../contract/local.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
+import {
+    onGuest,
+    settled,
+} from '../../../internal/infrastructure/local/__tests__/support/guest.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/support/temporary.ts';
 
 const places = new Places(temporaryFolder);
 

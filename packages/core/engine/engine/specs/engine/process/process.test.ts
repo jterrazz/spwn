@@ -4,8 +4,8 @@ import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { noMachine } from '../../../../host/host.ts';
+import { opened } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
-import { opened } from '../__setup__/opened.ts';
 
 // value: a probe that answers the process its handle says the engine runs as on the machine it is asked of.
 const engined = {

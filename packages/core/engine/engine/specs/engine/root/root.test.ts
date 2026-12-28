@@ -7,10 +7,18 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { Effect } from '../../../../../plugin/plugin.ts';
 import { noMachine } from '../../../../host/host.ts';
+import {
+    lift,
+    lifter,
+    named,
+    portOf,
+    raise,
+    refusedOf,
+    rootCore,
+} from '../../../__tests__/engine/root/lifter.ts';
+import type { Heard, Reach } from '../../../__tests__/engine/root/lifter.ts';
 import { over } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
-import { lift, lifter, named, portOf, raise, refusedOf, rootCore } from './__setup__/lifter.ts';
-import type { Heard, Reach } from './__setup__/lifter.ts';
 
 // value: a step of each kind, by its name: one that claims root, two that reach root by themselves, by a path or by a
 // name, and one that runs as the user.

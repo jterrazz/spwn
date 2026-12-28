@@ -2,10 +2,10 @@ import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 
+import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
 import { compose } from '../../../composition.ts';
 import { errNoFolder, errNoGit } from '../../../contract/ports.ts';
 import type { Clone, Folder, Git, Kept } from '../../../contract/ports.ts';
-import { Mapped } from '../__setup__/filesystem.adapter.ts';
 
 const context = background();
 const address = 'https://github.com/acme/fleet.git';

@@ -2,9 +2,9 @@ import { planning } from '../../../../../kernel/call/call.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
+import type { Mac } from '../../../__tests__/vault/mac.ts';
+import { ask, asked, code, handed, list, must, newMac } from '../../../__tests__/vault/mac.ts';
 import { store } from '../../../composition.ts';
-import type { Mac } from '../__setup__/mac.ts';
-import { ask, asked, code, handed, list, must, newMac } from '../__setup__/mac.ts';
 
 const context = background();
 const encoder = new TextEncoder();

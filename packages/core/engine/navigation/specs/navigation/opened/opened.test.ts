@@ -1,5 +1,5 @@
+import { asked, opening, these } from '../../../__tests__/navigation/given.ts';
 import { compose } from '../../../composition.ts';
-import { asked, opening, these } from '../__setup__/given.ts';
 
 async function reads(
     handlers: Parameters<typeof asked>[0],

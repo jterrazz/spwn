@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
-import { hooked, quiet, sleeping } from '../__setup__/nights.ts';
-import { admin } from '../__setup__/proofs.ts';
+import { hooked, quiet, sleeping } from '../../../__tests__/machinefile/nights.ts';
+import { admin } from '../../../__tests__/machinefile/proofs.ts';
 
 describe('told', () => {
     afterEach(settled);

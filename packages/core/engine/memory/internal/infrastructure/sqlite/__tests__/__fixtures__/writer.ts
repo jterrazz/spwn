@@ -5,8 +5,8 @@ import { disk } from '../../driver.ts';
 import type { Driver } from '../../driver.ts';
 import { rowsOf } from '../../rows.ts';
 import { open } from '../../sqlite.ts';
-import { ours, placeOf } from '../__setup__/place.ts';
-import { later, ledger, toC } from '../__setup__/released.ts';
+import { ours, placeOf } from '../support/place.ts';
+import { later, ledger, toC } from '../support/released.ts';
 
 // value: the writer the crash proof kills: a program of its own, run on one folder with the moment it waits at as its
 // words, which says the moment on its output once it is reached, then waits to be killed: `between` two writes, or

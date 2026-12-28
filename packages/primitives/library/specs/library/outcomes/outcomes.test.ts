@@ -3,14 +3,14 @@ import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Exit } from '@spwn/core/kernel/failure/failure';
 
+import { Clones } from '../../../__tests__/library/clones.adapter.ts';
+import { Copies } from '../../../__tests__/library/copies.adapter.ts';
+import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
+import { followedOf, yoursOf } from '../../../__tests__/library/held.ts';
+import { gadgets, reachable, shipped, tools } from '../../../__tests__/library/sources.ts';
 import { over } from '../../../composition.ts';
 import type { Followed, Yours } from '../../../internal/application/gateway/gateways.ts';
 import { Library } from '../../../internal/application/library.ts';
-import { Clones } from '../__setup__/clones.adapter.ts';
-import { Copies } from '../__setup__/copies.adapter.ts';
-import { Mapped } from '../__setup__/filesystem.adapter.ts';
-import { followedOf, yoursOf } from '../__setup__/held.ts';
-import { gadgets, reachable, shipped, tools } from '../__setup__/sources.ts';
 
 function callsOf(
     yours: Yours,

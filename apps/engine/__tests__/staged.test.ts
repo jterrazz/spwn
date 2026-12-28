@@ -5,8 +5,8 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 
 import { Operations } from '../operations.ts';
-import { asker, found, lasting, reached, reading } from './__setup__/lasting.ts';
-import { settled } from './__setup__/specimens.ts';
+import { asker, found, lasting, reached, reading } from './support/lasting.ts';
+import { settled } from './support/specimens.ts';
 import {
     clashing,
     dropping,
@@ -18,7 +18,7 @@ import {
     open,
     sorted,
     targets,
-} from './__setup__/staged.ts';
+} from './support/staged.ts';
 
 // value: a make that says its token, claims, follows its fetch, and, when that fails, takes its record back under the
 // phase that undoes it.

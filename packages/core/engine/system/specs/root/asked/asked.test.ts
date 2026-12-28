@@ -1,8 +1,8 @@
+import { admin, context } from '../../../__tests__/environment/plan.ts';
+import { Recorded } from '../../../__tests__/environment/runner.adapter.ts';
 import type { Command, Ran } from '../../../contract/local.ts';
 import { asked, patience } from '../../../internal/application/root/asked.ts';
 import { asks, question } from '../../../internal/application/root/steps.ts';
-import { admin, context } from '../../__setup__/plan.ts';
-import { Recorded } from '../../__setup__/runner.adapter.ts';
 
 // value: the question of a plan of one admin step, as sudo hands it to the program that asks the owner: each `%%` of
 // the prompt one `%`.

@@ -1,5 +1,5 @@
-import { drawer } from '../../../__tests__/__setup__/shapes.ts';
-import type { Draw } from '../../../__tests__/__setup__/shapes.ts';
+import { drawer } from '../../../__tests__/support/shapes.ts';
+import type { Draw } from '../../../__tests__/support/shapes.ts';
 import { unmade } from '../__setup__/homes.ts';
 import { call } from '../__setup__/life.ts';
 import { acts, ended, endOf, journaled, listed, listing, rows } from './__setup__/acts.ts';

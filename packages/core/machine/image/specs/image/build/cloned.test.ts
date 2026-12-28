@@ -1,6 +1,6 @@
-import { code, devGuest } from '../__setup__/images.ts';
-import { answering, listed } from '../__setup__/replaced.ts';
-import { asked, cloned, cuts } from './__setup__/cloned.ts';
+import { asked, cloned, cuts } from '../../../__tests__/image/build/cloned.ts';
+import { code, devGuest } from '../../../__tests__/image/images.ts';
+import { answering, listed } from '../../../__tests__/image/replaced.ts';
 
 describe('cloned', () => {
     test.each(cuts.filter((one) => one.proved))(

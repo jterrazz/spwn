@@ -2,9 +2,9 @@ import { settled } from '@spwn/test/double';
 
 import { withDocuments } from '../../../../../extension/filed.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { asMac } from '../__setup__/mac.adapter.ts';
-import type { Which } from '../__setup__/mac.adapter.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
+import { asMac } from '../../../__tests__/plugin/mac.adapter.ts';
+import type { Which } from '../../../__tests__/plugin/mac.adapter.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 
 const remote = '@spwn/jump-desktop-connect';
 const command = '@spwn/agent-desktop';

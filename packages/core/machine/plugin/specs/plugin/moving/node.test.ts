@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
-import { installing } from '../__setup__/asked.ts';
-import { inWorld } from '../__setup__/store.ts';
+import { installing } from '../../../__tests__/plugin/asked.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 
 // value: a tool of the fleet that says the oldest Node it runs on.
 const needing = (name: string, oldest: string): string =>

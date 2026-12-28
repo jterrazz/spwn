@@ -5,9 +5,9 @@ import { defineKey } from '../../../../../extension/key.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import { machineOf, projectOf, refusedOf, words } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
 import { plan } from '../../../contract/documents.ts';
-import { machineOf, projectOf, refusedOf, words } from '../__setup__/proofs.ts';
 
 describe('review', () => {
     afterEach(settled);

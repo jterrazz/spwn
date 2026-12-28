@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 import { join } from 'node:path';
 
-import { library } from '../../../machine/overview/specs/overview/__setup__/library.ts';
+import { library } from '../../../machine/overview/__tests__/overview/library.ts';
 import { lay } from '../__setup__/laid.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 

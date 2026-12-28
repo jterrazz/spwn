@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { digest, Shelf } from '../../../__tests__/plugin/bench.ts';
+import { inWorld, readers } from '../../../__tests__/plugin/store.ts';
 import { composed } from '../../../composition.ts';
-import { digest, Shelf } from '../__setup__/bench.ts';
-import { inWorld, readers } from '../__setup__/store.ts';
 
 const context = background();
 

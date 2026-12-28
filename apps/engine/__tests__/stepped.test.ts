@@ -15,8 +15,8 @@ import { notEnded } from '@spwn/extensions/accounts/contract/signins';
 import { Operations } from '../registry.ts';
 import { runningIn } from '../running.ts';
 import { endedAs } from '../stepped.ts';
-import { store } from './__setup__/kept.ts';
-import { asker, engine, fieldOf, found, made, reading } from './__setup__/lasting.ts';
+import { store } from './support/kept.ts';
+import { asker, engine, fieldOf, found, made, reading } from './support/lasting.ts';
 
 const fetchOf = { call: 'images.update', target: { kind: 'image', name: 'macos' } } as const;
 

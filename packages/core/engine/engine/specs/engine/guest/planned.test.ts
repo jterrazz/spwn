@@ -5,8 +5,15 @@ import { join } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
+import {
+    cleared,
+    filed,
+    laid,
+    madeHome,
+    shell,
+    textOf,
+} from '../../../__tests__/engine/guest/guest.ts';
 import { guestFiles, settable } from '../../../internal/application/written.ts';
-import { cleared, filed, laid, madeHome, shell, textOf } from './__setup__/guest.ts';
 
 const context = background();
 const keys = '.ssh/authorized_keys';

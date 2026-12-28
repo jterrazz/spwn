@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { backup, cleared, mac, removing, runs } from '../__setup__/ground.ts';
+import { backup, cleared, mac, removing, runs } from '../../../__tests__/automations/ground.ts';
 
 function planning(label: string): readonly string[] {
     return ['automations', 'remove', '--on', 'mac', label, '--plan'];

@@ -1,7 +1,7 @@
 import { background, readingWithin } from '../../../../../kernel/confirmation/context.ts';
+import { fleet, ran, settledTurns, tick } from '../../../__tests__/engine/life/beating.ts';
 import { beatEvery, Beats, boundMost } from '../../../internal/application/beats.ts';
 import type { Job } from '../../../internal/application/life.ts';
-import { fleet, ran, settledTurns, tick } from './__setup__/beating.ts';
 
 describe('beats', () => {
     test('the engine wakes once a minute, whatever a window reads, and a job may run 30 s', () => {

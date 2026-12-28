@@ -3,14 +3,14 @@ import { grounds, settled } from '@spwn/test/double';
 
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { Model } from '../../../__tests__/hypervisor/model.adapter.ts';
+import { binary, configured, data } from '../../../__tests__/hypervisor/places.ts';
+import { argsOf, hosting, listing, none, told } from '../../../__tests__/hypervisor/told.ts';
 import { taken } from '../../../contract/modes.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import type { Tart } from '../../../internal/infrastructure/tart/tart.ts';
-import { code } from '../../__setup__/contract.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { Model } from '../__setup__/model.adapter.ts';
-import { binary, configured, data } from '../__setup__/places.ts';
-import { argsOf, hosting, listing, none, told } from '../__setup__/told.ts';
 
 const context = background();
 

@@ -4,8 +4,8 @@ import type { Extension } from '../../../../../extension/extension.ts';
 import { serve } from '../../../../../kernel/command/wire.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
+import { newMachine } from '../../../../__tests__/extensiontest/machine.adapter.ts';
 import { calls } from '../../../../host/host.ts';
-import { newMachine } from '../../../../specs/extensiontest/__setup__/machine.adapter.ts';
 
 // value: what a strike answers: the machine it was made on.
 const strike = {

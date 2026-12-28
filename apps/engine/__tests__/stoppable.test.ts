@@ -17,10 +17,10 @@ import {
     reached,
     reading,
     states,
-} from './__setup__/lasting.ts';
-import type { Lasting } from './__setup__/lasting.ts';
-import { dialed, keyMade, linkOf } from './__setup__/paired.ts';
-import { settled } from './__setup__/specimens.ts';
+} from './support/lasting.ts';
+import type { Lasting } from './support/lasting.ts';
+import { dialed, keyMade, linkOf } from './support/paired.ts';
+import { settled } from './support/specimens.ts';
 
 // value: two engines of this computer, each with its own registry, the first asking its make of the second over the
 // link: `make` is the work at the second, `cut` cuts the line between them.

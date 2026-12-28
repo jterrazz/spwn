@@ -5,14 +5,14 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { Anchor } from '../../../__tests__/device/anchor.adapter.ts';
+import { clock } from '../../../__tests__/device/fake.ts';
+import { Key } from '../../../__tests__/device/key.ts';
+import { device, privateKey } from '../../../__tests__/device/lines.ts';
+import { blob, newMac, pair } from '../../../__tests__/device/mac.ts';
+import type { Mac } from '../../../__tests__/device/mac.ts';
+import { Presence } from '../../../__tests__/device/presence.ts';
 import { compose } from '../../../composition.ts';
-import { Anchor } from '../__setup__/anchor.adapter.ts';
-import { clock } from '../__setup__/fake.ts';
-import { Key } from '../__setup__/key.ts';
-import { device, privateKey } from '../__setup__/lines.ts';
-import { blob, newMac, pair } from '../__setup__/mac.ts';
-import type { Mac } from '../__setup__/mac.ts';
-import { Presence } from '../__setup__/presence.ts';
 
 const context = background();
 

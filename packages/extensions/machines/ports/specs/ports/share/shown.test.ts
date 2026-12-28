@@ -1,10 +1,10 @@
 import type { Machine } from '@spwn/core/engine/extensiontest';
 
+import { guestOf, servedBy, signedInMac } from '../../../__tests__/ports/mac.ts';
+import { signedIn, tailnet, unbounded } from '../../../__tests__/ports/machines.ts';
 import { audience } from '../../../contract/ports.ts';
 import { declared } from '../../../internal/application/declaration.ts';
 import { ports as drawn } from '../../../internal/infrastructure/page/ports.ts';
-import { guestOf, servedBy, signedInMac } from '../__setup__/mac.ts';
-import { signedIn, tailnet, unbounded } from '../__setup__/machines.ts';
 
 // value: a share of a port as a face asks it on the wire, with what it was given back.
 async function asked(

@@ -3,8 +3,16 @@ import { mountedAt, readingMounts } from '@spwn/test/mounted';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import {
+    claude,
+    finding,
+    local,
+    owner,
+    roots,
+    skill,
+    world,
+} from '../../../__tests__/plugin/shell.ts';
 import { placesSkill } from '../../../internal/domain/agented.ts';
-import { claude, finding, local, owner, roots, skill, world } from '../__setup__/shell.ts';
 
 const path = '/usr/bin:/bin';
 

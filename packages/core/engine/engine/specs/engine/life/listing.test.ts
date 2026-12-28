@@ -1,7 +1,7 @@
 import { background, value, withValue } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { minute, settledTurns, timers } from '../../../__tests__/engine/life/beating.ts';
 import { Beats, listBound } from '../../../internal/application/beats.ts';
-import { minute, settledTurns, timers } from './__setup__/beating.ts';
 
 const look = Symbol('the look of the proof');
 

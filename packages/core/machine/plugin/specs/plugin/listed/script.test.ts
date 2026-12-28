@@ -2,9 +2,9 @@ import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { installing, recordOf, removal } from '../../../__tests__/plugin/bench.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 import { carries, shown } from '../../../contract/documents.ts';
-import { installing, recordOf, removal } from '../__setup__/bench.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
 
 const long = '@fleet/long';
 const manifest = `kind: plugin

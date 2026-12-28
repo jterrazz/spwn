@@ -15,7 +15,7 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { found } from '../../../__tests__/__setup__/lasting.ts';
+import { found } from '../../../__tests__/support/lasting.ts';
 import { guarded, One } from '../../../guarded.ts';
 
 const at = '2026-11-30T09:00:00Z';

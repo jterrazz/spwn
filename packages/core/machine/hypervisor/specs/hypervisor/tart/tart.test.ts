@@ -1,11 +1,11 @@
 import { settled } from '@spwn/test/double';
 
+import { technologyCases } from '../../../__tests__/environment/contract.ts';
+import { modelOf } from '../../../__tests__/hypervisor/model.adapter.ts';
+import type { Model } from '../../../__tests__/hypervisor/model.adapter.ts';
+import { binary, data } from '../../../__tests__/hypervisor/places.ts';
+import { hosting } from '../../../__tests__/hypervisor/told.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
-import { technologyCases } from '../../__setup__/contract.ts';
-import { modelOf } from '../__setup__/model.adapter.ts';
-import type { Model } from '../__setup__/model.adapter.ts';
-import { binary, data } from '../__setup__/places.ts';
-import { hosting } from '../__setup__/told.ts';
 
 const opened: Model[] = [];
 

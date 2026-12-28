@@ -9,14 +9,14 @@ import { FailureError } from '../../../../../kernel/failure/failure.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Made } from '../../../../hypervisor/contract/hypervisor.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { code, keep, owned } from '../../../__tests__/machine/owned.ts';
 import { over } from '../../../composition.ts';
 import { remove } from '../../../contract/machines.ts';
 import { noImage, noMachine } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
-import { code, keep, owned } from '../__setup__/owned.ts';
 
 const context = background();
 

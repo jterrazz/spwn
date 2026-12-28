@@ -2,8 +2,6 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import { planning } from '../../../../../kernel/call/call.ts';
 import { marshal } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { compose } from '../../../composition.ts';
-import type { Given } from '../../../composition.ts';
 import {
     checks,
     code,
@@ -18,7 +16,9 @@ import {
     router,
     states,
     unlisted,
-} from '../__setup__/mac.ts';
+} from '../../../__tests__/findings/mac.ts';
+import { compose } from '../../../composition.ts';
+import type { Given } from '../../../composition.ts';
 
 const context = background();
 

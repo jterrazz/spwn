@@ -1,11 +1,11 @@
 import { rmSync } from 'node:fs';
 
-import { loadedDoor } from '../../../internal/infrastructure/local/__tests__/__setup__/door.ts';
+import { loadedDoor } from '../../../internal/infrastructure/local/__tests__/support/door.ts';
 import {
     onGuest,
     settled,
-} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
-import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
+} from '../../../internal/infrastructure/local/__tests__/support/guest.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/support/temporary.ts';
 
 const { door, state } = loadedDoor(temporaryFolder);
 

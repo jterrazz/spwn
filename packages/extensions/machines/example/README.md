@@ -14,4 +14,4 @@ The smallest extension that gives one of everything.
 - Acts as the implementation of a production capability.
 
 Read it alongside [the extension contract](../../../core/extension/extension.ts)
-and the [contract specs](../../../core/engine/specs/extensiontest/).
+and the [contract specs](../../../core/engine/__tests__/extensiontest/).

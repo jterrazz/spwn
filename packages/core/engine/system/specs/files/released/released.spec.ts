@@ -1,6 +1,6 @@
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
 import { released } from '../../../internal/application/move.ts';
 import { Reach } from '../../../internal/application/reach.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
 describe('released', () => {

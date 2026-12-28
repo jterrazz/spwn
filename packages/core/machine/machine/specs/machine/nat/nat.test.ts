@@ -3,16 +3,19 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import {
+    hostKey,
+    Technology,
+} from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { built, Guest, shippedOf } from '../../../__tests__/machine/guest.ts';
+import { deviceLine, lined } from '../../../__tests__/machine/keyed.ts';
+import { another, made, sudoer } from '../../../__tests__/machine/owned.ts';
 import { own } from '../../../composition.ts';
 import type { Shell } from '../../../composition.ts';
 import { programPath } from '../../../internal/domain/program.ts';
 import { fingerprint } from '../../../internal/infrastructure/own/lockdown.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
-import { built, Guest, shippedOf } from '../__setup__/guest.ts';
-import { deviceLine, lined } from '../__setup__/keyed.ts';
-import { another, made, sudoer } from '../__setup__/owned.ts';
 
 const context = background();
 

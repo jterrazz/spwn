@@ -1,6 +1,6 @@
 import type { Machine } from '../../../extension/machine.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
-import { probe } from '../../specs/extensiontest/__setup__/probe.ts';
+import { probe } from '../../__tests__/extensiontest/probe.ts';
 import { lent } from '../host.ts';
 
 // value: a machine that writes down each program it is asked to run, and whose guest runs on a Mac that does too; what

@@ -1,8 +1,8 @@
 import { calls, unreachable } from '../../../../../engine/host/host.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { first, ground } from '../../../__tests__/checks/checks.ts';
 import { list, run } from '../../../contract/checks.ts';
-import { first, ground } from '../__setup__/checks.ts';
 
 describe('run', () => {
     test('reads every check as the user and leaves the machine unchanged', async () => {

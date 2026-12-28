@@ -11,7 +11,7 @@ import {
     prepared,
     served,
     sumOf,
-} from '../__setup__/agented.ts';
+} from '../../../__tests__/plugin/agented.ts';
 
 const documents = { plugins: '["@fleet/claude","@fleet/lore"]' };
 

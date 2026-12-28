@@ -1,9 +1,17 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/test/double';
 
+import {
+    answering,
+    batt,
+    clock,
+    kept,
+    refusedWith,
+    term,
+    watching,
+} from '../../../__tests__/awake/awake.ts';
+import { laptop } from '../../../__tests__/awake/laptop.ts';
 import { awake } from '../../../extension.ts';
-import { answering, batt, clock, kept, refusedWith, term, watching } from '../__setup__/awake.ts';
-import { laptop } from '../__setup__/laptop.ts';
 
 const zone = 'date +%z';
 

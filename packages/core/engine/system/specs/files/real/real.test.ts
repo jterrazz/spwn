@@ -8,10 +8,10 @@ import {
 } from 'node:fs';
 
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
-import { ticked } from '../__setup__/born.ts';
-import { bytes, code, context, text } from '../__setup__/disk.ts';
-import { asLaid, fifo, hazardous, link, untouched } from '../__setup__/hazardous.ts';
-import { realKernels, settled } from '../__setup__/real.ts';
+import { ticked } from '../../../__tests__/files/born.ts';
+import { bytes, code, context, text } from '../../../__tests__/files/disk.ts';
+import { asLaid, fifo, hazardous, link, untouched } from '../../../__tests__/files/hazardous.ts';
+import { realKernels, settled } from '../../../__tests__/files/real.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';
 const none = { sum: '', there: false };

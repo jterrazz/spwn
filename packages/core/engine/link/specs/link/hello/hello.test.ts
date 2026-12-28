@@ -1,7 +1,19 @@
 import { challengeSize, format } from '../../../../../kernel/channel/channel.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Key } from '../../../../device/__tests__/device/key.ts';
 import { unpaired } from '../../../../device/contract/modes.ts';
-import type { Key } from '../../../../device/specs/device/__setup__/key.ts';
+import { forge, greeting, served } from '../../../__tests__/link/forged.ts';
+import {
+    dialOf,
+    forget,
+    join,
+    newMacOf,
+    outcome,
+    pairOf,
+} from '../../../__tests__/link/linktest.ts';
+import type { Mac } from '../../../__tests__/link/linktest.ts';
+import { asked, code, drawn, pairedBuilds, said } from '../../../__tests__/link/reading.ts';
+import { Wire } from '../../../__tests__/link/transport.adapter.ts';
 import {
     answered,
     badFrame,
@@ -10,11 +22,6 @@ import {
     unopened,
     unproved,
 } from '../../../contract/link.ts';
-import { forge, greeting, served } from '../__setup__/forged.ts';
-import { dialOf, forget, join, newMacOf, outcome, pairOf } from '../__setup__/linktest.ts';
-import type { Mac } from '../__setup__/linktest.ts';
-import { asked, code, drawn, pairedBuilds, said } from '../__setup__/reading.ts';
-import { Wire } from '../__setup__/transport.adapter.ts';
 
 type Made = {
     readonly challenge: Uint8Array;

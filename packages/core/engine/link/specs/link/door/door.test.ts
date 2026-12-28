@@ -1,9 +1,16 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { unknown } from '../../../../device/contract/modes.ts';
+import {
+    askFar,
+    cutAll,
+    forget,
+    newMacOf,
+    pairOf,
+    reachOf,
+} from '../../../__tests__/link/linktest.ts';
+import type { Mac } from '../../../__tests__/link/linktest.ts';
 import type { Dialed } from '../../../composition.ts';
-import { askFar, cutAll, forget, newMacOf, pairOf, reachOf } from '../__setup__/linktest.ts';
-import type { Mac } from '../__setup__/linktest.ts';
 
 function code(error: unknown): string {
     return held(error)?.mode.code ?? '';

@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { asked, code, pairedBuilds } from '../../../__tests__/link/reading.ts';
+import { Wire } from '../../../__tests__/link/transport.adapter.ts';
 import { UnansweredError } from '../../../internal/application/gateway/transport.ts';
-import { asked, code, pairedBuilds } from '../__setup__/reading.ts';
-import { Wire } from '../__setup__/transport.adapter.ts';
 
 describe('unanswered', () => {
     // invariant: what may have run on the far Mac is never said as refused: only its own answer says so.

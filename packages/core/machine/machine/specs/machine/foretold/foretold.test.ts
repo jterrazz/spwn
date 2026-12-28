@@ -3,9 +3,9 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { cleaned, copying, names, text } from '../../../__tests__/machine/copying.ts';
+import type { Copying } from '../../../__tests__/machine/copying.ts';
 import { copying as foretelling } from '../../../internal/application/copying.ts';
-import { cleaned, copying, names, text } from '../__setup__/copying.ts';
-import type { Copying } from '../__setup__/copying.ts';
 
 const context = background();
 

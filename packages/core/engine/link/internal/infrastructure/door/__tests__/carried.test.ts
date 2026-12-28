@@ -3,7 +3,7 @@ import { UnansweredError } from '../../../application/gateway/transport.ts';
 import { dial } from '../dial.ts';
 import { answer } from '../door.ts';
 import type { Door } from '../door.ts';
-import { book, Held, outcome, pair, turns } from './__setup__/held.ts';
+import { book, Held, outcome, pair, turns } from './support/held.ts';
 
 describe('carried', () => {
     // invariant: beside the ask it answers, the door reads one stop and no more: a flood of them waits unread, and each

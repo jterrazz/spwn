@@ -2,14 +2,11 @@ import { settled } from '@spwn/test/double';
 import { chmodSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { remember } from '../../../../../extension/bind.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { compose, declared, resolved } from '../../../composition.ts';
-import { follows, plan } from '../../../contract/documents.ts';
-import { noFile, unreadable } from '../../../contract/modes.ts';
 import {
     digest,
     fails,
@@ -20,7 +17,10 @@ import {
     tools,
     updateDigest,
     words,
-} from '../__setup__/proofs.ts';
+} from '../../../__tests__/machinefile/proofs.ts';
+import { compose, declared, resolved } from '../../../composition.ts';
+import { follows, plan } from '../../../contract/documents.ts';
+import { noFile, unreadable } from '../../../contract/modes.ts';
 
 // value: every file below a folder, by its path from it, as its mode and its bytes.
 function laid(home: string): Readonly<Record<string, string>> {

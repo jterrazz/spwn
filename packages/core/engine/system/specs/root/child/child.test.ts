@@ -1,10 +1,18 @@
 import { held } from '../../../../../kernel/failure/failure.ts';
+import {
+    collected,
+    context,
+    guarded,
+    heldOpen,
+    host,
+    pipe,
+    text,
+} from '../../../__tests__/environment/plan.ts';
+import { code, lines, thrown } from '../../../__tests__/environment/runner.adapter.ts';
 import { serveRoot } from '../../../composition.ts';
 import { interrupted } from '../../../contract/errors.ts';
 import type { Signal as Ending } from '../../../contract/kernel.ts';
 import type { Runner } from '../../../contract/local.ts';
-import { collected, context, guarded, heldOpen, host, pipe, text } from '../../__setup__/plan.ts';
-import { code, lines, thrown } from '../../__setup__/runner.adapter.ts';
 
 const plan =
     '{"askpass":"/opt/spwn/ask","steps":[{"does":"install git","run":["apt-get","install","git"]}]}\n';

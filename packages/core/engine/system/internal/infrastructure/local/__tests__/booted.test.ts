@@ -1,7 +1,7 @@
 import type { Command, Runner } from '../../../../contract/local.ts';
 import { booted } from '../booted.ts';
 import { realKernel } from '../kernel.ts';
-import { ending } from './__setup__/ending.ts';
+import { ending } from './support/ending.ts';
 
 const real = realKernel(ending);
 

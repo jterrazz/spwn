@@ -1,9 +1,8 @@
 import { background, withMaintenance } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Orphan } from '../../../../hypervisor/contract/work.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { reclaimable } from '../../../composition.ts';
 import {
     base,
     bookOn,
@@ -15,7 +14,8 @@ import {
     from,
     pinned,
     plant,
-} from '../__setup__/images.ts';
+} from '../../../__tests__/image/images.ts';
+import { reclaimable } from '../../../composition.ts';
 
 const context = background();
 const working: readonly Orphan[] = [

@@ -2,14 +2,14 @@ import { steppingOn } from '../../../../../kernel/call/stepping.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { cleaned, fresh } from '../../../__tests__/machine/copying.ts';
+import { shippedOf } from '../../../__tests__/machine/guest.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
+import { deviceLine, KeyedGuest, lined, started } from '../../../__tests__/machine/keyed.ts';
 import { over } from '../../../composition.ts';
 import { Moves } from '../../../internal/application/moves.ts';
 import type { Machine } from '../../../internal/domain/machine.ts';
 import { reachOnLoan } from '../../../internal/infrastructure/own/lent.ts';
-import { cleaned, fresh } from '../__setup__/copying.ts';
-import { shippedOf } from '../__setup__/guest.ts';
-import { Host } from '../__setup__/host.adapter.ts';
-import { deviceLine, KeyedGuest, lined, started } from '../__setup__/keyed.ts';
 
 afterAll(cleaned);
 

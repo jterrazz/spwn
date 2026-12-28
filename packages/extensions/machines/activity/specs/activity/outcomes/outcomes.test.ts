@@ -4,11 +4,19 @@ import { thisMac } from '@spwn/core/extension';
 import type { Extension } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 
+import { at, failure } from '../../../__tests__/activity/clock.ts';
+import {
+    beat,
+    fresh,
+    job,
+    linux,
+    macSample,
+    over,
+    ubuntuNow,
+} from '../../../__tests__/activity/world.ts';
+import type { Emulated } from '../../../__tests__/activity/world.ts';
 import { samples } from '../../../contract/activity.ts';
 import { activity } from '../../../extension.ts';
-import { at, failure } from '../__setup__/clock.ts';
-import { beat, fresh, job, linux, macSample, over, ubuntuNow } from '../__setup__/world.ts';
-import type { Emulated } from '../__setup__/world.ts';
 
 type Exit = Awaited<ReturnType<Machine['command']>>[0];
 

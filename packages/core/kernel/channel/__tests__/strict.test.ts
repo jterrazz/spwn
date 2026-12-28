@@ -1,5 +1,5 @@
 import { readChallenge, readHello } from '../channel.ts';
-import { refusal } from './__setup__/build.ts';
+import { refusal } from './support/build.ts';
 
 const helloHead = '"spwn":3,"link":"sha256:x","build":{"version":"0.42.0","commit":"c0ffee0"}';
 const past = '9007199254740993';

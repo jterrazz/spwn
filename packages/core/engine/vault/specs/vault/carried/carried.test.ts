@@ -1,6 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { list, must, newMac } from '../../../__tests__/vault/mac.ts';
 import { carried, store } from '../../../composition.ts';
-import { list, must, newMac } from '../__setup__/mac.ts';
 
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();

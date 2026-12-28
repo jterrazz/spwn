@@ -5,11 +5,11 @@ import { background } from '../../confirmation/context.ts';
 import { needsConfirmation } from '../../failure/failure.ts';
 import { wire } from '../../schema/schema.ts';
 import { help } from '../usage.ts';
-import { across } from './__setup__/connection.ts';
-import { burn, burnInputs, erase, machined, tidy, tidyInputs } from './__setup__/specimens.ts';
-import type { Greeting } from './__setup__/specimens.ts';
-import { demo, failure, tell, unread, wanted, wrong } from './__setup__/told.ts';
-import type { Case } from './__setup__/told.ts';
+import { across } from './support/connection.ts';
+import { burn, burnInputs, erase, machined, tidy, tidyInputs } from './support/specimens.ts';
+import type { Greeting } from './support/specimens.ts';
+import { demo, failure, tell, unread, wanted, wrong } from './support/told.ts';
+import type { Case } from './support/told.ts';
 
 const wipe = bind(
     {

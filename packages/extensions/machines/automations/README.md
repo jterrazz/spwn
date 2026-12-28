@@ -48,6 +48,6 @@ in the user's domain before deleting the file. A file that changed since
 it was read is left. If file removal fails, the
 job can be unloaded with its file still present.
 Read [list specs](specs/automations/list/) and [removal specs](specs/automations/remove/)
-together. The [test setup](specs/automations/__setup__/ground.ts) uses a
+together. The [test setup](__tests__/automations/ground.ts) uses a
 model job manager and a temporary home. Its file access differs from
 This Mac's. A job in the list can still be outside the user's control.

@@ -10,11 +10,11 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
+import { signIns } from '../../../__tests__/vault/field.ts';
+import { Keys, unread } from '../../../__tests__/vault/keychain-door.adapter.ts';
+import { Keychain } from '../../../__tests__/vault/keychain.adapter.ts';
+import { ask, clock, code, list, newMac, signedIn, typed } from '../../../__tests__/vault/mac.ts';
 import { compose, keychainFile, typedIn } from '../../../composition.ts';
-import { signIns } from '../__setup__/field.ts';
-import { Keys, unread } from '../__setup__/keychain-door.adapter.ts';
-import { Keychain } from '../__setup__/keychain.adapter.ts';
-import { ask, clock, code, list, newMac, signedIn, typed } from '../__setup__/mac.ts';
 
 const decoder = new TextDecoder();
 const here = given(background());

@@ -1,8 +1,15 @@
 import { background } from '@spwn/core/engine/extensiontest';
 
+import {
+    failure,
+    share,
+    shared,
+    signedIn,
+    tailnet,
+    unbounded,
+} from '../../../__tests__/ports/machines.ts';
 import { audience } from '../../../contract/ports.ts';
 import { Ports } from '../../../internal/application/ports.ts';
-import { failure, share, shared, signedIn, tailnet, unbounded } from '../__setup__/machines.ts';
 
 describe('https', () => {
     test('testHTTPSOffServesThePrivateSharesPlainAndOnServesThemBack', async () => {

@@ -5,17 +5,24 @@ import type { Installed, Installs } from '../../../../../engine/system/contract/
 import { leaf } from '../../../../../kernel/configuration/place.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import type { Disk } from '../../../__tests__/environment/disk.ts';
+import { fetching, listed, unpacking } from '../../../__tests__/environment/release.adapter.ts';
+import { Runner } from '../../../__tests__/environment/runner.adapter.ts';
+import type { Program } from '../../../__tests__/environment/runner.adapter.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import {
+    hex,
+    hosting,
+    macho,
+    ownTart,
+    program,
+    sealed,
+} from '../../../__tests__/hypervisor/told.ts';
 import { tart } from '../../../composition.ts';
 import { tartUntrusted, unplaced } from '../../../contract/modes.ts';
 import { owned } from '../../../internal/infrastructure/tart/owned.ts';
 import { install } from '../../../internal/infrastructure/tart/place.ts';
-import { code } from '../../__setup__/contract.ts';
-import type { Disk } from '../../__setup__/disk.ts';
-import { fetching, listed, unpacking } from '../../__setup__/release.adapter.ts';
-import { Runner } from '../../__setup__/runner.adapter.ts';
-import type { Program } from '../../__setup__/runner.adapter.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { hex, hosting, macho, ownTart, program, sealed } from '../__setup__/told.ts';
 
 const context = background();
 

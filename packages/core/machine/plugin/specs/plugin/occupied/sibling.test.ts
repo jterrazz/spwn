@@ -3,9 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { digest, installing, recordOf } from '../__setup__/bench.ts';
-import { plannedByKey } from '../__setup__/keyed.ts';
-import { folder, inWorld, planOf, stored } from '../__setup__/store.ts';
+import { digest, installing, recordOf } from '../../../__tests__/plugin/bench.ts';
+import { plannedByKey } from '../../../__tests__/plugin/keyed.ts';
+import { folder, inWorld, planOf, stored } from '../../../__tests__/plugin/store.ts';
 
 type Read = Readonly<Record<string, unknown>>;
 

@@ -15,9 +15,9 @@ import {
     status,
     tail,
     tally,
-} from './__setup__/specimens.ts';
-import { demo, failure, tell, unread, wanted, wrong } from './__setup__/told.ts';
-import type { Case } from './__setup__/told.ts';
+} from './support/specimens.ts';
+import { demo, failure, tell, unread, wanted, wrong } from './support/told.ts';
+import type { Case } from './support/told.ts';
 
 const hello = '{"text":"hello ada","heard":[{"rank":1,"who":"ada"}]}\n';
 const open = '{"text":"open","heard":null}\n';

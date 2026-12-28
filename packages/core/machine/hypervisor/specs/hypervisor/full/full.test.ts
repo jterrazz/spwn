@@ -2,11 +2,11 @@ import { interrupted } from '../../../../../engine/system/contract/errors.ts';
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import { told } from '../../../__tests__/hypervisor/told.ts';
 import { over } from '../../../composition.ts';
 import { full, halted, silent } from '../../../contract/modes.ts';
 import { proved } from '../../../internal/domain/proof.ts';
-import { code } from '../../__setup__/contract.ts';
-import { told } from '../__setup__/told.ts';
 
 const context = background();
 

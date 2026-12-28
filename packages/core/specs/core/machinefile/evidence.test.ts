@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { strict } from '../../../extension/strict.ts';
 import { readWire } from '../../../kernel/page/page.ts';
+import { library } from '../../../machine/overview/__tests__/overview/library.ts';
 import { brief, read as readWhole } from '../../../machine/overview/contract/overview.ts';
-import { library } from '../../../machine/overview/specs/overview/__setup__/library.ts';
 import { ask } from '../__setup__/ask.ts';
 import { lay } from '../__setup__/laid.ts';
 import { fleet, released } from '../__setup__/machines.ts';

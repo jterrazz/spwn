@@ -2,8 +2,8 @@ import { settled } from '@spwn/test/double';
 
 import { planning } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { machineOf, projectOf, words } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
-import { machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 describe('preview', () => {
     afterEach(settled);

@@ -5,10 +5,10 @@ import { readFileSync, rmSync } from 'node:fs';
 
 import { declared, declaredActs } from '../declared.ts';
 import { anew, composing } from '../shipped.ts';
-import { actsFile, emitActs } from './__setup__/acts.ts';
-import { entry } from './__setup__/entry.ts';
-import { emitRefusals, refusalsFile } from './__setup__/refusals.ts';
-import { emitSkill, skillPages, skillText } from './__setup__/skills.ts';
+import { actsFile, emitActs } from './support/acts.ts';
+import { entry } from './support/entry.ts';
+import { emitRefusals, refusalsFile } from './support/refusals.ts';
+import { emitSkill, skillPages, skillText } from './support/skills.ts';
 import {
     contributionsFile,
     createFile,
@@ -18,7 +18,7 @@ import {
     programContributions,
     programQuestions,
     questionsFile,
-} from './__setup__/window.ts';
+} from './support/window.ts';
 
 function refusals() {
     expect(readFileSync(refusalsFile, 'utf8')).toBe(emitRefusals());

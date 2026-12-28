@@ -1,10 +1,10 @@
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { code, keep, owned } from '../../../__tests__/machine/owned.ts';
 import { over } from '../../../composition.ts';
 import { noMachine, notRunning } from '../../../contract/modes.ts';
-import { code, keep, owned } from '../__setup__/owned.ts';
 
 const context = background();
 

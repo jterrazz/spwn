@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
-import { answeredOf, assertRow } from '../__setup__/answers.ts';
-import { code, newMac, pair } from '../__setup__/mac.ts';
+import { answeredOf, assertRow } from '../../../__tests__/device/answers.ts';
+import { code, newMac, pair } from '../../../__tests__/device/mac.ts';
 
 // value: a key made by `ssh-keygen -t ed25519` for the proofs alone, and the fingerprint `ssh-keygen -l` printed for it.
 const vector =

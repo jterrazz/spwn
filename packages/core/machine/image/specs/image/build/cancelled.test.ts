@@ -1,12 +1,21 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { before, cancellable, said } from '../../../__tests__/image/build/cancelling.ts';
+import {
+    base,
+    builder,
+    code,
+    devGuest,
+    from,
+    images,
+    older,
+    plant,
+} from '../../../__tests__/image/images.ts';
+import { engine, fetchedAt, held, listed, names } from '../../../__tests__/image/replaced.ts';
 import { cancelled, cancelledLeft } from '../../../contract/cancelled.ts';
 import { hostFailed } from '../../../contract/modes.ts';
-import { base, builder, code, devGuest, from, images, older, plant } from '../__setup__/images.ts';
-import { engine, fetchedAt, held, listed, names } from '../__setup__/replaced.ts';
-import { before, cancellable, said } from './__setup__/cancelling.ts';
 
 const context = background();
 

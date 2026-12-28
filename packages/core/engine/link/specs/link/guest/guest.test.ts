@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { assertShown } from '../../../../device/specs/device/__setup__/answers.ts';
-import { askHere, connection, newMacOf, outcome } from '../__setup__/linktest.ts';
-import { said } from '../__setup__/reading.ts';
+import { assertShown } from '../../../../device/__tests__/device/answers.ts';
+import { askHere, connection, newMacOf, outcome } from '../../../__tests__/link/linktest.ts';
+import { said } from '../../../__tests__/link/reading.ts';
 
 // invariant: a guest is dialed under the print of the host key pinned for it alone: no print, a print of another form,
 // or a host that answers with any key but an ed25519 one of that print is refused before this Mac's key signs anything,

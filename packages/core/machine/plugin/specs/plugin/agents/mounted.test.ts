@@ -3,7 +3,6 @@ import { mountedAt, readingMounts } from '@spwn/test/mounted';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { placesSkill, unplacesSkill } from '../../../internal/domain/agented.ts';
 import {
     claude,
     local,
@@ -14,7 +13,8 @@ import {
     roots,
     skill,
     world,
-} from '../__setup__/shell.ts';
+} from '../../../__tests__/plugin/shell.ts';
+import { placesSkill, unplacesSkill } from '../../../internal/domain/agented.ts';
 
 describe('mounted', () => {
     afterEach(settled);

@@ -10,8 +10,8 @@ import {
 } from '@spwn/core/machine/machinefile/contract/machinefile';
 
 import { guarded, One } from '../guarded.ts';
-import { kept } from './__setup__/ground.ts';
-import { names, read, settled, soon, waitsOn } from './__setup__/specimens.ts';
+import { kept } from './support/ground.ts';
+import { names, read, settled, soon, waitsOn } from './support/specimens.ts';
 
 // value: a bound that is never reached.
 async function never(): Promise<void> {

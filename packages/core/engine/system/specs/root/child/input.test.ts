@@ -1,8 +1,15 @@
 import { hold, mostInput } from '../../../../../kernel/secret/value.ts';
+import {
+    admin,
+    collected,
+    context,
+    guarded,
+    heldOpen,
+    host,
+} from '../../../__tests__/environment/plan.ts';
+import { thrown } from '../../../__tests__/environment/runner.adapter.ts';
 import { serveRoot } from '../../../composition.ts';
 import { sound } from '../../../internal/application/root/steps.ts';
-import { admin, collected, context, guarded, heldOpen, host } from '../../__setup__/plan.ts';
-import { thrown } from '../../__setup__/runner.adapter.ts';
 
 const run = ['fetch', '-K', '-'];
 const askpass = '/opt/spwn/ask';

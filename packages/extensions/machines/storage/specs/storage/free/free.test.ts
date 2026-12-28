@@ -2,12 +2,12 @@ import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/test/double';
 
+import { mac } from '../../../__tests__/storage/homes.ts';
 import { rebuilt } from '../../../contract/acts.ts';
 import { free } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
 import { clearing, looking } from '../../../internal/domain/clearing.ts';
 import { caches } from '../../../internal/domain/disk.ts';
-import { mac } from '../__setup__/homes.ts';
 
 const listed = caches.map((cache) => cache.folder);
 

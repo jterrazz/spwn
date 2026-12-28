@@ -11,9 +11,9 @@ import {
     split,
     unprovenOf,
     unreadables,
-} from '../__setup__/outcomes.ts';
-import type { Outcome } from '../__setup__/outcomes.ts';
-import { digest, named } from '../__setup__/proofs.ts';
+} from '../../../__tests__/machinefile/outcomes.ts';
+import type { Outcome } from '../../../__tests__/machinefile/outcomes.ts';
+import { digest, named } from '../../../__tests__/machinefile/proofs.ts';
 
 function toolsAt(path: string, value: string): string {
     return `{"machine":"dev","file":"tools.yaml","values":[{"key":"${path}","value":${value},"from":"tools.yaml"}]}`;

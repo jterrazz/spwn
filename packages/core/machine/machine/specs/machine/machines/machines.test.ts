@@ -6,6 +6,11 @@ import { Program } from '../../../../../kernel/command/command.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../../../kernel/confirmation/known.ts';
+import { cleaned, copying } from '../../../__tests__/machine/copying.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
+import { altered, pastFull, reachLines } from '../../../__tests__/machine/machines/reached.ts';
+import { outcomesOf, told, unproved } from '../../../__tests__/machine/outcomes.ts';
+import { rebuilding } from '../../../__tests__/machine/rebuilding.ts';
 import { over } from '../../../composition.ts';
 import { unknownCopy } from '../../../contract/cancelled.ts';
 import type { Page } from '../../../contract/documents.ts';
@@ -27,11 +32,6 @@ import type { Copier } from '../../../internal/application/copy.ts';
 import { copying as foretelling } from '../../../internal/application/copying.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
-import { cleaned, copying } from '../__setup__/copying.ts';
-import { Host } from '../__setup__/host.adapter.ts';
-import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
-import { rebuilding } from '../__setup__/rebuilding.ts';
-import { altered, pastFull, reachLines } from './__setup__/reached.ts';
 
 const unplugging = new Error('the host is unplugged');
 

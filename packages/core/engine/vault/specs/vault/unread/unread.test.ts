@@ -1,6 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { asked, code, list, must, newMac } from '../__setup__/mac.ts';
+import { asked, code, list, must, newMac } from '../../../__tests__/vault/mac.ts';
 
 const context = background();
 const encoder = new TextEncoder();

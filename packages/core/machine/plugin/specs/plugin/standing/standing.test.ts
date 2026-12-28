@@ -1,9 +1,15 @@
 import { settled } from '@spwn/test/double';
 
-import { installing } from '../__setup__/asked.ts';
-import { plannedByKey } from '../__setup__/keyed.ts';
-import type { System } from '../__setup__/world.adapter.ts';
-import { context, record, token, tool, world } from './__setup__/standing.ts';
+import { installing } from '../../../__tests__/plugin/asked.ts';
+import { plannedByKey } from '../../../__tests__/plugin/keyed.ts';
+import {
+    context,
+    record,
+    token,
+    tool,
+    world,
+} from '../../../__tests__/plugin/standing/standing.ts';
+import type { System } from '../../../__tests__/plugin/world.adapter.ts';
 
 describe('standing', () => {
     afterEach(settled);

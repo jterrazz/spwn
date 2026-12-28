@@ -1,9 +1,9 @@
-import { tarGz, zip } from '../__setup__/archives.ts';
-import type { Entry } from '../__setup__/archives.ts';
-import { bytes, code, context, fresh } from '../__setup__/disk.ts';
-import type { Ground } from '../__setup__/disk.ts';
-import type { Machines, Name } from '../__setup__/kernels.ts';
-import { held, open } from '../__setup__/kernels.ts';
+import { tarGz, zip } from '../../../__tests__/files/archives.ts';
+import type { Entry } from '../../../__tests__/files/archives.ts';
+import { bytes, code, context, fresh } from '../../../__tests__/files/disk.ts';
+import type { Ground } from '../../../__tests__/files/disk.ts';
+import type { Machines, Name } from '../../../__tests__/files/kernels.ts';
+import { held, open } from '../../../__tests__/files/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
 const bounds = { entries: 64, most: 1_048_576, mostEach: 65_536 };

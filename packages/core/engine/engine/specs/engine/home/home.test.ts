@@ -7,8 +7,8 @@ import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { homeless, noMachine } from '../../../../host/host.ts';
+import { doorOf, opened, scratch } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
-import { doorOf, opened, scratch } from '../__setup__/opened.ts';
 
 // value: the folder a proof lays in the home, and a file below it named by its whole path.
 const keptFolder = 'kept';

@@ -1,11 +1,11 @@
 import { background } from '@spwn/core/kernel/confirmation/context';
 
+import { Clones } from '../../../__tests__/library/clones.adapter.ts';
+import { Copies } from '../../../__tests__/library/copies.adapter.ts';
+import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
 import { listed, shownOf } from '../../../internal/application/listing.ts';
 import { jobOf } from '../../../internal/domain/job.ts';
 import { titlesOf } from '../../../internal/domain/titles.ts';
-import { Clones } from '../__setup__/clones.adapter.ts';
-import { Copies } from '../__setup__/copies.adapter.ts';
-import { Mapped } from '../__setup__/filesystem.adapter.ts';
 
 const card = [
     'title: Data reporter',

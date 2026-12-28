@@ -1,5 +1,5 @@
-import { checkDeclared, declarations } from './__setup__/cases.ts';
-import type { Ledger } from './__setup__/cases.ts';
+import { checkDeclared, declarations } from '../../../__tests__/schema/provision/cases.ts';
+import type { Ledger } from '../../../__tests__/schema/provision/cases.ts';
 
 describe('cases', () => {
     test('testDeclarationsCannotHideAnotherStateOrAnUnknownClaim', () => {

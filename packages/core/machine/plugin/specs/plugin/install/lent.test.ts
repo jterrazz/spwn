@@ -2,8 +2,8 @@ import { settled } from '@spwn/test/double';
 
 import { steppingOn } from '../../../../../kernel/call/stepping.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { installing } from '../__setup__/asked.ts';
-import { bench } from '../__setup__/bench.ts';
+import { installing } from '../../../__tests__/plugin/asked.ts';
+import { bench } from '../../../__tests__/plugin/bench.ts';
 
 describe('lent', () => {
     afterEach(settled);

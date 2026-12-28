@@ -4,7 +4,7 @@ import { hold } from '../../kernel/secret/value.ts';
 import { writes } from '../../kernel/step/step.ts';
 import { ranStep } from '../given.ts';
 import type { Machine } from '../machine.ts';
-import { machineOf } from './__setup__/machine.ts';
+import { machineOf } from './support/machine.ts';
 
 type Asked = { readonly input: string | undefined; readonly words: readonly string[] };
 

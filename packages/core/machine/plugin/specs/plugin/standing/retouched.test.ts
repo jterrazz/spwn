@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
-import { installing } from '../__setup__/asked.ts';
-import { world } from './__setup__/standing.ts';
+import { installing } from '../../../__tests__/plugin/asked.ts';
+import { world } from '../../../__tests__/plugin/standing/standing.ts';
 
 const quiet = '@spwn/hushlogin';
 const shell = '@spwn/zsh';

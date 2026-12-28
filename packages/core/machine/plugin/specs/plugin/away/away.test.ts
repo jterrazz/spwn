@@ -2,11 +2,11 @@ import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Manifest } from '../../../../../plugin/manifest.ts';
+import { installing, zed } from '../../../__tests__/plugin/bench.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import type { Library } from '../../../internal/application/gateway/gateway.ts';
 import { allOf, bringersOf, keysOf } from '../../../internal/application/managed.ts';
 import { sourcedNames } from '../../../internal/application/naming.ts';
-import { installing, zed } from '../__setup__/bench.ts';
-import { inWorld } from '../__setup__/store.ts';
 
 const context = background();
 const gone = new Error('library.unreadable: tour: no such folder');

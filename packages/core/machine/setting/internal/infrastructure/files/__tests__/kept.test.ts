@@ -2,7 +2,7 @@ import { lastingFolder } from '@spwn/test/run';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { filesAt } from '../../../../../../engine/specs/extensiontest/__setup__/home.ts';
+import { filesAt } from '../../../../../../engine/__tests__/extensiontest/home.ts';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import type { Data } from '../../../application/gateway/contract.ts';
 import { forgotten, Kept } from '../kept.ts';

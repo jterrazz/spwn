@@ -1,4 +1,4 @@
-import { tightenedOnTheRealKernel } from '../../__setup__/tightened.ts';
+import { tightenedOnTheRealKernel } from '../../../__tests__/environment/tightened.ts';
 import { integration } from '../contract.specification.ts';
 
 describe('tightened', () => {

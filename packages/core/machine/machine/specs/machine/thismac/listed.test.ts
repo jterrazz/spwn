@@ -4,10 +4,10 @@ import { ask, bind, Router } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
 import { listedFirst, over } from '../../../composition.ts';
 import { list, logs, read, watch } from '../../../contract/machines.ts';
 import { noMachine } from '../../../contract/modes.ts';
-import { Host } from '../__setup__/host.adapter.ts';
 
 const context = background();
 

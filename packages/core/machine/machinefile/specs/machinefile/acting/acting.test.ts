@@ -1,15 +1,21 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { moving } from '../../../../../extension/filed.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import {
+    fails,
+    machineOf,
+    projectOf,
+    refusedOf,
+    shownDigest,
+} from '../../../__tests__/machinefile/proofs.ts';
+import { repository } from '../../../__tests__/machinefile/repository.ts';
 import { compose } from '../../../composition.ts';
-import { fails, machineOf, projectOf, refusedOf, shownDigest } from '../__setup__/proofs.ts';
-import { repository } from '../__setup__/repository.ts';
 
 // value: a key of the proof whose one step waits, once it runs, until the proof lets it end, and the count of its runs.
 function waiting(): {

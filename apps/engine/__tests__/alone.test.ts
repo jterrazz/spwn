@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { alone, unheld } from '../alone.ts';
 import { declaredCore } from '../declared.ts';
 import { held as engineHeld } from '../modes.ts';
-import { cleared, heldAt, short } from './__setup__/ground.ts';
+import { cleared, heldAt, short } from './support/ground.ts';
 
 afterEach(() => {
     cleared();

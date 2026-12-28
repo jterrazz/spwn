@@ -3,16 +3,16 @@ import { join } from 'node:path';
 
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { cleaned, copying, names, text } from '../../../__tests__/machine/copying.ts';
+import type { Copying } from '../../../__tests__/machine/copying.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
+import { sh } from '../../../__tests__/machine/shell.adapter.ts';
 import { Copier } from '../../../internal/application/copy.ts';
 import { halting } from '../../../internal/application/halted.ts';
 import { Machines } from '../../../internal/application/machines.ts';
 import { sweeper } from '../../../internal/domain/leftovers.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
 import { reader } from '../../../internal/domain/scripts.ts';
-import { cleaned, copying, names, text } from '../__setup__/copying.ts';
-import type { Copying } from '../__setup__/copying.ts';
-import { Host } from '../__setup__/host.adapter.ts';
-import { sh } from '../__setup__/shell.adapter.ts';
 
 type Changes = readonly (readonly [from: string, to: string])[];
 

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { declarations } from '../../../__tests__/schema/provision/cases.ts';
+import { description } from '../../../__tests__/schema/provision/unconsumed.ts';
 import { document } from '../../../manifest.ts';
-import { declarations } from './__setup__/cases.ts';
-import { description } from './__setup__/unconsumed.ts';
 
 describe('declared', () => {
     test('testEveryDeclarationIsPresentOnTheGuardedPlugin', () => {

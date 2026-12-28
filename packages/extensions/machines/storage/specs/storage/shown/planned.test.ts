@@ -4,8 +4,6 @@ import { settled } from '@spwn/test/double';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { storage } from '../../../extension.ts';
-import { markOf, movable } from '../../../internal/application/acts.ts';
 import {
     cleared,
     homedWith,
@@ -16,9 +14,17 @@ import {
     npmSettled,
     sums,
     unsure,
-} from '../__setup__/homes.ts';
-import { context } from '../__setup__/said.ts';
-import { alone, cachesHome, released, shellOf, unlocked } from '../__setup__/shell.adapter.ts';
+} from '../../../__tests__/storage/homes.ts';
+import { context } from '../../../__tests__/storage/said.ts';
+import {
+    alone,
+    cachesHome,
+    released,
+    shellOf,
+    unlocked,
+} from '../../../__tests__/storage/shell.adapter.ts';
+import { storage } from '../../../extension.ts';
+import { markOf, movable } from '../../../internal/application/acts.ts';
 
 function on(home: string, name = 'dev'): Machine {
     const one = newMachine(name, storage(), 'linux').on(shellOf(home, undefined, alone()));

@@ -1,11 +1,11 @@
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { Runner, words } from '../../../__tests__/environment/runner.adapter.ts';
+import type { Program } from '../../../__tests__/environment/runner.adapter.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { binary, configured, data, guests } from '../../../__tests__/hypervisor/places.ts';
+import { hosting } from '../../../__tests__/hypervisor/told.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
-import { Runner, words } from '../../__setup__/runner.adapter.ts';
-import type { Program } from '../../__setup__/runner.adapter.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { binary, configured, data, guests } from '../__setup__/places.ts';
-import { hosting } from '../__setup__/told.ts';
 
 const context = background();
 

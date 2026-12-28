@@ -2,12 +2,12 @@ import { planning } from '../../../../../kernel/call/call.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { Field } from '../../../__tests__/vault/field.ts';
+import { Guests } from '../../../__tests__/vault/guests.adapter.ts';
+import { Keys, noAccessForItem } from '../../../__tests__/vault/keychain-door.adapter.ts';
+import { ask, clock, code, typed } from '../../../__tests__/vault/mac.ts';
+import { Presence } from '../../../__tests__/vault/presence.ts';
 import { compose, keychainFile } from '../../../composition.ts';
-import { Field } from '../__setup__/field.ts';
-import { Guests } from '../__setup__/guests.adapter.ts';
-import { Keys, noAccessForItem } from '../__setup__/keychain-door.adapter.ts';
-import { ask, clock, code, typed } from '../__setup__/mac.ts';
-import { Presence } from '../__setup__/presence.ts';
 
 const here = given(background());
 const plan = planning(here);

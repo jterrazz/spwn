@@ -1,6 +1,6 @@
 import { always, breaks, diff, fallback, report, sometimes } from '../schema.ts';
 import type { Difference, Field, Limit, Presence, Shape } from '../schema.ts';
-import { recipes } from './__setup__/recipes.ts';
+import { recipes } from './support/recipes.ts';
 
 function shape(form: string, given: Partial<Shape> = {}): Shape {
     return {

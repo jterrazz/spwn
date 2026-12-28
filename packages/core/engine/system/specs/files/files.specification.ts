@@ -4,7 +4,7 @@ import type { Seed } from '@spwn/test/double';
 import { specification } from '@spwn/test/specification';
 import { macos, ubuntu } from '@spwn/test/systems';
 
-import { account } from '../../internal/infrastructure/local/__tests__/__setup__/accounts.ts';
+import { account } from '../../internal/infrastructure/local/__tests__/support/accounts.ts';
 
 // value: whether this host is a marked throwaway guest, where the real kernel's folders may be the host's.
 export const marked = guest(guestMarker);

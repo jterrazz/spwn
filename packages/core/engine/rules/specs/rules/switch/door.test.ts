@@ -1,7 +1,7 @@
+import { device } from '../../../../device/__tests__/device/lines.ts';
+import { ask, code, newMac, paired } from '../../../../device/__tests__/device/mac.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
-import { device } from '../../../../device/specs/device/__setup__/lines.ts';
-import { ask, code, newMac, paired } from '../../../../device/specs/device/__setup__/mac.ts';
-import { context, setup } from '../__setup__/calls.ts';
+import { context, setup } from '../../../__tests__/rules/calls.ts';
 
 async function local(): Promise<void> {
     const { rules } = setup();

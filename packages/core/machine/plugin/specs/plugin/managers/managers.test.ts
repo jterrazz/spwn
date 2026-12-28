@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 import type { Declared } from '../../../internal/application/followed.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
 
 describe('managers', () => {
     afterEach(settled);

@@ -1,7 +1,13 @@
 import { chmodSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { cleaned, closed, open, uninstallable, uninstalling } from '../__setup__/installed.ts';
+import {
+    cleaned,
+    closed,
+    open,
+    uninstallable,
+    uninstalling,
+} from '../../../__tests__/engine/installed.ts';
 
 // value: what a program that asked for the key says: the key it holds, whether it was told it made it, and its refusal.
 type Said = { readonly key: string; readonly made: unknown; readonly refused: string };

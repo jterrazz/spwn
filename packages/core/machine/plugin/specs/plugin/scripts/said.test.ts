@@ -7,10 +7,10 @@ import {
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
 import { lastSaid } from '../../../../../kernel/secret/said.ts';
+import { installing, plugins } from '../../../__tests__/plugin/bench.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
+import { rootOf } from '../../../__tests__/plugin/sudo.adapter.ts';
 import { command } from '../../../internal/application/authorizing.ts';
-import { installing, plugins } from '../__setup__/bench.ts';
-import { inWorld } from '../__setup__/store.ts';
-import { rootOf } from '../__setup__/sudo.adapter.ts';
 
 // value: a plugin whose one step is a script run by its name.
 function scripted(run: string): string {

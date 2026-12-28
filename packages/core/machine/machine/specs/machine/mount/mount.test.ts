@@ -5,16 +5,16 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { cleaned, fresh } from '../../../__tests__/machine/copying.ts';
+import { Host as Fake } from '../../../__tests__/machine/host.adapter.ts';
+import { code, owned } from '../../../__tests__/machine/owned.ts';
+import { swapped } from '../../../__tests__/machine/swapped.ts';
 import { over, unshared } from '../../../composition.ts';
 import { badMount } from '../../../contract/modes.ts';
 import { mounts } from '../../../internal/domain/machine.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
-import { cleaned, fresh } from '../__setup__/copying.ts';
-import { Host as Fake } from '../__setup__/host.adapter.ts';
-import { code, owned } from '../__setup__/owned.ts';
-import { swapped } from '../__setup__/swapped.ts';
 
 const context = background();
 

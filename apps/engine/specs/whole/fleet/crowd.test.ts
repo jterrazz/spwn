@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { drawer } from '../../../__tests__/__setup__/shapes.ts';
-import type { Draw } from '../../../__tests__/__setup__/shapes.ts';
+import { drawer } from '../../../__tests__/support/shapes.ts';
+import type { Draw } from '../../../__tests__/support/shapes.ts';
 import { homed, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
 import { call } from '../__setup__/life.ts';

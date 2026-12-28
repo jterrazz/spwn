@@ -1,7 +1,14 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import {
+    checks,
+    code,
+    firstNeed,
+    fleet,
+    invoke,
+    unlisted,
+} from '../../../__tests__/findings/mac.ts';
 import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
-import { checks, code, firstNeed, fleet, invoke, unlisted } from '../__setup__/mac.ts';
 
 const context = background();
 

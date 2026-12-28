@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { digestOf, planning, seeing } from '../__setup__/asked.ts';
+import { digestOf, planning, seeing } from '../../../__tests__/plugin/asked.ts';
 import {
     address,
     aMac,
@@ -17,8 +17,8 @@ import {
     scriptSum,
     serve,
     updating,
-} from '../__setup__/bench.ts';
-import type { Bench } from '../__setup__/bench.ts';
+} from '../../../__tests__/plugin/bench.ts';
+import type { Bench } from '../../../__tests__/plugin/bench.ts';
 
 const context = background();
 

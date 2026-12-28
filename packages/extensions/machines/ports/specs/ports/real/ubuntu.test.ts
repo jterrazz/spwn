@@ -1,6 +1,7 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 
+import { failure, share, unbounded } from '../../../__tests__/ports/machines.ts';
 import { audience } from '../../../contract/ports.ts';
 import { declared } from '../../../internal/application/declaration.ts';
 import { Ports } from '../../../internal/application/ports.ts';
@@ -8,7 +9,6 @@ import { firstLine, without } from '../../../internal/application/tailscale.ts';
 import { listeners } from '../../../internal/domain/listeners.ts';
 import { read } from '../../../internal/domain/tailnet.ts';
 import { ports as drawn } from '../../../internal/infrastructure/page/ports.ts';
-import { failure, share, unbounded } from '../__setup__/machines.ts';
 
 type Ran = { readonly errors: string; readonly exit: number; readonly output: string };
 

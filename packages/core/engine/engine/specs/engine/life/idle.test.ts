@@ -1,6 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { minute, timers } from '../../../__tests__/engine/life/beating.ts';
 import { Beats } from '../../../internal/application/beats.ts';
-import { minute, timers } from './__setup__/beating.ts';
 
 describe('idle', () => {
     test('a beat asks the names of the machines once, and leaves no timer behind', async () => {

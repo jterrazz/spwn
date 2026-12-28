@@ -1,11 +1,11 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { Runner } from '../../../__tests__/environment/runner.adapter.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { HeldInstalls } from '../../../__tests__/hypervisor/installs.adapter.ts';
+import { binary, data } from '../../../__tests__/hypervisor/places.ts';
+import { hosting, ownTart } from '../../../__tests__/hypervisor/told.ts';
 import { standing } from '../../../composition.ts';
 import { silent, tartMissing, tartUntrusted, unplaced } from '../../../contract/modes.ts';
-import { Runner } from '../../__setup__/runner.adapter.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { HeldInstalls } from '../__setup__/installs.adapter.ts';
-import { binary, data } from '../__setup__/places.ts';
-import { hosting, ownTart } from '../__setup__/told.ts';
 
 const context = background();
 const named = 'tart, the program that runs the machines,';

@@ -3,13 +3,19 @@ import { systemOf } from '@spwn/core/engine/extensiontest/systems';
 import { Mode } from '@spwn/core/extension';
 import { defineSystem, macos, settled, ubuntu } from '@spwn/test/double';
 
+import {
+    hardware,
+    readEach,
+    readings,
+    reporting,
+    silence,
+} from '../../../__tests__/activity/meter.ts';
+import type { Open } from '../../../__tests__/activity/meter.ts';
+import { shelled } from '../../../__tests__/activity/shell.ts';
 import { activity } from '../../../extension.ts';
 import { reading as asking } from '../../../internal/domain/asking.ts';
 import { kernels } from '../../../internal/domain/reading.ts';
 import { kernel } from '../../../internal/infrastructure/kernel/meter.ts';
-import { hardware, readEach, readings, reporting, silence } from '../__setup__/meter.ts';
-import type { Open } from '../__setup__/meter.ts';
-import { shelled } from '../__setup__/shell.ts';
 
 const probe = { name: 'probe', summary: 'a probe' } as const;
 

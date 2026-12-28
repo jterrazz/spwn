@@ -1,4 +1,4 @@
-import { context, setup } from '../__setup__/calls.ts';
+import { context, setup } from '../../../__tests__/rules/calls.ts';
 
 const disk = async () => await Promise.resolve({ free: 20, total: 100 });
 const bench = async () => await Promise.resolve(true);

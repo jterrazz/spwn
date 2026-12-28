@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { wire } from '../../schema/schema.ts';
 import { absentHere, compare, differs, format, greet, needsOff, of, on } from '../channel.ts';
 import type { Hello, Verdict } from '../channel.ts';
-import { buildA, changed, greeting, hello, meta, replacing, seeded } from './__setup__/build.ts';
+import { buildA, changed, greeting, hello, meta, replacing, seeded } from './support/build.ts';
 
 function states(verdict: Verdict): Readonly<Record<string, string>> {
     return Object.fromEntries(verdict.channels.map((one) => [one.channel, one.state]));

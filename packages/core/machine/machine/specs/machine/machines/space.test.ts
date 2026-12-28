@@ -1,9 +1,9 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
 import { strange, unproved } from '../../../contract/guests.ts';
 import { Machines } from '../../../internal/application/machines.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
-import { Host } from '../__setup__/host.adapter.ts';
 
 const context = background();
 

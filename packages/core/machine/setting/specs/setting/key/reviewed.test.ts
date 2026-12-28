@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { mark } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
+import { mark } from '../../../../../engine/__tests__/extensiontest/home.ts';
 import { recordedOf } from '../../../../../extension/filed.ts';
 import type { Carried, Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -8,7 +8,6 @@ import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
 import { Block } from '../../../../../plugin/block.ts';
 import { Effect } from '../../../../../plugin/plugin.ts';
-import { over } from '../../../composition.ts';
 import {
     doorOf,
     fails,
@@ -18,8 +17,9 @@ import {
     read,
     seed,
     wallpaper,
-} from '../__setup__/proofs.ts';
-import { Store } from '../__setup__/shelf.adapter.ts';
+} from '../../../__tests__/setting/proofs.ts';
+import { Store } from '../../../__tests__/setting/shelf.adapter.ts';
+import { over } from '../../../composition.ts';
 
 const root = async () => await Promise.reject(new Error('no root'));
 

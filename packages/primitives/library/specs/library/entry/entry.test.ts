@@ -14,12 +14,12 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { unreached } from '../../../__tests__/library/clones.adapter.ts';
+import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
 import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import { errExists, errNoFile, errNoFolder } from '../../../contract/ports.ts';
 import type { Folder, Git, Kept, Record } from '../../../contract/ports.ts';
-import { unreached } from '../__setup__/clones.adapter.ts';
-import { Mapped } from '../__setup__/filesystem.adapter.ts';
 
 const context = background();
 

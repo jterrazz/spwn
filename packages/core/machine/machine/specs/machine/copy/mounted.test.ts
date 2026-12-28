@@ -3,10 +3,10 @@ import { mountedAt, readingMounts, systemDisk } from '@spwn/test/mounted';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { cleaned, fresh, names, text } from '../../../__tests__/machine/copying.ts';
+import { signed } from '../../../__tests__/machine/seen.ts';
+import { programsBeside } from '../../../__tests__/machine/shell.adapter.ts';
 import { writer } from '../../../internal/domain/scripts.ts';
-import { cleaned, fresh, names, text } from '../__setup__/copying.ts';
-import { signed } from '../__setup__/seen.ts';
-import { programsBeside } from '../__setup__/shell.adapter.ts';
 
 const swapped = 'mv -- "$t/new" "$p" || back';
 

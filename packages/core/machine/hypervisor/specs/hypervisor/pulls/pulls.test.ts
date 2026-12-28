@@ -1,12 +1,12 @@
 import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { leaf } from '../../../../../kernel/configuration/place.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Disk } from '../../../__tests__/environment/disk.ts';
+import type { Runner, Said } from '../../../__tests__/environment/runner.adapter.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { configured } from '../../../__tests__/hypervisor/places.ts';
+import { argsOf, listing, none, told } from '../../../__tests__/hypervisor/told.ts';
 import type { Tart } from '../../../internal/infrastructure/tart/tart.ts';
-import type { Disk } from '../../__setup__/disk.ts';
-import type { Runner, Said } from '../../__setup__/runner.adapter.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { configured } from '../__setup__/places.ts';
-import { argsOf, listing, none, told } from '../__setup__/told.ts';
 
 const context = background();
 const repository = 'ghcr.io/cirruslabs/ubuntu';

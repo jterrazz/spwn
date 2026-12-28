@@ -1,10 +1,10 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import { Technology } from '../../../__tests__/environment/technology.adapter.ts';
+import { Lockdown } from '../../../__tests__/hypervisor/lockdown.adapter.ts';
 import { over } from '../../../composition.ts';
 import type { Start } from '../../../contract/hypervisor.ts';
 import { unbridged } from '../../../contract/modes.ts';
-import { code } from '../../__setup__/contract.ts';
-import { Technology } from '../../__setup__/technology.adapter.ts';
-import { Lockdown } from '../__setup__/lockdown.adapter.ts';
 
 const context = background();
 

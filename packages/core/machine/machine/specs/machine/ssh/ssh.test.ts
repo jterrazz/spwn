@@ -12,12 +12,12 @@ import { join } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { open } from '../../../../../kernel/record/record.ts';
+import { cleaned, fresh } from '../../../__tests__/machine/copying.ts';
 import { spell } from '../../../internal/application/ssh.ts';
 import type { Spelled } from '../../../internal/application/ssh.ts';
 import { document, store } from '../../../internal/infrastructure/own/record.ts';
 import { SSHFiles } from '../../../internal/infrastructure/own/ssh.ts';
 import type { Home, SSH } from '../../../internal/infrastructure/own/ssh.ts';
-import { cleaned, fresh } from '../__setup__/copying.ts';
 
 const context = background();
 

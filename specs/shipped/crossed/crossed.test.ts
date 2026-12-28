@@ -6,8 +6,8 @@ import type {
     Heard,
     Transport,
 } from '../../../apps/desktop/src/infrastructure/outbound/engine/watched.ts';
+import { Clock } from '../../../packages/core/engine/facts/__tests__/facts/clock.ts';
 import { compose } from '../../../packages/core/engine/facts/composition.ts';
-import { Clock } from '../../../packages/core/engine/facts/specs/facts/__setup__/clock.ts';
 import { bind } from '../../../packages/core/kernel/call/call.ts';
 import { carry } from '../../../packages/core/kernel/command/carried.ts';
 import { background, withCancel } from '../../../packages/core/kernel/confirmation/context.ts';

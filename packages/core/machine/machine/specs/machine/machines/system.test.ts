@@ -1,8 +1,8 @@
 import { ask, Router } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
 import { over } from '../../../composition.ts';
 import { list } from '../../../contract/machines.ts';
-import { Host } from '../__setup__/host.adapter.ts';
 
 const context = background();
 

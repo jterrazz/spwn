@@ -1,7 +1,7 @@
 import type { Job } from '../../../../../extension/concepts.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { background, value, withValue } from '../../../../../kernel/confirmation/context.ts';
-import { probe } from '../../../../specs/extensiontest/__setup__/probe.ts';
+import { probe } from '../../../../__tests__/extensiontest/probe.ts';
 import { jobsOf } from '../../../internal/application/jobs.ts';
 
 const look = Symbol('the look of the proof');

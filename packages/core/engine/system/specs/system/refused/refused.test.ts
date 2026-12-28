@@ -1,9 +1,6 @@
 import { closeSync, existsSync, openSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { failed, noProgram } from '../../../contract/errors.ts';
-import type { Command } from '../../../contract/local.ts';
-import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
 import {
     code,
     context,
@@ -11,7 +8,10 @@ import {
     installed,
     Places,
     realSystem,
-} from '../../__setup__/installed.ts';
+} from '../../../__tests__/environment/installed.ts';
+import { failed, noProgram } from '../../../contract/errors.ts';
+import type { Command } from '../../../contract/local.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/support/temporary.ts';
 
 const places = new Places(temporaryFolder);
 

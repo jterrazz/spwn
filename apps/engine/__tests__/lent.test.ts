@@ -2,8 +2,8 @@ import { bind } from '@spwn/core/kernel/call/call';
 import { steppingOf } from '@spwn/core/kernel/call/stepping';
 
 import { Operations } from '../operations.ts';
-import { asker, fieldOf, found, reading } from './__setup__/lasting.ts';
-import { engine, gate, lasts, making, open, replacing, sorted } from './__setup__/staged.ts';
+import { asker, fieldOf, found, reading } from './support/lasting.ts';
+import { engine, gate, lasts, making, open, replacing, sorted } from './support/staged.ts';
 
 const macos = '{"image":"macos"}';
 

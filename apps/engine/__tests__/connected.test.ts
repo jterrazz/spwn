@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 import { connected } from '../connected.ts';
 import { anew, composing } from '../shipped.ts';
-import { endedWithin, entry, startedIn, stateOf } from './__setup__/entry.ts';
+import { endedWithin, entry, startedIn, stateOf } from './support/entry.ts';
 
 const homes: string[] = [];
 

@@ -3,13 +3,13 @@ import {
     dialOf,
     newMacOf,
     pairOf,
-} from '../../../../../engine/link/specs/link/__setup__/linktest.ts';
-import { anything } from '../../../../../engine/link/specs/link/__setup__/specimen.ts';
-import { Wire } from '../../../../../engine/link/specs/link/__setup__/transport.adapter.ts';
+} from '../../../../../engine/link/__tests__/link/linktest.ts';
+import { anything } from '../../../../../engine/link/__tests__/link/specimen.ts';
+import { Wire } from '../../../../../engine/link/__tests__/link/transport.adapter.ts';
 import { given, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { fleet, seen } from '../__setup__/fleet.ts';
+import { fleet, seen } from '../../../__tests__/setting/fleet.ts';
 
 async function pairedFleet(device: string, guest: string) {
     const local = fleet(guest);

@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { machineOf, projectOf } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
 import { nights } from '../../../contract/documents.ts';
-import { machineOf, projectOf } from '../__setup__/proofs.ts';
 
 describe('reused', () => {
     afterEach(settled);

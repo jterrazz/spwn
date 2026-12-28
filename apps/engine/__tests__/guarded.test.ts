@@ -12,12 +12,12 @@ import { hold } from '@spwn/core/kernel/secret/value';
 import { declared } from '../declared.ts';
 import { guarded, One } from '../guarded.ts';
 import { Operations } from '../operations.ts';
-import { conditional } from './__setup__/conditional.ts';
-import { kept } from './__setup__/ground.ts';
-import { clear, drawer, drawn, screenedOut, shapes, unknown } from './__setup__/shapes.ts';
-import type { Drawn } from './__setup__/shapes.ts';
-import { act, change, read, settled } from './__setup__/specimens.ts';
-import { carrying, holding, holds, surfaces } from './__setup__/surfaces.ts';
+import { conditional } from './support/conditional.ts';
+import { kept } from './support/ground.ts';
+import { clear, drawer, drawn, screenedOut, shapes, unknown } from './support/shapes.ts';
+import type { Drawn } from './support/shapes.ts';
+import { act, change, read, settled } from './support/specimens.ts';
+import { carrying, holding, holds, surfaces } from './support/surfaces.ts';
 
 // value: what a call was refused with, as its failure says it, or what it answered.
 function said(answer: unknown): unknown {
