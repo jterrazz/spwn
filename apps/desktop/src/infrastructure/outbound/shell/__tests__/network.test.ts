@@ -126,6 +126,44 @@ describe('network', () => {
         ]);
     });
 
+    test('an ask says whether an earlier launch was held, until this one has its own answer', async () => {
+        // Given - what earlier launches kept: nothing, a refusal, an update of one, a prompt left as it was, a yes
+        const kept = [
+            undefined,
+            '{"at":7,"by":"1","found":"refused-or-unreachable"}',
+            '{"at":7,"by":"0","found":"refused-or-unreachable"}',
+            '{"at":7,"by":"1","found":"not-yet"}',
+            '{"at":7,"by":"1","found":"allowed"}',
+        ];
+
+        // When - a launch over each asks twice
+        const told = await Promise.all(
+            kept.map(async (text) => {
+                const heard: boolean[] = [];
+                const network = networkOf(
+                    async (earlier) => {
+                        heard.push(earlier);
+                        return await Promise.resolve('refused-or-unreachable');
+                    },
+                    () => undefined,
+                    { now: () => 1000, read: () => text, version: '1', write: () => undefined },
+                );
+                await network.reach();
+                await network.reach();
+                return heard;
+            }),
+        );
+
+        // Then - only the first ask after one that was held says so
+        expect(told).toStrictEqual([
+            [false, false],
+            [true, false],
+            [true, false],
+            [true, false],
+            [false, false],
+        ]);
+    });
+
     test('an ask that answered nothing keeps what was known', async () => {
         // Given - a launch over a known allowed, whose process answers nothing
         const kept = { text: '{"at":7,"by":"1","found":"allowed"}' };

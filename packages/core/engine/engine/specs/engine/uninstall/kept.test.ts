@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import type { Files } from '../../../../system/contract/files.ts';
@@ -211,6 +211,33 @@ describe('kept', () => {
             names(join(place.home, 'Library/Caches')),
             names(join(place.home, 'Library/Preferences')),
         ]).toStrictEqual([[], [], []]);
+    });
+
+    test('preferences macOS lets nobody take away are said so, and only a link is said no plain file', async () => {
+        // Given - Spwn installed twice: its preferences in a folder that cannot be written, and led by a link
+        const [barred, linked] = [uninstallable(), uninstallable()];
+        const folder = join(barred.home, 'Library/Preferences');
+        lay(join(folder, 'sh.spwn.next.plist'), 'its size');
+        chmodSync(folder, 0o500);
+        ledOutside(linked, 'Library/Preferences/sh.spwn.next.plist');
+
+        // When - each is uninstalled
+        const said: string[] = [];
+        for (const place of [barred, linked]) {
+            const told = await uninstalling(place, { keys: await kept() });
+            const [, answered] = await told('engine', 'uninstall', '--confirm', 'uninstall');
+            said.push(
+                /sh\.spwn\.next\.plist","why":"(?<why>[^"]*)"/u.exec(answered)?.groups?.why ?? '',
+            );
+        }
+        chmodSync(folder, 0o700);
+
+        // Then - each says its own reason, and the barred file is there
+        expect(said).toStrictEqual([
+            'it could not be read or taken away, so it was kept; take it away by hand',
+            'it is no plain file of its own, so it was kept as it is; take it away by hand if it is not yours',
+        ]);
+        expect(names(folder)).toStrictEqual(['sh.spwn.next.plist']);
     });
 
     test.each([

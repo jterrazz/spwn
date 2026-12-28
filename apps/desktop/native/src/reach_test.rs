@@ -131,7 +131,7 @@ fn a_failure_that_is_not_the_hold_of_macos_is_never_said_not_yet_nor_allowed() {
 fn a_process_asks_for_the_first_time_once_whatever_the_ask_found() {
     // Given - a process that never asked, and a macOS that holds every datagram
     let once = Stood::new();
-    let ask = || asked_once(&once, 2, &hold, &|| ());
+    let ask = || asked_once(&once, false, 2, &hold, &|| ());
 
     // When - it asks three times
     let said = [ask(), ask(), ask()];
@@ -168,7 +168,7 @@ fn an_ask_after_a_refusal_waits_for_no_prompt_and_a_network_that_was_down_shorte
     let stood = Stood::new();
     let ask = |send: &dyn Fn() -> io::Result<usize>| {
         let sends = Cell::new(0);
-        let said = asked_once(&stood, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
+        let said = asked_once(&stood, false, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
         (said, sends.get())
     };
 
@@ -195,7 +195,7 @@ fn the_first_try_again_after_a_prompt_macos_held_is_brief() {
     let stood = Stood::new();
     let ask = |send: &dyn Fn() -> io::Result<usize>| {
         let sends = Cell::new(0);
-        let said = asked_once(&stood, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
+        let said = asked_once(&stood, false, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
         (said, sends.get())
     };
 
@@ -204,4 +204,26 @@ fn the_first_try_again_after_a_prompt_macos_held_is_brief() {
 
     // Then - the second answers within `BRIEF`, and one let through is said at once
     assert_eq!(said, [("not-yet", 20), ("refused-or-unreachable", 3), ("allowed", 1)]);
+}
+
+#[test]
+fn the_first_ask_after_an_earlier_launch_was_held_is_brief_and_speaks_of_no_prompt() {
+    // Given - two launches told that an earlier one was held, and how many times each ask sent
+    let ask = |stood: &Stood, send: &dyn Fn() -> io::Result<usize>| {
+        let sends = Cell::new(0);
+        let said = asked_once(stood, true, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
+        (said, sends.get())
+    };
+    let [refused, allowed] = [Stood::new(), Stood::new()];
+
+    // When - macOS still holds the one, whose network is then down, and the owner has allowed the other meanwhile
+    let still = [ask(&refused, &hold), ask(&refused, &down), ask(&refused, &down)];
+    let meanwhile = [ask(&allowed, &|| Ok(1)), ask(&allowed, &hold)];
+
+    // Then - refused within `BRIEF`, allowed at the first that leaves, and what this launch learned then stands alone
+    assert_eq!(
+        still,
+        [("refused-or-unreachable", 3), ("refused-or-unreachable", 3), ("refused-or-unreachable", 20)]
+    );
+    assert_eq!(meanwhile, [("allowed", 1), ("refused-or-unreachable", 20)]);
 }

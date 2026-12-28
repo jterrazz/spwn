@@ -13,11 +13,11 @@ export function reachedOf(said: unknown): Reached {
     return REACHED.find((known) => known === said) ?? 'unread';
 }
 
-// invariant: each call asks once, from the process of the app, which macOS holds the grant of, and hands it nothing;
-// invariant: outside that process nothing answers, and nothing was read.
-async function reached(): Promise<Reached> {
+// invariant: each call asks once, from the process of the app, which macOS holds the grant of, and hands it only whether
+// invariant: an earlier launch was held; outside that process nothing answers, and nothing was read.
+async function reached(earlier: boolean): Promise<Reached> {
     try {
-        return reachedOf(await invoke('window_local_network_ask'));
+        return reachedOf(await invoke('window_local_network_ask', { earlier }));
     } catch {
         return 'unread';
     }
@@ -75,14 +75,19 @@ function heldOf(text: string | undefined): Held | undefined {
 // invariant: earlier launch found is `known`, never taken as an answer of this one, and only until this one has its own.
 // invariant: The app asks again by itself only where this same version was let through, since macOS then has no prompt
 // invariant: left to show; an update, a refusal and a prompt left unanswered wait for the owner's press.
-export function networkOf(ask: () => Promise<Reached>, open: () => void, memory?: Memory): Network {
+// invariant: An ask is told that an earlier launch was held, whatever its version: macOS then has no prompt to wait for.
+export function networkOf(
+    ask: (earlier: boolean) => Promise<Reached>,
+    open: () => void,
+    memory?: Memory,
+): Network {
     let known = heldOf(memory?.read());
     const silent = known?.found === 'allowed' && known.by !== undefined;
     let last: Reached = silent && known?.by === memory?.version ? 'not-yet' : 'untried';
     let flying: Promise<Reached> | undefined;
     const landed = async (): Promise<Reached> => {
         try {
-            last = await ask();
+            last = await ask(known !== undefined && known.found !== 'allowed');
             if (last !== 'unread' && last !== 'untried') {
                 known = undefined;
                 memory?.write(
