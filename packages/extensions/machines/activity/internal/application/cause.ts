@@ -17,10 +17,19 @@ export class Causes {
         this.#weigher = weigher;
     }
 
+    // invariant: a machine that is stopped has no overload to explain, whatever its last samples said, and is not read.
     // invariant: a machine is read only when its last samples say it is overloaded, and once per sample, however many
     // ask; a reading cut by the end of its call is no answer to the next.
     async read(context: Context, machine: Machine): Promise<Cause> {
         const name = machine.name();
+        if ((await machine.stopped?.(context)) === true) {
+            this.#kept.delete(name);
+            return {
+                machine: name,
+                cause: 'not-known',
+                why: 'it is stopped, so nothing runs on it',
+            };
+        }
         let history: readonly Sample[];
         try {
             history = await historyOf(sample, context, machine, {

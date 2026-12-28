@@ -46,14 +46,18 @@ const kinds: ReadonlyMap<string, Kind> = new Map([
 
 const notRead = said({ words: 'Not read' });
 
+const stopped = said({ words: 'Stopped' });
+
 // value: a tile of a machine that was not read, which says so and holds no figure.
 export function blank(title: string): Tile {
     return tile({ reads: notRead, title });
 }
 
+const titles = ['CPU', 'Memory', 'Disk', 'Network'] as const;
+
 // value: the four tiles of a page with no machine read.
 export function blanks(): readonly Tile[] {
-    return ['CPU', 'Memory', 'Disk', 'Network'].map(blank);
+    return titles.map(blank);
 }
 
 function percent(value: number): Quantity {
@@ -134,6 +138,9 @@ function moved(
 
 // value: the four tiles of one machine read, sampled at least once.
 export function tilesOf(read: Activity): readonly Tile[] {
+    if (read.stopped === true) {
+        return titles.map((title) => tile({ reads: stopped, title }));
+    }
     return [
         processorTile(read),
         memoryTile(read),
@@ -179,10 +186,20 @@ export function unread(machine: string, why: string): readonly Cell[] {
 }
 
 // value: the row of one machine read, sampled at least once: its place, its kind, how busy it is and its memory, and
-// its state when the last sample was read.
+// its state when the last sample was read; one that is stopped holds no figure and says so.
 export function rowOf(read: Activity): readonly Cell[] {
     const shown = read.machine === thisMac ? here : kinds.get(read.system ?? '');
     const row = unfigured(read.machine, shown?.says ?? 'not read', shown);
+    return read.stopped === true ? stoppedRow(row) : figuredRow(read, row, shown?.state ?? '');
+}
+
+function stoppedRow(row: readonly Cell[]): readonly Cell[] {
+    const none = text({ quiet: true, text: 'stopped' });
+    return [...row.slice(0, 2), none, none, badge({ text: 'Stopped', tone: ok })];
+}
+
+function figuredRow(read: Activity, unfilled: readonly Cell[], state: string): readonly Cell[] {
+    const row = [...unfilled];
     if (read.now !== undefined) {
         const busy = busies(read);
         const now = percent(read.now);
@@ -195,7 +212,7 @@ export function rowOf(read: Activity): readonly Cell[] {
         row[3] = meter({ amount: of(read.memory), measure: 2 });
     }
     if (read.samples.at(-1)?.busy !== undefined) {
-        row[4] = badge({ text: shown?.state ?? '', tone: ok });
+        row[4] = badge({ text: state, tone: ok });
     }
     return row;
 }

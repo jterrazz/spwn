@@ -1025,6 +1025,7 @@ export type Machine = {
     readonly engine: () => number;
     readonly now: () => string;
     readonly guest: () => boolean;
+    readonly stopped?: (context: Context) => Promise<boolean>;
     readonly address: (context: Context, machine: string) => Promise<string>;
     readonly home: (context: Context) => Promise<Home>;
     readonly root: (context: Context, plan: string) => Promise<Rooted>;

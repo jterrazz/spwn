@@ -26,6 +26,11 @@ One sample is [one program](internal/infrastructure/kernel/meter.ts) on the mach
 [script](internal/domain/asking.ts) asks for every figure, and marks cut its answer into parts. A part
 that fails leaves the others, and the sample says which in `unread`.
 
+A machine that is [stopped](internal/application/work.ts) has no figure of now: the answer says `stopped`
+and leaves out `now`, `memory`, `disk`, the rates of the moment and `overloaded`.
+Its samples stay, each with its time. A machine whose state could not be read
+answers as one that runs.
+
 It measures back from the newest sample. Check its time before treating it as
 current. The [history](contract/activity.ts) holds 1,440 samples. The default
 interval is 60 seconds. A slower or missed sample changes the time covered.
@@ -67,7 +72,7 @@ A name is an app's or an executable's, cut at 40 letters. [The machine itself](i
 reduces each process to a share and that name, so no path or argument leaves
 it. A Mac cuts an executable's name at 16 bytes. Programs of other accounts
 are named too, on Linux by the first word of the kernel's name for them. A
-machine that cannot be read is `not-known`, with why. The call stays on this Mac: a paired device cannot ask it.
+machine that is stopped or cannot be read is `not-known`, with why. The call stays on this Mac: a paired device cannot ask it.
 
 The first sample of a span has no rate. [Disk writes and network receipts](internal/application/samples.ts)
 need consecutive readings with both counters. A missing or decreasing counter

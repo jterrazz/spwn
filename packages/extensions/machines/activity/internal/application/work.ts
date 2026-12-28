@@ -12,7 +12,7 @@ import {
 import type { Activity, Sample, Shown } from '../../contract/activity.ts';
 import { due, overloaded as overloadedBy, streak } from '../domain/history.ts';
 import type { Meter } from './gateway/meter.ts';
-import { activityOf, inside, kept, moment, newest, spanned, written } from './samples.ts';
+import { activityOf, inside, kept, moment, newest, resting, spanned, written } from './samples.ts';
 
 const secondsOf: Readonly<Record<string, number>> = { '1h': 3600, '24h': 86_400, '6m': 360 };
 
@@ -104,22 +104,24 @@ function judged(
 }
 
 // value: what was kept of the machine over the span, never a reading of it now: a page is drawn without waiting on a
-// far machine.
+// far machine. One that is stopped is said so, and nothing it kept is said of now.
 export async function read(context: Context, machine: Machine, shown: Shown): Promise<Activity> {
     const span = shown.span === null || shown.span === '' ? (spans[0] ?? '') : shown.span;
     if (!spans.includes(span)) {
         throw unknownSpan.because(span, new Error(`the spans are [${spans.join(' ')}]`));
     }
+    const stopped = (await machine.stopped?.(context)) === true;
     try {
         const seconds = secondsOf[span] ?? 0;
         const history = await historyOf(sampleOf, context, machine, {
             chosen: spanned(seconds),
             name: samples,
         });
-        return {
-            ...activityOf(machine.name(), span, inside(history, seconds)),
-            ...judged(machine, history),
-        };
+        const within = inside(history, seconds);
+        const { limit, ...verdict } = judged(machine, history);
+        return stopped
+            ? { ...activityOf(machine.name(), span, resting(within)), limit }
+            : { ...activityOf(machine.name(), span, within), ...verdict, limit };
     } catch (error) {
         throw unreadable.because(machine.name(), error);
     }
@@ -163,6 +165,9 @@ function times(share: number): string {
 // is its mean, names no peak, and work past what the processors can do is said so, never as a share of them.
 export async function brief(context: Context, machine: Machine): Promise<string> {
     const shown = await read(context, machine, { span: null });
+    if (shown.stopped === true) {
+        return 'stopped';
+    }
     const last = shown.samples.at(-1);
     if (last === undefined) {
         return 'not sampled yet';

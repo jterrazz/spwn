@@ -60,10 +60,12 @@ export type Shown = { readonly span: null | string };
 // it was read too; then the samples of the span, the oldest first, gaps included, and the rates between them. With no
 // sample read, there is no figure, never a zero. `overloaded` is the verdict the check of that name gives now, from the
 // last three samples kept whatever the span, and `limit` the percentage it holds them to; with fewer than three, or one
-// of them not read, there is no verdict, never a false.
+// of them not read, there is no verdict, never a false. A machine that is stopped has no figure of now and no verdict:
+// `stopped` says so, and its peak, its mean, its samples and its rates stay, those of when it ran.
 export type Activity = {
     readonly machine: string;
     readonly span: string;
+    readonly stopped?: boolean;
     readonly system?: string;
     readonly cores?: number;
     readonly now?: number;
@@ -82,6 +84,7 @@ export type Activity = {
 export const activity = wire.document('Activity', {
     machine: wire.text(),
     span: wire.text(),
+    stopped: wire.sometimes(wire.bool()),
     system: wire.sometimes(wire.text()),
     cores: wire.sometimes(wire.integer()),
     now: wire.sometimes(wire.integer()),
@@ -113,7 +116,7 @@ export const weighing = wire.document('Weighing', {
 
 // value: why a machine is overloaded: `programs`, the one to three that explain it, the heaviest first; `unexplained`,
 // when Spwn names none, with why: what overloaded it seems over, its work waits, many short programs, one with no name
-// to say, or it could not be told; `not-overloaded`, when nothing was read; or `not-known`, with why. `busy` is the
+// to say, or it could not be told; `not-overloaded`, when nothing was read; or `not-known`, with why, as of a machine that is stopped. `busy` is the
 // figure of the last sample, `used` the share of the processors in use over the `over` seconds the programs were read
 // for: three on Linux, from `at`, about the last sixty on a Mac.
 export type Cause = {

@@ -32,6 +32,7 @@ export class Machine implements Handle {
     #unplugged: Error | undefined;
     #engine = 0;
     #guest = false;
+    #stopped = false;
     readonly #says: string;
     #called = '';
     readonly turning = new Turning();
@@ -120,6 +121,12 @@ export class Machine implements Handle {
         return this;
     }
 
+    // value: a virtual machine that is stopped, as what runs it says; what it kept of when it ran stays.
+    halted(): this {
+        this.#stopped = true;
+        return this.hosted();
+    }
+
     // value: the machine follows a file that names the extension under `extensions:`, on or off.
     follows(file: string, on: boolean): this {
         this.turning.file = { on, path: file };
@@ -141,6 +148,7 @@ export class Machine implements Handle {
     readonly name = (): string => this.#name;
     readonly engine = (): number => this.#engine;
     readonly guest = (): boolean => this.#guest;
+    readonly stopped = async (): Promise<boolean> => await Promise.resolve(this.#stopped);
     readonly now = (): string => '1970-01-01T00:00:00.000Z';
 
     readonly facts: Handle['facts'] = () => ({ ...roleOnly(this.#guest), system: this.#says });

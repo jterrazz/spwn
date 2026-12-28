@@ -32,7 +32,7 @@ function homeLent(home: Home, held: Holds): Home {
 
 // invariant: the Mac of a guest is opened once for a handler, so a handler that asks for it twice holds one machine.
 function machineLent(machine: Machine, held: Holds): Machine {
-    const { mac } = machine;
+    const { mac, stopped } = machine;
     let opened: Promise<Machine> | undefined;
     const opening = async (context: Context, of: NonNullable<Machine['mac']>): Promise<Machine> =>
         machineLent(await of(context), held);
@@ -51,6 +51,7 @@ function machineLent(machine: Machine, held: Holds): Machine {
         remove: held(machine.remove),
         run: held(machine.run),
         runGiven: held(machine.runGiven),
+        ...(stopped === undefined ? {} : { stopped: held(stopped) }),
         upheld: held(machine.upheld),
     };
 }

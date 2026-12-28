@@ -15,6 +15,7 @@ import type { Fleet as Reached } from './handle.ts';
 import { hereOnly, knownOver } from './here.ts';
 import type { Openers } from './here.ts';
 import { unkept } from './keeping.ts';
+import { isStopped } from './reads.ts';
 import type { Fleet, Made, Spaces } from './spaces.ts';
 import type { Declared, Switches } from './switches.ts';
 
@@ -93,7 +94,9 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
         (part: Extension, locate: Resolve): Open =>
         async (asked, word) => {
             const { looking, naming } = settled.fleet;
-            const context = (await naming?.(asked, word)) ?? looking?.(asked) ?? asked;
+            const finding = async (its: Context, one: string): Promise<Context> =>
+                (await naming?.(its, one)) ?? looking?.(its) ?? its;
+            const context = await finding(asked, word);
             const { id: machine, name, others = [], seen = '' } = await locate(context, word);
             const opened = handle({
                 creation: await reached.creation(context, machine),
@@ -110,8 +113,14 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
                 switches,
                 values: settled.configuration?.values(part.name) ?? new Map(),
             });
-            const near: Pick<Machine, 'mac'> =
-                machine === thisMac ? {} : { mac: async (its) => await handed(part)(its, thisMac) };
+            const near: Pick<Machine, 'mac' | 'stopped'> =
+                machine === thisMac
+                    ? {}
+                    : {
+                          mac: async (its) => await handed(part)(its, thisMac),
+                          stopped: async (its) =>
+                              await isStopped(settled.fleet, await finding(its, machine), machine),
+                      };
             return name === undefined
                 ? { ...opened, ...near }
                 : { ...opened, ...near, display: name, known: { id: machine, name, others, seen } };

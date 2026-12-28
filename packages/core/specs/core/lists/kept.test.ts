@@ -41,10 +41,14 @@ describe('kept', () => {
         const cost = on.asked.length - before;
         crashed(on, 'dev');
         sizedAll(on, laid);
-        await asking('activity.show', { machine: 'dev', span: '24h' });
+        const stopped = await asking('activity.show', { machine: 'dev', span: '24h' });
 
-        // Then - the first held the time of its sample and ran nothing, and the second looked at the machines once
+        // Then - the first ran nothing, and the second looked once and said it stopped, with its sample and no now
         expect(said).toMatch(/"samples":\[\{"at":"\d{4}-/u);
+        expect(said).toContain('"now":25,');
+        expect(stopped).toMatch(
+            /^\{"machine":"dev","span":"24h","stopped":true,"system":"linux","cores":4,"peak":25,"mean":25,"samples":\[\{"at":"[^"]+","system":"linux","cores":4,"busy":25,.*\}\],"rates":\[\],"limit":90\}$/u,
+        );
         expect(cost).toBe(0);
         expect(on.asked.slice(before).map(([verb = '']) => verb)).toStrictEqual(['list']);
     });
