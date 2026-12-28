@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { closed, windowOn } from './__setup__/drawn.ts';
+import { closed, whole, windowOn } from './__setup__/drawn.ts';
 import {
     answered,
     fallen,
@@ -93,6 +93,31 @@ describe.each(['cr', 'wk'] as const)('sheets — their keys and their focus in %
         await stood(page);
         await page.keyboard.press('Enter');
         await expect(isGone(page)).resolves.toBe(true);
+        await page.context().close();
+    });
+
+    test('the command of a question is read whole, its last words included', async () => {
+        // Given - a question whose command is longer than the sheet is wide
+        const page = await windowOn(website, engine, {
+            query: 'real',
+            route: 'machine/dev/overview',
+            width: 1440,
+        });
+        const sheet = await sheetOn(page, { chosen: 'Stop dev', name: 'a question', route: '' });
+        const command = sheet.locator('.cmdline code');
+
+        // When - it names a machine of a long name and the words that take back a yes
+        await command.evaluate((code) => {
+            const raised = code.closest<HTMLElement>('.sheet');
+            if (raised !== null) {
+                raised.dataset.whole = 'true';
+            }
+            code.textContent =
+                'spwn servers disable --on domekitchen-linux-of-the-whole-design-team --by-file --yes';
+        });
+
+        // Then - nothing of it is cut
+        await expect(whole(command)).resolves.toBe(true);
         await page.context().close();
     });
 

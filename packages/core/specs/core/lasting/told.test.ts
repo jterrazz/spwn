@@ -18,6 +18,8 @@ import type { Guests } from '../__setup__/tart.ts';
 
 const thisMac = 'This Mac';
 const job = 'com.example.backup';
+const phone =
+    'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone';
 
 // value: a Mac on its charger with no port open, whose job manager holds a job until the job leaves; and a guest signed
 // in to GitHub until it signs out, which says that its system is protected. No other program has a word to say.
@@ -52,6 +54,7 @@ const wanted = [
     { call: 'automations.list', input: { machine: thisMac } },
     { call: 'awake.show', input: { machine: thisMac } },
     { call: 'checks.list' },
+    { call: 'devices.list' },
     { call: 'extensions.list' },
     { call: 'permissions.list' },
     { call: 'ports.list', input: { machine: thisMac } },
@@ -126,6 +129,8 @@ describe('told', () => {
             await watch.after('automations', 'remove', job, '--on', thisMac, '--confirm', job),
             await watch.after('awake', 'keep', '1h', '--on', thisMac),
             await watch.after('checks', 'run', '--on', 'dev'),
+            await watch.after('devices', 'pair', 'phone', '--key', phone, '--yes'),
+            await watch.after('devices', 'forget', 'phone', '--confirm', 'phone'),
             await watch.after('ports', 'declare', '3000', '--via', 'lan', '--on', thisMac),
             await watch.after('rules', 'enable', 'difference'),
             await watch.after('servers', 'enable', '--on', 'dev', '--confirm', 'dev'),
@@ -144,6 +149,8 @@ describe('told', () => {
             ],
             ['awake keep', 0, '', 'awake.show'],
             ['checks run', 0, '', 'checks.list'],
+            ['devices pair', 0, '', 'devices.list'],
+            ['devices forget', 0, '', 'devices.list'],
             ['ports declare', 0, '', 'ports.list'],
             ['rules enable', 0, '', 'rules.list'],
             ['servers enable', 0, '', 'servers.list'],

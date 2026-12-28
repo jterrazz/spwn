@@ -4,7 +4,7 @@ import { keychain as service } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { keepingApp } from '../../contract/uninstall.ts';
 import { owned } from './owned.ts';
-import { windowed } from './places.ts';
+import { preferred, windowed } from './places.ts';
 import { caches, command, inHome, keychained, state } from './uninstall.ts';
 import type { Install } from './uninstall.ts';
 
@@ -24,7 +24,9 @@ export async function uninstallPlan(context: Context, found: Install): Promise<P
         if (install.apps !== undefined) {
             writes.push(inHome(install, command));
         }
-        writes.push(...[state, caches, ...windowed].map((part) => inHome(install, part)));
+        writes.push(
+            ...[state, caches, ...windowed, preferred].map((part) => inHome(install, part)),
+        );
     }
     if (install.apps !== undefined) {
         writes.push(`${install.at}/${install.app}`);

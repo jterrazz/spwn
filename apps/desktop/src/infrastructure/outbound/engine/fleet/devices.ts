@@ -2,10 +2,9 @@ import type { Device } from '../../../../application/fleet/model.ts';
 import type { Follow, Pending, Read } from '../../../../application/fleet/read.ts';
 import { reused } from '../../../../application/fleet/same.ts';
 import type { Store } from '../store.ts';
-import { unreadOf } from '../unread.ts';
 import { shared } from '../visible.ts';
-import type { Link, Told } from '../watched.ts';
-import { everyOf, isObject, textOf, whenAvailable } from './asked.ts';
+import type { Link } from '../watched.ts';
+import { everyOf, isObject, textOf } from './asked.ts';
 import { colouring } from './coloured.ts';
 import { detailsOf } from './details.ts';
 import type { Doing } from './doing.ts';
@@ -22,50 +21,13 @@ type Stop = () => void;
 const LIST = 'devices.list';
 const namesOf = (list: unknown) => everyOf(list, (row) => textOf(row, 'name'));
 
-function peersRead(told: Told): Rows | undefined {
-    if (told.kind !== 'answer' || !isObject(told.answer)) {
+function peersRead(answer: unknown): Rows | undefined {
+    if (!isObject(answer)) {
         return undefined;
     }
-    const { devices, linked = [] } = told.answer;
+    const { devices, linked = [] } = answer;
     const rows = [namesOf(devices), namesOf(linked)];
     return rows.every((one) => one !== undefined) ? rows : undefined;
-}
-
-// invariant: a list that fails is told with its reason and one retry, as one that is silent. The tries the window makes
-// invariant: on its own leave that notice alone until they answer.
-function peersOf(link: Link, show: (rows: Rows | undefined, read?: Pending) => void): Stop {
-    let stop: Stop | undefined;
-    let failed = false;
-    function open() {
-        stop?.();
-        failed = false;
-        stop = whenAvailable(link, { call: LIST, input: {}, word: {} }, list, { report });
-    }
-    function report(read: Pending) {
-        if (read.retry || !failed) {
-            show(undefined, read);
-        }
-    }
-    function list(told: Told) {
-        const rows = peersRead(told);
-        if (rows) {
-            failed = false;
-            show(rows);
-            return;
-        }
-        const retry = () => {
-            if (failed) {
-                open();
-            }
-        };
-        failed = true;
-        show(undefined, { call: LIST, kind: 'unread', retry, said: unreadOf(told, 'devices') });
-    }
-    open();
-    return () => {
-        failed = false;
-        stop?.();
-    };
 }
 
 type Devices = Read<readonly Device[]>;
@@ -100,9 +62,6 @@ function owedOf() {
     const pending = new Map<string, Pending>();
     return {
         first: () => pending.values().next().value,
-        forget: (key: string) => {
-            pending.delete(key);
-        },
         set: (key: string, read?: Pending) => {
             if (read?.retry) {
                 pending.set(key, read);
@@ -114,6 +73,7 @@ function owedOf() {
 }
 
 const LISTED = { acted: true, call: 'machines.list', read: fleetOf, what: 'machines' } as const;
+const PEERS = { acted: true, call: LIST, read: peersRead, what: 'devices' } as const;
 
 function stopped(stops: readonly Stop[]): void {
     for (const stop of stops) {
@@ -121,37 +81,24 @@ function stopped(stops: readonly Stop[]): void {
     }
 }
 
-// value: what became of the list of the other devices: its rows, or that it could not be read.
-function peersMet(now: Drawn, rows: Rows | undefined, read: Pending | undefined): void {
-    if (rows !== undefined || read?.kind === 'unread') {
-        now.remote = rows;
-        now.peers = rows === undefined ? 'failed' : 'read';
+// value: what became of the list of the other devices: its rows, those of before while it is read again, or that it could
+// value: not be read, which drops them. An engine that is gone is said once, by its machines, and drops none.
+function peersMet(now: Drawn, read: Read<Rows>): Pending | undefined {
+    const state = read.kind === 'read' ? read.refresh : read;
+    if (read.kind === 'read' && !read.kept) {
+        now.peers = 'read';
+        now.remote = read.value;
+    } else if (state?.kind !== 'unread') {
+        now.peers = 'asked';
+        now.remote = read.kind === 'read' ? read.value : now.remote;
+    } else if (now.fleet?.refresh?.kind === 'unread') {
+        now.peers = 'asked';
+        return undefined;
+    } else {
+        now.peers = 'failed';
+        now.remote = undefined;
     }
-}
-
-// value: what is read beside the machines: the other devices, asked again at each act, and the files, watched.
-function besideOf(
-    { link, store }: Reading,
-    peers: Parameters<typeof peersOf>[1],
-    retell: () => void,
-) {
-    let asked: Stop | undefined;
-    let files: Beside['files'] = new Map();
-    const stop = filesFollowed(store, (read) => {
-        files = read;
-        retell();
-    });
-    return {
-        files: () => files,
-        renew: () => {
-            asked?.();
-            asked = peersOf(link, peers);
-        },
-        stop: () => {
-            stop();
-            asked?.();
-        },
-    };
+    return state;
 }
 
 // invariant: the machines own the local rows. The other devices, the files and each detail can fail and recover alone.
@@ -162,10 +109,11 @@ function devicesFollowed(
 ): Stop {
     const now: Drawn = { peers: 'asked', state: { kind: 'waiting' } };
     const owed = owedOf();
+    let files: Beside['files'] = new Map();
     const details = detailsOf(link, status);
     function tell() {
         draw(now, {
-            files: beside.files(),
+            files,
             met: reaching.met,
             refresh: owed.first(),
             shown: details.shown,
@@ -180,11 +128,11 @@ function devicesFollowed(
         owed.set(key, read);
         retell(now.fleet !== undefined);
     }
-    function peers(rows: Rows | undefined, read?: Pending) {
-        peersMet(now, rows, read);
-        reaching.keep(rows?.[1]);
-        owed.set(LIST, read);
-        retell((now.fleet ?? rows) !== undefined);
+    function peers(read: Read<Rows>) {
+        const state = peersMet(now, read);
+        reaching.keep(now.remote?.[1]);
+        owed.set(LIST, state && { ...state, call: LIST });
+        retell();
     }
     function listed(read: Read<readonly Listed[]>) {
         now.fleet = read.kind === 'read' ? read : undefined;
@@ -197,19 +145,18 @@ function devicesFollowed(
         }
         tell();
     }
-    function renew() {
-        now.peers = 'asked';
-        owed.forget(LIST);
-        beside.renew();
+    const stopFiles = filesFollowed(store, (read) => {
+        files = read;
         retell();
-    }
-    const beside = besideOf({ link, store }, peers, retell);
-    const stops = [store.follow(LISTED)(listed), beside.stop];
-    renew();
-    const off = link.acts?.heard(renew);
-    stops.push(reaching.heard(retell), doing.heard(retell));
+    });
+    const stops = [
+        store.follow(LISTED)(listed),
+        store.follow(PEERS)(peers),
+        stopFiles,
+        reaching.heard(retell),
+        doing.heard(retell),
+    ];
     return () => {
-        off?.();
         stopped(stops);
         now.fleet = undefined;
         details.update([]);

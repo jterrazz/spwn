@@ -12,6 +12,8 @@ import { registered } from '../infrastructure/inbound/window/shell/modules.ts';
 import type { PageModule, TabModule } from '../infrastructure/inbound/window/shell/modules.ts';
 import type { Line } from '../infrastructure/outbound/engine/deadline.ts';
 import { engineFleet } from '../infrastructure/outbound/engine/fleet/fleet.ts';
+import { meetingsOf } from '../infrastructure/outbound/engine/met.ts';
+import type { Meetings } from '../infrastructure/outbound/engine/met.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import { tellerOf } from '../infrastructure/outbound/engine/told.ts';
 import { shared, whileVisible } from '../infrastructure/outbound/engine/visible.ts';
@@ -73,10 +75,11 @@ function Drawn({
 /**
  * What the engine of this tree is reached by: the shell that reads why its start was refused, the work, why the
  * process started none, `unplaced`, when it says so, the `transport` of its calls, the window's own when none is, and
- * the `acts` the window runs, which its fleet hears.
+ * the `acts` the window runs, which its fleet hears; and what waits on the engine, which its fleet `meets`.
  */
 export type Reached = {
     readonly acts?: Acts;
+    readonly meets?: Meetings;
     readonly visibility?: Visibility;
     readonly timer?: Timer;
     readonly shell: Shell;
@@ -92,12 +95,13 @@ export function fleetOf(launch: Launch, fixture: Fixture | undefined, reached: R
     if (launch.source === 'fixture' && fixture !== undefined) {
         return fixture(launch.variant);
     }
-    const { acts, shell, timer = windowTimer, unplaced, work } = reached;
+    const { acts, meets, shell, timer = windowTimer, unplaced, work } = reached;
     const transport = reached.transport ?? tauriTransport(work);
     const fleet = refusedOn(
         engineFleet({
             ...(reached.visibility === undefined ? {} : { visibility: reached.visibility }),
             ...(acts === undefined ? {} : { acts }),
+            ...(meets === undefined ? {} : { meets }),
             colours: {
                 keep: (colours) => {
                     shell.keep(colouring(shell.kept(), colours));
@@ -200,10 +204,12 @@ export function desktopOn(
         );
         return cancel;
     };
-    const shell = telling(reached, work, tellerOf(tauriTransport(work)), after);
-    const acts = actsOf();
+    const [acts, meets] = [actsOf(), meetingsOf()];
+    const tell = tellerOf(tauriTransport(work), meets);
+    const shell = telling(reached, work, tell, after);
     const fleet = fleetOf(launch, fixture, {
         acts,
+        meets,
         timer,
         ...(visibility === undefined ? {} : { visibility }),
         shell,
@@ -214,6 +220,7 @@ export function desktopOn(
         acts,
         after,
         shell,
+        tell,
         timer,
         work,
     });

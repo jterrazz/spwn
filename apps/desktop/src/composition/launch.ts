@@ -134,16 +134,18 @@ export function stepsOn(reached: {
     readonly after?: Timer['after'];
     readonly timer?: Timer;
     readonly shell: Shell;
+    readonly tell?: ReturnType<typeof tellerOf>;
     readonly transport?: Line;
     readonly work: Work;
 }): Framed {
     const { shell, timer = windowTimer } = reached;
     const transport = reached.transport ?? tauriTransport(reached.work);
+    const tell = reached.tell ?? tellerOf(transport);
     return framed(
         nextEngine(transport, timer, shell.app, reached.acts),
         shell,
         hypervisorOf(transport),
-        permittedBy(shell, reached.work, reached.after ?? timer.after, tellerOf(transport)),
+        permittedBy(shell, reached.work, reached.after ?? timer.after, tell),
     );
 }
 

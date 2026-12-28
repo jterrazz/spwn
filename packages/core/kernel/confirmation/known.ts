@@ -4,6 +4,7 @@ import { needsConfirmation, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
 import { isNamed, mismatch, named, namedOf, typedOf } from './confirmation.ts';
 import type { Context } from './context.ts';
+import { markBy } from './mark.ts';
 import { shownOf } from './shown.ts';
 
 export { asksPerson, judged, judgedBy, personAsked, shownAs, shownOf, unshown } from './shown.ts';
@@ -48,7 +49,7 @@ export type Found = Partial<Known> & Pick<Known, 'id'>;
 
 // value: the mark of a thing, from the words that tell it from any other, and never from what it holds.
 export function marked(parts: readonly string[]): string {
-    return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
+    return markBy(createHash('sha256').update(JSON.stringify(parts)).digest());
 }
 
 export function markOf(creation: string, name: string): string {

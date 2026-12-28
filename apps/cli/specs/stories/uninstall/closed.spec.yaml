@@ -25,6 +25,7 @@ runs:
           {{workdir}}/.home/.cache/spwn-next
           {{workdir}}/.home/Library/WebKit/sh.spwn.next
           {{workdir}}/.home/Library/Caches/sh.spwn.next
+          {{workdir}}/.home/Library/Preferences/sh.spwn.next.plist
           keychain: sh.spwn.next
       stderr: ''
     - command: uninstall --yes

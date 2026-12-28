@@ -23,6 +23,7 @@ import {
     unshown,
     untold,
 } from '../../../../kernel/confirmation/known.ts';
+import { isMark } from '../../../../kernel/confirmation/mark.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { noMachine } from '../../../host/modes.ts';
@@ -36,7 +37,6 @@ export type Told = { readonly creation: Creation; readonly known: Creation };
 
 const kept = 'kept:';
 const doubt = 'doubt:';
-const plain = /^[0-9a-f]{16}$/u;
 const judgedKey = Symbol('standing.judged');
 
 type Asked = { readonly context: Context; readonly raw: string };
@@ -258,7 +258,7 @@ export function standing(handler: Handler, told: Told): Handler {
             if (asksPerson(context)) {
                 return await stands.ask(asked, each);
             }
-            const holds = plain.test(shown) && aimed(meta, raw) !== '';
+            const holds = isMark(shown) && aimed(meta, raw) !== '';
             return await handler.invoke(holds ? await stands.held(asked) : inner, raw, each);
         },
         meta: () => handler.meta(),

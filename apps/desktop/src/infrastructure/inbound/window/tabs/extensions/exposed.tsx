@@ -56,7 +56,7 @@ export function Exposed<T>({
     readonly asked?: number;
     // value: whether an answer read before the tab opened says so at once, not only once it is old.
     readonly dated?: boolean;
-    readonly children: (value: T, again: boolean) => ReactNode;
+    readonly children: (value: T, again: boolean, kept: boolean) => ReactNode;
     readonly follow: Follow<Served<T>>;
     readonly unserved: string;
 }): ReactElement {
@@ -78,7 +78,7 @@ export function Exposed<T>({
     // invariant: the age comes and goes under what is drawn, so that nothing moves when the engine ends or comes back.
     return (
         <>
-            {children(read.value, again)}
+            {children(read.value, again, read.kept)}
             {(again && !isLate(read)) || aged === undefined ? null : (
                 <p className="mono t3 aged">{aged}</p>
             )}

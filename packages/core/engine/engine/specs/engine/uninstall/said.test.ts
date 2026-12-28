@@ -106,7 +106,9 @@ describe('said', () => {
         expect(exit).toBe(0);
         expect(answered).toContain('"/.local/state/spwn-next"');
         expect(answered).toContain('"/.cache/spwn-next"');
-        expect(answered).toContain('"/Library/WebKit/sh.spwn.next","/Library/Caches/sh.spwn.next"');
+        expect(answered).toContain(
+            '"/Library/WebKit/sh.spwn.next","/Library/Caches/sh.spwn.next","/Library/Preferences/sh.spwn.next.plist"',
+        );
         expect(answered).not.toContain('//');
     });
 

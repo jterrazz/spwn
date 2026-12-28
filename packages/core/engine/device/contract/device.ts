@@ -191,6 +191,18 @@ export const list: Reads<typeof listInput, Listing> = {
     answers: listing,
     errors: [rolledBack],
     example: 'devices list',
+    fresh: {
+        after: [
+            'devices.forget',
+            'devices.key',
+            'devices.link',
+            'devices.pair',
+            'memory.reset',
+            'needs.fix',
+            'setup.init',
+        ],
+        most: 300,
+    },
     inputs: listInput,
     mark: 'reads',
     name: 'devices.list',

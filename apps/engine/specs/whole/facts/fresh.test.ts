@@ -22,6 +22,8 @@ const never: Reasons = {
     'vault.*': 'a secret is never said by any of these reads',
 };
 const devices = 'another device is known or forgotten, and this read is of this one';
+const within =
+    'it changes this computer or its machines, and no device that may reach it nor a Mac it knows';
 const engine = 'an engine that begins again keeps no answer of the one before';
 const plugins = 'it changes the tools of a machine, not a file of the Library nor an image';
 const settings = 'it writes a value for a machine, which this read does not say';
@@ -42,6 +44,18 @@ const library: Reasons = {
 
 // value: each read of these bricks the window makes, with the acts its `after` leaves out for a reason of its own.
 const reads: Readonly<Record<string, Reasons>> = {
+    'devices.list': {
+        'engine.*': engine,
+        'extensions.*': switched,
+        'images.*': within,
+        'library.*': within,
+        'machinefile.*': within,
+        'machines.*': within,
+        'plugins.*': within,
+        'settings.*': within,
+        'sources.*': within,
+        'storage.*': within,
+    },
     'hypervisor.show': {
         ...away,
         'library.*': 'a file of the Library is no part of the copy of Tart',
