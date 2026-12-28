@@ -4,8 +4,8 @@ import { comparing, withDocuments } from '../../../../../extension/filed.ts';
 import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { installing } from '../__setup__/asked.ts';
-import { following, inWorld } from '../__setup__/store.ts';
+import { installing } from '../../../__tests__/plugin/asked.ts';
+import { following, inWorld } from '../../../__tests__/plugin/store.ts';
 
 const plugin = '@fleet/tool';
 const tool =

@@ -1,11 +1,11 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Pulled } from '../../../../hypervisor/contract/pulls.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { bookOn, older } from '../../../__tests__/image/images.ts';
 import { pullsOver } from '../../../internal/infrastructure/own/pulls.ts';
-import { bookOn, older } from '../__setup__/images.ts';
 
 const context = background();
 

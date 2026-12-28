@@ -2,9 +2,9 @@ import { newMachine } from '@spwn/core/engine/extensiontest';
 import { Mode, refused } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 
+import { cleared, mac, runs } from '../../../__tests__/automations/ground.ts';
 import { automations } from '../../../extension.ts';
 import { judge } from '../../../internal/domain/automations.ts';
-import { cleared, mac, runs } from '../__setup__/ground.ts';
 
 describe('list', () => {
     afterEach(settled);

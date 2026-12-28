@@ -1,4 +1,4 @@
-import { saidNearItsSize } from '../../__setup__/system.ts';
+import { saidNearItsSize } from '../../../__tests__/environment/system.ts';
 import { integration } from '../cell.specification.ts';
 
 const mebibyte = 1_048_576;

@@ -1,6 +1,6 @@
 import { disk } from '../driver.ts';
 import { file, open } from '../sqlite.ts';
-import { held, ours } from './__setup__/held.ts';
+import { held, ours } from './support/held.ts';
 
 describe('driver', () => {
     test('a connection that writes reaches the disk at each commit, with the full flush where macOS needs it', async () => {

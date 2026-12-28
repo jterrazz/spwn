@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { bench, installing } from '../__setup__/bench.ts';
+import { bench, installing } from '../../../__tests__/plugin/bench.ts';
 
 const context = background();
 

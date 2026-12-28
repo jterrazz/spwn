@@ -2,7 +2,7 @@ import { background } from '../../../../../../../kernel/confirmation/context.ts'
 import { dial } from '../../dial.ts';
 import { answer } from '../../door.ts';
 import { guest } from '../../guest.ts';
-import { book, Held, outcome, pair } from '../__setup__/held.ts';
+import { book, Held, outcome, pair } from '../support/held.ts';
 
 // value: a dial to a far Mac's door and a dial to a guest, run in a program of its own whose home holds the owner's
 // keys and whose environment names his agent: it says `done` once both dials ended, with whether the far Mac was

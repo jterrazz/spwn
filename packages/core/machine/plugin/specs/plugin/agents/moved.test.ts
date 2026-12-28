@@ -9,7 +9,7 @@ import {
     loreSteps,
     skilled,
     sumOf,
-} from '../__setup__/agented.ts';
+} from '../../../__tests__/plugin/agented.ts';
 
 const lore = skilled(commit);
 

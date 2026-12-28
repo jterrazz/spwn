@@ -1,4 +1,4 @@
-import { dialedByTheRealSsh } from '../../__setup__/login.ts';
+import { dialedByTheRealSsh } from '../../../__tests__/environment/login.ts';
 import { integration } from '../cell.specification.ts';
 
 describe('login', () => {

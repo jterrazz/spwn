@@ -1,9 +1,9 @@
 import { given, named, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
+import { another, code, owned } from '../../../__tests__/machine/owned.ts';
+import { rebuilding } from '../../../__tests__/machine/rebuilding.ts';
 import { pin } from '../../../internal/infrastructure/own/boot.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
-import { another, code, owned } from '../__setup__/owned.ts';
-import { rebuilding } from '../__setup__/rebuilding.ts';
 
 const reason = 'Rebuild is not available yet';
 const unavailable = 'machine.rebuild-unavailable';

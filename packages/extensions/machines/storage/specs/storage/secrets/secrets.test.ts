@@ -3,8 +3,16 @@ import type { Machine } from '@spwn/core/engine/extensiontest';
 import type { Extension } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 
+import {
+    cleared,
+    homed,
+    laid,
+    mac,
+    npmHome,
+    npmSettled,
+    set,
+} from '../../../__tests__/storage/homes.ts';
 import { storage } from '../../../extension.ts';
-import { cleared, homed, laid, mac, npmHome, npmSettled, set } from '../__setup__/homes.ts';
 
 const tokenLetters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 

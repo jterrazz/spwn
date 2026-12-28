@@ -1,5 +1,5 @@
-import { bytes, code, context, fresh, text, textOf } from '../__setup__/disk.ts';
-import { held, open } from '../__setup__/kernels.ts';
+import { bytes, code, context, fresh, text, textOf } from '../../../__tests__/files/disk.ts';
+import { held, open } from '../../../__tests__/files/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
 const none = { sum: '', there: false };

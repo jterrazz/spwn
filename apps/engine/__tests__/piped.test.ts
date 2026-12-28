@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { closed, unreached } from '../modes.ts';
 import { pipe } from '../piped.ts';
 import type { Piping } from '../piped.ts';
-import { entry, stateOf } from './__setup__/entry.ts';
+import { entry, stateOf } from './support/entry.ts';
 
 // value: what one pipe did: the lines it sent the engine, the addresses it carried a session to, what it refused.
 type Seen = { asked: string[]; carried: string[]; refused: string };

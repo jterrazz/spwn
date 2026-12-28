@@ -4,7 +4,7 @@ import { background } from '../../confirmation/context.ts';
 import { wire } from '../../schema/schema.ts';
 import { operating, operatingOn } from '../operation.ts';
 import { heardOf, toldLine } from '../wire.ts';
-import { across, served } from './__setup__/connection.ts';
+import { across, served } from './support/connection.ts';
 
 // value: a call that tells two operation lines through its context before it answers.
 const fetch: Handler = bind(

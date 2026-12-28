@@ -1,15 +1,21 @@
 import { settled } from '@spwn/test/double';
 
-import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.ts';
+import { machineOf } from '../../../../../extension/__tests__/support/machine.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../../kernel/failure/mode.ts';
+import {
+    address,
+    bench,
+    fetchedPlugin,
+    fetchOf,
+    installing,
+} from '../../../__tests__/plugin/bench.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { planChanged } from '../../../contract/modes.ts';
 import { worded } from '../../../internal/application/already.ts';
 import { digestOf, seenOf } from '../../../internal/application/seen.ts';
 import { addressed, addressIn } from '../../../internal/domain/bounded.ts';
 import { packaged } from '../../../internal/domain/providers/package.ts';
-import { address, bench, fetchedPlugin, fetchOf, installing } from '../__setup__/bench.ts';
-import { inWorld } from '../__setup__/store.ts';
 
 // value: a secret of no shape the screen knows.
 const planted = ['orchid', 'lantern', 'velvet'].join('-');

@@ -1,10 +1,10 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { code, keep, owned } from '../../../__tests__/machine/owned.ts';
 import { taken } from '../../../contract/modes.ts';
 import { proven, unfinished } from '../../../internal/infrastructure/own/holder.ts';
 import { markable } from '../../../internal/infrastructure/own/mark.ts';
-import { code, keep, owned } from '../__setup__/owned.ts';
 
 const context = background();
 const base = 'ghcr.io/cirruslabs/ubuntu@sha256:2222';

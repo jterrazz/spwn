@@ -1,8 +1,8 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { base, builder, from, images, older, plant } from '../__setup__/images.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { base, builder, from, images, older, plant } from '../../../__tests__/image/images.ts';
 
 // value: a call its caller ends while the image of that name is fetched, whatever guest it is fetched into.
 function endingAt(technology: Technology, image: string) {

@@ -7,14 +7,14 @@ import {
     recordedOutput,
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
+import { confine, escalates } from '../../../__tests__/plugin/bench.ts';
+import { Shelf } from '../../../__tests__/plugin/shelf.adapter.ts';
+import { following, inWorld, planOf, readers } from '../../../__tests__/plugin/store.ts';
+import { rootOf } from '../../../__tests__/plugin/sudo.adapter.ts';
+import { World } from '../../../__tests__/plugin/world.adapter.ts';
+import type { System } from '../../../__tests__/plugin/world.adapter.ts';
 import { composed } from '../../../composition.ts';
 import { mas } from '../../../internal/domain/providers/mas.ts';
-import { confine, escalates } from '../__setup__/bench.ts';
-import { Shelf } from '../__setup__/shelf.adapter.ts';
-import { following, inWorld, planOf, readers } from '../__setup__/store.ts';
-import { rootOf } from '../__setup__/sudo.adapter.ts';
-import { World } from '../__setup__/world.adapter.ts';
-import type { System } from '../__setup__/world.adapter.ts';
 
 const context = background();
 

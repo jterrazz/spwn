@@ -1,8 +1,14 @@
 import { settled } from '@spwn/test/double';
 
+import {
+    editor,
+    global,
+    setEditor,
+    unsetEditor,
+    unsetPager,
+} from '../../../__tests__/effecttest/proof/effects.ts';
+import { check, proves, reads, withholds } from '../../../__tests__/effecttest/proof/effecttest.ts';
 import { Effect, writes } from '../../../plugin.ts';
-import { editor, global, setEditor, unsetEditor, unsetPager } from './__setup__/effects.ts';
-import { check, proves, reads, withholds } from './__setup__/effecttest.ts';
 
 // value: the families of secret the screen withholds, each one of the secrets an effect is handed.
 const seven = 7;

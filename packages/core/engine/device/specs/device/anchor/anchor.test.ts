@@ -1,6 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { Anchor } from '../../../__tests__/device/anchor.adapter.ts';
 import type { Anchor as AnchorDoor, Head } from '../../../composition.ts';
-import { Anchor } from '../__setup__/anchor.adapter.ts';
 
 const context = background();
 

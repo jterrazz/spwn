@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { agent, agentSocket } from '../agent.ts';
 import { unanswered, unreadable, unreadAll } from '../serve.ts';
-import { asked, cleared, grounded, kept } from './__setup__/ground.ts';
+import { asked, cleared, grounded, kept } from './support/ground.ts';
 
 const user = process.getuid?.() ?? -1;
 const came = process.cwd();

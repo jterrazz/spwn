@@ -6,8 +6,8 @@ import { join } from 'node:path';
 
 import { thisMac } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
-import { newMachine } from '../__setup__/machine.adapter.ts';
-import { systemOf, systems } from './__setup__/systems.ts';
+import { systemOf, systems } from '../../../__tests__/extensiontest/host/systems.ts';
+import { newMachine } from '../../../__tests__/extensiontest/machine.adapter.ts';
 
 // value: what an error says, or the thing thrown as a text.
 const messageOf = (error: unknown): string =>

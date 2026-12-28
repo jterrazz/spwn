@@ -1,10 +1,10 @@
 import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
+import { installing, removal } from '../../../__tests__/plugin/bench.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 import { changed, planned } from '../../../contract/documents.ts';
 import { broughtWith, remembering } from '../../../internal/domain/brought.ts';
-import { installing, removal } from '../__setup__/bench.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
 
 const plugin = '@fleet/tool';
 const second = '@fleet/libtool';

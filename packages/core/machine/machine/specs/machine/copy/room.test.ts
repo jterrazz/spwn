@@ -2,21 +2,21 @@ import { statSync, truncateSync, writeFileSync } from 'node:fs';
 import { constants } from 'node:os';
 import { join } from 'node:path';
 
+import { filling } from '../../../../../engine/system/__tests__/environment/installed.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
-import { filling } from '../../../../../engine/system/specs/__setup__/installed.ts';
 import { progressingOn } from '../../../../../kernel/call/progress.ts';
 import type { Measure } from '../../../../../kernel/call/progress.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
+import { bytesOf, cleaned, copying, names, spread } from '../../../__tests__/machine/copying.ts';
+import type { Copying } from '../../../__tests__/machine/copying.ts';
+import { sh } from '../../../__tests__/machine/shell.adapter.ts';
 import { Copier } from '../../../internal/application/copy.ts';
 import { copying as foretold } from '../../../internal/application/copying.ts';
 import type { Shell } from '../../../internal/application/gateway/guest.ts';
 import { Marks, unkept } from '../../../internal/application/marks.ts';
 import { prover, reader } from '../../../internal/domain/scripts.ts';
 import { homeOf } from '../../../internal/infrastructure/own/homed.ts';
-import { bytesOf, cleaned, copying, names, spread } from '../__setup__/copying.ts';
-import type { Copying } from '../__setup__/copying.ts';
-import { sh } from '../__setup__/shell.adapter.ts';
 
 const mebi = 1024 * 1024;
 

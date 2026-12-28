@@ -1,8 +1,8 @@
 import { fstatSync, rmSync, writeFileSync } from 'node:fs';
 
 import { realKernel, sessions } from '../../../../composition.ts';
-import { kernelDoor } from '../../../../internal/infrastructure/local/__tests__/__setup__/door.ts';
-import { temporaryFolder } from '../../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
+import { kernelDoor } from '../../../../internal/infrastructure/local/__tests__/support/door.ts';
+import { temporaryFolder } from '../../../../internal/infrastructure/local/__tests__/support/temporary.ts';
 
 // invariant: a program that writes to the file it is named two lines: the session the door finds it in, whatever its
 // streams are, and the session the system says by other ways, its id as `ps` lists it and the device of its stream of

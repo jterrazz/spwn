@@ -8,10 +8,15 @@ import {
     recordedOutput,
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
+import { updating } from '../../../__tests__/plugin/asked.ts';
+import {
+    archiveRead,
+    bench,
+    installing,
+    readsTheArchive,
+} from '../../../__tests__/plugin/bench.ts';
 import { reading } from '../../../internal/application/archive.ts';
 import { addressed, silent, skipping, trusted } from '../../../internal/application/silence.ts';
-import { updating } from '../__setup__/asked.ts';
-import { archiveRead, bench, installing, readsTheArchive } from '../__setup__/bench.ts';
 
 // value: what awk answers, at second 5000 and with an hour kept, of files of these texts, handed to it by their names.
 function awk(program: string, files: Readonly<Record<string, string>>): string {

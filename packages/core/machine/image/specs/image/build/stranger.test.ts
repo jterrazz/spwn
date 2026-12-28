@@ -1,10 +1,10 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { bookOn, code, older, pinned } from '../__setup__/images.ts';
-import { answering, engine, held, listed } from '../__setup__/replaced.ts';
-import { said } from './__setup__/cancelling.ts';
-import { asked, followed, guests, imageOf } from './__setup__/cloned.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { said } from '../../../__tests__/image/build/cancelling.ts';
+import { asked, followed, guests, imageOf } from '../../../__tests__/image/build/cloned.ts';
+import { bookOn, code, older, pinned } from '../../../__tests__/image/images.ts';
+import { answering, engine, held, listed } from '../../../__tests__/image/replaced.ts';
 
 // value: when a person gives his own guest the name of one a make clones: before its record is written, between that
 // record and the clone, while no engine runs, or once the next one opened.

@@ -13,9 +13,9 @@ import { join } from 'node:path';
 
 import { listened } from '../listened.ts';
 import { kept } from '../sockets.ts';
-import { loadedDoor } from './__setup__/door.ts';
-import { onGuest, settled } from './__setup__/guest.ts';
-import { temporaryFolder } from './__setup__/temporary.ts';
+import { loadedDoor } from './support/door.ts';
+import { onGuest, settled } from './support/guest.ts';
+import { temporaryFolder } from './support/temporary.ts';
 
 const mebibyte = 1024 * 1024;
 

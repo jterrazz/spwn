@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
+import { following, inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 import { lookingFor } from '../../../internal/application/finding.ts';
-import { following, inWorld, planOf } from '../__setup__/store.ts';
 
 const plugin = '@fleet/tool';
 const tool =

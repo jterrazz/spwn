@@ -3,7 +3,7 @@ import { createConnection } from 'node:net';
 import { join } from 'node:path';
 
 import { listened } from '../listened.ts';
-import { temporaryFolder } from './__setup__/temporary.ts';
+import { temporaryFolder } from './support/temporary.ts';
 
 const mebibyte = 1024 * 1024;
 

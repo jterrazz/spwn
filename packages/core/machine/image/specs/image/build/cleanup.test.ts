@@ -1,14 +1,11 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { disk } from '../../../../hypervisor/specs/hypervisor/__setup__/disk.adapter.ts';
-import { configured } from '../../../../hypervisor/specs/hypervisor/__setup__/places.ts';
-import { argsOf, none, told } from '../../../../hypervisor/specs/hypervisor/__setup__/told.ts';
-import { buildFailed } from '../../../contract/modes.ts';
-import { Recipe } from '../../../internal/domain/image.ts';
-import { Images } from '../../../internal/infrastructure/own/store.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { disk } from '../../../../hypervisor/__tests__/hypervisor/disk.adapter.ts';
+import { configured } from '../../../../hypervisor/__tests__/hypervisor/places.ts';
+import { argsOf, none, told } from '../../../../hypervisor/__tests__/hypervisor/told.ts';
 import {
     base,
     bookOn,
@@ -18,7 +15,10 @@ import {
     devFile,
     devGuest,
     pinned,
-} from '../__setup__/images.ts';
+} from '../../../__tests__/image/images.ts';
+import { buildFailed } from '../../../contract/modes.ts';
+import { Recipe } from '../../../internal/domain/image.ts';
+import { Images } from '../../../internal/infrastructure/own/store.ts';
 
 const context = background();
 const image = { lockdown: true, name: 'macos', source: pinned, system: 'macos' };

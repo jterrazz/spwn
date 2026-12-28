@@ -6,7 +6,7 @@ import { from, Mode } from '@spwn/core/kernel/failure/mode';
 
 import { Operations, week } from '../registry.ts';
 import type { Operation } from '../registry.ts';
-import { store } from './__setup__/kept.ts';
+import { store } from './support/kept.ts';
 import {
     asker,
     engine,
@@ -17,8 +17,8 @@ import {
     reached,
     reading,
     states,
-} from './__setup__/lasting.ts';
-import { settled } from './__setup__/specimens.ts';
+} from './support/lasting.ts';
+import { settled } from './support/specimens.ts';
 
 const left: Operation = {
     by: 'owner',

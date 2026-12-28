@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
+import { following, inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 import { planned } from '../../../contract/documents.ts';
-import { following, inWorld, planOf } from '../__setup__/store.ts';
 
 // value: what a plan of the store's Node by mise answers on a fresh machine that holds mise and what is given: its steps,
 // or its refusal, and whether apt was asked anything.

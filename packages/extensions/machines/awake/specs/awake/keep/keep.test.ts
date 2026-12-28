@@ -3,9 +3,6 @@ import type { System } from '@spwn/core/engine/extensiontest';
 import { systemOf } from '@spwn/core/engine/extensiontest/systems';
 import { settled, ubuntu } from '@spwn/test/double';
 
-import { followsItsMac } from '../../../contract/awake.ts';
-import { awake } from '../../../extension.ts';
-import { Awake } from '../../../internal/application/awake.ts';
 import {
     answering,
     batt,
@@ -15,8 +12,11 @@ import {
     refusedWith,
     term,
     watched,
-} from '../__setup__/awake.ts';
-import { desktop, ended, laptop, on } from '../__setup__/laptop.ts';
+} from '../../../__tests__/awake/awake.ts';
+import { desktop, ended, laptop, on } from '../../../__tests__/awake/laptop.ts';
+import { followsItsMac } from '../../../contract/awake.ts';
+import { awake } from '../../../extension.ts';
+import { Awake } from '../../../internal/application/awake.ts';
 
 // value: a keep-awake the Mac's power would end, the words it is refused in, and the refusal the emulated system
 // left, when it ran a program it lacks.

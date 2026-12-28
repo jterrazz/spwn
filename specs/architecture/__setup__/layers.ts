@@ -1,8 +1,8 @@
 // value: the layers of a brick as the toolchain's layer map holds them, on the graph it resolves for each member: a
 // layer imports only the layers before it (I-05), and an adapter never imports another (I-08). `brick` is the path of a
 // brick from the root of its member: `[^/]+/[^/]+` in the core, whose zones are folders of it, `[^/]+` elsewhere. A
-// test beside a layer is in that layer, and only the brick's `specs/`, which no layer's `from` names, reaches any
-// layer.
+// test beside a layer is in that layer, and the brick's `specs/` and shared `__tests__/` helpers sit outside
+// every production layer.
 const read = 'docs/concepts/architecture.md#what-breaks-if-you-cross-a-border';
 
 const order =

@@ -1,12 +1,12 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { failed as undone } from '../../../../../engine/system/contract/errors.ts';
 import { ShutError } from '../../../../../engine/system/contract/shut.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { doorOf, motd, seed } from '../../../__tests__/setting/proofs.ts';
+import { Store } from '../../../__tests__/setting/shelf.adapter.ts';
 import { over } from '../../../composition.ts';
-import { doorOf, motd, seed } from '../__setup__/proofs.ts';
-import { Store } from '../__setup__/shelf.adapter.ts';
 
 const context = background();
 const root = async () => await Promise.reject(new Error('no root'));

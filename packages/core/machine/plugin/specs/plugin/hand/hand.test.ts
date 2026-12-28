@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
-import { holding, plannedByKey } from '../__setup__/keyed.ts';
-import type { System } from '../__setup__/world.adapter.ts';
+import { holding, plannedByKey } from '../../../__tests__/plugin/keyed.ts';
+import type { System } from '../../../__tests__/plugin/world.adapter.ts';
 
 // value: a tool apt, Homebrew, Bun and uv can each install.
 const tool =

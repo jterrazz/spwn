@@ -1,7 +1,7 @@
 import type { Duplex } from 'node:stream';
 
+import { bytesOf } from '../../../../packages/core/engine/link/__tests__/link/linktest.ts';
 import { agent } from '../../../../packages/core/engine/link/internal/infrastructure/door/agent.ts';
-import { bytesOf } from '../../../../packages/core/engine/link/specs/link/__setup__/linktest.ts';
 import { background } from '../../../../packages/core/kernel/confirmation/context.ts';
 import { asynchronous } from './enclave.ts';
 import type { DeviceKey } from './enclave.ts';

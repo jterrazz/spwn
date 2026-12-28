@@ -3,7 +3,7 @@ import type { Readable } from 'node:stream';
 
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { carried } from '../carry.ts';
-import { outcome, pair } from './__setup__/held.ts';
+import { outcome, pair } from './support/held.ts';
 
 const reset = Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' });
 

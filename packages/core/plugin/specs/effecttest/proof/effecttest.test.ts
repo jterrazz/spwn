@@ -1,7 +1,6 @@
 import { settled } from '@spwn/test/double';
 
 import { writesUnknown } from '../../../../kernel/step/step.ts';
-import { Effect, writes } from '../../../plugin.ts';
 import {
     editor,
     editorManifest,
@@ -10,8 +9,9 @@ import {
     setEditor,
     unsetEditor,
     unsetPager,
-} from './__setup__/effects.ts';
-import { check, run, vouched } from './__setup__/effecttest.ts';
+} from '../../../__tests__/effecttest/proof/effects.ts';
+import { check, run, vouched } from '../../../__tests__/effecttest/proof/effecttest.ts';
+import { Effect, writes } from '../../../plugin.ts';
 
 const identified = 'include.path=.gitconfig.local, user.name=Grace, user.email=grace@example.com';
 const included = 'include.path=.gitconfig.local, gpg.format=openpgp, commit.gpgsign=false';

@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { inWorld, planOf, readers, stored } from '../../../__tests__/plugin/store.ts';
 import { files } from '../../../internal/infrastructure/library/library.ts';
-import { inWorld, planOf, readers, stored } from '../__setup__/store.ts';
 
 // value: the plugins of the store with no method for a system, each refused there as having none; every other plugin
 // of the store plans there. A plugin added to the store plans on both systems, or is named here.

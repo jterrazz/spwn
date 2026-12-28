@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { Process } from '../engine.ts';
 import { guarded, One } from '../guarded.ts';
 import { handed } from '../opening.ts';
-import { asked, cleared, kept, real, short } from './__setup__/ground.ts';
+import { asked, cleared, kept, real, short } from './support/ground.ts';
 import {
     act,
     change,
@@ -19,7 +19,7 @@ import {
     settled,
     stalled,
     watch,
-} from './__setup__/specimens.ts';
+} from './support/specimens.ts';
 
 afterEach(() => {
     cleared();

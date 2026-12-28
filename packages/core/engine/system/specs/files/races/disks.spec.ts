@@ -1,9 +1,9 @@
+import { context } from '../../../__tests__/files/disk.ts';
+import type { Disk, Ground } from '../../../__tests__/files/disk.ts';
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
+import { once, raced } from '../../../__tests__/files/races/raced.ts';
 import type { Answer, Stat } from '../../../contract/kernel.ts';
-import { context } from '../__setup__/disk.ts';
-import type { Disk, Ground } from '../__setup__/disk.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
-import { once, raced } from './__setup__/raced.ts';
 
 // value: the folder a disk is mounted at, by its number, none while nothing is mounted.
 type Mounted = { ino: bigint | undefined };

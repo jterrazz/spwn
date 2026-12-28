@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { Witness, witnessed } from '../../../../../engine/host/told.ts';
-import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.ts';
+import { machineOf } from '../../../../../extension/__tests__/support/machine.ts';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import {
@@ -9,13 +9,7 @@ import {
     recordedOutput,
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
-import { blank } from '../../../internal/application/blank.ts';
-import { repeated } from '../../../internal/application/repeating.ts';
-import { digestOf as stepsDigest } from '../../../internal/application/seen.ts';
-import { packaged } from '../../../internal/domain/providers/package.ts';
-import { unreachedServers } from '../../../internal/domain/served.ts';
-import { refreshes } from '../../../internal/domain/steps.ts';
-import { digestOf, planning } from '../__setup__/asked.ts';
+import { digestOf, planning } from '../../../__tests__/plugin/asked.ts';
 import {
     address,
     bench,
@@ -25,9 +19,15 @@ import {
     installing,
     readsTheArchive,
     updating,
-} from '../__setup__/bench.ts';
-import type { Bench } from '../__setup__/bench.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
+} from '../../../__tests__/plugin/bench.ts';
+import type { Bench } from '../../../__tests__/plugin/bench.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
+import { blank } from '../../../internal/application/blank.ts';
+import { repeated } from '../../../internal/application/repeating.ts';
+import { digestOf as stepsDigest } from '../../../internal/application/seen.ts';
+import { packaged } from '../../../internal/domain/providers/package.ts';
+import { unreachedServers } from '../../../internal/domain/served.ts';
+import { refreshes } from '../../../internal/domain/steps.ts';
 
 const context = background();
 

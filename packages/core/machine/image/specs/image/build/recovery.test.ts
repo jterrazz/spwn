@@ -1,10 +1,9 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { buildLeft, nameHeld, noImage, occupied, running } from '../../../contract/modes.ts';
 import {
     base,
     bookOn,
@@ -17,8 +16,9 @@ import {
     pinned,
     plant,
     plantAt,
-} from '../__setup__/images.ts';
-import { answering } from '../__setup__/replaced.ts';
+} from '../../../__tests__/image/images.ts';
+import { answering } from '../../../__tests__/image/replaced.ts';
+import { buildLeft, nameHeld, noImage, occupied, running } from '../../../contract/modes.ts';
 
 const context = background();
 const fetched = '2026-10-01T09:00:00Z';

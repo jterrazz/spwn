@@ -1,10 +1,16 @@
 import { chmodSync, existsSync, mkdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import {
+    code,
+    context,
+    pipes,
+    Places,
+    realSystem,
+} from '../../../__tests__/environment/installed.ts';
 import { notAFile, outside } from '../../../contract/errors.ts';
 import type { Identity, State } from '../../../contract/local.ts';
-import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
-import { code, context, pipes, Places, realSystem } from '../../__setup__/installed.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/support/temporary.ts';
 
 const places = new Places(temporaryFolder);
 

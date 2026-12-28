@@ -1,11 +1,11 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { recordOf } from '../../../__tests__/plugin/bench.ts';
+import { holding, plannedByKey } from '../../../__tests__/plugin/keyed.ts';
+import { planOf } from '../../../__tests__/plugin/store.ts';
+import type { inWorld } from '../../../__tests__/plugin/store.ts';
 import { source } from '../../../internal/application/source.ts';
-import { recordOf } from '../__setup__/bench.ts';
-import { holding, plannedByKey } from '../__setup__/keyed.ts';
-import { planOf } from '../__setup__/store.ts';
-import type { inWorld } from '../__setup__/store.ts';
 
 const context = background();
 const encoder = new TextEncoder();

@@ -8,7 +8,7 @@ import { Process } from '../engine.ts';
 import { Life, lived } from '../life.ts';
 import { heldOnce } from '../once.ts';
 import { renewal, replacedSince, unfitting } from '../renewed.ts';
-import { cleared, kept, real, short } from './__setup__/ground.ts';
+import { cleared, kept, real, short } from './support/ground.ts';
 
 afterEach(() => {
     cleared();

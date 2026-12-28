@@ -4,10 +4,10 @@ import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { recordOf } from '../__setup__/bench.ts';
-import { inWorld, planOf, ubuntu } from '../__setup__/store.ts';
-import { brewInstaller, bunPlaced, served } from '../__setup__/world.adapter.ts';
-import type { World } from '../__setup__/world.adapter.ts';
+import { recordOf } from '../../../__tests__/plugin/bench.ts';
+import { inWorld, planOf, ubuntu } from '../../../__tests__/plugin/store.ts';
+import { brewInstaller, bunPlaced, served } from '../../../__tests__/plugin/world.adapter.ts';
+import type { World } from '../../../__tests__/plugin/world.adapter.ts';
 
 const context = background();
 

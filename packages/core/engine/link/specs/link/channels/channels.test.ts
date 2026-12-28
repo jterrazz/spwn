@@ -9,9 +9,8 @@ import {
 } from '../../../../../kernel/channel/channel.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { unpaired } from '../../../../device/contract/modes.ts';
-import { badFrame, off, refused, undescribed } from '../../../contract/link.ts';
-import { forge } from '../__setup__/forged.ts';
-import { forget, join, newMacOf, outcome, pairOf } from '../__setup__/linktest.ts';
+import { forge } from '../../../__tests__/link/forged.ts';
+import { forget, join, newMacOf, outcome, pairOf } from '../../../__tests__/link/linktest.ts';
 import {
     asked,
     channelOf,
@@ -21,8 +20,9 @@ import {
     peerOf,
     said,
     state,
-} from '../__setup__/reading.ts';
-import { note } from '../__setup__/specimen.ts';
+} from '../../../__tests__/link/reading.ts';
+import { note } from '../../../__tests__/link/specimen.ts';
+import { badFrame, off, refused, undescribed } from '../../../contract/link.ts';
 
 describe('channels', () => {
     // invariant: two equal builds open the link with every channel on, both ways.

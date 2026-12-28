@@ -1,5 +1,5 @@
-import { code, context, fresh } from '../__setup__/disk.ts';
-import { held, open } from '../__setup__/kernels.ts';
+import { code, context, fresh } from '../../../__tests__/files/disk.ts';
+import { held, open } from '../../../__tests__/files/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
 describe('folders', () => {

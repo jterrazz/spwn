@@ -1,6 +1,6 @@
 import { thisMac } from '../../../../../extension/machine.ts';
+import { checks, fleet, listed, router, states, stopped } from '../../../__tests__/findings/mac.ts';
 import type { Needs } from '../../../contract/findings.ts';
-import { checks, fleet, listed, router, states, stopped } from '../__setup__/mac.ts';
 
 function raisedBy(needs: Needs): string {
     return needs.needs

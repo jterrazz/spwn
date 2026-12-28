@@ -1,5 +1,5 @@
-import { settled } from '../__setup__/clock.ts';
-import { cups, Desk, removed } from '../__setup__/desk.ts';
+import { settled } from '../../../__tests__/facts/clock.ts';
+import { cups, Desk, removed } from '../../../__tests__/facts/desk.ts';
 
 describe('watch', () => {
     test('hands what is held at once, and reads what is too old', async () => {

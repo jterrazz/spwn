@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { reading } from './__setup__/sshd.ts';
+import { reading } from './support/sshd.ts';
 
 // value: the mebibytes sent, and the most memory sending them may take over what the program held once it reached the
 // guest, in mebibytes. On the bench it took 63 to 75 in eight runs, and 93 to 138 in four where the runtime was asked to

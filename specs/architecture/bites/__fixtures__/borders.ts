@@ -62,6 +62,18 @@ export const packageDoor = {
 export const fixturesI04: readonly Fixture[] = [
     {
         rule: 'I-04',
+        breaks: 'a product that imports the test adapters of a neighbour it needs',
+        patch: {
+            'packages/core/agent/agent/internal/application/place.ts':
+                "import '../../../../machine/machine/__tests__/machine/adapter.ts';\n",
+            'packages/core/machine/machine/__tests__/machine/adapter.ts': 'export const guest = 1;\n',
+        },
+        says: [
+            `packages/core/agent/agent/internal/application/place.ts: imports packages/core/machine/machine/__tests__/machine/adapter.ts: ${contractAlone}`,
+        ],
+    },
+    {
+        rule: 'I-04',
         breaks: "a brick that imports a neighbour's internal",
         patch: {
             'packages/core/agent/agent/internal/application/place.ts':
@@ -137,14 +149,14 @@ export const fixturesI04: readonly Fixture[] = [
         patch: {
             'pnpm-workspace.yaml': `${workspace}    - 'store'\n`,
             'packages/core/package.json': member('@spwn/core', {
-                exports: { ...coreExports, './plugin/effecttest': './plugin/specs/effecttest/proof/__setup__/effecttest.ts' },
+                exports: { ...coreExports, './plugin/effecttest': './plugin/__tests__/effecttest/proof/effecttest.ts' },
             }),
-            'packages/core/plugin/specs/effecttest/proof/__setup__/effecttest.ts': 'export const proves = 1;\n',
+            'packages/core/plugin/__tests__/effecttest/proof/effecttest.ts': 'export const proves = 1;\n',
             'store/package.json': member('@spwn/store', { exports: { '.': './store.ts' } }),
             'store/store.ts': "import '@spwn/core/plugin/effecttest';\n",
         },
         says: [
-            'store/store.ts: imports packages/core/plugin/specs/effecttest/proof/__setup__/effecttest.ts, under the specs of packages/core: a file of a product never reaches the proofs of another member',
+            'store/store.ts: imports packages/core/plugin/__tests__/effecttest/proof/effecttest.ts, under the specs of packages/core: a file of a product never reaches the proofs of another member',
         ],
     },
     {
@@ -238,8 +250,8 @@ export const fixturesI09: readonly Fixture[] = [
     {
         rule: 'I-09',
         breaks: 'code of an extension that is no proof and imports the suite',
-        patch: { 'packages/extensions/machines/accounts/extension.ts': "import '@spwn/core/engine/specs/extensiontest';\n" },
-        says: [`packages/extensions/machines/accounts/extension.ts: imports @spwn/core/engine/specs/extensiontest: ${theApi}`],
+        patch: { 'packages/extensions/machines/accounts/extension.ts': "import '@spwn/core/engine/extensiontest';\n" },
+        says: [`packages/extensions/machines/accounts/extension.ts: imports @spwn/core/engine/extensiontest: ${theApi}`],
     },
     {
         rule: 'I-09',
@@ -613,10 +625,10 @@ export const fixturesI18: readonly Fixture[] = [
         rule: 'I-18',
         breaks: "an entry that reaches the setup of its unit's tests",
         patch: {
-            'apps/engine/engine.bin.ts': "import { ground } from './__tests__/__setup__/ground.ts';\nexport const opened = ground;\n",
-            'apps/engine/__tests__/__setup__/ground.ts': 'export const ground = 0;\n',
+            'apps/engine/engine.bin.ts': "import { ground } from './__tests__/support/ground.ts';\nexport const opened = ground;\n",
+            'apps/engine/__tests__/support/ground.ts': 'export const ground = 0;\n',
         },
-        says: [`apps/engine/engine.bin.ts: reaches apps/engine/__tests__/__setup__/ground.ts, by apps/engine/engine.bin.ts: ${realAlone}`],
+        says: [`apps/engine/engine.bin.ts: reaches apps/engine/__tests__/support/ground.ts, by apps/engine/engine.bin.ts: ${realAlone}`],
     },
     {
         rule: 'I-18',

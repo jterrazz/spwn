@@ -3,9 +3,9 @@ import { settled } from '@spwn/test/double';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { following, inWorld, planOf, sumOf } from '../../../__tests__/plugin/store.ts';
+import type { World } from '../../../__tests__/plugin/world.adapter.ts';
 import { mise } from '../../../internal/domain/providers/mise.ts';
-import { following, inWorld, planOf, sumOf } from '../__setup__/store.ts';
-import type { World } from '../__setup__/world.adapter.ts';
 
 const context = background();
 

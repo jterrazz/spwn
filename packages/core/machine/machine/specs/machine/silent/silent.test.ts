@@ -1,8 +1,8 @@
 import { asReading, background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
 import { over } from '../../../composition.ts';
 import { clockOf } from '../../../internal/domain/silence.ts';
-import { Host } from '../__setup__/host.adapter.ts';
 
 // value: the instant a proof's clock starts at, moved by hand.
 const start = new Date('2026-12-12T09:41:00Z').getTime();

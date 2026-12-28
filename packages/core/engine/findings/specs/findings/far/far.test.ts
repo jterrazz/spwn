@@ -3,9 +3,6 @@ import { planning, Router } from '../../../../../kernel/call/call.ts';
 import { marshal } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { admitting } from '../../../../device/contract/presented.ts';
-import { compose } from '../../../composition.ts';
-import type { Given } from '../../../composition.ts';
-import type { Need } from '../../../contract/findings.ts';
 import {
     book,
     checks,
@@ -24,7 +21,10 @@ import {
     said,
     states,
     stopped,
-} from '../__setup__/mac.ts';
+} from '../../../__tests__/findings/mac.ts';
+import { compose } from '../../../composition.ts';
+import type { Given } from '../../../composition.ts';
+import type { Need } from '../../../contract/findings.ts';
 
 const context = background();
 

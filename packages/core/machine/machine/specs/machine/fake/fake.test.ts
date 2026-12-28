@@ -1,5 +1,5 @@
-import { imageDisk, suite } from '../__setup__/gateway.ts';
-import { Host } from '../__setup__/host.adapter.ts';
+import { imageDisk, suite } from '../../../__tests__/machine/gateway.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
 
 const cases = suite((...fleet) => {
     const opened = new Host(...fleet).says('up\n', 3, 'sh', '-c', 'echo up; exit 3');

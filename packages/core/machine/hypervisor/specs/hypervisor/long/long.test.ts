@@ -2,10 +2,10 @@ import { appendFileSync, linkSync, statSync, truncateSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { code } from '../../__setup__/contract.ts';
-import type { Disk } from '../../__setup__/disk.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { told } from '../__setup__/told.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import type { Disk } from '../../../__tests__/environment/disk.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { told } from '../../../__tests__/hypervisor/told.ts';
 
 const context = background();
 const mebi = 1024 * 1024;

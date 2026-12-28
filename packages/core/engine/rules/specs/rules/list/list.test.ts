@@ -1,4 +1,4 @@
-import { caveat, setup } from '../__setup__/calls.ts';
+import { caveat, setup } from '../../../__tests__/rules/calls.ts';
 
 async function first(): Promise<void> {
     const { call, lines } = setup();

@@ -22,7 +22,7 @@ import {
     skilled,
     sourceOf,
     sumOf,
-} from '../__setup__/agented.ts';
+} from '../../../__tests__/plugin/agented.ts';
 
 describe('agents', () => {
     afterEach(settled);

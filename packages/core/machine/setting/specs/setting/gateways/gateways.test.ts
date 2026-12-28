@@ -1,5 +1,5 @@
+import { Store } from '../../../__tests__/setting/shelf.adapter.ts';
 import type { Declared } from '../../../internal/domain/setting.ts';
-import { Store } from '../__setup__/shelf.adapter.ts';
 
 const zone: Declared = { name: 'timezone', values: ['utc', 'europe/paris'] };
 

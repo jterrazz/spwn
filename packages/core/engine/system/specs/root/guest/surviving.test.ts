@@ -2,11 +2,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { context, install, Places, realSystem } from '../../../__tests__/environment/installed.ts';
+import { admin, command } from '../../../__tests__/environment/plan.ts';
+import { thrown } from '../../../__tests__/environment/runner.adapter.ts';
 import { guest } from '../../../composition.ts';
-import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
-import { context, install, Places, realSystem } from '../../__setup__/installed.ts';
-import { admin, command } from '../../__setup__/plan.ts';
-import { thrown } from '../../__setup__/runner.adapter.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/support/temporary.ts';
 
 const places = new Places(temporaryFolder);
 const left: number[] = [];

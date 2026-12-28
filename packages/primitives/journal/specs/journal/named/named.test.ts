@@ -1,7 +1,7 @@
 import { failed } from '@spwn/core/kernel/failure/failure';
 import { from, Mode } from '@spwn/core/kernel/failure/mode';
 
-import { clocked, context } from '../__setup__/acts.ts';
+import { clocked, context } from '../../../__tests__/journal/acts.ts';
 
 const outside = ['machine.start\r', 'machine.\u001B[2Jstart', '../../etc', 'machine.‮start'];
 

@@ -1,4 +1,4 @@
-import { fleet } from '../__setup__/fleet.ts';
+import { fleet } from '../../../__tests__/setting/fleet.ts';
 
 describe('looks', () => {
     test('the levels of every setting look once at each machine, and an act reads again', async () => {

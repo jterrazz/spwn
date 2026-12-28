@@ -4,10 +4,10 @@ import { interrupted } from '../../../../../engine/system/contract/errors.ts';
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { configured } from '../../../__tests__/hypervisor/places.ts';
+import { argsOf, none, told } from '../../../__tests__/hypervisor/told.ts';
 import { leftIn } from '../../../contract/left.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { configured } from '../__setup__/places.ts';
-import { argsOf, none, told } from '../__setup__/told.ts';
 
 const name = 'build-dev';
 const mark = `vms/vms/${name}/.spwn-guest`;

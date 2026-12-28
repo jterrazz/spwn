@@ -4,11 +4,11 @@ import { strict } from '../../../../../extension/strict.ts';
 import { program } from '../../../../../kernel/configuration/place.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import { installing } from '../../../__tests__/plugin/asked.ts';
+import { elsewhere } from '../../../__tests__/plugin/sh.adapter.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 import { changed, planned } from '../../../contract/documents.ts';
 import { unlooked } from '../../../internal/application/terminal.ts';
-import { installing } from '../__setup__/asked.ts';
-import { elsewhere } from '../__setup__/sh.adapter.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
 
 const plugin = '@fleet/tool';
 const tool =

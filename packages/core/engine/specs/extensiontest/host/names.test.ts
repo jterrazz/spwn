@@ -13,9 +13,9 @@ import {
 import { background } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
+import { newMachine } from '../../../__tests__/extensiontest/machine.adapter.ts';
 import { calls, noMachine } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
-import { newMachine } from '../__setup__/machine.adapter.ts';
 
 const emptied = {
     answers: wire.document('', { machine: wire.text() }),

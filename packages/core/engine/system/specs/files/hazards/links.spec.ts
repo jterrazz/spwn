@@ -1,6 +1,6 @@
-import { bytes, code, context } from '../__setup__/disk.ts';
-import { asLaid, hazardous, link, untouched } from '../__setup__/hazardous.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
+import { bytes, code, context } from '../../../__tests__/files/disk.ts';
+import { asLaid, hazardous, link, untouched } from '../../../__tests__/files/hazardous.ts';
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';

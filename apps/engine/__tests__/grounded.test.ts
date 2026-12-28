@@ -4,7 +4,7 @@ import { userInfo } from 'node:os';
 import { join } from 'node:path';
 
 import { grounded } from '../grounded.ts';
-import { cleared, local, real, short } from './__setup__/ground.ts';
+import { cleared, local, real, short } from './support/ground.ts';
 
 afterEach(() => {
     cleared();

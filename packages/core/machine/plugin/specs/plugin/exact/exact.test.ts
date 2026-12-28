@@ -1,9 +1,6 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { own } from '../../../internal/application/archive.ts';
-import { exactly } from '../../../internal/application/exact.ts';
-import { source } from '../../../internal/application/source.ts';
 import {
     aMac,
     aptAnswers,
@@ -17,8 +14,11 @@ import {
     removal,
     updating,
     zed,
-} from '../__setup__/bench.ts';
-import { bunned } from '../__setup__/bunned.ts';
+} from '../../../__tests__/plugin/bench.ts';
+import { bunned } from '../../../__tests__/plugin/bunned.ts';
+import { own } from '../../../internal/application/archive.ts';
+import { exactly } from '../../../internal/application/exact.ts';
+import { source } from '../../../internal/application/source.ts';
 
 const context = background();
 

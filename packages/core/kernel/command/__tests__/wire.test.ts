@@ -5,7 +5,7 @@ import { wire } from '../../schema/schema.ts';
 import { lines } from '../lines.ts';
 import { lost } from '../modes.ts';
 import { remote } from '../wire.ts';
-import { across, breaking, judged, pipe, servedOn } from './__setup__/connection.ts';
+import { across, breaking, judged, pipe, servedOn } from './support/connection.ts';
 import {
     drink,
     empty,
@@ -19,9 +19,9 @@ import {
     status,
     tail,
     tidy,
-} from './__setup__/specimens.ts';
-import type { Greeting } from './__setup__/specimens.ts';
-import { demo, failure, handed } from './__setup__/told.ts';
+} from './support/specimens.ts';
+import type { Greeting } from './support/specimens.ts';
+import { demo, failure, handed } from './support/told.ts';
 
 const broken = bind(
     {

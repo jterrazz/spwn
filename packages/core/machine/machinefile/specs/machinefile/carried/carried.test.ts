@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { historyOf } from '../../../../../extension/bind.ts';
 import { keeps, recording } from '../../../../../extension/filed.ts';
 import { defineKey } from '../../../../../extension/key.ts';
@@ -8,9 +8,7 @@ import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
-import { compose } from '../../../composition.ts';
-import { applied, applies, diff, plan, record } from '../../../contract/documents.ts';
-import { Carrier } from '../__setup__/carrier.ts';
+import { Carrier } from '../../../__tests__/machinefile/carrier.ts';
 import {
     eachWord,
     listOfWords,
@@ -19,8 +17,10 @@ import {
     refusedOf,
     shownDigest,
     words,
-} from '../__setup__/proofs.ts';
-import { Held } from '../__setup__/root.adapter.ts';
+} from '../../../__tests__/machinefile/proofs.ts';
+import { Held } from '../../../__tests__/machinefile/root.adapter.ts';
+import { compose } from '../../../composition.ts';
+import { applied, applies, diff, plan, record } from '../../../contract/documents.ts';
 
 async function applying(
     machine: Machine,

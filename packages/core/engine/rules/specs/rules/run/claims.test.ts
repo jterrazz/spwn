@@ -1,4 +1,4 @@
-import { context, setup } from '../__setup__/calls.ts';
+import { context, setup } from '../../../__tests__/rules/calls.ts';
 
 function runner() {
     const { call, shelf } = setup();

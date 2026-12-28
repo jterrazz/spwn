@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { wordsOf } from '../../../../../engine/__tests__/extensiontest/spoken.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import {
     background,
@@ -8,10 +8,16 @@ import {
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
+import {
+    digestOf,
+    installing,
+    planning,
+    removal,
+    updating,
+} from '../../../__tests__/plugin/asked.ts';
+import { recordOf } from '../../../__tests__/plugin/bench.ts';
+import { following, inWorld } from '../../../__tests__/plugin/store.ts';
 import { changed } from '../../../contract/documents.ts';
-import { digestOf, installing, planning, removal, updating } from '../__setup__/asked.ts';
-import { recordOf } from '../__setup__/bench.ts';
-import { following, inWorld } from '../__setup__/store.ts';
 
 const context = background();
 

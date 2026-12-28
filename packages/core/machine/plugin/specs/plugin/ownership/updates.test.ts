@@ -1,17 +1,17 @@
 import { settled } from '@spwn/test/double';
 
-import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { wordsOf } from '../../../../../engine/__tests__/extensiontest/spoken.ts';
 import { updatesOf } from '../../../../../extension/filed.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { progressingOn } from '../../../../../kernel/call/progress.ts';
 import { named, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background, recordedPart, recording } from '../../../../../kernel/confirmation/context.ts';
+import { installing, updating } from '../../../__tests__/plugin/asked.ts';
+import { requirements, walk } from '../../../__tests__/plugin/ownership/walk.adapter.ts';
+import type { Manager } from '../../../__tests__/plugin/ownership/walk.adapter.ts';
+import { following, inWorld } from '../../../__tests__/plugin/store.ts';
+import type { World } from '../../../__tests__/plugin/world.adapter.ts';
 import { changed } from '../../../contract/documents.ts';
-import { installing, updating } from '../__setup__/asked.ts';
-import { following, inWorld } from '../__setup__/store.ts';
-import type { World } from '../__setup__/world.adapter.ts';
-import { requirements, walk } from './__setup__/walk.adapter.ts';
-import type { Manager } from './__setup__/walk.adapter.ts';
 
 const tool = '@fleet/tool';
 const managers = ['apt', 'formula', 'cask'] as const;

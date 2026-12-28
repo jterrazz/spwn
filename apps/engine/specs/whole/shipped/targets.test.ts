@@ -6,7 +6,7 @@ import { inProcess } from '@spwn/core/kernel/record/process';
 import { over, shownBy } from '@spwn/core/machine/machine';
 import { compose as journal } from '@spwn/primitives/journal';
 
-import { found } from '../../../__tests__/__setup__/lasting.ts';
+import { found } from '../../../__tests__/support/lasting.ts';
 import { guarded, One } from '../../../guarded.ts';
 
 const alpha = { ephemeral: true, id: 'alpha', name: 'Alpha', state: 'stopped' } as const;

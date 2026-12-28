@@ -1,9 +1,9 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import { stalled } from '../../../../hypervisor/contract/modes.ts';
-import type { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { before, cancellable, said } from '../../../__tests__/image/build/cancelling.ts';
+import { held, listed, names } from '../../../__tests__/image/replaced.ts';
 import { cancelled, cancelledLeft } from '../../../contract/cancelled.ts';
-import { held, listed, names } from '../__setup__/replaced.ts';
-import { before, cancellable, said } from './__setup__/cancelling.ts';
 
 const context = background();
 

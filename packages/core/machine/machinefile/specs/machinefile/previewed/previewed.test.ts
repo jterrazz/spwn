@@ -1,11 +1,12 @@
 import { settled } from '@spwn/test/double';
 
-import { mark as marking } from '../../../../../extension/__tests__/__setup__/machine.ts';
+import { mark as marking } from '../../../../../extension/__tests__/support/machine.ts';
 import { remember } from '../../../../../extension/bind.ts';
 import { Key } from '../../../../../extension/key.ts';
 import type { Traits } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { machineOf, projectOf, words } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
 import { applies, follows, nights } from '../../../contract/documents.ts';
 import { Foreseeing } from '../../../internal/application/foreseeing.ts';
@@ -14,7 +15,6 @@ import type { Press } from '../../../internal/application/presses.ts';
 import { uncovered, unreadOf, unsaid } from '../../../internal/domain/covering.ts';
 import type { Foreseen, Held } from '../../../internal/domain/covering.ts';
 import { projectOf as doorOf, sourced } from '../../../internal/infrastructure/files/files.ts';
-import { machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 // value: what a preview keeps that left one thing to the machine, of that kind.
 function seen(kind: string): Foreseen {

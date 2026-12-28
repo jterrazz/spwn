@@ -1,10 +1,10 @@
 import { readAnswer } from '../../../../../kernel/channel/channel.ts';
 import { background, withStop } from '../../../../../kernel/confirmation/context.ts';
-import { counted } from '../__setup__/forged.ts';
-import { cutAll, dialOf, newMacOf, pairOf, reachOf } from '../__setup__/linktest.ts';
-import type { Mac } from '../__setup__/linktest.ts';
-import { asked, code, said } from '../__setup__/reading.ts';
-import { act, ending, jobbed } from './__setup__/act.ts';
+import { counted } from '../../../__tests__/link/forged.ts';
+import { cutAll, dialOf, newMacOf, pairOf, reachOf } from '../../../__tests__/link/linktest.ts';
+import type { Mac } from '../../../__tests__/link/linktest.ts';
+import { asked, code, said } from '../../../__tests__/link/reading.ts';
+import { act, ending, jobbed } from '../../../__tests__/link/stopped/act.ts';
 
 afterEach(cutAll);
 

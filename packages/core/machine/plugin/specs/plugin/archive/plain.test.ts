@@ -3,9 +3,9 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { planning } from '../../../__tests__/plugin/asked.ts';
+import { bench, folder, readsTheArchive } from '../../../__tests__/plugin/bench.ts';
 import { answered } from '../../../internal/application/answered.ts';
-import { planning } from '../__setup__/asked.ts';
-import { bench, folder, readsTheArchive } from '../__setup__/bench.ts';
 
 const ubuntu = 'Hit:9 http://archive.ubuntu.com/ubuntu noble InRelease\n';
 

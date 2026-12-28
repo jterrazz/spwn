@@ -6,10 +6,10 @@ import { dial } from '../dial.ts';
 import { answer } from '../door.ts';
 import type { Door } from '../door.ts';
 import { agreed, algorithms, signing } from '../key.ts';
-import { book, Held, outcome, pair, rekey, turns } from './__setup__/held.ts';
-import type { Mode } from './__setup__/held.ts';
-import { ecdhInit, ecdhReplyType, kexInit, newKeys, Raw } from './__setup__/raw.ts';
-import { served } from './__setup__/served.ts';
+import { book, Held, outcome, pair, rekey, turns } from './support/held.ts';
+import type { Mode } from './support/held.ts';
+import { ecdhInit, ecdhReplyType, kexInit, newKeys, Raw } from './support/raw.ts';
+import { served } from './support/served.ts';
 
 // value: a door of the proof, `mini`, that trusts `studio`, draws `drawn` as its challenge, tells what broke, and
 // hands the cut of each connection's handshake limit to the proof, which no real clock waits on. It reads mini's key

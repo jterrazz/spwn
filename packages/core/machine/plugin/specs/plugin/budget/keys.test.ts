@@ -1,11 +1,11 @@
 import { settled } from '@spwn/test/double';
 
-import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { wordsOf } from '../../../../../engine/__tests__/extensiontest/spoken.ts';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { asOne } from '../../../../../kernel/confirmation/sharing.ts';
-import { inWorld } from '../__setup__/store.ts';
-import { count } from './__setup__/big.ts';
+import { count } from '../../../__tests__/plugin/budget/big.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 
 const plugin = (name: string): string =>
     `kind: plugin\nsummary: 'One.'\napp: { install: { apt: [${name}] } }\n`;

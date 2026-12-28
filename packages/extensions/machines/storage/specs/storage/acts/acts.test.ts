@@ -4,8 +4,6 @@ import { settled } from '@spwn/test/double';
 import { existsSync, lstatSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { keeps, leaves } from '../../../contract/acts.ts';
-import { storage } from '../../../extension.ts';
 import {
     cleared,
     laid,
@@ -16,7 +14,9 @@ import {
     scratch,
     set,
     sums,
-} from '../__setup__/homes.ts';
+} from '../../../__tests__/storage/homes.ts';
+import { keeps, leaves } from '../../../contract/acts.ts';
+import { storage } from '../../../extension.ts';
 
 // value: another program's tree in a home whose roots are the system's defaults: its state, its stores, its logs, its
 // machines, its settings and its caches, each in the folder of its name in a root, and the owner's files beside.

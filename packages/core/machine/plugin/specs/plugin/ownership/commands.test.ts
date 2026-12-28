@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { bench, installing, recordOf, removal } from '../__setup__/bench.ts';
-import { requirements, walk } from './__setup__/walk.adapter.ts';
+import { bench, installing, recordOf, removal } from '../../../__tests__/plugin/bench.ts';
+import { requirements, walk } from '../../../__tests__/plugin/ownership/walk.adapter.ts';
 
 const tool = '@fleet/tool';
 const context = background();

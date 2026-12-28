@@ -5,9 +5,9 @@ import { byLeaf } from '../../../../../extension/filed.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
+import { fails, machineOf, projectOf } from '../../../__tests__/machinefile/proofs.ts';
 import { compose, declared } from '../../../composition.ts';
 import { follows } from '../../../contract/documents.ts';
-import { fails, machineOf, projectOf } from '../__setup__/proofs.ts';
 
 async function refusal(read: () => Promise<unknown>): Promise<string> {
     try {

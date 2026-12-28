@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import type { AsRoot, Prepared } from '../../../../../extension/key.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
@@ -8,10 +8,10 @@ import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
+import { atHome, awake, fails, wallpaper } from '../../../__tests__/setting/proofs.ts';
+import { Store } from '../../../__tests__/setting/shelf.adapter.ts';
 import { over } from '../../../composition.ts';
 import { Settings } from '../../../internal/application/settings.ts';
-import { atHome, awake, fails, wallpaper } from '../__setup__/proofs.ts';
-import { Store } from '../__setup__/shelf.adapter.ts';
 
 // value: the rights of a plan of the proofs: each admin step handed is written down, and answers `exit`.
 function rights(ran: string[], exit = 0): AsRoot {

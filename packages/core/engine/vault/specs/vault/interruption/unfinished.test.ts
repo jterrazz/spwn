@@ -1,5 +1,5 @@
-import type { Mac } from '../__setup__/mac.ts';
-import { asked, list, must, newMac, restart } from '../__setup__/mac.ts';
+import type { Mac } from '../../../__tests__/vault/mac.ts';
+import { asked, list, must, newMac, restart } from '../../../__tests__/vault/mac.ts';
 
 const name = 'deploy-token';
 const again = `its removal is not finished: run \`spwn-next vault remove ${name} --yes\` again`;

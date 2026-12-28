@@ -1,9 +1,9 @@
 import { appendFileSync, constants, copyFileSync, writeFileSync } from 'node:fs';
 
-import { ticked } from '../__setup__/born.ts';
-import { context } from '../__setup__/disk.ts';
-import { hazardous } from '../__setup__/hazardous.ts';
-import { realKernels, settled } from '../__setup__/real.ts';
+import { ticked } from '../../../__tests__/files/born.ts';
+import { context } from '../../../__tests__/files/disk.ts';
+import { hazardous } from '../../../__tests__/files/hazardous.ts';
+import { realKernels, settled } from '../../../__tests__/files/real.ts';
 
 // invariant: the disk of a Mac clones a file whole with its instant, and any other makes a file anew.
 const keeps = process.platform === 'darwin';

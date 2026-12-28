@@ -12,14 +12,14 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { cleaned, fresh } from '../../../__tests__/machine/copying.ts';
+import { code, owned, pinned } from '../../../__tests__/machine/owned.ts';
 import { inGuest, login } from '../../../composition.ts';
 import { badCommand, badName } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
-import { cleaned, fresh } from '../__setup__/copying.ts';
-import { code, owned, pinned } from '../__setup__/owned.ts';
 
 const context = background();
 

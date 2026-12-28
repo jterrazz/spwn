@@ -5,7 +5,7 @@ import ts from 'typescript';
 import {
     declarations,
     declaredFile,
-} from '../../../packages/core/plugin/specs/schema/provision/__setup__/cases.ts';
+} from '../../../packages/core/plugin/__tests__/schema/provision/cases.ts';
 import { filesOnDisk } from '../../__setup__/files.ts';
 import { lineOf, nodesOf, productFiles } from '../__setup__/syntax.ts';
 import { load } from '../__setup__/tree.ts';

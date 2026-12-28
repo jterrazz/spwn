@@ -1,19 +1,9 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { taken } from '../../../../hypervisor/contract/modes.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { locks } from '../../../composition.ts';
-import { here } from '../../../contract/images.ts';
-import {
-    buildFailed,
-    nameHeld,
-    noImage,
-    noRecipe,
-    running,
-    unpinned,
-} from '../../../contract/modes.ts';
 import {
     base,
     bookOn,
@@ -25,8 +15,18 @@ import {
     plant,
     plantAt,
     tagged,
-} from '../__setup__/images.ts';
-import type { Project } from '../__setup__/images.ts';
+} from '../../../__tests__/image/images.ts';
+import type { Project } from '../../../__tests__/image/images.ts';
+import { locks } from '../../../composition.ts';
+import { here } from '../../../contract/images.ts';
+import {
+    buildFailed,
+    nameHeld,
+    noImage,
+    noRecipe,
+    running,
+    unpinned,
+} from '../../../contract/modes.ts';
 
 const context = background();
 

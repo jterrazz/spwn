@@ -3,12 +3,12 @@ import { join } from 'node:path';
 
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { cleaned, copying, names, text } from '../../../__tests__/machine/copying.ts';
+import type { Copying } from '../../../__tests__/machine/copying.ts';
+import { sh } from '../../../__tests__/machine/shell.adapter.ts';
 import type { Said } from '../../../internal/application/gateway/guest.ts';
 import { sweeper } from '../../../internal/domain/leftovers.ts';
 import { reader, writer } from '../../../internal/domain/scripts.ts';
-import { cleaned, copying, names, text } from '../__setup__/copying.ts';
-import type { Copying } from '../__setup__/copying.ts';
-import { sh } from '../__setup__/shell.adapter.ts';
 
 // value: a machine whose connection falls silent for good: every command that runs in it ends there, and each one
 // asked after, until it is `back`, and all is well from then on; `closed` counts how many times each connection was let

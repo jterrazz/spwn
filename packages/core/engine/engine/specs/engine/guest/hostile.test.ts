@@ -25,7 +25,7 @@ import {
     swapped,
     textOf,
     written,
-} from './__setup__/guest.ts';
+} from '../../../__tests__/engine/guest/guest.ts';
 
 describe('hostile', () => {
     afterEach(settled);

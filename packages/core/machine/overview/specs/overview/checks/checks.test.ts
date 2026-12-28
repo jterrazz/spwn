@@ -1,12 +1,12 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { expecting, library } from '../../../__tests__/overview/library.ts';
 import { compose, judging } from '../../../composition.ts';
 import type { Checked } from '../../../composition.ts';
 import type { Row } from '../../../contract/rows.ts';
-import { expecting, library } from '../__setup__/library.ts';
 
 const context = background();
 

@@ -10,10 +10,10 @@ import { maintenance } from '../maintained.ts';
 import { signing } from '../signing.ts';
 import { spelled } from '../spelled.ts';
 import type { Identified } from '../spelled.ts';
-import { names, settled } from './__setup__/specimens.ts';
-import { boxed, fleetOf, unread } from './__setup__/spelled.ts';
-import { gate } from './__setup__/staged.ts';
-import type { Gate } from './__setup__/staged.ts';
+import { names, settled } from './support/specimens.ts';
+import { boxed, fleetOf, unread } from './support/spelled.ts';
+import { gate } from './support/staged.ts';
+import type { Gate } from './support/staged.ts';
 
 // value: an act of a Machinefile that reads, runs one step inside its machine, held at the machine's gate, then records.
 function filing(name: string, gates: Readonly<Record<string, Gate>>, ran: string[]): Handler {

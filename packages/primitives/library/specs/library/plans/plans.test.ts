@@ -1,12 +1,12 @@
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { held as failure } from '@spwn/core/kernel/failure/failure';
 
+import { Clones } from '../../../__tests__/library/clones.adapter.ts';
+import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
+import { followedOf, yoursOf } from '../../../__tests__/library/held.ts';
+import { reachable, shipped, tools } from '../../../__tests__/library/sources.ts';
 import type { Source } from '../../../internal/application/gateway/gateways.ts';
 import { Library } from '../../../internal/application/library.ts';
-import { Clones } from '../__setup__/clones.adapter.ts';
-import { Mapped } from '../__setup__/filesystem.adapter.ts';
-import { followedOf, yoursOf } from '../__setup__/held.ts';
-import { reachable, shipped, tools } from '../__setup__/sources.ts';
 
 const context = background();
 const fleet = 'git@github.com:acme/fleet.git';

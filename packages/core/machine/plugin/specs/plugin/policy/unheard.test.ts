@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
-import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
+import { wordsOf } from '../../../../../engine/__tests__/extensiontest/spoken.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 
 const tool = '@fleet/tool';
 const manifest = "kind: plugin\nsummary: 'By uv.'\napp:\n    install:\n        uv: tool\n";

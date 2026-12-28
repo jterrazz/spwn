@@ -1,8 +1,8 @@
+import { context } from '../../../__tests__/environment/plan.ts';
+import { code, Recorded, thrown, words } from '../../../__tests__/environment/runner.adapter.ts';
 import { codesign } from '../../../composition.ts';
 import { unsigned } from '../../../contract/errors.ts';
 import type { Command, Ran } from '../../../contract/local.ts';
-import { context } from '../../__setup__/plan.ts';
-import { code, Recorded, thrown, words } from '../../__setup__/runner.adapter.ts';
 
 const at = '/usr/bin/codesign';
 

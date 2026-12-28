@@ -12,7 +12,7 @@ import { background } from '../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import { shownAs } from '../../../kernel/confirmation/known.ts';
 import { from } from '../../../kernel/failure/mode.ts';
-import { homeAnswers } from '../../../machine/plugin/specs/plugin/__setup__/home.adapter.ts';
+import { homeAnswers } from '../../../machine/plugin/__tests__/plugin/home.adapter.ts';
 import { Effect } from '../../../plugin/plugin.ts';
 import { debian, library } from './library.ts';
 import { fleet } from './machines.ts';

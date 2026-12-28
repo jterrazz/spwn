@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { inWorld, planOf } from '../__setup__/store.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 
 function doesOf(answered: string): readonly string[] {
     return [...answered.matchAll(/"does":"(?<does>[^"]*)"/gu)].map((one) => one.groups?.does ?? '');

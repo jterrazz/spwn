@@ -12,8 +12,8 @@ import {
     pinned,
     plant,
     plantAt,
-} from '../__setup__/images.ts';
-import { answering, fetchedAt, held, listed, names } from '../__setup__/replaced.ts';
+} from '../../../__tests__/image/images.ts';
+import { answering, fetchedAt, held, listed, names } from '../../../__tests__/image/replaced.ts';
 
 const context = background();
 const unread = async () => await Promise.reject(new Error('unread'));

@@ -1,8 +1,8 @@
 import { marshal } from '../../../../../kernel/call/json.ts';
+import { projectOf } from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
 import { followsNone } from '../../../contract/modes.ts';
 import { plan } from '../../../internal/infrastructure/page/plan.ts';
-import { projectOf } from '../__setup__/proofs.ts';
 
 describe('page', () => {
     test('testThePageOfAMachinefileAppliesThePlanItShowsAndNoOther: its steps, its digest, and one Apply that hands back that digest', () => {

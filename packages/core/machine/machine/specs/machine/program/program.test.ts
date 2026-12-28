@@ -1,13 +1,13 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { built, Guest, shippedOf } from '../../../__tests__/machine/guest.ts';
+import { Guests } from '../../../__tests__/machine/guests.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
+import { codeOf, kept, pin, version } from '../../../__tests__/machine/program/kept.ts';
 import { over } from '../../../composition.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
 import { before, hello, programPath, sum, swap, write } from '../../../internal/domain/program.ts';
-import { built, Guest, shippedOf } from '../__setup__/guest.ts';
-import { Guests } from '../__setup__/guests.ts';
-import { Host } from '../__setup__/host.adapter.ts';
-import { codeOf, kept, pin, version } from './__setup__/kept.ts';
 
 const elsewhere = 'SHA256:YW5vdGhlci1tYWNoaW5lLWFuc3dlcnMtd2l0aC10aGlz';
 const older = 'spwn-next 0.1.0\n';

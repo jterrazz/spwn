@@ -1,10 +1,10 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { cask, confine, escalates, recordOf, Shelf, zed } from '../../../__tests__/plugin/bench.ts';
+import { Brewed } from '../../../__tests__/plugin/formula/brewed.adapter.ts';
 import { compose } from '../../../composition.ts';
 import { named } from '../../../internal/domain/places.ts';
-import { cask, confine, escalates, recordOf, Shelf, zed } from '../__setup__/bench.ts';
-import { Brewed } from './__setup__/brewed.adapter.ts';
 
 const context = background();
 const encoder = new TextEncoder();

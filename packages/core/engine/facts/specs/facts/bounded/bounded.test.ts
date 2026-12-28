@@ -1,8 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { admitting } from '../../../../device/contract/presented.ts';
-import { settled } from '../__setup__/clock.ts';
-import { Cupboard } from '../__setup__/cupboard.ts';
-import { Desk, slow } from '../__setup__/desk.ts';
+import { settled } from '../../../__tests__/facts/clock.ts';
+import { Cupboard } from '../../../__tests__/facts/cupboard.ts';
+import { Desk, slow } from '../../../__tests__/facts/desk.ts';
 
 const minute = 60_000;
 const hour = 60 * minute;

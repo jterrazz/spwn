@@ -3,8 +3,8 @@ import { background, recordedTarget, recordTarget } from '@spwn/core/kernel/conf
 
 import { guarded, One } from '../guarded.ts';
 import { excused, lined } from '../lined.ts';
-import { kept } from './__setup__/ground.ts';
-import { change, naming, read, settled } from './__setup__/specimens.ts';
+import { kept } from './support/ground.ts';
+import { change, naming, read, settled } from './support/specimens.ts';
 
 const answers = async (): Promise<unknown> => await Promise.resolve({});
 

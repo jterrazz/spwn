@@ -7,8 +7,8 @@ import { dirname, join } from 'node:path';
 
 import { program } from '../program.ts';
 import type { Beside } from '../program.ts';
-import { cleared, short } from './__setup__/ground.ts';
-import { laidOut, lay } from './__setup__/laid.ts';
+import { cleared, short } from './support/ground.ts';
+import { laidOut, lay } from './support/laid.ts';
 
 const context = background();
 const decoder = new TextDecoder();

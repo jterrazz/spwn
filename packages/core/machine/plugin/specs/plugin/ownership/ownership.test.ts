@@ -1,11 +1,15 @@
 import { settled } from '@spwn/test/double';
 
-import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { wordsOf } from '../../../../../engine/__tests__/extensiontest/spoken.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { installing, recordOf } from '../__setup__/bench.ts';
-import { holding } from '../__setup__/keyed.ts';
-import { requirements, walk } from './__setup__/walk.adapter.ts';
-import type { Fault, Manager, Operation } from './__setup__/walk.adapter.ts';
+import { installing, recordOf } from '../../../__tests__/plugin/bench.ts';
+import { holding } from '../../../__tests__/plugin/keyed.ts';
+import { requirements, walk } from '../../../__tests__/plugin/ownership/walk.adapter.ts';
+import type {
+    Fault,
+    Manager,
+    Operation,
+} from '../../../__tests__/plugin/ownership/walk.adapter.ts';
 
 const managers: readonly Manager[] = ['apt', 'formula', 'cask'];
 const operations: readonly Operation[] = ['install', 'key', 'move', 'repair', 'remove', 'drop'];

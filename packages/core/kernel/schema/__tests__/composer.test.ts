@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { Reading } from '../reading.ts';
 import type { Node } from '../schema.ts';
 import { tree } from '../tree.ts';
-import { attacks, byteAttacks } from './__setup__/attacks.ts';
-import { recipes } from './__setup__/recipes.ts';
+import { attacks, byteAttacks } from './support/attacks.ts';
+import { recipes } from './support/recipes.ts';
 
 // value: the frozen documents, each its bytes and its reading, gzipped.
 const frozen = join(import.meta.dir, '__fixtures__/frozen');

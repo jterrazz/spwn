@@ -1,8 +1,7 @@
 import { settled } from '@spwn/test/double';
 
-import { conformances } from '../../../../../engine/specs/extensiontest/__setup__/conforms.ts';
+import { conformances } from '../../../../../engine/__tests__/extensiontest/conforms.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { compose, store } from '../../../composition.ts';
 import {
     bench,
     installing,
@@ -14,7 +13,8 @@ import {
     Shelf,
     simulates,
     updating,
-} from '../__setup__/bench.ts';
+} from '../../../__tests__/plugin/bench.ts';
+import { compose, store } from '../../../composition.ts';
 
 const context = background();
 

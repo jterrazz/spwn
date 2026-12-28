@@ -7,10 +7,10 @@ import { failed, refused } from '../../../../../kernel/failure/failure.ts';
 import { Mode } from '../../../../../kernel/failure/mode.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { noMachine } from '../../../../host/host.ts';
+import { opened } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
 import type { Core } from '../../../composition.ts';
 import type { Notice } from '../../../contract/notices.ts';
-import { opened } from '../__setup__/opened.ts';
 
 // value: things that arrive one by one, each waited for in turn; past `most` held unread, the next is lost.
 class Arrivals<T> {

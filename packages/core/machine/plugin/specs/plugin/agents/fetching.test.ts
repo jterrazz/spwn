@@ -11,9 +11,9 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { finding } from '../../../__tests__/plugin/shell.ts';
 import { placesSkill } from '../../../internal/domain/agented.ts';
 import { agents } from '../../../internal/domain/agents.ts';
-import { finding } from '../__setup__/shell.ts';
 
 const homes: string[] = [];
 

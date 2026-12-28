@@ -1,7 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import { imageFiles } from '../../../../machinefile/contract/machinefile.ts';
+import { said } from '../../../__tests__/image/build/cancelling.ts';
 import {
     base,
     builder,
@@ -11,9 +12,8 @@ import {
     older,
     pinned,
     plantAt,
-} from '../__setup__/images.ts';
-import { fetchedAt } from '../__setup__/replaced.ts';
-import { said } from './__setup__/cancelling.ts';
+} from '../../../__tests__/image/images.ts';
+import { fetchedAt } from '../../../__tests__/image/replaced.ts';
 
 const context = background();
 const typed = `spwn-next images build ${devFile}`;

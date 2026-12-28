@@ -1,5 +1,5 @@
-import { settled } from '../__setup__/clock.ts';
-import { cups, Desk } from '../__setup__/desk.ts';
+import { settled } from '../../../__tests__/facts/clock.ts';
+import { cups, Desk } from '../../../__tests__/facts/desk.ts';
 
 describe('acts', () => {
     test('makes a fact stale when it begins and when it ends', async () => {

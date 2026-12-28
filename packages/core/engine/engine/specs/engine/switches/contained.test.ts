@@ -6,11 +6,11 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { nowhere } from '../../../../host/nowhere.ts';
+import { composed, listedOn, toldOf } from '../../../__tests__/engine/switches/composed.ts';
+import type { Ground } from '../../../__tests__/engine/switches/composed.ts';
+import { watched } from '../../../__tests__/engine/switches/watcher.ts';
 import { openSwitches, store } from '../../../internal/application/rows.ts';
 import { Switches } from '../../../internal/application/switches.ts';
-import { composed, listedOn, toldOf } from './__setup__/composed.ts';
-import type { Ground } from './__setup__/composed.ts';
-import { watched } from './__setup__/watcher.ts';
 
 const none = (): Ground => ({ declared: '', follows: '' });
 

@@ -1,13 +1,19 @@
 import { background } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 
+import {
+    address,
+    guestOf,
+    neighbour,
+    servedBy,
+    signedInMac,
+} from '../../../__tests__/ports/mac.ts';
+import type { Mac } from '../../../__tests__/ports/mac.ts';
+import { failure, share, unbounded } from '../../../__tests__/ports/machines.ts';
 import { audience } from '../../../contract/ports.ts';
 import { declared } from '../../../internal/application/declaration.ts';
 import { Ports } from '../../../internal/application/ports.ts';
 import { ports as drawn } from '../../../internal/infrastructure/page/ports.ts';
-import { address, guestOf, neighbour, servedBy, signedInMac } from '../__setup__/mac.ts';
-import type { Mac } from '../__setup__/mac.ts';
-import { failure, share, unbounded } from '../__setup__/machines.ts';
 
 const target = `http://${address}:9000`;
 

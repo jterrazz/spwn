@@ -12,7 +12,7 @@ import {
     names,
     rowsIn,
     shapeOf,
-} from '../../../internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
+} from '../../../internal/infrastructure/sqlite/__tests__/support/held.ts';
 import { open } from '../../../internal/infrastructure/sqlite/sqlite.ts';
 
 const context = background();

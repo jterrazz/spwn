@@ -3,9 +3,9 @@ import { settled } from '@spwn/test/double';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { cleared, lay, mac, plist, runs } from '../../../__tests__/automations/ground.ts';
+import type { Ground } from '../../../__tests__/automations/ground.ts';
 import { automations } from '../../../extension.ts';
-import { cleared, lay, mac, plist, runs } from '../__setup__/ground.ts';
-import type { Ground } from '../__setup__/ground.ts';
 
 const label = 'com.example.backup';
 

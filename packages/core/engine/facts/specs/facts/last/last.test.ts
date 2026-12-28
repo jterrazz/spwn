@@ -1,7 +1,7 @@
-import { drawing } from '../__setup__/chance.ts';
-import { settled } from '../__setup__/clock.ts';
-import { Cupboard } from '../__setup__/cupboard.ts';
-import { Desk, slow } from '../__setup__/desk.ts';
+import { drawing } from '../../../__tests__/facts/chance.ts';
+import { settled } from '../../../__tests__/facts/clock.ts';
+import { Cupboard } from '../../../__tests__/facts/cupboard.ts';
+import { Desk, slow } from '../../../__tests__/facts/desk.ts';
 
 describe('last', () => {
     test('hands the word it has while a new one is read, and says when that differs', async () => {

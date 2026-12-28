@@ -1,6 +1,6 @@
 import { bites } from '../schema.ts';
-import { property } from './__setup__/property.ts';
-import { recipes } from './__setup__/recipes.ts';
+import { property } from './support/property.ts';
+import { recipes } from './support/recipes.ts';
 
 // value: a fake kitchen: it lights the fire a recipe asks for, and answers what it saw.
 function lit(want: string): (document: string) => string {

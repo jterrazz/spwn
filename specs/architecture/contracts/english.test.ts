@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { spoken } from '../../../packages/core/engine/specs/extensiontest/__setup__/spoken.ts';
+import { spoken } from '../../../packages/core/engine/__tests__/extensiontest/spoken.ts';
 import { inC, saidInC } from '../../../packages/core/machine/plugin/internal/domain/spoken.ts';
 
 const guest = join(import.meta.dir, '../../../apps/engine/specs/whole/fleet/__fixtures__/guest.ts');

@@ -1,10 +1,10 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { composed, dumped, toldOf } from '../../../__tests__/engine/switches/composed.ts';
+import type { Ground } from '../../../__tests__/engine/switches/composed.ts';
 import { openSwitches } from '../../../internal/application/rows.ts';
 import { Switches } from '../../../internal/application/switches.ts';
-import { composed, dumped, toldOf } from './__setup__/composed.ts';
-import type { Ground } from './__setup__/composed.ts';
 
 const context = background();
 const enable = ['chosen', 'enable', '--on', 'dev'];

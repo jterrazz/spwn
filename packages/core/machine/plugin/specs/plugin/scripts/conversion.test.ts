@@ -13,8 +13,8 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { installing, recordOf } from '../__setup__/bench.ts';
-import { convert, folder, inWorld, planOf } from '../__setup__/store.ts';
+import { installing, recordOf } from '../../../__tests__/plugin/bench.ts';
+import { convert, folder, inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 
 const revision = 'dfbf8c510a15e4f824e46d2676eaed4e898449c5';
 const targets = [

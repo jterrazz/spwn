@@ -1,6 +1,6 @@
+import { thrown } from '../../../__tests__/environment/runner.adapter.ts';
+import { blob, blobBytes, head, headBytes } from '../../../__tests__/typed/clone/objects.ts';
 import { Answers } from '../../../internal/domain/batch.ts';
-import { thrown } from '../../__setup__/runner.adapter.ts';
-import { blob, blobBytes, head, headBytes } from './__setup__/objects.ts';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

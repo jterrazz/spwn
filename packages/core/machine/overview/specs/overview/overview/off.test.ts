@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { marshal } from '../../../../../kernel/call/json.ts';
 import { compose } from '../../../composition.ts';
 import { overview } from '../../../internal/infrastructure/page/overview.ts';

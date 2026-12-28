@@ -1,11 +1,10 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { compose } from '../../../composition.ts';
 import {
     bench,
     escalates,
@@ -16,10 +15,11 @@ import {
     scriptSum,
     Shelf,
     simulates,
-} from '../__setup__/bench.ts';
-import type { Bench } from '../__setup__/bench.ts';
-import { withEmptyBun } from '../__setup__/empty.adapter.ts';
-import { homeless } from '../__setup__/home.adapter.ts';
+} from '../../../__tests__/plugin/bench.ts';
+import type { Bench } from '../../../__tests__/plugin/bench.ts';
+import { withEmptyBun } from '../../../__tests__/plugin/empty.adapter.ts';
+import { homeless } from '../../../__tests__/plugin/home.adapter.ts';
+import { compose } from '../../../composition.ts';
 
 const context = background();
 const encoder = new TextEncoder();

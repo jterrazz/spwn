@@ -13,8 +13,8 @@ import {
     requiring,
     simulates,
     simulating,
-} from '../__setup__/bench.ts';
-import type { Bench } from '../__setup__/bench.ts';
+} from '../../../__tests__/plugin/bench.ts';
+import type { Bench } from '../../../__tests__/plugin/bench.ts';
 
 const context = background();
 

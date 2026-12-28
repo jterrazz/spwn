@@ -1,5 +1,5 @@
 import { same } from '../key.ts';
-import { Counting } from './__setup__/counting.ts';
+import { Counting } from './support/counting.ts';
 
 describe('key', () => {
     test('two fingerprints are compared by the cipher, whatever they hold', () => {

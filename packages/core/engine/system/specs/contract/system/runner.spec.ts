@@ -1,9 +1,9 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
+import { code, context } from '../../../__tests__/environment/installed.ts';
+import { computers, onTheRealKernel, suiteRun } from '../../../__tests__/environment/system.ts';
 import { interrupted, noProgram, tooLoud } from '../../../contract/errors.ts';
 import type { Command } from '../../../contract/local.ts';
-import { code, context } from '../../__setup__/installed.ts';
-import { computers, onTheRealKernel, suiteRun } from '../../__setup__/system.ts';
 import { integration } from '../contract.specification.ts';
 
 describe('runner', () => {

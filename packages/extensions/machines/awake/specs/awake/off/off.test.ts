@@ -2,9 +2,9 @@ import { background } from '@spwn/core/engine/extensiontest';
 import type { Context } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 
+import { answering, kept, letGo, refusedWith, term } from '../../../__tests__/awake/awake.ts';
+import { at, laptop, moment, on } from '../../../__tests__/awake/laptop.ts';
 import { ends, lidOwed } from '../../../internal/application/awake.ts';
-import { answering, kept, letGo, refusedWith, term } from '../__setup__/awake.ts';
-import { at, laptop, moment, on } from '../__setup__/laptop.ts';
 
 describe('off', () => {
     afterEach(settled);

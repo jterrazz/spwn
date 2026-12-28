@@ -9,7 +9,7 @@ import { changed, untold } from '../../../../kernel/confirmation/known.ts';
 import { failed } from '../../../../kernel/failure/failure.ts';
 import { Mode } from '../../../../kernel/failure/mode.ts';
 import { document } from '../../../../kernel/page/document.ts';
-import { conformances } from '../__setup__/conforms.ts';
+import { conformances } from '../../../__tests__/extensiontest/conforms.ts';
 
 const held = 'the extension: the core can hold it';
 const called = 'a call: it says how it is used and how each failure is repaired';

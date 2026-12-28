@@ -14,7 +14,7 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { cleared, filed, madeHome, planted } from './__setup__/guest.ts';
+import { cleared, filed, madeHome, planted } from '../../../__tests__/engine/guest/guest.ts';
 
 const context = background();
 const keys = '.ssh/authorized_keys';

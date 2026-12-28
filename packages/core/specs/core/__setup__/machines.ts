@@ -5,9 +5,9 @@ import { join } from 'node:path';
 
 import { compose } from '../../../core.ts';
 import type { Besides, Grounds } from '../../../core.ts';
-import { Anchor } from '../../../engine/device/specs/device/__setup__/anchor.adapter.ts';
-import { Key } from '../../../engine/device/specs/device/__setup__/key.ts';
-import { Presence } from '../../../engine/device/specs/device/__setup__/presence.ts';
+import { Anchor } from '../../../engine/device/__tests__/device/anchor.adapter.ts';
+import { Key } from '../../../engine/device/__tests__/device/key.ts';
+import { Presence } from '../../../engine/device/__tests__/device/presence.ts';
 import type { Core, Given, World } from '../../../engine/engine/composition.ts';
 import { createSystem, realKernel } from '../../../engine/system/composition.ts';
 import type { Kernel } from '../../../engine/system/contract/kernel.ts';

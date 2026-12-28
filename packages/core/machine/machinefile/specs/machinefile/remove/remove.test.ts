@@ -1,14 +1,12 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { historyOf } from '../../../../../extension/bind.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { baked, compose } from '../../../composition.ts';
-import { applies, plan, record } from '../../../contract/documents.ts';
 import {
     chores,
     fails,
@@ -19,7 +17,9 @@ import {
     refusedOf,
     shownDigest,
     words,
-} from '../__setup__/proofs.ts';
+} from '../../../__tests__/machinefile/proofs.ts';
+import { baked, compose } from '../../../composition.ts';
+import { applies, plan, record } from '../../../contract/documents.ts';
 
 // value: the apply as a surface other than the command line asks it, with a yes and no name.
 function confirmedYes(part: Extension, machine: Machine): (raw: string) => Promise<string> {

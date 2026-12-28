@@ -3,9 +3,9 @@ import { from } from '@spwn/core/kernel/failure/mode';
 
 import { Operations } from '../operations.ts';
 import type { Operation } from '../registry.ts';
-import { asker, fieldOf, found, lasting, reading } from './__setup__/lasting.ts';
-import { settled } from './__setup__/specimens.ts';
-import { clashing, engine, fetching, making, open, sorted, targets } from './__setup__/staged.ts';
+import { asker, fieldOf, found, lasting, reading } from './support/lasting.ts';
+import { settled } from './support/specimens.ts';
+import { clashing, engine, fetching, making, open, sorted, targets } from './support/staged.ts';
 
 // value: the makes a registry holds, beside the delete that holds the turn in these proofs.
 function makes(registry: Operations): readonly Operation[] {

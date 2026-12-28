@@ -1,9 +1,10 @@
 import { settled, ubuntu as ubuntuSystem } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { systemOf } from '../../../../../engine/specs/extensiontest/host/__setup__/systems.ts';
+import { systemOf } from '../../../../../engine/__tests__/extensiontest/host/systems.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { App, Manifest } from '../../../../../plugin/manifest.ts';
+import { digest, Shelf } from '../../../__tests__/plugin/bench.ts';
 import { compose } from '../../../composition.ts';
 import { brings, root, way } from '../../../internal/domain/method.ts';
 import type { System } from '../../../internal/domain/method.ts';
@@ -11,7 +12,6 @@ import { order } from '../../../internal/domain/order.ts';
 import { shared, withReceipts } from '../../../internal/domain/record.ts';
 import type { Requirement } from '../../../internal/domain/record.ts';
 import { resolve, unruled } from '../../../internal/domain/resolution.ts';
-import { digest, Shelf } from '../__setup__/bench.ts';
 
 // value: a Library of the proofs: what each plugin requires, by its name.
 const library = new Map<string, readonly string[]>([

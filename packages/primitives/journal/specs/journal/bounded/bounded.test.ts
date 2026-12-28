@@ -1,7 +1,7 @@
+import { before, clocked, context, noon } from '../../../__tests__/journal/acts.ts';
 import { store } from '../../../composition.ts';
 import { days, keeps } from '../../../contract/journal.ts';
 import { forgotten, keyOf } from '../../../internal/application/line.ts';
-import { before, clocked, context, noon } from '../__setup__/acts.ts';
 
 const minutes = 24 * 60;
 

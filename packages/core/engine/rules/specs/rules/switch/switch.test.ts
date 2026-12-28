@@ -1,7 +1,7 @@
 import { program } from '../../../../../kernel/configuration/place.ts';
 import { given, typed, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
+import { caveat, context, setup } from '../../../__tests__/rules/calls.ts';
 import { named } from '../../../contract/rules.ts';
-import { caveat, context, setup } from '../__setup__/calls.ts';
 
 async function first(): Promise<void> {
     const { call, shelf, rules } = setup();

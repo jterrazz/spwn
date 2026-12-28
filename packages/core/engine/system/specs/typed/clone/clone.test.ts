@@ -1,18 +1,9 @@
 import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { clone, createSystem, judgeOf, realKernel, verbs } from '../../../composition.ts';
-import type { Clone, Standing } from '../../../composition.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import {
-    onGuest,
-    settled,
-} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
-import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
-import { Places } from '../../__setup__/installed.ts';
-import { context } from '../../__setup__/plan.ts';
-import { thrown, words } from '../../__setup__/runner.adapter.ts';
-import { cloneLaid, found, ownedAlone, plainly, snapshot } from '../__setup__/repository.ts';
+import { Places } from '../../../__tests__/environment/installed.ts';
+import { context } from '../../../__tests__/environment/plan.ts';
+import { thrown, words } from '../../../__tests__/environment/runner.adapter.ts';
 import {
     answering,
     blob,
@@ -22,7 +13,22 @@ import {
     objects,
     plugins,
     root,
-} from './__setup__/objects.ts';
+} from '../../../__tests__/typed/clone/objects.ts';
+import {
+    cloneLaid,
+    found,
+    ownedAlone,
+    plainly,
+    snapshot,
+} from '../../../__tests__/typed/repository.ts';
+import { clone, createSystem, judgeOf, realKernel, verbs } from '../../../composition.ts';
+import type { Clone, Standing } from '../../../composition.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
+import {
+    onGuest,
+    settled,
+} from '../../../internal/infrastructure/local/__tests__/support/guest.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/support/temporary.ts';
 
 const places = new Places(temporaryFolder);
 

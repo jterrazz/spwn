@@ -1,4 +1,4 @@
-import { document } from '../__setup__/decode.ts';
+import { document } from '../../../__tests__/documenttest/decode.ts';
 
 function refusal(raw: string): string {
     try {

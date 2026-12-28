@@ -3,11 +3,11 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { InstalledIf } from '../../../../../plugin/manifest.ts';
+import { roots, shell, world } from '../../../__tests__/plugin/shell.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { foreseeHeld } from '../../../internal/application/foreseeing.ts';
 import { installedOn } from '../../../internal/application/held.ts';
 import { readsOf } from '../../../internal/application/reads.ts';
-import { roots, shell, world } from '../__setup__/shell.ts';
-import { inWorld } from '../__setup__/store.ts';
 
 const signs: readonly InstalledIf[] = [
     { path: ['~/here'] },

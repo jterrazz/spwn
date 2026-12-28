@@ -2,12 +2,12 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { cleaned, copying, text } from '../../../__tests__/machine/copying.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
 import { Copier } from '../../../internal/application/copy.ts';
 import { Machines } from '../../../internal/application/machines.ts';
 import { Marks, unkept } from '../../../internal/application/marks.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
-import { cleaned, copying, text } from '../__setup__/copying.ts';
-import { Host } from '../__setup__/host.adapter.ts';
 
 const context = background();
 

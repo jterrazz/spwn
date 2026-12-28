@@ -1,13 +1,21 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import { Runner } from '../../../__tests__/environment/runner.adapter.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { HeldInstalls } from '../../../__tests__/hypervisor/installs.adapter.ts';
+import { binary, data } from '../../../__tests__/hypervisor/places.ts';
+import {
+    hex,
+    hosting,
+    macho,
+    ownTart,
+    program,
+    sealed,
+    sumName,
+} from '../../../__tests__/hypervisor/told.ts';
 import { tartUntrusted } from '../../../contract/modes.ts';
 import { own } from '../../../internal/infrastructure/tart/own.ts';
-import { code } from '../../__setup__/contract.ts';
-import { Runner } from '../../__setup__/runner.adapter.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { HeldInstalls } from '../__setup__/installs.adapter.ts';
-import { binary, data } from '../__setup__/places.ts';
-import { hex, hosting, macho, ownTart, program, sealed, sumName } from '../__setup__/told.ts';
 
 const context = background();
 

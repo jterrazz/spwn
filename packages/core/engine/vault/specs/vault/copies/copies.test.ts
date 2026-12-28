@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { granted, holds, leftOf, revoke, secret } from '../../../__tests__/vault/approved.ts';
+import { asked, handed, list, must, newMac, restart, typed } from '../../../__tests__/vault/mac.ts';
 import { store } from '../../../composition.ts';
-import { granted, holds, leftOf, revoke, secret } from '../__setup__/approved.ts';
-import { asked, handed, list, must, newMac, restart, typed } from '../__setup__/mac.ts';
 
 const context = background();
 const decoder = new TextDecoder();

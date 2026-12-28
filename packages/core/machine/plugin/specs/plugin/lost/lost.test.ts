@@ -4,10 +4,10 @@ import { updatesOf } from '../../../../../extension/filed.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { given, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { installing, removal, updating } from '../../../__tests__/plugin/asked.ts';
+import { following, inWorld, planOf } from '../../../__tests__/plugin/store.ts';
+import type { World } from '../../../__tests__/plugin/world.adapter.ts';
 import { changed, planned, shown } from '../../../contract/documents.ts';
-import { installing, removal, updating } from '../__setup__/asked.ts';
-import { following, inWorld, planOf } from '../__setup__/store.ts';
-import type { World } from '../__setup__/world.adapter.ts';
 
 const tool = '@fleet/tool';
 

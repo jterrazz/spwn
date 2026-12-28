@@ -9,13 +9,10 @@ import { given } from '../../../kernel/confirmation/confirmation.ts';
 import { background, withMaintenance } from '../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../kernel/record/process.ts';
 import type { Shelf } from '../../../kernel/record/record.ts';
+import { machineOf, projectOf } from '../../../machine/machinefile/__tests__/machinefile/proofs.ts';
 import { compose, declared } from '../../../machine/machinefile/composition.ts';
 import { follows } from '../../../machine/machinefile/contract/documents.ts';
 import { list } from '../../../machine/machinefile/contract/machinefile.ts';
-import {
-    machineOf,
-    projectOf,
-} from '../../../machine/machinefile/specs/machinefile/__setup__/proofs.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 
 const context = withMaintenance(background(), () => () => undefined);

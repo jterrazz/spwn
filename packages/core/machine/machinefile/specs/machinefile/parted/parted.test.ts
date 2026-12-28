@@ -6,7 +6,6 @@ import { progressingOn } from '../../../../../kernel/call/progress.ts';
 import { named } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background, recordedPart, recording } from '../../../../../kernel/confirmation/context.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
-import { compose } from '../../../composition.ts';
 import {
     greeting,
     imaged,
@@ -15,7 +14,8 @@ import {
     projectOf,
     shownDigest,
     words,
-} from '../__setup__/proofs.ts';
+} from '../../../__tests__/machinefile/proofs.ts';
+import { compose } from '../../../composition.ts';
 
 // value: a key that tells the witness of the plan the plugin of each step but its first, as the plugins key does, whose
 // first step refreshes a manager's lists and is of none.

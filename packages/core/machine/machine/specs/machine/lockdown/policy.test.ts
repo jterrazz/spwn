@@ -1,10 +1,10 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { code, owned, printed, sudoer } from '../../../__tests__/machine/owned.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
 import type { Record } from '../../../internal/infrastructure/own/record.ts';
-import { code, owned, printed, sudoer } from '../__setup__/owned.ts';
 
 const context = background();
 

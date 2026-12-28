@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { keyOf } from '../keyed.ts';
 import type { Keying } from '../keyed.ts';
 import { closed } from '../modes.ts';
-import { entry, stateOf } from './__setup__/entry.ts';
+import { entry, stateOf } from './support/entry.ts';
 
 // value: what one asking of the key did: the lines it sent the engine, what it printed, what it refused.
 type Seen = { asked: string[]; printed: string; refused: string };

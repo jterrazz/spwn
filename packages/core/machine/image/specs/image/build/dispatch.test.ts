@@ -5,21 +5,30 @@ import { background, withCancel } from '../../../../../kernel/confirmation/conte
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { neverStarted } from '../../../../hypervisor/specs/__setup__/runner.adapter.ts';
-import { disk } from '../../../../hypervisor/specs/hypervisor/__setup__/disk.adapter.ts';
-import { configured } from '../../../../hypervisor/specs/hypervisor/__setup__/places.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { neverStarted } from '../../../../hypervisor/__tests__/environment/runner.adapter.ts';
+import { disk } from '../../../../hypervisor/__tests__/hypervisor/disk.adapter.ts';
+import { configured } from '../../../../hypervisor/__tests__/hypervisor/places.ts';
 import {
     argsOf,
     installedOn,
     none,
     sumName,
-} from '../../../../hypervisor/specs/hypervisor/__setup__/told.ts';
+} from '../../../../hypervisor/__tests__/hypervisor/told.ts';
+import {
+    base,
+    bookOn,
+    Built,
+    clock,
+    devFile,
+    devGuest,
+    from,
+    read,
+} from '../../../__tests__/image/images.ts';
 import { nameHeld, occupied } from '../../../contract/modes.ts';
 import { Images } from '../../../internal/application/images.ts';
 import { fetched } from '../../../internal/domain/image.ts';
 import { Images as Store } from '../../../internal/infrastructure/own/store.ts';
-import { base, bookOn, Built, clock, devFile, devGuest, from, read } from '../__setup__/images.ts';
 
 function drive(name: string) {
     return `vms/vms/${name}/disk.img`;

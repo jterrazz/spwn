@@ -4,14 +4,14 @@ import { join } from 'node:path';
 
 import { strict } from '../../../packages/core/extension/strict.ts';
 import { background } from '../../../packages/core/kernel/confirmation/context.ts';
-import { compose } from '../../../packages/core/machine/machinefile/composition.ts';
-import { applies, plan } from '../../../packages/core/machine/machinefile/contract/documents.ts';
-import { plan as page } from '../../../packages/core/machine/machinefile/internal/infrastructure/page/plan.ts';
 import {
     machineOf,
     projectOf,
     shownDigest,
-} from '../../../packages/core/machine/machinefile/specs/machinefile/__setup__/proofs.ts';
+} from '../../../packages/core/machine/machinefile/__tests__/machinefile/proofs.ts';
+import { compose } from '../../../packages/core/machine/machinefile/composition.ts';
+import { applies, plan } from '../../../packages/core/machine/machinefile/contract/documents.ts';
+import { plan as page } from '../../../packages/core/machine/machinefile/internal/infrastructure/page/plan.ts';
 import { compose as settings } from '../../../packages/core/machine/setting/composition.ts';
 import { Block } from '../../../packages/core/plugin/block.ts';
 import { Effect } from '../../../packages/core/plugin/plugin.ts';

@@ -1,14 +1,20 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import {
+    greeting,
+    machineOf,
+    projectOf,
+    shownDigest,
+    words,
+} from '../../../__tests__/machinefile/proofs.ts';
 import { compose } from '../../../composition.ts';
 import type { Library } from '../../../composition.ts';
 import { plan } from '../../../contract/documents.ts';
-import { greeting, machineOf, projectOf, shownDigest, words } from '../__setup__/proofs.ts';
 
 const encoder = new TextEncoder();
 

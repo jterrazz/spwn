@@ -2,15 +2,11 @@ import type { Read } from '../../../../../engine/system/contract/files.ts';
 import type { Installed } from '../../../../../engine/system/contract/local.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { tart as composed } from '../../../composition.ts';
-import { tartMissing, tartUntrusted, unplaced } from '../../../contract/modes.ts';
-import { find, place } from '../../../internal/infrastructure/tart/installed.ts';
-import { createTart, own } from '../../../internal/infrastructure/tart/own.ts';
-import { code } from '../../__setup__/contract.ts';
-import { Runner } from '../../__setup__/runner.adapter.ts';
-import { disk, realInstalls } from '../__setup__/disk.adapter.ts';
-import { HeldInstalls } from '../__setup__/installs.adapter.ts';
-import { binary, configured, data } from '../__setup__/places.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import { Runner } from '../../../__tests__/environment/runner.adapter.ts';
+import { disk, realInstalls } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { HeldInstalls } from '../../../__tests__/hypervisor/installs.adapter.ts';
+import { binary, configured, data } from '../../../__tests__/hypervisor/places.ts';
 import {
     argsOf,
     elf,
@@ -22,7 +18,11 @@ import {
     program,
     script,
     sealed,
-} from '../__setup__/told.ts';
+} from '../../../__tests__/hypervisor/told.ts';
+import { tart as composed } from '../../../composition.ts';
+import { tartMissing, tartUntrusted, unplaced } from '../../../contract/modes.ts';
+import { find, place } from '../../../internal/infrastructure/tart/installed.ts';
+import { createTart, own } from '../../../internal/infrastructure/tart/own.ts';
 
 const context = background();
 

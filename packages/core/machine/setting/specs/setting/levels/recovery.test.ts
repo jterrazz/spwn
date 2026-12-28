@@ -1,6 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { confirmed, failMarker, fleet } from '../__setup__/fleet.ts';
-import { atHome } from '../__setup__/proofs.ts';
+import { confirmed, failMarker, fleet } from '../../../__tests__/setting/fleet.ts';
+import { atHome } from '../../../__tests__/setting/proofs.ts';
 
 async function recover(): Promise<void> {
     const first = fleet();

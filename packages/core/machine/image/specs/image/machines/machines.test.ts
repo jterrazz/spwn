@@ -1,9 +1,9 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { Built, clock, pinned } from '../../../__tests__/image/images.ts';
 import { own } from '../../../composition.ts';
-import { Built, clock, pinned } from '../__setup__/images.ts';
 
 type Inventory = Parameters<typeof own>[0]['inventory'];
 

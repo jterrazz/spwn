@@ -17,7 +17,7 @@ import {
 } from '../../../kernel/schema/schema.ts';
 import { check, compose, disk, print, released, releases, shapes, stamp } from '../composition.ts';
 import { behind, otherShape, unshaped } from '../contract/memory.ts';
-import { held, shapeOf } from '../internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
+import { held, shapeOf } from '../internal/infrastructure/sqlite/__tests__/support/held.ts';
 import { open } from '../internal/infrastructure/sqlite/sqlite.ts';
 
 const context = background();

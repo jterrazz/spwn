@@ -2,12 +2,12 @@ import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Context, Extension } from '@spwn/core/extension';
 import { settled, ubuntu } from '@spwn/test/double';
 
+import { Images } from '../../../__tests__/storage/images.adapter.ts';
+import { context, said } from '../../../__tests__/storage/said.ts';
+import { bootable } from '../../../__tests__/storage/systems.ts';
 import { configuration } from '../../../contract/storage.ts';
 import { Disk } from '../../../internal/application/disk.ts';
 import type { Bound } from '../../../internal/application/gateway/bound.ts';
-import { Images } from '../__setup__/images.adapter.ts';
-import { context, said } from '../__setup__/said.ts';
-import { bootable } from '../__setup__/systems.ts';
 
 // value: a bound that never passes.
 const open: Bound = (asked: Context) => [asked, () => false];

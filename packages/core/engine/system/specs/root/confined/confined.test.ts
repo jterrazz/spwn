@@ -1,11 +1,11 @@
+import { context } from '../../../__tests__/environment/plan.ts';
 import { confined, createSystem, escalates, realKernel } from '../../../composition.ts';
 import type { Ran } from '../../../contract/local.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
 import {
     onGuest,
     settled,
-} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
-import { context } from '../../__setup__/plan.ts';
+} from '../../../internal/infrastructure/local/__tests__/support/guest.ts';
 
 // value: a proof of macOS's own sandbox, which only a Mac has: run on the marked macOS guest alone.
 const onAMac = process.platform === 'darwin' ? onGuest : describe.skip;

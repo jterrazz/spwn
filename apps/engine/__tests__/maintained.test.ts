@@ -13,9 +13,9 @@ import { waited, waitingFor } from '../holder.ts';
 import { exclusive, shared } from '../keys.ts';
 import { maintenance } from '../maintained.ts';
 import { Operations } from '../operations.ts';
-import { asker, reading } from './__setup__/lasting.ts';
-import { names } from './__setup__/specimens.ts';
-import { gate, lasts } from './__setup__/staged.ts';
+import { asker, reading } from './support/lasting.ts';
+import { names } from './support/specimens.ts';
+import { gate, lasts } from './support/staged.ts';
 
 // value: an update of an image as a person asks for it, that keeps in `said` every wait it is shown.
 const asking = (said: string[]) => ({

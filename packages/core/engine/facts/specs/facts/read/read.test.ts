@@ -1,6 +1,6 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
-import { settled } from '../__setup__/clock.ts';
-import { cups, Desk, failing, slow } from '../__setup__/desk.ts';
+import { settled } from '../../../__tests__/facts/clock.ts';
+import { cups, Desk, failing, slow } from '../../../__tests__/facts/desk.ts';
 
 describe('read', () => {
     test('reads nothing while nobody looks', async () => {

@@ -1,5 +1,5 @@
-import { bytes, code, context, fresh } from '../__setup__/disk.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
+import { bytes, code, context, fresh } from '../../../__tests__/files/disk.ts';
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
 function summed(data: Uint8Array): string {

@@ -1,6 +1,6 @@
 import type { Shape } from '../../kernel/schema/schema.ts';
 import { document } from '../manifest.ts';
-import { cases, swapped, whole } from './__setup__/documents.ts';
+import { cases, swapped, whole } from './support/documents.ts';
 
 const ends = '\nevery key it reads: docs/reference/plugin-manifest.md';
 

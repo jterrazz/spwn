@@ -5,11 +5,11 @@ import { personAsked, shownAs } from '../../../../../kernel/confirmation/known.t
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { kept } from '../../../../../kernel/record/record.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { Built, clock, pinned, plantAt, xcode } from '../../../__tests__/image/images.ts';
 import { own, reclaimable, store } from '../../../composition.ts';
 import { remove } from '../../../contract/images.ts';
-import { Built, clock, pinned, plantAt, xcode } from '../__setup__/images.ts';
 
 const context = background();
 

@@ -4,11 +4,8 @@ import { settled } from '@spwn/test/double';
 import { existsSync, realpathSync, symlinkSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
-import { storage } from '../../../extension.ts';
-import { plan } from '../../../internal/application/disk.ts';
-import { leftWhole, usedBy, useOf } from '../../../internal/domain/using.ts';
-import { mac } from '../__setup__/homes.ts';
-import { context } from '../__setup__/said.ts';
+import { mac } from '../../../__tests__/storage/homes.ts';
+import { context } from '../../../__tests__/storage/said.ts';
 import {
     alone,
     blinded,
@@ -22,7 +19,10 @@ import {
     toldBy,
     unlocked,
     working,
-} from '../__setup__/shell.adapter.ts';
+} from '../../../__tests__/storage/shell.adapter.ts';
+import { storage } from '../../../extension.ts';
+import { plan } from '../../../internal/application/disk.ts';
+import { leftWhole, usedBy, useOf } from '../../../internal/domain/using.ts';
 
 const held = '.cache/tool/a';
 

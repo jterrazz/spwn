@@ -1,4 +1,4 @@
-import { sessionLed } from '../../__setup__/root/acts.ts';
+import { sessionLed } from '../../../__tests__/environment/root/acts.ts';
 
 describe('started', () => {
     test('the child of a plan leads a session of its own, so sudo ties its ticket to that child and to no terminal', async () => {

@@ -2,7 +2,7 @@ import { storage } from '@spwn/extensions/storage';
 import { settled } from '@spwn/test/double';
 
 import type { Besides } from '../../../core.ts';
-import { spoken } from '../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { spoken } from '../../../engine/__tests__/extensiontest/spoken.ts';
 import { background, withCancel, withMaintenance } from '../../../kernel/confirmation/context.ts';
 import { ask } from '../__setup__/ask.ts';
 import { kept } from '../__setup__/kept.ts';

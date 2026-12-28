@@ -2,24 +2,11 @@ import { steppingOn } from '../../../../../kernel/call/stepping.ts';
 import { given, nameNeeded } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { absent, compose, declined } from '../../../composition.ts';
-import {
-    badChannels,
-    badKey,
-    badName,
-    duplicate,
-    noKey,
-    noPresence,
-    ownKey,
-    presenceRefused,
-    unknown,
-    unpaired,
-} from '../../../contract/modes.ts';
-import { Anchor } from '../__setup__/anchor.adapter.ts';
-import { assertForgot, assertListing, assertShown } from '../__setup__/answers.ts';
-import { clock } from '../__setup__/fake.ts';
-import { Key } from '../__setup__/key.ts';
-import { device, privateKey } from '../__setup__/lines.ts';
+import { Anchor } from '../../../__tests__/device/anchor.adapter.ts';
+import { assertForgot, assertListing, assertShown } from '../../../__tests__/device/answers.ts';
+import { clock } from '../../../__tests__/device/fake.ts';
+import { Key } from '../../../__tests__/device/key.ts';
+import { device, privateKey } from '../../../__tests__/device/lines.ts';
 import {
     ask,
     asked,
@@ -33,8 +20,21 @@ import {
     pair,
     paired,
     thrown as thrownBy,
-} from '../__setup__/mac.ts';
-import { Presence } from '../__setup__/presence.ts';
+} from '../../../__tests__/device/mac.ts';
+import { Presence } from '../../../__tests__/device/presence.ts';
+import { absent, compose, declined } from '../../../composition.ts';
+import {
+    badChannels,
+    badKey,
+    badName,
+    duplicate,
+    noKey,
+    noPresence,
+    ownKey,
+    presenceRefused,
+    unknown,
+    unpaired,
+} from '../../../contract/modes.ts';
 
 const context = background();
 

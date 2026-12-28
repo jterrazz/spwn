@@ -1,11 +1,11 @@
 import { planning } from '../../../../../kernel/call/planning.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { device } from '../../../../device/specs/device/__setup__/lines.ts';
-import { ask, code, thrown } from '../../../../device/specs/device/__setup__/mac.ts';
+import { device } from '../../../../device/__tests__/device/lines.ts';
+import { ask, code, thrown } from '../../../../device/__tests__/device/mac.ts';
 import type { Files } from '../../../../system/contract/files.ts';
+import { newMac, pairing, started } from '../../../__tests__/engine/devices/mac.ts';
 import { keptIn } from '../../../composition.ts';
 import type { Standing } from '../../../internal/infrastructure/devices/devices.ts';
-import { newMac, pairing, started } from './__setup__/mac.ts';
 
 const context = background();
 

@@ -16,9 +16,9 @@ import { join } from 'node:path';
 
 import type { Door, Kernel } from '../../../../contract/kernel.ts';
 import { realKernel } from '../kernel.ts';
-import { loadedDoor } from './__setup__/door.ts';
-import { endedWith, ending } from './__setup__/ending.ts';
-import { onGuest, settled } from './__setup__/guest.ts';
+import { loadedDoor } from './support/door.ts';
+import { endedWith, ending } from './support/ending.ts';
+import { onGuest, settled } from './support/guest.ts';
 
 const user = process.getuid?.() ?? -1;
 const roots: string[] = [];

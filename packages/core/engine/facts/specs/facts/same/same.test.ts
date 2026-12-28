@@ -1,5 +1,5 @@
-import { settled } from '../__setup__/clock.ts';
-import { cups, Desk } from '../__setup__/desk.ts';
+import { settled } from '../../../__tests__/facts/clock.ts';
+import { cups, Desk } from '../../../__tests__/facts/desk.ts';
 
 // value: a desk whose one read names no act and is worth an hour, and which stands on a machine until another is made
 // under its name.

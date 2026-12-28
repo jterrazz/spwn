@@ -2,13 +2,21 @@ import { settled } from '@spwn/test/double';
 import { rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { openFolder } from '../../../../../engine/system/contract/errors.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import {
+    doorOf,
+    fails,
+    key,
+    motd,
+    overwrite,
+    read,
+    seed,
+} from '../../../__tests__/setting/proofs.ts';
+import { Store } from '../../../__tests__/setting/shelf.adapter.ts';
 import { over } from '../../../composition.ts';
-import { doorOf, fails, key, motd, overwrite, read, seed } from '../__setup__/proofs.ts';
-import { Store } from '../__setup__/shelf.adapter.ts';
 
 const context = background();
 const root = async () => await Promise.reject(new Error('no root'));

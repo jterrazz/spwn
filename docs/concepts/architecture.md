@@ -177,7 +177,7 @@ adapter at composition and a fake in a spec. A test beside a layer keeps that la
 
 The [architecture specs](../../specs/architecture/README.md) list every border, and their
 [fixtures](../../specs/architecture/bites/) show each refusal word for word. Changing how parts join?
-Run the [extension contract](../../packages/core/engine/specs/extensiontest/) and the
+Run the [extension contract](../../packages/core/engine/__tests__/extensiontest/) and the
 [assembly](../../apps/engine/specs/whole/) suites. Neither proves that Spwn still builds with an
 extension or effect removed, so check that by hand.
 

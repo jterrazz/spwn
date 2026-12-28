@@ -1,9 +1,8 @@
 import { background, withMaintenance } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import type { Orphan, Works } from '../../../../hypervisor/contract/work.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { reclaimable } from '../../../composition.ts';
 import {
     base,
     builder,
@@ -14,8 +13,9 @@ import {
     from,
     pinned,
     plant,
-} from '../__setup__/images.ts';
-import { answering } from '../__setup__/replaced.ts';
+} from '../../../__tests__/image/images.ts';
+import { answering } from '../../../__tests__/image/replaced.ts';
+import { reclaimable } from '../../../composition.ts';
 
 const context = background();
 const fetching: Orphan = { act: 'fetch', guest: 'macos', kept: 'one' };

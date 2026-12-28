@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { One } from '../guarded.ts';
 import { Life } from '../life.ts';
 import type { Senses } from '../life.ts';
-import { cleared, grounded, short } from './__setup__/ground.ts';
+import { cleared, grounded, short } from './support/ground.ts';
 
 afterEach(() => {
     cleared();

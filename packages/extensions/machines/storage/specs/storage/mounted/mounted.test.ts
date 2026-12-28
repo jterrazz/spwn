@@ -5,12 +5,12 @@ import { breaksTold, mountedAt, readingMounts, systemDisk, untold } from '@spwn/
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { laid } from '../../../__tests__/storage/homes.ts';
+import { context } from '../../../__tests__/storage/said.ts';
+import { alone, shellOf, unlocked } from '../../../__tests__/storage/shell.adapter.ts';
 import { storage } from '../../../extension.ts';
 import { free } from '../../../internal/application/free.ts';
 import { clearing, clearingUnused } from '../../../internal/domain/clearing.ts';
-import { laid } from '../__setup__/homes.ts';
-import { context } from '../__setup__/said.ts';
-import { alone, shellOf, unlocked } from '../__setup__/shell.adapter.ts';
 
 // value: the list with a mount in the folder, and the one with a mount beside it alone.
 function inside(cache: string): string {

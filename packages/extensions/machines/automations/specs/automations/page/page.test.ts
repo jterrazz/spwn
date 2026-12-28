@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { cleared, drawn, mac, removals } from '../__setup__/ground.ts';
+import { cleared, drawn, mac, removals } from '../../../__tests__/automations/ground.ts';
 
 describe('page', () => {
     afterEach(settled);

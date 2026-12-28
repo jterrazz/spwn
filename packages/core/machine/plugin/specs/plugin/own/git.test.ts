@@ -3,10 +3,18 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { commit, dev, loreNotices, loreSteps, skilled } from '../../../__tests__/plugin/agented.ts';
+import {
+    claude,
+    finding,
+    local,
+    owner,
+    roots,
+    skill,
+    world,
+} from '../../../__tests__/plugin/shell.ts';
 import { homeOf } from '../../../internal/application/agentry.ts';
 import { placesSkill } from '../../../internal/domain/agented.ts';
-import { commit, dev, loreNotices, loreSteps, skilled } from '../__setup__/agented.ts';
-import { claude, finding, local, owner, roots, skill, world } from '../__setup__/shell.ts';
 
 // value: what a Mac holds: Apple's developer tools, whose Git `/usr/bin/git` then is, there, never installed, or removed
 // by hand, which the Mac still names; and Homebrew's Git.

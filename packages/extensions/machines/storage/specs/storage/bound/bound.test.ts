@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
+import { context } from '../../../__tests__/storage/said.ts';
 import { sizing, within } from '../../../internal/infrastructure/timer/bound.ts';
-import { context } from '../__setup__/said.ts';
 
 // value: the end of a context, waited for.
 async function ended(signal: AbortSignal): Promise<void> {

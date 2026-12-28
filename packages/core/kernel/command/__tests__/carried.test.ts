@@ -11,8 +11,8 @@ import { hold, marker } from '../../secret/value.ts';
 import { carry, failureOf } from '../carried.ts';
 import type { Dialled } from '../lines.ts';
 import { remote } from '../wire.ts';
-import { pipe, servedOn } from './__setup__/connection.ts';
-import { demo, failure } from './__setup__/told.ts';
+import { pipe, servedOn } from './support/connection.ts';
+import { demo, failure } from './support/told.ts';
 
 const leaked = new Mode({
     code: 'specimen.leaked',

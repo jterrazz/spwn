@@ -11,6 +11,7 @@ import {
     proof,
     underSpecs,
     walk,
+    within,
     zoneOf,
     zonePaths,
     zoneScripts,
@@ -63,7 +64,9 @@ function doorOf(tree: Tree, file: string, from: Brick, reach: string): string | 
             ? undefined
             : `${file}: imports the composition root of ${owner}, which a program or the brick that composes its zone alone lists: a brick reaches another through its contract`;
     }
-    return door.slice(0, door.lastIndexOf('/')) === contractOf(tree, owner) || underSpecs(door)
+    const testOnly = underSpecs(door) || within(door, '__tests__');
+    return door.slice(0, door.lastIndexOf('/')) === contractOf(tree, owner) ||
+        (testOnly && proof(tree, file))
         ? undefined
         : `${file}: imports ${owner}/${door}: ${contractAlone}`;
 }
@@ -82,7 +85,7 @@ function crossed(tree: Tree, file: string, edge: Edge): string | undefined {
     if (to === undefined || to === from) {
         return undefined;
     }
-    if (underSpecs(edge.target.path) && !proof(tree, file) && !underSpecs(file)) {
+    if (proof(tree, edge.target.path) && !proof(tree, file)) {
         return `${file}: imports ${edge.target.path}, under the specs of ${to.folder}: a file of a product never reaches the proofs of another member`;
     }
     return edge.specifier.startsWith('.')
@@ -113,22 +116,26 @@ function imported(tree: Tree): readonly string[] {
     });
 }
 
+function publicZoneFile(tree: Tree, path: string): boolean {
+    const folder = path.slice(0, path.lastIndexOf('/'));
+    const zone = tree.zones.get(folder);
+    return (
+        zone?.api === true ||
+        folder === api ||
+        (zone?.effects === true && listsEffects(tree, folder, path))
+    );
+}
+
 // value: whether a file may be what a zone hands the others: a contract or a composition of a brick, a brick of the
 // kernel, a file of an API, the one `store.ts` of a zone of effects, which lists them, the composed core, or what a
 // proof of another zone runs.
 function handed(tree: Tree, path: string): boolean {
     const brick = brickOf(tree, path);
-    if (path === coreFile || underSpecs(path)) {
+    if (path === coreFile || underSpecs(path) || within(path, `${zoneOf(tree, path)}/__tests__`)) {
         return true;
     }
     if (brick === '') {
-        const folder = path.slice(0, path.lastIndexOf('/'));
-        const zone = tree.zones.get(folder);
-        return (
-            zone?.api === true ||
-            folder === api ||
-            (zone?.effects === true && listsEffects(tree, folder, path))
-        );
+        return publicZoneFile(tree, path);
     }
     const door = path.slice(brick.length + 1);
     return (

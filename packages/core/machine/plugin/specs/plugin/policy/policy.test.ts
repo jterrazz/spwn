@@ -3,10 +3,10 @@ import { settled } from '@spwn/test/double';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { recordOf } from '../__setup__/bench.ts';
-import { recordedAs } from '../__setup__/recorded.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
-import type { World } from '../__setup__/world.adapter.ts';
+import { recordOf } from '../../../__tests__/plugin/bench.ts';
+import { recordedAs } from '../../../__tests__/plugin/recorded.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
+import type { World } from '../../../__tests__/plugin/world.adapter.ts';
 
 const context = background();
 // value: a tool apt, Homebrew, Bun and uv can each install, and a script for Linux of its own, seen by what it creates.

@@ -1,9 +1,16 @@
 import { settled } from '@spwn/test/double';
 import { chmodSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 
-import { roots } from '../__setup__/shell.ts';
-import { bare, claudes, commit, lair, mark, shared } from './__setup__/older.ts';
-import type { Lair } from './__setup__/older.ts';
+import {
+    bare,
+    claudes,
+    commit,
+    lair,
+    mark,
+    shared,
+} from '../../../__tests__/plugin/agents/older.ts';
+import type { Lair } from '../../../__tests__/plugin/agents/older.ts';
+import { roots } from '../../../__tests__/plugin/shell.ts';
 
 const later = 'fedcba9876543210fedcba9876543210fedcba98';
 

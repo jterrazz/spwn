@@ -7,9 +7,9 @@ import { disk } from '../driver.ts';
 import { copyOf, fillingOf } from '../forward.ts';
 import { open } from '../sqlite.ts';
 import { swept } from '../swept.ts';
-import { held, names, ours, placeOf } from './__setup__/held.ts';
-import { ran } from './__setup__/killed.ts';
-import { earlier, later, ledger, made } from './__setup__/released.ts';
+import { held, names, ours, placeOf } from './support/held.ts';
+import { ran } from './support/killed.ts';
+import { earlier, later, ledger, made } from './support/released.ts';
 
 const writer = join(import.meta.dir, '__fixtures__/writer.ts');
 const keptAt = new Date(Date.UTC(2026, 11, 6, 10, 15, 0));

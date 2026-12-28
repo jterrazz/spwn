@@ -4,8 +4,8 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 
 import { guarded, One } from '../guarded.ts';
 import { timed } from '../timed.ts';
-import { kept } from './__setup__/ground.ts';
-import { change } from './__setup__/specimens.ts';
+import { kept } from './support/ground.ts';
+import { change } from './support/specimens.ts';
 
 // value: an engine of one act that asks no word and runs `took` ms, and the names of the acts it was handed.
 function ran(name: string, took: number): { readonly call: Handler; readonly told: string[] } {

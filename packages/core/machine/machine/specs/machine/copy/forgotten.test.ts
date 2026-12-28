@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../../kernel/failure/failure.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
+import { cleaned, copying, names } from '../../../__tests__/machine/copying.ts';
+import type { Copying } from '../../../__tests__/machine/copying.ts';
+import { sh } from '../../../__tests__/machine/shell.adapter.ts';
 import { sweeper } from '../../../internal/domain/leftovers.ts';
 import { writer } from '../../../internal/domain/scripts.ts';
-import { cleaned, copying, names } from '../__setup__/copying.ts';
-import type { Copying } from '../__setup__/copying.ts';
-import { sh } from '../__setup__/shell.adapter.ts';
 
 const context = background();
 

@@ -1,15 +1,22 @@
 import { settled } from '@spwn/test/double';
 
-import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { wordsOf } from '../../../../../engine/__tests__/extensiontest/spoken.ts';
 import { updatesOf } from '../../../../../extension/filed.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { installing, removal, updating } from '../../../__tests__/plugin/asked.ts';
+import {
+    manifestOf,
+    names,
+    one,
+    paired,
+    plugins,
+    two,
+} from '../../../__tests__/plugin/ownership/paired.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { changed } from '../../../contract/documents.ts';
 import { updateOf } from '../../../internal/application/seen.ts';
-import { installing, removal, updating } from '../__setup__/asked.ts';
-import { inWorld } from '../__setup__/store.ts';
-import { manifestOf, names, one, paired, plugins, two } from './__setup__/paired.ts';
 
 const cases = [
     ['apt', 'one plugin', false, false],

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { watch as watching } from '../../../engine/facts/contract/facts.ts';
 import { strict } from '../../../extension/strict.ts';
 import { background, withCancel } from '../../../kernel/confirmation/context.ts';
-import { library } from '../../../machine/overview/specs/overview/__setup__/library.ts';
+import { library } from '../../../machine/overview/__tests__/overview/library.ts';
 import { lay } from '../__setup__/laid.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';

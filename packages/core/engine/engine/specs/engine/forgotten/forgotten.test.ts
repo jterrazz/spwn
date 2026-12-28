@@ -4,10 +4,10 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
+import { memories } from '../../../__tests__/engine/memories.ts';
+import { opened } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
 import type { Reach } from '../../../composition.ts';
-import { memories } from '../__setup__/memories.ts';
-import { opened } from '../__setup__/opened.ts';
 
 const started = { pid: 0, since: '', socket: '' };
 

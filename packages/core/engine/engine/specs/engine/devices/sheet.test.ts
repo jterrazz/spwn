@@ -1,4 +1,4 @@
-import { asked, newMac, pairing } from './__setup__/mac.ts';
+import { asked, newMac, pairing } from '../../../__tests__/engine/devices/mac.ts';
 
 describe('sheet', () => {
     test('the sheet is shown once at a pairing, with the device and its fingerprint, and at no other call', async () => {

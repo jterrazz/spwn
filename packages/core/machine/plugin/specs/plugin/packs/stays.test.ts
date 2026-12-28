@@ -5,8 +5,8 @@ import type { Prepared } from '../../../../../extension/key.ts';
 import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { bench, installing, packOf, simulates } from '../__setup__/bench.ts';
-import type { Bench } from '../__setup__/bench.ts';
+import { bench, installing, packOf, simulates } from '../../../__tests__/plugin/bench.ts';
+import type { Bench } from '../../../__tests__/plugin/bench.ts';
 
 const line =
     'tool stays installed, though the file no longer names it: `spwn-next machinefile apply --on dev --remove` shows what taking it back does';

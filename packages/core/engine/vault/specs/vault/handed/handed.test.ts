@@ -9,9 +9,17 @@ import {
 import { held } from '../../../../../kernel/failure/failure.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
-import { grant, granted, holds, kept, leftOf, revoke, secret } from '../__setup__/approved.ts';
-import type { Mac } from '../__setup__/mac.ts';
-import { ask, asked, code, handed, list, must, typed } from '../__setup__/mac.ts';
+import {
+    grant,
+    granted,
+    holds,
+    kept,
+    leftOf,
+    revoke,
+    secret,
+} from '../../../__tests__/vault/approved.ts';
+import type { Mac } from '../../../__tests__/vault/mac.ts';
+import { ask, asked, code, handed, list, must, typed } from '../../../__tests__/vault/mac.ts';
 
 const context = background();
 const here = given(context);

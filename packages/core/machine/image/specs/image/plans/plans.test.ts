@@ -1,9 +1,8 @@
 import { planning } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { own } from '../../../composition.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import {
     base,
     Built,
@@ -17,10 +16,11 @@ import {
     plant,
     read,
     tagged,
-} from '../__setup__/images.ts';
-import { fetchedAt, held, listed } from '../__setup__/replaced.ts';
-import { empty, planned, whole } from './__setup__/planned.ts';
-import type { Mac } from './__setup__/planned.ts';
+} from '../../../__tests__/image/images.ts';
+import { empty, planned, whole } from '../../../__tests__/image/plans/planned.ts';
+import type { Mac } from '../../../__tests__/image/plans/planned.ts';
+import { fetchedAt, held, listed } from '../../../__tests__/image/replaced.ts';
+import { own } from '../../../composition.ts';
 
 const context = background();
 

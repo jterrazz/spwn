@@ -11,11 +11,18 @@ import type { Key } from '../../../../../extension/key.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
-import { admitting } from '../../../../device/contract/presented.ts';
 import { createRoot, realKernel } from '../../../../system/composition.ts';
 import type { Root, Start } from '../../../../system/contract/root.ts';
+import {
+    far,
+    lifter,
+    named,
+    raise,
+    refusedIn,
+    refusedOf,
+    rootCore,
+} from '../../../__tests__/engine/root/lifter.ts';
 import { over, rooted } from '../../../composition.ts';
-import { lifter, named, raise, refusedIn, refusedOf, rootCore } from './__setup__/lifter.ts';
 
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
@@ -23,16 +30,6 @@ const kernel = realKernel((code) => {
 
 // value: the words root is refused in to a far caller, after the machine, and as the command line ends with them.
 const farSaid = "root is asked only on This Mac's own engine, never by a paired device";
-
-// value: the context of a call a paired device asked through the link.
-function far(): ReturnType<typeof background> {
-    return admitting(background(), {
-        channels: [],
-        fingerprint: 'SHA256:phone',
-        name: 'phone',
-        paired: '',
-    });
-}
 
 // value: the words a reach was refused in, none when it answered.
 async function refusal(reach: () => Promise<unknown>): Promise<string> {

@@ -4,8 +4,8 @@ import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
 import { placesOf } from '../placing.ts';
-import { kept } from './__setup__/ground.ts';
-import { leaked, names, naming, settled } from './__setup__/specimens.ts';
+import { kept } from './support/ground.ts';
+import { leaked, names, naming, settled } from './support/specimens.ts';
 
 const words = ['source', 'destination', 'name', 'machine', 'overwrite'];
 

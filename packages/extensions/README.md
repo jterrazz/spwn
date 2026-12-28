@@ -44,7 +44,7 @@ beside its call. A name in help does not ensure the target can run it.
 
 Read [the example](machines/example/extension.ts) and find an existing use in
 [API coverage](../../docs/reference/api-coverage.md). Declare what the part needs,
-supply a focused spec and check [the shared contract](../core/engine/specs/extensiontest/).
+supply a focused spec and check [the shared contract](../core/engine/__tests__/extensiontest/).
 Keep `extension.yaml` byte for byte equal to the [manifest](../../specs/extensions/manifest/manifest.test.ts)
 derived from the value. The check includes the example. `make generate`
 refreshes the [reference](../../docs/guides/develop.md) and other generated

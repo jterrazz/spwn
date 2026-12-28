@@ -2,8 +2,8 @@ import { settled } from '@spwn/test/double';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { Keychain } from '../../../engine/engine/specs/engine/__setup__/keychain-door.adapter.ts';
-import { spoken } from '../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { spoken } from '../../../engine/__tests__/extensiontest/spoken.ts';
+import { Keychain } from '../../../engine/engine/__tests__/engine/keychain-door.adapter.ts';
 import { keychainFile } from '../../../engine/vault/composition.ts';
 import { given, named } from '../../../kernel/confirmation/confirmation.ts';
 import { background, withCancel } from '../../../kernel/confirmation/context.ts';

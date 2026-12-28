@@ -1,4 +1,4 @@
-import { caveat, setup } from '../__setup__/calls.ts';
+import { caveat, setup } from '../../../__tests__/rules/calls.ts';
 
 describe('override', () => {
     test('a guest choice survives rename and does not change the fleet or a replacement', async () => {

@@ -1,6 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import {
     base,
     bookOn,
@@ -14,8 +14,8 @@ import {
     pinned,
     plant,
     plantAt,
-} from '../__setup__/images.ts';
-import { answering } from '../__setup__/replaced.ts';
+} from '../../../__tests__/image/images.ts';
+import { answering } from '../../../__tests__/image/replaced.ts';
 
 const context = background();
 const fetched = '2026-10-01T09:00:00Z';

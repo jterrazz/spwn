@@ -1,11 +1,11 @@
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { code } from '../../../__tests__/environment/contract.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { configured } from '../../../__tests__/hypervisor/places.ts';
+import { argsOf, told } from '../../../__tests__/hypervisor/told.ts';
 import { taken } from '../../../contract/modes.ts';
-import { code } from '../../__setup__/contract.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { configured } from '../__setup__/places.ts';
-import { argsOf, told } from '../__setup__/told.ts';
 
 const context = background();
 const done: Ran = { errors: '', exit: 0, output: '' };

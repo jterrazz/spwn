@@ -1,6 +1,6 @@
 import type { Machine } from '@spwn/core/engine/extensiontest';
 
-import { signedIn, tailnet } from '../__setup__/machines.ts';
+import { signedIn, tailnet } from '../../../__tests__/ports/machines.ts';
 
 // value: the stop of a share as a face asks it on the wire, with what it was given back.
 async function stopped(here: Machine, word: Readonly<Record<string, unknown>>): Promise<string> {

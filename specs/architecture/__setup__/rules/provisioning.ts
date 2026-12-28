@@ -1,9 +1,9 @@
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 
-import { filesAt } from '../../../../packages/core/engine/specs/extensiontest/__setup__/home.ts';
-import { newMachine } from '../../../../packages/core/engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { writtenDown } from '../../../../packages/core/engine/specs/extensiontest/__setup__/spoken.ts';
+import { filesAt } from '../../../../packages/core/engine/__tests__/extensiontest/home.ts';
+import { newMachine } from '../../../../packages/core/engine/__tests__/extensiontest/machine.adapter.ts';
+import { writtenDown } from '../../../../packages/core/engine/__tests__/extensiontest/spoken.ts';
 import { withDocuments } from '../../../../packages/core/extension/filed.ts';
 import { given } from '../../../../packages/core/kernel/confirmation/confirmation.ts';
 import { background } from '../../../../packages/core/kernel/confirmation/context.ts';
@@ -12,7 +12,21 @@ import type { Step } from '../../../../packages/core/kernel/step/step.ts';
 import {
     judgedBy,
     onlyOf,
-} from '../../../../packages/core/machine/overview/specs/overview/__setup__/checked.ts';
+} from '../../../../packages/core/machine/overview/__tests__/overview/checked.ts';
+import { probesIn } from '../../../../packages/core/machine/plugin/__tests__/plugin/batch.adapter.ts';
+import {
+    installing,
+    recordOf,
+    removal,
+    updating,
+} from '../../../../packages/core/machine/plugin/__tests__/plugin/bench.ts';
+import { run } from '../../../../packages/core/machine/plugin/__tests__/plugin/files/home.ts';
+import {
+    fakeMac,
+    held,
+    mac as macHome,
+} from '../../../../packages/core/machine/plugin/__tests__/plugin/files/macos.ts';
+import { inWorld } from '../../../../packages/core/machine/plugin/__tests__/plugin/store.ts';
 import {
     runs,
     source,
@@ -21,36 +35,22 @@ import {
     resolve,
     unruled,
 } from '../../../../packages/core/machine/plugin/internal/domain/resolution.ts';
-import { probesIn } from '../../../../packages/core/machine/plugin/specs/plugin/__setup__/batch.adapter.ts';
-import {
-    installing,
-    recordOf,
-    removal,
-    updating,
-} from '../../../../packages/core/machine/plugin/specs/plugin/__setup__/bench.ts';
-import { inWorld } from '../../../../packages/core/machine/plugin/specs/plugin/__setup__/store.ts';
-import { run } from '../../../../packages/core/machine/plugin/specs/plugin/files/__setup__/home.ts';
-import {
-    fakeMac,
-    held,
-    mac as macHome,
-} from '../../../../packages/core/machine/plugin/specs/plugin/files/__setup__/macos.ts';
+import { folder } from '../../../../packages/core/machine/setting/__tests__/setting/proofs.ts';
 import { compose as settings } from '../../../../packages/core/machine/setting/composition.ts';
-import { folder } from '../../../../packages/core/machine/setting/specs/setting/__setup__/proofs.ts';
-import { document as manifest } from '../../../../packages/core/plugin/manifest.ts';
-import { worker } from '../../../../packages/core/plugin/specs/schema/provision/__setup__/batch.ts';
+import { worker } from '../../../../packages/core/plugin/__tests__/schema/provision/batch.ts';
 import {
     name as cased,
     files,
     formula,
     pkg,
     shippedName,
-} from '../../../../packages/core/plugin/specs/schema/provision/__setup__/machine.ts';
+} from '../../../../packages/core/plugin/__tests__/schema/provision/machine.ts';
 import type {
     Ground,
     Machine,
     Setting,
-} from '../../../../packages/core/plugin/specs/schema/provision/__setup__/machine.ts';
+} from '../../../../packages/core/plugin/__tests__/schema/provision/machine.ts';
+import { document as manifest } from '../../../../packages/core/plugin/manifest.ts';
 import { opened, removed } from '../../../../packages/test/run/folder.ts';
 
 // value: the file the ledger runs its provisioning cases by, in a process of its own.

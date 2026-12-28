@@ -3,9 +3,9 @@ import { settled } from '@spwn/test/double';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { entriesOf } from '../../../internal/application/pins.ts';
 import { files } from '../../../internal/infrastructure/library/library.ts';
-import { inWorld } from '../__setup__/store.ts';
 
 const context = background();
 

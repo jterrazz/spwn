@@ -1,8 +1,8 @@
 import { held } from '../../../../../kernel/failure/failure.ts';
+import type { Ground } from '../../../__tests__/files/disk.ts';
+import { context, Disk, filesOf } from '../../../__tests__/files/disk.ts';
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
 import type { Door, Kernel } from '../../../contract/kernel.ts';
-import type { Ground } from '../__setup__/disk.ts';
-import { context, Disk, filesOf } from '../__setup__/disk.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
 // value: a door to a disk that ignores case: a folder opened or described by a name of another case is the one there.

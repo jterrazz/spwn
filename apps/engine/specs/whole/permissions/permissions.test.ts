@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { asked } from '../../../__tests__/__setup__/ground.ts';
+import { asked } from '../../../__tests__/support/ground.ts';
 import { answers, endedWithin, opened, placed, soon, unmade } from '../__setup__/homes.ts';
 
 afterAll(async () => {

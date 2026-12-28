@@ -1,9 +1,16 @@
 import { progressingOn } from '../../../../../kernel/call/progress.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { buildLeft, nameHeld, noRoom, occupied, running } from '../../../contract/modes.ts';
-import { base, bookOn, code, devFile, devGuest, older, plant } from '../__setup__/images.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import {
+    base,
+    bookOn,
+    code,
+    devFile,
+    devGuest,
+    older,
+    plant,
+} from '../../../__tests__/image/images.ts';
 import {
     answering,
     engine,
@@ -11,7 +18,8 @@ import {
     held,
     listed,
     names,
-} from '../__setup__/replaced.ts';
+} from '../../../__tests__/image/replaced.ts';
+import { buildLeft, nameHeld, noRoom, occupied, running } from '../../../contract/modes.ts';
 
 const context = background();
 

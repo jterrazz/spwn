@@ -1,4 +1,4 @@
-import { ground } from '../__setup__/checks.ts';
+import { ground } from '../../../__tests__/checks/checks.ts';
 
 describe('fleet', () => {
     test('one cell per check and machine, unread outside the fraction', async () => {

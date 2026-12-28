@@ -14,8 +14,8 @@ import {
     recordOf,
     simulates,
     updating,
-} from '../__setup__/bench.ts';
-import { bunned } from '../__setup__/bunned.ts';
+} from '../../../__tests__/plugin/bench.ts';
+import { bunned } from '../../../__tests__/plugin/bunned.ts';
 
 const context = background();
 

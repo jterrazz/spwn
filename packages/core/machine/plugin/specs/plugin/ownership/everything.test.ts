@@ -9,9 +9,9 @@ import {
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
+import { installing, updating } from '../../../__tests__/plugin/asked.ts';
+import { following, inWorld } from '../../../__tests__/plugin/store.ts';
 import { changed } from '../../../contract/documents.ts';
-import { installing, updating } from '../__setup__/asked.ts';
-import { following, inWorld } from '../__setup__/store.ts';
 
 const say = '@fleet/say';
 const tell = '@fleet/tell';

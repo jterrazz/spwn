@@ -3,9 +3,9 @@ import type { Fanned } from '../../../../extension/command.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
+import { newMachine } from '../../../__tests__/extensiontest/machine.adapter.ts';
 import { calls, noMachine } from '../../../host/host.ts';
 import type { Fans, Open } from '../../../host/host.ts';
-import { newMachine } from '../__setup__/machine.adapter.ts';
 
 type Shelf = { readonly said: readonly string[] };
 

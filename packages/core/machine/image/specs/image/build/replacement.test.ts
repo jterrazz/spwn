@@ -1,11 +1,8 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import { verified } from '../../../../hypervisor/contract/hypervisor.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { nameHeld, occupied } from '../../../contract/modes.ts';
-import { recipeOf } from '../../../internal/domain/image.ts';
-import { Images } from '../../../internal/infrastructure/own/store.ts';
 import {
     base,
     bookOn,
@@ -18,7 +15,10 @@ import {
     older,
     plant,
     xcode,
-} from '../__setup__/images.ts';
+} from '../../../__tests__/image/images.ts';
+import { nameHeld, occupied } from '../../../contract/modes.ts';
+import { recipeOf } from '../../../internal/domain/image.ts';
+import { Images } from '../../../internal/infrastructure/own/store.ts';
 
 const context = background();
 

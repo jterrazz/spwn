@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { manifest } from '../../../../engine/specs/extensiontest/__setup__/suite.ts';
+import { manifest } from '../../../../engine/__tests__/extensiontest/suite.ts';
 
 const api = resolve(import.meta.dir, '../../..');
 const face = join(api, 'index.ts');

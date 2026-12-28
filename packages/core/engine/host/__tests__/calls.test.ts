@@ -6,7 +6,7 @@ import { machineSpace } from '../../../extension/extension.ts';
 import type { Machine } from '../../../extension/machine.ts';
 import { background, recordedTarget, recording } from '../../../kernel/confirmation/context.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
-import { newMachine } from '../../specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../__tests__/extensiontest/machine.adapter.ts';
 import { calls } from '../calls.ts';
 
 describe('calls', () => {

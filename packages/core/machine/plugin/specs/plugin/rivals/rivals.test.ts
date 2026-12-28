@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
+import { installing } from '../../../__tests__/plugin/asked.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 import { planned } from '../../../contract/documents.ts';
-import { installing } from '../__setup__/asked.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
 
 const giving = (name: string, commands: string): string =>
     `kind: plugin\nsummary: 'A tool.'\nprovides: ${commands}\napp:\n    install:\n        apt: ${name}\n`;

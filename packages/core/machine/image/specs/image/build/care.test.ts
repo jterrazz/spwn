@@ -1,10 +1,10 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { clock, code, devGuest, pinned, plantAt } from '../../../__tests__/image/images.ts';
+import { fetchedAt, held, listed, names } from '../../../__tests__/image/replaced.ts';
 import { reclaimable } from '../../../composition.ts';
 import { noImage } from '../../../contract/modes.ts';
-import { clock, code, devGuest, pinned, plantAt } from '../__setup__/images.ts';
-import { fetchedAt, held, listed, names } from '../__setup__/replaced.ts';
 
 const context = background();
 

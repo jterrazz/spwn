@@ -1,10 +1,10 @@
 import { background } from '@spwn/core/kernel/confirmation/context';
 
+import { Clones } from '../../../__tests__/library/clones.adapter.ts';
+import { Copies } from '../../../__tests__/library/copies.adapter.ts';
+import { Mapped } from '../../../__tests__/library/filesystem.adapter.ts';
+import { followedOf, yoursOf } from '../../../__tests__/library/held.ts';
 import { validated } from '../../../internal/application/validate.ts';
-import { Clones } from '../__setup__/clones.adapter.ts';
-import { Copies } from '../__setup__/copies.adapter.ts';
-import { Mapped } from '../__setup__/filesystem.adapter.ts';
-import { followedOf, yoursOf } from '../__setup__/held.ts';
 
 const plugin = `kind: plugin
 summary: Tool.

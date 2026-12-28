@@ -1,12 +1,11 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { over } from '../../../composition.ts';
 import {
     doorOf,
     fails,
@@ -19,8 +18,9 @@ import {
     seed,
     tree,
     wallpaper,
-} from '../__setup__/proofs.ts';
-import { Store } from '../__setup__/shelf.adapter.ts';
+} from '../../../__tests__/setting/proofs.ts';
+import { Store } from '../../../__tests__/setting/shelf.adapter.ts';
+import { over } from '../../../composition.ts';
 
 const his = "# the owner's greeting\nhello\n";
 

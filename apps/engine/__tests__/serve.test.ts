@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { owned, serve } from '../serve.ts';
 import { unbound } from '../unbound.ts';
-import { asked, cleared, grounded, kept } from './__setup__/ground.ts';
+import { asked, cleared, grounded, kept } from './support/ground.ts';
 
 const user = process.getuid?.() ?? -1;
 const came = process.cwd();

@@ -1,4 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { bootCases, code, technologyCases } from '../../../__tests__/environment/contract.ts';
+import { Technology } from '../../../__tests__/environment/technology.adapter.ts';
+import { Lockdown } from '../../../__tests__/hypervisor/lockdown.adapter.ts';
+import type { Outcome } from '../../../__tests__/hypervisor/lockdown.adapter.ts';
 import { over } from '../../../composition.ts';
 import type { Share, Start } from '../../../contract/hypervisor.ts';
 import {
@@ -11,10 +15,6 @@ import {
     unstopped,
 } from '../../../contract/modes.ts';
 import { Proof, proved } from '../../../internal/domain/proof.ts';
-import { bootCases, code, technologyCases } from '../../__setup__/contract.ts';
-import { Technology } from '../../__setup__/technology.adapter.ts';
-import { Lockdown } from '../__setup__/lockdown.adapter.ts';
-import type { Outcome } from '../__setup__/lockdown.adapter.ts';
 
 const context = background();
 

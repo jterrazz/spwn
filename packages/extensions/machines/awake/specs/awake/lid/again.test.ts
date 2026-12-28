@@ -1,8 +1,6 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { Context, Rooted } from '@spwn/core/extension';
 
-import { awake } from '../../../extension.ts';
-import { Awake, freeLid, holdLid, lid, lidOwed } from '../../../internal/application/awake.ts';
 import {
     answering,
     batt,
@@ -13,8 +11,10 @@ import {
     refusedWith,
     term,
     watching,
-} from '../__setup__/awake.ts';
-import type { Watched } from '../__setup__/awake.ts';
+} from '../../../__tests__/awake/awake.ts';
+import type { Watched } from '../../../__tests__/awake/awake.ts';
+import { awake } from '../../../extension.ts';
+import { Awake, freeLid, holdLid, lid, lidOwed } from '../../../internal/application/awake.ts';
 
 async function untilEnded(context: Context): Promise<void> {
     if (context.signal.aborted) {

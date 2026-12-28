@@ -6,7 +6,7 @@ import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { libraryPage, openedFile } from '../library.ts';
-import { shipped } from './__setup__/shipped.ts';
+import { shipped } from './support/shipped.ts';
 
 const homes: string[] = [];
 

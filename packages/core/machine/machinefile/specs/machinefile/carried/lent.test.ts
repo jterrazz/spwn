@@ -1,10 +1,9 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { steppingOn } from '../../../../../kernel/call/stepping.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { compose } from '../../../composition.ts';
-import { Carrier } from '../__setup__/carrier.ts';
+import { Carrier } from '../../../__tests__/machinefile/carrier.ts';
 import {
     admin,
     greeting,
@@ -12,8 +11,9 @@ import {
     projectOf,
     refusedOf,
     shownDigest,
-} from '../__setup__/proofs.ts';
-import { Held } from '../__setup__/root.adapter.ts';
+} from '../../../__tests__/machinefile/proofs.ts';
+import { Held } from '../../../__tests__/machinefile/root.adapter.ts';
+import { compose } from '../../../composition.ts';
 
 // value: a guest whose applies lend, and how many of its commands and of root's ran inside each loan.
 function lending(dev: Machine, root: Held): readonly number[] {

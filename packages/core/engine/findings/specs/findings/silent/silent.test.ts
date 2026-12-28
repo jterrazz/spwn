@@ -1,8 +1,8 @@
 import { steppingOn } from '../../../../../kernel/call/stepping.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { firstNeed, fleet, id, invoke } from '../../../__tests__/findings/mac.ts';
 import type { Given } from '../../../composition.ts';
-import { firstNeed, fleet, id, invoke } from '../__setup__/mac.ts';
 
 // invariant: a need is found by reading every machine, so an act that settles one never keeps the engine from the others
 // while a silent guest is read, and never writes while they have it.

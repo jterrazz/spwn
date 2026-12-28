@@ -3,8 +3,8 @@ import { settled } from '@spwn/test/double';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { cleared, scratch } from '../../../__tests__/storage/homes.ts';
 import { storage } from '../../../extension.ts';
-import { cleared, scratch } from '../__setup__/homes.ts';
 
 const extensionFile = join(import.meta.dir, '..', '..', '..', 'extension.yaml');
 

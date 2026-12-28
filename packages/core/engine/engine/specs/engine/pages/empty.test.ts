@@ -10,8 +10,8 @@ import { Mode } from '../../../../../kernel/failure/mode.ts';
 import { document } from '../../../../../kernel/page/document.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { noMachine, unreachable } from '../../../../host/host.ts';
+import { awake } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
-import { awake } from '../__setup__/opened.ts';
 
 const followsItsMac = new Mode({
     code: 'lamp.follows-its-mac',

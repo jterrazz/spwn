@@ -1,5 +1,5 @@
-import { code, context, fresh } from '../__setup__/disk.ts';
-import { realKernels, settled } from '../__setup__/real.ts';
+import { code, context, fresh } from '../../../__tests__/files/disk.ts';
+import { realKernels, settled } from '../../../__tests__/files/real.ts';
 
 // value: a name of two letters laid as one composed letter, and the same name asked as a letter and its accent.
 const composed = 'café';

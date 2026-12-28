@@ -1,12 +1,12 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { owned, pinned } from '../../../__tests__/machine/owned.ts';
 import type { Said, Shell } from '../../../internal/application/gateway/guest.ts';
 import { attended, halted } from '../../../internal/infrastructure/own/attended.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
-import { owned, pinned } from '../__setup__/owned.ts';
 
 const context = background();
 

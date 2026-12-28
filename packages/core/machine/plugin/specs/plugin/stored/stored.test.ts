@@ -2,14 +2,15 @@ import { settled } from '@spwn/test/double';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { roleOnly } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { roleOnly } from '../../../../../engine/__tests__/extensiontest/home.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import type { Ran, Traits } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { document } from '../../../../../plugin/manifest.ts';
 import type { Manifest } from '../../../../../plugin/manifest.ts';
+import { Shelf } from '../../../__tests__/plugin/bench.ts';
 import { compose } from '../../../composition.ts';
 import { noSystem, silent } from '../../../contract/modes.ts';
 import { lookup } from '../../../internal/application/held.ts';
@@ -19,7 +20,6 @@ import { brings, way } from '../../../internal/domain/method.ts';
 import { providers } from '../../../internal/domain/providers/registry.ts';
 import { covers } from '../../../internal/domain/ranking.ts';
 import { resolve, unruled } from '../../../internal/domain/resolution.ts';
-import { Shelf } from '../__setup__/bench.ts';
 
 const store = join(import.meta.dir, '../../../../../../../store/machines/plugins');
 

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { held } from '../modes.ts';
 import { recall } from '../recall.ts';
 import type { Read } from '../recall.ts';
-import { cleared, heldAt, real, short } from './__setup__/ground.ts';
+import { cleared, heldAt, real, short } from './support/ground.ts';
 
 afterEach(() => {
     cleared();

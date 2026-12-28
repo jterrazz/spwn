@@ -11,8 +11,8 @@ import { One } from '../guarded.ts';
 import { Life, lived } from '../life.ts';
 import type { Senses } from '../life.ts';
 import { heldOnce } from '../once.ts';
-import { asked, cleared, grounded, kept, real, short } from './__setup__/ground.ts';
-import { act } from './__setup__/specimens.ts';
+import { asked, cleared, grounded, kept, real, short } from './support/ground.ts';
+import { act } from './support/specimens.ts';
 
 afterEach(() => {
     cleared();

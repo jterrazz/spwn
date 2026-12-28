@@ -4,9 +4,9 @@ import { defineKey } from '../../../../../extension/key.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { silent } from '../../../../../kernel/failure/mode.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
-import { commit, hooked, quiet, sleeping } from '../__setup__/nights.ts';
-import type { Shelf } from '../__setup__/nights.ts';
-import { admin, chores } from '../__setup__/proofs.ts';
+import { commit, hooked, quiet, sleeping } from '../../../__tests__/machinefile/nights.ts';
+import type { Shelf } from '../../../__tests__/machinefile/nights.ts';
+import { admin, chores } from '../../../__tests__/machinefile/proofs.ts';
 
 const broken = defineKey({
     name: 'broken',

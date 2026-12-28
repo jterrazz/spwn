@@ -4,13 +4,13 @@ import { given } from '../../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../../kernel/record/process.ts';
 import { compose } from '../../../../../device/composition.ts';
-import { clock } from '../../../../../device/specs/device/__setup__/fake.ts';
-import { device } from '../../../../../device/specs/device/__setup__/lines.ts';
-import { ask, code } from '../../../../../device/specs/device/__setup__/mac.ts';
+import { clock } from '../../../../../device/__tests__/device/fake.ts';
+import { device } from '../../../../../device/__tests__/device/lines.ts';
+import { ask, code } from '../../../../../device/__tests__/device/mac.ts';
 import { createSystem, realKernel } from '../../../../../system/composition.ts';
 import { devicesOf, keptIn } from '../../../../composition.ts';
-import { Keychain } from '../../__setup__/keychain-door.adapter.ts';
-import { Enclave } from '../../devices/__setup__/enclave-door.adapter.ts';
+import { Keychain } from '../../../../__tests__/engine/keychain-door.adapter.ts';
+import { Enclave } from '../../../../__tests__/engine/devices/enclave-door.adapter.ts';
 
 // value: the devices of an engine in a program of its own, over the real files of the state of the home it is handed
 // and an enclave held in its memory, whose wrapping any other program opens. It says `making` once its enclave is

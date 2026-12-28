@@ -11,7 +11,7 @@ import {
     numbered,
     replacing,
     routed,
-} from './__setup__/build.ts';
+} from './support/build.ts';
 
 type Case = readonly [readonly Meta[], readonly Meta[], string, string];
 

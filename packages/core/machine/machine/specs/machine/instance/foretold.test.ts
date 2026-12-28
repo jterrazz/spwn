@@ -3,12 +3,12 @@ import { given, named } from '../../../../../kernel/confirmation/confirmation.ts
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { image } from '../../../__tests__/machine/gateway.ts';
+import { keep, keepOwn, made } from '../../../__tests__/machine/owned.ts';
 import { own } from '../../../composition.ts';
 import { store, unread, written } from '../../../internal/infrastructure/own/record.ts';
-import { image } from '../__setup__/gateway.ts';
-import { keep, keepOwn, made } from '../__setup__/owned.ts';
 
 const context = background();
 

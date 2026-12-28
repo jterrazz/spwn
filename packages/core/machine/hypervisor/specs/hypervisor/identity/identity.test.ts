@@ -1,6 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
 import { bearer, identity } from '../../../internal/infrastructure/tart/identity.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
 
 const context = background();
 const folder = 'vms/vms/dev';

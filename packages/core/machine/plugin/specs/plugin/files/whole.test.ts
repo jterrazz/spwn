@@ -11,7 +11,6 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { marks } from '../../../internal/domain/filed.ts';
 import {
     applied,
     home,
@@ -23,7 +22,8 @@ import {
     removed,
     roots,
     run,
-} from './__setup__/home.ts';
+} from '../../../__tests__/plugin/files/home.ts';
+import { marks } from '../../../internal/domain/filed.ts';
 
 describe('whole', () => {
     afterEach(() => {

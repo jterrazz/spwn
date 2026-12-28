@@ -1,15 +1,15 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import { machineOf, projectOf, refusedOf } from '../../../__tests__/machinefile/proofs.ts';
+import { repository } from '../../../__tests__/machinefile/repository.ts';
 import { compose } from '../../../composition.ts';
-import { machineOf, projectOf, refusedOf } from '../__setup__/proofs.ts';
-import { repository } from '../__setup__/repository.ts';
 
 // value: a key of the proof whose one step is cut while it runs, as a beat cuts a night past its bound: its carry ends
 // the context it was handed while the cut is armed, and counts its runs.

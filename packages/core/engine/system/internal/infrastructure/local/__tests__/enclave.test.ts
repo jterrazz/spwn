@@ -2,9 +2,9 @@ import { createPublicKey, verify } from 'node:crypto';
 import { rmSync } from 'node:fs';
 
 import { enclaveOf } from '../enclave.ts';
-import { loadedDoor } from './__setup__/door.ts';
-import { onGuest, settled } from './__setup__/guest.ts';
-import { temporaryFolder } from './__setup__/temporary.ts';
+import { loadedDoor } from './support/door.ts';
+import { onGuest, settled } from './support/guest.ts';
+import { temporaryFolder } from './support/temporary.ts';
 
 const { door, state } = loadedDoor(temporaryFolder);
 const mac = process.platform === 'darwin';

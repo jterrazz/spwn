@@ -12,7 +12,7 @@ import {
     madeHome,
     onGuest,
     textOf,
-} from './__setup__/guest.ts';
+} from '../../../__tests__/engine/guest/guest.ts';
 
 // value: a call of sudo on the marked throwaway guest, which must answer.
 function sudo(...words: readonly string[]): void {

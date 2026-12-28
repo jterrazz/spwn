@@ -3,16 +3,16 @@ import { join } from 'node:path';
 
 import { Program as Words } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { cleaned, fresh, names, text } from '../../../__tests__/machine/copying.ts';
+import { built, Guest, shippedOf } from '../../../__tests__/machine/guest.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
+import { pin, version } from '../../../__tests__/machine/program/kept.ts';
+import { sh } from '../../../__tests__/machine/shell.adapter.ts';
 import type { Shell } from '../../../composition.ts';
 import { over } from '../../../composition.ts';
 import type { Guests } from '../../../internal/application/gateway/guest.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
 import { programPath, staged, write } from '../../../internal/domain/program.ts';
-import { cleaned, fresh, names, text } from '../__setup__/copying.ts';
-import { built, Guest, shippedOf } from '../__setup__/guest.ts';
-import { Host } from '../__setup__/host.adapter.ts';
-import { sh } from '../__setup__/shell.adapter.ts';
-import { pin, version } from './__setup__/kept.ts';
 
 const context = background();
 const older = 'spwn-next 0.1.0\n';

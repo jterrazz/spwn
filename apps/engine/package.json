@@ -12,7 +12,7 @@
         "./lined": "./lined.ts"
     },
     "scripts": {
-        "generate": "bun __tests__/__setup__/generate.ts"
+        "generate": "bun __tests__/support/generate.ts"
     },
     "dependencies": {
         "@spwn/core": "workspace:*",

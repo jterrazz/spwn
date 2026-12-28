@@ -1,11 +1,11 @@
 import { settled } from '@spwn/test/double';
 
-import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { wordsOf } from '../../../../../engine/__tests__/extensiontest/spoken.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { installing, recordOf, updating } from '../../../__tests__/plugin/bench.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { changed } from '../../../contract/documents.ts';
-import { installing, recordOf, updating } from '../__setup__/bench.ts';
-import { inWorld } from '../__setup__/store.ts';
 
 const context = background();
 const tool = '@fleet/docker';

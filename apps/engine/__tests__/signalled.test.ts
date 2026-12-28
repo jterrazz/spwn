@@ -6,9 +6,9 @@ import { join } from 'node:path';
 
 import type { Fields } from '../engine.ts';
 import { Process } from '../engine.ts';
-import { answered, endedWithin, entry } from './__setup__/entry.ts';
-import { asked, cleared, kept, real, short } from './__setup__/ground.ts';
-import { settled } from './__setup__/specimens.ts';
+import { answered, endedWithin, entry } from './support/entry.ts';
+import { asked, cleared, kept, real, short } from './support/ground.ts';
+import { settled } from './support/specimens.ts';
 
 afterEach(() => {
     cleared();

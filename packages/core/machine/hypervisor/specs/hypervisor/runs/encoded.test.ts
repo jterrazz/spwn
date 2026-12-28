@@ -1,5 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { told } from '../__setup__/told.ts';
+import { told } from '../../../__tests__/hypervisor/told.ts';
 
 // value: a guest whose every command prints these bytes.
 function said(bytes: Uint8Array) {

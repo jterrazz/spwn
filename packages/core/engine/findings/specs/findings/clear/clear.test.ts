@@ -2,9 +2,6 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import { marshal } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { carried, clearedStore, compose } from '../../../composition.ts';
-import type { Given } from '../../../composition.ts';
-import { clearanceDocument } from '../../../contract/findings.ts';
 import {
     book,
     checks,
@@ -21,7 +18,10 @@ import {
     reporter,
     reporting,
     unreadable,
-} from '../__setup__/mac.ts';
+} from '../../../__tests__/findings/mac.ts';
+import { carried, clearedStore, compose } from '../../../composition.ts';
+import type { Given } from '../../../composition.ts';
+import { clearanceDocument } from '../../../contract/findings.ts';
 
 const context = background();
 const encoder = new TextEncoder();

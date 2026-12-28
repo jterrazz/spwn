@@ -6,9 +6,9 @@ import { join } from 'node:path';
 
 import { thisMac } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
-import { laid, ownerOf } from '../__setup__/home.ts';
-import { newMachine } from '../__setup__/machine.adapter.ts';
-import { systemOf, systems } from './__setup__/systems.ts';
+import { laid, ownerOf } from '../../../__tests__/extensiontest/home.ts';
+import { systemOf, systems } from '../../../__tests__/extensiontest/host/systems.ts';
+import { newMachine } from '../../../__tests__/extensiontest/machine.adapter.ts';
 
 const folders: string[] = [];
 

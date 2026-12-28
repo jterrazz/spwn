@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { installing, recordOf } from '../__setup__/bench.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
+import { installing, recordOf } from '../../../__tests__/plugin/bench.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 
 const says = (name: string, path: string): string =>
     `${name}: ${path} is already there, and Spwn has no record of installing it, so Spwn leaves it and installs nothing in its place. To have the copy Spwn installs, move ${path} away or remove it the way it was installed, then install ${name} again`;

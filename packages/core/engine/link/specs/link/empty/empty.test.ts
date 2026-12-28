@@ -1,8 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
-import { join } from '../__setup__/linktest.ts';
-import { pairedBuilds, peerOf } from '../__setup__/reading.ts';
-import { note } from '../__setup__/specimen.ts';
+import { join } from '../../../__tests__/link/linktest.ts';
+import { pairedBuilds, peerOf } from '../../../__tests__/link/reading.ts';
+import { note } from '../../../__tests__/link/specimen.ts';
 
 const texts = wire.list(wire.text());
 

@@ -3,17 +3,17 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { install, Places } from '../../../__tests__/environment/installed.ts';
+import { context } from '../../../__tests__/environment/plan.ts';
+import { code } from '../../../__tests__/environment/runner.adapter.ts';
 import { realKernel, terminal } from '../../../composition.ts';
 import { interrupted, noProgram } from '../../../contract/errors.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
 import {
     onGuest,
     settled,
-} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
-import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
-import { install, Places } from '../../__setup__/installed.ts';
-import { context } from '../../__setup__/plan.ts';
-import { code } from '../../__setup__/runner.adapter.ts';
+} from '../../../internal/infrastructure/local/__tests__/support/guest.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/support/temporary.ts';
 
 const fixture = fileURLToPath(new URL('__fixtures__/attend.ts', import.meta.url));
 const places = new Places(temporaryFolder);

@@ -7,7 +7,7 @@ import { UnansweredError } from '../../../application/gateway/transport.ts';
 import { dial } from '../dial.ts';
 import { answer } from '../door.ts';
 import type { Door } from '../door.ts';
-import { book, Held, outcome, pair } from './__setup__/held.ts';
+import { book, Held, outcome, pair } from './support/held.ts';
 
 // value: a folder of the proof's own under the short temporary folder, so a socket's path stays under 104 bytes.
 function scratch(): string {

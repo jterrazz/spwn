@@ -1,8 +1,8 @@
 import { background } from '@spwn/core/kernel/confirmation/context';
 
 import { spelled } from '../spelled.ts';
-import { names } from './__setup__/specimens.ts';
-import { boxed, fleetOf, unread } from './__setup__/spelled.ts';
+import { names } from './support/specimens.ts';
+import { boxed, fleetOf, unread } from './support/spelled.ts';
 
 // value: the machines an act's keys are named by, over a fleet.
 async function keyed(name: string, line: object, identified = fleetOf(boxed)): Promise<unknown> {

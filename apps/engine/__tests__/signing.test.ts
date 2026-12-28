@@ -1,8 +1,8 @@
 import { holds } from '../held.ts';
 import { labelOf } from '../holder.ts';
 import { Operations, targetOf } from '../operations.ts';
-import { asker, engine, found, lasting, made, reading, states } from './__setup__/lasting.ts';
-import { names } from './__setup__/specimens.ts';
+import { asker, engine, found, lasting, made, reading, states } from './support/lasting.ts';
+import { names } from './support/specimens.ts';
 
 const on = (machine: string): string => JSON.stringify({ machine });
 

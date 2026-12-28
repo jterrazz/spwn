@@ -1,8 +1,8 @@
 import { steppingOn } from '../../../../../kernel/call/stepping.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { grant, granted, holds, kept, secret } from '../__setup__/approved.ts';
-import { ask, must, typed } from '../__setup__/mac.ts';
+import { grant, granted, holds, kept, secret } from '../../../__tests__/vault/approved.ts';
+import { ask, must, typed } from '../../../__tests__/vault/mac.ts';
 
 const context = background();
 const here = given(context);

@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
+import { recordedAs } from '../../../__tests__/plugin/recorded.ts';
+import { library, node, record, tool, world } from '../../../__tests__/plugin/standing/standing.ts';
 import { shown } from '../../../contract/documents.ts';
-import { recordedAs } from '../__setup__/recorded.ts';
-import { library, node, record, tool, world } from './__setup__/standing.ts';
 
 describe('newest', () => {
     afterEach(settled);

@@ -10,7 +10,7 @@ import {
     withDocuments,
 } from '../filed.ts';
 import { defineKey } from '../key.ts';
-import { machineOf } from './__setup__/machine.ts';
+import { machineOf } from './support/machine.ts';
 
 const wanted = wire.document('', { packages: wire.list(wire.text()) });
 

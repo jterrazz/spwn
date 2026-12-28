@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
+import type { System } from '../../../__tests__/plugin/world.adapter.ts';
 import { planned, shown } from '../../../contract/documents.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
-import type { System } from '../__setup__/world.adapter.ts';
 
 const tool = '@fleet/tool';
 

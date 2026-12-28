@@ -5,14 +5,10 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { hidden } from '../../../../../kernel/secret/hidden.ts';
-import { compose } from '../../../composition.ts';
-import type { Row } from '../../../contract/device.ts';
-import { channelOff, hereOnly, noKey, unknown, unpaired } from '../../../contract/modes.ts';
-import { admittedFor, presenting } from '../../../contract/presented.ts';
-import { assertForgot } from '../__setup__/answers.ts';
-import { clock } from '../__setup__/fake.ts';
-import { Key } from '../__setup__/key.ts';
-import { device } from '../__setup__/lines.ts';
+import { assertForgot } from '../../../__tests__/device/answers.ts';
+import { clock } from '../../../__tests__/device/fake.ts';
+import { Key } from '../../../__tests__/device/key.ts';
+import { device } from '../../../__tests__/device/lines.ts';
 import {
     ask,
     asked,
@@ -23,7 +19,11 @@ import {
     newMac,
     paired,
     thrown,
-} from '../__setup__/mac.ts';
+} from '../../../__tests__/device/mac.ts';
+import { compose } from '../../../composition.ts';
+import type { Row } from '../../../contract/device.ts';
+import { channelOff, hereOnly, noKey, unknown, unpaired } from '../../../contract/modes.ts';
+import { admittedFor, presenting } from '../../../contract/presented.ts';
 
 const context = background();
 const encoder = new TextEncoder();

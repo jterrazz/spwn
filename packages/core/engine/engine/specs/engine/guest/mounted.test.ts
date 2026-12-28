@@ -14,7 +14,7 @@ import {
     swapped,
     textOf,
     unreadSince,
-} from './__setup__/guest.ts';
+} from '../../../__tests__/engine/guest/guest.ts';
 
 const context = background();
 

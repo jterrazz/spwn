@@ -1,15 +1,15 @@
 import { join } from 'node:path';
 import type { Duplex } from 'node:stream';
 
-import { Anchor } from '../../../engine/device/specs/device/__setup__/anchor.adapter.ts';
-import { Key } from '../../../engine/device/specs/device/__setup__/key.ts';
-import { ask } from '../../../engine/device/specs/device/__setup__/mac.ts';
-import { Presence } from '../../../engine/device/specs/device/__setup__/presence.ts';
+import { Anchor } from '../../../engine/device/__tests__/device/anchor.adapter.ts';
+import { Key } from '../../../engine/device/__tests__/device/key.ts';
+import { ask } from '../../../engine/device/__tests__/device/mac.ts';
+import { Presence } from '../../../engine/device/__tests__/device/presence.ts';
 import { channels, compose } from '../../../engine/engine/composition.ts';
 import type { Core } from '../../../engine/engine/composition.ts';
+import { connection } from '../../../engine/link/__tests__/link/linktest.ts';
+import { anything } from '../../../engine/link/__tests__/link/specimen.ts';
 import type { Link } from '../../../engine/link/composition.ts';
-import { connection } from '../../../engine/link/specs/link/__setup__/linktest.ts';
-import { anything } from '../../../engine/link/specs/link/__setup__/specimen.ts';
 import { createSystem, realKernel } from '../../../engine/system/composition.ts';
 import type { Handler } from '../../../kernel/call/call.ts';
 import { given } from '../../../kernel/confirmation/confirmation.ts';

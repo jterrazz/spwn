@@ -7,7 +7,7 @@ import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { dialled } from '../dialled.ts';
 import { serve } from '../serve.ts';
 import { unbound } from '../unbound.ts';
-import { cleared, grounded, kept } from './__setup__/ground.ts';
+import { cleared, grounded, kept } from './support/ground.ts';
 
 const came = process.cwd();
 const user = process.getuid?.() ?? -1;

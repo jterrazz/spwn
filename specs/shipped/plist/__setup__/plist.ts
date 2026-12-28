@@ -37,7 +37,7 @@ export function bundleOf(channel: Channel): {
 
 // value: the Dock icon's source folder, the sum recorded beside it, and the prebuilt catalogue compiled from it, by
 // their paths.
-export const iconSource = `${tree}apps/desktop/native/icons/source/AppIcon.icon`;
+export const iconSource = `${tree}apps/desktop/native/icons/source/app-icon`;
 export const iconSum = `${tree}apps/desktop/native/icons/source/AppIcon.icon.sha256`;
 export const catalogue = `${tree}apps/desktop/native/icons/Assets.car`;
 

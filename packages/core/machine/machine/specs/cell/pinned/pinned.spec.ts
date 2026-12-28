@@ -1,4 +1,4 @@
-import { pinnedByTheRealPrograms } from '../../__setup__/pinned.ts';
+import { pinnedByTheRealPrograms } from '../../../__tests__/environment/pinned.ts';
 import { integration } from '../cell.specification.ts';
 
 describe('pinned', () => {

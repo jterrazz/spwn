@@ -1,10 +1,10 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/test/double';
 
+import { fake } from '../../../__tests__/activity/fake.adapter.ts';
+import { atRest, readEach, readings, silence } from '../../../__tests__/activity/meter.ts';
+import type { Open } from '../../../__tests__/activity/meter.ts';
 import type { Reading } from '../../../internal/domain/reading.ts';
-import { fake } from '../__setup__/fake.adapter.ts';
-import { atRest, readEach, readings, silence } from '../__setup__/meter.ts';
-import type { Open } from '../__setup__/meter.ts';
 
 const probe = { name: 'probe', summary: 'a probe' } as const;
 

@@ -1,10 +1,10 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { library } from '../../../__tests__/overview/library.ts';
 import { compose, judging } from '../../../composition.ts';
 import type { Checked } from '../../../composition.ts';
-import { library } from '../__setup__/library.ts';
 
 const command = ['/usr/libexec/ApplicationFirewall/socketfilterfw', '--getglobalstate'];
 const fix = 'Turn on the firewall in System Settings, Network, Firewall.';

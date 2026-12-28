@@ -1,12 +1,12 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
+import { granted, holds, secret } from '../../../__tests__/vault/approved.ts';
+import { creationIn, must, thrown, typed } from '../../../__tests__/vault/mac.ts';
 import { keychainLocked, unreached } from '../../../contract/modes.ts';
 import { Handing } from '../../../internal/application/handing.ts';
 import { Items } from '../../../internal/application/items.ts';
 import { openBook } from '../../../internal/application/store.ts';
-import { granted, holds, secret } from '../__setup__/approved.ts';
-import { creationIn, must, thrown, typed } from '../__setup__/mac.ts';
 
 const context = background();
 

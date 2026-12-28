@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { strict } from '../../../../../extension/strict.ts';
+import { installing, removal, updating } from '../../../__tests__/plugin/asked.ts';
+import { folder, inWorld, stored } from '../../../__tests__/plugin/store.ts';
+import type { World } from '../../../__tests__/plugin/world.adapter.ts';
 import { carries, changed, shown } from '../../../contract/documents.ts';
 import { plugins } from '../../../internal/infrastructure/page/plugins.ts';
-import { installing, removal, updating } from '../__setup__/asked.ts';
-import { folder, inWorld, stored } from '../__setup__/store.ts';
-import type { World } from '../__setup__/world.adapter.ts';
 
 const agent = '@spwn/claude-code';
 const quiet = '@spwn/hushlogin';

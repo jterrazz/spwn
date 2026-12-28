@@ -1,5 +1,9 @@
+import {
+    endedByThree,
+    environmentGiven,
+    sessionLed,
+} from '../../../__tests__/environment/root/acts.ts';
 import { rootKept } from '../../../contract/errors.ts';
-import { endedByThree, environmentGiven, sessionLed } from '../../__setup__/root/acts.ts';
 import { integration } from '../cell.specification.ts';
 
 describe('real', () => {

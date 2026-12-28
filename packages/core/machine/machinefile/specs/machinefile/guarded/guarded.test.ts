@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
-import { commit, hooked, quiet, sleeping } from '../__setup__/nights.ts';
-import type { Moment, Shelf } from '../__setup__/nights.ts';
+import { commit, hooked, quiet, sleeping } from '../../../__tests__/machinefile/nights.ts';
+import type { Moment, Shelf } from '../../../__tests__/machinefile/nights.ts';
 
 const shelf = (): Shelf => ({
     '@studio/dev': { commit, text: 'words: [hello]\n' },

@@ -1,9 +1,9 @@
 import { chmodSync, existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { chosen, forgotten, ground } from '../../../__tests__/plugin/ownership/rustup.ts';
 import { bunned } from '../../../internal/domain/bunned.ts';
 import { rusted } from '../../../internal/domain/rusted.ts';
-import { chosen, forgotten, ground } from './__setup__/rustup.ts';
 
 const plugin = '@fleet/tool';
 

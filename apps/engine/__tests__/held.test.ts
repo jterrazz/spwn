@@ -4,8 +4,8 @@ import { background, machineTurn } from '@spwn/core/kernel/confirmation/context'
 import { guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
 import { maintenance } from '../maintained.ts';
-import { kept } from './__setup__/ground.ts';
-import { names, naming, settled } from './__setup__/specimens.ts';
+import { kept } from './support/ground.ts';
+import { names, naming, settled } from './support/specimens.ts';
 
 // value: what a call answered or was refused with, as its failure says it, asked with that input and no word.
 async function asked(handler: Handler | undefined, input: string): Promise<unknown> {

@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { composed, toldOf } from './__setup__/composed.ts';
-import type { Ground } from './__setup__/composed.ts';
-import { holds, watched } from './__setup__/watcher.ts';
+import { composed, toldOf } from '../../../__tests__/engine/switches/composed.ts';
+import type { Ground } from '../../../__tests__/engine/switches/composed.ts';
+import { holds, watched } from '../../../__tests__/engine/switches/watcher.ts';
 
 const none = (): Ground => ({ declared: '', follows: '' });
 

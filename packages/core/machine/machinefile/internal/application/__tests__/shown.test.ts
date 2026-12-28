@@ -1,4 +1,4 @@
-import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.ts';
+import { machineOf } from '../../../../../extension/__tests__/support/machine.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../../kernel/failure/mode.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';

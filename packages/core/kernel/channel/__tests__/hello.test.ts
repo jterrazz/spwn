@@ -19,7 +19,7 @@ import {
     tripped,
     verify,
 } from '../channel.ts';
-import { buildA, described, hello, meta, named, refusal, told } from './__setup__/build.ts';
+import { buildA, described, hello, meta, named, refusal, told } from './support/build.ts';
 
 // value: the frozen bytes of build A, its moods, its hello and its frames: a change of the wire is seen here.
 type Frozen = {

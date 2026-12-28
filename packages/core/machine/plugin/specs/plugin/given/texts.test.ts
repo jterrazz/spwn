@@ -6,13 +6,13 @@ import { Witness, witnessed } from '../../../../../engine/host/told.ts';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
+import { claude, codex, owner, ran } from '../../../__tests__/plugin/shell.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { blocksServer, entersServer, unentersServer } from '../../../internal/domain/agented.ts';
 import { fed, runsScript, whole } from '../../../internal/domain/handed.ts';
 import { mergesFile, unmergesFile } from '../../../internal/domain/joined.ts';
 import { blocksFile, placesFile } from '../../../internal/domain/placed.ts';
 import { installs } from '../../../internal/domain/steps.ts';
-import { claude, codex, owner, ran } from '../__setup__/shell.ts';
-import { inWorld } from '../__setup__/store.ts';
 
 // value: a text no word of a step may hold, joined here so that no file holds it whole.
 const planted = ['planted', 'text', '7f3a'].join('-');

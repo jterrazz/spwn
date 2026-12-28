@@ -8,7 +8,7 @@ import {
     recordTarget,
 } from '../../../../../kernel/confirmation/context.ts';
 import { hidden } from '../../../../../kernel/secret/hidden.ts';
-import { ask, must, newMac } from '../__setup__/mac.ts';
+import { ask, must, newMac } from '../../../__tests__/vault/mac.ts';
 
 const act = 'machines.start-again';
 

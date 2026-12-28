@@ -8,11 +8,11 @@ import {
     recordedOutput,
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
+import { installing, removal, updating } from '../../../__tests__/plugin/asked.ts';
+import { following, inWorld, planOf } from '../../../__tests__/plugin/store.ts';
+import type { World } from '../../../__tests__/plugin/world.adapter.ts';
 import { changed, planned } from '../../../contract/documents.ts';
 import { copyOf } from '../../../internal/application/identity.ts';
-import { installing, removal, updating } from '../__setup__/asked.ts';
-import { following, inWorld, planOf } from '../__setup__/store.ts';
-import type { World } from '../__setup__/world.adapter.ts';
 
 const plugin = '@fleet/node';
 const other = '@fleet/npm';

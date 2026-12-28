@@ -4,9 +4,9 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import { list as devices } from '../../../../device/contract/device.ts';
+import { Keychain } from '../../../__tests__/vault/keychain.adapter.ts';
+import { clock } from '../../../__tests__/vault/mac.ts';
 import { compose } from '../../../composition.ts';
-import { Keychain } from '../__setup__/keychain.adapter.ts';
-import { clock } from '../__setup__/mac.ts';
 
 const context = background();
 const encoder = new TextEncoder();

@@ -4,19 +4,27 @@ import { join } from 'node:path';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import type { Disk } from '../../../../hypervisor/specs/__setup__/disk.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { disk } from '../../../../hypervisor/specs/hypervisor/__setup__/disk.adapter.ts';
-import { configured } from '../../../../hypervisor/specs/hypervisor/__setup__/places.ts';
+import type { Disk } from '../../../../hypervisor/__tests__/environment/disk.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { disk } from '../../../../hypervisor/__tests__/hypervisor/disk.adapter.ts';
+import { configured } from '../../../../hypervisor/__tests__/hypervisor/places.ts';
 import {
     argsOf,
     installedOn,
     none,
     program,
-} from '../../../../hypervisor/specs/hypervisor/__setup__/told.ts';
+} from '../../../../hypervisor/__tests__/hypervisor/told.ts';
+import {
+    base,
+    bookOn,
+    Built,
+    clock,
+    devFile,
+    devGuest,
+    pinned,
+} from '../../../__tests__/image/images.ts';
 import { Recipe } from '../../../internal/domain/image.ts';
 import { Images } from '../../../internal/infrastructure/own/store.ts';
-import { base, bookOn, Built, clock, devFile, devGuest, pinned } from '../__setup__/images.ts';
 
 const image = { lockdown: true, name: 'macos', source: pinned, system: 'macos' };
 const recipe = new Recipe({

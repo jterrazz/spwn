@@ -4,9 +4,9 @@ import { join } from 'node:path';
 
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { installing } from '../../../__tests__/plugin/asked.ts';
+import { folder, following, inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 import { planned } from '../../../contract/documents.ts';
-import { installing } from '../__setup__/asked.ts';
-import { folder, following, inWorld, planOf } from '../__setup__/store.ts';
 
 const node = '@spwn/node';
 

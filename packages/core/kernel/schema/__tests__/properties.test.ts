@@ -1,6 +1,6 @@
 import { exercises } from '../schema.ts';
-import { property } from './__setup__/property.ts';
-import { recipes } from './__setup__/recipes.ts';
+import { property } from './support/property.ts';
+import { recipes } from './support/recipes.ts';
 
 describe('properties', () => {
     test('testThePropertiesAndWhatEachOwes', () => {

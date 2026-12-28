@@ -2,12 +2,7 @@ import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { homeOf } from '../../../internal/application/agentry.ts';
-import { defaultTakings } from '../../../internal/application/defaulting.ts';
-import { marksOf } from '../../../internal/application/filing.ts';
-import type { Given } from '../../../internal/domain/agented.ts';
-import { marks } from '../../../internal/domain/filed.ts';
-import { plugin, roots } from './__setup__/home.ts';
+import { plugin, roots } from '../../../__tests__/plugin/files/home.ts';
 import {
     autohide,
     fakeMac,
@@ -20,7 +15,12 @@ import {
     scaling,
     theirsRun,
     tilesize,
-} from './__setup__/macos.ts';
+} from '../../../__tests__/plugin/files/macos.ts';
+import { homeOf } from '../../../internal/application/agentry.ts';
+import { defaultTakings } from '../../../internal/application/defaulting.ts';
+import { marksOf } from '../../../internal/application/filing.ts';
+import type { Given } from '../../../internal/domain/agented.ts';
+import { marks } from '../../../internal/domain/filed.ts';
 
 // value: a step of a plan as one line: what it does, then the hour it runs at.
 function lineOf(one: Given): string {

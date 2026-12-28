@@ -1,6 +1,6 @@
 import { background, withCancel } from '../../../../../../kernel/confirmation/context.ts';
 import { open } from '../network.ts';
-import { book, Held, refusal } from './__setup__/held.ts';
+import { book, Held, refusal } from './support/held.ts';
 
 // invariant: the door listens on the one address it is given, never on every address of this Mac, and stops
 // listening when its context ends.

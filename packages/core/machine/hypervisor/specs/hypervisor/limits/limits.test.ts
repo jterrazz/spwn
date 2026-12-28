@@ -6,17 +6,17 @@ import type { Command, Ran } from '../../../../../engine/system/contract/local.t
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { Runner } from '../../../__tests__/environment/runner.adapter.ts';
+import type { Program } from '../../../__tests__/environment/runner.adapter.ts';
+import { Technology } from '../../../__tests__/environment/technology.adapter.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { binary, data } from '../../../__tests__/hypervisor/places.ts';
+import { hosting, none } from '../../../__tests__/hypervisor/told.ts';
 import { over } from '../../../composition.ts';
 import { bounded } from '../../../internal/application/bounded.ts';
 import { onLoan } from '../../../internal/application/lent.ts';
 import type { Pace } from '../../../internal/infrastructure/tart/limits.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
-import { Runner } from '../../__setup__/runner.adapter.ts';
-import type { Program } from '../../__setup__/runner.adapter.ts';
-import { Technology } from '../../__setup__/technology.adapter.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { binary, data } from '../__setup__/places.ts';
-import { hosting, none } from '../__setup__/told.ts';
 
 const context = background();
 

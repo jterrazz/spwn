@@ -4,11 +4,8 @@ import { settled } from '@spwn/test/double';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { rebuilt } from '../../../contract/acts.ts';
-import { storage } from '../../../extension.ts';
-import { plan } from '../../../internal/application/disk.ts';
-import { mac } from '../__setup__/homes.ts';
-import { context } from '../__setup__/said.ts';
+import { mac } from '../../../__tests__/storage/homes.ts';
+import { context } from '../../../__tests__/storage/said.ts';
 import {
     cachesHome,
     lock,
@@ -16,7 +13,10 @@ import {
     shellOf,
     unlocked,
     xcodeFolder,
-} from '../__setup__/shell.adapter.ts';
+} from '../../../__tests__/storage/shell.adapter.ts';
+import { rebuilt } from '../../../contract/acts.ts';
+import { storage } from '../../../extension.ts';
+import { plan } from '../../../internal/application/disk.ts';
 
 function on(home: string, name = 'dev'): Machine {
     return newMachine(name, storage(), 'linux').on(shellOf(home));

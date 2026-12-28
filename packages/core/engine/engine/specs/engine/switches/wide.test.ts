@@ -1,11 +1,11 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { composed, dumped, keysOf, toldOf } from '../../../__tests__/engine/switches/composed.ts';
+import type { Run } from '../../../__tests__/engine/switches/composed.ts';
+import { holds, watched } from '../../../__tests__/engine/switches/watcher.ts';
 import { openSwitches } from '../../../internal/application/rows.ts';
 import { Switches } from '../../../internal/application/switches.ts';
-import { composed, dumped, keysOf, toldOf } from './__setup__/composed.ts';
-import type { Run } from './__setup__/composed.ts';
-import { holds, watched } from './__setup__/watcher.ts';
 
 const none = (): { declared: string; follows: string } => ({ declared: '', follows: '' });
 

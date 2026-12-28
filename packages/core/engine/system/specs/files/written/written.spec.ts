@@ -1,6 +1,6 @@
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
 import type { Kernel } from '../../../contract/kernel.ts';
 import { written } from '../../../internal/infrastructure/local/written.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
 const enospc = 28;

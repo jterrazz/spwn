@@ -4,10 +4,10 @@ import { settled } from '@spwn/test/double';
 import { existsSync, renameSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { cleared, lay, mac, plist, removing, runs } from '../../../__tests__/automations/ground.ts';
+import type { Ground } from '../../../__tests__/automations/ground.ts';
 import { notYours, outside } from '../../../contract/automations.ts';
 import { automations } from '../../../extension.ts';
-import { cleared, lay, mac, plist, removing, runs } from '../__setup__/ground.ts';
-import type { Ground } from '../__setup__/ground.ts';
 
 // value: a file outside the user's jobs, laid on a Mac whose machine is booted: the file that must stay.
 type Outside = {

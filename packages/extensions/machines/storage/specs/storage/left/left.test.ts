@@ -3,9 +3,9 @@ import type { Machine } from '@spwn/core/engine/extensiontest';
 import type { Fetched, Home } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 
+import { cleared, laid, mac } from '../../../__tests__/storage/homes.ts';
 import { storage } from '../../../extension.ts';
 import { storage as drawn } from '../../../internal/application/page.ts';
-import { cleared, laid, mac } from '../__setup__/homes.ts';
 
 const ours: Fetched = { ours: true, source: 'ghcr.io/x/ubuntu@sha256:aa', taken: 5120 };
 const byHand = 'Spwn did not fetch it; to take it away, delete the folder ~/kept';

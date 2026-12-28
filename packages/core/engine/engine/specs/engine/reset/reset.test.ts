@@ -7,8 +7,8 @@ import type { Extension } from '../../../../../extension/extension.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
+import { opened } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
-import { opened } from '../__setup__/opened.ts';
 
 const context = background();
 

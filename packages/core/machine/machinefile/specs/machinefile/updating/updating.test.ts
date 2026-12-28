@@ -1,9 +1,16 @@
 import { settled } from '@spwn/test/double';
 
+import { leftOf } from '../../../__tests__/machinefile/listed.ts';
+import {
+    beat,
+    machineOf,
+    projectOf,
+    refusedOf,
+    shownDigest,
+    words,
+} from '../../../__tests__/machinefile/proofs.ts';
+import { following, updating } from '../../../__tests__/machinefile/updating.ts';
 import { compose } from '../../../composition.ts';
-import { leftOf } from '../__setup__/listed.ts';
-import { beat, machineOf, projectOf, refusedOf, shownDigest, words } from '../__setup__/proofs.ts';
-import { following, updating } from '../__setup__/updating.ts';
 
 function at(local: string): Date {
     return new Date(local);

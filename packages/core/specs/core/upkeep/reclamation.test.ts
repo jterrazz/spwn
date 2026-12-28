@@ -3,10 +3,10 @@ import { settled } from '@spwn/test/double';
 import { compose } from '../../../engine/rules/composition.ts';
 import { given as confirmed, named } from '../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
-import { fake } from '../../../machine/hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../machine/hypervisor/specs/__setup__/technology.adapter.ts';
+import { fake } from '../../../machine/hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../machine/hypervisor/__tests__/environment/technology.adapter.ts';
+import { bookOn, pinned } from '../../../machine/image/__tests__/image/images.ts';
 import { own, reclaimable } from '../../../machine/image/composition.ts';
-import { bookOn, pinned } from '../../../machine/image/specs/image/__setup__/images.ts';
 import { Host } from '../../../machine/machine/internal/infrastructure/own/host.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 

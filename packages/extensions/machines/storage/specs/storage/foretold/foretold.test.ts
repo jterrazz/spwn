@@ -4,8 +4,7 @@ import { settled } from '@spwn/test/double';
 import { existsSync, mkdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { storage } from '../../../extension.ts';
-import { laid, mac, npmHome, npmNow, npmSettled, sums } from '../__setup__/homes.ts';
+import { laid, mac, npmHome, npmNow, npmSettled, sums } from '../../../__tests__/storage/homes.ts';
 import {
     alone,
     cachesHome,
@@ -15,7 +14,8 @@ import {
     shellOf,
     unlocked,
     xcodeFolder,
-} from '../__setup__/shell.adapter.ts';
+} from '../../../__tests__/storage/shell.adapter.ts';
+import { storage } from '../../../extension.ts';
 
 const rest = 'Keep everything else in the home, and stop nothing';
 

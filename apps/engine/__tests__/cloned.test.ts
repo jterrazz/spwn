@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { cloneFor } from '../cloned.ts';
-import { cleared, short } from './__setup__/ground.ts';
+import { cleared, short } from './support/ground.ts';
 
 const path = dirname(Bun.which('git') ?? '/usr/bin/git');
 

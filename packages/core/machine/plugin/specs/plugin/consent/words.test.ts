@@ -2,10 +2,10 @@ import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { document } from '../../../../../plugin/manifest.ts';
+import { bench, installing, recordOf, updating } from '../../../__tests__/plugin/bench.ts';
+import type { Bench } from '../../../__tests__/plugin/bench.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { runs } from '../../../internal/application/source.ts';
-import { bench, installing, recordOf, updating } from '../__setup__/bench.ts';
-import type { Bench } from '../__setup__/bench.ts';
-import { inWorld } from '../__setup__/store.ts';
 
 const context = background();
 const sentence = "summary: 'A tool.'\n";

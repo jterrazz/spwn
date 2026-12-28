@@ -2,8 +2,8 @@ import { strict } from '../../../../../extension/strict.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { document, navigationWire } from '../../../../../kernel/page/page.ts';
 import type { Document } from '../../../../../kernel/page/page.ts';
+import { asked, these } from '../../../__tests__/navigation/given.ts';
 import { compose } from '../../../composition.ts';
-import { asked, these } from '../__setup__/given.ts';
 
 async function said(): Promise<Document> {
     return await Promise.resolve(document({ says: 'read' }));

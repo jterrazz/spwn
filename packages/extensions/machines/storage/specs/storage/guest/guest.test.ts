@@ -3,9 +3,9 @@ import { settled } from '@spwn/test/double';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { cleared, laid, npmHome, npmNow, npmSettled } from '../../../__tests__/storage/homes.ts';
 import { erase, free, homeless, move, usageOf } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
-import { cleared, laid, npmHome, npmNow, npmSettled } from '../__setup__/homes.ts';
 
 describe('guest', () => {
     afterEach(settled);

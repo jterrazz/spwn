@@ -1,12 +1,10 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { historyOf } from '../../../../../extension/bind.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { compose } from '../../../composition.ts';
-import { applies, plan, record } from '../../../contract/documents.ts';
-import { Carrier } from '../__setup__/carrier.ts';
+import { Carrier } from '../../../__tests__/machinefile/carrier.ts';
 import {
     alarm,
     chores,
@@ -15,7 +13,9 @@ import {
     refusedOf,
     shownDigest,
     words,
-} from '../__setup__/proofs.ts';
+} from '../../../__tests__/machinefile/proofs.ts';
+import { compose } from '../../../composition.ts';
+import { applies, plan, record } from '../../../contract/documents.ts';
 
 async function approved(machine: Machine): Promise<readonly [number, string, string]> {
     const shown = refusedOf(

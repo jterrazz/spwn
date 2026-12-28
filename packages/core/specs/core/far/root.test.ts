@@ -2,8 +2,8 @@ import { settled } from '@spwn/test/double';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { lifter, raise } from '../../../engine/engine/__tests__/engine/root/lifter.ts';
 import type { Given } from '../../../engine/engine/composition.ts';
-import { lifter, raise } from '../../../engine/engine/specs/engine/root/__setup__/lifter.ts';
 import { runAsRoot } from '../../../extension/extension.ts';
 import { thisMac } from '../../../extension/machine.ts';
 import { bind } from '../../../kernel/call/call.ts';

@@ -4,14 +4,14 @@ import { join } from 'node:path';
 
 import type { Command, Ending, Ran } from '../../../../../engine/system/contract/local.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Disk } from '../../../__tests__/environment/disk.ts';
+import { Runner } from '../../../__tests__/environment/runner.adapter.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { binary, configured, data } from '../../../__tests__/hypervisor/places.ts';
+import { hosting, none } from '../../../__tests__/hypervisor/told.ts';
 import { workingOn } from '../../../contract/work.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import type { Tart } from '../../../internal/infrastructure/tart/tart.ts';
-import type { Disk } from '../../__setup__/disk.ts';
-import { Runner } from '../../__setup__/runner.adapter.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { binary, configured, data } from '../__setup__/places.ts';
-import { hosting, none } from '../__setup__/told.ts';
 
 const context = background();
 
@@ -87,7 +87,7 @@ class Processes {
 const source =
     'ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd';
 const words = `${binary} clone ${source} macos`;
-const kept = `${String(pid)}-${String(Date.parse(start))}`;
+const kept = `${String(pid)}-${String(Date.parse(`${start} UTC`))}`;
 const child = { act: 'fetch', guest: 'macos', parent: engine, pid, started: start, words };
 const orphan = { act: 'fetch', guest: 'macos', kept } as const;
 const orphaned: Row = { parent: 1, started: start, words };
@@ -140,7 +140,8 @@ describe('orphans', () => {
         const work = workingOn(context, { act: 'fetch', guest: 'macos' });
         const fetching = technology.fetch(work, 'macos', source);
         await begun.promise;
-        while (written(folder).length === 0) {
+        // hazard: the writer creates a private draft before renaming it to the recorded run.
+        while (!folder.there(`runs/${kept}`)) {
             await Bun.sleep(5);
         }
         const during = [written(folder), folder.modeOf(`runs/${kept}`)];

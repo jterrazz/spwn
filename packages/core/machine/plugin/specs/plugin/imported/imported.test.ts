@@ -2,14 +2,9 @@ import { settled } from '@spwn/test/double';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { spoken } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { spoken } from '../../../../../engine/__tests__/extensiontest/spoken.ts';
 import { bind } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { importOf } from '../../../contract/plugins.ts';
-import { lookup } from '../../../internal/application/held.ts';
-import { allOf } from '../../../internal/application/managed.ts';
-import { toSortOf } from '../../../internal/domain/drafted.ts';
-import { providers } from '../../../internal/domain/providers/registry.ts';
 import {
     asks,
     failingOnce,
@@ -20,7 +15,12 @@ import {
     tree,
     ubuntu,
     ubuntuWithMise,
-} from './__setup__/imported.ts';
+} from '../../../__tests__/plugin/imported/imported.ts';
+import { importOf } from '../../../contract/plugins.ts';
+import { lookup } from '../../../internal/application/held.ts';
+import { allOf } from '../../../internal/application/managed.ts';
+import { toSortOf } from '../../../internal/domain/drafted.ts';
+import { providers } from '../../../internal/domain/providers/registry.ts';
 
 async function batchReads(): Promise<void> {
     let reading = 0;

@@ -1,11 +1,20 @@
 import { given, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { clock, now } from '../../../__tests__/device/fake.ts';
+import { device } from '../../../__tests__/device/lines.ts';
+import {
+    ask,
+    asked,
+    code,
+    list,
+    newMac,
+    pair,
+    paired,
+    written,
+} from '../../../__tests__/device/mac.ts';
 import { compose } from '../../../composition.ts';
 import { presenting } from '../../../contract/presented.ts';
-import { clock, now } from '../__setup__/fake.ts';
-import { device } from '../__setup__/lines.ts';
-import { ask, asked, code, list, newMac, pair, paired, written } from '../__setup__/mac.ts';
 
 const link = 'devices.link';
 const reach = 'devices.reach';

@@ -2,7 +2,9 @@ import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
 import type { Socket } from 'node:net';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { hostKey } from '../../../internal/infrastructure/door/__tests__/__setup__/held.ts';
+import { bytesOf, connection, newMacOf } from '../../../__tests__/link/linktest.ts';
+import type { Mac } from '../../../__tests__/link/linktest.ts';
+import { hostKey } from '../../../internal/infrastructure/door/__tests__/support/held.ts';
 import {
     bufferOf,
     marshal,
@@ -11,8 +13,6 @@ import {
     uint32,
 } from '../../../internal/infrastructure/door/ssh.ts';
 import { most } from '../../../internal/infrastructure/door/wire.ts';
-import { bytesOf, connection, newMacOf } from '../__setup__/linktest.ts';
-import type { Mac } from '../__setup__/linktest.ts';
 
 // value: a client of an ssh agent, as OpenSSH asks one (draft-miller-ssh-agent): each request written whole, each
 // reply read whole, in order.

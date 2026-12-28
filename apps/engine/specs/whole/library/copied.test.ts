@@ -3,8 +3,8 @@ import { inProcess } from '@spwn/core/kernel/record/process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { cleared } from '../../../__tests__/__setup__/ground.ts';
-import { laidOut } from '../../../__tests__/__setup__/laid.ts';
+import { cleared } from '../../../__tests__/support/ground.ts';
+import { laidOut } from '../../../__tests__/support/laid.ts';
 import { program } from '../../../program.ts';
 
 const context = background();

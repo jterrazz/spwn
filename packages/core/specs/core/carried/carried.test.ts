@@ -8,7 +8,7 @@ import {
     held,
     rowsIn,
     shapeOf,
-} from '../../../engine/memory/internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
+} from '../../../engine/memory/internal/infrastructure/sqlite/__tests__/support/held.ts';
 import { open } from '../../../engine/memory/internal/infrastructure/sqlite/sqlite.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../kernel/failure/failure.ts';

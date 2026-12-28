@@ -11,15 +11,6 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { homeOf } from '../../../internal/application/agentry.ts';
-import {
-    blocksServer,
-    entersServer,
-    placesSkill,
-    unentersServer,
-    unplacesSkill,
-} from '../../../internal/domain/agented.ts';
-import { markersOf } from '../../../internal/domain/agents.ts';
 import {
     body,
     claude,
@@ -38,7 +29,16 @@ import {
     text,
     twin,
     world,
-} from '../__setup__/shell.ts';
+} from '../../../__tests__/plugin/shell.ts';
+import { homeOf } from '../../../internal/application/agentry.ts';
+import {
+    blocksServer,
+    entersServer,
+    placesSkill,
+    unentersServer,
+    unplacesSkill,
+} from '../../../internal/domain/agented.ts';
+import { markersOf } from '../../../internal/domain/agents.ts';
 
 // value: the sum of the one file of the skill `lore` as `world` holds it, which its mark ends with.
 const sha256 = (told: string): string => new Bun.CryptoHasher('sha256').update(told).digest('hex');

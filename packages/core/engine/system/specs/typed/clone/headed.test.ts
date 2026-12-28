@@ -1,11 +1,11 @@
 import { asLook } from '../../../../../kernel/confirmation/context.ts';
+import { context } from '../../../__tests__/environment/plan.ts';
+import { Recorded, thrown } from '../../../__tests__/environment/runner.adapter.ts';
+import { file, judging } from '../../../__tests__/typed/clone/objects.ts';
+import { found } from '../../../__tests__/typed/repository.ts';
 import { clone, errForeign } from '../../../composition.ts';
 import type { Judge, Standing } from '../../../composition.ts';
 import type { Ran } from '../../../contract/local.ts';
-import { context } from '../../__setup__/plan.ts';
-import { Recorded, thrown } from '../../__setup__/runner.adapter.ts';
-import { found } from '../__setup__/repository.ts';
-import { file, judging } from './__setup__/objects.ts';
 
 const look = asLook(context);
 

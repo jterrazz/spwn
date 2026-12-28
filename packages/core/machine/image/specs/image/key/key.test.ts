@@ -3,10 +3,10 @@ import type { Machine } from '../../../../../extension/machine.ts';
 import { writes } from '../../../../../extension/vocabulary.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { base, builtBase, code, from } from '../../../__tests__/image/images.ts';
 import { keyOf, knows, locks, pinned } from '../../../composition.ts';
 import { noRecipe } from '../../../contract/modes.ts';
 import { fetched, find, recipeOf } from '../../../internal/domain/image.ts';
-import { base, builtBase, code, from } from '../__setup__/images.ts';
 
 const context = background();
 

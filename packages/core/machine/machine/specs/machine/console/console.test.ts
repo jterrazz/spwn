@@ -2,11 +2,11 @@ import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { marker } from '../../../../../kernel/secret/value.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
+import { code, keep, owned } from '../../../__tests__/machine/owned.ts';
 import { over } from '../../../composition.ts';
 import { noMachine } from '../../../contract/modes.ts';
-import { Host } from '../__setup__/host.adapter.ts';
-import { code, keep, owned } from '../__setup__/owned.ts';
 
 const context = background();
 

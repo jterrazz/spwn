@@ -1,4 +1,4 @@
-import { composed, toldOf } from './__setup__/composed.ts';
+import { composed, toldOf } from '../../../__tests__/engine/switches/composed.ts';
 
 describe('state', () => {
     test('each extension of a machine is said on, off, absent or not read, with what decided it', async () => {

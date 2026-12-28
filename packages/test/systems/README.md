@@ -185,7 +185,7 @@ named account for any other owner. File and directory defaults are
 `0664` and `0775`. The state also holds accounts, locks, named packages
 and versions, service activity and startup, and port mappings. Check
 [effect tests](../../../docs/guides/test.md#what-does-an-effect-case-prove)
-and [extension tests](../../../core/engine/specs/extensiontest/) for their
+and [extension tests](../../../core/engine/__tests__/extensiontest/) for their
 use of these values.
 
 | Model | Limit |

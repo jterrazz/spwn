@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { strict } from '../../../extension/strict.ts';
 import { list, run } from '../../../machine/checks/contract/checks.ts';
-import { library } from '../../../machine/overview/specs/overview/__setup__/library.ts';
+import { library } from '../../../machine/overview/__tests__/overview/library.ts';
 import { lay } from '../__setup__/laid.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';

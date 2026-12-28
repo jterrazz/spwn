@@ -1,6 +1,6 @@
-import { cases } from '../../../../../kernel/record/__tests__/__setup__/gatewaytest.ts';
+import { cases } from '../../../../../kernel/record/__tests__/support/gatewaytest.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { held, ours } from '../../../internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
+import { held, ours } from '../../../internal/infrastructure/sqlite/__tests__/support/held.ts';
 import { open } from '../../../internal/infrastructure/sqlite/sqlite.ts';
 
 describe('shelves', () => {

@@ -3,9 +3,9 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
+import { cleaned, copying } from '../../../__tests__/machine/copying.ts';
+import type { Copying } from '../../../__tests__/machine/copying.ts';
 import { copying as foretold } from '../../../internal/application/copying.ts';
-import { cleaned, copying } from '../__setup__/copying.ts';
-import type { Copying } from '../__setup__/copying.ts';
 
 const mebi = 1024 * 1024;
 

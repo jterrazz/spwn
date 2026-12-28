@@ -1,9 +1,16 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { nowhere } from '../../../../host/nowhere.ts';
-import { answerOf, composed, dumped, keysOf, listedOn, toldOf } from './__setup__/composed.ts';
-import type { Ground } from './__setup__/composed.ts';
-import { watched } from './__setup__/watcher.ts';
+import {
+    answerOf,
+    composed,
+    dumped,
+    keysOf,
+    listedOn,
+    toldOf,
+} from '../../../__tests__/engine/switches/composed.ts';
+import type { Ground } from '../../../__tests__/engine/switches/composed.ts';
+import { watched } from '../../../__tests__/engine/switches/watcher.ts';
 
 const none = (): Ground => ({ declared: '', follows: '' });
 

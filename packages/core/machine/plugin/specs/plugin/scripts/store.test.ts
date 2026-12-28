@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { installing, recordOf, removal, updating } from '../../../__tests__/plugin/bench.ts';
+import { folder, inWorld } from '../../../__tests__/plugin/store.ts';
 import { scriptOf } from '../../../internal/domain/handed.ts';
-import { installing, recordOf, removal, updating } from '../__setup__/bench.ts';
-import { folder, inWorld } from '../__setup__/store.ts';
 
 const context = background();
 

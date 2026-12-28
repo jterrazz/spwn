@@ -1,7 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Command, Ran } from '../../../../system/contract/local.ts';
-import { keychainFile, sheet } from '../../../composition.ts';
 import {
     authFailed,
     interactionNotAllowed,
@@ -11,7 +10,8 @@ import {
     noKeychain,
     unlike,
     unread,
-} from '../__setup__/keychain-door.adapter.ts';
+} from '../../../__tests__/vault/keychain-door.adapter.ts';
+import { keychainFile, sheet } from '../../../composition.ts';
 
 const context = background();
 const encoder = new TextEncoder();

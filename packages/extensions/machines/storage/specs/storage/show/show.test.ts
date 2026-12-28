@@ -5,12 +5,9 @@ import type { Context, Extension, Machine as Handle } from '@spwn/core/extension
 import { macos, settled, ubuntu } from '@spwn/test/double';
 import type { SystemDefinition } from '@spwn/test/double';
 
-import { configuration } from '../../../contract/storage.ts';
-import { Disk, nearlyFull, plan } from '../../../internal/application/disk.ts';
-import type { Bound } from '../../../internal/application/gateway/bound.ts';
-import { unmadeMachine } from '../__setup__/homes.ts';
-import { Images } from '../__setup__/images.adapter.ts';
-import { context, said } from '../__setup__/said.ts';
+import { unmadeMachine } from '../../../__tests__/storage/homes.ts';
+import { Images } from '../../../__tests__/storage/images.adapter.ts';
+import { context, said } from '../../../__tests__/storage/said.ts';
 import {
     bootable,
     cached,
@@ -22,7 +19,10 @@ import {
     npm,
     saying,
     xcode,
-} from '../__setup__/systems.ts';
+} from '../../../__tests__/storage/systems.ts';
+import { configuration } from '../../../contract/storage.ts';
+import { Disk, nearlyFull, plan } from '../../../internal/application/disk.ts';
+import type { Bound } from '../../../internal/application/gateway/bound.ts';
 
 const configured: Extension = {
     configuration,

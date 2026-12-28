@@ -1,12 +1,19 @@
 import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import {
+    admin,
+    command,
+    context,
+    GuestRun,
+    host,
+    pipe,
+} from '../../../__tests__/environment/plan.ts';
+import { code, lines, thrown } from '../../../__tests__/environment/runner.adapter.ts';
 import { createRoot, realKernel } from '../../../composition.ts';
 import { rootKept, rootRefused, rootUnsupervised } from '../../../contract/errors.ts';
 import type { Child } from '../../../contract/root.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { admin, command, context, GuestRun, host, pipe } from '../../__setup__/plan.ts';
-import { code, lines, thrown } from '../../__setup__/runner.adapter.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
 
 // value: the sentence the question says of the guard the steps run under, by its absolute path.
 const guardSentence =

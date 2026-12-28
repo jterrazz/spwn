@@ -4,12 +4,20 @@ import { join } from 'node:path';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import {
+    bytesOf,
+    cleaned,
+    copying,
+    names,
+    ownTree,
+    spread,
+    text,
+} from '../../../__tests__/machine/copying.ts';
+import type { Copying } from '../../../__tests__/machine/copying.ts';
+import { Host } from '../../../__tests__/machine/host.adapter.ts';
 import { over } from '../../../composition.ts';
 import { Copier } from '../../../internal/application/copy.ts';
 import { Marks, unkept } from '../../../internal/application/marks.ts';
-import { bytesOf, cleaned, copying, names, ownTree, spread, text } from '../__setup__/copying.ts';
-import type { Copying } from '../__setup__/copying.ts';
-import { Host } from '../__setup__/host.adapter.ts';
 
 const context = background();
 

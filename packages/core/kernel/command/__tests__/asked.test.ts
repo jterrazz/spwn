@@ -3,8 +3,8 @@ import path from 'node:path';
 import { compact, keys, quote } from '../../call/json.ts';
 import { askedLine, askedOf } from '../asked.ts';
 import { heardOf, toldLine } from '../wire.ts';
-import { judged, served } from './__setup__/connection.ts';
-import { erase } from './__setup__/specimens.ts';
+import { judged, served } from './support/connection.ts';
+import { erase } from './support/specimens.ts';
 
 // value: lines that write one of their own fields twice in any case.
 const twice = [

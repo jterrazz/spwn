@@ -2,7 +2,6 @@ import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
-import { changed } from '../../../contract/documents.ts';
 import {
     carried,
     commit,
@@ -15,8 +14,9 @@ import {
     skilled,
     sourceOf,
     sumOf,
-} from '../__setup__/agented.ts';
-import { installing } from '../__setup__/asked.ts';
+} from '../../../__tests__/plugin/agented.ts';
+import { installing } from '../../../__tests__/plugin/asked.ts';
+import { changed } from '../../../contract/documents.ts';
 
 // invariant: an engine before this one marked what it placed with the sum of every byte of the plugin. A home it marked is
 // read by that sum, so a new engine places nothing again for the mark alone.

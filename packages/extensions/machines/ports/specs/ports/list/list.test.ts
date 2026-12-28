@@ -1,8 +1,5 @@
 import { background } from '@spwn/core/engine/extensiontest';
 
-import { audience } from '../../../contract/ports.ts';
-import { Ports } from '../../../internal/application/ports.ts';
-import { brief } from '../../../internal/application/table.ts';
 import {
     failure,
     listed,
@@ -11,7 +8,10 @@ import {
     shared,
     signedIn,
     unbounded,
-} from '../__setup__/machines.ts';
+} from '../../../__tests__/ports/machines.ts';
+import { audience } from '../../../contract/ports.ts';
+import { Ports } from '../../../internal/application/ports.ts';
+import { brief } from '../../../internal/application/table.ts';
 
 const heard = listening(
     { address: '127.0.0.1', port: 3000 },

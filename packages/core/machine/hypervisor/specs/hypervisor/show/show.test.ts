@@ -1,14 +1,14 @@
 import { ask, Router } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Disk } from '../../../__tests__/environment/disk.ts';
+import { disk } from '../../../__tests__/hypervisor/disk.adapter.ts';
+import { HeldInstalls } from '../../../__tests__/hypervisor/installs.adapter.ts';
+import { binary, data } from '../../../__tests__/hypervisor/places.ts';
+import { hosting, ownTart, program, sealed } from '../../../__tests__/hypervisor/told.ts';
 import { showing } from '../../../composition.ts';
 import type { Shows } from '../../../composition.ts';
 import { show } from '../../../contract/show.ts';
 import type { Shown } from '../../../contract/show.ts';
-import type { Disk } from '../../__setup__/disk.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { HeldInstalls } from '../__setup__/installs.adapter.ts';
-import { binary, data } from '../__setup__/places.ts';
-import { hosting, ownTart, program, sealed } from '../__setup__/told.ts';
 
 const context = background();
 

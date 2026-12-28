@@ -1,7 +1,15 @@
-import { zip } from '../__setup__/archives.ts';
-import { bytes, code, context, Disk, filesOf, localOf, textOf } from '../__setup__/disk.ts';
-import { asLaid, hazardous, untouched } from '../__setup__/hazardous.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
+import { zip } from '../../../__tests__/files/archives.ts';
+import {
+    bytes,
+    code,
+    context,
+    Disk,
+    filesOf,
+    localOf,
+    textOf,
+} from '../../../__tests__/files/disk.ts';
+import { asLaid, hazardous, untouched } from '../../../__tests__/files/hazardous.ts';
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';

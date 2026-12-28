@@ -1,7 +1,7 @@
+import { found, held, homed, modeOf, trusted } from '../../../__tests__/files/held/held.ts';
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
 import { judged, made as madeBy } from '../../../internal/infrastructure/local/held.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
-import { found, held, homed, modeOf, trusted } from './__setup__/held.ts';
 
 describe('held', () => {
     test.each(kernels(marked))(

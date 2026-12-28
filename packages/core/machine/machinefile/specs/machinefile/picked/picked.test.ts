@@ -3,9 +3,6 @@ import { settled } from '@spwn/test/double';
 import { historyOf } from '../../../../../extension/bind.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { compose } from '../../../composition.ts';
-import { applies, plan, record } from '../../../contract/documents.ts';
-import { apply } from '../../../contract/machinefile.ts';
 import {
     admin,
     alarm,
@@ -16,7 +13,10 @@ import {
     refusedOf,
     shownDigest,
     words,
-} from '../__setup__/proofs.ts';
+} from '../../../__tests__/machinefile/proofs.ts';
+import { compose } from '../../../composition.ts';
+import { applies, plan, record } from '../../../contract/documents.ts';
+import { apply } from '../../../contract/machinefile.ts';
 
 async function ground(file = 'greeting: hello\nwords: [a, b]\nchores: hi\n') {
     const project = await projectOf({ Machinefile: file });

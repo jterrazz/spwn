@@ -1,8 +1,8 @@
+import { cancellable, said } from '../../../__tests__/image/build/cancelling.ts';
+import { devFile, devGuest } from '../../../__tests__/image/images.ts';
+import { held, listed } from '../../../__tests__/image/replaced.ts';
 import { cancelled } from '../../../contract/cancelled.ts';
 import { buildFailed } from '../../../contract/modes.ts';
-import { devFile, devGuest } from '../__setup__/images.ts';
-import { held, listed } from '../__setup__/replaced.ts';
-import { cancellable, said } from './__setup__/cancelling.ts';
 
 describe('awake', () => {
     test('a recipe runs only once the build guest answered', async () => {

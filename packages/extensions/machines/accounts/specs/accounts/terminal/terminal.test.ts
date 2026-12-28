@@ -2,7 +2,7 @@ import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { accounts } from '@spwn/extensions/accounts';
 
-import { findings, planned } from '../__setup__/planted.ts';
+import { findings, planned } from '../../../__tests__/accounts/planted.ts';
 
 const status = ['claude', 'auth', 'status'] as const;
 const signedOut = '{"loggedIn": false, "authMethod": "none"}\n';

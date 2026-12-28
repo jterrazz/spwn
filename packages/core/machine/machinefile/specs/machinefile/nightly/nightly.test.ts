@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import { given, isGiven, named } from '../../../../../kernel/confirmation/confirmation.ts';
@@ -8,8 +8,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
-import { compose } from '../../../composition.ts';
-import { leftOf } from '../__setup__/listed.ts';
+import { leftOf } from '../../../__tests__/machinefile/listed.ts';
 import {
     admin,
     chores,
@@ -20,9 +19,10 @@ import {
     refusedOf,
     shownDigest,
     words,
-} from '../__setup__/proofs.ts';
-import { repository } from '../__setup__/repository.ts';
-import { Held } from '../__setup__/root.adapter.ts';
+} from '../../../__tests__/machinefile/proofs.ts';
+import { repository } from '../../../__tests__/machinefile/repository.ts';
+import { Held } from '../../../__tests__/machinefile/root.adapter.ts';
+import { compose } from '../../../composition.ts';
 
 // value: a key of the proof that carries its one step itself, as the key `plugins` carries a plugin changed since its
 // install: only on a person's word, and with none it runs nothing and answers why.

@@ -46,8 +46,8 @@ plan is refused with `engine.read-timeout`. Split the file, or plan it on a
 faster connection.
 The [budget specs](specs/plugin/budget/) limit the commands of a large plan.
 
-The [test setup](specs/plugin/__setup__/store.ts) can use in-memory
-records and [model systems](specs/plugin/__setup__/world.adapter.ts).
+The [test setup](__tests__/plugin/store.ts) can use in-memory
+records and [model systems](__tests__/plugin/world.adapter.ts).
 Those cases cannot prove that a live package manager or administrator
 prompt will give the same answer.
 

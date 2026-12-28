@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
-import { recordedAs } from '../__setup__/recorded.ts';
-import { following, inWorld } from '../__setup__/store.ts';
-import type { System } from '../__setup__/world.adapter.ts';
+import { recordedAs } from '../../../__tests__/plugin/recorded.ts';
+import { following, inWorld } from '../../../__tests__/plugin/store.ts';
+import type { System } from '../../../__tests__/plugin/world.adapter.ts';
 
 // value: a tool apt and uv can each install.
 const tool =

@@ -4,11 +4,11 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Kept, KeychainDoor } from '../../../../system/contract/local.ts';
+import { Field } from '../../../__tests__/vault/field.ts';
+import { Keys, notFound } from '../../../__tests__/vault/keychain-door.adapter.ts';
+import { ask, clock, code, typed } from '../../../__tests__/vault/mac.ts';
+import { Presence } from '../../../__tests__/vault/presence.ts';
 import { compose, keychainFile } from '../../../composition.ts';
-import { Field } from '../__setup__/field.ts';
-import { Keys, notFound } from '../__setup__/keychain-door.adapter.ts';
-import { ask, clock, code, typed } from '../__setup__/mac.ts';
-import { Presence } from '../__setup__/presence.ts';
 
 const context = background();
 const decoder = new TextDecoder();

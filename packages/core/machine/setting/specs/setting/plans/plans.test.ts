@@ -1,11 +1,11 @@
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { Effect } from '../../../../../plugin/plugin.ts';
+import { failMarker, fleet } from '../../../__tests__/setting/fleet.ts';
+import { awake, homed, motd, painted, wallpaper } from '../../../__tests__/setting/proofs.ts';
+import { Store } from '../../../__tests__/setting/shelf.adapter.ts';
 import { over } from '../../../composition.ts';
-import { failMarker, fleet } from '../__setup__/fleet.ts';
-import { awake, homed, motd, painted, wallpaper } from '../__setup__/proofs.ts';
-import { Store } from '../__setup__/shelf.adapter.ts';
 
 type Fleet = ReturnType<typeof fleet>;
 type Asked = { readonly command: Fleet['mac']['command'] };

@@ -2,9 +2,9 @@ import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { asOne } from '../../../../../kernel/confirmation/sharing.ts';
+import { archiveRead } from '../../../__tests__/plugin/bench.ts';
+import { bigWorld, count, parts, plannedBy } from '../../../__tests__/plugin/budget/big.ts';
 import { readsOf } from '../../../internal/application/reads.ts';
-import { archiveRead } from '../__setup__/bench.ts';
-import { bigWorld, count, parts, plannedBy } from './__setup__/big.ts';
 
 // invariant: a plan asks a machine as many commands as it has managers and tools of a manager that answers one name at a
 // time, never as many as it has plugins, since each command of a guest costs a round trip and an engine read has 30

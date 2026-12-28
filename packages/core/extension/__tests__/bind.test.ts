@@ -14,7 +14,7 @@ import { defineKey, phaseImage } from '../key.ts';
 import type { Key } from '../key.ts';
 import { writes } from '../vocabulary.ts';
 import type { Step } from '../vocabulary.ts';
-import { machineOf } from './__setup__/machine.ts';
+import { machineOf } from './support/machine.ts';
 
 const wanted = wire.document('', {
     count: wire.number(),

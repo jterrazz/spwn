@@ -1,9 +1,9 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { code, context, Disk, fresh } from '../../../__tests__/files/disk.ts';
+import { kernels, open } from '../../../__tests__/files/kernels.ts';
+import type { Machines, Name } from '../../../__tests__/files/kernels.ts';
 import type { Files } from '../../../contract/files.ts';
-import { code, context, Disk, fresh } from '../__setup__/disk.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
-import type { Machines, Name } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
 const hazards = 'testTheDoorErasesAndMovesAFolderAsOnlyARealFolderHoldsIt';

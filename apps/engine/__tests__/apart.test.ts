@@ -1,7 +1,7 @@
 import { mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { cleared } from './__setup__/ground.ts';
+import { cleared } from './support/ground.ts';
 import {
     app,
     confirmed,
@@ -11,7 +11,7 @@ import {
     saysKept,
     there,
     uninstalled,
-} from './__setup__/placing.ts';
+} from './support/placing.ts';
 
 afterEach(() => {
     cleared();

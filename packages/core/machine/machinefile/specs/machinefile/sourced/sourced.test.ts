@@ -1,13 +1,13 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { greeting, machineOf, projectOf, words } from '../../../__tests__/machinefile/proofs.ts';
 import { baked, compose, declared } from '../../../composition.ts';
 import type { Library } from '../../../composition.ts';
 import { explained, listing, plan } from '../../../contract/documents.ts';
 import { unreadable } from '../../../contract/modes.ts';
-import { greeting, machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 const encoder = new TextEncoder();
 

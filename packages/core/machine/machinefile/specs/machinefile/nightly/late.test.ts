@@ -6,11 +6,16 @@ import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import { leftOf } from '../../../__tests__/machinefile/listed.ts';
+import {
+    machineOf,
+    projectOf,
+    refusedOf,
+    shownDigest,
+} from '../../../__tests__/machinefile/proofs.ts';
+import { repository } from '../../../__tests__/machinefile/repository.ts';
 import { compose } from '../../../composition.ts';
 import { applied } from '../../../contract/documents.ts';
-import { leftOf } from '../__setup__/listed.ts';
-import { machineOf, projectOf, refusedOf, shownDigest } from '../__setup__/proofs.ts';
-import { repository } from '../__setup__/repository.ts';
 
 const early = 'the font is left, and why';
 const late = 'the tool changed since the plan, and is left';

@@ -8,7 +8,7 @@ import type { Place } from '../../../../contract/memory.ts';
 import type { Rows } from '../../../domain/releases.ts';
 import { rowsOf, shapeOf, statements } from '../rows.ts';
 import { file, open, Shelf } from '../sqlite.ts';
-import { held, ours, outside } from './__setup__/held.ts';
+import { held, ours, outside } from './support/held.ts';
 
 const context = background();
 const encoder = new TextEncoder();

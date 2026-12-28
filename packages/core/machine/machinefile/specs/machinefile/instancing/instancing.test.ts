@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { fails, machineOf, projectOf, words } from '../../../__tests__/machinefile/proofs.ts';
 import { compose, forFleet } from '../../../composition.ts';
-import { fails, machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 const context = background();
 

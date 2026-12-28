@@ -4,7 +4,7 @@ import { dial, opened } from '../dial.ts';
 import { answer, judgedBeforeSigning } from '../door.ts';
 import type { Door } from '../door.ts';
 import { channelType } from '../wire.ts';
-import { book, Held, outcome, pair, refusal, row, turns, withoutStrict } from './__setup__/held.ts';
+import { book, Held, outcome, pair, refusal, row, turns, withoutStrict } from './support/held.ts';
 
 // value: ssh's reason a channel of a type unknown is refused.
 const unknownChannelType = 3;

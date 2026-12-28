@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { inWorld, planOf } from '../__setup__/store.ts';
+import { inWorld, planOf } from '../../../__tests__/plugin/store.ts';
 
 // value: a plugin beside the store that the Library cannot read: it takes a file the store does not keep.
 const broken =

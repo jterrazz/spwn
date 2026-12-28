@@ -2,7 +2,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { realKernel } from '../../../composition.ts';
 import type { Kernel } from '../../../contract/kernel.ts';
 import { Runner } from '../../../internal/application/runner.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
 
 const program = '/bin/sh';
 

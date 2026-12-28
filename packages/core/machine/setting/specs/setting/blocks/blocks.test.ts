@@ -1,12 +1,11 @@
 import { settled } from '@spwn/test/double';
 
-import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { filesAt } from '../../../../../engine/__tests__/extensiontest/home.ts';
+import { newMachine } from '../../../../../engine/__tests__/extensiontest/machine.adapter.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { Block } from '../../../../../plugin/block.ts';
 import { Effect } from '../../../../../plugin/plugin.ts';
-import { over } from '../../../composition.ts';
 import {
     doorOf,
     folder,
@@ -22,8 +21,9 @@ import {
     seed,
     tree,
     wallpaper,
-} from '../__setup__/proofs.ts';
-import { Store } from '../__setup__/shelf.adapter.ts';
+} from '../../../__tests__/setting/proofs.ts';
+import { Store } from '../../../__tests__/setting/shelf.adapter.ts';
+import { over } from '../../../composition.ts';
 
 // value: values that read, and refuse to keep a value while they are told to.
 class Refusing extends Store {

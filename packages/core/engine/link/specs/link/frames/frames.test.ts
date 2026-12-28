@@ -2,13 +2,13 @@ import { bind } from '../../../../../kernel/call/call.ts';
 import type { Reads } from '../../../../../kernel/call/call.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { assertShown } from '../../../../device/__tests__/device/answers.ts';
 import { unpaired } from '../../../../device/contract/modes.ts';
-import { assertShown } from '../../../../device/specs/device/__setup__/answers.ts';
+import { counted, forge, served } from '../../../__tests__/link/forged.ts';
+import { askHere, join, newMacOf, outcome, pairOf } from '../../../__tests__/link/linktest.ts';
+import { asked, code, document, pairedBuilds, peerOf } from '../../../__tests__/link/reading.ts';
+import { note } from '../../../__tests__/link/specimen.ts';
 import { badFrame, local } from '../../../contract/link.ts';
-import { counted, forge, served } from '../__setup__/forged.ts';
-import { askHere, join, newMacOf, outcome, pairOf } from '../__setup__/linktest.ts';
-import { asked, code, document, pairedBuilds, peerOf } from '../__setup__/reading.ts';
-import { note } from '../__setup__/specimen.ts';
 
 describe('frames', () => {
     // invariant: a frame that says it is local, or which device it comes from, is refused whole at the door.

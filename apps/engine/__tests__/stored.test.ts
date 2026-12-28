@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { embedded } from '../stored.generated.ts';
-import { answered, entry, stateOf } from './__setup__/entry.ts';
-import { asked } from './__setup__/ground.ts';
-import { emit, folder, walked } from './__setup__/stored.ts';
+import { answered, entry, stateOf } from './support/entry.ts';
+import { asked } from './support/ground.ts';
+import { emit, folder, walked } from './support/stored.ts';
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const sealed = (

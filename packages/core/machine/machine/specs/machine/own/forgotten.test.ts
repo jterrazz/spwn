@@ -3,9 +3,9 @@ import type { Phases } from '../../../../../kernel/call/phased.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { code, keepOwn, owned } from '../../../__tests__/machine/owned.ts';
 import { noImage } from '../../../contract/modes.ts';
-import { code, keepOwn, owned } from '../__setup__/owned.ts';
 
 const context = background();
 

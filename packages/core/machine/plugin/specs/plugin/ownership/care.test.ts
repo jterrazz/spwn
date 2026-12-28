@@ -2,9 +2,15 @@ import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import {
+    bench,
+    installing,
+    removal,
+    simulates,
+    updating,
+} from '../../../__tests__/plugin/bench.ts';
+import { requirements, walk } from '../../../__tests__/plugin/ownership/walk.adapter.ts';
 import { changed } from '../../../contract/documents.ts';
-import { bench, installing, removal, simulates, updating } from '../__setup__/bench.ts';
-import { requirements, walk } from './__setup__/walk.adapter.ts';
 
 const tool = '@fleet/tool';
 const other = '@fleet/other';

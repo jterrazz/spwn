@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { kinds } from '../__setup__/decode.ts';
+import { kinds } from '../../../__tests__/documenttest/decode.ts';
 
 // value: the union each closed list of a document is in the kernel, and where the kernel's page is written.
 const marks = new Set(['Block', 'Button', 'Cell', 'Control', 'Part', 'Preview', 'Reading']);

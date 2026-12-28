@@ -1,5 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { Desk } from '../__setup__/desk.ts';
+import { Desk } from '../../../__tests__/facts/desk.ts';
 
 // value: a word made of two parts, each read by a program of its own, and which acts touch which.
 class Shelf {

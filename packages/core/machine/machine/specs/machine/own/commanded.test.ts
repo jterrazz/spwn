@@ -1,11 +1,11 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/__tests__/environment/fake.ts';
+import { Technology } from '../../../../hypervisor/__tests__/environment/technology.adapter.ts';
+import { code, keep, made } from '../../../__tests__/machine/owned.ts';
 import { own } from '../../../composition.ts';
 import { noMachine, notRunning } from '../../../contract/modes.ts';
-import { code, keep, made } from '../__setup__/owned.ts';
 
 const context = background();
 

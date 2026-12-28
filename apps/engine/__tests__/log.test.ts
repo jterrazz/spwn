@@ -20,8 +20,8 @@ import { One } from '../guarded.ts';
 import { Life } from '../life.ts';
 import { Log, logBytes, logFile, logFolder, logged, logOlder } from '../log.ts';
 import { write } from '../serve.ts';
-import { cleared, heldAt, local, short } from './__setup__/ground.ts';
-import { logCases } from './__setup__/logs.ts';
+import { cleared, heldAt, local, short } from './support/ground.ts';
+import { logCases } from './support/logs.ts';
 
 const kernel = realKernel(() => {
     throw new Error('the process was asked to end');

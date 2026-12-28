@@ -2,10 +2,10 @@ import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import { thisMac } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 
+import { at } from '../../../__tests__/activity/clock.ts';
+import { beat, drawing, fresh, job, over, shown } from '../../../__tests__/activity/world.ts';
 import { activity } from '../../../extension.ts';
 import { page } from '../../../internal/infrastructure/page/activity.ts';
-import { at } from '../__setup__/clock.ts';
-import { beat, drawing, fresh, job, over, shown } from '../__setup__/world.ts';
 
 const tiles =
     '{"kind":"tiles","tiles":[' +

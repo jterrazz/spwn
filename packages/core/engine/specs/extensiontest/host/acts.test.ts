@@ -6,8 +6,8 @@ import { ask, asks } from '../../../../kernel/page/button.ts';
 import { document as drawing } from '../../../../kernel/page/document.ts';
 import type { Document } from '../../../../kernel/page/document.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
+import { newMachine } from '../../../__tests__/extensiontest/machine.adapter.ts';
 import { offers, reads, unanswered, validate } from '../../../host/host.ts';
-import { newMachine } from '../__setup__/machine.adapter.ts';
 
 const shelf = wire.document('', { machine: wire.text() });
 

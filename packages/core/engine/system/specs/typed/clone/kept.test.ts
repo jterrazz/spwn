@@ -1,9 +1,17 @@
+import { context } from '../../../__tests__/environment/plan.ts';
+import { thrown } from '../../../__tests__/environment/runner.adapter.ts';
+import {
+    answering,
+    blob,
+    blobBytes,
+    file,
+    head,
+    judging,
+    objects,
+} from '../../../__tests__/typed/clone/objects.ts';
+import { found } from '../../../__tests__/typed/repository.ts';
 import { clone, errForeign } from '../../../composition.ts';
 import type { Standing } from '../../../composition.ts';
-import { context } from '../../__setup__/plan.ts';
-import { thrown } from '../../__setup__/runner.adapter.ts';
-import { found } from '../__setup__/repository.ts';
-import { answering, blob, blobBytes, file, head, judging, objects } from './__setup__/objects.ts';
 
 const at = '/work/fleet';
 

@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { stdinOf, wordsOf } from '../../../__tests__/plugin/stdin.ts';
+import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { fetched } from '../../../internal/application/fetching.ts';
 import { scriptsOf } from '../../../internal/application/seen.ts';
 import { installs } from '../../../internal/domain/steps.ts';
-import { stdinOf, wordsOf } from '../__setup__/stdin.ts';
-import { inWorld } from '../__setup__/store.ts';
 
 const address = 'https://tools.example/install.sh';
 

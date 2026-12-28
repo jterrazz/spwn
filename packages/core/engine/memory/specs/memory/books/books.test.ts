@@ -10,7 +10,7 @@ import {
     required,
     string,
 } from '../../../../../kernel/schema/schema.ts';
-import { held, ours } from '../../../internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
+import { held, ours } from '../../../internal/infrastructure/sqlite/__tests__/support/held.ts';
 import { open as opened } from '../../../internal/infrastructure/sqlite/sqlite.ts';
 import type { Shelf } from '../../../internal/infrastructure/sqlite/sqlite.ts';
 

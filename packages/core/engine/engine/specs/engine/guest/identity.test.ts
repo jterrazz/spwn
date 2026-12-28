@@ -4,8 +4,16 @@ import { join } from 'node:path';
 
 import type { Home } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import {
+    cleared,
+    ended,
+    homed,
+    laid,
+    madeHome,
+    shell,
+    textOf,
+} from '../../../__tests__/engine/guest/guest.ts';
 import { guestHome } from '../../../internal/application/door.ts';
-import { cleared, ended, homed, laid, madeHome, shell, textOf } from './__setup__/guest.ts';
 
 // value: what tells npm's folder of a guest.
 async function told(door: Home): Promise<string> {

@@ -79,9 +79,10 @@ the product gets a [decision record](../reference/decisions.md).
 
 Name a file or a folder for the subject it holds, as `tree.ts` or `fields.ts`.
 The lint refuses `utils`, `helpers`, `types`, `common` and their like in every folder.
-[The baseline](../../.studio/baseline.json) counts only names the check has no setting for: the `__setup__/`
-of a brick, and two icon folders whose names Apple's tools read.
-After adding or removing such a folder, run `pnpm exec typescript baseline` and commit the count.
+Keep a brick's test adapters in its `__tests__/` folder, under the subject they serve.
+Use `support/` for a module test's own setup and `__setup__/` in a workspace member's
+top-level `specs/` tree. [Desktop icons](../../apps/desktop/native/README.md#which-icon-files-travel-together)
+use the native bundle names when the Apple tools run.
 
 ## What can a Linux build miss?
 
