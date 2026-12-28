@@ -33,7 +33,7 @@ pub fn available() -> bool {
 // invariant: the sole text field is secure. Only the default button at the same console can release it.
 pub unsafe fn read(reason: &str) -> Answer<Vec<u8>> {
     const SECURE_FIRST: usize = 1 << 16;
-    if !available() || reason.is_empty() { return Err(libc::EACCES); }
+    if reason.is_empty() || !available() { return Err(libc::EACCES); }
     let label = text("Value")?;
     let fields = held(CFArrayCreate(null(), &label.0, 1, &raw const kCFTypeArrayCallBacks))?;
     let options = dictionary(&[

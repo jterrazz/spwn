@@ -270,4 +270,4 @@ pub use acts::{delete, find, forget, holds, keep};
 #[cfg(all(test, not(target_os = "macos")))]
 pub use acts::UNIMPLEMENTED;
 #[cfg(all(test, target_os = "macos"))]
-pub use acts::{unasked, unprompted, NO_ACCESS};
+pub use acts::{unasked, unprompted};
