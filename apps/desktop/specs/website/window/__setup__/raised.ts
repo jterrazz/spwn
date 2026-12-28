@@ -168,7 +168,12 @@ export async function openedSoon(page: Page, press: Locator): Promise<boolean> {
 const CONTROLS =
     'main .swt[role=switch]:not([aria-disabled=true], :disabled), main .rrow select:not(:disabled)';
 
-export const countOf = async (page: Page): Promise<number> => await page.locator(CONTROLS).count();
+// invariant: a page draws its title before it reads what its controls hold: counted then, there would be none to use.
+/** How many controls the page has, once it has one: a page that has none never answers. */
+export async function countOf(page: Page): Promise<number> {
+    await page.locator(CONTROLS).first().waitFor();
+    return await page.locator(CONTROLS).count();
+}
 
 /** What a control says it holds. */
 export const heldBy = async (page: Page, at: number): Promise<string> =>
