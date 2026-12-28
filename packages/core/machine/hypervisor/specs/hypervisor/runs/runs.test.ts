@@ -176,10 +176,10 @@ describe('runs', () => {
         // Given - a `tart` whose run ends at once, and a console of the run before in the engine's folder
         const said = 'Error: The virtual machine stopped unexpectedly.';
         const end = ending(`${said}\n`);
-        let ran: readonly string[] = [];
+        let ran: unknown;
         const [technology] = told((command) => {
             if (command.args?.[0] === 'run') {
-                ran = command.args;
+                ran = { args: command.args, onto: command.onto };
             }
             return end(command);
         });
@@ -195,19 +195,50 @@ describe('runs', () => {
         );
         const console = await technology.console(context, 'dev');
 
-        // Then - the run failed, was told its console and its shares, and the console is emptied then what tart said
+        // Then - the run failed, was handed its console once and told its shares, and the console is emptied then what tart said
         expect([booted === '', ran, console]).toStrictEqual([
             false,
-            [
-                'run',
-                '--no-graphics',
-                '--serial-path',
-                `${data}/consoles/dev`,
-                '--dir=/srv/src:tag=spwn-1',
-                '--dir=/srv/refs:ro,tag=spwn-2',
-                'dev',
-            ],
+            {
+                args: [
+                    'run',
+                    '--no-graphics',
+                    '--serial-path',
+                    '/dev/fd/0',
+                    '--dir=/srv/src:tag=spwn-1',
+                    '--dir=/srv/refs:ro,tag=spwn-2',
+                    'dev',
+                ],
+                onto: `${data}/consoles/dev`,
+            },
             { console: '', said: `${said}\n` },
+        ]);
+    });
+
+    test('testABridgedRunIsHandedItsConsoleAsAnyOther', async () => {
+        // Given - a `tart` whose run ends at once, and the engine's folder of data
+        const [technology, runner] = told(ending('Error: ended\n'));
+        const folder = await disk();
+        technology.reads(folder.lay('consoles/dev', '', 0o600).files);
+        const proof = proved('dev', 1, { read: true });
+
+        // When - the guest is booted onto the network
+        await quiet(technology.bridge(context, 'dev', { onto: 'en0', proof, shares: [] }));
+
+        // Then - its one run was handed the file of its console, and told to open what it was handed
+        const runs = runner.asked().filter(({ args }) => args?.[0] === 'run');
+        expect(runs.map(({ args, onto }) => ({ args, onto }))).toStrictEqual([
+            {
+                args: [
+                    'run',
+                    '--no-graphics',
+                    '--serial-path',
+                    '/dev/fd/0',
+                    '--net-bridged',
+                    'en0',
+                    'dev',
+                ],
+                onto: `${data}/consoles/dev`,
+            },
         ]);
     });
 
