@@ -312,7 +312,7 @@
     position: absolute;
     inset-inline: 40px 0;
     color: var(--t2);
-    border-bottom: 1px dashed var(--strong);
+    border-bottom: 1px dashed var(--t2);
     font: var(--f-mono);
     line-height: 16px;
     pointer-events: none;

@@ -13,7 +13,7 @@
     padding-block: var(--sp2);
 }
 .wg.dim :is(.fig, .st, .share, .legend) {
-    opacity: 0.6;
+    opacity: 0.75;
 }
 .lastseen {
     margin: 0 0 var(--sp3);

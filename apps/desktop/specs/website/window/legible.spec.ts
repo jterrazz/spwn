@@ -4,6 +4,8 @@ import { website } from '../website.specification.ts';
 import {
     boxOf,
     closed,
+    contrastOf,
+    ringOf,
     shown,
     stalled,
     textIn,
@@ -102,6 +104,58 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
         const row = (name: string) => page.locator('.tbl.fleet tbody tr', { hasText: name });
         await expect(visible(row('support'))).resolves.toMatch(/Running/u);
         await expect(visible(row('books'))).resolves.toMatch(/Stopped/u);
+        await page.context().close();
+    });
+
+    test('the 100% line and the last figures of a device away stay readable', async () => {
+        // Given - a machine with its load, then a device that no longer answers
+        const load = await windowOn(website, engine, {
+            query: 'real',
+            route: 'machine/dev/overview',
+            width: 1440,
+        });
+        const away = await windowOn(website, engine, {
+            query: 'drawn',
+            route: 'machine/mac-mini-old/overview',
+            width: 1440,
+        });
+        await shown(load, 'main .scale-line');
+        await shown(away, 'main .wg.dim .share i');
+
+        // Then - a mark stands out 3 to 1, a text 4.5 to 1
+        const line = await contrastOf(load.locator('main .scale-line'), 'border-bottom-color');
+        const share = await contrastOf(
+            away.locator('main .wg.dim .share i').first(),
+            'background-color',
+        );
+        const unit = await contrastOf(away.locator('main .wg.dim .fig small').first(), 'color');
+        expect(line).toBeGreaterThanOrEqual(3);
+        expect(share).toBeGreaterThanOrEqual(3);
+        expect(unit).toBeGreaterThanOrEqual(4.5);
+        await load.context().close();
+        await away.context().close();
+    });
+
+    test('the ring of the keyboard is whole on a fact and on a tab', async () => {
+        // Given - the page of a machine, driven by the keyboard
+        const page = await windowOn(website, engine, {
+            query: 'real',
+            route: 'machine/dev/overview',
+            width: 1440,
+        });
+        await page.keyboard.press('Tab');
+
+        // Then - the ring is drawn on the four sides, 3 px clear of the first and last letters
+        const ringOn = async (control: string, around = control) => {
+            await page.locator(`main ${control}`).first().focus();
+            return await ringOf(page.locator(`main ${around}`).first());
+        };
+        const whole = { across: 2, clear: true, down: 2 };
+        await expect(ringOn('.facts > button')).resolves.toStrictEqual(whole);
+        await expect(
+            ringOn('.facts > :not(button) .lnk', '.facts > :has(.lnk)'),
+        ).resolves.toStrictEqual(whole);
+        await expect(ringOn('.tabs [aria-selected="false"]')).resolves.toStrictEqual(whole);
         await page.context().close();
     });
 

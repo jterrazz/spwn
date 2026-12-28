@@ -14,7 +14,9 @@
 .crumbs :focus-visible,
 .nl :focus-visible,
 .nfoot :focus-visible,
-.sg :focus-visible {
+.sg :focus-visible,
+.row .tx b :focus-visible,
+.tabs :focus-visible {
     outline-offset: -2px;
 }
 .skip {

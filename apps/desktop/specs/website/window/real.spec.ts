@@ -3,6 +3,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 import { website } from '../website.specification.ts';
 import {
     closed,
+    contrastOf,
     diskShown,
     preview,
     shown,
@@ -151,44 +152,9 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
     test('card descriptions stay readable against Graphite', async () => {
         // Given - a secondary description on the card surface
         const page = await preview(website, engine, `library/gallery`);
-        const { size, ratio } = await page
-            .locator('.pcard .pd')
-            .first()
-            .evaluate((el) => {
-                const style = getComputedStyle(el);
-                const pixel = document.createElement('canvas').getContext('2d');
-                if (!pixel) {
-                    throw new Error('Cannot measure card colours');
-                }
-                const layers = [];
-                for (let node: Element | null = el; node; node = node.parentElement) {
-                    layers.unshift(getComputedStyle(node).backgroundColor);
-                }
-                const paint = (color: string) => {
-                    pixel.fillStyle = color;
-                    pixel.fillRect(0, 0, 1, 1);
-                };
-                const light = () => {
-                    const channels = pixel.getImageData(0, 0, 1, 1).data;
-                    const linear = (i: number) => {
-                        const c = Number(channels[i]) / 255;
-                        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-                    };
-                    return 0.05 + 0.2126 * linear(0) + 0.7152 * linear(1) + 0.0722 * linear(2);
-                };
-                paint('white');
-                for (const layer of layers) {
-                    paint(layer);
-                }
-                const background = light();
-                pixel.globalAlpha = Number(style.opacity);
-                paint(style.color);
-                const text = light();
-                return {
-                    size: Number.parseFloat(style.fontSize),
-                    ratio: Math.max(text, background) / Math.min(text, background),
-                };
-            });
+        const text = page.locator('.pcard .pd').first();
+        const size = await text.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+        const ratio = await contrastOf(text, 'color');
         // Then - the rendered body text meets AA on its card
         expect(size).toBeGreaterThanOrEqual(13);
         expect(ratio).toBeGreaterThanOrEqual(4.5);
@@ -301,6 +267,10 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         // Then - each value says when it was read, never a dash, and the next reading comes back alone
         await shown(page, 'main .cpus.old[title*="last read"]');
         await expect(page.locator('main .bm.old[title*="last read"]').count()).resolves.toBe(2);
+        const bar = page.locator('main .cpus.old .spark i:not(.gap)').first();
+        await expect(contrastOf(bar, '--bar')).resolves.toBeGreaterThanOrEqual(3);
+        const meter = page.locator('main .bm.old b').first();
+        await expect(contrastOf(meter, 'background-color')).resolves.toBeGreaterThanOrEqual(3);
         await expect(visible(page.locator('main tbody'))).resolves.not.toMatch(/—/u);
         await turned(page);
         await page.clock.fastForward(60_000);

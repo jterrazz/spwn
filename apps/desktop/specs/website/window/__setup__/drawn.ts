@@ -160,3 +160,92 @@ export async function leavable(site: URL, address: string): Promise<Page> {
     await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
     return page;
 }
+
+/** The contrast of one colour of an element with what lies under it, each opacity above it counted. */
+export async function contrastOf(
+    item: Locator,
+    colour: '--bar' | 'background-color' | 'border-bottom-color' | 'color',
+): Promise<number> {
+    return await item.evaluate((el, drawn) => {
+        const pixel = document.createElement('canvas').getContext('2d');
+        if (!pixel) {
+            throw new Error('Cannot measure colours');
+        }
+        type Paint = readonly [number, number, number, number];
+        const read = (color: string): Paint => {
+            pixel.clearRect(0, 0, 1, 1);
+            pixel.fillStyle = color;
+            pixel.fillRect(0, 0, 1, 1);
+            const [red = 0, green = 0, blue = 0, alpha = 0] = pixel.getImageData(0, 0, 1, 1).data;
+            return [red, green, blue, alpha / 255];
+        };
+        const over = (top: Paint, base: Paint): Paint => {
+            const alpha = top[3] + base[3] * (1 - top[3]);
+            const mix = (i: 0 | 1 | 2) =>
+                alpha === 0 ? 0 : (top[i] * top[3] + base[i] * base[3] * (1 - top[3])) / alpha;
+            return [mix(0), mix(1), mix(2), alpha];
+        };
+        const light = (own: Paint): number => {
+            let seen = own;
+            for (let node: Element | null = el; node; node = node.parentElement) {
+                const style = getComputedStyle(node);
+                if (node !== el || drawn === 'border-bottom-color' || drawn === 'color') {
+                    seen = over(seen, read(style.backgroundColor));
+                }
+                seen = [seen[0], seen[1], seen[2], seen[3] * Number(style.opacity)];
+            }
+            const linear = (i: 0 | 1 | 2) => {
+                const c = (seen[i] * seen[3]) / 255;
+                return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.05 + 0.2126 * linear(0) + 0.7152 * linear(1) + 0.0722 * linear(2);
+        };
+        const mark = light(read(getComputedStyle(el).getPropertyValue(drawn)));
+        const ground = light([0, 0, 0, 0]);
+        return Math.max(mark, ground) / Math.min(mark, ground);
+    }, colour);
+}
+
+/** The focus ring drawn around an element: its strokes across and down, and whether it is 3 px clear of the words. */
+export async function ringOf(item: Locator) {
+    const box = await boxOf(item);
+    // invariant: a picture starts and ends on whole pixels, or its strokes are placed up to one pixel off.
+    const [x, y] = [Math.floor(box.x) - 6, Math.floor(box.y) - 6];
+    const clip = {
+        height: Math.ceil(box.y + box.height) + 6 - y,
+        width: Math.ceil(box.x + box.width) + 6 - x,
+        x,
+        y,
+    };
+    const picture = await item.page().screenshot({ clip });
+    return await item.evaluate(
+        async (el, { left, png, width }) => {
+            const bytes = Uint8Array.from(atob(png), (one) => one.codePointAt(0) ?? 0);
+            const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+            const pixels = new OffscreenCanvas(image.width, image.height).getContext('2d');
+            if (!pixels) {
+                throw new Error('Cannot read the drawn ring');
+            }
+            pixels.fillStyle = getComputedStyle(el).getPropertyValue('--focus');
+            pixels.fillRect(0, 0, 1, 1);
+            const ring = [...pixels.getImageData(0, 0, 1, 1).data];
+            pixels.drawImage(image, 0, 0);
+            const strokes = (data: Uint8ClampedArray): readonly number[] => {
+                const on = Array.from({ length: data.length / 4 }, (_, at) =>
+                    ring.every((value, i) => Math.abs(value - (data[at * 4 + i] ?? 0)) < 16),
+                );
+                return on.flatMap((one, at) => (one && on[at - 1] !== true ? [at] : []));
+            };
+            const middle = { x: Math.floor(image.width / 2), y: Math.floor(image.height / 2) };
+            const across = strokes(pixels.getImageData(0, middle.y, image.width, 1).data);
+            const down = strokes(pixels.getImageData(middle.x, 0, 1, image.height).data);
+            const words = document.createRange();
+            words.selectNodeContents(el);
+            const text = words.getBoundingClientRect();
+            const [first = 0, last = 0] = across.map((at) => left + (at * width) / image.width);
+            const air = Math.min(text.left - first - 2, last - text.right);
+            return { across: across.length, clear: Math.round(air) >= 3, down: down.length };
+        },
+        { left: clip.x, png: picture.toString('base64'), width: clip.width },
+    );
+}
