@@ -6,23 +6,25 @@ import { asks, countOf, heldBy, left, unfocusing } from './__setup__/raised.ts';
 
 afterAll(closed);
 
-// value: every page with a control that holds a value of the engine, and what its list of machines is set to first.
-const PAGES: readonly { readonly machine?: string; readonly route: string }[] = [
-    { route: 'overview/rules' },
-    { machine: 'dev', route: 'overview/rules' },
-    { route: 'settings' },
-    { route: 'extensions' },
-    { route: 'machine/this-mac/awake' },
-    { route: 'machine/this-mac/servers' },
-    { route: 'machine/dev/overview' },
+const ROUTE = 'overview/rules';
+
+// value: whose rules are listed: only there does the proof build draw controls that hold a value of the engine. The ones
+// value: of Settings and of Servers open for the Mac's own app alone.
+const LISTS: readonly { readonly machine?: string; readonly of: string }[] = [
+    { of: 'all machines' },
+    ...['dev', 'ios-build', 'books'].map((machine) => ({ machine, of: machine })),
 ];
 
 describe.each(['cr', 'wk'] as const)('held — what a control shows in %s', (engine) => {
-    test.each(PAGES)(
-        'every control of $route $machine shows what the engine holds once its question is left or refused, and asks again',
-        async ({ machine, route }) => {
+    test.each(LISTS)(
+        'every rule of $of shows what the engine holds once its question is left or refused, and asks again',
+        async ({ machine }) => {
             // Given - the page with its controls, on an engine that refuses every act
-            const page = await windowOn(website, engine, { query: 'real', route, width: 1440 });
+            const page = await windowOn(website, engine, {
+                query: 'real',
+                route: ROUTE,
+                width: 1440,
+            });
             if (machine !== undefined) {
                 await page.getByLabel('Rules for').selectOption(machine);
                 await shown(page, '.rrow select');
@@ -48,7 +50,8 @@ describe.each(['cr', 'wk'] as const)('held — what a control shows in %s', (eng
             }
             await page.context().close();
 
-            // Then - none kept a value the engine does not hold, nor lost its question
+            // Then - there were some, none kept a value the engine does not hold, nor lost its question
+            expect(count).toBeGreaterThan(0);
             expect(wrong).toStrictEqual([]);
         },
     );
