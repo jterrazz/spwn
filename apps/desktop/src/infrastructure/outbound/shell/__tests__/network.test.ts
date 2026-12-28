@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import type { Reached } from '../../../../application/gateway/shell.ts';
-import { networkOf, REACHED, reachedOf } from '../network.ts';
+import { ASKED, networkOf, reachedOf } from '../network.ts';
+import type { Asked } from '../network.ts';
 
 // value: a launch of `version` over what the ones before it kept, whose ask finds `finds`, at noon of day one.
-function launching(kept: { text?: string }, version: string, finds: Reached) {
+function launching(kept: { text?: string }, version: string, finds: Asked) {
     return networkOf(
         async () => await Promise.resolve(finds),
         () => undefined,
@@ -36,9 +36,9 @@ describe('network', () => {
         );
 
         // Then - the window reads each as it is, and "unread" for any other answer
-        expect(declared).toStrictEqual([...REACHED]);
+        expect(declared).toStrictEqual([...ASKED]);
         expect([...declared, 'granted', 7, undefined].map((said) => reachedOf(said))).toStrictEqual(
-            ['allowed', 'not-yet', 'refused-or-unreachable', 'unread', 'unread', 'unread'],
+            ['allowed', 'not-yet', 'refused-or-unreachable', 'held', 'unread', 'unread', 'unread'],
         );
     });
 
@@ -124,6 +124,62 @@ describe('network', () => {
             [undefined, 'untried'],
             [undefined, 'untried'],
         ]);
+    });
+
+    test('an ask says whether an earlier launch was held, until this one has its own answer', async () => {
+        // Given - what earlier launches kept: nothing, a hold, one of an earlier version, no network, a prompt left up, a yes
+        const kept = [
+            undefined,
+            '{"at":7,"by":"1","found":"held"}',
+            '{"at":7,"by":"0","found":"held"}',
+            '{"at":7,"by":"1","found":"refused-or-unreachable"}',
+            '{"at":7,"by":"1","found":"not-yet"}',
+            '{"at":7,"by":"1","found":"allowed"}',
+        ];
+
+        // When - a launch over each asks twice
+        const told = await Promise.all(
+            kept.map(async (text) => {
+                const heard: boolean[] = [];
+                const network = networkOf(
+                    async (earlier) => {
+                        heard.push(earlier);
+                        return await Promise.resolve('refused-or-unreachable');
+                    },
+                    () => undefined,
+                    { now: () => 1000, read: () => text, version: '1', write: () => undefined },
+                );
+                await network.reach();
+                await network.reach();
+                return heard;
+            }),
+        );
+
+        // Then - only the first ask after one that was held says so
+        expect(told).toStrictEqual([
+            [false, false],
+            [true, false],
+            [true, false],
+            [false, false],
+            [false, false],
+            [false, false],
+        ]);
+    });
+
+    test('a hold is said as a refusal or no network, in its launch and the next', async () => {
+        // Given - a launch macOS held once its prompt had its time
+        const kept: { text?: string } = {};
+        const first = launching(kept, '1', 'held');
+        const found = await first.reach();
+
+        // Then - it says so, and so does what the next launch knows, whose ask is told of the hold alone
+        const next = launching(kept, '1', 'allowed');
+        expect([found, first.last(), next.known?.()]).toStrictEqual([
+            'refused-or-unreachable',
+            'refused-or-unreachable',
+            { at: 1000, found: 'refused-or-unreachable' },
+        ]);
+        expect(kept.text).toContain('"found":"held"');
     });
 
     test('an ask that answered nothing keeps what was known', async () => {

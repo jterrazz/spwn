@@ -13,47 +13,73 @@ struct Gestures {
 let panelWidth: CGFloat = 340
 
 // invariant: the view draws a `Drawn` and holds no state of its own: every word, symbol and act is the drawing's, so
-// invariant: the stories that prove the drawing prove what this view shows.
+// invariant: the stories that prove the drawing prove what this view shows. What needs you and the machines scroll, each
+// invariant: in its own part, once they are taller than it (`Folded`), and each opening of the panel shows their start.
 struct PanelView: View {
     let drawn: Drawn
     let acting: String?
+    let opened: Int
     let gestures: Gestures
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-            if let notice = drawn.notice {
-                Text(notice)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 10)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if !drawn.rows.isEmpty {
-                section("Needs you")
-                ForEach(drawn.rows, id: \.id) { row in
-                    need(row)
+        Folded {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                if let notice = drawn.notice {
+                    Text(notice)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(6)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 10)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if !drawn.machines.isEmpty {
-                section("Machines")
-                ForEach(drawn.machines, id: \.id) { machine in
-                    self.machine(machine)
+            VStack(alignment: .leading, spacing: 0) {
+                if !drawn.rows.isEmpty {
+                    section("Needs you")
+                    scrolling {
+                        ForEach(drawn.rows, id: \.id) { row in
+                            need(row)
+                        }
+                    }
                 }
             }
-            if let acting {
-                Text(acting)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 0) {
+                if !drawn.machines.isEmpty {
+                    section("Machines")
+                    scrolling {
+                        ForEach(drawn.machines, id: \.id) { machine in
+                            self.machine(machine)
+                        }
+                    }
+                }
             }
-            Divider().padding(.top, 8)
-            footer
+            VStack(alignment: .leading, spacing: 0) {
+                if let acting {
+                    Text(acting)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(4)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Divider().padding(.top, 8)
+                footer
+            }
         }
+        .id(opened)
         .frame(width: panelWidth, alignment: .leading)
+    }
+
+    func scrolling(@ViewBuilder _ rows: () -> some View) -> some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 0) { rows() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicatorsFlash(onAppear: true)
     }
 
     var mark: Image {
@@ -69,11 +95,13 @@ struct PanelView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(drawn.header.line)
                     .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
                 if let under = drawn.header.under {
                     Text(under)
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
+                        .lineLimit(6)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

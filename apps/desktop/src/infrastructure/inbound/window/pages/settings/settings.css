@@ -6,6 +6,14 @@
     padding: var(--sp2) var(--sp4);
     box-shadow: inset 0 1px var(--hair);
 }
+/* invariant: a row of two presses gives its words the whole width, and the presses stand under them. */
+.setrow:has(> .btn ~ .btn) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+.setrow:has(> .btn ~ .btn) > .tx {
+    flex-basis: 100%;
+}
 .setrow:first-child {
     box-shadow: none;
 }

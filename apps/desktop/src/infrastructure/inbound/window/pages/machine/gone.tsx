@@ -15,6 +15,10 @@ import { valueOf } from './acting.ts';
 
 const CREATE = 'machines.create';
 const DELETE = 'machines.delete';
+const FORGET = 'devices.forget';
+
+// value: the acts after which another Mac is known here, or is no more.
+const KNOWN = new Set(['devices.link', 'devices.pair', FORGET]);
 
 // value: how a creation that made nothing ended, by the state of its operation.
 const ENDED: Readonly<Record<string, string>> = {
@@ -128,14 +132,54 @@ function endingOf(
     };
 }
 
-/** The page of a machine that is not there: deleted, never made, or not known which, with what to do next. */
+// value: what forgetting another Mac took away, by the kind of its address: a way to it, or its access to this one.
+const PARTED: Readonly<Record<string, string>> = {
+    linked: 'Only the way to it was removed.',
+    paired: 'Only its access to this Mac through Spwn was removed.',
+};
+
+// invariant: another Mac is never said deleted: it is no longer linked or paired once the list of them was read, or the
+// invariant: journal says it was forgotten last; until then it is not known. None for a machine of this Mac.
+function partedOf(
+    devices: Read<unknown>,
+    journal: Read<Served<readonly JournalEntry[]>>,
+    machine: string,
+): Ending | undefined {
+    const { how = '', name = '' } =
+        /^(?<how>linked|paired):(?<name>.+)$/u.exec(machine)?.groups ?? {};
+    const parted = PARTED[how];
+    if (parted === undefined) {
+        return undefined;
+    }
+    const [line] = (servedOf(valueOf(journal) ?? []) ?? [])
+        .filter(({ result, where, who }) => where === name && KNOWN.has(who) && result === 'done')
+        .toSorted((a, b) => b.at - a.at);
+    const unread = unreadOf(devices);
+    if (unread === undefined || line?.who === FORGET) {
+        const sentence = joined(parted, 'Its journal lines stay.');
+        return { sentence, title: `${name} is no longer ${how}` };
+    }
+    const said = unread.kind === 'unread' ? spoken(unread.said) : undefined;
+    return {
+        sentence: joined(
+            `The other Macs could not be read, so it is not known whether it is still ${how}.`,
+            said,
+        ),
+        title: `${name} is not here`,
+        unread,
+    };
+}
+
+/** The page of a machine that is not there: unlinked, deleted, never made, or not known which, with what to do next. */
 export function Gone({ machine }: { readonly machine: string }): ReactElement {
     const { announce, fleet, open } = usePage();
     const [operations, journal] = [useRead(fleet.operations), useRead(fleet.journal)];
+    const devices = useRead(fleet.devices);
     if (operations.kind === 'waiting' || journal.kind === 'waiting') {
         return <Bones />;
     }
-    const { sentence, title, unmade, unread } = endingOf(operations, journal, machine);
+    const { sentence, title, unmade, unread } =
+        partedOf(devices, journal, machine) ?? endingOf(operations, journal, machine);
     return (
         <>
             <header className="ph">

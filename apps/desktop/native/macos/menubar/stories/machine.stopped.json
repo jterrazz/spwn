@@ -1,0 +1,39 @@
+{
+    "says": "A stopped machine unfolded: it is said stopped, and no line an engine kept of when it ran is drawn.",
+    "heard": {
+        "engine.status": {
+            "answer": {
+                "open": true,
+                "pid": 4120,
+                "since": "2026-11-30T09:12:31Z",
+                "socket": "/Users/owner/.local/state/spwn-next/engine.sock"
+            }
+        },
+        "needs.list": {
+            "answer": {
+                "needs": [],
+                "counts": [
+                    {
+                        "machine": "dev",
+                        "needs": 0
+                    }
+                ]
+            }
+        },
+        "overview.read dev": {
+            "answer": {
+                "machine": "dev",
+                "needs": [],
+                "lines": [
+                    {
+                        "page": "activity",
+                        "title": "Activity",
+                        "says": "7% busy"
+                    }
+                ],
+                "stopped": true
+            }
+        }
+    },
+    "unfolded": ["dev"]
+}

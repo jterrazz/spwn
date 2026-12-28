@@ -9,6 +9,9 @@ afterAll(closed);
 const ADVICE =
     'Open the browser on this machine once, let it finish its first run, close every window it opened, ' +
     'then check this again from here. If it still says so, install it again.';
+const REFUSED =
+    'Turn Spwn on in System Settings, under Privacy & Security, Local Network. ' +
+    'Last checked 00:27. macOS gives no way to read it again without asking.';
 const LONG = 'tmp-desktop7-build-of-the-whole-design-team';
 
 describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) => {
@@ -92,6 +95,39 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
         expect.soft(spare).toBeGreaterThanOrEqual(0);
         await devices.context().close();
     });
+
+    test.each([1440, 1000, 900, 390])(
+        'a permission with two presses reads across its row, at %s',
+        async (width) => {
+            // Given - Local Network as a launch after a refusal draws it
+            const page = await windowOn(website, engine, {
+                query: 'drawn',
+                route: 'settings',
+                width,
+            });
+            // invariant: the first row is drawn with the title, where the last one is only the last until a later read
+            // invariant: draws another below it.
+            const row = page.locator('.setrow').first();
+            await row.evaluate((drawn, said) => {
+                drawn.innerHTML =
+                    `<div class="tx"><b>Local Network</b><span>${said}</span></div>` +
+                    '<span class="st">Not allowed when last checked</span>' +
+                    '<button class="btn sm pri">Open Privacy &amp; Security</button>' +
+                    '<button class="btn sm">Check again</button>';
+            }, REFUSED);
+            const [around, words, last] = [
+                await boxOf(row),
+                await boxOf(row.locator('.tx')),
+                await boxOf(row.locator('.btn').last()),
+            ];
+            await page.context().close();
+
+            // Then - the words take the width of the row, and the presses stand under them, inside it
+            expect.soft(words.width).toBeGreaterThan(around.width * 0.85);
+            expect.soft(last.y).toBeGreaterThanOrEqual(words.y + words.height);
+            expect.soft(last.x + last.width).toBeLessThanOrEqual(around.x + around.width);
+        },
+    );
 
     test.each([1440, 800, 390])(
         'a long advice keeps its distance from the edges of its row, at %s',

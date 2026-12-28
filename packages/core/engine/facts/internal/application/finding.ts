@@ -37,3 +37,27 @@ export async function finding(
         cancel();
     }
 }
+
+// invariant: who asked while a read ran is told how that one failed only when the next has not ended within the bound of
+// their question, so they hear a reason before their own call is cut.
+export async function patiently(
+    time: Pick<Time, 'after' | 'now'>,
+    { found }: Pick<Fact, 'found'>,
+    since: number,
+    reading: Promise<void>,
+): Promise<void> {
+    if (found.failure === undefined) {
+        await reading;
+        return;
+    }
+    const { promise: over, resolve } = Promise.withResolvers<undefined>();
+    const left = bound - Math.max(0, time.now() - since);
+    const drop = time.after(Math.max(0, left), () => {
+        resolve(undefined);
+    });
+    try {
+        await Promise.race([reading, over]);
+    } finally {
+        drop();
+    }
+}

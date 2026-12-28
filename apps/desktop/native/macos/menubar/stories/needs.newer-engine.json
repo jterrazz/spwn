@@ -36,7 +36,8 @@
                 "machine": "lab",
                 "needs": [],
                 "lines": [{ "page": "load", "title": "Load", "says": "not read while stopped" }],
-                "stopped": true
+                "stopped": true,
+                "asleep": { "since": "2026-11-30T09:12:31Z" }
             }
         }
     },

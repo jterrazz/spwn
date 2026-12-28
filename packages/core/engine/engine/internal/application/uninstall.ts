@@ -12,7 +12,7 @@ import type { Left, Uninstall } from '../../contract/uninstall.ts';
 import { owned } from './owned.ts';
 import type { Whose } from './owned.ts';
 import { discarding, is, led, plain, preferred, there, windowed } from './places.ts';
-import { dropped } from './preferred.ts';
+import { dropped, KEPT } from './preferred.ts';
 
 // value: where the program keeps its parts in the home, by their path from it: the command on PATH, the state, which
 // holds its memory, its log, its socket and its lock, the caches, the data, which holds the disks of the machines, and
@@ -201,11 +201,8 @@ async function local(
     const went = await dropped(context, home);
     if (went === 'removed') {
         taken.removed.push(inHome(install, preferred));
-    } else if (went === 'kept') {
-        taken.left.push({
-            path: inHome(install, preferred),
-            why: 'it is no plain file of its own, so it was kept as it is; take it away by hand if it is not yours',
-        });
+    } else if (went !== 'absent') {
+        taken.left.push({ path: inHome(install, preferred), why: KEPT[went] });
     }
     if (await there(context, home, data)) {
         taken.left.push({

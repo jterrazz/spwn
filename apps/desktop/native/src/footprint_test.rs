@@ -123,7 +123,7 @@ fn the_process_writes_the_opener_of_a_terminal_and_sets_the_memory_aside_and_no_
         .contains("if !crate::refusal::refusal(&engine, &state).is_some_and(|refused| refused.fresh) {"));
 }
 
-const PANEL: [(&str, &str); 14] = [
+const PANEL: [(&str, &str); 15] = [
     (
         "Chosen.swift",
         include_str!("../macos/menubar/sources/panel/Chosen.swift"),
@@ -155,6 +155,10 @@ const PANEL: [(&str, &str); 14] = [
     (
         "Drawn.swift",
         include_str!("../macos/menubar/sources/panel/Drawn.swift"),
+    ),
+    (
+        "Folded.swift",
+        include_str!("../macos/menubar/sources/panel/Folded.swift"),
     ),
     (
         "Glyph.swift",
@@ -254,13 +258,13 @@ fn local_network_is_asked_by_one_datagram_the_window_hands_nothing_of_and_its_pa
         .map(|(name, _)| *name)
         .collect();
     let sent = body(reach, "pub fn sent(", "");
-    let ask = body(reach, "pub fn ask()", "");
-    let command = body(reach, "pub async fn window_local_network_ask()", "");
+    let ask = body(reach, "pub fn ask(earlier: bool)", "");
+    let command = body(reach, "pub async fn window_local_network_ask(earlier: bool)", "");
 
     // Then - one socket of the network in the whole process, a UDP one bound to no address of its choosing, which
     // sends once, the one byte, one hop away, and reads nothing; the ask sends it to the group alone, and the command
-    // the window's Ask invokes takes no argument, so nothing of the window or the wire reaches the datagram; the pane
-    // is opened by its one command
+    // the window's Ask invokes takes one yes or no, which the ask hands to its count alone, so nothing of the window or
+    // the wire reaches the datagram; the pane is opened by its one command
     assert_eq!(networking, [("reach.rs", vec!["UdpSocket", "send_to("])]);
     assert_eq!(said_times("UdpSocket::bind(", reach), 1);
     assert_eq!(said_times("send_to(", reach), 1);
@@ -268,15 +272,15 @@ fn local_network_is_asked_by_one_datagram_the_window_hands_nothing_of_and_its_pa
     assert!(sent.contains("socket.set_multicast_ttl_v4(HOPS)?"));
     assert!(sent.contains("socket.send_to(&DATAGRAM, to)"));
     assert_eq!(said_times("sent(", reach), 2);
-    assert!(ask.contains("asked(&ASKED, TRIES, &|| sent(GROUP), &|| std::thread::sleep(EVERY))"));
+    assert!(ask.contains("asked(&ASKED, earlier, TRIES, &|| sent(GROUP), &|| std::thread::sleep(EVERY))"));
     assert!(reach.contains("static ASKED: Stood = Stood::new();"));
     assert_eq!(said_times("GROUP", reach), 2);
     assert!(reach.contains("pub const GROUP: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::new(224, 0, 0, 251), 9);"));
     assert!(reach.contains("pub const DATAGRAM: [u8; 1] = [0];"));
     assert!(reach.contains("pub const HOPS: u32 = 1;"));
-    assert!(reach.contains("pub async fn window_local_network_ask() -> &'static str {"));
-    assert!(command.contains("spawn_blocking(ask)"));
-    assert_eq!(said_times("ask()", reach), 2);
+    assert!(reach.contains("pub async fn window_local_network_ask(earlier: bool) -> &'static str {"));
+    assert!(command.contains("spawn_blocking(move || ask(earlier))"));
+    assert_eq!(said_times("earlier", ask), 2);
     assert_eq!(opening, ["reach.rs"]);
     assert!(body(reach, "pub fn window_local_network_open()", "").contains("spwn_local_network_open()"));
     assert!(main.contains("reach::window_local_network_ask,"));

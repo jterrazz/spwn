@@ -11,7 +11,7 @@ import UserNotifications
 // invariant: that says a number fails it, and so does a story's item whose dressed button holds a title or whose mark
 // invariant: is lit otherwise than the item says. A story may name the `last` mark the item showed before it. A launch
 // invariant: read at login that macOS did not make at login, or the reverse, fails the run too, and so does a state of
-// invariant: the login item read as another.
+// invariant: the login item read as another. A panel whose buttons are not seen, however much needs you, fails it.
 
 let folder = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -452,7 +452,8 @@ func answer(_ key: String, _ heard: Heard, at seconds: TimeInterval) {
 }
 func panel(at seconds: TimeInterval) -> [String] {
     clock = moment.addingTimeInterval(seconds)
-    return Drawn.of(name: "Spwn Next", heard: flights.heard, unfolded: ["dev"], seen: flights.seen).written()
+    let zone = TimeZone(identifier: "UTC")!
+    return Drawn.of(name: "Spwn Next", heard: flights.heard, unfolded: ["dev"], zone: zone, seen: flights.seen).written()
 }
 func asks(_ key: String) -> Int {
     asked.filter { $0 == key }.count
@@ -522,6 +523,8 @@ if let kept = UserDefaults(suiteName: domain) {
     print("FAIL chosen: no domain of preferences to try it in")
     failed += 1
 }
+
+MainActor.assumeIsolated { failed += folding() }
 
 print("\(stories.count) stories, \(dressed) dressed, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(launches.count) launches, \(statuses.count) statuses, \(quits) quits asked, \(systemQuits) system quits, \(failed) failed")
 exit(stories.isEmpty || failed > 0 ? 1 : 0)

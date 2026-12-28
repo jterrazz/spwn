@@ -35,12 +35,12 @@ fn asked(first: bool, tries: usize, each: Vec<io::Result<usize>>) -> (&'static s
 fn the_datagram_is_one_zero_byte_for_the_group_of_mdns_at_the_discard_port_one_hop_away() {
     // Given - what the ask sends, where, and how far
 
-    // Then - one byte, zero, to 224.0.0.251:9, which no router passes on, in the three words the window reads
+    // Then - one byte, zero, to 224.0.0.251:9, which no router passes on, in the four words the window reads
     assert_eq!(DATAGRAM, [0]);
     assert_eq!(GROUP, SocketAddrV4::new(Ipv4Addr::new(224, 0, 0, 251), 9));
     assert!(GROUP.ip().is_multicast());
     assert_eq!(HOPS, 1);
-    assert_eq!(SAID, ["allowed", "not-yet", "refused-or-unreachable"]);
+    assert_eq!(SAID, ["allowed", "not-yet", "refused-or-unreachable", "held"]);
 }
 
 #[test]
@@ -131,13 +131,13 @@ fn a_failure_that_is_not_the_hold_of_macos_is_never_said_not_yet_nor_allowed() {
 fn a_process_asks_for_the_first_time_once_whatever_the_ask_found() {
     // Given - a process that never asked, and a macOS that holds every datagram
     let once = Stood::new();
-    let ask = || asked_once(&once, 2, &hold, &|| ());
+    let ask = || asked_once(&once, false, 2, &hold, &|| ());
 
     // When - it asks three times
     let said = [ask(), ask(), ask()];
 
     // Then - not yet the first time alone, since only that one may have raised the prompt
-    assert_eq!(said, ["not-yet", "refused-or-unreachable", "refused-or-unreachable"]);
+    assert_eq!(said, ["not-yet", "held", "held"]);
 }
 
 #[test]
@@ -168,7 +168,7 @@ fn an_ask_after_a_refusal_waits_for_no_prompt_and_a_network_that_was_down_shorte
     let stood = Stood::new();
     let ask = |send: &dyn Fn() -> io::Result<usize>| {
         let sends = Cell::new(0);
-        let said = asked_once(&stood, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
+        let said = asked_once(&stood, false, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
         (said, sends.get())
     };
 
@@ -182,7 +182,7 @@ fn an_ask_after_a_refusal_waits_for_no_prompt_and_a_network_that_was_down_shorte
         [
             ("refused-or-unreachable", 20),
             ("refused-or-unreachable", 20),
-            ("refused-or-unreachable", 3),
+            ("held", 3),
             ("allowed", 1),
             ("refused-or-unreachable", 20),
         ]
@@ -195,7 +195,7 @@ fn the_first_try_again_after_a_prompt_macos_held_is_brief() {
     let stood = Stood::new();
     let ask = |send: &dyn Fn() -> io::Result<usize>| {
         let sends = Cell::new(0);
-        let said = asked_once(&stood, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
+        let said = asked_once(&stood, false, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
         (said, sends.get())
     };
 
@@ -203,5 +203,27 @@ fn the_first_try_again_after_a_prompt_macos_held_is_brief() {
     let said = [ask(&hold), ask(&hold), ask(&|| Ok(1))];
 
     // Then - the second answers within `BRIEF`, and one let through is said at once
-    assert_eq!(said, [("not-yet", 20), ("refused-or-unreachable", 3), ("allowed", 1)]);
+    assert_eq!(said, [("not-yet", 20), ("held", 3), ("allowed", 1)]);
+}
+
+#[test]
+fn the_first_ask_after_an_earlier_launch_was_held_is_brief_and_speaks_of_no_prompt() {
+    // Given - two launches told that an earlier one was held, and how many times each ask sent
+    let ask = |stood: &Stood, send: &dyn Fn() -> io::Result<usize>| {
+        let sends = Cell::new(0);
+        let said = asked_once(stood, true, TRIES, &|| { sends.set(sends.get() + 1); send() }, &|| ());
+        (said, sends.get())
+    };
+    let [refused, allowed] = [Stood::new(), Stood::new()];
+
+    // When - macOS still holds the one, whose network is then down, and the owner has allowed the other meanwhile
+    let still = [ask(&refused, &hold), ask(&refused, &down), ask(&refused, &down)];
+    let meanwhile = [ask(&allowed, &|| Ok(1)), ask(&allowed, &hold)];
+
+    // Then - refused within `BRIEF`, allowed at the first that leaves, and what this launch learned then stands alone
+    assert_eq!(
+        still,
+        [("held", 3), ("refused-or-unreachable", 3), ("refused-or-unreachable", 20)]
+    );
+    assert_eq!(meanwhile, [("allowed", 1), ("refused-or-unreachable", 20)]);
 }

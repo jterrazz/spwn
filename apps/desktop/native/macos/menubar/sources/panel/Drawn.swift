@@ -227,11 +227,13 @@ public struct Drawn: Equatable {
         names.enumerated().filter { names.firstIndex(of: $1) == $0 }.map(\.element)
     }
 
+    // invariant: nothing is read of a stopped machine: a line an older engine still says of it is of when it ran.
     static func lines(_ heard: Heard?, reading: Bool) -> [String] {
         switch read(heard, Overview.shape, as: Overview.self) {
         case .waiting:
             return ["Reading its overview"]
         case let .read(document):
+            if document.stopped == true { return ["Stopped"] }
             return document.lines.isEmpty ? ["Its pages say nothing yet"] : document.lines.map { "\($0.title): \($0.says)" }
         case _ where reading:
             return ["Reading its overview"]

@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
+import { hold } from '../../../../../kernel/secret/value.ts';
 import { createSystem, git, realKernel } from '../../../composition.ts';
 import type { Git, Locks } from '../../../contract/git.ts';
 import type { Runner } from '../../../contract/local.ts';
@@ -19,6 +20,20 @@ import { context } from '../../__setup__/plan.ts';
 // value: the folders a proof finds git in, never the PATH of the process that runs it.
 export const found = '/usr/local/bin:/usr/bin:/bin';
 
+// value: the time a proof that lays its clone by real programs of git is given, in milliseconds: four times the five
+// seconds a slow hosted Mac once went past.
+export const layingByGit = 20_000;
+
+const envOf = (home: string): readonly string[] => [
+    `PATH=${found}`,
+    `HOME=${home}`,
+    'GIT_CONFIG_NOSYSTEM=1',
+    'GIT_AUTHOR_NAME=a',
+    'GIT_AUTHOR_EMAIL=a@a',
+    'GIT_COMMITTER_NAME=a',
+    'GIT_COMMITTER_EMAIL=a@a',
+];
+
 // value: git run plainly in a folder, as a person would, to lay a repository for the proof.
 export async function plainly(
     programs: Runner,
@@ -28,21 +43,33 @@ export async function plainly(
 ): Promise<string> {
     const ran = await programs.run(context, {
         args: ['-C', folder, ...args],
-        env: [
-            `PATH=${found}`,
-            `HOME=${home}`,
-            'GIT_CONFIG_NOSYSTEM=1',
-            'GIT_AUTHOR_NAME=a',
-            'GIT_AUTHOR_EMAIL=a@a',
-            'GIT_COMMITTER_NAME=a',
-            'GIT_COMMITTER_EMAIL=a@a',
-        ],
+        env: envOf(home),
         program: 'git',
     });
     if (ran.exit !== 0) {
         throw new Error(`git ${args.join(' ')}: ${ran.output} ${ran.errors}`);
     }
     return ran.output.trim();
+}
+
+// value: objects written into a repository by one program of git, `fast-import`, and what its stream asks it to answer.
+export async function imported(
+    programs: Runner,
+    folder: string,
+    home: string,
+    stream: readonly string[],
+): Promise<string> {
+    const asked = `${stream.join('\n')}\n`;
+    const ran = await programs.run(context, {
+        args: ['-C', folder, 'fast-import', '--quiet'],
+        env: envOf(home),
+        input: hold('stream', new TextEncoder().encode(asked)),
+        program: 'git',
+    });
+    if (ran.exit !== 0) {
+        throw new Error(`git fast-import: ${ran.output} ${ran.errors}`);
+    }
+    return ran.output;
 }
 
 // value: files no proof reaches: a proof that never lays a copy hands them, and any reach is its failure.

@@ -334,7 +334,14 @@ async function wrongOf(seed: number): Promise<readonly string[]> {
 const SEEDS = 100;
 
 describe('crossed', () => {
-    test.each(Array.from({ length: 30 }, (_, batch) => batch * SEEDS + 1))(
+    // value: the first three thousand, and the hundreds where a failure the watch told was once lost.
+    test.each([
+        ...Array.from({ length: 30 }, (_, batch) => batch * SEEDS + 1),
+        11_501,
+        24_401,
+        31_001,
+        94_101,
+    ])(
         'windows whose acts, cuts, presses and answers cross all draw what is true once all is quiet, a hundred seeds from %d',
         async (first) => {
             // Given - a machine that changes within the acts of two windows, and pages left, opened and asked again

@@ -17,6 +17,7 @@ One read of everything a machine needs from its owner.
 
 [The overview](internal/application/overview.ts) combines needs with the lines pages
 supply in declaration order. The brief read serves the lines on their own.
+A stopped machine has none: no page is asked, so a load of when it ran is never shown.
 Pages without a brief, or of an extension that is off, add no line. A failed brief leaves a
 [screened error](internal/domain/line.ts). Unrecognized private text can
 remain. A failed size or title lookup can leave those fields out.

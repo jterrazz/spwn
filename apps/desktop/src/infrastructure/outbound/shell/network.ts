@@ -5,19 +5,25 @@ import type { Work } from '../../../application/gateway/work.ts';
 import { keep, kept } from './stored.ts';
 import type { Store } from './stored.ts';
 
-// value: the words the process says an ask of Local Network in (`native/src/reach.rs`).
+// value: the words an ask of Local Network is shown in, and with `held` the words the process says it in
+// value: (`native/src/reach.rs`).
 export const REACHED = ['allowed', 'not-yet', 'refused-or-unreachable'] as const;
+export const ASKED = [...REACHED, 'held'] as const;
+
+// value: what one ask found: `held`, macOS held it once the owner had the time of its prompt, which a page says as a
+// value: refusal or no network, and which alone the next launch is told of.
+export type Asked = 'held' | Reached;
 
 // value: an ask of Local Network as `window_local_network_ask` answers it: a word the window knows, any other not read.
-export function reachedOf(said: unknown): Reached {
-    return REACHED.find((known) => known === said) ?? 'unread';
+export function reachedOf(said: unknown): Asked {
+    return ASKED.find((known) => known === said) ?? 'unread';
 }
 
-// invariant: each call asks once, from the process of the app, which macOS holds the grant of, and hands it nothing;
-// invariant: outside that process nothing answers, and nothing was read.
-async function reached(): Promise<Reached> {
+// invariant: each call asks once, from the process of the app, which macOS holds the grant of, and hands it only whether
+// invariant: an earlier launch was held; outside that process nothing answers, and nothing was read.
+async function reached(earlier: boolean): Promise<Asked> {
     try {
-        return reachedOf(await invoke('window_local_network_ask'));
+        return reachedOf(await invoke('window_local_network_ask', { earlier }));
     } catch {
         return 'unread';
     }
@@ -43,12 +49,14 @@ export type Memory = {
 // value: the one word an earlier version kept, once an ask was allowed: it says neither when nor by which version.
 const CHECKED = 'checked';
 
-type Held = Known & { readonly by?: string };
+type Held = Known & { readonly by?: string; readonly held: boolean };
+
+const shownOf = (found: Asked): Reached => (found === 'held' ? 'refused-or-unreachable' : found);
 
 // invariant: a text no version wrote says nothing was ever found.
 function heldOf(text: string | undefined): Held | undefined {
     if (text === CHECKED) {
-        return { found: 'allowed' };
+        return { found: 'allowed', held: false };
     }
     try {
         const said: unknown = JSON.parse(text ?? '');
@@ -63,7 +71,8 @@ function heldOf(text: string | undefined): Held | undefined {
             : {
                   ...(typeof at === 'number' ? { at } : {}),
                   ...(typeof by === 'string' ? { by } : {}),
-                  found,
+                  found: shownOf(found),
+                  held: found === 'held',
               };
     } catch {
         return undefined;
@@ -75,19 +84,24 @@ function heldOf(text: string | undefined): Held | undefined {
 // invariant: earlier launch found is `known`, never taken as an answer of this one, and only until this one has its own.
 // invariant: The app asks again by itself only where this same version was let through, since macOS then has no prompt
 // invariant: left to show; an update, a refusal and a prompt left unanswered wait for the owner's press.
-export function networkOf(ask: () => Promise<Reached>, open: () => void, memory?: Memory): Network {
+// invariant: An ask is told that an earlier launch was held, whatever its version: macOS then has no prompt to wait for.
+// invariant: One left with the prompt up, or on a Mac with no network, was not: this one waits for the owner in full.
+export function networkOf(
+    ask: (earlier: boolean) => Promise<Asked>,
+    open: () => void,
+    memory?: Memory,
+): Network {
     let known = heldOf(memory?.read());
     const silent = known?.found === 'allowed' && known.by !== undefined;
     let last: Reached = silent && known?.by === memory?.version ? 'not-yet' : 'untried';
     let flying: Promise<Reached> | undefined;
     const landed = async (): Promise<Reached> => {
         try {
-            last = await ask();
+            const found = await ask(known?.held === true);
+            last = shownOf(found);
             if (last !== 'unread' && last !== 'untried') {
                 known = undefined;
-                memory?.write(
-                    JSON.stringify({ at: memory.now(), by: memory.version, found: last }),
-                );
+                memory?.write(JSON.stringify({ at: memory.now(), by: memory.version, found }));
             }
         } finally {
             flying = undefined;

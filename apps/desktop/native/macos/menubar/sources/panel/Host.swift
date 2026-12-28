@@ -24,7 +24,7 @@ let inset: CGFloat = 8
 // value: the panel's corner, 18 pt.
 let corner: CGFloat = 18
 
-// value: the tallest the panel grows before its content scrolls.
+// value: the tallest the panel grows before its needs and its machines scroll, its buttons staying in place.
 let tallest: CGFloat = 560
 
 // invariant: the panel hangs under the menu bar, its right edge under its item's, whatever the bar's height: an item
@@ -71,13 +71,14 @@ final class Host: NSObject {
     let item: NSStatusItem
     let panel: Glass
     let hosting: NSHostingView<PanelView>
-    let scroll = NSScrollView()
+    let clip = NSView()
     var flights: Flights!
     var last: Glyph.Form = .plain
     var unfolded: [String]
     var acting: String?
     var waiting: [UInt64: (Heard) -> Void] = [:]
     var next: UInt64 = 0
+    var opened = 0
     var outside: Any?
     var keys: Any?
     weak var window: NSWindow?
@@ -157,6 +158,7 @@ final class Host: NSObject {
         hosting = NSHostingView(rootView: PanelView(
             drawn: Drawn.of(name: name, heard: [:], unfolded: unfolded),
             acting: nil,
+            opened: 0,
             gestures: Gestures(act: { _, _ in }, fold: { _ in }, window: {}, quit: {})
         ))
         super.init()
@@ -174,26 +176,23 @@ final class Host: NSObject {
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.title = name
-        scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
-        scroll.documentView = hosting
-        scroll.wantsLayer = true
-        scroll.layer?.cornerRadius = corner
-        scroll.layer?.cornerCurve = .continuous
-        scroll.layer?.masksToBounds = true
+        clip.addSubview(hosting)
+        clip.wantsLayer = true
+        clip.layer?.cornerRadius = corner
+        clip.layer?.cornerCurve = .continuous
+        clip.layer?.masksToBounds = true
         // invariant: the glass alone draws the panel's edge: the window's own shadow follows its square bounds and shows
         // invariant: as a thin outline past the rounded corners.
         let glass = NSGlassEffectView()
         glass.cornerRadius = corner
-        glass.contentView = scroll
+        glass.contentView = clip
         panel.contentView = glass
         draw()
     }
 
     func draw() {
         let drawn = Drawn.of(name: name, heard: flights.heard, unfolded: unfolded, last: last, seen: flights.seen)
-        hosting.rootView = PanelView(drawn: drawn, acting: acting, gestures: Gestures(
+        hosting.rootView = PanelView(drawn: drawn, acting: acting, opened: opened, gestures: Gestures(
             act: { [weak self] act, id in self?.act(act, id) },
             fold: { [weak self] machine in self?.fold(machine) },
             window: { [weak self] in
@@ -212,14 +211,12 @@ final class Host: NSObject {
     }
 
     func fit() {
-        let size = hosting.fittingSize
-        hosting.frame = NSRect(x: 0, y: 0, width: panelWidth, height: size.height)
-        let height = min(size.height, tallest)
+        let height = min(hosting.fittingSize.height, tallest)
+        hosting.frame = NSRect(x: 0, y: 0, width: panelWidth, height: height)
         var frame = panel.frame
         frame.origin.y += frame.height - height
         frame.size = NSSize(width: panelWidth, height: height)
         panel.setFrame(frame, display: panel.isVisible)
-        hosting.scroll(.zero)
     }
 
     func ask(_ call: String, _ input: [String: String], _ answered: @escaping (Heard) -> Void) {
@@ -282,6 +279,7 @@ final class Host: NSObject {
     func show() {
         guard let button = item.button, let window = button.window,
               let screen = window.screen ?? NSScreen.main else { return }
+        opened += 1
         refresh()
         panel.setFrame(Hanging.frame(
             item: window.convertToScreen(button.convert(button.bounds, to: nil)),

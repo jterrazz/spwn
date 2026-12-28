@@ -82,7 +82,7 @@ const paged: readonly Step[] = [
     [
         ['pages', 'read', 'machine/lab/overview'],
         0,
-        '{"document":{"blocks":[{"kind":"briefs","briefs":[{"says":"never greeted","title":"Example"}],"none":"No page says anything of lab yet."}],"says":"lab · not read while stopped"},"kept":false,"state":"read"}',
+        '{"document":{"blocks":[{"kind":"briefs","briefs":[],"none":"lab is stopped, so nothing is read of it."}],"says":"lab · not read while stopped"},"kept":false,"state":"read"}',
         '',
     ],
     [

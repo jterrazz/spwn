@@ -26,13 +26,18 @@ export function sayComing(own: Hearing['coming'], show: Notice['show']): void {
 
 // invariant: a plan that waits for the list of software is asked again by itself, one try at a time, until it passes,
 // invariant: fails for another reason, takes too long, or its reader leaves.
-export function triesOf(link: Link, notice: Notice, ready: (() => boolean) | undefined) {
+export function triesOf(
+    link: Link,
+    notice: Notice,
+    { begun, ready }: { readonly begun?: () => void; readonly ready?: () => boolean },
+) {
     const now = (): number => link.timer.now?.().getTime() ?? Date.now();
     let first: number | undefined;
     let last = 0;
     let wake: Stop | undefined;
     // value: whether a try may be made now.
     function begin(): boolean {
+        begun?.();
         last = now();
         first ??= last;
         if (ready?.() === false) {

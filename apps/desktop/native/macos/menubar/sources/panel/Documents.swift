@@ -112,14 +112,16 @@ struct Overview: Decodable {
     let machine: String
     let needs: [MachineNeed]
     let lines: [Brief]
+    let stopped: Bool?
 
-    enum CodingKeys: String, CodingKey { case machine, needs, lines }
+    enum CodingKeys: String, CodingKey { case machine, needs, lines, stopped }
 
     init(from decoder: Decoder) throws {
         let words = try decoder.container(keyedBy: CodingKeys.self)
         machine = try words.decode(String.self, forKey: .machine)
         needs = try words.many(.needs)
         lines = try words.many(.lines)
+        stopped = try words.decodeIfPresent(Bool.self, forKey: .stopped)
     }
 
     static let shape = Shape.object([

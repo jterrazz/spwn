@@ -60,12 +60,14 @@ export type Briefs = {
     readonly verdict?: Verdict;
     readonly machine: string;
     readonly lines: readonly Line[];
+    readonly stopped?: boolean;
 };
 
 const briefs = wire.document('Briefs', {
     verdict: wire.sometimes(verdict),
     machine: wire.text(),
     lines: wire.list(line),
+    stopped: wire.sometimes(wire.bool()),
 });
 
 const noInput = {} as const;

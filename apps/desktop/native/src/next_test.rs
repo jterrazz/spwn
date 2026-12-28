@@ -296,6 +296,16 @@ fn mark() -> Option<String> {
     Some(String::from("0123456789abcdef"))
 }
 
+// value: a mark with one byte more around it, or one of its own turned to a blank: none is a mark.
+const PADDED: [&str; 6] = [
+    " 0123456789abcdef",
+    "0123456789abcdef ",
+    "0123456789abcdef\n",
+    "\n0123456789abcdef",
+    "0123456789abcde\n",
+    " 123456789abcdef",
+];
+
 // value: the marks the engine itself made for an act.
 fn made(call: &str) -> impl Iterator<Item = &'static str> + '_ {
     MARKS.iter().filter(move |(act, _)| *act == call).map(|(_, mark)| *mark)
@@ -328,7 +338,7 @@ fn an_act_held_by_its_plan_leaves_only_with_its_mark() {
             let shown = Word { seen: Some(String::from(seen)), ..word.clone() };
             assert_eq!(refusal(call, input, &shown), None, "{call} {seen}");
         }
-        for seen in [None, Some(""), Some("0123"), Some("doubt:0123456789abcdef"), Some("0123456789ABCDEF")] {
+        for seen in [None, Some(""), Some("0123"), Some("doubt:0123456789abcdef"), Some("0123456789ABCDEF")].into_iter().chain(PADDED.map(Some)) {
             let other = Word { seen: seen.map(String::from), ..word.clone() };
             assert!(refusal(call, input, &other).is_some(), "{call} {seen:?}");
         }
@@ -359,7 +369,7 @@ fn an_act_on_a_machine_leaves_with_the_mark_of_that_machine_alone() {
         for seen in made(call) {
             assert_eq!(refusal(call, &input, &on(place, Some(seen))), None, "{call} {seen}");
         }
-        for seen in ["", "0123", "doubt:0123456789abcdef", "0123456789ABCDEF"] {
+        for seen in ["", "0123", "doubt:0123456789abcdef", "0123456789ABCDEF"].into_iter().chain(PADDED) {
             assert!(refusal(call, &input, &on(place, Some(seen))).is_some(), "{call} {seen:?}");
         }
         if chosen {

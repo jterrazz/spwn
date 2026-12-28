@@ -82,6 +82,14 @@ jobs:
                   name: linux-door
                   path: .artifacts/door/shipped
             - run: make -k mac-bundle mac-native mac-menubar
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+              if: ${{ !cancelled() }}
+              with:
+                  name: panel-pictures
+                  path: .artifacts/desktop/panel/
+                  if-no-files-found: warn
+                  include-hidden-files: true
+                  retention-days: 7
 
     shipped:
         name: Stories and shipped door

@@ -2,7 +2,7 @@ import type { Pending } from '../../../application/fleet/read.ts';
 import { changeOf } from './changed.ts';
 import type { Change } from './changed.ts';
 import { request } from './deadline.ts';
-import { doubt, isHeld, isLeft, isUnread, named, pressed, tells, told } from './fact.ts';
+import { doubt, isHeld, isLeft, isOutdone, isUnread, named, pressed, tells, told } from './fact.ts';
 import type { Fact } from './fact.ts';
 import { heardAt } from './fleet/asked.ts';
 import { picturing } from './picture.ts';
@@ -38,8 +38,12 @@ const againOf = (on: Sight, fact: Fact): Stop =>
         asked(on, fact);
     });
 
+// invariant: a press asks the fact itself, for the attempt it was offered with may be over, and another begun before it.
+const offered = (read: Pending, retry: Stop): Pending =>
+    read.retry === undefined ? read : { ...read, retry };
+
 // invariant: a wait is said only while a page that shows the fact says its waits, and one said is always taken back.
-function spokenBy(link: Link, fact: Fact): Link {
+function spokenBy(link: Link, fact: Fact, again: Stop): Link {
     const { waits } = link;
     if (waits === undefined) {
         return link;
@@ -50,33 +54,10 @@ function spokenBy(link: Link, fact: Fact): Link {
             ...waits,
             update: (id, group, read) => {
                 if (read === undefined || fact.loud > 0) {
-                    waits.update(id, group, read);
+                    waits.update(id, group, read && offered(read, again));
                 }
             },
         },
-    };
-}
-
-// invariant: a person who asks again after a failure is told of the wait: only the window's own tries are silent. One
-// invariant: press of the request stays one here, whatever it is said with.
-function askedAgain(fact: Fact): (read: Pending) => Pending {
-    let from: Stop | undefined;
-    let press: Stop = nothing;
-    return (read) => {
-        const { retry } = read;
-        if (retry === undefined) {
-            return read;
-        }
-        if (retry !== from) {
-            from = retry;
-            press = () => {
-                if (isUnread(fact)) {
-                    doubt(fact, { kind: 'waiting' });
-                }
-                retry();
-            };
-        }
-        return { ...read, retry: press };
     };
 }
 
@@ -84,22 +65,23 @@ function askedAgain(fact: Fact): (read: Pending) => Pending {
 // invariant: never flickers.
 function ask(on: Sight, fact: Fact, isActed = false): void {
     const { call, input } = fact.wanted;
-    const at = heardAt(on.link);
     const again = againOf(on, fact);
-    const offered = askedAgain(fact);
     const isOwn = isActed && (fact.settled || fact.own);
     fact.ask();
-    fact.asking = at;
     fact.ask = request(
-        spokenBy(on.link, fact),
+        spokenBy(on.link, fact, again),
         { call, input, word: {} },
         (one) => {
             if (one.kind === 'absent') {
                 broke(on, one);
                 return;
             }
-            fact.answered = one.kind === 'answer' ? at : undefined;
-            told(fact, one, at, again);
+            // invariant: the call may answer what it read before that failure: the watch tells what is read after it.
+            if (one.kind === 'answer' && isOutdone(fact, heardAt(on.link))) {
+                return;
+            }
+            fact.answered = one.kind === 'lost' ? undefined : fact.asking;
+            told(fact, one, fact.asking, again);
             if (one.kind === 'lost') {
                 fact.ask = on.link.timer.after(fact.breaks.after(false), () => {
                     ask(on, fact);
@@ -107,10 +89,15 @@ function ask(on: Sight, fact: Fact, isActed = false): void {
             }
         },
         {
+            // invariant: a try resumed alone is asked when it begins, so no failure read before it is said over it.
+            begun: () => {
+                fact.asking = heardAt(on.link);
+                fact.broken = undefined;
+            },
             report: (read) => {
                 const isQuiet = isOwn && read.kind === 'waiting' && read.retry === undefined;
                 if (read.kind === 'unread' || !isUnread(fact)) {
-                    doubt(fact, isQuiet ? undefined : offered(read), isQuiet);
+                    doubt(fact, isQuiet ? undefined : offered(read, again), isQuiet);
                 }
             },
             resumeAfter: () => fact.breaks.after(false),
@@ -118,8 +105,12 @@ function ask(on: Sight, fact: Fact, isActed = false): void {
     );
 }
 
-// value: a person asks again: the wait is said, and a watch that waits for its own try goes with it.
+// value: a person asks again: the wait is said, and a watch that waits for its own try goes with it. A button kept past
+// value: its page, or in a hidden window, asks nothing.
 function asked(on: Sight, fact: Fact): void {
+    if (!on.opened || fact.readers.size === 0) {
+        return;
+    }
     doubt(fact, { kind: 'waiting' });
     if (on.wait === undefined) {
         ask(on, fact);
@@ -134,7 +125,10 @@ export function begin(on: Sight, fact: Fact): void {
     if (!isUnread(fact)) {
         doubt(fact);
     }
-    if (!isLeft(fact)) {
+    if (isLeft(fact)) {
+        // invariant: its call was hung up, so nothing the watch tells is older than one still to come.
+        fact.asking = 0;
+    } else {
         ask(on, fact);
     }
 }
