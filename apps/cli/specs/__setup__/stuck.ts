@@ -71,6 +71,9 @@ function stacksOf(sampled: string): string {
     return `${tops.trim()}\n${stacks.slice(0, 40).join('\n')}`;
 }
 
+// value: what makes `sample` say what it saw, where it would leave a file of its own in `/tmp` too.
+const SPOKEN = ['-mayDie', '-file', '/dev/stdout'];
+
 // value: where each process of a Mac waits, by its stacks, and what each holds open but the programs it is made of.
 async function waits(tree: readonly Row[]): Promise<string> {
     if (process.platform !== 'darwin') {
@@ -78,7 +81,7 @@ async function waits(tree: readonly Row[]): Promise<string> {
     }
     const held = said('/usr/sbin/lsof', ['-nP', '-p', tree.map((row) => row.pid).join(',')]);
     const stacks = tree.map(async (row) => {
-        const sampled = await said('/usr/bin/sample', [String(row.pid), '1', '-mayDie']);
+        const sampled = await said('/usr/bin/sample', [String(row.pid), '1', ...SPOKEN]);
         return `stacks of ${row.pid}\n${stacksOf(sampled)}\n`;
     });
     const listed = await held;

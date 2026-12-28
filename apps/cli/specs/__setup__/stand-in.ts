@@ -32,13 +32,38 @@ function leaving(node: string, leaves: string): string {
 `;
 }
 
+// invariant: each stream of the command is read through an ordinary pipe, never a named one: on macOS a reader about to
+// sleep on a named pipe as its last writer closes it can miss that end and sleep for ever, the command long gone. It is
+// read by its number, never as node's `process.stdin`, whose end node on macOS never sees once the command closes it.
+// The status is the command's own, kept in a file, since a pipe answers for its last program alone.
+function told(node: string): string {
+    return `told() {
+    exec 5>&2 2> /dev/null
+    run="$program"
+    if [ "$#" -eq 2 ] && [ "$1" = internal ] && [ "$2" = engine ]; then
+        run="$entry"
+    fi
+    {
+        {
+            PATH="$called" $left $bound "$run" "$@" 2>&1 >&4 4>&- 5>&-
+            echo "$?" > "$short/ended"
+        } | '${node}' -e "$named" "$HOME" "$runner" >&5 2>&5 4>&- 5>&-
+    } 4>&1 | '${node}' -e "$named" "$HOME" "$runner" 2>&5 5>&-
+    exec 2>&5 5>&-
+    read -r said < "$short/ended" || {
+        echo "the stand-in has no status of the command" >&2
+        exit 125
+    }
+    return "$said"
+}
+`;
+}
+
 // invariant: the opening of every run: the run reaches a short copy, under `/tmp`, of the home the runner hands,
 // made for the run and removed after it, since a socket under the run's folder would pass the 104 bytes a socket path
 // may hold on macOS; what the run writes in its home still lands in the runner's, and what the command prints names
 // the runner's home, never the copy, so a story reads its own home exactly, each whole line passed on as it is
-// printed, so a command that keeps answering is read before it is stopped. Each stream is read by the path of its
-// FIFO, never as node's stdin, whose end node on macOS never sees once the command closes it; while the command and
-// its readers run, the shell's own errors alone go nowhere, so the line the `sh` of macOS writes of a process a stop
+// printed, so a command that keeps answering is read before it is stopped. While the command and its readers run, the shell's own errors alone go nowhere, so the line the `sh` of macOS writes of a process a stop
 // killed is never read as the command's, while what a reader itself writes to its stderr still reaches the run's. A short home it did not make, one `mktemp` failed or answered outside
 // `/tmp/s.`, or one that is no folder of its own, refuses the run before anything is removed. The command runs as a
 // terminal runs it, installed: a link `spwn-next` to the program is last on its PATH, unless the ground holds
@@ -60,25 +85,8 @@ if [ -d called ]; then
     called="$(pwd -P)/called:$called"
 fi
 runner="$HOME"
-named='const cwd = process.cwd(); const parent = require("node:path").dirname(cwd); const show = (line) => line.replaceAll(cwd + "/", "$PROJECT/").replaceAll(parent + "/", "$PARENT/").replaceAll(from, to); let kept = ""; const [, from, to, fifo] = process.argv; const read = require("node:fs").createReadStream(fifo, { encoding: "utf8" }); read.on("data", (chunk) => { kept += chunk; const whole = kept.lastIndexOf("\\n") + 1; process.stdout.write(show(kept.slice(0, whole))); kept = kept.slice(whole); }); read.on("end", () => process.stdout.write(show(kept)))'
-told() {
-    mkfifo "$short/stdout" "$short/stderr"
-    exec 4>&2 2> /dev/null
-    '${node}' -e "$named" "$HOME" "$runner" "$short/stdout" 2>&4 4>&- &
-    out=$!
-    '${node}' -e "$named" "$HOME" "$runner" "$short/stderr" >&4 2>&4 4>&- &
-    err=$!
-    run="$program"
-    if [ "$#" -eq 2 ] && [ "$1" = internal ] && [ "$2" = engine ]; then
-        run="$entry"
-    fi
-    PATH="$called" $left $bound "$run" "$@" > "$short/stdout" 2> "$short/stderr" 4>&-
-    said=$?
-    wait "$out" "$err"
-    exec 2>&4 4>&-
-    return "$said"
-}
-${judged}refused() {
+named='const cwd = process.cwd(); const parent = require("node:path").dirname(cwd); const show = (line) => line.replaceAll(cwd + "/", "$PROJECT/").replaceAll(parent + "/", "$PARENT/").replaceAll(from, to); let kept = ""; const [, from, to] = process.argv; const read = require("node:fs").createReadStream(null, { encoding: "utf8", fd: 0 }); read.on("data", (chunk) => { kept += chunk; const whole = kept.lastIndexOf("\\n") + 1; process.stdout.write(show(kept.slice(0, whole))); kept = kept.slice(whole); }); read.on("end", () => process.stdout.write(show(kept)))'
+${told(node)}${judged}refused() {
     echo "the stand-in made no short home of its own: $1" >&2
     exit 125
 }
@@ -213,6 +221,8 @@ fi
 // invariant: in a ground that holds `spwn-next-open` the stand-in opens the engine in the run's own home, holds
 // its stdin, runs the command once the engine answers, then closes that stdin and waits for the engine to end. In any
 // other ground the command runs with Spwn Next closed.
+// invariant: that stdin alone stays a named pipe, which a shell can hold open beside what it runs: a reader misses the
+// end of one only when it comes within microseconds of its going to sleep, and this one comes a whole command later.
 const opened = (engine: string, node: string): string => `if [ ! -e spwn-next-open ]; then
     told "$@"
     judged $?
