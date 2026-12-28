@@ -214,6 +214,34 @@ describe('runs', () => {
         ]);
     });
 
+    test('testABridgedRunIsHandedItsConsoleAsAnyOther', async () => {
+        // Given - a `tart` whose run ends at once, and the engine's folder of data
+        const [technology, runner] = told(ending('Error: ended\n'));
+        const folder = await disk();
+        technology.reads(folder.lay('consoles/dev', '', 0o600).files);
+        const proof = proved('dev', 1, { read: true });
+
+        // When - the guest is booted onto the network
+        await quiet(technology.bridge(context, 'dev', { onto: 'en0', proof, shares: [] }));
+
+        // Then - its one run was handed the file of its console, and told to open what it was handed
+        const runs = runner.asked().filter(({ args }) => args?.[0] === 'run');
+        expect(runs.map(({ args, onto }) => ({ args, onto }))).toStrictEqual([
+            {
+                args: [
+                    'run',
+                    '--no-graphics',
+                    '--serial-path',
+                    '/dev/fd/0',
+                    '--net-bridged',
+                    'en0',
+                    'dev',
+                ],
+                onto: `${data}/consoles/dev`,
+            },
+        ]);
+    });
+
     test('testARenameCarriesTheConsoleOfTheGuest', async () => {
         // Given - a guest whose last run ended saying why, a console of it, and a `tart` that refuses then renames
         let refuse = false;
