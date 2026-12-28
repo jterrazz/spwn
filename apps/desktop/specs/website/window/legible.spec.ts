@@ -5,6 +5,7 @@ import {
     boxOf,
     closed,
     contrastOf,
+    ringOf,
     shown,
     stalled,
     textIn,
@@ -144,44 +145,17 @@ describe.each(['cr', 'wk'] as const)('legible — the smallest window in %s', (e
         });
         await page.keyboard.press('Tab');
 
-        // Then - the ring is drawn on the four sides, across the middle and down it
-        const sidesOf = async (control: string): Promise<readonly number[]> => {
-            const item = page.locator(`main ${control}`).first();
-            await item.focus();
-            const box = await boxOf(item);
-            const clip = {
-                height: box.height + 12,
-                width: box.width + 12,
-                x: box.x - 6,
-                y: box.y - 6,
-            };
-            const picture = await page.screenshot({ clip });
-            return await item.evaluate(async (el, png) => {
-                const bytes = Uint8Array.from(atob(png), (one) => one.codePointAt(0) ?? 0);
-                const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-                const canvas = new OffscreenCanvas(image.width, image.height);
-                const pixels = canvas.getContext('2d');
-                if (!pixels) {
-                    throw new Error('Cannot read the drawn ring');
-                }
-                pixels.fillStyle = getComputedStyle(el).getPropertyValue('--focus');
-                pixels.fillRect(0, 0, 1, 1);
-                const ring = [...pixels.getImageData(0, 0, 1, 1).data];
-                pixels.drawImage(image, 0, 0);
-                const strokes = (across: boolean): number => {
-                    const { data } = across
-                        ? pixels.getImageData(0, Math.floor(image.height / 2), image.width, 1)
-                        : pixels.getImageData(Math.floor(image.width / 2), 0, 1, image.height);
-                    const on = Array.from({ length: data.length / 4 }, (_, at) =>
-                        ring.every((value, i) => Math.abs(value - (data[at * 4 + i] ?? 0)) < 16),
-                    );
-                    return on.filter((one, at) => one && on[at - 1] !== true).length;
-                };
-                return [strokes(true), strokes(false)];
-            }, picture.toString('base64'));
+        // Then - the ring is drawn on the four sides, 3 px clear of the first and last letters
+        const ringOn = async (control: string, around = control) => {
+            await page.locator(`main ${control}`).first().focus();
+            return await ringOf(page.locator(`main ${around}`).first());
         };
-        await expect(sidesOf('.facts button')).resolves.toStrictEqual([2, 2]);
-        await expect(sidesOf('.tabs [aria-selected="false"]')).resolves.toStrictEqual([2, 2]);
+        const whole = { across: 2, clear: true, down: 2 };
+        await expect(ringOn('.facts > button')).resolves.toStrictEqual(whole);
+        await expect(
+            ringOn('.facts > :not(button) .lnk', '.facts > :has(.lnk)'),
+        ).resolves.toStrictEqual(whole);
+        await expect(ringOn('.tabs [aria-selected="false"]')).resolves.toStrictEqual(whole);
         await page.context().close();
     });
 

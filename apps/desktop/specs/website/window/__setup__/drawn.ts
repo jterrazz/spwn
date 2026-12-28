@@ -205,3 +205,47 @@ export async function contrastOf(
         return Math.max(mark, ground) / Math.min(mark, ground);
     }, colour);
 }
+
+/** The focus ring drawn around an element: its strokes across and down, and whether it is 3 px clear of the words. */
+export async function ringOf(item: Locator) {
+    const box = await boxOf(item);
+    // invariant: a picture starts and ends on whole pixels, or its strokes are placed up to one pixel off.
+    const [x, y] = [Math.floor(box.x) - 6, Math.floor(box.y) - 6];
+    const clip = {
+        height: Math.ceil(box.y + box.height) + 6 - y,
+        width: Math.ceil(box.x + box.width) + 6 - x,
+        x,
+        y,
+    };
+    const picture = await item.page().screenshot({ clip });
+    return await item.evaluate(
+        async (el, { left, png, width }) => {
+            const bytes = Uint8Array.from(atob(png), (one) => one.codePointAt(0) ?? 0);
+            const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+            const pixels = new OffscreenCanvas(image.width, image.height).getContext('2d');
+            if (!pixels) {
+                throw new Error('Cannot read the drawn ring');
+            }
+            pixels.fillStyle = getComputedStyle(el).getPropertyValue('--focus');
+            pixels.fillRect(0, 0, 1, 1);
+            const ring = [...pixels.getImageData(0, 0, 1, 1).data];
+            pixels.drawImage(image, 0, 0);
+            const strokes = (data: Uint8ClampedArray): readonly number[] => {
+                const on = Array.from({ length: data.length / 4 }, (_, at) =>
+                    ring.every((value, i) => Math.abs(value - (data[at * 4 + i] ?? 0)) < 16),
+                );
+                return on.flatMap((one, at) => (one && on[at - 1] !== true ? [at] : []));
+            };
+            const middle = { x: Math.floor(image.width / 2), y: Math.floor(image.height / 2) };
+            const across = strokes(pixels.getImageData(0, middle.y, image.width, 1).data);
+            const down = strokes(pixels.getImageData(middle.x, 0, 1, image.height).data);
+            const words = document.createRange();
+            words.selectNodeContents(el);
+            const text = words.getBoundingClientRect();
+            const [first = 0, last = 0] = across.map((at) => left + (at * width) / image.width);
+            const air = Math.min(text.left - first - 2, last - text.right);
+            return { across: across.length, clear: Math.round(air) >= 3, down: down.length };
+        },
+        { left: clip.x, png: picture.toString('base64'), width: clip.width },
+    );
+}

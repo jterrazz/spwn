@@ -42,15 +42,16 @@
     align-items: center;
     align-content: flex-start;
     min-height: 20px;
-    margin: var(--sp1) 0 0 -20px;
-    clip-path: inset(0 0 0 20px);
+    margin: var(--sp1) -5px 0 -20px;
+    padding-right: 5px;
+    clip-path: inset(0 0 0 15px);
     color: var(--t2);
     white-space: nowrap;
     overflow: hidden;
-    min-width: calc(100% + 20px);
+    min-width: calc(100% + 25px);
 }
 /* invariant: each fact brings its own dot in the margin the line is clipped of, so a fact that wraps never starts its
-   line with one. */
+   line with one. The line is clipped 5 px clear of the words on both sides: the place of a focus ring. */
 .mh .facts > * {
     position: relative;
     flex: none;
@@ -72,16 +73,26 @@
 .mh .facts .lnk {
     color: var(--t2);
 }
-/* invariant: the ring of a fact goes around its words, clear of the margin the line is clipped of. */
-.mh .facts > :focus-visible {
+/* invariant: the ring of a fact goes around all its words, 3 px clear of the first and last letters. */
+.mh .facts :focus-visible {
     outline: none;
 }
-.mh .facts > :focus-visible::after {
+.mh .facts :focus-visible::after {
     content: '';
     position: absolute;
-    inset: 0 0 0 20px;
+    inset: 0 -5px 0 15px;
     border: 2px solid var(--focus);
-    border-radius: inherit;
+    border-radius: var(--r-ctl);
+}
+/* value: the first fact is cut at its own edge, which moves 5 px out while it wears the ring; its words stay in place. */
+.mh .facts > :first-child:is(:focus-visible, :has(:focus-visible)) {
+    max-width: calc(100% + 5px);
+    margin-right: -5px;
+    padding-right: 5px;
+}
+.mh .facts > :first-child:focus-visible::after,
+.mh .facts > :first-child :focus-visible::after {
+    right: 0;
 }
 .mh .away2 {
     color: var(--t3);
