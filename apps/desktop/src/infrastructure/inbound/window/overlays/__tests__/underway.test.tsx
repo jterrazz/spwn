@@ -242,9 +242,10 @@ describe('underway', () => {
                 // When - its owner tries again
                 await visitor.click(button('Try again'));
                 await visitor.see(heading('Spawn a computer'));
-                asked.push(document.activeElement?.getAttribute('role'));
-                await visitor.press('Enter');
-                asked.push(document.querySelector('[role=option][aria-selected=true]'));
+                asked.push(
+                    document.activeElement?.getAttribute('role'),
+                    document.querySelector('[role=option][aria-selected=true]'),
+                );
 
                 // When - its owner chooses the image, then creates it
                 await visitor.click(option('Ubuntu 24.04', { exact: false }));

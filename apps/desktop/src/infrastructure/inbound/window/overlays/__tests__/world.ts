@@ -93,3 +93,24 @@ export async function stood(): Promise<void> {
         setTimeout(resolve, STANDS + 50);
     });
 }
+
+/**
+ * The clock the page stamps its events with, held still: a press made while a test holds it comes when the test says,
+ * however late the machine makes it.
+ */
+export function heldPresses(): Disposable & { readonly advance: (ms: number) => void } {
+    const own = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp');
+    if (own === undefined) {
+        throw new Error('No clock of events to hold');
+    }
+    let at = new Event('held').timeStamp;
+    Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => at });
+    return {
+        advance: (ms) => {
+            at += ms;
+        },
+        [Symbol.dispose]: () => {
+            Object.defineProperty(Event.prototype, 'timeStamp', own);
+        },
+    };
+}

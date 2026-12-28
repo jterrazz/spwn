@@ -7,7 +7,8 @@ import type { Opened } from '../../../../../application/gateway/shell.ts';
 import { mac } from '../../parts/__tests__/mac.ts';
 import { usePage } from '../../shell/context.tsx';
 import { Overlaid } from '../overlaid.tsx';
-import { copying, fleetOf, NOW, stood } from './world.ts';
+import { STANDS } from '../standing.ts';
+import { copying, fleetOf, heldPresses, NOW, stood } from './world.ts';
 
 const ADDRESS = 'https://github.com/login/device';
 const CODE = 'WDJB-MJHT';
@@ -297,16 +298,18 @@ describe('signin', () => {
     test('a Return pressed twice on a new code never answers the button that takes its place', async () => {
         // Given - a code that expired, its sheet standing
         const { asked, cancelled, fleet } = held();
+        using presses = heldPresses();
         await component.render(drawn(fleet), async (visitor) => {
             await visitor.click(button('Sign in', { exact: true }));
             asked[0]?.end({ expired: true, kind: 'refused', said: 'the code expired' });
             await visitor.see(button('Get a new code'));
             await stood();
+            presses.advance(STANDS);
 
-            // When - Return is pressed twice
-            await visitor.press('Enter');
+            // When - Return is pressed twice, the second time on what the first drew
             await visitor.press('Enter');
             await visitor.see(content('Asking GitHub…'));
+            await visitor.press('Enter');
             await stood();
             asked[1]?.tell(page);
             await visitor.see(content('Waiting for GitHub'));

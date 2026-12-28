@@ -237,6 +237,23 @@ export async function stood(page: Page): Promise<void> {
     await page.waitForTimeout(600);
 }
 
+/** Holds the clock the page stamps its events with, so presses made one after the other come at once however slow the machine; answers what lets it go. */
+export async function heldPresses(page: Page): Promise<() => Promise<void>> {
+    const own = await page.evaluateHandle(() => {
+        const stamp = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp');
+        const at = new Event('held').timeStamp;
+        Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => at });
+        return stamp;
+    });
+    return async () => {
+        await own.evaluate((stamp) => {
+            if (stamp !== undefined) {
+                Object.defineProperty(Event.prototype, 'timeStamp', stamp);
+            }
+        });
+    };
+}
+
 /** Whether the question of `chosen`, opened from the palette, is still open once Return was kept down on it for a second. */
 export async function keptDown(page: Page, chosen: string): Promise<boolean> {
     await page.getByRole('button', { exact: true, name: FIND }).click();
