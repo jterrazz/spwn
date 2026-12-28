@@ -15,6 +15,7 @@ import { module as machinePage } from '../../pages/machine/page.tsx';
 import { module as machinesPage } from '../../pages/machines/page.tsx';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
 import { later } from './later.ts';
+import { CANCEL_HELD } from './world.ts';
 
 const making = {
     call: 'machines.create',
@@ -317,6 +318,7 @@ describe('underway', () => {
                 // When - the command deletes it
                 await lists();
                 await visitor.see(content('This machine is gone.'));
+                await visitor.see(CANCEL_HELD);
                 left.push(
                     document.querySelector<HTMLButtonElement>('#ovl .ft .btn:last-child')?.disabled,
                     document.activeElement?.textContent,
