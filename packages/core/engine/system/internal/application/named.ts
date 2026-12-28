@@ -119,9 +119,25 @@ export type Found = {
 // value: a name, and what was seen of the file it names, which a write or a removal holds against what is there.
 export type Against = { readonly name: string; readonly seen: Seen };
 
+// value: the sum of a file held against what was seen of it. One seen by its device and its number is never read: it has
+// the sum it was seen with while it is that file, and none once it is another.
+async function summed(
+    reach: Reach,
+    context: Context,
+    { name, seen }: Against,
+    { fd, stat }: Opened,
+): Promise<string | undefined> {
+    if (seen.file !== undefined) {
+        return seen.file.dev === stat.dev && seen.file.ino === stat.ino ? seen.sum : undefined;
+    }
+    const { signal } = context;
+    const { sum } = await chunks(reach, fd, Number.MAX_SAFE_INTEGER, { name, signal });
+    return sum;
+}
+
 // invariant: a write or a removal holds its folder, by a lock on the folder itself that leaves no file, from the read
 // that holds what is there against what was seen to the rename; the folder must be the owner's and closed to others,
-// and what is there a plain file of one name, the owner's, summed as it is read, whatever its size, and never held whole.
+// and what is there a plain file of one name, the owner's, held to what was seen whatever its size, never held whole.
 export async function held(
     reach: Reach,
     context: Context,
@@ -138,10 +154,7 @@ export async function held(
             let sum: string | undefined;
             if (file !== undefined) {
                 try {
-                    ({ sum } = await chunks(reach, file.fd, Number.MAX_SAFE_INTEGER, {
-                        name,
-                        signal: context.signal,
-                    }));
+                    sum = await summed(reach, context, against, file);
                 } finally {
                     await reach.close(file.fd);
                 }

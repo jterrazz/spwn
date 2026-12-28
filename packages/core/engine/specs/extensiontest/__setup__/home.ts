@@ -157,6 +157,7 @@ function failing(files: Files, why: Error): Files {
             await files.remove(context, name, seen);
         },
         stream: async (context, name, most) => await files.stream(context, name, most),
+        tail: async (context, name, most) => await files.tail(context, name, most),
         tighten: async (context, name) => {
             await files.tighten(context, name);
         },

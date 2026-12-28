@@ -2,8 +2,9 @@ import type { Context } from '../../../kernel/confirmation/context.ts';
 import type { FolderIdentity, Identity } from './local.ts';
 
 // value: a file as it was read: whether it was there, and the sum of its bytes, which a write and a removal hold
-// against what is there when they act.
-export type Seen = { readonly sum: string; readonly there: boolean };
+// against what is there when they act. One whose end alone was read has no sum: it is held by its device and its number,
+// so what grew since is still what was seen, and none of its bytes are read again.
+export type Seen = { readonly file?: Identity; readonly sum: string; readonly there: boolean };
 
 // value: a file read, its bytes, its bits of permission, 0755 at most, what was seen of it, and the user it belongs to, as the
 // descriptor it was read through says.
@@ -13,6 +14,9 @@ export type Read = {
     readonly owner: number;
     readonly seen: Seen;
 };
+
+// value: the end of a file, and whether anything before it was left out.
+export type Tail = Read & { readonly cut: boolean };
 
 // value: a file carried in parts, never held whole: its bits of permission, 0755 at most, how many bytes it holds, and
 // its bytes read each time they are asked, which fail at their end when the file changed since it was described.
@@ -60,6 +64,7 @@ export type HeldFile = {
 // - `read`: a name is a clean path below the root, never absolute and never climbing; no link is followed on its way,
 //   a file of a second name is refused, which may be outside the root, and a file past most bytes is refused without
 //   being read whole.
+// - `tail`: the last bytes of a file under the rules of `read`, most at most, whatever its length.
 // - `write`: the file is replaced whole, or left as it was. It is refused when what is there is not what was seen,
 //   when it has a second name, when it or its folder is not the owner's, when others can write its folder, and when
 //   its folder is not there: a write makes no folder. A file kept keeps its mode; a new one takes mode.
@@ -122,6 +127,7 @@ export type Files = {
     readonly read: (context: Context, name: string, most: number) => Promise<Read>;
     readonly remove: (context: Context, name: string, seen: Seen) => Promise<void>;
     readonly stream: (context: Context, name: string, most: number) => Promise<Stream>;
+    readonly tail: (context: Context, name: string, most: number) => Promise<Tail>;
     readonly tighten: (context: Context, name: string) => Promise<void>;
     readonly under: (
         context: Context,

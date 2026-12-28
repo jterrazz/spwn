@@ -247,9 +247,14 @@ with its tag and, for read-only access, `ro`.
 
 A run clears `consoles/<guest>` with mode `0600` and passes it as
 `--serial-path`. Treat the [console](internal/infrastructure/tart/consoles.ts)
-as private. File reads are limited to 64 MiB. The engine keeps Tart's
+as private. A read gives its last 64 MiB, from a whole line on. Starting,
+renaming and deleting never read what comes before, so its length stops
+none of them. Nothing caps the file while the guest runs. Tart holds it
+open and writes at its own place, not at the end, so a file cut under it
+would keep its length, with a hole at its start. The next start empties it.
+The engine keeps Tart's
 own ending output in memory. Rename a stopped guest to a free name.
-Tart renames first, then the adapter carries the console. After deletion
+Tart renames first, then the adapter carries the end of the console. After deletion
 the adapter tries to remove the console and saved boot. These are separate
 operations. A failure can leave either file behind.
 
