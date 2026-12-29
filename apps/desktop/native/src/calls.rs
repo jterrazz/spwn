@@ -35,6 +35,7 @@ pub struct Calls(Mutex<Window>);
 
 impl Calls {
     // invariant: AppKit can suspend a watch before WebKit receives its event. Actions live through suspension.
+    #[cfg(any(test, target_os = "macos"))]
     pub fn visibility(&self, visible: bool) -> (u32, usize) {
         let Ok(mut window) = self.0.lock() else { return (0, 0) };
         window.serial = window.serial.wrapping_add(1);

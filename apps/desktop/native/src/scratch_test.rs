@@ -189,7 +189,7 @@ fn a_condition_on_a_proof_or_on_what_holds_it_is_found() {
         ("a.rs", tests.to_string()),
         ("a.rs", format!("{mac}\nmod mac {{\n    fn a() {{}}\n}}\n{tests}")),
         ("a.rs", "#![cfg(target_os = \"macos\")]\nfn a() {}\n".to_string()),
-        ("a.rs", format!("#![cfg_attr(not(target_os = \"macos\"), allow(dead_code))]\n{tests}")),
+        ("a.rs", format!("#![cfg_attr(not(target_os = \"macos\"), deny(dead_code))]\n{tests}")),
     ];
     let found = |(path, text): &(&str, String)| hidden(&[((*path).to_string(), text.clone())]).len();
 

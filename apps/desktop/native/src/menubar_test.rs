@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use super::{answer, ask, launch, refusal, socket, story, told, Heard, Source, ASKED, STORIES};
+use super::panel::{answer, ask, launch, refusal, socket, story, told, Heard, Source, ASKED, STORIES};
 use crate::scratch::folder;
 
 const PATIENT: Duration = Duration::from_secs(5);

@@ -1,5 +1,3 @@
-#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
-
 use std::ffi::CString;
 use std::fs::File;
 use std::io::Read;

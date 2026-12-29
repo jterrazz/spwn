@@ -7,9 +7,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::{
-    follow, listen, notice, pause, tried, Clicked, Notice, Opened, Said, AGAIN, KINDS, SOON, SOONS, WATCHED,
-};
+use super::watch::{follow, listen, notice, pause, tried, Notice, Said, AGAIN, SOON, SOONS, WATCHED};
+use super::{Clicked, Opened, KINDS};
 use crate::scratch::folder;
 
 fn socket_path() -> PathBuf {

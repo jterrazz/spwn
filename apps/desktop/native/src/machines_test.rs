@@ -5,13 +5,24 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use super::{
-    asked, command_line, exec_words, here_words, named, open_words, opener, page_words, run, signable, signer, signs, ssh_words,
+    asked, command_line, exec_words, here_words, named, open_words, opener, page_words, run, signable, signer, signs,
     COMMAND_LINE, OPENER, OPENERS, PAGES, PROGRAM, RUNS, SIGNER, THIS_MAC,
 };
 use crate::engine_child::UNDER_RESOURCES;
 use crate::next::REACHED;
 use crate::scratch;
 use crate::scratch::folder;
+
+// value: the arguments received by a stand-in for the bundled program when the real terminal opener runs.
+fn ssh_words(machine: &str) -> Vec<String> {
+    let under = folder("session");
+    let program = under.join("said.sh");
+    scratch::program(&program, "#!/bin/sh\nprintf '%s\\n' \"$@\"\n");
+    let path = opener(&under, &program, "/home of me", machine).unwrap();
+    let ran = scratch::output(&path);
+    assert!(ran.status.success());
+    String::from_utf8(ran.stdout).unwrap().lines().map(str::to_owned).collect()
+}
 
 fn words(said: &[&str]) -> Vec<String> {
     said.iter().map(|word| (*word).to_owned()).collect()
@@ -76,7 +87,7 @@ fn a_refusal_of_the_reach_names_the_app_of_the_build() {
         exec_words("dev", &words(&["uname"])),
         Err(String::from("Spwn Next runs no such command in a machine"))
     );
-    assert_eq!(crate::next::UNSAID, "what Spwn Next runs now: the engine did not say in time");
+    assert_eq!(crate::next::quit::UNSAID, "what Spwn Next runs now: the engine did not say in time");
 }
 
 // invariant: a terminal and a command on a machine run the bundle's command line, `bin/spwn` under its resources, never

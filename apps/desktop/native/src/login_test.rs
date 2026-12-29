@@ -46,6 +46,28 @@ impl LoginItem for Fake {
 }
 
 #[test]
+fn the_swift_codes_and_unknown_codes_select_the_right_status() {
+    // Given - the codes Login.swift sends and two unknown ones
+    let codes = [0, 1, 2, 3, -1, 4];
+
+    // When - each crosses the service boundary
+    let statuses = codes.map(Status::from);
+
+    // Then - only the three known responses describe an available switch
+    assert_eq!(
+        statuses,
+        [
+            Status::Enabled,
+            Status::NotRegistered,
+            Status::RequiresApproval,
+            Status::NotFound,
+            Status::NotFound,
+            Status::NotFound,
+        ]
+    );
+}
+
+#[test]
 fn each_status_macos_holds_is_read_as_the_switch_draws_it() {
     // Given - a login item in each of the four statuses
     let statuses = [
