@@ -10,7 +10,7 @@ layer=$2
 
 rm -rf "$layer"
 mkdir -p "$layer/upper" "$layer/work" "$layer/merged" "$layer/sudoers"
-unshare --mount --propagation private bash -euo pipefail -c '
+unshare --mount --propagation private bash -euo pipefail -s -- "$users" "$layer" <<'LAYER'
 users=$1
 layer=$2
 mount -t overlay spwn-layer -o "lowerdir=/,upperdir=$layer/upper,workdir=$layer/work" "$layer/merged"
@@ -26,6 +26,6 @@ for declared in "$users"/*/; do
 		visudo -cqf "$layer/sudoers/$name"
 	fi
 done
-' layer "$users" "$layer"
+LAYER
 rm -rf "$layer/work" "$layer/merged"
 touch "$layer/built"

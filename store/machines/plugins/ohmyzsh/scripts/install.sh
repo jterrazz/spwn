@@ -22,7 +22,8 @@ echo "$$" > "$tmp/.spwn-ohmyzsh"
 # in a folder of this person that holds the name above, whose shell is gone, and only the files this script writes there.
 for old in "${tmp%/*}"/*/.spwn-ohmyzsh; do
     at=${old%/*}
-    if [ ! -f "$old" ] || [ -L "$old" ] || [ -L "$at" ] || [ ! -O "$at" ]; then continue; fi
+    if [ ! -f "$old" ] || [ -L "$old" ] || [ -L "$at" ]; then continue; fi
+    [ "$(find "$at" -prune -type d -user "$(id -un)" -print)" = "$at" ] || continue
     read -r by < "$old" || continue
     case $by in '' | *[!0-9]*) continue ;; esac
     if kill -0 "$by"; then continue; fi
