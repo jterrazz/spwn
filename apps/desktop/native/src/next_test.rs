@@ -7,9 +7,10 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
+use super::quit::{quitting, quitting_within, unended, Quitted, QUIT_PATIENCE, UNSAID};
 use super::{
-    ask, plan, quitting, quitting_within, refusal, settled, unended, unplanned, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, HOLDS, LIFE,
-    OPERATIONS, OWN, PLANNED, QUIT_PATIENCE, REACHED, STANDING, TERMS, TOLD, UNSAID, WINDOW_ACTS,
+    ask, plan, refusal, settled, unplanned, Heard, Word, ACTS, ASKED, FLEET_ACTS, HOLDS, LIFE, OPERATIONS, OWN, PLANNED, REACHED,
+    STANDING, TERMS, TOLD, WINDOW_ACTS,
 };
 use crate::scratch::folder;
 

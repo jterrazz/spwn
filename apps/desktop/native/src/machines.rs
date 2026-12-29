@@ -84,11 +84,6 @@ pub fn named(machine: &str) -> bool {
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-')
 }
 
-// value: the words the bundle's command line is run with to open a session on a machine.
-pub fn ssh_words(machine: &str) -> Vec<String> {
-    vec![String::from("machines"), String::from("ssh"), machine.to_owned()]
-}
-
 // invariant: the window runs the commands of `RUNS` and no other: one that differs by a word, a letter or a space is
 // refused before anything runs. Its words go after `--`, so none of them is read as an option of the program.
 pub fn exec_words(machine: &str, command: &[String]) -> Result<Vec<String>, String> {

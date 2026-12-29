@@ -3,7 +3,8 @@ use serde::Serialize;
 pub const NOT_SWITCHED: &str = "login.not-switched";
 
 // invariant: a debug build and any build off macOS never touch a login item
-pub const SWITCHES: bool = cfg!(target_os = "macos") && !cfg!(debug_assertions);
+#[cfg(target_os = "macos")]
+pub const SWITCHES: bool = !cfg!(debug_assertions);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Status {
@@ -11,6 +12,18 @@ pub enum Status {
     NotRegistered,
     RequiresApproval,
     NotFound,
+}
+
+// value: Login.swift returns 3 outside an app bundle. Unknown codes leave the switch unavailable.
+impl From<i32> for Status {
+    fn from(code: i32) -> Self {
+        match code {
+            0 => Self::Enabled,
+            1 => Self::NotRegistered,
+            2 => Self::RequiresApproval,
+            _ => Self::NotFound,
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -92,12 +105,7 @@ mod service {
 
     impl LoginItem for MainApp {
         fn status(&self) -> Status {
-            match unsafe { spwn_login_status() } {
-                0 => Status::Enabled,
-                1 => Status::NotRegistered,
-                2 => Status::RequiresApproval,
-                _ => Status::NotFound,
-            }
+            Status::from(unsafe { spwn_login_status() })
         }
 
         fn register(&self) -> Result<(), String> {

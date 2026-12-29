@@ -1,5 +1,3 @@
-#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
-
 use std::ffi::{OsStr, OsString};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
@@ -374,6 +372,7 @@ impl Engine {
     // invariant: `LASTED`, the last refusal is still said, so the reason never flickers out between two starts;
     // invariant: none once one ran that long, when none said
     // invariant: anything, or when the app ended it.
+    #[cfg(test)]
     pub fn refused(&self) -> Option<String> {
         self.ended_last()?.said
     }

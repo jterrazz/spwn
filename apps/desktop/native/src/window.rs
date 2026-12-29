@@ -305,26 +305,40 @@ extern "C" {
     fn spwn_computer_name() -> *mut std::ffi::c_char;
 }
 
-// value: the codes of LocalAuthentication's `LAError` a read of Touch ID answers: none where it can confirm, then no
-// value: finger enrolled, and no sensor on this Mac.
-const CONFIRMS: i64 = 0;
-const NOT_ENROLLED: i64 = -7;
-const NOT_AVAILABLE: i64 = -6;
-// value: LAError.biometryNotPaired and biometryDisconnected: a Mac whose Touch ID is a keyboard's, none paired or the
-// value: paired one away, as a Mac mini with no Magic Keyboard with Touch ID at hand.
-const NOT_PAIRED: i64 = -12;
-const DISCONNECTED: i64 = -13;
+#[cfg(any(test, target_os = "macos"))]
+use permissions_read::{touch_id, unswitched};
 
-// invariant: Touch ID is granted where it can confirm, not asked where no finger is enrolled, unavailable on a Mac
-// invariant: without its sensor, and denied where it is there and refused, as when it is locked out; a code that is
-// invariant: no number is not read.
-pub fn touch_id(code: &str) -> &'static str {
-    match code.parse::<i64>() {
-        Ok(CONFIRMS) => "granted",
-        Ok(NOT_ENROLLED) => "not-asked",
-        Ok(NOT_AVAILABLE | NOT_PAIRED | DISCONNECTED) => "unavailable",
-        Ok(_) => "denied",
-        Err(_) => "unread",
+#[cfg(any(test, target_os = "macos"))]
+mod permissions_read {
+    // value: the codes of LocalAuthentication's `LAError` a read of Touch ID answers: none where it can confirm, then no
+    // value: finger enrolled, and no sensor on this Mac.
+    const CONFIRMS: i64 = 0;
+    const NOT_ENROLLED: i64 = -7;
+    const NOT_AVAILABLE: i64 = -6;
+    // value: LAError.biometryNotPaired and biometryDisconnected: a Mac whose Touch ID is a keyboard's, none paired or the
+    // value: paired one away, as a Mac mini with no Magic Keyboard with Touch ID at hand.
+    const NOT_PAIRED: i64 = -12;
+    const DISCONNECTED: i64 = -13;
+
+    // invariant: Touch ID is granted where it can confirm, not asked where no finger is enrolled, unavailable on a Mac
+    // invariant: without its sensor, and denied where it is there and refused, as when it is locked out; a code that is
+    // invariant: no number is not read.
+    pub fn touch_id(code: &str) -> &'static str {
+        match code.parse::<i64>() {
+            Ok(CONFIRMS) => "granted",
+            Ok(NOT_ENROLLED) => "not-asked",
+            Ok(NOT_AVAILABLE | NOT_PAIRED | DISCONNECTED) => "unavailable",
+            Ok(_) => "denied",
+            Err(_) => "unread",
+        }
+    }
+
+    // invariant: a build that switches no login item says it unavailable, whatever macOS holds for the bundle, so no page
+    // invariant: offers a press that build would refuse; one that switches it says what macOS holds.
+    pub fn unswitched(read: &mut serde_json::Map<String, serde_json::Value>, switches: bool) {
+        if !switches {
+            read.insert(String::from("login"), serde_json::Value::from("unavailable"));
+        }
     }
 }
 
@@ -350,14 +364,6 @@ fn permissions() -> Option<serde_json::Value> {
         unswitched(named, crate::login::SWITCHES);
     }
     read
-}
-
-// invariant: a build that switches no login item says it unavailable, whatever macOS holds for the bundle, so no page
-// invariant: offers a press that build would refuse; one that switches it says what macOS holds.
-pub fn unswitched(read: &mut serde_json::Map<String, serde_json::Value>, switches: bool) {
-    if !switches {
-        read.insert(String::from("login"), serde_json::Value::from("unavailable"));
-    }
 }
 
 #[cfg(not(target_os = "macos"))]

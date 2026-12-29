@@ -2,7 +2,6 @@ use std::env;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::time::Duration;
 
 use serde::Serialize;
@@ -80,6 +79,7 @@ const OPERATIONS_READ: [&str; 2] = ["operations.list", "operations.watch"];
 // value: the two calls of a machine the window makes through the bundle's own command line, never through the socket:
 // a terminal opened on it and one command run there; `machines.rs` runs them, the engine judges
 // each as the command line asks it.
+#[cfg(test)]
 pub const REACHED: [&str; 2] = ["machines.exec", "machines.ssh"];
 
 #[path = "acts.generated.rs"]
@@ -587,112 +587,124 @@ pub fn next_hang(calls: State<'_, std::sync::Arc<Calls>>, handle: u32) {
     calls.hang(handle);
 }
 
-// value: the event the window hears when a quit waits for its answer, with the labels of what runs.
-pub const QUIT_ASKED: &str = "spwn-quit-asked";
+#[cfg(any(test, target_os = "macos"))]
+pub mod quit {
+    use std::path::Path;
+    use std::sync::Mutex;
+    use std::time::Duration;
 
-// value: the states of an operation that has not ended.
-const UNENDED: [&str; 3] = ["queued", "running", "cancelling"];
+    use serde_json::{json, Value};
 
-// invariant: the operations a quit would cut are read from the engine's own list, `operations.list`: the label of each
-// one that has not ended, in its order; a line that is no list of them names none.
-pub fn unended(line: &str) -> Vec<String> {
-    let Ok(read) = serde_json::from_str::<Value>(line) else { return Vec::new() };
-    let Some(operations) = read.pointer("/answer/operations").and_then(Value::as_array) else { return Vec::new() };
-    operations
-        .iter()
-        .filter(|one| one.get("state").and_then(Value::as_str).is_some_and(|state| UNENDED.contains(&state)))
-        .filter_map(|one| one.get("label").and_then(Value::as_str).map(str::to_owned))
-        .collect()
-}
+    use super::{ask, Heard, Word, OPERATIONS};
 
-// value: how long a quit waits for the engine to say what runs; past it, the engine has said nothing the app could name.
-pub const QUIT_PATIENCE: Duration = Duration::from_secs(2);
+    // value: the event the window hears when a quit waits for its answer, with the labels of what runs.
+    #[cfg(target_os = "macos")]
+    pub const QUIT_ASKED: &str = "spwn-quit-asked";
 
-// value: what the window names when the engine said nothing of what runs within the patience, the app named as its
-// value: channel's build names it.
-pub const UNSAID: &str = concat!("what ", env!("SPWN_APP"), " runs now: the engine did not say in time");
+    // value: the states of an operation that has not ended.
+    const UNENDED: [&str; 3] = ["queued", "running", "cancelling"];
 
-// value: what a quit the owner did not confirm does once the engine was asked: quit, or ask the owner in the window,
-// naming what runs.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Quitted {
-    Quit,
-    Ask(Vec<String>),
-}
-
-// invariant: before a quit the owner did not confirm against them, the engine is asked what runs, as the window asks
-// it, within `QUIT_PATIENCE` (an engine that takes the call and never answers never
-// holds a quit): an engine that is not there, or names nothing, is quit; one that names what runs asks the owner. One
-// silent in time is asked `engine.quit` with no word, which never cancels anything: what its
-// refusal names is asked in the window, one that names nothing is quit, and one silent again asks the owner, `UNSAID`.
-pub fn quitting(path: &Path) -> Quitted {
-    quitting_within(path, QUIT_PATIENCE)
-}
-
-pub fn quitting_within(path: &Path, patience: Duration) -> Quitted {
-    let running = match listed_within(path, patience) {
-        Some(running) => running,
-        None => match unconfirmed_within(path, patience) {
-            Some(running) => running,
-            None => vec![String::from(UNSAID)],
-        },
-    };
-    if running.is_empty() {
-        Quitted::Quit
-    } else {
-        Quitted::Ask(running)
+    // invariant: the operations a quit would cut are read from the engine's own list, `operations.list`: the label of each
+    // one that has not ended, in its order; a line that is no list of them names none.
+    pub fn unended(line: &str) -> Vec<String> {
+        let Ok(read) = serde_json::from_str::<Value>(line) else { return Vec::new() };
+        let Some(operations) = read.pointer("/answer/operations").and_then(Value::as_array) else { return Vec::new() };
+        operations
+            .iter()
+            .filter(|one| one.get("state").and_then(Value::as_str).is_some_and(|state| UNENDED.contains(&state)))
+            .filter_map(|one| one.get("label").and_then(Value::as_str).map(str::to_owned))
+            .collect()
     }
-}
 
-// value: the words before the operations an end cancels, as the engine's question names them (`ending.ts`).
-const CANCELLING: &str = "each told it was interrupted: ";
+    // value: how long a quit waits for the engine to say what runs; past it, the engine has said nothing the app could name.
+    pub const QUIT_PATIENCE: Duration = Duration::from_secs(2);
 
-// invariant: the operations an unconfirmed quit's refusal names, each after `CANCELLING`, split on ", ": a refusal that
-// names none, any other answer, or an engine that is not there names nothing; none heard when it said no line in time.
-fn unconfirmed_within(path: &Path, patience: Duration) -> Option<Vec<String>> {
-    let answered = Mutex::new(None);
-    ask(path, "engine.quit", &json!({}), &Word::default(), &|heard| {
-        let named = match heard {
-            Heard::Line { line } => Some(cancelled(&line)),
-            Heard::Absent { .. } => Some(Vec::new()),
-            Heard::Lost { .. } | Heard::Ended => None,
+    // value: what the window names when the engine said nothing of what runs within the patience, the app named as its
+    // value: channel's build names it.
+    pub const UNSAID: &str = concat!("what ", env!("SPWN_APP"), " runs now: the engine did not say in time");
+
+    // value: what a quit the owner did not confirm does once the engine was asked: quit, or ask the owner in the window,
+    // naming what runs.
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum Quitted {
+        Quit,
+        Ask(Vec<String>),
+    }
+
+    // invariant: before a quit the owner did not confirm against them, the engine is asked what runs, as the window asks
+    // it, within `QUIT_PATIENCE` (an engine that takes the call and never answers never
+    // holds a quit): an engine that is not there, or names nothing, is quit; one that names what runs asks the owner. One
+    // silent in time is asked `engine.quit` with no word, which never cancels anything: what its
+    // refusal names is asked in the window, one that names nothing is quit, and one silent again asks the owner, `UNSAID`.
+    pub fn quitting(path: &Path) -> Quitted {
+        quitting_within(path, QUIT_PATIENCE)
+    }
+
+    pub fn quitting_within(path: &Path, patience: Duration) -> Quitted {
+        let running = match listed_within(path, patience) {
+            Some(running) => running,
+            None => match unconfirmed_within(path, patience) {
+                Some(running) => running,
+                None => vec![String::from(UNSAID)],
+            },
         };
-        if let Ok(mut held) = answered.lock() {
-            *held = named;
+        if running.is_empty() {
+            Quitted::Quit
+        } else {
+            Quitted::Ask(running)
         }
-        false
-    }, &|stream| {
-        let _ = stream.set_read_timeout(Some(patience));
-    });
-    answered.into_inner().unwrap_or_default()
-}
+    }
 
-fn cancelled(line: &str) -> Vec<String> {
-    let Ok(read) = serde_json::from_str::<Value>(line) else { return Vec::new() };
-    let Some(says) = read.pointer("/failure/says").and_then(Value::as_str) else { return Vec::new() };
-    says.split_once(CANCELLING)
-        .map(|(_, named)| named.split(", ").filter(|one| !one.is_empty()).map(str::to_owned).collect())
-        .unwrap_or_default()
-}
+    // value: the words before the operations an end cancels, as the engine's question names them (`ending.ts`).
+    const CANCELLING: &str = "each told it was interrupted: ";
 
-// value: what the engine's list names within the patience: none heard when it took the call and said no line in time;
-// an engine that is not there names nothing.
-fn listed_within(path: &Path, patience: Duration) -> Option<Vec<String>> {
-    let answered = Mutex::new(None);
-    ask(path, OPERATIONS[0], &json!({}), &Word::default(), &|heard| {
-        let named = match heard {
-            Heard::Line { line } => Some(unended(&line)),
-            Heard::Absent { .. } => Some(Vec::new()),
-            Heard::Lost { .. } | Heard::Ended => None,
-        };
-        if let Ok(mut held) = answered.lock() {
-            *held = named;
-        }
-        false
-    }, &|stream| {
-        let _ = stream.set_read_timeout(Some(patience));
-    });
-    answered.into_inner().unwrap_or_default()
+    // invariant: the operations an unconfirmed quit's refusal names, each after `CANCELLING`, split on ", ": a refusal that
+    // names none, any other answer, or an engine that is not there names nothing; none heard when it said no line in time.
+    fn unconfirmed_within(path: &Path, patience: Duration) -> Option<Vec<String>> {
+        let answered = Mutex::new(None);
+        ask(path, "engine.quit", &json!({}), &Word::default(), &|heard| {
+            let named = match heard {
+                Heard::Line { line } => Some(cancelled(&line)),
+                Heard::Absent { .. } => Some(Vec::new()),
+                Heard::Lost { .. } | Heard::Ended => None,
+            };
+            if let Ok(mut held) = answered.lock() {
+                *held = named;
+            }
+            false
+        }, &|stream| {
+            let _ = stream.set_read_timeout(Some(patience));
+        });
+        answered.into_inner().unwrap_or_default()
+    }
+
+    fn cancelled(line: &str) -> Vec<String> {
+        let Ok(read) = serde_json::from_str::<Value>(line) else { return Vec::new() };
+        let Some(says) = read.pointer("/failure/says").and_then(Value::as_str) else { return Vec::new() };
+        says.split_once(CANCELLING)
+            .map(|(_, named)| named.split(", ").filter(|one| !one.is_empty()).map(str::to_owned).collect())
+            .unwrap_or_default()
+    }
+
+    // value: what the engine's list names within the patience: none heard when it took the call and said no line in time;
+    // an engine that is not there names nothing.
+    fn listed_within(path: &Path, patience: Duration) -> Option<Vec<String>> {
+        let answered = Mutex::new(None);
+        ask(path, OPERATIONS[0], &json!({}), &Word::default(), &|heard| {
+            let named = match heard {
+                Heard::Line { line } => Some(unended(&line)),
+                Heard::Absent { .. } => Some(Vec::new()),
+                Heard::Lost { .. } | Heard::Ended => None,
+            };
+            if let Ok(mut held) = answered.lock() {
+                *held = named;
+            }
+            false
+        }, &|stream| {
+            let _ = stream.set_read_timeout(Some(patience));
+        });
+        answered.into_inner().unwrap_or_default()
+    }
 }
 
 // invariant: the window's "Cancel and quit" is the owner's yes to quit while operations run: the engine is asked to
