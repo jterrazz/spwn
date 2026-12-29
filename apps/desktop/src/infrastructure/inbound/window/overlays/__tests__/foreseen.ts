@@ -51,7 +51,7 @@ function previewed(fault: string, reads: number) {
                   ]
                 : []),
         ],
-        coverable: fault !== 'foreseen open',
+        coverable: fault !== 'foreseen open' && !(fault === 'foreseen withdrawn' && reads > 1),
         digest: fault === 'foreseen later' && reads > 1 ? 'sha256:later' : seenDigest,
     };
 }

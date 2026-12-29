@@ -336,6 +336,13 @@ always holds one of the two. A guest without Perl, or a disk that knows no
 such step, needs two renames. If the guest stops between them, the old folder
 sits in `.spwn-copy.*/old`.
 
+[Copy marks](internal/application/marks.ts) use the engine's source of
+random bytes for run IDs, copy IDs and local staging names. A fleet with a
+[shelf](internal/infrastructure/own/copies.ts) can recover a copy after a
+restart. An [in-memory fleet](internal/infrastructure/memory/copies.ts)
+keeps the same ownership rule for its lifetime. Only the machine that owns
+a copy can forget it.
+
 A copy that is cut removes [what it left](internal/domain/leftovers.ts) in the
 guest at once. When the guest cannot be reached, the answer says what may
 remain, and the next copy to that place removes it. An `old` is never removed.

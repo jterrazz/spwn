@@ -80,6 +80,7 @@ async function seatedMaking(
             await Promise.resolve({ editor: 'nano -w', ...(unset === '' ? {} : { unset }) }),
         engine: unnamedMac(asked, about),
         header: new Header({ err: errors, hour, reader: pipe, said }),
+        now: () => new Date(0),
         inputs: (name) =>
             name === initCall
                 ? [

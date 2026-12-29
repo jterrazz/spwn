@@ -32,6 +32,7 @@ export type Composed = {
     // invariant: every call of the program, each already behind the book's door; the link answers the ones marked far.
     readonly calls: readonly Handler[];
     readonly descriptions: ReadonlyMap<string, Description>;
+    readonly drawChallenge: () => Uint8Array;
     readonly hello: Hello;
     readonly own?: Own | undefined;
     readonly patience?: number | undefined;

@@ -1,7 +1,7 @@
-import { randomBytes } from 'node:crypto';
-
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Copies } from './gateway/copies.ts';
+
+export type Random = (count: number) => Uint8Array;
 
 // value: how many copies that ended without a word a machine is asked to sweep, the last ones; what an older one left
 // is said by its path, as any this engine knows nothing of.
@@ -21,33 +21,6 @@ export type Marked = {
     readonly others: readonly string[];
 };
 
-// value: copies kept nowhere but here, for the machines of an engine that has no memory of its own.
-export function unkept(): Copies {
-    const rows = new Map<string, string>();
-    const places = new Map<string, string>();
-    return {
-        add: async (_context, machine, id, at) => {
-            rows.set(id, machine);
-            if (at !== undefined) {
-                places.set(id, at);
-            }
-            await Promise.resolve();
-        },
-        drop: async (_context, _machine, id) => {
-            rows.delete(id);
-            await Promise.resolve();
-        },
-        of: async (_context, machine) => {
-            const all = [...rows];
-            return await Promise.resolve({
-                at: places,
-                here: all.filter(([, at]) => at === machine).map(([id]) => id),
-                others: all.filter(([, at]) => at !== machine).map(([id]) => id),
-            });
-        },
-    };
-}
-
 // invariant: a copy is told apart by an id no other has, its first half this run of the engine's, written down before
 // the copy lays anything, so what it leaves is known by the engine that laid it and never by what a machine says of
 // itself. A copy at work in this engine is never told as ended; one it could not write down is not begun. One of this
@@ -56,17 +29,28 @@ export function unkept(): Copies {
 export class Marks {
     readonly #copies: Copies;
     readonly #left: Set<string>;
+    readonly #random: Random;
     readonly #run: string;
     readonly #sought: Set<string>;
     readonly #working: Set<string>;
 
-    constructor(copies: Copies) {
+    constructor(copies: Copies, random: Random) {
+        this.#random = random;
         this.#copies = copies;
         this.#left = new Set();
-        this.#run = randomBytes(6).toString('hex');
+        this.#run = this.#draw(6);
         this.#sought = new Set();
         this.#working = new Set();
     }
+
+    #draw(count: number): string {
+        return Array.from(this.#random(count), (byte) => byte.toString(16).padStart(2, '0')).join(
+            '',
+        );
+    }
+
+    // value: the suffix of a local copy staged beside the name it will replace.
+    readonly suffix = (): string => this.#draw(8);
 
     // value: the copies of a machine that ended and may have left something there, for who only reads it.
     async ended(context: Context, machine: string): Promise<readonly string[]> {
@@ -80,7 +64,7 @@ export class Marks {
         act: (marked: Marked) => Promise<T>,
         to?: string,
     ): Promise<T> {
-        const id = `${this.#run}${randomBytes(6).toString('hex')}`;
+        const id = `${this.#run}${this.#draw(6)}`;
         this.#working.add(id);
         try {
             const { at, here, others } = await this.#copies.of(context, machine);

@@ -20,9 +20,10 @@ import type { Home } from '../../internal/application/copy.ts';
 import type { Copies } from '../../internal/application/gateway/copies.ts';
 import type { Guests, Shell } from '../../internal/application/gateway/guest.ts';
 import { Machines } from '../../internal/application/machines.ts';
-import { Marks, unkept } from '../../internal/application/marks.ts';
 import { unshared } from '../../internal/domain/machine.ts';
+import { unkept } from '../../internal/infrastructure/memory/copies.ts';
 import { Host } from './host.adapter.ts';
+import { copyMarks } from './marking.ts';
 import { sh, Sshd } from './shell.adapter.ts';
 
 let scratch: string | undefined;
@@ -166,7 +167,7 @@ export async function copying(answered: Answered = 'sshd'): Promise<Copying> {
     const machines = new Machines({ host, pages: [], unshared });
     const home = async (): Promise<Home> => await Promise.resolve({ files, path: mac });
     const copies = unkept();
-    const marks = new Marks(copies);
+    const marks = copyMarks(copies);
     return {
         copier: new Copier({ guests, home, machines, marks, project: `${mac}/Documents` }),
         copies,

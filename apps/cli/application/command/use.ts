@@ -60,7 +60,7 @@ function said(terminal: string, choice: Choice | undefined): Used {
 // refused bare, and is replaced by the machine named: `-` and This Mac both bring the terminal back to This Mac, since
 // the one used before cannot be read either.
 async function chose(run: Run, context: Context, typed: string): Promise<Used> {
-    const { now = () => new Date(), uses } = run.composed;
+    const { now, uses } = run.composed;
     let terminal = '';
     try {
         terminal = (await run.composed.terminal?.()) ?? '';

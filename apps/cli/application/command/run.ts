@@ -23,6 +23,11 @@ import { heldBack } from './unnamed.ts';
 import { unopened } from './unopened.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
 
+// invariant: a command line that dates a choice or tells the hour of a step has one clock for both.
+type Dated =
+    | { readonly header?: Header; readonly now: () => Date; readonly uses?: Uses }
+    | { readonly header?: never; readonly now?: never; readonly uses?: never };
+
 // value: what the command line is composed of. `name` is the name the program answers to; `notOpen`, `opening` and
 // `notOpened` what it says when the engine is not there, and when the desktop app was asked to start or could not be;
 // `awaiting` the text a command waits for after `--confirm`; `alone` what answers a command declared `closed` when the engine is not there, and `closed` those commands, by their
@@ -37,7 +42,7 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // `reaches` the declarations of the calls answered by running it; `saved` the text of the preferences file, and
 // `refusedLast` why the last start of the engine was refused; `strayed` whether the folder the command is typed in names a program under a key; `told` the calls whose steps are said
 // as they begin.
-export type Composed = {
+export type Composed = Dated & {
     readonly alone?: Engine;
     readonly awaiting?: (words: readonly string[]) => Promise<string>;
     readonly closed?: readonly string[];
@@ -48,7 +53,6 @@ export type Composed = {
     readonly ending?: (call: Meta) => Message | undefined;
     readonly engine?: Engine;
     readonly goesOn?: (call: Meta) => Message | undefined;
-    readonly header?: Header;
     readonly importing?: () => void;
     readonly inputs?: (call: string) => readonly Input[];
     readonly name?: string;
@@ -57,7 +61,6 @@ export type Composed = {
     readonly noRecovery?: Message | undefined;
     readonly notOpen?: Message | undefined;
     readonly notOpened?: Message | undefined;
-    readonly now?: () => Date;
     readonly on?: (words: readonly string[]) => readonly [acts: boolean, given: boolean];
     readonly opening?: Message | undefined;
     readonly path?: string;
@@ -75,7 +78,6 @@ export type Composed = {
     readonly terminal?: () => Promise<string>;
     readonly told?: readonly string[];
     readonly tooLate?: Message | undefined;
-    readonly uses?: Uses;
     readonly waiting?: Waiting;
 };
 

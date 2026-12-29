@@ -73,9 +73,3 @@ export function aheadOf(seen: Foreseen): readonly string[] {
 // value: the rest of what nobody can know yet, in the engine's words, for whoever opens the details.
 export const foldedOf = ({ unknown }: Foreseen): readonly string[] =>
     unknown.filter(({ kind }) => FOLDED.has(kind)).map(({ says }) => says);
-
-// invariant: a word presses once. It is made for one creation and kept no longer than its setup.
-export function pressWord(): string {
-    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
-    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}

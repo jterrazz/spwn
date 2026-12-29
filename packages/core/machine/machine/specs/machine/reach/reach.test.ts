@@ -4,6 +4,7 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { built, Guest, shippedOf } from '../../../__tests__/machine/guest.ts';
 import { Guests } from '../../../__tests__/machine/guests.ts';
 import { Host } from '../../../__tests__/machine/host.adapter.ts';
+import { copyMarks } from '../../../__tests__/machine/marking.ts';
 import { login, over } from '../../../composition.ts';
 import type { Reaching } from '../../../composition.ts';
 import { unreached } from '../../../contract/modes.ts';
@@ -56,7 +57,7 @@ describe('reach', () => {
         // Given - a machine whose keep fails unreached
         const host = new Host({ name: 'dev', state: 'stopped', system: 'linux' });
         const program = new Program({
-            calls: kept(host, [], { clock: () => new Date(0) }, async () => {
+            calls: kept(host, [], { clock: () => new Date(0), marks: copyMarks() }, async () => {
                 await Promise.reject(unreached.of('dev'));
             }).calls,
             name: 'spwn',
@@ -81,6 +82,7 @@ describe('reach', () => {
                 [],
                 {
                     clock: () => new Date(0),
+                    marks: copyMarks(),
                     started: async (_context, id) => {
                         turns.push(`followed ${id}`);
                         return await Promise.resolve('dev holds nothing yet');

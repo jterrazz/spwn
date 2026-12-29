@@ -1,7 +1,9 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { numbers } from '../../../__tests__/machine/marking.ts';
 import { Marks } from '../../../internal/application/marks.ts';
 import type { Marked } from '../../../internal/application/marks.ts';
+import { unkept } from '../../../internal/infrastructure/memory/copies.ts';
 import { copies, copiesOn } from '../../../internal/infrastructure/own/copies.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
 
@@ -21,10 +23,58 @@ async function memory() {
         const rows = await shelf.list(context, copies.name);
         return rows.map(({ key }) => key);
     };
-    return { held, marks: () => new Marks(copiesOn(shelf, clock)), shelf };
+    const draw = numbers();
+    return { held, marks: () => new Marks(copiesOn(shelf, clock), draw), shelf };
 }
 
+const markOf = async (engine: Marks) =>
+    await engine.marking(context, 'build', async ({ id }) => await Promise.resolve(id));
+
 describe('marks', () => {
+    test('only the owning machine forgets a copy and earlier readings keep their paths', async () => {
+        // Given - the same copy on a shelf and in an engine with no shelf
+        const { shelf } = await memory();
+        const id = 'a'.repeat(24);
+        const readings = await Promise.all(
+            [copiesOn(shelf, clock), unkept()].map(async (book) => {
+                await book.add(context, 'build', id, 'inbox');
+
+                // When - another machine tries to forget it before its owner does
+                const first = await book.of(context, 'build');
+                await book.drop(context, 'lab', id);
+                const second = await book.of(context, 'build');
+                await book.drop(context, 'build', id);
+                const last = await book.of(context, 'build');
+
+                return [first.at.get(id), second.here, last.here, last.at.has(id)];
+            }),
+        );
+        // Then - only the final reading loses the copy in either store
+        expect(readings).toStrictEqual([
+            ['inbox', [id], [], false],
+            ['inbox', [id], [], false],
+        ]);
+    });
+
+    test('a restarted engine names its own copies from the supplied stream', async () => {
+        // Given - the same shelf, and the next bytes drawn for each run and each copy
+        const { shelf } = await memory();
+        let draw = 0;
+        const random = (count: number) => new Uint8Array(count).fill(++draw);
+        const start = () => new Marks(copiesOn(shelf, clock), random);
+
+        // When - two copies end and the next one starts in another engine
+        const first = start();
+        const ids = [await markOf(first), await markOf(first), await markOf(start())];
+
+        // Then - only the first two copies share a run, and all three names can be replayed
+        expect(ids).toStrictEqual([
+            '010101010101020202020202',
+            '010101010101030303030303',
+            '040404040404050505050505',
+        ]);
+    });
+
     test('a copy is written down before it lays anything, under the creation of its machine, and forgotten once it left nothing', async () => {
         // Given - the memory of an engine
         const { held, marks } = await memory();
@@ -108,7 +158,7 @@ describe('marks', () => {
         let begun = false;
 
         // When - a copy is asked
-        const said = await new Marks(failing)
+        const said = await new Marks(failing, numbers())
             .marking(context, 'build', async () => {
                 begun = true;
                 await Promise.resolve();

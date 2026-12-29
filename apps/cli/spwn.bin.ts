@@ -246,6 +246,7 @@ async function runOf(): Promise<Run> {
         desktop: opener,
         engine: engineAt({ bound, kernel, listing: bindings, place, program: engineProgram }),
         header: new Header({ err, hour, reader, said, screen }),
+        now: () => new Date(kernel.clock.now()),
         name: named,
         named: (asked) => program.named(asked),
         ...(sitting ? { importing: announceImport } : {}),

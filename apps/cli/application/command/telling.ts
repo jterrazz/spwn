@@ -40,7 +40,7 @@ function stepsOf(operation: unknown): readonly Step[] {
 // its answer stays what it is, and once what a step shows a person while it waits for them; any other says only what it waits for, while it waits. A program that reads data is told
 // none.
 export function telling(run: Run, context: Context, out: Output, args: readonly string[]): Context {
-    const { drawn, header, named, now = () => new Date(), told = [] } = run.composed;
+    const { drawn, header, named, now, told = [] } = run.composed;
     const [call = ''] = named?.(args) ?? [];
     if (out !== drawn || header === undefined) {
         return context;

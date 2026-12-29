@@ -214,12 +214,6 @@ async function gone(door: Door, at: string, folder: boolean): Promise<void> {
     await files.remove(context, at, { sum, there: true });
 }
 
-function random(): string {
-    return [...crypto.getRandomValues(new Uint8Array(8))]
-        .map((byte) => byte.toString(16).padStart(2, '0'))
-        .join('');
-}
-
 // value: why a name is no file the door reads, up to so many bytes; nothing when it is one.
 async function unread(door: Door, at: string, most: number): Promise<unknown> {
     try {
@@ -258,7 +252,7 @@ export async function standing(door: Door, at: string, overwrite: boolean): Prom
 // takes the name only once its parts are proved the ones it was said to hold, and one already there keeps its bits of
 // permission.
 export async function unpacked(
-    door: Door,
+    door: Door & { readonly suffix: () => string },
     at: string,
     carried: Load,
     overwrite: boolean,
@@ -274,7 +268,7 @@ export async function unpacked(
         await land(door, at, carried, { sum, there: true });
         return;
     }
-    const beside = joined(folderOf(at), `.${base(at)}.spwn-copy-${random()}`);
+    const beside = joined(folderOf(at), `.${base(at)}.spwn-copy-${door.suffix()}`);
     await land(door, beside, carried, unseen);
     const ending = { context: kept(context), files };
     try {
