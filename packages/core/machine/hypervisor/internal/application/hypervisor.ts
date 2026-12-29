@@ -20,7 +20,7 @@ import { proved } from '../domain/proof.ts';
 import type { Proof } from '../domain/proof.ts';
 import { shared } from '../domain/source.ts';
 import { bearerOf } from './bearing.ts';
-import { beforeBoot, Booted } from './booted.ts';
+import { Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
 import { guarded, settled, unsettled } from './guarded.ts';
 import type { Lent } from './lent.ts';
@@ -40,9 +40,10 @@ export class Hypervisor implements Contract {
     readonly works: Contract['works'];
     readonly #runs = new Map<string, number>();
     readonly #proofs = new Map<string, Proof>();
-    readonly #booted = new Booted();
+    readonly #booted: Booted;
 
-    constructor(technology: Lent) {
+    constructor(technology: Lent, now: () => number) {
+        this.#booted = new Booted(technology, now);
         this.technology = technology;
         this.pulls = technology.pulls;
         this.works = technology.works;
@@ -84,7 +85,7 @@ export class Hypervisor implements Contract {
         }
         const onto = network === behind ? '' : await interfaceOf(this.technology, context, name);
         if (onto !== '') {
-            await this.#booted.alone(context, this.technology, { name, onto });
+            await this.#booted.alone(context, { name, onto });
         }
         context.signal.throwIfAborted();
         await guarded(context, this.technology, name, async (booting) => {
@@ -115,11 +116,11 @@ export class Hypervisor implements Contract {
                     context.signal.throwIfAborted();
                     await boots(name, this.technology.boot(context, name, shares));
                 } else {
-                    const boot = await beforeBoot(context, this.technology, { name, onto });
+                    const boot = await this.#booted.beforeBoot(context, { name, onto });
                     progress.step(`bridge ${name} on ${onto}`);
                     context.signal.throwIfAborted();
                     await this.#onNetwork(context, name, { onto, run, shares });
-                    await this.#booted.made(context, this.technology, name, boot);
+                    await this.#booted.made(context, name, boot);
                 }
             }
         } finally {
@@ -234,7 +235,7 @@ export class Hypervisor implements Contract {
         );
 
     async located(context: Context, name: string, on?: Network): Promise<string> {
-        const booted = await this.#booted.located(context, this.technology, name);
+        const booted = await this.#booted.located(context, name);
         if (booted !== undefined) {
             return booted;
         }
@@ -285,6 +286,6 @@ export class Hypervisor implements Contract {
 
     async #drop(context: Context, name: string): Promise<void> {
         this.#proofs.delete(name);
-        await this.#booted.forget(context, this.technology, name);
+        await this.#booted.forget(context, name);
     }
 }

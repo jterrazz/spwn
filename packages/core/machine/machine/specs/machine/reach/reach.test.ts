@@ -56,7 +56,7 @@ describe('reach', () => {
         // Given - a machine whose keep fails unreached
         const host = new Host({ name: 'dev', state: 'stopped', system: 'linux' });
         const program = new Program({
-            calls: kept(host, [], {}, async () => {
+            calls: kept(host, [], { clock: () => new Date(0) }, async () => {
                 await Promise.reject(unreached.of('dev'));
             }).calls,
             name: 'spwn',
@@ -80,6 +80,7 @@ describe('reach', () => {
                 new Host({ name: 'dev', state: 'stopped', system: 'linux' }),
                 [],
                 {
+                    clock: () => new Date(0),
                     started: async (_context, id) => {
                         turns.push(`followed ${id}`);
                         return await Promise.resolve('dev holds nothing yet');

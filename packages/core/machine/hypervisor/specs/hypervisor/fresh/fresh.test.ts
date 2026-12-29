@@ -23,6 +23,28 @@ function guest(
 }
 
 describe('fresh', () => {
+    test('a restarted engine ages the leases with the clock that recorded the boot', async () => {
+        // Given - the first reading after a minute shows exactly the expected decay
+        let now = 1_800_000_000_000;
+        const technology = guest(
+            [{ address: '10.0.0.5', expires: 300 }],
+            [{ address: '10.0.0.5', expires: 240 }],
+            [{ address: '10.0.0.5', expires: 240 }],
+        );
+        const first = over(technology, () => now);
+        await first.start(context, 'dev', locking());
+
+        // When - the entry still has 240 seconds left another minute later
+        const again = over(technology, () => now);
+        now += 60_000;
+        const aged = await again.located(context, 'dev');
+        now += 60_000;
+        const renewed = await again.located(context, 'dev');
+
+        // Then - only the renewed address is newer than the boot
+        expect([aged, renewed]).toStrictEqual(['', '10.0.0.5']);
+    });
+
     test('after a boot onto the network a guest is located only at an entry of its own address newer than the boot: never a stale one, never its lease behind the Mac', async () => {
         // Given - at its boot, 10.0.0.9 expired and 10.0.0.5 alive; read the same, aged, twice; then 10.0.0.5 answered
         const technology = guest(

@@ -410,6 +410,18 @@ the one Spwn made stays and is named in `left`, with why. The answer is whole, a
 command ends 1 with [`call.some-not-done`](../../kernel/call/undone.ts), since
 something it was asked to remove is still there.
 
+### How does the nightly rule check a throwaway?
+
+The [inventory](internal/domain/inventory.ts) checks names and guest ids before any record changes.
+[Age and eligibility](internal/domain/bench.ts) require both a full day since completion and a full
+day observed by this engine. A restart loses the second clock's evidence.
+
+The [nightly check](internal/application/benches.ts) compares the creation, completion and guest
+identity again before removal, even when only a record remains. A replacement can reuse the same
+id within a second. Only the [record adapter](internal/infrastructure/own/benches.ts) withdraws
+completion evidence or forgets a record. The engine can inspect and request removal. It cannot
+start the age clock or withdraw evidence directly.
+
 ### What does `spwn machines show` say of a delete?
 
 `spwn machines show --json` says beforehand what a delete will do, in `proof`:

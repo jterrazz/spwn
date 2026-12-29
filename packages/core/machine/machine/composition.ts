@@ -9,7 +9,7 @@ import type { Page, Reached } from './contract/documents.ts';
 import { exec, ssh } from './contract/machines.ts';
 import { unlock as unlocking, wake as waking } from './contract/macs.ts';
 import { over as fleetOver } from './internal/application/fleet.ts';
-import type { Fleet, Given } from './internal/application/fleet.ts';
+import type { Fleet, Given as FleetPorts } from './internal/application/fleet.ts';
 import type { Host, Machinefiles } from './internal/application/gateway/host.ts';
 import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
@@ -135,11 +135,12 @@ export function listedFirst<Held extends Lists>(
 }
 
 // value: what a fleet of the engine's own is composed with beside its host, and the fleet as the engine holds it.
-export type { Fleet, Given } from './internal/application/fleet.ts';
+export type { Fleet } from './internal/application/fleet.ts';
+export type Given = Omit<FleetPorts, 'clock'> & Partial<Pick<FleetPorts, 'clock'>>;
 
 // value: the machines over a host, a start keeping the program this build ships.
 export function over(host: Host, pages: readonly Page[], given: Given = {}): Fleet {
-    return fleetOver(host, pages, given);
+    return fleetOver(host, pages, { ...given, clock: given.clock ?? (() => new Date()) });
 }
 
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
@@ -179,7 +180,7 @@ export type OwnFleet = Fleet &
         // value: what the engine asks of the machines as a whole, handed on as it is.
         readonly engines: ReturnType<typeof enginesOf>;
         readonly awake: (context: Context, name: string) => Promise<void>;
-        readonly benches: OwnHost['benches'];
+        readonly benches: Pick<OwnHost['benches'], 'inspect' | 'remove'>;
         readonly mark: (context: Context, name: string, image: string) => Promise<void>;
         readonly seal: (context: Context, name: string, system: string) => Promise<void>;
         readonly unmark: (context: Context, name: string) => Promise<void>;
@@ -279,7 +280,10 @@ export function own(given: Owned): OwnFleet {
             await awake(context, host, { name, opened: await host.open(context) });
         },
         mark: host.mark.bind(host),
-        benches: host.benches,
+        benches: {
+            inspect: host.benches.inspect.bind(host.benches),
+            remove: host.benches.remove.bind(host.benches),
+        },
         engines: enginesOf(host, upholding),
         ...trustedOn(host),
         seal: host.seal.bind(host),

@@ -15,7 +15,7 @@ import { Moves } from '../../application/moves.ts';
 import { imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { attended } from './attended.ts';
-import { Benches } from './benches.ts';
+import { benchesOn } from './benches.ts';
 import {
     firstKey,
     keyBehind,
@@ -55,7 +55,7 @@ export type Root = (name: string, made: boolean, run: GuestRun) => RootPort;
 export class Host {
     open: (context: Context) => Promise<Hypervisor>;
     readonly book: Book<Record>;
-    readonly benches: Benches;
+    readonly benches: ReturnType<typeof benchesOn>;
     readonly clock: () => Date;
     // value: in milliseconds, zero each one's default: a stopped guest's grace, the pace it is looked at, a boot's wait.
     readonly grace: number;
@@ -107,7 +107,7 @@ export class Host {
         this.onNetwork = new Window(given.reached ?? 0);
         this.root = given.root;
         this.shelf = given.shelf;
-        this.benches = new Benches(this, given.monotonic);
+        this.benches = benchesOn(this, given.monotonic);
     }
 
     async retain(context: Context, id: string): Promise<void> {

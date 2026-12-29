@@ -42,10 +42,10 @@ import type { Unplaced } from './unplaced.ts';
 // owner's ssh reaches a machine, and the guest's own program this build ships for each system a machine runs. A fleet
 // given none of them pins, dials, reaches and keeps nothing. `booted` is the way in a start's keep dials through, the
 // first dial after a start, which waits for the guest's sshd; `guests` when none is given. `clock` dates a machine's
-// silence and its waits, the system's when none is given.
+// silence and its waits.
 export type Given = Making & {
     readonly booted?: Guests;
-    readonly clock?: () => Date;
+    readonly clock: () => Date;
     readonly guests?: Guests;
     readonly home?: (context: Context) => Promise<Home>;
     readonly made?: (context: Context, name: string) => Promise<boolean>;

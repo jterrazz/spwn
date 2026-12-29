@@ -28,6 +28,13 @@ They do not establish the guarantees required to rebuild a machine.
 [ADR-042](../../../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
 keeps that operation closed.
 
+## Which address belongs to a boot?
+
+[Boot tracking](internal/application/booted.ts) reads the guest's neighbours before bridging it.
+The host supplies the same wall clock to record the boot and to check a lease after a restart.
+[The address rule](internal/domain/fresh.ts) distinguishes a renewed lease from an ageing entry
+and prefers a lease to a self-assigned address. The address alone proves no identity.
+
 ## How long may a run of `tart` go quiet?
 
 A run that shows no sign of progress for its time is ended, and the message

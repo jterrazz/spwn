@@ -20,14 +20,15 @@ import {
     unique,
 } from '../../../../../kernel/schema/schema.ts';
 import { noMachine, unpinned } from '../../../contract/modes.ts';
+import { inventoryOf, unread } from '../../domain/inventory.ts';
+import type { Claim } from '../../domain/inventory.ts';
 import { macOS } from '../../domain/machine.ts';
-import { folded, guestNamed } from '../../domain/name.ts';
+import { guestNamed } from '../../domain/name.ts';
 import { bridged, nat } from '../../domain/network.ts';
 import type { Networking } from '../../domain/network.ts';
 import type { Word } from '../../domain/upheld.ts';
 
-// value: the system of a machine whose record is written before it is made, and so before its system is read.
-export const unread = 'unread';
+export { building, unread } from '../../domain/inventory.ts';
 
 const anId = string(pattern('^[a-z0-9][a-z0-9-]{0,62}$', 'small letters, digits and dashes'));
 const filled = string(nonEmpty());
@@ -126,20 +127,11 @@ export const document = new Document({
 
 // value: a record as a step of the host or a proof hands it to be written: its id, name, image, system and when it was
 // made, then what it holds beside them, each left out when it holds nothing.
-export type Record = {
-    readonly guest?: string;
-    readonly completed?: string;
-    readonly ephemeral?: boolean;
+export type Record = Claim & {
     readonly host_key?: string;
-    readonly id: string;
-    readonly image: string;
     readonly lockdown?: boolean;
-    readonly made: string;
     readonly mounts?: readonly string[];
-    readonly name: string;
     readonly network?: Networking;
-    readonly operation?: string;
-    readonly system: string;
     readonly word?: Word;
 };
 
@@ -216,11 +208,6 @@ export function creationIn(one: Pick<Record, 'id' | 'made'>): string {
     return `${one.id}@${one.made.replaceAll(/[^0-9TZ]/gu, '')}`;
 }
 
-// invariant: a build guest's record names its base by digest, as `marked` writes it; an image's name holds no `@`.
-export function building(one: Record): boolean {
-    return one.image.includes('@');
-}
-
 // value: the system a record says its machine runs: a machine of an unread system counts as one running macOS.
 export function systemOf(one: Record): string {
     return one.system === unread ? macOS : one.system;
@@ -232,30 +219,7 @@ export async function inventory(shelf: Shelf, context: Context) {
     if (damaged.length > 0 || rows.some((row) => row.key !== row.document.id)) {
         throw new Error('The machine inventory is damaged.');
     }
-    const names = new Set<string>();
-    for (const { document: one } of rows) {
-        const name = folded(one.name);
-        if (!name || names.has(name) || names.has(one.id)) {
-            throw new Error('The machine inventory is ambiguous.');
-        }
-        names.add(name);
-        names.add(one.id);
-    }
-    return rows.map(({ document: one }) => ({
-        guest: one.guest ?? '',
-        completed: one.completed ?? '',
-        id: one.id,
-        name: one.name,
-        made: one.made,
-        image: one.image,
-        system: one.system,
-        bench: building(one) || one.ephemeral === true,
-        ephemeral:
-            one.ephemeral === true &&
-            !building(one) &&
-            one.system !== unread &&
-            (one.operation ?? '') === '',
-    }));
+    return inventoryOf(rows.map(({ document: one }) => one));
 }
 
 // invariant: no entry in this build can finish a previous build's interrupted verification.

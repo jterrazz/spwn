@@ -20,13 +20,13 @@ export { standing } from './internal/infrastructure/tart/standing.ts';
 export type { Given } from './internal/infrastructure/tart/own.ts';
 export type { Reading } from './internal/infrastructure/tart/shown.ts';
 
-export function over(technology: Technology): Contract {
-    return new Hypervisor(onLoan(technology));
+export function over(technology: Technology, now: () => number = Date.now): Contract {
+    return new Hypervisor(onLoan(technology), now);
 }
 
 // invariant: the guests of the engine, run by its own `tart`, placed from the release this build pins alone.
 export async function tart(context: Context, given: Given): Promise<Contract> {
-    return over(await owned(context, given, pinned));
+    return over(await owned(context, given, pinned), given.hosting.now);
 }
 
 // value: what the engine's own `tart` is opened with: as `Given`, the door of its folder of data opened by its path
@@ -66,7 +66,10 @@ export function opener(given: Opening): Opener {
     };
     const open = async (context: Context): Promise<Contract> => {
         if (isPlanning(context)) {
-            return over(await own(context, { ...given, files: await given.folder(given.data) }));
+            return over(
+                await own(context, { ...given, files: await given.folder(given.data) }),
+                hosting.now,
+            );
         }
         opening ??= opened(context);
         const current = opening;

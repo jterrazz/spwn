@@ -17,7 +17,7 @@ export type Boot = {
 const slack = 1;
 
 // invariant: an address of 169.254/16 is one a guest gave itself when no server leased it one, never a lease.
-export function linkLocal(address: string): boolean {
+function linkLocal(address: string): boolean {
     return address.startsWith('169.254.');
 }
 
@@ -44,4 +44,30 @@ export function fresh(
         })
         .toSorted((one, other) => other.expires - one.expires);
     return answered[0]?.address ?? '';
+}
+
+// value: an entry of the table that holds the address alive.
+export function alive(now: readonly Neighbour[], address: string): boolean {
+    return now.some((entry) => entry.address === address && entry.expires > 0);
+}
+
+// invariant: a lease wins over a self-assigned address even when that address has more time left.
+export function leaseAfter(boot: Boot, table: readonly Neighbour[], at: number) {
+    const since = (at - boot.at) / 1000;
+    const address = fresh(
+        boot.atBoot,
+        table.filter((entry) => !linkLocal(entry.address)),
+        since,
+    );
+    if (address !== '') {
+        return { kind: 'leased', address } as const;
+    }
+    const local = fresh(
+        boot.atBoot,
+        table.filter((entry) => linkLocal(entry.address)),
+        since,
+    );
+    return local === ''
+        ? ({ kind: 'waiting', address: '' } as const)
+        : ({ kind: 'self-assigned', address: local } as const);
 }

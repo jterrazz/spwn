@@ -282,6 +282,62 @@ async function delayed() {
 }
 
 describe('benches', () => {
+    test('a missing guest cannot make a replacement record disappear under an earlier decision', async () => {
+        // Given - the replacement used the same id in the same second, then left the host
+        const { host, opened, plant, remove, removed, state } = await ready();
+        const next = { ...old, guest: 'next', completed: '2026-12-01T04:00:00.950Z' };
+        plant(next);
+        state.guests = [];
+        Object.assign(opened, { bearer: async () => '' });
+
+        // Then - the earlier decision cannot forget this creation or its related records
+        const rejected = await refused(remove());
+        const [record] = await host.book.get(context, old.id);
+        expect([rejected, record?.guest, record?.completed, removed()]).toStrictEqual([
+            true,
+            'next',
+            next.completed,
+            [false, []],
+        ]);
+    });
+
+    test('a second complete inspection of a missing guest forgets its own record alone', async () => {
+        // Given - the mark kept for a throwaway stands in no folder and the list is complete
+        const { host, inspect, opened, removed, state } = await ready();
+        state.guests = [];
+        Object.assign(opened, { bearer: async () => '' });
+        const [seen] = await inspect();
+        if (seen === undefined) {
+            throw new Error('Missing bench');
+        }
+
+        // When - the night asks to remove the bench it actually inspected
+        await host.benches.remove(context, seen, empty);
+
+        // Then - only that creation is forgotten and no guest is deleted
+        const [record] = await host.book.get(context, old.id);
+        expect([seen.gone, record, removed()]).toStrictEqual([
+            true,
+            undefined,
+            [false, ['dev@20261201T040000Z']],
+        ]);
+    });
+
+    test('an ambiguous guest list makes no changes to any saved record', async () => {
+        // Given - two entries disagree about whether the same guest is running
+        const { host, inspect, state } = await ready();
+        state.guests = [running, stopped];
+
+        // Then - the incomplete inspection cannot consume the completion evidence
+        const rejected = await refused(inspect());
+        const [record] = await host.book.get(context, old.id);
+        expect([rejected, record?.guest, record?.completed]).toStrictEqual([
+            true,
+            old.guest,
+            completed,
+        ]);
+    });
+
     test('a different creation before or during removal is never forgotten', replacement);
 
     test('a restarted host must observe a full day and a missing clock defers', uncertain);
