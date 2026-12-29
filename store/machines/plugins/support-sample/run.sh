@@ -17,5 +17,5 @@ DATA
 jq 'sort_by(-.affected) | map(. + {priority: (if .affected >= 10 then "urgent" elif .affected > 1 then "high" else "normal" end)})' tickets.json > queue.json
 jq -e 'map(.id) == [32,33,31]' queue.json
 jq -r '.[] | [.priority,.customer,.issue] | @tsv' queue.json
-jq -r '.[0] | "Draft for #\(.id)\nHi \(.customer), I’m sorry your team is locked out. I’ll flag this for our access team. When did the problem start? Please leave passwords out of your reply."' queue.json > draft.txt
+jq -r '.[0] | "Draft for #\(.id)\nHi \(.customer), I\u2019m sorry your team is locked out. I\u2019ll flag this for our access team. When did the problem start? Please leave passwords out of your reply."' queue.json > draft.txt
 cat draft.txt

@@ -15,8 +15,9 @@ refuse() {
 }
 
 [[ $EUID -eq 0 ]] || refuse "a run is begun and ended as root, by sudo"
-[[ -f /var/tmp/spwn-proof-guest ]] && grep -Eqx -f "$here/marker.regex" /var/tmp/spwn-proof-guest ||
+if [[ ! -f /var/tmp/spwn-proof-guest ]] || ! grep -Eqx -f "$here/marker.regex" /var/tmp/spwn-proof-guest; then
 	refuse "a run is begun on a guest whose /var/tmp/spwn-proof-guest says it is a throwaway one, and this one does not"
+fi
 
 finish() {
 	local run=$1
