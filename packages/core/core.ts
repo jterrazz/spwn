@@ -266,9 +266,10 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const [{ now: clock, paired, shelf, tell }, { recipes }] = [reach, fleeted.builds];
     const macs = macCalls(pairedMacs({ paired, state: grounds.state, tell }));
     const builds = buildsOf(fleeted.builds, owned);
-    const imagesOn = { builds, clock, inventory, open, recipes, shelf };
-    const disks = reclaimable(imagesOn);
-    fleeted.builds.upkeep.connect(owned.benches, disks, creationOf(shelf));
+    const disks = reclaimable({ builds, inventory, open, shelf });
+    const imaged = ownImages({ builds, clock, inventory, open, recipes, shelf });
+    const creation = creationOf(shelf);
+    fleeted.builds.upkeep.connect(owned.benches, disks, creation);
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
@@ -281,8 +282,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
             grounds.mac === true && name === thisMac
                 ? { id: thisMac, name: thisMac }
                 : await said(name, fleet.resolve(context, name)),
-        calls: [...fleet.calls, ...ownImages(imagesOn), ...macs],
-        creation: creationOf(shelf),
+        calls: [...fleet.calls, ...imaged, ...macs],
+        creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: async (context) => await fleet.names(context),

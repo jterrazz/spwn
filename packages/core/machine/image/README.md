@@ -13,6 +13,10 @@ The images a virtual machine is born from, fetched or built from a base by diges
 - Treats the presence of a guest with a matching name as a completed fetch.
 - Deletes the disks of machines made from an image when the image is removed.
 
+[Reclamation](composition.ts) reads the builds, machine inventory, hypervisor
+and shelf. The image commands also receive the clock and recipes to build a new
+image.
+
 ## Which command changes a disk?
 
 An image is a guest in this Mac's hypervisor. `spwn images list` includes

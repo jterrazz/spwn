@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { clock, code, devGuest, pinned, plantAt } from '../../../__tests__/image/images.ts';
+import { code, devGuest, pinned, plantAt } from '../../../__tests__/image/images.ts';
 import { fetchedAt, held, listed, names } from '../../../__tests__/image/replaced.ts';
 import { reclaimable } from '../../../composition.ts';
 import { noImage } from '../../../contract/modes.ts';
@@ -82,9 +82,7 @@ describe('care', () => {
         // Given - a Mac whose hypervisor is not there, and a memory with no image
         const disks = reclaimable({
             builds: {},
-            clock,
             open: async () => await Promise.reject(new Error('no hypervisor')),
-            recipes: undefined,
             shelf: inProcess(),
         });
 

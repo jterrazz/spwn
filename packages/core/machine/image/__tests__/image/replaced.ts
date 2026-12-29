@@ -7,7 +7,7 @@ import { inProcess } from '../../../../kernel/record/process.ts';
 import { fake } from '../../../hypervisor/__tests__/environment/fake.ts';
 import { Technology } from '../../../hypervisor/__tests__/environment/technology.adapter.ts';
 import { reclaimable } from '../../composition.ts';
-import { base, builder, clock, devFile, from, older, pinned, plant } from './images.ts';
+import { base, builder, devFile, from, older, pinned, plant } from './images.ts';
 
 const context = background();
 const gigabyte = 1_000_000_000;
@@ -23,9 +23,7 @@ export function engine(technology: Technology, shelf: ReturnType<typeof inProces
     const [images, built] = builder(technology, shelf, new Map([[devFile, from(base)]]));
     const disks = reclaimable({
         builds: built.builds(),
-        clock,
         open: async () => await Promise.resolve(fake(technology)),
-        recipes: undefined,
         shelf,
     });
     return {

@@ -247,7 +247,9 @@ export function knowing(shelf: Shelf) {
 }
 
 // invariant: only a fetched system image with its own matching record and local guest can be reclaimed.
-export function reclaimable(given: Parameters<typeof own>[0]) {
+export function reclaimable(
+    given: Pick<Parameters<typeof own>[0], 'builds' | 'inventory' | 'open' | 'shelf'>,
+) {
     const book = opened(kept, document, given.shelf);
     const leaving = { ...given.builds, book, machines: inventoried(given), open: given.open };
     const left = async (context: Context) => urgent(await recordedLeft(context, leaving));
