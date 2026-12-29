@@ -4,8 +4,9 @@ const encoder = new TextEncoder();
 
 // value: a terminal whose queue holds one line at a time, as many as `struck` says coming in behind it, each once the
 // one before is let go; a clock a wait moves on; and the lines a person strikes once they are asked. A Mac wakes the one
-// who writes before it empties the queue, so a line comes in there only when what is let go was empty already.
-function terminal(struck: number, system: 'linux' | 'mac' = 'linux') {
+// who writes before it empties the queue, so a line comes in there only when what is let go was empty already. On a
+// `late` Mac, one under load, a read that waits takes that line at once and gives it a moment after.
+function terminal(struck: number, system: 'late' | 'linux' | 'mac' = 'linux') {
     const held = { left: struck, now: 0, queue: struck > 0 ? 'yes\n' : '' };
     const waiting: ((line: string) => void)[] = [];
     const strike = (line: string): void => {
@@ -44,7 +45,11 @@ function terminal(struck: number, system: 'linux' | 'mac' = 'linux') {
                 held.queue = '';
                 if (wakes && held.left > 1) {
                     held.left -= 1;
-                    strike('yes\n');
+                    if (system === 'late' && waiting.length > 0) {
+                        setTimeout(waiting.shift() ?? strike, 0, 'yes\n');
+                    } else {
+                        strike('yes\n');
+                    }
                 }
                 return await Promise.resolve({ value: undefined });
             },
@@ -61,6 +66,8 @@ describe('ahead', () => {
         [1, 'mac'],
         [2, 'mac'],
         [7, 'mac'],
+        [3, 'late'],
+        [7, 'late'],
     ] as const)(
         '%d lines struck ahead at a terminal of %s, each behind the one before, are all let go, and the next one typed is heard whole',
         async (struck, system) => {

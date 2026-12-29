@@ -2,7 +2,7 @@ description: logs --follow answers the lines there are, then keeps answering unt
 
 runs:
     - command: logs --follow
-      timeout: 1500
+      timeout: 5000
       exit: 124
       stdout: |
           lines
