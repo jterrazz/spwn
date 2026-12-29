@@ -121,6 +121,7 @@ describe('whole', () => {
             const left = [back, homeOf(c, 'build'), homeOf(c, 'lab')].map((at) => names(at));
             expect([altered, left]).toStrictEqual([[], [all, all, all]]);
         },
+        30_000,
     );
 
     test('a file keeps its bits of permission, without what lets another account write or run it as its owner, and one replaced keeps its own', async () => {

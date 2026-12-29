@@ -154,6 +154,18 @@ export function compares(context: Context): boolean {
     return value(context, onlyCompared) === true;
 }
 
+// value: a context in which a file is planned to validate it, before any machine is made from it: what no machine made
+// from it could have is refused there, where a plan of a machine only says it.
+const validated = Symbol('a plan read to validate the file');
+
+export function validating(context: Context): Context {
+    return withValue(context, validated, true);
+}
+
+export function validates(context: Context): boolean {
+    return value(context, validated) === true;
+}
+
 // value: the name a key is marked under with what the rest of its file says of it, off its declared fields.
 const stopsKey = Symbol('why the rest of the file stops a key');
 

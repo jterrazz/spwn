@@ -12,7 +12,7 @@ import { imageDeleted } from '../../../contract/deleted.ts';
 import { lowSpace, noImage, noMachine, taken } from '../../../contract/modes.ts';
 import { disk } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
-import { available, capacityOf } from './available.ts';
+import { available, capacityOf, diskOf } from './available.ts';
 import { forgetOf } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { unread, written } from './record.ts';
@@ -131,8 +131,10 @@ export async function created(
     const id = await phases.claimed(async () => {
         const guests = await opened.guests(context);
         const source = guests.find((guest) => guest.name === image);
+        if (order.size.disk > 0) {
+            await diskOf(context, host, order, source?.disk ?? 0);
+        }
         if (source !== undefined) {
-            disk(order.name, '', source.disk, order.size.disk);
             found.source = source;
         }
         return await claimed(context, host, guests, { order, token });
