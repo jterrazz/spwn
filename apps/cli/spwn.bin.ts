@@ -1,4 +1,4 @@
-import { libraryName, listDownloading, reaches } from '@spwn/core';
+import { libraryName, listDownloading, login, reaches } from '@spwn/core';
 import { atTheTerminal, home, terminalPath } from '@spwn/core/engine/engine';
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
@@ -268,7 +268,7 @@ async function runOf() {
             program: named,
             scripts: lists.scripts,
         }),
-        ssh: '/usr/bin/ssh',
+        login,
     });
     return { run, sitting };
 }

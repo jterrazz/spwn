@@ -1,4 +1,3 @@
-import { login } from '@spwn/core';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -20,8 +19,20 @@ const execCall = 'machines.exec';
 // value: the two calls of a paired Mac no build can make yet: no pairing gives the address nor the sender they need.
 const unmade = new Set(['machines.unlock', 'machines.wake']);
 
-// value: what the engine answers of a machine reached, as the login of the machine brick reads it.
-type Reached = Parameters<typeof login>[0];
+// value: the two parts of a session, the command builder and the terminal that runs its words.
+export type Seated = Required<Pick<Composed, 'login' | 'seat'>>;
+type Login = Seated['login'];
+type Reached = Parameters<Login>[0];
+
+// invariant: a login must be valid before a sign-in can be announced. Run it only after that announcement.
+export function prepareLogin(
+    { login, seat }: Seated,
+    asking: Context,
+    ...input: Parameters<Login>
+): () => Promise<number> {
+    const [program = '', ...rest] = login(...input);
+    return async () => await seat.session(asking, program, rest);
+}
 
 export function field(document: unknown, key: string): string {
     const held: unknown =
@@ -51,8 +62,8 @@ export async function reachedOf(
     };
 }
 
-// value: a run of ssh at this terminal, from its argv, whose exit is kept as the command's.
-type Session = (asking: Context, argv: readonly string[]) => Promise<void>;
+// value: a run at this terminal with the machine and command that the login requires.
+type Session = (asking: Context, ...input: Parameters<Login>) => Promise<void>;
 
 // value: a call answered here by one step, handed the input the words typed; it answers no document.
 function stepped(meta: Meta, step: (asking: Context, input: unknown) => Promise<void>): Handler {
@@ -69,7 +80,7 @@ function stepped(meta: Meta, step: (asking: Context, input: unknown) => Promise<
 function reachOf(
     ports: Pick<Composed, 'engine'>,
     meta: Meta,
-    session: Session,
+    session: Session | undefined,
 ): readonly Handler[] {
     switch (meta.name) {
         case sshCall: {
@@ -80,7 +91,7 @@ function reachOf(
                         'ssh',
                         field(input, 'machine'),
                     ]);
-                    await session(asking, login(got, undefined));
+                    await session?.(asking, got, undefined);
                 }),
             ];
         }
@@ -96,7 +107,7 @@ function reachOf(
                         '--',
                         ...command,
                     ]);
-                    await session(asking, login(got, command));
+                    await session?.(asking, got, command);
                 }),
             ];
         }
@@ -112,12 +123,12 @@ function personless(
     named: string,
     args: readonly string[],
     seat: Seat | undefined,
-    ssh: string,
+    session: Session | undefined,
 ): boolean {
     if (asksHelp(args)) {
         return false;
     }
-    return seat === undefined || ssh === '' || (named === sshCall && !seat.here());
+    return session === undefined || seat === undefined || (named === sshCall && !seat.here());
 }
 
 // value: whether the words name a call of a paired Mac no build can make yet.
@@ -140,6 +151,7 @@ export async function reached(
     ports: Pick<
         Composed,
         | 'engine'
+        | 'login'
         | 'name'
         | 'named'
         | 'needsTerminal'
@@ -148,7 +160,6 @@ export async function reached(
         | 'reaches'
         | 'refusedLast'
         | 'seat'
-        | 'ssh'
     >,
     context: Context,
     out: Output,
@@ -157,12 +168,15 @@ export async function reached(
     if (recovers(ports, args)) {
         return say(out, ports.noRecovery, 'refused');
     }
-    const { name = '', needsTerminal, reaches = [], seat, ssh = '' } = ports;
+    const { login, name = '', needsTerminal, reaches = [], seat } = ports;
     let exit = 0;
-    const session: Session = async (asking, argv) => {
-        const [program = '', ...rest] = argv;
-        exit = (await seat?.session(asking, program, rest)) ?? 0;
-    };
+    let session: Session | undefined;
+    if (login !== undefined && seat !== undefined) {
+        session = async (asking, ...input) => {
+            const run = prepareLogin({ login, seat }, asking, ...input);
+            exit = await run();
+        };
+    }
     const program = new Program({
         calls: reaches.flatMap((meta) => reachOf(ports, meta, session)),
         name,
@@ -171,7 +185,7 @@ export async function reached(
     if (!found) {
         return undefined;
     }
-    if (personless(named, args, seat, ssh)) {
+    if (personless(named, args, seat, session)) {
         return say(out, needsTerminal, 'refused');
     }
     let answered: 'helped' | number | undefined;

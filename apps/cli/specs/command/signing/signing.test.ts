@@ -1,3 +1,4 @@
+import { login } from '@spwn/core';
 import { realKernel } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
 import { parse } from '@spwn/core/kernel/command/words';
@@ -113,7 +114,7 @@ async function signIn(
         needsTerminal: said['needs-terminal'],
         questions: standing,
         seat: person,
-        ssh: '/usr/bin/ssh',
+        login,
     });
     const exit = await run.do(background(), args);
     return { asked, err: errors.said, exit, out: written.said, ran: person.ran, told: person.told };
@@ -233,6 +234,15 @@ describe('signing', () => {
         // Then - the machine is what is refused, before a word is said or ssh runs
         expect([ended.exit, ended.ran, ended.told]).toStrictEqual([2, [], []]);
         expect(ended.err).toContain('build');
+    });
+
+    test('a refused login is never announced as a session', async () => {
+        // Given - the service supplied a word that cannot be carried as an argument
+        const document = { ...opens, session: ['lamp', 'bad\0word'] };
+        const ended = await signIn({ document, here: true }, ...typed);
+
+        // Then - the command is refused before a session is announced or started
+        expect([ended.exit, ended.ran, ended.told]).toStrictEqual([2, [], []]);
     });
 
     test('a sign-in the engine ran itself is left as it was', async () => {

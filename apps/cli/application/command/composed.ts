@@ -1,3 +1,4 @@
+import type { login } from '@spwn/core';
 import type { Input, Meta } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
@@ -58,7 +59,7 @@ type Terminal = {
     readonly path?: string;
     readonly seat?: Seat;
     readonly shells?: Shells;
-    readonly ssh?: string;
+    readonly login?: typeof login;
     readonly terminal?: () => Promise<string>;
     readonly waiting?: Waiting;
 };

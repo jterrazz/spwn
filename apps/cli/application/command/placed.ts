@@ -1,4 +1,4 @@
-import { imageFiles } from '@spwn/core';
+import { imageFiles } from '@spwn/core/machine/machinefile/contract/machinefile';
 import { isAbsolute, join, resolve } from 'node:path';
 
 // value: the calls whose path may be a name of the Library instead, which is sent as it is typed.

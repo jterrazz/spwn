@@ -1,4 +1,3 @@
-import { login } from '@spwn/core';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { pasted } from '@spwn/core/kernel/step/pasted';
 
@@ -6,12 +5,21 @@ import type { Answer } from '../gateway/engine.ts';
 import type { Output, Refusal } from '../gateway/output.ts';
 import type { Composed } from './composed.ts';
 import { asksHelp, flagged } from './options.ts';
-import { field, reachedOf, words } from './reach.ts';
+import { field, prepareLogin, reachedOf, words } from './reach.ts';
+import type { Seated } from './reach.ts';
 import { say } from './refused.ts';
 
 type Signing = Pick<
     Composed,
-    'data' | 'drawn' | 'engine' | 'name' | 'named' | 'needsTerminal' | 'questions' | 'seat' | 'ssh'
+    | 'data'
+    | 'drawn'
+    | 'engine'
+    | 'login'
+    | 'name'
+    | 'named'
+    | 'needsTerminal'
+    | 'questions'
+    | 'seat'
 >;
 
 // value: the call a person answers at their terminal, and the switch that says one is there.
@@ -31,9 +39,9 @@ function signsIn(ports: Pick<Composed, 'named'>, args: readonly string[]): boole
 }
 
 // invariant: `--json` is a program's reader, so no session opens under it, whoever sits there.
-function sitting(ports: Signing, out: Output): boolean {
-    const { drawn, seat, ssh = '' } = ports;
-    return out === drawn && ssh !== '' && seat?.here() === true;
+function sitting(ports: Signing, out: Output): ports is Seated & Signing {
+    const { drawn, login, seat } = ports;
+    return out === drawn && login !== undefined && seat?.here() === true;
 }
 
 // invariant: what to type next after a refused sign-in names the service and the machine this one named, so that it is
@@ -121,7 +129,11 @@ async function isIn(
 // own ssh as `machines exec` does, so a machine that stopped, was deleted or is not pinned is refused by the engine
 // before ssh runs, and what the service says and is told passes between the machine and this terminal alone. The exit
 // is the service's, and the last sentence says it signed in only when the machine then says so, without the account.
-async function signed(ports: Signing, context: Context, opening: Held): Promise<number> {
+async function signed(
+    ports: Pick<Signing, 'engine' | 'name'> & Seated,
+    context: Context,
+    opening: Held,
+): Promise<number> {
     const { name = '', seat } = ports;
     const got = await reachedOf(ports, context, [
         'machines',
@@ -130,23 +142,23 @@ async function signed(ports: Signing, context: Context, opening: Held): Promise<
         '--',
         ...opening.words,
     ]);
-    const [program = '', ...rest] = login(got, opening.words, true);
+    const run = prepareLogin(ports, context, got, opening.words, true);
     const { key, machine, service } = opening;
-    seat?.tell(
+    seat.tell(
         `Signing ${machine} in to ${service}. Answer it here: nothing of what is said is kept.`,
     );
-    const exit = (await seat?.session(context, program, rest)) ?? 1;
+    const exit = await run();
     if (exit === unreached) {
-        seat?.tell(
+        seat.tell(
             `ssh did not reach ${machine}, or lost it before the sign-in to ${service} ended. Once the machine answers, run it again: ${name} accounts sign-in ${key} --on ${pasted(machine)}`,
         );
         return exit;
     }
     if (await isIn(ports, context, opening)) {
-        seat?.tell(`${machine} is signed in to ${service}.`);
+        seat.tell(`${machine} is signed in to ${service}.`);
         return exit;
     }
-    seat?.tell(
+    seat.tell(
         `The sign-in to ${service} is over. To know how it ended, go back to the window or run: ${name} accounts list --service ${key} --on ${pasted(machine)}`,
     );
     return exit;
