@@ -32,23 +32,35 @@ function begun(kernel: Typed): Begun {
     return one;
 }
 
-// invariant: what was typed ahead is let go until nothing came for a short while, then once more, so a line not ended
-// goes too. The read that found nothing is handed on, for the first key of the answer to be its first. An input that
-// goes on past the longest wait is no person's, and is asked nothing; one that ended is waited for no more.
-async function emptied(kernel: Typed, flush: () => Promise<void>): Promise<Begun> {
+// value: what lets go what the queue of the terminal holds: once, or twice for the rest of a paste to come at once.
+type Flush = { readonly once: () => Promise<void>; readonly twice: () => Promise<void> };
+
+// invariant: what was typed ahead is let go until nothing came for a short while, twice in a row, then once more, so a
+// line not ended goes too. Letting go wakes the one who writes, and a read may take the line they add and give it only
+// after it was looked at: after one quiet alone that line would be the answer. So one flush follows the first quiet,
+// and what it wakes comes before the second. The read that found nothing is handed on, for the first key of the answer
+// to be its first. An input that goes on past the longest wait is no person's, and is asked nothing; one that ended is
+// waited for no more.
+async function emptied(kernel: Typed, flush: Flush): Promise<Begun> {
     const until = kernel.clock.now() + longest;
-    await flush();
+    await flush.twice();
     let next = begun(kernel);
-    for (;;) {
+    const came = (): boolean => next.read !== undefined && next.read.length > 0;
+    for (let quiets = 0; ;) {
         await Promise.race([next.bytes, kernel.clock.timer(kernel.clock.now() + quiet)]);
-        await flush();
-        if (next.read === undefined || next.read.length === 0) {
+        await (came() ? flush.twice() : flush.once());
+        if (came()) {
+            if (kernel.clock.now() >= until) {
+                throw new Error('what was typed ahead does not end');
+            }
+            quiets = 0;
+            next = begun(kernel);
+            continue;
+        }
+        quiets += 1;
+        if (quiets === 2 || next.read !== undefined) {
             return next;
         }
-        if (kernel.clock.now() >= until) {
-            throw new Error('what was typed ahead does not end');
-        }
-        next = begun(kernel);
     }
 }
 
@@ -61,19 +73,22 @@ export async function typing(
     const { tcflush } = await door();
     // invariant: a Mac wakes the one who writes to the terminal before it empties the queue, so one whose paste filled it
     // finds it full and sleeps on. It is let go twice, for the rest of a paste to come before the question, never after.
-    const flush = async (): Promise<void> => {
-        const answers = [await tcflush(input), await tcflush(input)];
-        const refused = answers.find((told) => 'errno' in told);
-        if (refused !== undefined && 'errno' in refused) {
+    const once = async (): Promise<void> => {
+        const told = await tcflush(input);
+        if ('errno' in told) {
             throw new Error(
-                `the system does not let go what was typed: ${kernel.named(refused.errno)}`,
+                `the system does not let go what was typed: ${kernel.named(told.errno)}`,
             );
         }
+    };
+    const twice = async (): Promise<void> => {
+        await once();
+        await once();
     };
     let ahead: Begun | undefined;
     return {
         dropped: async () => {
-            ahead = await emptied(kernel, flush);
+            ahead = await emptied(kernel, { once, twice });
         },
         line: async () =>
             await lineOf(async () => {
