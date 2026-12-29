@@ -1,4 +1,4 @@
-import { libraryName } from '@spwn/core';
+import { imageFiles, libraryName } from '@spwn/core';
 import { realKernel } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
 import { placedWords } from '@spwn/core/kernel/command/placed';
@@ -6,6 +6,8 @@ import { declared } from '@spwn/engine/declared';
 import { describe, expect, test } from 'vitest';
 
 import { placing } from '../../../application/command/placed.ts';
+
+const recipes = { imageFiles, libraryName };
 
 describe('placed', () => {
     // invariant: a path the owner types is sent absolute, from the folder he stands in and his home, so the engine
@@ -35,7 +37,7 @@ describe('placed', () => {
 });
 
 function relativePath(typed: string, sent: string): void {
-    const place = placing('/u/p', '/home/o', libraryName);
+    const place = placing('/u/p', '/home/o', recipes);
 
     const placed = place(typed, 'machinefile.plan');
 
@@ -43,7 +45,7 @@ function relativePath(typed: string, sent: string): void {
 }
 
 function missingHome(): void {
-    const place = placing('/u/p', undefined, libraryName);
+    const place = placing('/u/p', undefined, recipes);
 
     const placed = place('~/x', 'plugins.import');
 
@@ -73,7 +75,7 @@ const elsewhere = {
 
 // invariant: the declared commands are read, so a new input that names a file and is not declared `path` fails here.
 function everyPath(): void {
-    const place = placing('/u/p', '/home/o', libraryName);
+    const place = placing('/u/p', '/home/o', recipes);
     const metas = calls.map((call) => call.meta());
 
     const untold = metas.flatMap((meta) =>
@@ -105,7 +107,7 @@ function everyPath(): void {
 
 function libraryInputs(): void {
     const program = new Program({ calls, name: 'spwn' });
-    const place = placing('/u/p', '/home/o', libraryName);
+    const place = placing('/u/p', '/home/o', recipes);
     expect(
         program.placed(['images', 'build', 'kit', '@studio/base', 'machines/dev.yaml'], place),
     ).toStrictEqual([

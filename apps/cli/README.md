@@ -165,7 +165,8 @@ reads the last failed start. [Choosing a machine](application/command/use.ts)
 reads the current terminal and its choices. Both use the [gateways](application/gateway/).
 The [entry point](spwn.bin.ts) gives reach and sign-in the same login function.
 It builds the command for the terminal. Without it, no session can start.
-[Image paths](application/command/placed.ts) use the Machinefile contract directly.
+[File placement](application/command/placed.ts) receives just the library name
+check and the image path calculation from the same entry point.
 Keep I/O out of the [presenters](presentation/presenter/presenters.ts).
 They return a view for pages of blocks, a named document or a generic document
 drawn by key. The [messages](messages.yaml) supply common refusals and repairs.

@@ -1,4 +1,4 @@
-import { libraryName, listDownloading, login, reaches } from '@spwn/core';
+import { imageFiles, libraryName, listDownloading, login, reaches } from '@spwn/core';
 import { atTheTerminal, home, terminalPath } from '@spwn/core/engine/engine';
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
@@ -211,6 +211,8 @@ function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
     };
 }
 
+const recipes = { imageFiles, libraryName };
+
 // value: the command line's run, over the program composed and the seat of this terminal, read once.
 async function runOf() {
     const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
@@ -253,7 +255,7 @@ async function runOf() {
         waiting: { ticking: everySecond, on: listDownloading, says: waitingLine },
         ...sentencesOf(said),
         on: (words) => program.on(words),
-        placed: (words) => program.placed(words, placing(here, home(), libraryName)),
+        placed: (words) => program.placed(words, placing(here, home(), recipes)),
         ...(searched === undefined ? {} : { path: searched }),
         reaches: reached,
         seat: new Terminal({
