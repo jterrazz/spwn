@@ -162,6 +162,8 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
             width: 900,
         });
         const [here, away] = [page.locator('.capc').first(), page.locator('.capc.stale')];
+        // invariant: the memory figure arrives after the name and takes space from it.
+        await here.locator('.hd .mono').waitFor();
         await here.locator('.hd b').evaluate((element, long) => {
             element.textContent = long;
         }, LONG);
@@ -172,6 +174,7 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
         const [card, head] = [await boxOf(away), await boxOf(away.locator('.hd'))];
 
         // Then - the figure is beside the name, and the card away is no taller than its line
+        await expect(visible(here.locator('.hd b'))).resolves.toBe(LONG);
         expect(figure.x).toBeGreaterThanOrEqual(name.x + name.width);
         expect(Math.abs(figure.y + figure.height / 2 - (name.y + name.height / 2))).toBeLessThan(4);
         expect(card.height).toBeLessThanOrEqual(head.height + 33);
