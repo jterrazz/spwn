@@ -75,7 +75,8 @@ export function ownTart(
 
 // value: a `tart` that keeps its guests as folders under TART_HOME: a clone copies the configuration, a run holds a
 // pipe named `running` in the guest's folder until a stop or a shutdown removes it, or the process that ran it ends,
-// which ends the run too, so none outlives the engine that started it; a delete of a running guest is refused, the
+// which ends the run too, so none outlives the engine that started it, and a run whose pipe is gone removes none, since
+// the one there by then is the next run's; a delete of a running guest is refused, the
 // guest's host key and address are fixed, and a program asked inside a running guest is the script of its name in
 // `programs` under TART_HOME, when there is one, asked bare or through the guest's own shell as the engine asks it on a
 // Mac (`inGuest`), whose line before an input that shell takes, and absent (127) when that folder has none of its name;
@@ -100,7 +101,7 @@ export function guests(runs: string): string {
         'switch (args[0]) {',
         "case 'list': { const names = existsSync(join(home, 'vms')) ? readdirSync(join(home, 'vms')) : []; process.stdout.write('[' + names.map((name) => JSON.stringify({ Name: name, Source: 'local', Running: running(name), Disk: 50 })).join(',') + ']' + nl); break; }",
         "case 'clone': { const [, from = '', to = ''] = args; if (!there(from)) { refuse('VM \"' + from + '\" does not exist'); } if (there(to)) { refuse('VM \"' + to + '\" already exists'); } mkdirSync(at(to), { mode: 0o700, recursive: true }); writeFileSync(join(at(to), 'config.json'), readFileSync(join(at(from), 'config.json')), { mode: 0o600 }); break; }",
-        "case 'run': { if (!there(last)) { refuse('VM \"' + last + '\" does not exist'); } const mark = join(at(last), 'running'); const made = Bun.spawnSync(['/usr/bin/mkfifo', '-m', '600', mark]); if (made.exitCode !== 0) { refuse(made.stderr.toString()); } const parent = process.ppid; setInterval(() => { if (!existsSync(mark) || process.ppid !== parent) { rmSync(mark, { force: true }); process.exit(0); } }, 50); break; }",
+        "case 'run': { if (!there(last)) { refuse('VM \"' + last + '\" does not exist'); } const mark = join(at(last), 'running'); const made = Bun.spawnSync(['/usr/bin/mkfifo', '-m', '600', mark]); if (made.exitCode !== 0) { refuse(made.stderr.toString()); } const parent = process.ppid; setInterval(() => { const held = existsSync(mark); if (!held || process.ppid !== parent) { if (held) { rmSync(mark, { force: true }); } process.exit(0); } }, 50); break; }",
         "case 'stop': { halt(last); break; }",
         "case 'delete': { const name = args[1] ?? ''; if (running(name)) { refuse('VM \"' + name + '\" is running'); } rmSync(at(name), { force: true, recursive: true }); break; }",
         "case 'exec': { const fed = args[1] === '-i'; if (fed) { args.splice(1, 1); } const name = args[1] ?? ''; if (!there(name)) { refuse('VM \"' + name + '\" does not exist'); } if (!running(name)) { refuse('VM \"' + name + '\" is not running'); } const said = args.slice(2).join(' '); if (said.includes('poweroff') || said.includes('shutdown')) { halt(name); } if (said.includes('/etc/ssh/ssh_host_ed25519_key.pub')) { process.stdout.write('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest' + nl); break; } const shelled = args[2] === '/bin/sh' && args[3] === '-c' && (args[4] ?? '').includes('PATH=\"$HOME/.local/bin'); const asked = shelled ? args.slice(5) : args.slice(2); const script = join(home, 'programs', basename(asked[0] ?? '.')); if (asked.length > 0 && existsSync(script)) { const opens = shelled && (args[4] ?? '').includes('spwn-input') ? 'IFS= read -r opened; ' : ''; const ran = Bun.spawnSync(['/bin/sh', '-c', opens + 'exec /bin/sh \"$0\" \"$@\"', script, ...asked.slice(1)], { cwd: '/', stdio: [fed ? 'inherit' : 'ignore', 'inherit', 'inherit'] }); process.exit(ran.exitCode ?? 1); } if (asked.length > 0 && existsSync(join(home, 'programs')) && !said.includes('shutdown') && !said.includes('poweroff')) { process.stderr.write(asked[0] + ': command not found' + nl); process.exit(127); } break; }",
@@ -152,6 +153,15 @@ export function gated(source: string, folder: string): string {
 // value: an emulated `tart` whose guests stay up without their engine, until a stop or the end of their home.
 export function staying(source: string): string {
     return changed(source, ' || process.ppid !== parent', '');
+}
+
+// value: an emulated `tart` whose run, once its pipe is gone, ends only after the next run of its guest made its own.
+export function lingering(source: string): string {
+    return changed(
+        source,
+        'setInterval(() => {',
+        'setInterval(() => { const existsSync = () => { const held = running(last); while (!running(last) && process.ppid === parent) { Bun.sleepSync(5); } return held; };',
+    );
 }
 
 // value: an emulated `tart` whose every program asked inside a guest holds until the file `release` exists or the guest
