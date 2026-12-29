@@ -4,10 +4,15 @@ import { pasted } from '@spwn/core/kernel/step/pasted';
 
 import type { Answer } from '../gateway/engine.ts';
 import type { Output, Refusal } from '../gateway/output.ts';
-import { asksHelp } from './local.ts';
+import type { Composed } from './composed.ts';
+import { asksHelp, flagged } from './options.ts';
 import { field, reachedOf, words } from './reach.ts';
 import { say } from './refused.ts';
-import type { Run } from './run.ts';
+
+type Signing = Pick<
+    Composed,
+    'data' | 'drawn' | 'engine' | 'name' | 'named' | 'needsTerminal' | 'questions' | 'seat' | 'ssh'
+>;
 
 // value: the call a person answers at their terminal, and the switch that says one is there.
 const signInCall = 'accounts.sign-in';
@@ -20,21 +25,26 @@ function says(word: string): boolean {
     return word === there || word.startsWith(`${there}=`);
 }
 
-function signsIn(run: Run, args: readonly string[]): boolean {
-    const [call, found] = run.composed.named?.(args) ?? ['', false];
+function signsIn(ports: Pick<Composed, 'named'>, args: readonly string[]): boolean {
+    const [call, found] = ports.named?.(args) ?? ['', false];
     return found && call === signInCall && !asksHelp(args);
 }
 
 // invariant: `--json` is a program's reader, so no session opens under it, whoever sits there.
-function sitting(run: Run, out: Output): boolean {
-    const { drawn, seat, ssh = '' } = run.composed;
+function sitting(ports: Signing, out: Output): boolean {
+    const { drawn, seat, ssh = '' } = ports;
     return out === drawn && ssh !== '' && seat?.here() === true;
 }
 
 // invariant: what to type next after a refused sign-in names the service and the machine this one named, so that it is
 // pasted as it is. A word that was not given keeps its place.
-export function spelling(run: Run, out: Output, args: readonly string[], machine: string): Output {
-    if (!signsIn(run, args)) {
+export function spelling(
+    ports: Pick<Composed, 'named'>,
+    out: Output,
+    args: readonly string[],
+    machine: string,
+): Output {
+    if (!signsIn(ports, args)) {
         return out;
     }
     const service = args[args.indexOf('sign-in') + 1] ?? '';
@@ -83,11 +93,15 @@ function heldBy(answer: Answer): Held | undefined {
 // invariant: the engine is asked once the service is over, which is how it learns what nobody but this terminal saw. It is
 // asked every sign-in of the machine, the one answer a window shows and watches, so that window is told as well: a read of
 // this service alone is another answer, which nobody watches.
-async function isIn(run: Run, context: Context, { key, machine }: Held): Promise<boolean> {
+async function isIn(
+    ports: Pick<Composed, 'engine'>,
+    context: Context,
+    { key, machine }: Held,
+): Promise<boolean> {
     let document: unknown;
     try {
         const asked = ['accounts', 'list', '--on', machine];
-        await run.composed.engine?.ask(context, asked, (answer) => {
+        await ports.engine?.ask(context, asked, (answer) => {
             ({ document } = answer);
         });
     } catch {
@@ -107,9 +121,9 @@ async function isIn(run: Run, context: Context, { key, machine }: Held): Promise
 // own ssh as `machines exec` does, so a machine that stopped, was deleted or is not pinned is refused by the engine
 // before ssh runs, and what the service says and is told passes between the machine and this terminal alone. The exit
 // is the service's, and the last sentence says it signed in only when the machine then says so, without the account.
-async function signed(run: Run, context: Context, opening: Held): Promise<number> {
-    const { name = '', seat } = run.composed;
-    const got = await reachedOf(run, context, [
+async function signed(ports: Signing, context: Context, opening: Held): Promise<number> {
+    const { name = '', seat } = ports;
+    const got = await reachedOf(ports, context, [
         'machines',
         'exec',
         opening.machine,
@@ -128,7 +142,7 @@ async function signed(run: Run, context: Context, opening: Held): Promise<number
         );
         return exit;
     }
-    if (await isIn(run, context, opening)) {
+    if (await isIn(ports, context, opening)) {
         seat?.tell(`${machine} is signed in to ${service}.`);
         return exit;
     }
@@ -140,8 +154,8 @@ async function signed(run: Run, context: Context, opening: Held): Promise<number
 
 // invariant: with a person at the terminal and `--json`, what keeps a sign-in from opening is `--json`, whose answer a
 // program reads, and the refusal says so; any other refusal is told as it is.
-function telling(run: Run, out: Output): Output {
-    const { questions = [] } = run.composed;
+function telling(ports: Pick<Composed, 'questions'>, out: Output): Output {
+    const { questions = [] } = ports;
     return {
         answer: (one) => {
             out.answer(one);
@@ -167,24 +181,31 @@ function telling(run: Run, out: Output): Output {
 // program, that refusal stands. This step opens at the terminal what the engine then answers, and no more. Words that say
 // by themselves that a person is here, where none is, are refused before the engine is asked.
 export async function signing(
-    run: Run,
-    context: Context,
-    out: Output,
-    args: readonly string[],
+    ports: Signing,
+    {
+        context,
+        out,
+        args,
+    }: { readonly context: Context; readonly out: Output; readonly args: readonly string[] },
+    send: {
+        readonly data: (output: Output, words: readonly string[]) => Promise<number>;
+        readonly terminal: (drawn: Output) => Promise<number>;
+        readonly failed: (error: unknown) => Promise<number>;
+    },
 ): Promise<number | undefined> {
-    if (!signsIn(run, args)) {
+    if (!signsIn(ports, args)) {
         return undefined;
     }
-    const { data, needsTerminal, seat } = run.composed;
+    const { data, needsTerminal, seat } = ports;
+    const [flags, forwarded] = flagged(args);
     if (out === data && seat?.here() === true) {
-        return await run.asked(
-            context,
-            telling(run, out),
-            args.filter((word) => !says(word)),
-        );
+        return await send.data(telling(ports, out), [
+            ...flags.filter((word) => !says(word)),
+            ...forwarded,
+        ]);
     }
-    if (!sitting(run, out)) {
-        return args.some(says) ? say(out, needsTerminal, 'refused') : undefined;
+    if (!sitting(ports, out)) {
+        return flags.some(says) ? say(out, needsTerminal, 'refused') : undefined;
     }
     const openings: Held[] = [];
     const holding: Output = {
@@ -200,14 +221,14 @@ export async function signing(
             out.refuse(refusal);
         },
     };
-    const exit = await run.drawing(holding).asked(context, holding, args);
+    const exit = await send.terminal(holding);
     const [opening] = openings;
     if (opening === undefined || exit !== 0) {
         return exit;
     }
     try {
-        return await signed(run, context, opening);
+        return await signed(ports, context, opening);
     } catch (error) {
-        return await run.ended(context, out, error);
+        return await send.failed(error);
     }
 }

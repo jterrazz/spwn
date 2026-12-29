@@ -22,7 +22,6 @@ import { extensions } from '@spwn/engine/extensions';
 import { lined } from '@spwn/engine/lined';
 
 import { goingOn } from './application/command/going.ts';
-import { halting } from './application/command/halting.ts';
 import { placing } from './application/command/placed.ts';
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
@@ -213,7 +212,7 @@ function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
 }
 
 // value: the command line's run, over the program composed and the seat of this terminal, read once.
-async function runOf(): Promise<Run> {
+async function runOf() {
     const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
     const streams = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
     const sitting = seated(streams);
@@ -222,7 +221,7 @@ async function runOf(): Promise<Run> {
         .map((told) => ('value' in told && told.value ? person : pipe));
     const at = { home: home() ?? '', state: place, system };
     const own = { ...at, files: doorOn(at), kernel, uid: kernel.self.uid };
-    return new Run({
+    const run = new Run({
         ...choicesOf(own),
         ...attended({
             ...own,
@@ -271,13 +270,14 @@ async function runOf(): Promise<Run> {
         }),
         ssh: '/usr/bin/ssh',
     });
+    return { run, sitting };
 }
 
 // invariant: `--version` is answered before any engine is asked and before anything is composed (Go `main.go:36`), so
 // it costs no declaration.
 const words = Bun.argv.slice(2);
 if (!versioned(words, { build, version }, out, data)) {
-    const run = await runOf();
+    const { run, sitting } = await runOf();
     const [context, cancel] = withCancel(background());
     const [gone, leave] = withCancel(background());
     const interrupt = (): void => {
@@ -287,11 +287,11 @@ if (!versioned(words, { build, version }, out, data)) {
         cancel();
     };
     process.on('SIGINT', interrupt);
-    process.exitCode = await halting(run, { context, gone, typed: words });
+    process.exitCode = await run.do(context, words, gone);
     process.removeListener('SIGINT', interrupt);
     // invariant: the input a question took is held open once its line is read, or for ever when it was interrupted, and
     // never keeps the process: at a terminal, whose writes are done as they are asked, it is ended here.
-    if (context.signal.aborted || run.composed.seat?.here() === true) {
+    if (context.signal.aborted || sitting) {
         process.exit();
     }
 }

@@ -2,8 +2,8 @@ import { operatingOn } from '@spwn/core/kernel/command/operation';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Output } from '../gateway/output.ts';
+import type { Composed, Dated } from './composed.ts';
 import { field } from './reach.ts';
-import type { Run } from './run.ts';
 
 // value: a step an operation has begun, by its name, whether it runs, and what it shows a person while it waits for them.
 type Step = {
@@ -39,8 +39,13 @@ function stepsOf(operation: unknown): readonly Step[] {
 // invariant: a call that lasts and is one of those `told` says each step it begins, once, with the hour, on the stream of refusals, so
 // its answer stays what it is, and once what a step shows a person while it waits for them; any other says only what it waits for, while it waits. A program that reads data is told
 // none.
-export function telling(run: Run, context: Context, out: Output, args: readonly string[]): Context {
-    const { drawn, header, named, now, told = [] } = run.composed;
+export function telling(
+    ports: Dated<'header'> & Pick<Composed, 'drawn' | 'named' | 'told'>,
+    context: Context,
+    out: Output,
+    args: readonly string[],
+): Context {
+    const { drawn, header, named, now, told = [] } = ports;
     const [call = ''] = named?.(args) ?? [];
     if (out !== drawn || header === undefined) {
         return context;

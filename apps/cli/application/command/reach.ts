@@ -6,9 +6,10 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { closed } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
 import type { Seat } from '../gateway/terminal.ts';
-import { answeredHere, asksHelp } from './local.ts';
+import type { Composed } from './composed.ts';
+import { answeredHere } from './local.ts';
+import { asksHelp } from './options.ts';
 import { say } from './refused.ts';
-import type { Run } from './run.ts';
 import { unopened } from './unopened.ts';
 
 // value: the two calls the command line answers by running the system's own ssh, by the names the engine declares
@@ -35,12 +36,12 @@ export function words(document: unknown, key: string): readonly string[] {
 }
 
 export async function reachedOf(
-    run: Run,
+    ports: Pick<Composed, 'engine'>,
     context: Context,
     asked: readonly string[],
 ): Promise<Reached> {
     let document: unknown;
-    await run.composed.engine?.ask(context, asked, (answer) => {
+    await ports.engine?.ask(context, asked, (answer) => {
         ({ document } = answer);
     });
     return {
@@ -65,12 +66,16 @@ function stepped(meta: Meta, step: (asking: Context, input: unknown) => Promise<
 }
 
 // value: the call of a declaration the command line answers by running ssh, none for any other declaration.
-function reachOf(run: Run, meta: Meta, session: Session): readonly Handler[] {
+function reachOf(
+    ports: Pick<Composed, 'engine'>,
+    meta: Meta,
+    session: Session,
+): readonly Handler[] {
     switch (meta.name) {
         case sshCall: {
             return [
                 stepped(meta, async (asking, input) => {
-                    const got = await reachedOf(run, asking, [
+                    const got = await reachedOf(ports, asking, [
                         'machines',
                         'ssh',
                         field(input, 'machine'),
@@ -84,7 +89,7 @@ function reachOf(run: Run, meta: Meta, session: Session): readonly Handler[] {
                 stepped(meta, async (asking, input) => {
                     const command = words(input, 'command');
                     const machine = field(input, 'machine');
-                    const got = await reachedOf(run, asking, [
+                    const got = await reachedOf(ports, asking, [
                         'machines',
                         'exec',
                         machine,
@@ -116,8 +121,8 @@ function personless(
 }
 
 // value: whether the words name a call of a paired Mac no build can make yet.
-function recovers(run: Run, args: readonly string[]): boolean {
-    const [call, found] = run.composed.named?.(args) ?? ['', false];
+function recovers(ports: Pick<Composed, 'named'>, args: readonly string[]): boolean {
+    const [call, found] = ports.named?.(args) ?? ['', false];
     return found && unmade.has(call);
 }
 
@@ -132,22 +137,34 @@ function recovers(run: Run, args: readonly string[]): boolean {
 // before ssh runs. `machines unlock` and `machines wake` are refused in one sentence, whatever follows them, with Spwn
 // open or closed, and nothing is asked.
 export async function reached(
-    run: Run,
+    ports: Pick<
+        Composed,
+        | 'engine'
+        | 'name'
+        | 'named'
+        | 'needsTerminal'
+        | 'noRecovery'
+        | 'notOpen'
+        | 'reaches'
+        | 'refusedLast'
+        | 'seat'
+        | 'ssh'
+    >,
     context: Context,
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    if (recovers(run, args)) {
-        return say(out, run.composed.noRecovery, 'refused');
+    if (recovers(ports, args)) {
+        return say(out, ports.noRecovery, 'refused');
     }
-    const { name = '', needsTerminal, reaches = [], seat, ssh = '' } = run.composed;
+    const { name = '', needsTerminal, reaches = [], seat, ssh = '' } = ports;
     let exit = 0;
     const session: Session = async (asking, argv) => {
         const [program = '', ...rest] = argv;
         exit = (await seat?.session(asking, program, rest)) ?? 0;
     };
     const program = new Program({
-        calls: reaches.flatMap((meta) => reachOf(run, meta, session)),
+        calls: reaches.flatMap((meta) => reachOf(ports, meta, session)),
         name,
     });
     const [named, found] = program.named(args);
@@ -162,7 +179,7 @@ export async function reached(
         answered = await answeredHere(program, context, out, args);
     } catch (error) {
         if (error === closed) {
-            return await unopened(run, context, out);
+            return await unopened(ports, context, out);
         }
         throw error;
     }

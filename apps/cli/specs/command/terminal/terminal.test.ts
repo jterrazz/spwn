@@ -356,4 +356,13 @@ describe('terminal', () => {
             true,
         ]);
     });
+
+    test('puts the name supplied at the terminal before the option separator', async () => {
+        // Given - an unnamed Mac and an explicit end of the command options
+        const person = new Person({ answer: 'macbook', here: true });
+        const result = await seated(person, [], '', 'init', '--');
+
+        // Then - the engine sees the name as an option of init
+        expect(result).toStrictEqual([0, 'init --name macbook --\n', '']);
+    });
 });

@@ -7,7 +7,6 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
 import { describe, expect, test } from 'vitest';
 
-import { halting } from '../../../application/command/halting.ts';
 import { Run } from '../../../application/command/run.ts';
 import type { Answer } from '../../../application/gateway/engine.ts';
 import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
@@ -60,7 +59,7 @@ async function interrupting(
         named: () => ['images.build', true],
         tooLate: said['too-late'],
     });
-    const exit = await halting(run, { context, gone, typed: words });
+    const exit = await run.do(context, words, gone);
     return { err: errors.said, exit, out: out.said };
 }
 
@@ -147,5 +146,17 @@ describe('halting', () => {
 
         // Then - it says no more than its answer
         expect(told).toStrictEqual({ err: '', exit: 0, out: 'built\n' });
+    });
+
+    test('a forwarded --json keeps the cancellation notice on the terminal', async () => {
+        // Given - the other program takes --json while the person reads the command as text
+        const result = await interrupting(late, [...typed, '--', 'tool', '--json']);
+
+        // Then - the engine answer and the reason use the same output as an uninterrupted command
+        expect(result).toStrictEqual({
+            err: 'the cancel came too late, so `spwn-next images build machines/dev.yaml -- tool --json` ran to its end\n',
+            exit: 130,
+            out: 'built\n',
+        });
     });
 });

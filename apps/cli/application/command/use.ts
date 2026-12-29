@@ -1,5 +1,3 @@
-import { openOf } from '@spwn/core/engine/engine/contract/open';
-import { desktopKey } from '@spwn/core/engine/engine/contract/preferences';
 import {
     here,
     noMachine,
@@ -13,16 +11,15 @@ import { Program } from '@spwn/core/kernel/command/command';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held } from '@spwn/core/kernel/failure/failure';
 
-import { UnopenedError } from '../gateway/engine.ts';
-import type { Message, Output } from '../gateway/output.ts';
+import type { Output } from '../gateway/output.ts';
 import { BrokenError, terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
+import type { Composed, Dated } from './composed.ts';
 import { known } from './existing.ts';
-import { answeredHere } from './local.ts';
-import { refuse, say } from './refused.ts';
-import type { Run } from './run.ts';
+import { refuse } from './refused.ts';
 import { back, nameless } from './unnamed.ts';
-import { refusedBefore } from './unopened.ts';
+
+type Choosing = Dated<'uses'> & Pick<Composed, 'engine' | 'header' | 'name' | 'terminal'>;
 
 // value: when a choice was made, in UTC; the start of time when it says no time RFC 3339 reads.
 export function chosenAt(choice: Choice): Date {
@@ -59,13 +56,13 @@ function said(terminal: string, choice: Choice | undefined): Used {
 // turn, and is refused when the terminal used no other. The choice is kept whole. A choice that is not whole is
 // refused bare, and is replaced by the machine named: `-` and This Mac both bring the terminal back to This Mac, since
 // the one used before cannot be read either.
-async function chose(run: Run, context: Context, typed: string): Promise<Used> {
-    const { now, uses } = run.composed;
+async function chose(ports: Choosing, context: Context, typed: string): Promise<Used> {
+    const { now, uses } = ports;
     let terminal = '';
     try {
-        terminal = (await run.composed.terminal?.()) ?? '';
+        terminal = (await ports.terminal?.()) ?? '';
     } catch (error) {
-        await nameless(run, context, typed, error);
+        await nameless(ports, context, typed, error);
         return nowhere;
     }
     if (!terminalName.test(terminal) || uses === undefined) {
@@ -80,7 +77,7 @@ async function chose(run: Run, context: Context, typed: string): Promise<Used> {
     const { kept, lost } = await leaving(uses, context, terminal);
     const named = machineFor(lost && typed === back ? here : typed, kept, terminal);
     const machine = typed === back ? await current(uses, context, named) : named;
-    await judged(run, context, machine);
+    await judged(ports, context, machine);
     const next = choiceOf(machine, kept, now());
     await uses.write(context, terminal, next);
     return said(terminal, next);
@@ -111,13 +108,17 @@ async function leaving(
 
 // invariant: a machine the engine does not know is refused with the names it does, and nothing is kept; with no engine to
 // answer, the machine is kept and said to be unchecked, since the terminal's choice is made with Spwn closed as open.
-async function judged(run: Run, context: Context, machine: string): Promise<void> {
+async function judged(
+    ports: Pick<Composed, 'engine' | 'header'>,
+    context: Context,
+    machine: string,
+): Promise<void> {
     if (machine === '') {
         return;
     }
-    const found = await known(run, context, machine);
+    const found = await known(ports, context, machine);
     if (found === undefined) {
-        run.composed.header?.unchecked(machine);
+        ports.header?.unchecked(machine);
         return;
     }
     if (!found.there) {
@@ -162,16 +163,18 @@ function inOrder(used: Used): Used {
 // invariant: `use` is answered here, with an engine or without: it is the state of the terminal that types it, read by
 // its words, its argument and its help as every command is, and an engine is asked only which machines there are. Words that name no `use` are not asked here.
 export async function use(
-    run: Run,
+    ports: Choosing,
     context: Context,
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
     const program = new Program({
         calls: [
-            bind(useOf, async (asking, input) => inOrder(await chose(run, asking, input.machine))),
+            bind(useOf, async (asking, input) =>
+                inOrder(await chose(ports, asking, input.machine)),
+            ),
         ],
-        name: run.composed.name ?? '',
+        name: ports.name ?? '',
     });
     const [named, found] = program.named(args);
     if (!found || named !== useOf.name) {
@@ -189,9 +192,13 @@ export async function use(
 
 // invariant: a choice whose machine was renamed while the engine could not rewrite it follows the new name, and says
 // it first; the choice is rewritten to it, and one that cannot be rewritten says it again at the next command.
-export async function followed(run: Run, context: Context, choice: Choice): Promise<Choice> {
-    const { header, uses } = run.composed;
-    const terminal = (await run.composed.terminal?.()) ?? '';
+export async function followed(
+    ports: Pick<Composed, 'header' | 'terminal' | 'uses'>,
+    context: Context,
+    choice: Choice,
+): Promise<Choice> {
+    const { header, uses } = ports;
+    const terminal = (await ports.terminal?.()) ?? '';
     const machine = choice.machine ?? '';
     const now = await uses?.renamed(context, machine);
     if (now === undefined || now === '') {
@@ -205,65 +212,4 @@ export async function followed(run: Run, context: Context, choice: Choice): Prom
         return next;
     }
     return next;
-}
-
-// value: the words of what refused the desktop app's start: an error's message, or the words thrown.
-function causeOf(refused: unknown): string {
-    if (refused instanceof Error) {
-        return refused.message;
-    }
-    return typeof refused === 'string' ? refused : '';
-}
-
-// value: what the command line says of an app that did not start, with what to do when what refused it says so.
-function repaired(says: Message | undefined, refused: unknown): Message | undefined {
-    return says === undefined || !(refused instanceof UnopenedError)
-        ? says
-        : { ...says, repair: refused.repair };
-}
-
-// invariant: `open` is read by the words, flags and help of every command, and asks no engine: it asks the desktop
-// app to start, open or not, and the app starts the engine. It says so once the app was asked, and what refused it,
-// screened, when it could not be started; a last start its engine refused is read before the app is asked, since the
-// next start blanks it, and said after, so an engine that will refuse again is never only said to be opening; a program the folder names is said, and is not the one asked. Words that
-// name no `open` are not asked here.
-export async function opened(
-    run: Run,
-    context: Context,
-    out: Output,
-    args: readonly string[],
-): Promise<number | undefined> {
-    const { desktop, header, name = '', notOpened, opening, strayed } = run.composed;
-    let refused: unknown;
-    let before = '';
-    const program = new Program({
-        calls: [
-            bind(openOf, async (asking, input) => {
-                if ((await strayed?.(desktopKey)) === true) {
-                    header?.strayed(desktopKey);
-                }
-                before = await refusedBefore(run, asking);
-                try {
-                    await desktop?.open(asking, input.background === 'true');
-                } catch (error) {
-                    refused = error;
-                }
-                return {};
-            }),
-        ],
-        name,
-    });
-    const [named, found] = program.named(args);
-    if (!found || named !== openOf.name) {
-        return undefined;
-    }
-    const answered = await answeredHere(program, context, out, args);
-    if (answered !== undefined) {
-        return answered === 'helped' ? 0 : answered;
-    }
-    if (refused !== undefined) {
-        return say(out, repaired(notOpened, refused), 'failed', causeOf(refused));
-    }
-    out.answer({ call: '', document: undefined, words: `${opening?.says ?? ''}\n${before}` });
-    return opening?.exit ?? 0;
 }
