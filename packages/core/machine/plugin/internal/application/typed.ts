@@ -1,18 +1,15 @@
-import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
+import type { Planning } from './access.ts';
 import { appsApart, saidApart } from './apart.ts';
 import { followedPolicies } from './followed.ts';
 import { agentTakings } from './giving.ts';
 import { recorded, recordNamed, sourcedNames } from './naming.ts';
+import type { Chosen, LeftCopy } from './plan.ts';
 import { errorOf, read } from './reading.ts';
-import type { Chosen, Handed } from './reading.ts';
 import { readsOf } from './reads.ts';
-import type { LeftCopy } from './receipts.ts';
 import type { Policies } from './resolving.ts';
 import { sightedOf } from './sighted.ts';
-
-type At = { readonly handed: Handed; readonly machine: Machine };
 
 // value: the tools seen of the plugins the file names, and a sentence for each plugin that could not be read.
 type Sighted = { readonly seen: readonly LeftCopy[]; readonly unread: readonly string[] };
@@ -21,7 +18,7 @@ type Sighted = { readonly seen: readonly LeftCopy[]; readonly unread: readonly s
 // read without it.
 async function apart(
     context: Context,
-    { handed, machine }: At,
+    { handed, machine }: Planning,
     asked: { readonly policies: Policies | undefined; readonly wanted: readonly string[] },
 ): Promise<readonly [readonly Chosen[], readonly string[]]> {
     const { policies, wanted } = asked;
@@ -53,7 +50,7 @@ function unreadOf(name: string, error: unknown): string {
 // share their reads, so each manager is asked its list once. None for a machine that follows no file.
 export async function sightedHere(
     context: Context,
-    { handed, machine: asked }: At,
+    { handed, machine: asked }: Planning,
     records: readonly Install[],
 ): Promise<Sighted> {
     try {
@@ -83,7 +80,7 @@ export async function sightedHere(
 // finds it by them, a plugin that a file placed as much as one a person installed.
 async function markedOf(
     context: Context,
-    { handed, machine }: At,
+    { handed, machine }: Planning,
     names: readonly string[],
 ): Promise<readonly string[]> {
     const { acts } = await agentTakings(context, handed, machine, { names });
@@ -93,7 +90,7 @@ async function markedOf(
 // invariant: a name a person typed is a recorded plugin, one whose marks are on the machine (`markedOf`), or one whose tool is seen there, which is left. Any other is refused as not installed.
 export async function typedOf(
     context: Context,
-    { handed, machine }: At,
+    { handed, machine }: Planning,
     records: readonly Install[],
     asked: { readonly names: readonly string[] },
 ): Promise<Sighted & { readonly marked: readonly string[]; readonly named: readonly string[] }> {

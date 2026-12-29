@@ -3,9 +3,8 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { Install } from '../../contract/documents.ts';
 import { heldUnlessAbsent, inventoryOf } from './held.ts';
-import type { Notice } from './planning.ts';
+import type { Left, Notice } from './plan.ts';
 import { errorOf } from './reading.ts';
-import type { Left } from './receipts.ts';
 
 // invariant: a removal forgets what Spwn installed only once its manager can say what it holds. A receipt that cannot be
 // read beside a manager that answers is a copy that is missing or no longer Spwn's; beside one that does not, nothing

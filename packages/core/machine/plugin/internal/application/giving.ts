@@ -5,6 +5,7 @@ import type { Install } from '../../contract/documents.ts';
 import { isSaid } from '../domain/agented.ts';
 import type { Given } from '../domain/agented.ts';
 import { agents, agentsOf, unservedOf } from '../domain/agents.ts';
+import type { PlanSources } from './access.ts';
 import { agentRemovals, agentSteps, homeOf, pathsOf } from './agentry.ts';
 import type { Home } from './agentry.ts';
 import { defaultKeys, defaultsOf, defaultSteps, defaultTakings } from './defaulting.ts';
@@ -13,8 +14,7 @@ import type { Library } from './gateway/gateway.ts';
 import { heldOf } from './holders.ts';
 import type { Merges } from './joining.ts';
 import { outlived } from './older.ts';
-import type { Act, Notice } from './planning.ts';
-import type { Handed } from './reading.ts';
+import type { Act, Notice } from './plan.ts';
 
 // value: a plugin's manifest as the Library gives it now, none when it holds none or cannot read it.
 export async function manifestOf(
@@ -110,7 +110,7 @@ function sumFor({ runs, source }: Summed, home: Home): string {
 // names any other plugin, a change of what Spwn placed.
 export async function agentActs(
     context: Context,
-    handed: Handed,
+    handed: PlanSources,
     machine: Machine,
     given: {
         readonly read: readonly Summed[];
@@ -181,7 +181,7 @@ export function takenFrom(
 // every skill and server, is taken back by what the machine says, with no manifest.
 export async function agentTakings(
     context: Context,
-    handed: Handed,
+    handed: PlanSources,
     machine: Machine,
     given: { readonly names: readonly string[] },
 ): Promise<Gave> {

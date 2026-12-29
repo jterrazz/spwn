@@ -7,8 +7,7 @@ import type { Links } from '../../contract/provider.ts';
 import { leftThere, takenBy } from '../domain/follow.ts';
 import { way } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
-import type { Act, Notice } from './planning.ts';
-import type { Chosen } from './reading.ts';
+import type { Act, Chosen, Notice } from './plan.ts';
 
 type Given = {
     readonly acts: readonly Act[];

@@ -16,11 +16,10 @@ import { allow } from './contract/allow.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
 import type { Standing } from './contract/documents.ts';
 import { importOf, installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
+import type { Handed } from './internal/application/access.ts';
 import { allowing } from './internal/application/allowing.ts';
 import { blank } from './internal/application/blank.ts';
-import type { Declared } from './internal/application/followed.ts';
 import { plansOf } from './internal/application/foretelling.ts';
-import type { Root } from './internal/application/gateway/gateway.ts';
 import { importing } from './internal/application/importing.ts';
 import { knownFirst } from './internal/application/knownfirst.ts';
 import { prepareUpdate } from './internal/application/moving.ts';
@@ -40,7 +39,6 @@ import {
 } from './internal/application/pins.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import { recordsOf } from './internal/application/reading.ts';
-import type { Handed } from './internal/application/reading.ts';
 import { commanded } from './internal/application/removing.ts';
 import { standings } from './internal/application/standing.ts';
 import { needingOf } from './internal/application/undoing.ts';
@@ -56,8 +54,6 @@ import {
 } from './internal/infrastructure/memory/installs.ts';
 import type { Born } from './internal/infrastructure/memory/installs.ts';
 import { plugins as drawn } from './internal/infrastructure/page/plugins.ts';
-
-export type { Root } from './internal/application/gateway/gateway.ts';
 
 // value: a guest that does not exist yet, and the version its managers answer, which a preview is planned with.
 export const blanks = { blank, unchosen } as const;
@@ -77,7 +73,9 @@ export const carried: Carry = carriedOf(store.name);
 // what the file a machine follows declares under a key, which a command typed by hand reads the file's policy from; and
 // the home of the account the engine runs in with the one door a folder is opened through, which an import writes its
 // draft below.
-export type Given = {
+export type Given = Partial<
+    Pick<Handed, 'confine' | 'declared' | 'escalates' | 'root' | 'wait'>
+> & {
     readonly home?: Home | undefined;
     readonly born?: Born | undefined;
     readonly plugin?: Read | undefined;
@@ -85,11 +83,6 @@ export type Given = {
     readonly file?: Kept | undefined;
     readonly pack?: Read | undefined;
     readonly shelf: Shelf;
-    readonly root?: Root | undefined;
-    readonly escalates?: ((program: string) => boolean) | undefined;
-    readonly confine?: ((argv: readonly string[]) => readonly string[]) | undefined;
-    readonly wait?: ((ms: number, cancelled?: AbortSignal) => Promise<void>) | undefined;
-    readonly declared?: Declared | undefined;
 };
 
 // value: the page of a machine's plugins, read by their list, offering the acts it draws.

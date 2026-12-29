@@ -1,4 +1,3 @@
-import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { App } from '../../../../plugin/manifest.ts';
 import type { Changed, Install } from '../../contract/documents.ts';
@@ -7,6 +6,7 @@ import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Receipt } from '../domain/record.ts';
 import { installs, names } from '../domain/steps.ts';
+import type { At, Handed, Planning, Recording } from './access.ts';
 import { afresh } from './afresh.ts';
 import { alone, besides, foundAgain, leaving, without } from './elsewhere.ts';
 import type { Copies } from './elsewhere.ts';
@@ -16,7 +16,6 @@ import { inherited } from './inheriting.ts';
 import { accountOf, programOf } from './later.ts';
 import { keptNew } from './oldest.ts';
 import type { Need } from './oldest.ts';
-import type { Handed } from './reading.ts';
 import { heldBefore } from './receipts.ts';
 import { refreshed } from './refreshed.ts';
 import { run } from './running.ts';
@@ -24,8 +23,6 @@ import { saidStays } from './saying.ts';
 import { put, save, settled } from './settling.ts';
 import { namesOf, stopped, unfinished } from './stopping.ts';
 import { takings } from './taking.ts';
-
-type At = { readonly handed: Handed; readonly machine: Machine };
 
 export type Moving = {
     readonly app: App;
@@ -70,7 +67,7 @@ function drafted(
 // value: the receipts of the old copy the plugin leaves behind, written on the records of the plugins that need them.
 async function passedOn(
     context: Context,
-    at: At,
+    at: Recording,
     old: Install,
     kept: (name: string) => boolean,
 ): Promise<void> {
@@ -120,7 +117,7 @@ function startedOf(
 
 // value: the steps that bring the new copy of a move, the names they bring, what the machine holds of it already, and
 // the sources that were not asked for it.
-async function bringing(context: Context, { machine }: At, moving: Moving) {
+async function bringing(context: Context, { machine }: Planning, moving: Moving) {
     const { app, needs, old, source, to } = moving;
     const { plugin } = old;
     const by = way(to);
@@ -155,7 +152,7 @@ async function bringing(context: Context, { machine }: At, moving: Moving) {
 
 async function installed(
     context: Context,
-    at: At,
+    at: At<Handed>,
     moving: Moving,
     behind: Copies,
 ): Promise<Installed> {
@@ -194,7 +191,7 @@ async function installed(
 }
 
 // value: the steps that take the old copy back, the names the move leaves there, and what says why each other one stays.
-async function takingBack(context: Context, at: At, { old, records, to }: Moving) {
+async function takingBack(context: Context, at: Planning, { old, records, to }: Moving) {
     const others = shared(
         old,
         records.filter((one) => one.plugin !== old.plugin),
@@ -212,7 +209,7 @@ async function takingBack(context: Context, at: At, { old, records, to }: Moving
 
 // value: what a move would do, in its order: the new copy brought, then the old one taken back, and what it says of the
 // sources it did not ask.
-export async function foreseen(context: Context, at: At, moving: Moving) {
+export async function foreseen(context: Context, at: Planning, moving: Moving) {
     const { acts, staying } = await takingBack(context, at, moving);
     const brought = await bringing(context, at, moving);
     return {
@@ -225,7 +222,7 @@ export async function foreseen(context: Context, at: At, moving: Moving) {
 // take back is judged first, so a removal the manager refuses stops the move before anything runs, and each copy is
 // checked once more by its receipt just before its removal. A package another plugin needs stays, and its receipt passes
 // to that plugin before the record names the new copy.
-export async function switched(context: Context, at: At, moving: Moving): Promise<Changed> {
+export async function switched(context: Context, at: At<Handed>, moving: Moving): Promise<Changed> {
     const { handed, machine } = at;
     const { old, to } = moving;
     const { acts, leaves, staying } = await takingBack(context, at, moving);

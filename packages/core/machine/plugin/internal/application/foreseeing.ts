@@ -14,7 +14,7 @@ import type { Library } from './gateway/gateway.ts';
 import { apiece, missing, several } from './grouped.ts';
 import type { Answer } from './grouped.ts';
 import { inventoryOf, signProbes } from './held.ts';
-import type { Chosen } from './reading.ts';
+import type { Chosen } from './plan.ts';
 import type { Reads, Together, Words } from './reads.ts';
 
 export { readsOf } from './reads.ts';

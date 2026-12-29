@@ -1,8 +1,8 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
-import type { Act, Notice } from './planning.ts';
+import type { PlanSources } from './access.ts';
+import type { Act, Chosen, Notice } from './plan.ts';
 import { promised } from './reading.ts';
-import type { Chosen, Handed } from './reading.ts';
 
 type Given = {
     readonly acts: readonly Pick<Act, 'plugin'>[];
@@ -13,7 +13,7 @@ type Given = {
 // value: the commands of the plugins of a plan and of those already installed, by the name of each plugin.
 async function given(
     context: Context,
-    { library }: Handed,
+    { library }: Pick<PlanSources, 'library'>,
     { chosen, records }: Given,
 ): Promise<ReadonlyMap<string, readonly string[]>> {
     const all = new Map(promised(chosen));
@@ -28,7 +28,7 @@ async function given(
 // them, and which one is not Spwn's to choose. It refuses nothing, and a plan that installs neither says nothing.
 export async function rivals(
     context: Context,
-    handed: Handed,
+    handed: Pick<PlanSources, 'library'>,
     asked: Given,
 ): Promise<readonly Notice[]> {
     const coming = new Set(asked.acts.map((act) => act.plugin));

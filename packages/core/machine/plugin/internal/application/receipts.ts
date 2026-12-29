@@ -1,11 +1,10 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
+import type { Why } from '../domain/reasons.ts';
 import { unsure } from '../domain/record.ts';
-import type { Exact } from './exact.ts';
 import { copyOf, evident } from './identity.ts';
-import type { Act } from './planning.ts';
-import type { Why } from './saying.ts';
+import type { Act, Exact, Left } from './plan.ts';
 
 // invariant: success can mean already installed. An unrecognized or missing summary grants no receipt.
 export function installedBy(exact: Exact, ran: Ran, update: boolean): boolean {
@@ -100,17 +99,6 @@ export async function leftBecause(
         ? 'confirmed'
         : undefined;
 }
-
-// value: a copy an update leaves, by the plugin that names it and its manager, and why.
-export type LeftCopy = {
-    readonly name: string;
-    readonly plugin: string;
-    readonly way: string;
-    readonly why: Why;
-};
-
-// value: a package a removal leaves, and whether it is a copy a move left by another manager.
-export type Left = LeftCopy & { readonly moved?: true };
 
 // value: what a removal says of the copies a move left by another manager, each only while it can be read there.
 async function behind(context: Context, machine: Machine, record: Install): Promise<Left[]> {

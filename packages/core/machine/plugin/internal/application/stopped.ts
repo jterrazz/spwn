@@ -2,7 +2,7 @@ import { progressOf } from '../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { Done } from '../../contract/documents.ts';
-import type { Act } from './planning.ts';
+import type { Act } from './plan.ts';
 
 // value: the steps done so far, and whether they are those of an update.
 type Told = { readonly steps: readonly Done[]; readonly update: boolean };

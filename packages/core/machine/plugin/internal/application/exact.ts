@@ -11,6 +11,7 @@ import { isVersion } from '../domain/versioned.ts';
 import { quoted } from '../domain/written.ts';
 import { own } from './archive.ts';
 import type { Lists } from './archive.ts';
+import type { Exact, Later } from './plan.ts';
 
 // value: the manager of a way, as its provider asks it whether it holds a name, and how a sentence names it and one
 // of its packages; none for a way with no manager to ask.
@@ -183,17 +184,6 @@ export async function newest(
     }
     return each;
 }
-
-// value: a name a step asks its manager for, the way it asks it by, and the version the plan named it at.
-export type Exact = { readonly name: string; readonly version: string; readonly way: string };
-
-// value: a name a step asks a manager that an earlier step of the same plan installs: the way it asks it by, and the
-// step that asks it at the version the manager answers once it is installed.
-export type Later = {
-    readonly name: string;
-    readonly way: string;
-    readonly build: (version: string) => Step;
-};
 
 // value: how a sentence of a plan names the manager of a way.
 export function managerOf(way: string): string {

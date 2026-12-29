@@ -9,6 +9,7 @@ import { managersOf, way } from '../domain/method.ts';
 import { providerOf, sameName } from '../domain/providers/registry.ts';
 import { same } from '../domain/record.ts';
 import { installs, names, updates } from '../domain/steps.ts';
+import type { Planning, PlanSources } from './access.ts';
 import { reading, refreshingAnew } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { saidBeside } from './asides.ts';
@@ -18,14 +19,12 @@ import { manifestOf } from './giving.ts';
 import { lost } from './held.ts';
 import { confirming } from './judged.ts';
 import { journaled, silences } from './noting.ts';
-import type { Act, Notice } from './planning.ts';
+import type { Act, LeftCopy, Notice } from './plan.ts';
 import { errorOf, read } from './reading.ts';
-import type { Handed } from './reading.ts';
-import type { LeftCopy } from './receipts.ts';
 import { owned } from './sharing.ts';
 
 // value: what an update of one record reads: the brick's handed ports, the machine, and the lists apt is asked from.
-type At = { readonly handed: Handed; readonly machine: Machine; readonly lists: Lists };
+type At = Planning & { readonly lists: Lists };
 
 // value: what an update says of a manager taken off the machine since Spwn installed it; none for any other plugin.
 export async function goneOf(
@@ -44,7 +43,7 @@ export async function goneOf(
 // its script is not even fetched.
 export async function unlessGone(
     context: Context,
-    handed: Handed,
+    handed: PlanSources,
     machine: Machine,
     records: readonly Install[],
 ): Promise<{ readonly here: readonly Install[]; readonly left: readonly Notice[] }> {

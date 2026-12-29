@@ -11,10 +11,10 @@ import { way } from '../domain/method.ts';
 import { dpkgQuery } from '../domain/pathed.ts';
 import { unchosen } from '../domain/versioned.ts';
 import { quoted } from '../domain/written.ts';
+import type { Handed } from './access.ts';
 import { finding } from './finding.ts';
 import type { Found } from './finding.ts';
-import type { Act } from './planning.ts';
-import type { Chosen, Handed } from './reading.ts';
+import type { Act, Chosen } from './plan.ts';
 import type { Policies } from './resolving.ts';
 import { probed } from './system.ts';
 import type { Waiting } from './system.ts';
@@ -248,7 +248,7 @@ export async function oldEnough(
 // value: the installed plugins that say the oldest Node they run on, each with it. One the Library no longer gives says none.
 export async function needingNode(
     context: Context,
-    { library }: Handed,
+    { library }: Pick<Handed, 'library'>,
     records: readonly Pick<Install, 'plugin'>[],
 ): Promise<readonly Need[]> {
     const needs: Need[] = [];

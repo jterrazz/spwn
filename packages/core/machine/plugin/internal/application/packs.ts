@@ -6,10 +6,10 @@ import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { pasted } from '../../../../kernel/step/pasted.ts';
 import { noPack } from '../../contract/modes.ts';
+import type { Handed } from './access.ts';
 import { prepare } from './key.ts';
 import type { Asked } from './key.ts';
 import { entriesIn, policiesOf } from './pins.ts';
-import type { Handed } from './reading.ts';
 import type { Policies } from './resolving.ts';
 
 // value: the two keys of a Machinefile this brick gives, by their names.
@@ -35,7 +35,7 @@ function namesUnder(context: Context, key: string): readonly string[] {
 // order its first pack names it.
 export async function packed(
     context: Context,
-    handed: Handed,
+    handed: Pick<Handed, 'library'>,
     packs: readonly string[],
 ): Promise<readonly string[]> {
     const plugins: string[] = [];

@@ -1,4 +1,3 @@
-import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as declared } from '../../../../kernel/failure/failure.ts';
 import type { App, Manifest } from '../../../../plugin/manifest.ts';
@@ -12,6 +11,7 @@ import { finding } from './finding.ts';
 import type { Library } from './gateway/gateway.ts';
 import { handHeld, installable, installedOn } from './held.ts';
 import { heldBy, once } from './keeping.ts';
+import type { Holdings } from './keeping.ts';
 import type { Waiting } from './system.ts';
 
 function failureOf(thrown: unknown): Error {
@@ -41,8 +41,7 @@ function policyOf(name: string, policies: Policies | undefined): Policy {
 // managers the plugins its plan names bring, read once and only when a resolution would bring a manager, the manager
 // each recorded plugin was installed by, and what the machine answered of each manager and of the globals of each,
 // each read once per plan, with the managers that are there and fail (`failing`).
-export type Resolving = {
-    readonly machine: Machine;
+type Resolving = Holdings & {
     readonly system: System;
     readonly policies: Policies | undefined;
     readonly named: () => Promise<readonly string[]>;
@@ -50,7 +49,6 @@ export type Resolving = {
     readonly recorded: ReadonlyMap<string, string>;
     readonly seen: Map<string, Promise<boolean>>;
     readonly failing: Set<string>;
-    readonly globals: Map<string, Promise<readonly string[]>>;
     readonly wait: Waiting;
 };
 

@@ -1,8 +1,9 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { PlanSources } from './access.ts';
 import { carries } from './giving.ts';
+import type { Chosen } from './plan.ts';
 import { read } from './reading.ts';
-import type { Chosen, Handed } from './reading.ts';
 import type { Policies } from './resolving.ts';
 
 // value: what the other key of the file plans beside this one: the plugins it lists before this key's plugins, and
@@ -18,7 +19,7 @@ export type Beside = () => Promise<{
 // plan gives a skill or a server, and a plan of no file is its own union.
 export async function wholeOf(
     context: Context,
-    handed: Handed,
+    handed: PlanSources,
     machine: Machine,
     given: {
         readonly chosen: readonly Chosen[];

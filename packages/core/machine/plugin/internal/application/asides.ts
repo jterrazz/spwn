@@ -3,17 +3,20 @@ import type { Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Dry, Moved } from '../../contract/provider.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import type { Planning } from './access.ts';
 import { holding, rehearsed } from './alongside.ts';
-import type { At } from './alongside.ts';
 import type { Lists } from './archive.ts';
 import { managerOf } from './exact.ts';
-import type { Exact } from './exact.ts';
 import { journaled } from './noting.ts';
-import type { Act, Notice } from './planning.ts';
+import type { Act, Exact, Notice } from './plan.ts';
 import { recordsOf } from './reading.ts';
 
 // value: `asked` for an update a person asks for, never the one of a file a machine follows.
-type Asked = At & { readonly asked?: boolean; readonly lists: Lists; readonly update: boolean };
+type Asked = Planning & {
+    readonly asked?: boolean;
+    readonly lists: Lists;
+    readonly update: boolean;
+};
 
 // value: the status of a command of a manager that is not there.
 const missing = 127;
@@ -47,7 +50,7 @@ type Others = { readonly foreign: readonly string[]; readonly ours: readonly str
 // holds them.
 async function othersOf(
     context: Context,
-    at: At,
+    at: Planning,
     asked: readonly Exact[],
     all: readonly Moved[],
 ): Promise<Others> {

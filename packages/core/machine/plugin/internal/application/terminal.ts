@@ -6,7 +6,7 @@ import { program } from '../../../../kernel/configuration/place.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
-import type { Planned } from './planning.ts';
+import type { Planned } from './plan.ts';
 import { probed } from './system.ts';
 import type { Waiting } from './system.ts';
 

@@ -2,7 +2,6 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { shownWords } from '../../../../kernel/secret/address.ts';
-import type { Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { noManager, recordUnreadable, unknown } from '../../contract/modes.ts';
 import { always, brings, way } from '../domain/method.ts';
@@ -11,46 +10,19 @@ import { order } from '../domain/order.ts';
 import { named } from '../domain/places.ts';
 import { unbrought } from '../domain/resolution.ts';
 import { quoted } from '../domain/written.ts';
-import type { Declared } from './followed.ts';
+import type { PlanSources } from './access.ts';
 import { foreseeHeld } from './foreseeing.ts';
-import type { Library, Records, Root } from './gateway/gateway.ts';
+import type { Records } from './gateway/gateway.ts';
 import { allOf, bringersOf } from './managed.ts';
 import type { Listing } from './managed.ts';
 import { namedBy } from './named.ts';
+import type { Selection } from './named.ts';
 import { missingPlugin } from './naming.ts';
+import type { Chosen } from './plan.ts';
 import { readsOf } from './reads.ts';
 import { loaded, unasked } from './resolving.ts';
-import type { Loaded, Policies } from './resolving.ts';
+import type { Loaded } from './resolving.ts';
 import { systemOf } from './system.ts';
-import type { Waiting } from './system.ts';
-
-// value: what the brick is handed: the Library, the records, the port of root of each machine, the guard that says
-// whether a program reaches root by itself, the confinement a script that is no admin step runs under on a Mac, the
-// kernel's wait a probe of a machine's system is timed by, and what the file a machine follows declares under a key.
-export type Handed = {
-    readonly library: Library;
-    readonly records: Records;
-    readonly root: Root | undefined;
-    readonly escalates: ((program: string) => boolean) | undefined;
-    readonly confine: ((argv: readonly string[]) => readonly string[]) | undefined;
-    readonly wait: Waiting;
-    readonly declared?: Declared | undefined;
-};
-
-// value: a plugin of a plan, read: its manifest, the method chosen for the machine, when it has an app, the digest of
-// what the Library gave, which the owner consents to, and, for an item kept by the manager that installed it, the
-// manager the policy now picks (`moves`) and what in the policy forbids the one it is kept by (`forbidden`); and the
-// copy its shells find that Spwn did not install, which stays as it is (`theirs`).
-export type Chosen = {
-    readonly name: string;
-    readonly manifest: Manifest;
-    readonly method: Method | undefined;
-    readonly runs: string;
-    readonly source: string;
-    readonly moves?: string | undefined;
-    readonly forbidden?: string | undefined;
-    readonly theirs?: string | undefined;
-};
 
 // value: what is thrown, as the error it is, or one that says it.
 export function errorOf(thrown: unknown): Error {
@@ -59,8 +31,8 @@ export function errorOf(thrown: unknown): Error {
 
 export async function recordsOf(
     context: Context,
-    handed: Handed,
-    machine: Machine,
+    handed: Pick<PlanSources, 'records'>,
+    machine: Pick<Machine, 'name'>,
 ): Promise<readonly Install[]> {
     let kept: Awaited<ReturnType<Records['of']>>;
     try {
@@ -210,19 +182,19 @@ function chosenOf(
 // install refuses the whole plan.
 export async function read(
     context: Context,
-    handed: Handed,
+    handed: PlanSources,
     asking: Machine,
-    asked: {
-        readonly wanted: readonly string[];
-        readonly requiring: boolean;
-        readonly policies?: Policies | undefined;
-    },
+    asked: Selection & { readonly requiring: boolean },
 ): Promise<readonly Chosen[]> {
     const reads = readsOf(context, asking);
     const { machine } = reads;
     const system = await systemOf(context, machine, handed.wait);
     const records = await recordsOf(context, handed, machine);
-    const library = await foreseeHeld(context, reads, { ...handed, system, wanted: asked.wanted });
+    const library = await foreseeHeld(context, reads, {
+        library: handed.library,
+        system,
+        wanted: asked.wanted,
+    });
     const managers = namedBy(context, library, asked);
     const kept = unasked();
     const recorded = new Map(records.map((one) => [one.plugin, one.way] as const));

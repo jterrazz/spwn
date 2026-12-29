@@ -1,4 +1,4 @@
-import type { Machine, Ran } from '../../../../extension/machine.ts';
+import type { Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { shownAddress } from '../../../../kernel/secret/address.ts';
 import type { InstalledIf, Manifest } from '../../../../plugin/manifest.ts';
@@ -9,18 +9,16 @@ import { fileAnswer, fileInfo, plain } from '../domain/packaged.ts';
 import type { Package } from '../domain/packaged.ts';
 import { mas, namedApps } from '../domain/providers/mas.ts';
 import { inC } from '../domain/spoken.ts';
+import type { Planning } from './access.ts';
 import { followedPolicies } from './followed.ts';
 import { lookup, saysAbsent } from './held.ts';
 import { allOf } from './managed.ts';
 import { sourcedNames } from './naming.ts';
 import { errorOf } from './reading.ts';
-import type { Handed } from './reading.ts';
 import { probed } from './system.ts';
 
 // value: how long mas and pkgutil are given to answer, in milliseconds, each asked beside the others.
 export const answering = 5000;
-
-type At = { readonly handed: Handed; readonly machine: Machine };
 
 // value: the apps found; a sentence for each list that was not read; and the plugins that list would have said.
 type Found = {
@@ -46,7 +44,7 @@ function unreadOf(what: string, why: string, missed: readonly string[]): Found {
 // value: what a program answered in its time, or why there is no answer.
 async function answerOf(
     context: Context,
-    { handed, machine }: At,
+    { handed, machine }: Planning,
     program: string,
     words: readonly string[],
 ): Promise<Ran | string> {
@@ -74,7 +72,7 @@ const theStore = 'the apps of the App Store';
 // where an app of the App Store is concerned.
 async function bought(
     context: Context,
-    at: At,
+    at: Planning,
     candidates: readonly Candidate[],
     concerned: (plugins: readonly string[]) => Promise<boolean>,
 ): Promise<Found> {
@@ -150,7 +148,7 @@ type Read = { readonly one: Candidate; readonly row?: Apart; readonly why?: stri
 
 // invariant: an app is said to come from a package only when macOS names that package. One seen that macOS names none
 // for is listed when a package is its plugin's only way, its origin said unknown.
-async function packaged(context: Context, at: At, one: Candidate): Promise<Read> {
+async function packaged(context: Context, at: Planning, one: Candidate): Promise<Read> {
     const [, { app }] = one;
     const sign = signed(app?.['installed-if'] ?? {});
     if (app?.install?.pkg === undefined || sign === undefined) {
@@ -173,7 +171,7 @@ async function packaged(context: Context, at: At, one: Candidate): Promise<Read>
 // value: the packages of the plugins, asked at once, those not read said on one line with the first reason.
 async function packages(
     context: Context,
-    at: At,
+    at: Planning,
     candidates: readonly Candidate[],
 ): Promise<Found> {
     const read = await Promise.all(candidates.map(async (one) => await packaged(context, at, one)));
@@ -194,7 +192,7 @@ async function packages(
 // it. A file that cannot be read may name one.
 async function askedFor(
     context: Context,
-    { handed, machine }: At,
+    { handed, machine }: Planning,
     installed: readonly (Manifest | undefined)[],
     plugins: readonly string[],
 ): Promise<boolean> {
@@ -217,7 +215,7 @@ async function askedFor(
 // nothing.
 export async function appsApart(
     context: Context,
-    at: At,
+    at: Planning,
     records: readonly Install[],
     only?: readonly string[],
 ): Promise<Found> {

@@ -13,8 +13,8 @@ import { holdsName, providerOf } from '../domain/providers/registry.ts';
 import { installs as installing, later, managed } from '../domain/steps.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly, managerOf } from './exact.ts';
-import type { Exact, Later } from './exact.ts';
 import { listing } from './listed.ts';
+import type { Exact, Later } from './plan.ts';
 
 // value: what a plan says of a name the owner's own file of its manager pins, which wins over a pin of Spwn's.
 function noticeOf(plugin: string, name: string, his: Pinned): string {

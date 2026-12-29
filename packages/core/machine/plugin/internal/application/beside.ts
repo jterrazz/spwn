@@ -2,10 +2,10 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { stepFailed } from '../../contract/modes.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import type { Why } from '../domain/reasons.ts';
 import { inC } from '../domain/spoken.ts';
-import type { Exact } from './exact.ts';
 import { listedAsGlobal } from './listed.ts';
-import type { Why } from './saying.ts';
+import type { Exact } from './plan.ts';
 
 // value: whether a manager that can touch the packages beside the one it is asked for (`refuses`) would leave them.
 async function agrees(context: Context, machine: Machine, way: string): Promise<boolean> {

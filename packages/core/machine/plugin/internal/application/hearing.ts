@@ -3,7 +3,7 @@ import { managerOutput } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { lastSaid } from '../../../../kernel/secret/said.ts';
 import { spokenBy } from '../domain/handed.ts';
-import type { Act } from './planning.ts';
+import type { Act } from './plan.ts';
 
 // invariant: a script that failed says why in its own words, the end of its errors (`lastSaid`), in the failure and in
 // the journal; what it printed on its output, its body and what it ran with are told in neither. A script that wrote

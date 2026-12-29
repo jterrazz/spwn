@@ -1,8 +1,7 @@
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Install } from '../../contract/documents.ts';
 import { managerOf } from './exact.ts';
-import type { Exact } from './exact.ts';
-import type { Act } from './planning.ts';
+import type { Act, Exact } from './plan.ts';
 import { alreadyThere } from './saying.ts';
 
 type Has = ((name: string) => boolean) | undefined;

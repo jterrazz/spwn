@@ -1,6 +1,6 @@
 import type { Ran } from '../../../../extension/machine.ts';
 import { shownAddresses, withoutAddress } from '../../../../kernel/secret/address.ts';
-import type { Act } from './planning.ts';
+import type { Act } from './plan.ts';
 
 // value: what a step printed, as Spwn repeats it: with no hidden part of the address it was handed, nor, for apt, of the
 // address of a package list.

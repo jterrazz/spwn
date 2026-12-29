@@ -7,7 +7,7 @@ import { aptGet } from '../domain/pathed.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { needing, simulation, users, widened } from '../domain/simulation.ts';
 import { inC } from '../domain/spoken.ts';
-import type { Exact } from './exact.ts';
+import type { Exact } from './plan.ts';
 
 async function asked(
     context: Context,

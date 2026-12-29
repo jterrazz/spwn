@@ -3,12 +3,10 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { alreadyThere } from '../../contract/needed.ts';
 import { way } from '../domain/method.ts';
+import type { Library } from './gateway/gateway.ts';
 import { manifestOf } from './giving.ts';
 import { pathProbe } from './held.ts';
-import type { Notice, Planned } from './planning.ts';
-import type { Chosen, Handed } from './reading.ts';
-
-type Library = Handed['library'];
+import type { Chosen, Notice, Planned } from './plan.ts';
 
 // value: the command a path is, empty when it stands in no folder of programs.
 function commandAt(path: string): string {
