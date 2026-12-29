@@ -1,7 +1,7 @@
 import type { InputOf, Reads } from '../../../kernel/call/call.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import type { Carried } from '../../../kernel/schema/schema.ts';
-import { noMachine, unreachable } from '../../host/host.ts';
+import { noMachine, unreachable } from '../../host/modes.ts';
 import { noExtension } from './extensions.ts';
 import { unnamed } from './switches.ts';
 

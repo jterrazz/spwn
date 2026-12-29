@@ -12,6 +12,7 @@ import { rules } from '../__setup__/catalogue.ts';
 import { fieldOf } from '../__setup__/fields.ts';
 import { measured } from '../__setup__/graph.ts';
 import { brickLayers } from '../__setup__/layers.ts';
+import { isScript, proof, walk, zoneScripts } from '../__setup__/place.ts';
 import { doorFace } from '../__setup__/rules/doors.ts';
 import { adapter, kernelFace, reach, simulated } from '../__setup__/rules/schedule.ts';
 import { load } from '../__setup__/tree.ts';
@@ -80,6 +81,30 @@ describe('repository', () => {
 
         // Then - the policy is there, and none of the real kernel's files is among what it reaches
         expect([policy.size > 1, [...policy].filter((file) => own.has(file))]).toStrictEqual([
+            true,
+            [],
+        ]);
+    });
+
+    test('core contracts and command line operations reach no adapter through a public export', () => {
+        // Given - the values a command can use, including everything a contract exports again
+        const contracts = zoneScripts(tree).filter(
+            (file) =>
+                file.startsWith('packages/core/') &&
+                file.includes('/contract/') &&
+                !proof(tree, file),
+        );
+        const commands = walk(tree, 'apps/cli/application', isScript).filter(
+            (file) => !proof(tree, file),
+        );
+        const fromCommands = reach(tree, commands);
+        const values = new Set([...fromCommands, ...reach(tree, contracts)]);
+
+        // Then - command imports resolve across the package boundary and the adapter choice stays at composition
+        const outside = [...values].filter(
+            (file) => file.includes('/infrastructure/') || file.endsWith('/composition.ts'),
+        );
+        expect([contracts.some((file) => fromCommands.has(file)), outside]).toStrictEqual([
             true,
             [],
         ]);

@@ -2,7 +2,7 @@ import type { Acts } from '../../../kernel/call/call.ts';
 import { failed } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
-import { noMachine, unreachable } from '../../host/host.ts';
+import { noMachine, unreachable } from '../../host/modes.ts';
 
 const onMachine = { machine: { help: 'the machine', how: 'argument' } } as const;
 
