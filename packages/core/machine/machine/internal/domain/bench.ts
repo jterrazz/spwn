@@ -15,15 +15,6 @@ export function sameCreation(left: Creation, right: Creation): boolean {
     );
 }
 
-function instant(value: string, claim: boolean): number {
-    const time = Date.parse(value);
-    if (!Number.isFinite(time) || value.length !== (claim ? 20 : 24)) {
-        return Number.NaN;
-    }
-    const iso = new Date(time).toISOString();
-    return value === (claim ? iso.replace('.000Z', 'Z') : iso) ? time : Number.NaN;
-}
-
 // value: an observation belongs to one creation. A restart, a missing clock or a backwards tick loses its age.
 export class BenchAges {
     readonly #seen = new Map<string, Observation>();
@@ -59,9 +50,16 @@ export class BenchAges {
         }
     }
 
-    old(one: InventoryEntry, now: number, tick: number): boolean {
-        const claim = instant(one.made, true);
-        const end = instant(one.completed, false);
+    old(
+        one: InventoryEntry,
+        time: {
+            readonly claim: number;
+            readonly end: number;
+            readonly now: number;
+            readonly tick: number;
+        },
+    ): boolean {
+        const { claim, end, now, tick } = time;
         if (!one.ephemeral || !(claim <= end && end <= now) || !Number.isFinite(tick) || tick < 0) {
             this.discard(one.id);
             return false;

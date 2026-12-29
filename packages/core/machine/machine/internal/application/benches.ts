@@ -8,6 +8,15 @@ import type { BenchGuests, BenchHost } from './gateway/benches.ts';
 
 type Claims = (context: Context) => Promise<ReadonlySet<string>>;
 
+function instant(value: string, claim: boolean): number {
+    const time = Date.parse(value);
+    if (!Number.isFinite(time) || value.length !== (claim ? 20 : 24)) {
+        return Number.NaN;
+    }
+    const iso = new Date(time).toISOString();
+    return value === (claim ? iso.replace('.000Z', 'Z') : iso) ? time : Number.NaN;
+}
+
 // invariant: a guest is gone only when its identity was kept and no folder holds that mark.
 async function goneFrom(
     opened: BenchGuests,
@@ -77,7 +86,14 @@ export class Benches {
             await this.#withdraw(context, row, false);
             return judgedBench({ ...row, completed: '' }, guest, { gone, proof, old: false });
         }
-        const old = proof === 'same' && this.#ages.old(row, this.#host.now(), this.#host.elapsed());
+        const old =
+            proof === 'same' &&
+            this.#ages.old(row, {
+                claim: instant(row.made, true),
+                end: instant(row.completed, false),
+                now: this.#host.now(),
+                tick: this.#host.elapsed(),
+            });
         return judgedBench(row, guest, { gone, proof, old });
     }
 
