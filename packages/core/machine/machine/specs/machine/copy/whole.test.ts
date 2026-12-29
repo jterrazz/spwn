@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -264,17 +264,21 @@ describe('whole', () => {
         expect(said).toStrictEqual([...each, ...each, ...each, ...each]);
     });
 
-    test('a file of this Mac that changes once its copy began is said to have changed, and nothing lands', async () => {
-        // Given - a machine, and a file another program writes to as the machine is handed it
+    test('a file of this Mac rewritten within the same millisecond during a copy is refused, and nothing lands', async () => {
+        // Given - a file rewritten with the same size, both writes falling in one millisecond
+        const first = 1_735_689_600.0001;
+        const second = 1_735_689_600.0008;
         const c = await copying(
             between(async (shell, asked, words, input) => {
                 if (input !== undefined) {
                     writeFileSync(join(c.mac, 'Documents/film'), spread(9001).subarray(1));
+                    utimesSync(join(c.mac, 'Documents/film'), second, second);
                 }
                 return await shell.run(asked, words, input);
             }),
         );
         writeFileSync(join(c.mac, 'Documents/film'), spread(9000));
+        utimesSync(join(c.mac, 'Documents/film'), first, first);
 
         // When - it is copied there
         const why = await refusal(

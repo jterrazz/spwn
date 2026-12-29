@@ -35,31 +35,31 @@ function begun(kernel: Typed): Begun {
 // value: what lets go what the queue of the terminal holds: once, or twice for the rest of a paste to come at once.
 type Flush = { readonly once: () => Promise<void>; readonly twice: () => Promise<void> };
 
-// invariant: what was typed ahead is let go until nothing came for a short while, twice in a row, then once more, so a
-// line not ended goes too. Letting go wakes the one who writes, and a read may take the line they add and give it only
-// after it was looked at: after one quiet alone that line would be the answer. So one flush follows the first quiet,
-// and what it wakes comes before the second. The read that found nothing is handed on, for the first key of the answer
-// to be its first. An input that goes on past the longest wait is no person's, and is asked nothing; one that ended is
-// waited for no more.
+// invariant: letting go of a full queue wakes a writer. A read may take the line that follows and give it on a
+// later turn. Keep the read open through a full quiet interval. Let go of the queue during that interval so that
+// one turn need not be the last. Hand on the open read for the first key of the answer. If the time left is too
+// short to hear silence, ask nothing. A stream that ended is waited for no more.
 async function emptied(kernel: Typed, flush: Flush): Promise<Begun> {
     const until = kernel.clock.now() + longest;
     await flush.twice();
     let next = begun(kernel);
     const came = (): boolean => next.read !== undefined && next.read.length > 0;
-    for (let quiets = 0; ;) {
-        await Promise.race([next.bytes, kernel.clock.timer(kernel.clock.now() + quiet)]);
+    let silent = kernel.clock.now() + quiet;
+    for (;;) {
+        const at = Math.min(until, silent, kernel.clock.now() + pause);
+        await Promise.race([next.bytes, kernel.clock.timer(at)]);
         await (came() ? flush.twice() : flush.once());
-        if (came()) {
-            if (kernel.clock.now() >= until) {
-                throw new Error('what was typed ahead does not end');
-            }
-            quiets = 0;
-            next = begun(kernel);
-            continue;
-        }
-        quiets += 1;
-        if (quiets === 2 || next.read !== undefined) {
+        const now = kernel.clock.now();
+        const settled = next.read === undefined && silent <= until && now >= silent;
+        if (next.read?.length === 0 || settled) {
             return next;
+        }
+        if (now >= until) {
+            throw new Error('what was typed ahead does not end');
+        }
+        if (next.read !== undefined) {
+            next = begun(kernel);
+            silent = now + quiet;
         }
     }
 }

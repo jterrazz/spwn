@@ -87,6 +87,64 @@ describe('ahead', () => {
         },
     );
 
+    test('a writer woken by a flush during the wait finishes before the answer begins', async () => {
+        // Given - the rest of a paste, which can run only on the next turn after the queue is freed
+        const { door, held, kernel, strike } = terminal(0);
+        const { tcflush } = await door();
+        let writer: 'asleep' | 'done' | 'waking' = 'asleep';
+        const resume = (): void => {
+            if (writer === 'waking') {
+                writer = 'done';
+                strike('yes\n');
+            }
+        };
+        const timer = async (at: number): Promise<void> => {
+            resume();
+            await kernel.clock.timer(at);
+        };
+        const flush = async () => {
+            if (held.now > 0 && writer === 'asleep') {
+                writer = 'waking';
+            }
+            return await tcflush();
+        };
+        const keys = await typing({ ...kernel, clock: { ...kernel.clock, timer } }, async () => ({
+            tcflush: flush,
+        }));
+
+        // When - the writer has its turn and the person declines
+        await keys.dropped();
+        resume();
+        strike('no\n');
+
+        // Then - only the person's answer is read
+        await expect(keys.line()).resolves.toBe('no');
+    });
+
+    test.each([0, 200])(
+        'a paste that leaves no time to hear silence is refused with the last timer %d ms late',
+        async (delay) => {
+            // Given - the last line comes just before three seconds and the final wait may end late
+            const { door, held, kernel } = terminal(2, 'mac');
+            const typed = async () => {
+                const answer = await kernel.self.typed();
+                held.now = 2999;
+                return answer;
+            };
+            const timer = async (at: number) => {
+                await kernel.clock.timer(at === 3000 ? at + delay : at);
+            };
+            const clock = { ...kernel.clock, timer };
+            const keys = await typing({ ...kernel, clock, self: { typed } }, door);
+
+            // When - too little time remains to know that the paste is over
+            const refused = await keys.dropped().catch((error: unknown) => error);
+
+            // Then - it ends without asking a question
+            expect(String(refused)).toBe('Error: what was typed ahead does not end');
+        },
+    );
+
     test('an input that never ends is asked nothing, after a bounded wait', async () => {
         // Given - a program that types yes for ever
         const { door, held, kernel } = terminal(Number.POSITIVE_INFINITY);

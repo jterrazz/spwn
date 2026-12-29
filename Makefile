@@ -10,8 +10,10 @@ BUN_VERSION := $(shell cat .bun-version)
 SHIPPED     := bun specs/shipped/__setup__/check.ts
 PROGRAMS    := engine:apps/engine/engine.bin.ts spwn:apps/cli/spwn.bin.ts
 
-# invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
+# invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r --no-sort run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
+# The Vitest suites run from source and need no build order. The core and extensions test each other on Bun,
+# so sorting every member by its test dependencies would reject their cycle before any Vitest suite starts.
 BUN_TESTS   := ./packages/core ./packages/primitives ./packages/extensions ./store ./apps/engine ./apps/cli ./packages/test ./specs
 VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/*.guest.test.ts' --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='specs/shipped/hardened/**' --path-ignore-patterns='specs/adapters/ssh2/*.guest.test.ts' --path-ignore-patterns='specs/emulated/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**' --path-ignore-patterns='specs/adapters/store/**' --path-ignore-patterns='specs/shipped/plist/bundle.test.ts' --path-ignore-patterns='apps/cli/specs/stand-in/ended/bounded.test.ts'
 
@@ -140,7 +142,7 @@ test-bun: bun door ## bun test of the members on Bun, whole or PART=<i>/<n>
 	$(ROUTE) test $(DEALT) $(VITEST_ONLY) $(BUN_TESTS)
 
 test-members: ## The test script of each member vitest runs: every suite of theirs but the stories
-	pnpm -r run test
+	pnpm -r --no-sort run test
 
 test-cli: bun door ## The stories of the command line that `specs/stories/passing.txt` lists, whole or PART=<i>/<n>
 	rm -f .artifacts/cli-stories/whole

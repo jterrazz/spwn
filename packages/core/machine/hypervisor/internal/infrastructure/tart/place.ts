@@ -9,10 +9,10 @@ import { programBound, programIn, sumIn, summed } from './installed.ts';
 // value: a release of `tart`: the archive URL and the SHA-256 published with that release.
 export type Release = { readonly url: string; readonly digest: string };
 
-// value: the release of `tart` this build places as the engine's own, the one the double of `packages/test` answers as.
+// value: the release of `tart` this build places on a fresh machine. Existing trusted copies keep their release.
 export const pinned: Release = {
-    digest: 'a95dda214b5f676298430d665a8174992e6b300dd20c653385b60481ae819ddf',
-    url: 'https://github.com/cirruslabs/tart/releases/download/2.42.0/tart.tar.gz',
+    digest: '5816bc7d7c292bea1255a0f6a394d3765b07fe776ed899cf8e8de4459a2c1411',
+    url: 'https://github.com/openai/tart/releases/download/2.43.0/tart.tar.gz',
 };
 
 // value: what a release is placed with: the engine's folder of data by its absolute path, the door of that folder, and
@@ -20,7 +20,7 @@ export const pinned: Release = {
 export type Placing = { readonly data: string; readonly files: Files; readonly runner: Runner };
 
 // value: the programs that fetch the release and unpack it, by their absolute paths, and how much is fetched: the
-// archive of 2.42.0 is 22,983,178 bytes.
+// archive of 2.43.0 is 23,602,304 bytes.
 export const fetcher = '/usr/bin/curl';
 export const unpacker = '/usr/bin/tar';
 const fetchBound = 32 * 1024 * 1024;

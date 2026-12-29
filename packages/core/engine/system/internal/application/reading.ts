@@ -112,13 +112,14 @@ export async function digestFile(
 const partOf = 256 * 1024;
 
 // value: whether a file is still the one described, as its bytes were then: when they were last written says so, and
-// not when its marks last changed, which the opening of a file by an app changes on a Mac.
+// not when its marks last changed, which the opening of a file by an app changes on a Mac. Where the disk
+// gives nanoseconds, keep them: two writes of the same size can fall in one millisecond.
 function unwritten(one: Described, other: Described): boolean {
     return (
         one.dev === other.dev &&
         one.ino === other.ino &&
         one.size === other.size &&
-        one.mtime === other.mtime
+        (one.wrote?.bytes ?? one.mtime) === (other.wrote?.bytes ?? other.mtime)
     );
 }
 
