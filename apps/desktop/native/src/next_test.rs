@@ -107,7 +107,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 
 // invariant: what the process lets through is this list and nothing else: the thirty reads some code of the window
 // asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
-// invariant: the tell of the permissions, the eighteen acts of the window, and the eleven acts the pages of the program
+// invariant: the tell of the permissions, the twenty acts of the window, and the eleven acts the pages of the program
 // declare that the window forms. A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
@@ -196,6 +196,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "settings.set",
             "settings.unset",
             "setup.init",
+            "sources.update",
             "storage.free",
             "storage.move",
             "storage.show",
@@ -746,13 +747,13 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
     }
 }
 
-// invariant: the acts of the window the process lets through beside its older lists are these nineteen and no
+// invariant: the acts of the window the process lets through beside its older lists are these twenty and no
 // other, each one a call of the engine a confirmation of that window ends with.
 #[test]
 fn the_acts_of_the_window_are_explicit() {
     assert_eq!(
         FLEET_ACTS.as_slice(),
-        ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.disable", "servers.enable", "settings.set", "settings.unset"]
+        ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.disable", "servers.enable", "settings.set", "settings.unset", "sources.update"]
     );
 }
 
@@ -773,7 +774,7 @@ fn fitting(act: &str) -> Value {
         "settings.refresh" | "settings.unset" => json!({ "name": "timezone" }),
         "settings.set" => json!({ "name": "timezone", "value": "off" }),
         "upkeep.set" => json!({ "at": "03:00" }),
-        "devices.link" | "machines.edit" => json!({ "name": "dev" }),
+        "devices.link" | "machines.edit" | "sources.update" => json!({ "name": "dev" }),
         "machines.create" => json!({ "name": "dev", "image": "ubuntu" }),
         "servers.disable" => json!({ "by-file": "true" }),
         _ => json!({}),

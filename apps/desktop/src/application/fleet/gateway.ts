@@ -119,6 +119,9 @@ type Failed = Extract<Ran, { kind: 'refused' }> & { readonly cancelled?: never }
 export const failedOf = (ran: Ran): ran is Failed =>
     ran.kind === 'refused' && ran.cancelled !== true;
 
+// value: a shared source the Library lists no file of: its clone moved since it was read, or it could not be read.
+export type Unlisted = { readonly moved: boolean; readonly name: string };
+
 export type Choice = {
     readonly name: string;
     readonly all?: string;
@@ -229,6 +232,7 @@ export type Fleet = {
     readonly journal: Follow<Served<readonly JournalEntry[]>>;
     readonly leftovers: Follow<Served<readonly Leftover[]>>;
     readonly library: Follow<readonly LibraryEntry[]>;
+    readonly unlisted?: Follow<readonly Unlisted[]>;
     readonly canReview?: (id: string) => boolean;
     // value: whether a machine follows a Machinefile, asked once: a machine at rest has nothing else of its file read.
     readonly followed?: (machine: string) => Follow<boolean>;

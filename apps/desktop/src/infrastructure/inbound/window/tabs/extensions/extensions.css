@@ -367,6 +367,9 @@
     color: var(--t2);
     border-bottom: 1px solid var(--hair);
 }
+.row.moved {
+    padding-block: var(--sp2);
+}
 .row.open-more {
     min-height: 0;
     padding-bottom: var(--sp3);

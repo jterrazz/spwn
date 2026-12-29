@@ -10,7 +10,7 @@ import { servedOf, UNSERVED } from './read.ts';
 import { gb, serviceName } from './said.ts';
 import { levelTarget, levelTitle } from './scope.ts';
 import { settingTitle } from './titled.ts';
-import { updated } from './updated.ts';
+import { sourced, updated } from './updated.ts';
 import { secretOf } from './veiled.ts';
 import type { Said, View } from './viewed.ts';
 import {
@@ -231,6 +231,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
         ]),
     'settings.set': set,
     'settings.unset': unset,
+    'sources.update': sourced,
     'storage.free': (call, view) =>
         text(call, 'image') === '' && text(call, 'leftovers') !== 'yes'
             ? emptied(call, view)

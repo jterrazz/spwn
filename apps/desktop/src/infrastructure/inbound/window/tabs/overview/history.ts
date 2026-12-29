@@ -15,6 +15,13 @@ export function nightOf(now: number): number {
     return now - at < 2 * HOUR ? at - DAY : at;
 }
 
+// value: the acts on a machine, whose old lines name none.
+const ON_MACHINE = /^machine(?:s|file)\./u;
+
+// value: whether some lines of the journal are of a machine they do not name.
+export const isUntold = (journal: readonly JournalEntry[]): boolean =>
+    journal.some(({ where, who }) => where === '' && ON_MACHINE.test(who));
+
 export type Group = { readonly entries: readonly JournalEntry[]; readonly name: string };
 
 // invariant: a place's last lines, newest first, grouped Since last night, Last night, then Earlier.

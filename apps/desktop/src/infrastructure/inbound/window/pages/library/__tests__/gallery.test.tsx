@@ -61,4 +61,31 @@ describe('gallery', () => {
         // Then - the rest was drawn once asked
         expect(result.html.text.match(/class="pcard"/gu)).toHaveLength(48);
     });
+
+    test('names each shared source whose files are missing, with the act that repairs a moved one', async () => {
+        // Given - a source whose clone moved, and one that could not be read
+        at('#/library/gallery');
+        const fleet: Fleet = {
+            ...fixtureFleet({ timer: { after: () => () => undefined }, variant: 'unserved' }),
+            built: () => true,
+            unlisted: (heard) => {
+                const value = [
+                    { moved: true, name: 'fleet' },
+                    { moved: false, name: 'team' },
+                ];
+                heard({ at: 0, kept: false, kind: 'read', value });
+                return () => undefined;
+            },
+        };
+        const result = await component.render(reading(fleet), async (visitor) => {
+            await visitor.see(content('Shared sources'));
+            await visitor.see(button('Update fleet…'));
+        });
+
+        // Then - each with its state, and no act where an update repairs nothing
+        const text = result.content.text.replaceAll(/\s+/gu, ' ');
+        expect(text).toMatch(/fleet ?Its clone has moved since Spwn read it/u);
+        expect(text).toMatch(/team ?It could not be read, so its files are not listed/u);
+        expect(text).not.toContain('Update team');
+    });
 });

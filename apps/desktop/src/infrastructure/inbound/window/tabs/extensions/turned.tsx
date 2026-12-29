@@ -5,10 +5,12 @@ import type { ReactElement, ReactNode } from 'react';
 import type { Standing } from '../../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
+import type { Read as Reading, Served } from '../../../../../application/fleet/read.ts';
 import { capital } from '../../../../../application/fleet/said.ts';
 import { Worded } from '../../parts/worded.tsx';
 import { useRead } from '../../shell/context.tsx';
 import type { Here } from './here.tsx';
+import { Moved } from './moved.tsx';
 import { Offer } from './offer.tsx';
 import { OriginGlyph } from './why.tsx';
 import type { Why } from './why.tsx';
@@ -114,8 +116,18 @@ function Switch({
     );
 }
 
+type Answered = Exclude<Reading<Served<Standing>>, { readonly kind: 'waiting' }>;
+
 // value: the extensions whose own page asks what turning them on means, so a bare « Turn on » never stands in its place.
 const ASKS_ITSELF: ReadonlySet<string> = new Set(['servers']);
+
+// value: what is known of an extension on a place, or none where no engine serves it.
+function stoodAt(read: Answered): Standing | undefined {
+    if (read.kind === 'unread') {
+        return { says: read.said, state: 'unread' };
+    }
+    return isUnserved(read.value) ? undefined : read.value;
+}
 
 function Read({
     children,
@@ -130,12 +142,10 @@ function Read({
     if (read.kind === 'waiting') {
         return children;
     }
-    const standing: Standing | undefined =
-        read.kind === 'unread'
-            ? { says: read.said, state: 'unread' }
-            : isUnserved(read.value)
-              ? undefined
-              : read.value;
+    const standing = stoodAt(read);
+    if (standing?.moved !== undefined) {
+        return <Moved here={here} source={standing.moved} />;
+    }
     const asks =
         standing?.state === 'off' && standing.from !== 'file' && ASKS_ITSELF.has(here.extension.id);
     if (standing === undefined || standing.state === 'absent' || asks) {

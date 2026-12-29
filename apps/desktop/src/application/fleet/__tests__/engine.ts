@@ -143,6 +143,7 @@ export const CALLS: readonly Call[] = [
     call('settings.refresh', { name: 'timezone', machine: 'domekitchen-linux' }),
     call('settings.set', { for: 'all', name: 'awake', value: 'on' }),
     call('settings.unset', { for: 'all', name: 'timezone' }),
+    call('sources.update', { name: 'fleet' }),
     call('storage.free', { device: 'mac-mini', image: 'an-image', leftovers: 'yes' }),
     call('storage.free', { device: 'domekitchen-linux', need: 'n1' }),
     call('upkeep.set', { at: '03:00' }),
