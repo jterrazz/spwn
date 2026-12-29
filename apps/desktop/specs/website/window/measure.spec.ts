@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
 import { differing } from './__setup__/compared.ts';
-import { browserOf, closed } from './__setup__/drawn.ts';
+import { browserOf, closed, shown } from './__setup__/drawn.ts';
 import { opened, outlined } from './__setup__/kept.ts';
 import { builtAt, measured, recorded } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
@@ -38,6 +38,10 @@ describe('measure', () => {
         // Given - the state drawn by the proof build, in the frame its reference was recorded in
         const { page } = await opened(await browserOf(engine), width);
         await builtAt(page, website.origin, state);
+        // invariant: on a phone the machine's tab bar draws its right arrow after it measures the overflow.
+        if (state.lot === 'machine' && width === 390) {
+            await shown(page, '.tabwrap .tarr.r');
+        }
         const drawn = await measured(page, state.parts, 'built', state.over);
         const reference = recorded(state, engine, width);
         const rows = differing(state, reference, drawn);
