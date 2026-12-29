@@ -50,7 +50,10 @@ export class BenchAges {
             tick >= 0
         ) {
             this.#seen.set(one.id, {
-                ...one,
+                id: one.id,
+                made: one.made,
+                guest: one.guest ?? '',
+                completed: one.completed ?? '',
                 start: Math.ceil(tick),
             });
         }

@@ -301,6 +301,19 @@ describe('benches', () => {
         ]);
     });
 
+    test('losing completion does not let a missing guest inherit an earlier decision', async () => {
+        // Given - a replacement also lost its completion while the first decision was pending
+        const { host, opened, plant, remove, removed, state } = await ready();
+        plant({ ...old, guest: 'next', completed: '' });
+        state.guests = [];
+        Object.assign(opened, { bearer: async () => '' });
+
+        // Then - only the first guest was inspected and the new record stays
+        const rejected = await refused(remove());
+        const [record] = await host.book.get(context, old.id);
+        expect([rejected, record?.guest, removed()]).toStrictEqual([true, 'next', [false, []]]);
+    });
+
     test('a second complete inspection of a missing guest forgets its own record alone', async () => {
         // Given - the mark kept for a throwaway stands in no folder and the list is complete
         const { host, inspect, opened, removed, state } = await ready();

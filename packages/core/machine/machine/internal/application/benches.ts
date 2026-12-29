@@ -28,10 +28,11 @@ async function proofOf(opened: BenchGuests, context: Context, row: InventoryEntr
     return row.ephemeral ? provedBy(row.guest, await identityOf(opened, context, row.id)) : 'same';
 }
 
-// invariant: the claim, completion and guest checked before a removal must still be the ones originally inspected.
+// invariant: losing completion can only revoke deletion. Forgetting a missing guest still requires its original mark and claim.
 function unchanged(rows: readonly InventoryEntry[], expected: Creation): void {
     const current = rows.find((row) => row.id === expected.id);
-    if (current?.ephemeral !== true || !sameCreation(current, expected)) {
+    const kept = current?.completed === '' ? { ...expected, completed: '' } : expected;
+    if (current?.ephemeral !== true || !sameCreation(current, kept)) {
         throw new Error('The bench is no longer safe to delete.');
     }
 }
