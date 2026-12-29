@@ -337,7 +337,8 @@ such step, needs two renames. If the guest stops between them, the old folder
 sits in `.spwn-copy.*/old`.
 
 [Copy marks](internal/application/marks.ts) use the engine's source of
-random bytes for run IDs, copy IDs and local staging names. A fleet with a
+random bytes for run IDs, copy IDs and local staging names. The first copy
+draws the run ID. Declaring commands leaves the kernel untouched. A fleet with a
 [shelf](internal/infrastructure/own/copies.ts) can recover a copy after a
 restart. An [in-memory fleet](internal/infrastructure/memory/copies.ts)
 keeps the same ownership rule for its lifetime. Only the machine that owns

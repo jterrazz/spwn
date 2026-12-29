@@ -30,7 +30,7 @@ export class Marks {
     readonly #copies: Copies;
     readonly #left: Set<string>;
     readonly #random: Random;
-    readonly #run: string;
+    #run: string | undefined;
     readonly #sought: Set<string>;
     readonly #working: Set<string>;
 
@@ -38,7 +38,6 @@ export class Marks {
         this.#random = random;
         this.#copies = copies;
         this.#left = new Set();
-        this.#run = this.#draw(6);
         this.#sought = new Set();
         this.#working = new Set();
     }
@@ -64,6 +63,8 @@ export class Marks {
         act: (marked: Marked) => Promise<T>,
         to?: string,
     ): Promise<T> {
+        // invariant: declaring the engine's commands asks nothing of the kernel.
+        this.#run ??= this.#draw(6);
         const id = `${this.#run}${this.#draw(6)}`;
         this.#working.add(id);
         try {
