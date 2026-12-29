@@ -8,8 +8,9 @@ import { afterAll } from 'vitest';
  */
 export const { cleanup, url } = await specification.website({
     server: {
+        // invariant: parallel files serve the same read-only build on separate reserved ports.
         command:
-            './node_modules/.bin/vite preview --mode proof --strictPort --host 127.0.0.1 --port $PORT',
+            './node_modules/.bin/vite preview --mode proof --bypass-lock --strictPort --host 127.0.0.1 --port $PORT',
         ready: '/proof.html',
     },
 });
