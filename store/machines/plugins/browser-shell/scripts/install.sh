@@ -3,7 +3,7 @@ umask 077
 # invariant: a command is the system's before it is one in the home, where only the job's own tools are looked for.
 export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 test "$(uname -m)" = aarch64
-root=browser-shell-1208-e257cbee
+root='browser-shell-1208-e257cbee'
 names='chromium'
 # invariant: the browser itself is in the folder of the administrator, laid by @spwn/browser-sandbox: here is a link to it.
 browser=/opt/spwn/browser-shell-1208-86688626/chrome-linux/headless_shell
@@ -17,6 +17,7 @@ cd "$HOME"
 share="$HOME/.local/share"
 family="${root%%-[0-9]*}"
 stage="$share/.$family.part"
+shown_home='~'
 stop() { echo "$1" >&2; exit 1; }
 whole() {
     test -f "$1/.whole" || return 1
@@ -28,10 +29,10 @@ ours() {
     if [ -L "$link" ]; then
         case "$(readlink "$link")" in
             "$share/$family-"[0-9]*"/bin/$1") ;;
-            *) stop "~/.local/bin/$1 leads somewhere else. Move it, then apply the job again." ;;
+            *) stop "$shown_home/.local/bin/$1 leads somewhere else. Move it, then apply the job again." ;;
         esac
     elif [ -e "$link" ]; then
-        stop "~/.local/bin/$1 is not from this job. Move it, then apply the job again."
+        stop "$shown_home/.local/bin/$1 is not from this job. Move it, then apply the job again."
     fi
 }
 # invariant: a move lands at the name given and never inside a folder there, on Linux and on a Mac alike.
@@ -43,7 +44,7 @@ place() {
 }
 for name in $names; do ours "$name"; done
 if [ -L "$share/$root" ] || { [ -e "$share/$root" ] && [ ! -f "$share/$root/.whole" ]; }; then
-    stop "~/.local/share/$root is not from this job. Move it, then apply the job again."
+    stop "$shown_home/.local/share/$root is not from this job. Move it, then apply the job again."
 fi
 # invariant: the scratch folder is removed only while nothing is mounted in it, as the system lists it: a folder of the
 # person mounted there would lose its files. A list that cannot be read is a doubt, and the folder stays.

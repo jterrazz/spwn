@@ -108,7 +108,8 @@ jobs:
             - name: Select Xcode
               run: |
                   set -euo pipefail
-                  xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+                  xcode=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)
+                  test -d "$xcode"
                   sudo xcode-select -s "$xcode"
                   xcodebuild -version
                   swift --version
@@ -195,7 +196,7 @@ jobs:
                   merge-multiple: true
             - working-directory: assets
               run: |
-                  sha256sum * > checksums.txt
+                  sha256sum -- * > checksums.txt
                   sha256sum -c checksums.txt
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               with:

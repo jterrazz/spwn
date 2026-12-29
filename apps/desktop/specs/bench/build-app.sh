@@ -33,10 +33,10 @@ for system in linux-arm64 darwin-arm64; do
 done
 (cd "$root" && make -s darwin CHANNEL="$SPWN_CHANNEL")
 engine="$root/.artifacts/bun/darwin-arm64/engine"
-grep -q 'linux-arm64.program.zst' "$engine" && grep -q 'darwin-arm64.program.zst' "$engine" || {
+if ! grep -q 'linux-arm64.program.zst' "$engine" || ! grep -q 'darwin-arm64.program.zst' "$engine"; then
     echo "refused: the engine built embeds no guest's program" >&2
     exit 2
-}
+fi
 guard="$root/.artifacts/bun/darwin-arm64/spwn-supervise"
 cli="$root/.artifacts/bun/darwin-arm64/spwn"
 

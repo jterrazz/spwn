@@ -13,8 +13,9 @@ refuse() {
 }
 
 [[ $EUID -eq 0 ]] || refuse "a cell is entered as root, by sudo"
-[[ -f /var/tmp/spwn-proof-guest ]] && grep -Eqx -f "$here/marker.regex" /var/tmp/spwn-proof-guest ||
+if [[ ! -f /var/tmp/spwn-proof-guest ]] || ! grep -Eqx -f "$here/marker.regex" /var/tmp/spwn-proof-guest; then
 	refuse "a cell is entered on a guest whose /var/tmp/spwn-proof-guest says it is a throwaway one, and this one does not"
+fi
 
 cell=$(realpath -e "${1:-}")
 [[ $cell =~ ^/var/tmp/spwn-r/run-[A-Za-z0-9]{6}/cells/cell-[A-Za-z0-9]{6}$ ]] || refuse "$cell is no cell of a run"
@@ -56,10 +57,6 @@ if [[ -d $cell/meta/users ]]; then
 	exec 9>&-
 fi
 
-set +e
 bash -c 'echo $$ >"$1/cgroup.procs"; shift; exec "$@"' bound "$group" \
 	timeout --kill-after=5 "${said[limit]}" \
 	unshare --mount --pid --net --ipc --uts --fork --kill-child --propagation private "$here/inside.sh" "$cell" "$layer"
-code=$?
-set -e
-exit "$code"
