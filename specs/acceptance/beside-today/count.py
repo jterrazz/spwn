@@ -27,9 +27,15 @@ named |= {one + "-from" for one in ("rename", "link", "exchangedata", "renameat"
 descriptors = {"fchmod", "fchown", "futimes", "fsetattrlist", "fsetxattr", "ftruncate"}
 aliases = (("/tmp/", "/private/tmp/"), ("/var/", "/private/var/"), ("/etc/", "/private/etc/"))
 
+
+def recorded(name):
+    with open(os.path.join(run, name)) as lines:
+        yield from lines
+
+
 marks = []
 engines = []
-for line in open(os.path.join(run, "phases.txt")):
+for line in recorded("phases.txt"):
     at, word, *rest = line.split()
     marks.append((int(at), word))
     if word in ("engine", "engine-again"):
@@ -55,7 +61,7 @@ def spelled(path):
 
 
 parent, exited, events = {}, set(), []
-for line in open(os.path.join(run, "trace.txt")):
+for line in recorded("trace.txt"):
     parts = line.rstrip("\n").split(" ", 2)
     if len(parts) < 3 or not parts[0].isdigit():
         continue
@@ -173,7 +179,7 @@ for key, count in sorted(sockets.items()):
 alive = sorted(pid for pid in parent if under(pid) and pid not in exited and pid not in engines)
 print("== children of the engine with no exit in the trace:", alive or "none")
 lost = collections.Counter()
-for line in open(os.path.join(run, "dtrace.log")):
+for line in recorded("dtrace.log"):
     if "invalid address" in line:
         probe = re.search(r"\(ID \d+: ([^)]+)\)", line)
         lost[probe.group(1) if probe else line.strip()] += 1
@@ -181,7 +187,7 @@ print("== paths dtrace could not copy in, by the probe that lost them:", sum(los
 for probe, count in sorted(lost.items()):
     print(f"  {count:5}  {probe}")
 calls = collections.Counter()
-for line in open(os.path.join(run, "calls.txt")):
+for line in recorded("calls.txt"):
     at, code, *words = line.split()
     calls[(phase(int(at)), " ".join(words), code)] += 1
 print("== calls: phase, words, exit -> count")
@@ -195,7 +201,7 @@ if not engines:
 asked = sum(count for (ph, program), count in programs.items() if ph != "client" and program == "/usr/bin/sudo")
 if asked:
     red.append(f"the engine ran sudo: {asked}")
-for line in open(os.path.join(run, "dtrace.log")):
+for line in recorded("dtrace.log"):
     if re.search(r"\bdrops?\b", line):
         red.append(f"dtrace lost a part of the trace: {line.strip()}")
 for reason in red:

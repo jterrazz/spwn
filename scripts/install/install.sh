@@ -84,7 +84,9 @@ tar -xzf "$work/$archive" -C "$staged" || refused "$archive could not be unpacke
 
 mkdir "$apps/$app" || refused "$apps/$app is already there"
 reserved=yes
-[ ! -e "$link" ] && [ ! -L "$link" ] && ln -s "$apps/$app/$inside" "$link" || refused "$link could not be made"
+if [ -e "$link" ] || [ -L "$link" ] || ! ln -s "$apps/$app/$inside" "$link"; then
+    refused "$link could not be made"
+fi
 linked=yes
 mv "$staged/Contents" "$apps/$app/" || refused "$app could not be placed"
 linked=

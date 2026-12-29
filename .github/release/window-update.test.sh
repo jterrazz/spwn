@@ -6,7 +6,8 @@ set -euo pipefail
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 chmod 700 "$root"
-export RUNNER_TEMP=$root/scratch PATH="${RUNNER_TEMP:?}/rsign/bin:$PATH"
+export PATH="${RUNNER_TEMP:?}/rsign/bin:$PATH"
+export RUNNER_TEMP=$root/scratch
 command -v rsign >/dev/null || { echo 'rsign is missing: run verifier.sh first'; exit 1; }
 unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PATH TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 mkdir -p "$root/scratch" "$root/release"

@@ -22,7 +22,10 @@ export function scriptOf(name: string): string {
 
 // value: the folder a script installs into, by the name it gives.
 export function rootOf(script: string): string {
-    return /^root=(?<root>\S+)$/mu.exec(script)?.groups?.root ?? 'no-versioned-folder';
+    return (
+        /^root=(?<quote>'?)(?<root>[\w.-]+)\k<quote>$/mu.exec(script)?.groups?.root ??
+        'no-versioned-folder'
+    );
 }
 
 // value: what Linux, the one system of these scripts, lists on a guest with nothing mounted but its disk: a Mac that

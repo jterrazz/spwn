@@ -72,7 +72,8 @@ jobs:
             - name: Select Xcode
               run: |
                   set -euo pipefail
-                  xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+                  xcode=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)
+                  test -d "$xcode"
                   sudo xcode-select -s "$xcode"
             - run: bash .github/release/setup.sh
             - run: make install
@@ -107,7 +108,8 @@ jobs:
             - name: Select Xcode
               run: |
                   set -euo pipefail
-                  xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+                  xcode=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)
+                  test -d "$xcode"
                   sudo xcode-select -s "$xcode"
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
@@ -134,7 +136,8 @@ jobs:
             - name: Select Xcode
               run: |
                   set -euo pipefail
-                  xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+                  xcode=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)
+                  test -d "$xcode"
                   sudo xcode-select -s "$xcode"
             - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile

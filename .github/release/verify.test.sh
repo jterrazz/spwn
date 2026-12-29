@@ -49,8 +49,11 @@ if verify "$app" test > "$root/error" 2>&1; then echo 'accepted unexpected code'
 
 grep -q 'unexpected nested code' "$root/error"
 mkdir "$root/cache"
-printf 'BUN_BE_BUN BUN_OPTIONS BUN_INSPECT' > "$root/cache/bun-darwin-aarch64-v$("$bun" --version)"
-if BUN_INSTALL_CACHE_DIR="$root/cache" "$bun" specs/shipped/__setup__/strike.ts bun-darwin-arm64 "$root/out" 2> "$root/error"; then
+# invariant: only a target for another system reads the cache. The native target uses the running executable.
+system=darwin
+if [[ $(uname -s) == Darwin ]]; then system=linux; fi
+printf 'BUN_BE_BUN BUN_OPTIONS BUN_INSPECT' > "$root/cache/bun-$system-aarch64-v$("$bun" --version)"
+if BUN_INSTALL_CACHE_DIR="$root/cache" "$bun" specs/shipped/__setup__/strike.ts "bun-$system-arm64" "$root/out" 2> "$root/error"; then
     echo 'accepted an altered runtime'
     exit 1
 fi
@@ -59,7 +62,7 @@ test ! -e "$root/out"
 
 cat > "$root/bun" <<'SH'
 #!/bin/bash
-if [[ -v APPLE_CERTIFICATE || -v APPLE_CERTIFICATE_PASSWORD || -v APPLE_SIGNING_IDENTITY ]]; then
+if [[ -n ${APPLE_CERTIFICATE+x}${APPLE_CERTIFICATE_PASSWORD+x}${APPLE_SIGNING_IDENTITY+x} ]]; then
     echo 'desktop build inherited Tauri signing inputs' >&2
     exit 1
 fi
@@ -69,6 +72,6 @@ SH
 chmod +x "$root/bun"
 probe=0
 RUNNER_TEMP="$root" GITHUB_REF=refs/heads/main SIGNED=true \
-    APPLE_CERTIFICATE= APPLE_CERTIFICATE_PASSWORD= APPLE_SIGNING_IDENTITY=expected \
+    APPLE_CERTIFICATE='' APPLE_CERTIFICATE_PASSWORD='' APPLE_SIGNING_IDENTITY=expected \
     bash .github/release/desktop.sh || probe=$?
 test "$probe" = 42

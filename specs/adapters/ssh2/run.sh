@@ -47,7 +47,7 @@ CMD ["/usr/sbin/sshd", "-D", "-e"]
 EOF
 	docker build -q -t "$name" "$scratch" >/dev/null || exit 4
 	docker run -d --name "$name" -p "127.0.0.1:$sshd_port:22" "$name" >/dev/null || exit 4
-	for _ in $(seq 1 50); do docker logs "$name" 2>&1 | grep -q "Server listening" && break; sleep 0.1; done
+	for _ in $(seq 1 50); do docker logs "$name" 2>&1 | grep "Server listening" >/dev/null && break; sleep 0.1; done
 	user=guest
 	printf '[127.0.0.1]:%s %s\n' "$sshd_port" "$host_line" >"$scratch/known_hosts"
 	export SPWN_TEST_SSH="$scratch" SPWN_TEST_PORT="$sshd_port"

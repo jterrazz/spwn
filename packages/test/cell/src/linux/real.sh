@@ -31,9 +31,9 @@ kib() {
 largest() {
 	local bound=$1 most given
 	most=$(kib "$(awk -v bound="$bound" '$1 == bound { print $2 }' packages/test/cell/src/linux/bounds)")
-	for given in $(grep -ohE "$bound: '[0-9]+[kmg]'" "${files[@]}" "${specifications[@]}" | grep -oE '[0-9]+[kmg]'); do
+	while IFS= read -r given; do
 		(($(kib "$given") > most)) && most=$(kib "$given")
-	done
+	done < <(grep -ohE "$bound: '[0-9]+[kmg]'" "${files[@]}" "${specifications[@]}" | grep -oE '[0-9]+[kmg]')
 	echo "$most"
 }
 each=$(($(largest size) + 16 * 1024 + $(largest memory)))
