@@ -196,7 +196,11 @@ after the merge. `make mac-test` takes half an hour there, so only `main` and th
 
 **A draft asks for no Mac.** Mark the pull request ready and its Mac jobs start on the head as it is, without a push.
 Until each has passed, the checks Macs and Guest Mac are red on a pull request that needs them, because GitHub counts a
-job left out as passed. A new push ends the runs of the head before it. A run of `main` or of the day always finishes.
+job left out as passed. A new push ends the runs of the head before it.
+
+**On `main`, a run that started always finishes.** GitHub has few Macs, so a newer run of the workflow Mac takes
+the place of the one still waiting to start. A commit merged just before another can then have no Mac run of its own:
+the next one proves both.
 
 **Every test file is played by a job, and so is every target that runs tests.** One that no job runs turns the
 [architecture checks](../../specs/architecture/played/played.test.ts) red. Give it a job, or add it to

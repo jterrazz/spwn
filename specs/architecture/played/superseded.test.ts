@@ -13,8 +13,8 @@ concurrency:
     cancel-in-progress: true
 `;
 
-// value: the group of a run on the few Macs of GitHub: the same for a pull request, and the branch for any other run,
-// where a started run is never ended and a newer one takes the place of the one that waits.
+// value: the group of the workflow Mac, whose Linux jobs serve its Macs alone: the same for a pull request, and the branch
+// for any other run, where a started run is never ended and a newer one takes the place of the one that waits.
 const queued = `
 concurrency:
     group: \${{ github.workflow }}-\${{ github.event.pull_request.number || github.ref }}
@@ -25,14 +25,15 @@ concurrency:
 function faults(text: string): readonly string[] {
     const [head = ''] = text.split('\njobs:\n');
     const asked = /^ {4}pull_request:$/mu.test(head);
-    const mac = text.includes('runs-on: macos-');
-    const group = mac ? queued : own;
-    const others = text.replace(group, '').includes('cancel-in-progress: true');
+    const mac = /^name: Mac$/mu.test(head);
+    const group = [own, queued].find((form) => head.includes(form));
+    const others = /cancel-in-progress: (?!false$)/mu.test(text.replace(group ?? '', ''));
     return [
-        ...(asked && !head.includes(group) ? ['the run of an old head goes on'] : []),
-        ...((!asked && text.includes(group)) || others
+        ...(asked && group === undefined ? ['the run of an old head goes on'] : []),
+        ...((!asked && group !== undefined) || (!mac && group === queued) || others
             ? ['a run that must finish can be ended']
             : []),
+        ...(mac && group === own ? ['each run of main waits alone for a Mac'] : []),
     ];
 }
 
@@ -76,12 +77,17 @@ describe('superseded', () => {
             'a run that must finish can be ended',
         ]);
 
-        // Then - a Mac's workflow waits by branch, and is named when each of its runs waits alone
-        const mac = '\njobs:\n    apps:\n        runs-on: macos-26\n';
-        expect(faults(`${asked}${queued}${mac}`)).toStrictEqual([]);
-        expect(faults(`${asked}${own}${mac}`)).toStrictEqual([
-            'the run of an old head goes on',
+        expect(
+            faults('on:\n    push:\nconcurrency:\n    cancel-in-progress: ${{ true }}\n\njobs:\n'),
+        ).toStrictEqual(['a run that must finish can be ended']);
+
+        // Then - Mac alone waits by branch, and is named when each of its runs waits alone
+        expect(faults(`name: Mac\n${asked}${queued}\njobs:\n`)).toStrictEqual([]);
+        expect(faults(`name: Real\n${asked}${queued}\njobs:\n`)).toStrictEqual([
             'a run that must finish can be ended',
+        ]);
+        expect(faults(`name: Mac\n${asked}${own}\njobs:\n`)).toStrictEqual([
+            'each run of main waits alone for a Mac',
         ]);
     });
 });
