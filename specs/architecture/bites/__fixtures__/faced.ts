@@ -1,4 +1,4 @@
-import { brick, face, manifest, osZone, zone } from '../../__fixtures__/sound.ts';
+import { brick, face, manifest, zone } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const outlined = 'inside an outline, which holds its README and its declaration alone';
@@ -18,14 +18,14 @@ export const fixturesD02: readonly Fixture[] = [
     {
         rule: 'D-02',
         breaks: 'code in a brick declared empty',
-        patch: { 'packages/primitives/flow/contract/run.ts': 'export const run = 0;\n' },
-        says: [`packages/primitives/flow/contract/run.ts: ${outlined}`],
+        patch: { 'packages/primitives/quality/contract/run.ts': 'export const run = 0;\n' },
+        says: [`packages/primitives/quality/contract/run.ts: ${outlined}`],
     },
     {
         rule: 'D-02',
         breaks: 'a brick declared living with no code',
-        patch: { 'packages/primitives/flow/brick.yaml': brick('flow', 'living') },
-        says: ['packages/primitives/flow: declared living, and holds no code'],
+        patch: { 'packages/primitives/quality/brick.yaml': brick('quality', 'living') },
+        says: ['packages/primitives/quality: declared living, and holds no code'],
     },
     {
         rule: 'D-02',
@@ -49,8 +49,8 @@ export const fixturesD02: readonly Fixture[] = [
     {
         rule: 'D-02',
         breaks: 'Rust in a brick declared empty',
-        patch: { 'packages/primitives/flow/main.rs': 'fn main() {}\n' },
-        says: [`packages/primitives/flow/main.rs: ${outlined}`],
+        patch: { 'packages/primitives/quality/main.rs': 'fn main() {}\n' },
+        says: [`packages/primitives/quality/main.rs: ${outlined}`],
     },
     {
         rule: 'D-02',
@@ -66,13 +66,14 @@ export const fixturesD02: readonly Fixture[] = [
         rule: 'D-02',
         breaks: 'a zone declared an outline that holds code',
         patch: {
-            'packages/core/os/zone.yaml': zone('packages/core/os', osZone, 'status: outline\n'),
-            'packages/core/os/README.md': '# os\n',
-            'packages/core/os/project/README.md': null,
-            'packages/core/os/project/brick.yaml': null,
-            'packages/core/os/flow.ts': 'export const flow = 0;\n',
+            'packages/ui/zone.yaml': zone('packages/ui', 'status: outline\n'),
+            'packages/ui/README.md': '# ui\n',
+            'packages/ui/components/README.md': null,
+            'packages/ui/components/brick.yaml': null,
+            'packages/ui/components/package/src/tone.ts': null,
+            'packages/ui/tone.ts': 'export const tone = 0;\n',
         },
-        says: [`packages/core/os/flow.ts: ${outlined}`],
+        says: [`packages/ui/tone.ts: ${outlined}`],
     },
 ];
 
@@ -100,11 +101,11 @@ export const fixturesD04: readonly Fixture[] = [
         rule: 'D-04',
         breaks: 'a display that imports a face',
         patch: {
-            'packages/primitives/board/display/thread.ts':
+            'packages/primitives/library/display/thread.ts':
                 "import { displays } from '../../../../apps/desktop/src/displays.generated.ts';\n",
         },
         says: [
-            `packages/primitives/board/display/thread.ts: imports apps/desktop/src/displays.generated.ts: ${ownsDisplay}`,
+            `packages/primitives/library/display/thread.ts: imports apps/desktop/src/displays.generated.ts: ${ownsDisplay}`,
         ],
     },
     {
@@ -124,10 +125,10 @@ export const fixturesD05: readonly Fixture[] = [
         rule: 'D-05',
         breaks: 'the window that imports a domain',
         patch: {
-            [window]: `${windowSays}import { rule } from '../../../packages/primitives/spec/package/src/internal/domain/rule.ts';\n`,
+            [window]: `${windowSays}import { rule } from '../../../packages/primitives/trace/package/src/internal/domain/rule.ts';\n`,
         },
         says: [
-            `${window}: imports packages/primitives/spec/package/src/internal/domain/rule.ts: ${holdsNoRule}`,
+            `${window}: imports packages/primitives/trace/package/src/internal/domain/rule.ts: ${holdsNoRule}`,
         ],
     },
     {
@@ -135,7 +136,7 @@ export const fixturesD05: readonly Fixture[] = [
         breaks: 'a fourth face of the program',
         patch: {
             'apps/program.yaml':
-                "program: spwn\npurpose: 'It is apps.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine, menubar]\nneeds: [packages/core/kernel/command, packages/core/engine/engine, packages/core/machine/machine, packages/primitives/board]\nimports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/core/agent, packages/primitives, packages/extensions, packages/ui, store]\n",
+                "program: spwn\npurpose: 'It is apps.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine, menubar]\nneeds: [packages/core/kernel/command, packages/core/engine/engine, packages/core/machine/machine, packages/primitives/library]\nimports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/primitives, packages/extensions, packages/ui, store]\n",
             'apps/menubar/README.md': '# menubar\n',
             'apps/menubar/face.yaml': face('menubar', 'outline'),
         },
@@ -213,7 +214,7 @@ export const fixturesD05: readonly Fixture[] = [
 // value: a desktop whose window imports a display and asks the runtime by `node:`, and whose composition imports the
 // shell, which D-05 leaves be.
 export const thinFace: Readonly<Record<string, string>> = {
-    [window]: `${windowSays}import { thread } from '../../../packages/primitives/board/display/thread.ts';\nimport { join } from 'node:path';\n`,
-    'packages/primitives/board/display/thread.ts': 'export const thread = 0;\n',
+    [window]: `${windowSays}import { thread } from '../../../packages/primitives/library/display/thread.ts';\nimport { join } from 'node:path';\n`,
+    'packages/primitives/library/display/thread.ts': 'export const thread = 0;\n',
     'apps/desktop/src/composition/shell.ts': "import { invoke } from '@tauri-apps/api/core';\n",
 };

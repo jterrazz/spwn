@@ -10,7 +10,7 @@ import type { Far } from '../__setup__/paired.ts';
 
 const local = 'link.answered: studio: link.local';
 
-// value: the far calls of the Machine space that change nothing or ask no word, each with an input that names no path
+// value: the far calls of the machine bricks that change nothing or ask no word, each with an input that names no path
 // of the Mac that answers, and what the composed core answers a paired Mac for it over machines that answer.
 const served: Readonly<Record<string, readonly [input: unknown, answered: string]>> = {
     'images.list': [{}, '{"images":['],
@@ -51,7 +51,7 @@ const confirming: Readonly<Record<string, unknown>> = {
     'settings.unset': { machine: 'dev', name: 'editor' },
 };
 
-// value: the calls of the Machine space the composed core answers to This Mac alone.
+// value: the calls of the machine bricks the composed core answers to This Mac alone.
 const hereAlone = [
     'machines.create',
     'machines.edit',
@@ -79,7 +79,7 @@ const hereAlone = [
     'setup.init',
 ];
 
-// value: the families of the Machine space that hold no far call, so a Mac that asks honestly sends none of theirs.
+// value: the families of the machine bricks that hold no far call, so a Mac that asks honestly sends none of theirs.
 const silent = /^(?:plugins|setup)\./u;
 
 // value: the calls of those families the composed core answers to This Mac alone.
@@ -297,7 +297,7 @@ describe('far', () => {
 
         const refused = new Map(here.map((name, at) => [name, said[at] ?? '']));
 
-        // Then - each refused by the Mac that answers, or never sent by a Mac that asks honestly, its family holding no far call; the calls of the Machine space answered here alone among them, nothing run
+        // Then - each refused by the Mac that answers, or never sent by a Mac that asks honestly, its family holding no far call; the calls of the machine bricks answered here alone among them, nothing run
         expect(
             said.filter((one) => !one.startsWith(local) && !one.startsWith('link.off: studio:')),
         ).toStrictEqual([]);

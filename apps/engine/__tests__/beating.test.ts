@@ -1,5 +1,5 @@
 import { over } from '@spwn/core/engine/engine';
-import type { Spaces } from '@spwn/core/engine/engine';
+import type { Machinery } from '@spwn/core/engine/engine';
 import { createSystem, realKernel } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
@@ -27,8 +27,8 @@ const inside = [
     .map(([part, said]) => `${String(said)}\n== ${String(part)} 0\n`)
     .join('');
 
-// value: the space of the proof: one running Linux guest, `dev`, that answers the meter and nothing else.
-const spaces: Spaces = {
+// value: the machinery of the proof: one running Linux guest, `dev`, that answers the meter and nothing else.
+const machinery: Machinery = {
     fleet: () => ({
         locate: async (_context, name) => {
             if (name !== 'dev') {
@@ -71,7 +71,11 @@ async function sampling(): Promise<{
 }> {
     const moment = { at: 0 };
     const started = { pid: 0, since: '', socket: '' };
-    const core = over({ clock: { now: () => new Date(moment.at) }, started }, spaces, activity());
+    const core = over(
+        { clock: { now: () => new Date(moment.at) }, started },
+        machinery,
+        activity(),
+    );
     const temporary = realpathSync(tmpdir());
     const scratch = mkdtempSync(join(temporary, 'sampled-'));
     made.push(scratch);

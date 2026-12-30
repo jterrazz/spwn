@@ -46,7 +46,6 @@ const shelf: Extension = {
         }),
     ],
     name: 'shelf',
-    space: 'machine',
     summary: 'A shelf a call lists.',
 };
 

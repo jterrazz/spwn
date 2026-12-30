@@ -5,7 +5,7 @@ import {
     asleep,
     fleet,
     given,
-    spaces,
+    lists,
     these,
     two,
     unlisted,
@@ -56,11 +56,11 @@ describe('read', () => {
         const [tree, error] = await asked(handlers, 'navigation.read', '');
         const [, unsound] = await asked(untitled, 'navigation.read', '');
 
-        // Then - the machine is an entry and a place, Home and the core's pages, then the Machine space's under their title
+        // Then - the machine is an entry and a place, Home and the core's pages, then the extensions' under their title
         expect(error).toBeUndefined();
         expect(code(unsound)).toBe('navigation.unlisted');
         expect(tree).toBe(
-            `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"},${disk}],"os":[],` +
+            `{"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"},${disk}],` +
                 `"places":[{"back":${back},"entry":${dev},"groups":[` +
                 `{"entries":[${home('dev')},{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"}]},` +
                 '{"entries":[{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/dev/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}],"title":"Its extensions"}]}],"waiting":{"inbox":0,"settings":0}}',
@@ -82,7 +82,7 @@ describe('read', () => {
         // Then - the one that needs says how many, urgent, is an entry of the inbox, and what waits is the sum
         expect(error).toBeUndefined();
         expect(tree).toBe(
-            `{"agent":[],"inbox":{"needs":[${lab}],"waits":[]},"machine":[{"entries":[${dev},${lab}],"title":"Machines"},${disk}],"os":[],"places":[` +
+            `{"inbox":{"needs":[${lab}],"waits":[]},"machine":[{"entries":[${dev},${lab}],"title":"Machines"},${disk}],"places":[` +
                 `{"back":${back},"entry":${dev},"groups":[{"entries":[${home('dev')}]},{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}],"title":"Its extensions"}]},` +
                 `{"back":${back},"entry":${lab},"groups":[{"entries":[${home('lab')}]},{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/lab/disk"}],"title":"Its extensions"}]}],` +
                 '"waiting":{"inbox":2,"settings":0}}',
@@ -100,12 +100,12 @@ describe('read', () => {
 
         // Then - the group says why and lists nothing, the list fails by its code, and no machine lists none
         expect([tree, treeError]).toStrictEqual([
-            `{"agent":[],"machine":[{"entries":[],"title":"Machines","unread":{"why":"the machine is asleep"}},${disk}],"os":[]}`,
+            `{"machine":[{"entries":[],"title":"Machines","unread":{"why":"the machine is asleep"}},${disk}]}`,
             undefined,
         ]);
         expect(code(listError)).toBe('navigation.fleet-unread');
         expect([none, noneError]).toStrictEqual([
-            `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[],"title":"Machines"},${disk}],"os":[],"waiting":{"inbox":0,"settings":0}}`,
+            `{"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[],"title":"Machines"},${disk}],"waiting":{"inbox":0,"settings":0}}`,
             undefined,
         ]);
     });
@@ -125,7 +125,7 @@ describe('read', () => {
 
         // Then - the machine there is an entry and a place, the refusal a group beside it; its pages are listed and read
         expect([tree, treeError]).toStrictEqual([
-            `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${mac}],"title":"Machines"},{"entries":[],"unread":{"why":"the machine is asleep"}},${disk}],"os":[],` +
+            `{"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${mac}],"title":"Machines"},{"entries":[],"unread":{"why":"the machine is asleep"}},${disk}],` +
                 `"places":[{"back":${back},"entry":${mac},"groups":[` +
                 `{"entries":[${home('mac')},{"label":"Overview","mark":"grid","nested":false,"page":"machine/mac/overview"}]},` +
                 '{"entries":[{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/mac/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/mac/disk"}],"title":"Its extensions"}]}],"waiting":{"inbox":0,"settings":0}}',
@@ -155,7 +155,7 @@ describe('read', () => {
                 'machine/lab/disk',
                 'machine/dev/overview',
                 'machine/dev/moon',
-                'agent/dev/disk',
+                'other/dev/disk',
             ].map(page),
         );
         const odd = given(these('odd'));
@@ -193,7 +193,6 @@ describe('read', () => {
                         asks.push(machine);
                         return await Promise.resolve(document({ says: machine }));
                     },
-                    space: 'machine',
                     title: 'Disk',
                 },
             ],
@@ -229,7 +228,7 @@ describe('read', () => {
     });
 
     test('testThePlaceOfAMachineIsReadUnderTheNameItsEntryOpens', async () => {
-        // Given - a space that reads the place of a machine, one of which refuses
+        // Given - the machinery that reads the place of a machine, one of which refuses
         const placed = given(two);
         const handlers = compose({
             ...placed,
@@ -245,7 +244,7 @@ describe('read', () => {
         const [listed, error] = await asked(handlers, 'pages.list', '');
         const read = await reads(
             handlers,
-            ['machine/dev', 'machine/lab', 'machine/moon', 'agent/dev'].map(page),
+            ['machine/dev', 'machine/lab', 'machine/moon', 'other/dev'].map(page),
         );
         const none = await reads(compose(given(two)), [page('machine/dev')]);
 
@@ -279,14 +278,14 @@ describe('read', () => {
             '{"page":"machine/load","scope":"off"}',
             '{"page":"machine/dev/load","span":"24h"}',
             page('machine/moon'),
-            page('agent/load'),
+            page('other/load'),
         ]);
         const unread = await reads(compose(fleet(unlisted)), [page('machine/load')]);
 
         // Then - it is one entry after the machines, listed first, read over its scope where its part is on
         const group =
             '{"entries":[{"label":"Load","mark":"pulse","nested":false,"page":"machine/load"}],"title":"Extensions"}';
-        expect([tree.includes(`"title":"Machines"},${group}],"os":[]`), error]).toStrictEqual([
+        expect([tree.includes(`"title":"Machines"},${group}]`), error]).toStrictEqual([
             true,
             undefined,
         ]);
@@ -316,13 +315,13 @@ describe('read', () => {
         ]);
     });
 
-    test('a page of the Machine space read once is an entry of its group before Extensions, listed and read once', async () => {
+    test('a page read once is an entry of its group before Extensions, listed and read once', async () => {
         // Given - two lists of one group given out of their order, a list not answered yet, and an outline
-        const handlers = compose(spaces(these('dev')));
+        const handlers = compose(lists(these('dev')));
 
         // When - the tree, then with machines not listed, the list and each read are asked
         const [tree, error] = await asked(handlers, 'navigation.read', '');
-        const [unlistedTree] = await asked(compose(spaces(unlisted)), 'navigation.read', '');
+        const [unlistedTree] = await asked(compose(lists(unlisted)), 'navigation.read', '');
         const [listed, listError] = await asked(handlers, 'pages.list', '');
         const read = await reads(
             handlers,
@@ -353,46 +352,9 @@ describe('read', () => {
                 ['{"state":"absent"}', undefined],
             ],
             tree:
-                `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"},${groups}],"os":[],` +
+                `{"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"},${groups}],` +
                 `"places":[{"back":${back},"entry":${dev},"groups":[{"entries":[${home('dev')}]}]}],"waiting":{"inbox":0,"settings":0}}`,
-            unlistedTree: `{"agent":[],"machine":[{"entries":[],"title":"Machines","unread":{"why":"the machine is asleep"}},${groups}],"os":[]}`,
-        });
-    });
-
-    test('the Agent and OS spaces hold no page: their trees are empty, and a name under agent or os reads absent', async () => {
-        // Given - what the Agent and OS spaces would give: a list of each, an outline, and a page of a machine
-        const handlers = compose(spaces(these('dev')));
-
-        // When - the tree, the list and the reads of their names are asked
-        const [tree] = await asked(handlers, 'navigation.read', '');
-        const [listed] = await asked(handlers, 'pages.list', '');
-        const read = await reads(
-            handlers,
-            [
-                'agent/crew',
-                'os/runs',
-                'os/ledger',
-                'agent/team',
-                'machine/dev/team',
-                'agent/dev',
-                'agent/dev/team',
-                'os/overview',
-            ].map(page),
-        );
-
-        // Then - the three trees stand, the Agent and OS ones empty; none of their pages is listed or read
-        expect({
-            agent: tree.startsWith('{"agent":[],'),
-            listed: ['crew', 'runs', 'ledger', 'team'].filter((one) => listed.includes(one)),
-            os: tree.includes(',"os":[],'),
-            read: read.map(([written]) => written),
-            team: tree.includes('team'),
-        }).toStrictEqual({
-            agent: true,
-            listed: [],
-            os: true,
-            read: Array.from({ length: 8 }, () => '{"state":"absent"}'),
-            team: false,
+            unlistedTree: `{"machine":[{"entries":[],"title":"Machines","unread":{"why":"the machine is asleep"}},${groups}]}`,
         });
     });
 });

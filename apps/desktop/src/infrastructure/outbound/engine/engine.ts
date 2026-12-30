@@ -2,13 +2,7 @@ import { mark } from '@spwn/core/extension/display';
 import type { Navigation, PageRead } from '@spwn/core/extension/display';
 
 import type { Follow, Pending } from '../../../application/fleet/read.ts';
-import type {
-    Acted,
-    Call,
-    Engine,
-    EngineLine,
-    Space,
-} from '../../../application/gateway/engine.ts';
+import type { Acted, Call, Engine, EngineLine } from '../../../application/gateway/engine.ts';
 import type { Operation } from '../../../application/operations/state.ts';
 import { once } from './deadline.ts';
 import type { Line } from './deadline.ts';
@@ -68,13 +62,8 @@ function judged(status: EngineLine, verdict: undefined | Verdict): EngineLine {
     return verdict.state === 'compatible' ? status : verdict;
 }
 
-function isNavigation(value: unknown): value is Navigation<Space> {
-    return (
-        isObject(value) &&
-        Array.isArray(value.agent) &&
-        Array.isArray(value.machine) &&
-        Array.isArray(value.os)
-    );
+function isNavigation(value: unknown): value is Navigation {
+    return isObject(value) && Array.isArray(value.machine);
 }
 
 // value: what a page of the engine answers in this window, which draws its pages from the fleet's reads and asks the
@@ -258,7 +247,6 @@ export function nextEngine(transport: Line, timer: Timer, app: string, acts?: Ac
                     heard(told.answer);
                 } else if (!read) {
                     heard({
-                        agent: [],
                         machine: [
                             {
                                 entries: [],
@@ -268,7 +256,6 @@ export function nextEngine(transport: Line, timer: Timer, app: string, acts?: Ac
                                 },
                             },
                         ],
-                        os: [],
                     });
                 }
             };

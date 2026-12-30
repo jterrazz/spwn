@@ -1,6 +1,6 @@
 # packages/core/engine
 
-The engine: what runs under the three spaces, holds the parts of the program, and names no brick of a space and no extension.
+The engine: what runs under the machine bricks, holds the parts of the program, and names no machine brick and no extension.
 
 | To trace                              | Read                                                                                                        |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -12,7 +12,7 @@ The engine: what runs under the three spaces, holds the parts of the program, an
 
 ## Owns
 
-- Services shared by product spaces. The [core](../core.ts) supplies the machine
+- Services every part of the program shares. The [core](../core.ts) supplies the machine
   operations the engine needs.
 - The [host contract](host/host.ts) through which parts contribute to the program.
   Command declarations import shared [failure modes](host/modes.ts) directly.

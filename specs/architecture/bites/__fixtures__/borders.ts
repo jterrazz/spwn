@@ -43,20 +43,20 @@ const declaresAlone =
 
 const unread = 'an import names its module in a literal, so that the graph reads it';
 
-const spaceAlone = 'only `packages/core/core.ts` names the bricks of the spaces';
+const zoneAlone = 'only `packages/core/core.ts` names its bricks';
 
-// value: the program's declaration, needing beside the rest the spec brick, whose workspace package is its `package/`.
-const specNeeded = (sound()['apps/program.yaml'] ?? '').replace('packages/primitives/board]', 'packages/primitives/board, packages/primitives/spec]');
+// value: the program's declaration, needing beside the rest the trace brick, whose workspace package is its `package/`.
+const traceNeeded = (sound()['apps/program.yaml'] ?? '').replace('packages/primitives/library]', 'packages/primitives/library, packages/primitives/trace]');
 
-// value: the program reaching the spec brick through `package/contract/`, the one door of a brick whose workspace
+// value: the program reaching the trace brick through `package/contract/`, the one door of a brick whose workspace
 // value: package is its `package/` folder, which that package exports.
 export const packageDoor = {
-    'apps/program.yaml': specNeeded,
-    'apps/desktop/src/window.ts': "import { check } from '@spwn/spec/contract';\n",
-    'packages/primitives/spec/package/package.json': member('@spwn/spec', {
+    'apps/program.yaml': traceNeeded,
+    'apps/desktop/src/window.ts': "import { check } from '@spwn/trace/contract';\n",
+    'packages/primitives/trace/package/package.json': member('@spwn/trace', {
         exports: { '.': './src/index.ts', './contract': './contract/check.ts' },
     }),
-    'packages/primitives/spec/package/contract/check.ts': "export { check } from '../src/index.ts';\n",
+    'packages/primitives/trace/package/contract/check.ts': "export { check } from '../src/index.ts';\n",
 };
 
 export const fixturesI04: readonly Fixture[] = [
@@ -64,30 +64,30 @@ export const fixturesI04: readonly Fixture[] = [
         rule: 'I-04',
         breaks: 'a product that imports the test adapters of a neighbour it needs',
         patch: {
-            'packages/core/agent/agent/internal/application/place.ts':
-                "import '../../../../machine/machine/__tests__/machine/adapter.ts';\n",
+            'packages/core/machine/setup/internal/application/place.ts':
+                "import '../../../machine/__tests__/machine/adapter.ts';\n",
             'packages/core/machine/machine/__tests__/machine/adapter.ts': 'export const guest = 1;\n',
         },
         says: [
-            `packages/core/agent/agent/internal/application/place.ts: imports packages/core/machine/machine/__tests__/machine/adapter.ts: ${contractAlone}`,
+            `packages/core/machine/setup/internal/application/place.ts: imports packages/core/machine/machine/__tests__/machine/adapter.ts: ${contractAlone}`,
         ],
     },
     {
         rule: 'I-04',
         breaks: "a brick that imports a neighbour's internal",
         patch: {
-            'packages/core/agent/agent/internal/application/place.ts':
-                "import '../../../../machine/machine/internal/application/place.ts';\n",
+            'packages/core/machine/setup/internal/application/place.ts':
+                "import '../../../machine/internal/application/place.ts';\n",
         },
         says: [
-            `packages/core/agent/agent/internal/application/place.ts: imports packages/core/machine/machine/internal/application/place.ts: ${contractAlone}`,
+            `packages/core/machine/setup/internal/application/place.ts: imports packages/core/machine/machine/internal/application/place.ts: ${contractAlone}`,
         ],
     },
     {
         rule: 'I-04',
         breaks: 'an import the declaration does not need',
-        patch: { 'packages/core/agent/agent/brick.yaml': brick('agent', 'living', 'needs: [packages/core/kernel/call]\n') },
-        says: ['packages/core/agent/agent/internal/application/place.ts: imports packages/core/machine/machine, which packages/core/agent/agent/brick.yaml does not need'],
+        patch: { 'packages/core/machine/setup/brick.yaml': brick('setup', 'living', 'needs: [packages/core/kernel/call]\n') },
+        says: ['packages/core/machine/setup/internal/application/place.ts: imports packages/core/machine/machine, which packages/core/machine/setup/brick.yaml does not need'],
     },
     {
         rule: 'I-04',
@@ -102,10 +102,10 @@ export const fixturesI04: readonly Fixture[] = [
         breaks: "a zone that exports a brick's internal",
         patch: {
             'packages/core/package.json': member('@spwn/core', {
-                exports: { ...coreExports, './agent/agent': './agent/agent/internal/application/place.ts' },
+                exports: { ...coreExports, './machine/setup': './machine/setup/internal/application/place.ts' },
             }),
         },
-        says: [`packages/core/package.json: exports ./agent/agent/internal/application/place.ts: ${exportsAlone}`],
+        says: [`packages/core/package.json: exports ./machine/setup/internal/application/place.ts: ${exportsAlone}`],
     },
     {
         rule: 'I-04',
@@ -137,7 +137,7 @@ export const fixturesI04: readonly Fixture[] = [
         patch: {
             'packages/primitives/zone.yaml': zone('packages/primitives', 'imports: [packages/core/kernel]\n', 'standalone: true\n', "effects: {purpose: 'It is an effect.'}\n"),
             'packages/primitives/package.json': member('@spwn/primitives', {
-                exports: { './board': './board/composition.ts', './board/contract': './board/contract/post.ts', './store': './store.ts' },
+                exports: { './library': './library/composition.ts', './library/contract': './library/contract/post.ts', './store': './store.ts' },
             }),
             'packages/primitives/store.ts': 'export const effects = 1;\n',
         },
@@ -163,7 +163,10 @@ export const fixturesI04: readonly Fixture[] = [
         rule: 'I-04',
         breaks: 'a zone that exports, through a pattern, what is behind a contract',
         patch: { 'packages/core/package.json': member('@spwn/core', { exports: { ...coreExports, './machine/*': './machine/*.ts' } }) },
-        says: [`packages/core/package.json: exports ./machine/setting/internal/application/set.ts: ${exportsAlone}`],
+        says: [
+            `packages/core/package.json: exports ./machine/setting/internal/application/set.ts: ${exportsAlone}`,
+            `packages/core/package.json: exports ./machine/setup/internal/application/place.ts: ${exportsAlone}`,
+        ],
     },
     {
         rule: 'I-04',
@@ -176,14 +179,14 @@ export const fixturesI04: readonly Fixture[] = [
     {
         rule: 'I-04',
         breaks: 'an import of what the package of a zone does not export',
-        patch: { 'packages/primitives/board/contract/post.ts': "import type { Call } from '@spwn/core/kernel/call/internal';\n" },
-        says: ['packages/primitives/board/contract/post.ts: imports @spwn/core/kernel/call/internal, which @spwn/core does not export'],
+        patch: { 'packages/primitives/library/contract/post.ts': "import type { Call } from '@spwn/core/kernel/call/internal';\n" },
+        says: ['packages/primitives/library/contract/post.ts: imports @spwn/core/kernel/call/internal, which @spwn/core does not export'],
     },
     {
         rule: 'I-04',
         breaks: "a program that imports a brick's package around its package/contract/",
-        patch: { 'apps/program.yaml': specNeeded, 'apps/desktop/src/window.ts': "import { check } from '@spwn/spec';\n" },
-        says: [`apps/desktop/src/window.ts: imports packages/primitives/spec/package/src/index.ts: ${contractAlone}`],
+        patch: { 'apps/program.yaml': traceNeeded, 'apps/desktop/src/window.ts': "import { check } from '@spwn/trace';\n" },
+        says: [`apps/desktop/src/window.ts: imports packages/primitives/trace/package/src/index.ts: ${contractAlone}`],
     },
 ];
 
@@ -197,8 +200,8 @@ export const fixturesI05: readonly Fixture[] = [
     {
         rule: 'I-05',
         breaks: 'a test of a folder that is no layer',
-        patch: { 'packages/primitives/board/helpers/__tests__/x.test.ts': "import '../../composition.ts';\n" },
-        says: ['packages/primitives/board/helpers/__tests__/x.test.ts: in no layer of the brick'],
+        patch: { 'packages/primitives/library/helpers/__tests__/x.test.ts': "import '../../composition.ts';\n" },
+        says: ['packages/primitives/library/helpers/__tests__/x.test.ts: in no layer of the brick'],
     },
 ];
 
@@ -207,11 +210,11 @@ export const fixturesI07: readonly Fixture[] = [
         rule: 'I-07',
         breaks: 'an application that speaks the machinery of the kernel',
         patch: {
-            'packages/primitives/board/brick.yaml': brick('board', 'living', 'needs: [packages/core/kernel/call, packages/core/kernel/command]\n'),
-            'packages/primitives/board/internal/application/board.ts': "import { command } from '@spwn/core/kernel/command';\n",
+            'packages/primitives/library/brick.yaml': brick('library', 'living', 'needs: [packages/core/kernel/call, packages/core/kernel/command]\n'),
+            'packages/primitives/library/internal/application/shelf.ts': "import { command } from '@spwn/core/kernel/command';\n",
         },
         says: [
-            'packages/primitives/board/internal/application/board.ts: imports packages/core/kernel/command, machinery of core: a contract, a domain and an application speak its vocabulary alone',
+            'packages/primitives/library/internal/application/shelf.ts: imports packages/core/kernel/command, machinery of core: a contract, a domain and an application speak its vocabulary alone',
         ],
     },
 ];
@@ -580,21 +583,21 @@ export const fixturesI10: readonly Fixture[] = [
 export const fixturesI15: readonly Fixture[] = [
     {
         rule: 'I-15',
-        breaks: 'a program that reaches into a space',
+        breaks: 'a program that reaches into the machine zone',
         patch: { 'apps/engine/engine.bin.ts': "import '@spwn/core';\nimport '@spwn/core/machine/machine';\n" },
-        says: [`apps/engine/engine.bin.ts: imports packages/core/machine/machine/composition.ts, a brick of the space machine: ${spaceAlone}`],
+        says: [`apps/engine/engine.bin.ts: imports packages/core/machine/machine/composition.ts, a brick of the machine zone: ${zoneAlone}`],
     },
     {
         rule: 'I-15',
-        breaks: 'a primitive that reaches the contract of a brick of a space',
-        patch: { 'packages/primitives/board/composition.ts': "import type { Place } from '@spwn/core/agent/agent/contract';\n" },
-        says: [`packages/primitives/board/composition.ts: imports packages/core/agent/agent/contract/place.ts, a brick of the space agent: ${spaceAlone}`],
+        breaks: 'a primitive that reaches the contract of a machine brick',
+        patch: { 'packages/primitives/library/composition.ts': "import type { Place } from '@spwn/core/machine/setup/contract';\n" },
+        says: [`packages/primitives/library/composition.ts: imports packages/core/machine/setup/contract/place.ts, a brick of the machine zone: ${zoneAlone}`],
     },
     {
         rule: 'I-15',
         breaks: 'a primitive that imports the composed core',
-        patch: { 'packages/primitives/board/composition.ts': "import '@spwn/core';\n" },
-        says: ['packages/primitives/board/composition.ts: imports packages/core/core.ts: the composed core is a program\'s to import, and no unit below it'],
+        patch: { 'packages/primitives/library/composition.ts': "import '@spwn/core';\n" },
+        says: ['packages/primitives/library/composition.ts: imports packages/core/core.ts: the composed core is a program\'s to import, and no unit below it'],
     },
 ];
 

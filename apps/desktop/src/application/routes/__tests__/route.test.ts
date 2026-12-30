@@ -125,4 +125,14 @@ describe('route', () => {
         expect(tabOf('backups', tabs)).toBe('overview');
         expect(tabOf('usage', tabs)).toBe('usage');
     });
+
+    test('an address 0.1.0 kept for a space that is gone opens on the Command post of the machines', () => {
+        // Given - what a window of 0.1.0 may have kept, a page of Agent and one of OS
+        const kept = ['#/agent', '#/agent/overview', '#/os', '#/os/overview?q=dev'];
+
+        // Then - each is the Command post, and its address is written again
+        expect(kept.map((each) => parsed(each))).toStrictEqual(
+            kept.map(() => ({ moved: true, route: { page: 'overview', query: {} } })),
+        );
+    });
 });

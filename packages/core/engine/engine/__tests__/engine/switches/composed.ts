@@ -13,7 +13,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { noMachine } from '../../../../host/host.ts';
 import { createSystem, realKernel } from '../../../../system/composition.ts';
 import { over } from '../../../composition.ts';
-import type { Core, Spaces } from '../../../composition.ts';
+import type { Core, Machinery } from '../../../composition.ts';
 import { chosen, local, probe, reach } from './parts.ts';
 import { holds, watched, watcher } from './watcher.ts';
 
@@ -41,12 +41,12 @@ const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
 
-// value: the keys of a file and the lines of the overview, as the engine hands them to a space.
-type Handed = Pick<Parameters<NonNullable<Spaces['parts']>>[0], 'briefs' | 'keys'>;
+// value: the keys of a file and the lines of the overview, as the engine hands them to the machinery.
+type Handed = Pick<Parameters<NonNullable<Machinery['parts']>>[0], 'briefs' | 'keys'>;
 
-// value: the space the proofs hand the engine: one machine, `dev`, This Mac found beside it, and the file it follows
+// value: the machinery the proofs hand the engine: one machine, `dev`, This Mac found beside it, and the file it follows
 // as the ground says.
-function spacesOf(on: Ground, handed: (given: Handed) => void): Spaces {
+function machineryOf(on: Ground, handed: (given: Handed) => void): Machinery {
     return {
         declared: () => async (_context, _machine, key) => {
             if (on.declared === 'gone' && key === 'extensions') {
@@ -91,7 +91,7 @@ export async function composed(
     let handed: Handed = { briefs: [], keys: [] };
     const core = over(
         { releasing: ['holder.guard'], started: { pid: 0, since: '', socket: '' } },
-        spacesOf(on, (given) => {
+        machineryOf(on, (given) => {
             handed = given;
         }),
         example(),

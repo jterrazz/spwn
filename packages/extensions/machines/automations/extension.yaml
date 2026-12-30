@@ -1,7 +1,6 @@
 extension: automations
 summary: 'See what runs on a Mac with no window, and remove it from a guest Mac.'
 status: living
-space: machine
 adapters:
     jobs: [macos]
 grants:

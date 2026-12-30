@@ -7,7 +7,7 @@ given:
                     {
                         shared:
                             {
-                                folder: { neo: { folder: { agent.yaml: { file: x } }, mode: 493 } },
+                                folder: { neo: { folder: { place.yaml: { file: x } }, mode: 493 } },
                                 mode: 511,
                             },
                     },
@@ -24,5 +24,5 @@ calls:
           answer: { value: { kind: folder, mode: 16877 } },
       }
 then:
-    texts: { home/shared/neo/agent.yaml: x }
+    texts: { home/shared/neo/place.yaml: x }
 branches: [boot.fstat/done, fstatat/done, openat/opened]

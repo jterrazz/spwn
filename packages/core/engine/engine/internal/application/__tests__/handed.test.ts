@@ -4,8 +4,8 @@ import { guestsOf } from '../handed.ts';
 const context = background();
 
 describe('handed', () => {
-    test('a space that says nothing of a machine proves none, and runs nothing in one, as root or not', async () => {
-        // Given - a space with no reader of a proof, no run and no step of root
+    test('the machinery that says nothing of a machine proves none, and runs nothing in one, as root or not', async () => {
+        // Given - the machinery with no reader of a proof, no run and no step of root
         const guests = guestsOf({});
 
         // When - each is asked

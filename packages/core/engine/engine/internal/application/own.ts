@@ -27,13 +27,13 @@ async function status(
     };
 }
 
-// value: the engine's own calls of how it runs: its status, its configuration over a space, the owner's preferences,
-// read by the names it is handed, and the judge of a face's build. A program handed no space declares no configuration:
-// the sections of the Machine space and of the faces are the composition's that names them, and it is never answered
+// value: the engine's own calls of how it runs: its status, its configuration over the machinery, the owner's preferences,
+// read by the names it is handed, and the judge of a face's build. A program handed no machinery declares no configuration:
+// the sections of the machinery and of the faces are the composition's that names them, and it is never answered
 // short of them.
 export function own(
     started: Omit<Status, 'open'>,
-    spaced: boolean,
+    machined: boolean,
     settled: Resolved,
     {
         names,
@@ -42,7 +42,7 @@ export function own(
 ): readonly Handler[] {
     return [
         bind(statusOf, async () => await status(started, running)),
-        ...(spaced
+        ...(machined
             ? [bind(configurationOf, async () => await Promise.resolve(shown(settled)))]
             : []),
         bind(preferencesOf, showPreferences(`~/${preferences()}`, names)),

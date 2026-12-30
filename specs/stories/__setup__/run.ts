@@ -1,12 +1,9 @@
 import { join } from 'node:path';
 
 import { notOpenSentence } from '../../__setup__/told.ts';
-import { apart, differs, lines, listed, parkedFiles, passingFiles, read, tells } from './report.ts';
+import { differs, lines, listed, passingFiles, read, tells } from './report.ts';
 
 const [report, list, root] = process.argv.slice(2);
-
-// value: the story files parked for a later space, from the repository's root.
-const parkedList = 'specs/stories/parked.txt';
 
 async function text(path: string): Promise<string> {
     const file = Bun.file(path);
@@ -17,18 +14,15 @@ async function refusal(): Promise<string | undefined> {
     if (report === undefined || list === undefined || root === undefined) {
         return 'refused: the run is given the runner report, the list of passing stories and the root of the repository';
     }
-    const reported = read(await text(report), root);
-    if (typeof reported === 'string') {
-        return reported;
+    const told = read(await text(report), root);
+    if (typeof told === 'string') {
+        return told;
     }
-    const parked = await text(join(root, parkedList));
-    const split = apart(reported, parkedFiles(parked));
-    const told = split.kept;
-    for (const line of [...lines(told), ...split.told]) {
+    for (const line of lines(told)) {
         process.stdout.write(`${line}\n`);
     }
     process.stdout.write(
-        `${String(told.passing)} of ${String(told.stories.length)} stories pass, ${String(split.told.length)} story files parked by a decision\n`,
+        `${String(told.passing)} of ${String(told.stories.length)} stories pass\n`,
     );
     const passing = passingFiles(told);
     const sentence = notOpenSentence(await text(join(root, 'apps/cli/messages.yaml')));
@@ -39,7 +33,7 @@ async function refusal(): Promise<string | undefined> {
     process.stdout.write(
         `${String(passing.length)} story files pass, ${String(telling)} of them tell more than not-open: ${list} holds them all\n`,
     );
-    const differences = [...split.stale, ...differs(listed(await text(list)), passing)];
+    const differences = differs(listed(await text(list)), passing);
     return differences.length === 0
         ? undefined
         : `refused: ${list} is not the run:\n${differences.join('\n')}`;

@@ -42,7 +42,7 @@ export type Beaten = {
     // value: what a beat asks before any machine, beside the beats of them all (`settling`).
     readonly first?: ReturnType<typeof settling>;
     readonly lane: Lane;
-    // value: one look at the machines shared by a beat, the context as it is where the space shares none.
+    // value: one look at the machines shared by a beat, the context as it is where the machinery shares none.
     readonly looking?: Looking | undefined;
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
@@ -210,7 +210,7 @@ export class Beats {
 }
 
 // value: the beats of the parts the engine holds: each machine the tree names whatever the others answer, then the
-// ones the space gives, each beaten on the jobs of every part, on the lane a long action holds. `again`
+// ones the machinery gives, each beaten on the jobs of every part, on the lane a long action holds. `again`
 // asks once more what a slow guest cut.
 export function beatsOf(
     held: Parts,

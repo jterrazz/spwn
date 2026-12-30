@@ -1,17 +1,9 @@
 import { fieldOf, listOf, parsed, textOf } from '../fields.ts';
 import type { Fields } from '../fields.ts';
-import { brickPaths, kernel, within, zonePaths } from '../place.ts';
+import { brickPaths, kernel, zonePaths } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 import { base, declared, fieldsOfList, formOf, list, readme, rings, spoken } from './readme.ts';
-
-const states = new Set(['running', 'being-made']);
-
-// value: the state of a part whose home left the zones for the drafts, and the folder it lives under.
-const drafted = 'drafted';
-const drafts = '__drafts__';
-
-const spaces = new Set(['machine', 'agent', 'os']);
 
 function zonesDescribed(tree: Tree): readonly string[] {
     return zonePaths(tree).flatMap((path) => {
@@ -227,45 +219,15 @@ function parentsDescribed(tree: Tree): readonly string[] {
         );
 }
 
-function partDescribed(tree: Tree, part: Fields): readonly string[] {
-    const name = textOf(part.name);
-    const state = textOf(part.state);
-    const space = textOf(part.space);
-    const known = state === drafted || states.has(state);
-    const homes =
-        state === drafted
-            ? listOf(part.home)
-                  .filter((home) => !within(home, drafts))
-                  .map(
-                      (home) =>
-                          `product.yaml: the part ${name} is drafted and lives in ${home}: a drafted part lives under \`${drafts}/\``,
-                  )
-            : listOf(part.home)
-                  .filter((home) => !tree.zones.has(home) && !tree.bricks.has(home))
-                  .map(
-                      (home) =>
-                          `product.yaml: the part ${name} lives in ${home}, which is no zone and no brick`,
-                  );
-    return [
-        ...(known && spaces.has(space)
-            ? []
-            : [`product.yaml: the part ${name} has state "${state}" in space "${space}"`]),
-        ...homes,
-    ];
-}
-
-function partsDescribed(tree: Tree, product: Fields): readonly string[] {
-    const laws =
-        tree.files.read(`${tree.laws}/README.md`) === undefined
-            ? [`product.yaml: the laws live in ${tree.laws}, which holds no README`]
-            : [];
-    return [...laws, ...fieldsOfList(product.parts).flatMap((part) => partDescribed(tree, part))];
+function lawsDescribed(tree: Tree): readonly string[] {
+    return tree.files.read(`${tree.laws}/README.md`) === undefined
+        ? [`product.yaml: the laws live in ${tree.laws}, which holds no README`]
+        : [];
 }
 
 // invariant: every zone, brick, extension, face, unit and kind says what it is in a declaration that holds a status
 // of the closed list and a README that opens with its title and its one-sentence purpose, word for word, then says
-// what it owns and never does, or its contract as an outline; the laws hold a README, and every part of the product
-// lives in a zone or a brick, in a state and a space of the closed lists, or drafted under `__drafts__/`.
+// what it owns and never does, or its contract as an outline; the laws hold a README.
 export const described: Rule = {
     check(tree) {
         const product = parsed(tree.files.read('product.yaml')) ?? {};
@@ -276,7 +238,7 @@ export const described: Rule = {
             ...unitsDescribed(tree, product),
             ...kindsDescribed(tree),
             ...parentsDescribed(tree),
-            ...partsDescribed(tree, product),
+            ...lawsDescribed(tree),
         ];
     },
     id: 'D-01',

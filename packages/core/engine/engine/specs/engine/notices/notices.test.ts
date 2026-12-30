@@ -1,5 +1,4 @@
 import { defineCall } from '../../../../../extension/bind.ts';
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
@@ -133,7 +132,6 @@ function noticer(s: Sayer): Extension {
             },
         ],
         name: 'noticer',
-        space: machineSpace,
         summary: 'A part of the proofs whose check says what the proof sets.',
     };
 }

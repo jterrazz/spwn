@@ -21,6 +21,3 @@ Bricks that stand alone, each needing the kernel and no other brick.
   defines a [core concept](../core/README.md) such as a machine.
 - Owns a shared [visual component or color](../ui/README.md) or
   a named item from the [store](../../store/README.md).
-
-The board, flow, specification and design system in
-[the product declaration](../../product.yaml) remain drafts.

@@ -59,7 +59,7 @@ function asked(tree: unknown): readonly string[] {
 }
 
 // invariant: a document reaches a face only if every call its buttons make is one of the acts its page declares; a
-// page that declares none, a list of a space among them, offers no button that makes a call.
+// page that declares none, a list among them, offers no button that makes a call.
 export function offers(id: string, acts: readonly string[], document: Document): Error | undefined {
     const tree: unknown = JSON.parse(marshal(document));
     const act = asked(tree).find((one) => !acts.includes(one));

@@ -100,18 +100,17 @@ function browserOf(page: Document): Browser {
 }
 
 describe('library', () => {
-    test('the Library is a page of the Machine space read in the document pattern, its files opened under it', () => {
+    test('the Library is a page read in the document pattern, its files opened under it', () => {
         // Given - the Library's page as the program lists it
         const page = libraryPage;
 
         // When - what lists it is read
-        const listed = [page.id, page.group, page.space, page.pattern, page.opens, page.acts];
+        const listed = [page.id, page.group, page.pattern, page.opens, page.acts];
 
         // Then - it opens the Machine tree under no title, opens a file under its name, and declares its one act
         expect(listed).toStrictEqual([
             'library',
             '',
-            'machine',
             'document',
             true,
             ['library.copy', 'library.new', 'sources.add'],

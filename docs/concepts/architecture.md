@@ -80,11 +80,8 @@ A **brick** is one unit of this code, with a declaration, a README and a public 
 groups bricks that may depend on the same things. [Primitives](../../packages/primitives/README.md), such as the
 journal, need only the kernel, so the program hands them to the engine.
 
-Machines are the only **space** that runs. [The product declaration](../../product.yaml) names two more
-as drafts, Agent and OS, for Agents, Specs, Design and Workflows. OS may depend on Agent and
-Machine, Agent on Machine, and Machine on neither, so it keeps working if the others never ship.
-The engine names no brick of a space and no particular extension.
-[The Mind](mind.md) describes one of the drafts.
+Spwn handles machines, and [only machines](../decisions/048-spwn-handles-machines-and-only-machines.md).
+The engine names no machine brick and no particular extension.
 
 ## Is it an extension or a plugin?
 
@@ -108,8 +105,8 @@ knowing who wrote it, and core bricks contribute through the same API.
 - **It never imports another extension.** Two that need the same idea share it through the core.
 - **Its `extension.yaml` says what its value produces**, and a
   [test](../../specs/extensions/manifest/manifest.test.ts) compares the two.
-- **It names no space but Machine** today, and cannot take the
-  [name of a built-in plugin](../../packages/extensions/README.md#which-boundary-applies).
+- **It cannot take the
+  [name of a built-in plugin](../../packages/extensions/README.md#which-boundary-applies)**.
 - **Removing one starts with what it left behind**, such as
   [network shares](../../packages/extensions/machines/ports/README.md#what-if-a-change-fails). Then drop its line
   from the list.

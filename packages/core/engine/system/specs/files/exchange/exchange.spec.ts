@@ -9,15 +9,15 @@ describe('exchange', () => {
         `%s: a folder is discarded whole, and what is beside it is kept (%s)`,
         async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
-                // Given - two agents side by side
+                // Given - two places side by side
                 const [files, disk] = await fresh(await open(kernelName, machines));
-                await disk.lay('agents/neo/agent.yaml', 'name: neo\n', 0o644);
-                await disk.lay('agents/neo/journal/day.md', 'x', 0o644);
-                await disk.lay('agents/neon/agent.yaml', 'name: neon\n', 0o644);
+                await disk.lay('places/neo/place.yaml', 'name: neo\n', 0o644);
+                await disk.lay('places/neo/journal/day.md', 'x', 0o644);
+                await disk.lay('places/neon/place.yaml', 'name: neon\n', 0o644);
 
                 // When - one is discarded
-                await files.discard(context, 'agents/neo');
-                return [await disk.names('agents'), await disk.dataOf('agents/neon/agent.yaml')];
+                await files.discard(context, 'places/neo');
+                return [await disk.names('places'), await disk.dataOf('places/neon/place.yaml')];
             });
 
             // Then - it is gone whole and the other is kept
@@ -51,20 +51,20 @@ describe('exchange', () => {
         `%s: a file is never discarded, and both it and nothing are no folder (%s)`,
         async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
-                // Given - a file where an agent would be
+                // Given - a file where a place would be
                 const [files, disk] = await fresh(await open(kernelName, machines));
-                await disk.lay('agents/neo', 'a file', 0o644);
+                await disk.lay('places/neo', 'a file', 0o644);
 
                 // When - it and a name not there are discarded
                 const told = [
                     await code(async () => {
-                        await files.discard(context, 'agents/neo');
+                        await files.discard(context, 'places/neo');
                     }),
                     await code(async () => {
-                        await files.discard(context, 'agents/ghost');
+                        await files.discard(context, 'places/ghost');
                     }),
                 ];
-                return [...told, await disk.dataOf('agents/neo')];
+                return [...told, await disk.dataOf('places/neo')];
             });
 
             // Then - both are no folder and the file is kept

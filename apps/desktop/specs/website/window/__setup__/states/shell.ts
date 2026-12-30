@@ -4,8 +4,6 @@ import type { Part, State } from '../state.ts';
 // value: since the shell emits the demo's class structure.
 const FRAME_PARTS: readonly Part[] = [
     ['lights', '.nav .lights', '.nav .lights'],
-    ['space', '.sg [data-sp]', '.sg [data-sp]'],
-    ['thumb', '.sg .thumb', '.sg .thumb'],
     ['page-row', '.nl > div:first-child .ni', '.nl > div:first-child .ni'],
     ['badge', '.nl .nb', '.nl .nb'],
     ['device', '.nl .nh .ni', '.nl .nh .ni'],

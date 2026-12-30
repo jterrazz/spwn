@@ -8,7 +8,6 @@
     --hair: rgb(255 255 255 / 8%);
     --edge: rgb(255 255 255 / 14%);
     --strong: rgb(255 255 255 / 30%);
-    --lit: rgb(255 255 255 / 9%);
     --t1: #ededed;
     --t2: #a1a1a1;
     --t3: #8f8f8f;
@@ -59,17 +58,13 @@
     --nav-row: 32px;
     --tab: 40px;
     --head: 52px;
-    --tab-h: 36px;
     --g2: 2px;
     --r-ctl: 6px;
     --r-row: 8px;
-    --r-tab: 10px;
     --r-card: 12px;
     --r-pill: 999px;
     --ease: cubic-bezier(0.2, 0, 0, 1);
     --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-    --slide: 0.34s cubic-bezier(0.3, 1.25, 0.5, 1);
-    --pitch: 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (max-width: 720px) {

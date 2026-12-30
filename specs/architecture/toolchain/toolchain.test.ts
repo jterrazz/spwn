@@ -2,8 +2,6 @@ import { foldersOf, unitsOf, unlisted, unread, untyped } from './__setup__/unrea
 
 const TREE = [
     '.github/release.ts',
-    '__drafts__/old/src/kept.ts',
-    '__drafts__/old/studio.config.ts',
     'apps/main.ts',
     'apps/studio.config.ts',
     'apps/desktop/.cache/page.ts',
@@ -12,7 +10,7 @@ const TREE = [
     'apps/desktop/src/page.css',
     'apps/desktop/specs/page.spec.ts',
     'studio.config.ts',
-    'packages/ui/theme/theme.ts',
+    'packages/ui/components/tone.ts',
 ];
 
 describe('toolchain', () => {
@@ -20,10 +18,10 @@ describe('toolchain', () => {
         // Given - a tree of three units, one of them with a source at its root alone
         const units = unitsOf(TREE);
 
-        // Then - each source has one owner, and hidden folders, drafts and root files have none
+        // Then - each source has one owner, and hidden folders and root files have none
         expect(units).toStrictEqual([
             { name: 'apps/desktop', sources: ['src/page.tsx', 'specs/page.spec.ts'] },
-            { name: '.', sources: ['packages/ui/theme/theme.ts'] },
+            { name: '.', sources: ['packages/ui/components/tone.ts'] },
         ]);
         expect(units.map(foldersOf)).toStrictEqual([['src', 'specs'], ['packages']]);
     });
@@ -56,10 +54,10 @@ describe('toolchain', () => {
         );
     });
 
-    test('a source no program types is said, but for a draft and a script of JavaScript', () => {
+    test('a source no program types is said, but for a script of JavaScript', () => {
         // Given - a tree of which one program types two sources
-        const typed = ['apps/main.ts', 'packages/ui/theme/theme.ts'];
-        const tree = ['__drafts__/old/src/kept.ts', 'apps/run.mjs', 'apps/page.tsx', ...typed];
+        const typed = ['apps/main.ts', 'packages/ui/components/tone.ts'];
+        const tree = ['apps/run.mjs', 'apps/page.tsx', ...typed];
 
         // Then - the page alone is left
         expect(untyped(tree, typed)).toStrictEqual(['apps/page.tsx: no tsconfig types it']);

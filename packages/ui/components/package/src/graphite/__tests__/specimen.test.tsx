@@ -56,18 +56,18 @@ function tokensOf(root: HTMLElement): Measures {
     return {
         accent: colours(['acc', 'onacc', 'place']),
         breakpoints: lengths(['gutter', 'stack']),
-        curves: each(['ease', 'spring', 'slide', 'pitch'], 'transition', (s) =>
+        curves: each(['ease', 'spring'], 'transition', (s) =>
             `${s.transitionDuration} ${s.transitionTimingFunction}`.replace(/^0s /u, ''),
         ),
         data: colours(['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'rest']),
         fonts: `${first(body.fontFamily)} ${resolved('font-family', 'var(--mono)', (s) => first(s.fontFamily))} ${body.fontVariantNumeric}`,
-        lines: colours(['hair', 'edge', 'strong', 'lit']),
+        lines: colours(['hair', 'edge', 'strong']),
         radii: each(
-            ['r-ctl', 'r-row', 'r-tab', 'r-card', 'r-pill'],
+            ['r-ctl', 'r-row', 'r-card', 'r-pill'],
             'border-top-left-radius',
             (s) => s.borderTopLeftRadius,
         ),
-        sizes: lengths(['row', 'row2', 'pill', 'ctl-sm', 'ctl', 'nav-row', 'tab', 'head', 'tab-h']),
+        sizes: lengths(['row', 'row2', 'pill', 'ctl-sm', 'ctl', 'nav-row', 'tab', 'head']),
         space: lengths(['sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'sp6', 'sp7', 'gutter', 'gap', 'stack']),
         status: colours(['ok', 'warn', 'bad', 'busy']),
         surfaces: colours(['desk', 's0', 's1', 's2', 's3']),

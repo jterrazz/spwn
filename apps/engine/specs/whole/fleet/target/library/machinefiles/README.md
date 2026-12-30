@@ -1,8 +1,8 @@
 # machinefiles
 
-The Library's launch jobs: one file per profession an agent takes over, each the whole computer that agent needs to do it. The first tag is the job's sector, which the Library shows as its section; the others feed search and filters.
+The Library's launch jobs: one file per profession, each the whole computer that profession needs. The first tag is the job's sector, which the Library shows as its section; the others feed search and filters.
 
-| Job                | Sector     | System       | Size                | What the agent gets                                                              |
+| Job                | Sector     | System       | Size                | What the machine gets                                                            |
 | ------------------ | ---------- | ------------ | ------------------- | -------------------------------------------------------------------------------- |
 | `developer`        | `dev`      | Ubuntu 24.04 | 4 CPU, 8 GB, 60 GB  | git, GitHub, the compilers, Docker, Node, Bun, uv, a browser, coding skills      |
 | `customer-support` | `support`  | Ubuntu 24.04 | 2 CPU, 4 GB, 20 GB  | a browser signed in to the help desk, support skills                             |

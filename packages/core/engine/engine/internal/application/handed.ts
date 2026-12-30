@@ -2,10 +2,10 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { noMachine } from '../../../host/host.ts';
 import type { Guests, Vault } from '../../../vault/composition.ts';
 import { noFleet } from './handle.ts';
-import type { Fleet, Reach } from './spaces.ts';
+import type { Fleet, Reach } from './machinery.ts';
 
-// invariant: the vault reaches a machine as the space says it is, and is told the status of a command alone: what a guest
-// wrote stops here. A space that cannot prove a machine proves none.
+// invariant: the vault reaches a machine as the machinery says it is, and is told the status of a command alone: what a guest
+// wrote stops here. Machinery that cannot prove a machine proves none.
 export function guestsOf(fleet: Fleet): Guests {
     return {
         proved: async (context, machine) =>

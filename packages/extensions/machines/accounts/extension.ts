@@ -7,7 +7,6 @@ import {
     defineKey,
     keyIcon,
     listing,
-    machineSpace,
     nameGrammar,
     onMachine,
     runOnMachine,
@@ -171,7 +170,6 @@ export function accounts(): Extension {
                 title: 'Accounts',
             },
         ],
-        space: machineSpace,
         summary: 'Sign a machine in to the services its tools need.',
     });
 }

@@ -30,9 +30,8 @@ const comment = /^\s*(?:\/\/[/!]?|\/\*+|\*|#+)\s?(?:(?:invariant|value): )?(?<wo
 // value: the heading of an amendment in a page: it is the amendment, where a decision holds it, and cites none.
 const heading = /^#+ Amendment \d+\b/u;
 
-// value: the folders of no file of the repository: what a run, a build or an install writes, and the drafts, which are
-// work for later.
-const unread = new Set(['.artifacts', '.cache', '.git', '__drafts__', 'node_modules']);
+// value: the folders of no file of the repository: what a run, a build or an install writes.
+const unread = new Set(['.artifacts', '.cache', '.git', 'node_modules']);
 const built = new Set([
     'apps/desktop/dist',
     'apps/desktop/native/target',

@@ -6,7 +6,6 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { usePage } from '../context.tsx';
 import type { PageModule } from '../modules.ts';
 import { Shell } from '../shell.tsx';
-import { Space } from '../space.tsx';
 import type { ShellView } from '../view.ts';
 import { FLEET, SHOWN } from './shown.ts';
 
@@ -148,32 +147,16 @@ describe('shell', () => {
         expect(result.html.text).toContain('aria-label="Show the machines of Mac mini"');
     });
 
-    test('the spaces Agent and OS are closed to a press and say they come later, by their keys', async () => {
+    test('the sidebar starts with its pages, then each device', async () => {
         // Given - the window on the Command post
         at('#/overview');
         const result = await component.render(shell(), async (visitor) => {
             await visitor.see(heading('overview'));
         });
 
-        // Then - Machine is the space shown, the two others say soon, each names its key
-        expect(result.html.text).toContain('aria-checked="true" data-sp="machine"');
-        expect(result.html.text).toContain('aria-disabled="true" aria-label="Agent, soon"');
-        expect(result.html.text).toContain('title="Agent · soon (⌘2)"');
-        expect(result.html.text).toContain('title="OS · soon (⌘3)"');
-    });
-
-    test('says in one line why a space that comes later opens nothing', async () => {
-        // Given - the note of Agent open
-        const result = await component.render(
-            <Space note="agent" press={() => undefined} />,
-            async (visitor) => {
-                await visitor.see(content('Agents come after the beta.'));
-            },
-        );
-
-        // Then - the note is a status a reader hears
-        expect(result.html.text).toContain(
-            '<div class="spop" role="status">Agents come after the beta.</div>',
+        // Then - the first words of the sidebar are its pages, and nothing stands before them
+        expect(result.content.text).toMatch(
+            /^\s*(?:Skip to content\s+)?Command post[\s\S]*?Machines\s+Library\s+Journal\s+Mac mini Local/u,
         );
     });
 
@@ -293,7 +276,7 @@ describe('shell', () => {
     });
 
     test('walks the frame by Tab in the order it is drawn, from the skip link on', async () => {
-        // Given - the Command post, whose title holds the focus and closes the page, then four Tabs
+        // Given - the Command post, whose title holds the focus and closes the page, then three Tabs
         at('#/overview');
         await component.render(shell(), async (visitor) => {
             await visitor.see(focused(heading('overview')));
@@ -301,11 +284,10 @@ describe('shell', () => {
             await visitor.see(focused(link('Skip to content')));
             await visitor.press('Tab');
             await visitor.press('Tab');
-            await visitor.press('Tab');
             await visitor.see(focused(button('Machines')));
         });
 
-        // Then - the space, then the Command post, then Machines took the focus after the skip link
+        // Then - the Command post, then Machines took the focus after the skip link
         expect(globalThis.location.hash).toBe('#/overview');
     });
 
@@ -318,7 +300,6 @@ describe('shell', () => {
                 await visitor.click(button('Open the menu'));
                 await visitor.see(dialog('Sidebar'));
                 await visitor.see(focused(button('Machines')));
-                await visitor.press(chord('Shift', '{Tab}'));
                 await visitor.press(chord('Shift', '{Tab}'));
                 await visitor.press(chord('Shift', '{Tab}'));
                 await visitor.see(focused(button('Settings')));

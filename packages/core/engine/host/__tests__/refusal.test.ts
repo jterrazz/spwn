@@ -224,12 +224,12 @@ const refusals: readonly (readonly [string, Partial<Extension>, string])[] = [
     ],
     [
         'an outline that gives more than names',
-        { outline: {}, space: 'machine' },
+        { outline: {} },
         'it is an outline and gives more than names',
     ],
 ];
 
-const later: Extension = { name: 'later', space: 'machine', summary: 'An extension to come.' };
+const later: Extension = { name: 'later', summary: 'An extension to come.' };
 
 const outlines: readonly (readonly [string, NonNullable<Extension['outline']>, string])[] = [
     [
@@ -313,13 +313,12 @@ describe('refusal', () => {
         },
     );
 
-    test('two extensions that give one name, or one place in a space, are refused', () => {
+    test('two extensions that give one name, or one place in the tree, are refused', () => {
         // Given - the specimen beside a second that repeats a kind, and one that takes its page's place
         const kind = first(specimen.kinds);
         const sameKind: Extension = {
             kinds: [kind],
             name: 'second',
-            space: 'machine',
             summary: 'A second.',
         };
         const samePlace: Extension = {
@@ -327,7 +326,6 @@ describe('refusal', () => {
             outline: {
                 pages: [{ icon: page.icon, id: 'third', order: page.order, title: 'Third' }],
             },
-            space: 'machine',
             summary: 'A third.',
         };
 
@@ -337,7 +335,7 @@ describe('refusal', () => {
 
         // Then - the second of each is refused
         expect(named?.message).toContain('second: the kind greeting is already given by example');
-        expect(tied?.message).toContain('two pages of one space never tie');
+        expect(tied?.message).toContain('their places never tie');
     });
 
     test('a configuration key that has the name of a key another extension gives is refused', () => {
@@ -345,7 +343,6 @@ describe('refusal', () => {
         const knobs: Extension = {
             name: 'knobs',
             outline: { configuration: ['example'] },
-            space: 'machine',
             summary: 'An extension to come.',
         };
 
@@ -375,7 +372,6 @@ describe('refusal', () => {
         const outlined: Extension = {
             name: 'later',
             outline: { pages: [{ icon: 'plug', id: 'later', order: 3, title: 'Later' }] },
-            space: 'machine',
             summary: 'An extension to come.',
         };
 

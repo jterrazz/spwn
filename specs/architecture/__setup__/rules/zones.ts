@@ -87,7 +87,7 @@ export const zoneOrder: Rule = {
     id: 'I-01',
     name: 'zones import downward only',
     protects:
-        'packages/core/kernel <- packages/core/extension <- packages/core/engine <- packages/core/machine <- packages/core/agent <- packages/core/os <- apps; a primitive sees the kernel alone, an extension the API of extensions alone, the store the plugin API alone, and ui sees nothing',
+        'packages/core/kernel <- packages/core/extension <- packages/core/engine <- packages/core/machine <- apps; a primitive sees the kernel alone, an extension the API of extensions alone, the store the plugin API alone, and ui sees nothing',
 };
 
 export const standalone: Rule = {
@@ -140,22 +140,17 @@ export const acyclic: Rule = {
     protects: 'every brick can be built, proved and read before the bricks that need it',
 };
 
-// invariant: the engine stands under the spaces: its zone imports the kernel and the APIs, and nothing else.
+// invariant: the engine stands under the machine zone: its zone imports the kernel and the APIs, and nothing else.
 export const under: Rule = {
     check(tree) {
         const zone = tree.zones.get(engineZone);
         if (zone === undefined) {
             return [
-                `product.yaml: ${engineZone} is no zone: the core is the kernel, the two APIs, the engine and the three spaces`,
+                `product.yaml: ${engineZone} is no zone: the core is the kernel, the two APIs, the engine and the machine zone`,
             ];
         }
         return zone.imports.flatMap((imported) => {
             const below = tree.zones.get(imported);
-            if (below !== undefined && below.space !== '') {
-                return [
-                    `${engineZone}/zone.yaml: imports ${imported}, the space ${below.space}: the engine names no brick of a space`,
-                ];
-            }
             return imported !== kernel && below?.api !== true
                 ? [
                       `${engineZone}/zone.yaml: imports ${imported}: the engine stands on the kernel and the APIs alone`,
@@ -164,7 +159,7 @@ export const under: Rule = {
         });
     },
     id: 'I-14',
-    name: 'the engine names no brick of a space',
+    name: 'the engine stands on the kernel and the APIs alone',
     protects:
-        'the engine runs under the three spaces and composes whole with none: its zone imports the kernel and the APIs alone, so a space can be read, changed or deleted without the engine knowing',
+        'the engine runs under the bricks of the machine zone and names none: its zone imports the kernel and the APIs alone, so a brick can be read, changed or deleted without the engine knowing',
 };

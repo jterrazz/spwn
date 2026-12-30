@@ -23,7 +23,7 @@ async function asked(names: () => Promise<readonly string[]>, broken?: Broken) {
 
 describe('broken', () => {
     test('a program that runs the machines and is missing is named with its repair, whether the list answers none or is refused', async () => {
-        // Given - a space that says its tart is missing
+        // Given - the machinery that says its tart is missing
         const empty = await asked(async () => await Promise.resolve([]), missing);
         const thrown = await asked(async () => await Promise.reject(refused), missing);
 
@@ -49,7 +49,7 @@ describe('broken', () => {
     });
 
     test('a list refused for another reason keeps the words of the refusal', async () => {
-        // Given - a space that knows nothing of the refusal
+        // Given - the machinery that knows nothing of the refusal
         const said = await asked(
             async () => await Promise.reject(refused),
             async (): Promise<undefined> => {
@@ -69,7 +69,7 @@ describe('broken', () => {
     ] as const)(
         'what is still being put in place %s is a note that asks to wait, and no finding',
         async (_said, notes) => {
-            // Given - a space that says its tart is missing, and that it is being put in place
+            // Given - the machinery that says its tart is missing, and that it is being put in place
             const told: (string | undefined)[] = [...notes];
             const asks: string[] = [];
             const names = async (): Promise<readonly string[]> => {

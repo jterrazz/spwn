@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 import { join } from 'node:path';
 
-import { defineExtension, machineSpace, runOnMachine } from '../../../extension/extension.ts';
+import { defineExtension, runOnMachine } from '../../../extension/extension.ts';
 import { defineKey } from '../../../extension/key.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { writes } from '../../../kernel/step/step.ts';
@@ -161,7 +161,6 @@ describe('attacks', () => {
                 grants: [runOnMachine],
                 keys: [greeting],
                 name: 'greeter',
-                space: machineSpace,
                 summary: 'Greets.',
             }),
         ]);

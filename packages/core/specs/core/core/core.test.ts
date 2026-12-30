@@ -4,7 +4,6 @@ import { settled } from '@spwn/test/double';
 import type { World } from '../../../engine/engine/composition.ts';
 import { defineConfiguration } from '../../../extension/bind.ts';
 import type { Call } from '../../../extension/command.ts';
-import { machineSpace } from '../../../extension/extension.ts';
 import type { Extension } from '../../../extension/extension.ts';
 import { document, listing, plugIcon, sunIcon } from '../../../extension/page.ts';
 import type { Document, Page } from '../../../extension/page.ts';
@@ -185,17 +184,16 @@ const cannotHold: readonly (readonly [string, readonly Extension[], string])[] =
         'extension.refused: untitled: the page untitled says no title: the tree lists a page by its title',
     ],
     [
-        'two pages of one space at one place',
+        'two pages at one place',
         [
             example(),
             {
                 name: 'rival',
                 outline: { pages: [{ icon: sunIcon, id: 'rival', order: 7, title: 'Rival' }] },
-                space: machineSpace,
                 summary: 'It outlines a page at the place of another.',
             },
         ],
-        'extension.refused: rival: the page rival is placed at 7, as the page example of example: two pages of one space never tie',
+        'extension.refused: rival: the page rival is placed at 7, as the page example of example: their places never tie',
     ],
     [
         'a history that keeps nothing',

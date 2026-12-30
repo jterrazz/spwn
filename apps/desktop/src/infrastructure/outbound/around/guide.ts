@@ -1,7 +1,7 @@
 import type { Action, PageDocument, Stage } from '@spwn/core/extension/display';
 
 import { named } from '../../../application/gateway/shell.ts';
-import { AROUND, first } from '../../../application/navigation/state.ts';
+import { AROUND, MACHINES } from '../../../application/navigation/state.ts';
 import { call, opening } from './cells.ts';
 import { checked, hypervised } from './checked.ts';
 import {
@@ -139,7 +139,7 @@ function leading(walk: Walk, next: string, given: Guided): readonly Action[] {
     }
     if (id === 'ready') {
         return [
-            opening(`Open ${given.app}`, first('machine'), 'primary'),
+            opening(`Open ${given.app}`, MACHINES, 'primary'),
             ...proposedAtEnd(granting('login', given)),
             opening('Open Permissions', AROUND.settings),
         ];

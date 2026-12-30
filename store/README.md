@@ -31,7 +31,7 @@ The built-in Library of images, plugins, packs, templates and Machinefiles for s
 ## How do I add an item?
 
 Read a file of the same kind and its owner's contract. Each kind is in the
-folder of its domain, `machines/` or `agents/`. Each entry is
+folder of its domain, `machines/`. Each entry is
 `<kind>/<name>.yaml`, the address a machine records, which never says the domain. Declare `kind` and omit `name`. The filename
 supplies the name. A folder beside it with that name holds extra files.
 
@@ -49,7 +49,6 @@ Do not reference a pack from a plugin or a template from a pack.
 use `'@spwn/<name>'`. A bare name selects the owner's Library.
 For example, the workspace template names an [Ubuntu image](machines/images/ubuntu-24.04.yaml)
 and the [agent-ready pack](machines/packs/agent-ready.yaml). It illustrates the format.
-The [agents](agents/agents/README.md) and [teams](agents/teams/README.md) folders reserve space for drafts.
 
 ### Which jobs can I start?
 

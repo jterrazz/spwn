@@ -56,10 +56,10 @@ export const fixturesE06: readonly Fixture[] = [
         breaks: 'a failure declared twice',
         patch: {
             [goneFile]: gone,
-            'packages/core/agent/agent/contract/errors.ts': gone,
+            'packages/core/machine/setup/contract/errors.ts': gone,
         },
         says: [
-            `${goneFile}:3: declares the failure machines.gone, which packages/core/agent/agent/contract/errors.ts declares already: a sentence has one owner`,
+            `packages/core/machine/setup/contract/errors.ts:3: declares the failure machines.gone, which ${goneFile} declares already: a sentence has one owner`,
         ],
     },
     {
@@ -119,11 +119,11 @@ export const fixturesE06: readonly Fixture[] = [
         breaks: 'a failure of no type declared again',
         patch: {
             [goneFile]: gone,
-            'packages/core/agent/agent/contract/errors.ts': gone.replace('type: refused', "type: 'lost'"),
+            'packages/core/machine/setup/contract/errors.ts': gone.replace('type: refused', "type: 'lost'"),
         },
         says: [
-            'packages/core/agent/agent/contract/errors.ts:3: the failure machines.gone does not say its type, one of the four of the kernel: the status its command exits with is computed from it',
-            `${goneFile}:3: declares the failure machines.gone, which packages/core/agent/agent/contract/errors.ts declares already: a sentence has one owner`,
+            'packages/core/machine/setup/contract/errors.ts:3: the failure machines.gone does not say its type, one of the four of the kernel: the status its command exits with is computed from it',
+            `packages/core/machine/setup/contract/errors.ts:3: declares the failure machines.gone, which ${goneFile} declares already: a sentence has one owner`,
         ],
     },
     {

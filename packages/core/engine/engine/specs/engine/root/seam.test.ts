@@ -1,10 +1,5 @@
 import { defineCall } from '../../../../../extension/bind.ts';
-import {
-    homeFiles,
-    machineSpace,
-    runAsRoot,
-    runOnMachine,
-} from '../../../../../extension/extension.ts';
+import { homeFiles, runAsRoot, runOnMachine } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import type { Key } from '../../../../../extension/key.ts';
@@ -100,7 +95,6 @@ function reader(): Extension {
         grants: [homeFiles],
         home: ['notes'],
         name: 'reader',
-        space: machineSpace,
         summary: 'A part of the proofs that reads a file of a home.',
     };
 }
@@ -120,7 +114,6 @@ function prober(): Extension {
             }),
         ],
         name: 'prober',
-        space: machineSpace,
         summary: 'A part of the proofs that runs a command as it plans.',
     };
 }
@@ -141,7 +134,6 @@ function remover(): Extension {
             }),
         ],
         name: 'remover',
-        space: machineSpace,
         summary: 'A part of the proofs that removes a file of a home as it plans.',
     };
 }

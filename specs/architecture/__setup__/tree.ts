@@ -17,7 +17,6 @@ export type Zone = {
     readonly kinds: readonly string[];
     readonly path: string;
     readonly program: boolean;
-    readonly space: string;
     readonly specimen: string;
     readonly standalone: boolean;
 };
@@ -87,7 +86,6 @@ function zoneOf(path: string, fields: Fields, program: boolean): Zone {
         kinds: kindsOf(fields.kinds),
         path,
         program,
-        space: textOf(fields.space),
         specimen: textOf(fields.specimen),
         standalone: fields.standalone === true,
     };

@@ -67,7 +67,7 @@ async function engine(answers: () => Promise<Door>): Promise<{
     const { calls, run } = await opened(core);
     const { reach } = holder;
     if (reach === undefined) {
-        throw new TypeError('the space was handed no reach');
+        throw new TypeError('the machinery was handed no reach');
     }
     return { buffers, calls, dev, memory, reach, run };
 }

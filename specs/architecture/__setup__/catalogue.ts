@@ -10,10 +10,9 @@ import { throughContracts } from './rules/contracts.ts';
 import { described } from './rules/described.ts';
 import { owedAlone, shrinking, supported, truthful } from './rules/documents.ts';
 import { doors, homed } from './rules/doors.ts';
-import { unread } from './rules/drafts.ts';
 import { loadedOnce, proved, standsAlone, throughItsApi } from './rules/emulator.ts';
 import { environment } from './rules/environment.ts';
-import { custody, oneValue, recorded, spaced, surfaces } from './rules/extended.ts';
+import { custody, oneValue, recorded, surfaces } from './rules/extended.ts';
 import { extensionImports, handed } from './rules/extensions.ts';
 import { displays, emptiness, faces } from './rules/faced.ts';
 import { coded, owned } from './rules/failures.ts';
@@ -41,7 +40,6 @@ import { agentless, unprivileged } from './rules/root.ts';
 import { boxRead, harnessAlone, harnessApart, markedOnce } from './rules/sandbox.ts';
 import { kernelOnly, unscheduled } from './rules/schedule.ts';
 import { skippedT05 } from './rules/skipped.ts';
-import { spaces } from './rules/spaces.ts';
 import { declaredInSpecifications } from './rules/specifications.ts';
 import { specified } from './rules/specified.ts';
 import { stateless } from './rules/state.ts';
@@ -56,7 +54,7 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 
 // value: every border this engine holds. I-08, and the direction of I-05, are the toolchain's, held by the layers of
 // the zones' `studio.config.ts`. I-23 to I-26 hold the determinism the simulated tier stands on, I-31 lets a proof that
-// drives an emulated machine await what the machine hands it alone, I-32 keeps the drafts unread, I-33 keeps the
+// drives an emulated machine await what the machine hands it alone, I-33 keeps the
 // retired words of `packages/test` out of its identifiers, I-35 names the root guard in one file and carries it on no
 // wire, I-36 holds the door's crate to its budget, I-37 holds a suite to its one specification, I-38 keeps the names of
 // the owner's own machines out of a public tree, I-39 shows a command with its program, I-40 shows only one that
@@ -64,8 +62,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // W-04 root and the ssh agent, W-06 the system's programs by their path, V-04 and S-07 the extensions and the images
 // beside the store, S-01 and S-02 the entries of the store and its nesting, V-02 the nouns calls are said under, S-09
 // to S-12 the ledger of a document's proofs, S-08 the document of a plugin, S-13 a described document held, T-01, T-04,
-// T-05 and T-06 the proofs' home, tolerance, skips and order. A-03, A-07, A-08, D-07, D-08 and E-07 hold an extension's
-// one value, the API's surface, what an extension keeps, its space, a record's one owner and a fixture's stand-ins,
+// T-05 and T-06 the proofs' home, tolerance, skips and order. A-03, A-07, A-08, D-08 and E-07 hold an extension's
+// one value, the API's surface, what an extension keeps, a record's one owner and a fixture's stand-ins,
 // read from the tree; A-04 is I-09's. D-02, D-04 and D-05 hold a unit's emptiness, a display that never fetches and the
 // program's three thin faces, D-09 a window that rests; E-06 a failure and a finding written where they are declared; E-03 a failure a call lists
 // that a proof ends in; P-03 the blocks of a page, one list in the kernel and the API; E-01 and E-02 a failure's owner
@@ -81,7 +79,6 @@ export const rules: readonly Rule[] = [
     vocabulary,
     extensionImports,
     apart,
-    spaces,
     under,
     handed,
     doors,
@@ -109,7 +106,6 @@ export const rules: readonly Rule[] = [
     foldersFromTheBox,
     leavesNothing,
     markedOnce,
-    unread,
     words,
     guardNamed,
     doorBudget,
@@ -128,7 +124,6 @@ export const rules: readonly Rule[] = [
     oneValue,
     surfaces,
     custody,
-    spaced,
     recorded,
     unsecret,
     featured,

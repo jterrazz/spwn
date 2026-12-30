@@ -2,7 +2,6 @@ import { example } from '@spwn/extensions/example';
 
 import { adapted, on } from '../../../../../extension/adapter.ts';
 import { defineCall } from '../../../../../extension/bind.ts';
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Traits } from '../../../../../extension/machine.ts';
@@ -12,7 +11,7 @@ import { ask, asks } from '../../../../../kernel/page/button.ts';
 import { document } from '../../../../../kernel/page/document.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { over } from '../../../composition.ts';
-import type { Spaces } from '../../../composition.ts';
+import type { Machinery } from '../../../composition.ts';
 import { shownOf } from '../../../internal/application/lists.ts';
 import { Switches } from '../../../internal/application/switches.ts';
 
@@ -39,7 +38,7 @@ const read = {
 } as const;
 
 // value: a part of the core of one page that declares `declared` as its act.
-function tally(declared: string): NonNullable<Spaces['parts']> {
+function tally(declared: string): NonNullable<Machinery['parts']> {
     const part: Extension = {
         calls: [defineCall({ declaration: read, run: async () => await Promise.resolve({}) })],
         name: 'tally',
@@ -73,7 +72,7 @@ async function composed(declared: string): Promise<string> {
     return await refusedOf(() => over(started, { parts: tally(declared) }, example()));
 }
 
-// value: what reading a list of the Machine space, laid out in `pattern`, whose presenter writes `written`, was refused
+// value: what reading a list, laid out in `pattern`, whose presenter writes `written`, was refused
 // with, empty when it was read.
 async function listRead(pattern: string, written: ReturnType<typeof document>): Promise<string> {
     const core = over(
@@ -88,7 +87,6 @@ async function listRead(pattern: string, written: ReturnType<typeof document>): 
                     mark: 'layers',
                     order: 9,
                     pattern,
-                    space: machineSpace,
                     title: 'Shelf',
                 },
             ],
@@ -120,7 +118,6 @@ const bound: Extension = {
     adapters: [adapted('power', [on('macos.host')])],
     name: 'bound',
     pages: [sunPage],
-    space: machineSpace,
     summary: 'Runs on the Mac.',
 };
 
@@ -148,7 +145,6 @@ const said = async (_context: unknown, machine: string): Promise<Traits> =>
 const free: Extension = {
     name: 'free',
     pages: [sunPage],
-    space: machineSpace,
     summary: 'Runs anywhere.',
 };
 
@@ -170,7 +166,7 @@ describe('lists', () => {
     });
 
     test('testAListWhoseDocumentOffersACallIsRefused', async () => {
-        // Given - a list of the Machine space, the one space of beta 1.0, whose document offers a button that makes a call
+        // Given - a list whose document offers a button that makes a call
         const core = over(
             started,
             {
@@ -183,7 +179,6 @@ describe('lists', () => {
                         mark: 'layers',
                         order: 9,
                         pattern: listing,
-                        space: machineSpace,
                         title: 'Shelf',
                     },
                 ],

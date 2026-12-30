@@ -1,7 +1,6 @@
 extension: example
 summary: 'The smallest extension that gives one of everything.'
 status: living
-space: machine
 grants:
     - run-on-machine
 kinds:

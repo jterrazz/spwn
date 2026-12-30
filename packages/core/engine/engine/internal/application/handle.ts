@@ -22,19 +22,19 @@ import { guestDoor, guestHome } from './door.ts';
 import type { Door } from './door.ts';
 import type { Histories, Place } from './gateway/histories.ts';
 import { keptBy, unkept } from './keeping.ts';
-import type { Upholding } from './spaces.ts';
+import type { Upholding } from './machinery.ts';
 import type { Switches } from './switches.ts';
 
 // value: the one port of root of a machine, reached through the handle the engine opened on it.
 export type Port = (context: Context, machine: Machine) => Promise<RootPort>;
 
 // value: the machines as a part of the program meets them: the id of the one a word names, its name or its id in any
-// case, and a command run on one, each refused in the words of the space that gave them, and the address This Mac
-// reaches one at, as its hypervisor says it; with no space, no machine is there, and none has an address.
+// case, and a command run on one, each refused in the words of the machinery that gave them, and the address This Mac
+// reaches one at, as its hypervisor says it; with no machinery, no machine is there, and none has an address.
 export type Fleet = {
     readonly address: (context: Context, machine: string) => Promise<string>;
     readonly locate: (context: Context, machine: string) => Promise<string>;
-    // value: the images fetched that nothing uses any more, as the machines' own space knows them; none knows none.
+    // value: the images fetched that nothing uses any more, as the machinery knows them; none knows none.
     readonly pulls?: Home['fetched'];
     readonly run: (
         context: Context,
@@ -49,7 +49,7 @@ export type Fleet = {
 // ship, whether it is on there, the process the engine runs as when it runs on that machine, the engine's one clock,
 // the values of the one section of the configuration that part declared, the histories of the memory, the home of
 // This Mac, as the engine opened it once, none when the engine was handed no home, and the one port of root of the
-// machine, none when no space hands one. Its histories are kept under its creation, so a machine made again under
+// machine, none when no machinery hands one. Its histories are kept under its creation, so a machine made again under
 // its name reads none of the ones of the machine deleted. The files of a guest's home, and the home itself, are reached
 // through the guest's own commands (`guestDoor`, `guestHome`); This Mac's plain files are not yet, so the handle
 // refuses each there in the words of what it lacks. Root is asked of the port alone, which refuses a far call a paired
@@ -204,7 +204,7 @@ async function upheldOf(
     };
 }
 
-// value: the machines when no space gave them: none is there, and nothing runs.
+// value: the machines when no machinery gave them: none is there, and nothing runs.
 export const noFleet: Fleet = {
     address: async () => await Promise.resolve(''),
     locate: async (_context, machine) => await Promise.reject(noMachine.of(machine)),

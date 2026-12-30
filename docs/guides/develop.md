@@ -49,7 +49,6 @@ Say you want the ports page to show one more column. [The map](../reference/map.
 - **Environment variables** are read in one place, the
   [process adapter](../../packages/core/engine/engine/internal/infrastructure/process/environment.ts). Everything
   else declares a configuration section.
-- **`__drafts__/` is not part of the build.** [Nothing may import it](../../specs/architecture/__setup__/rules/drafts.ts).
 
 ### Write the README of a unit
 

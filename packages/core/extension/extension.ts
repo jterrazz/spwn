@@ -19,13 +19,6 @@ import type { AdminPlan, Machine } from './machine.ts';
 import type { Icon, Page } from './page.ts';
 import type { Section } from './vocabulary.ts';
 
-// value: the space an extension adds a capability to. Beta 1.0 is the Machine space alone; the two others return to
-// the API with their spaces.
-export type Space = 'machine';
-
-// value: the computers Spwn knows, and what each one is made of.
-export const machineSpace: Space = 'machine';
-
 // value: what an extension reaches beyond the documents it is handed. What it does not declare is refused.
 export type Grant = 'home-files' | 'host-files' | 'keep-running' | 'run-as-root' | 'run-on-machine';
 
@@ -72,9 +65,6 @@ export type Extension = {
     readonly name: string;
     // invariant: one sentence.
     readonly summary: string;
-    // invariant: the space the extension adds a capability to, one of the three. A brick of the core that gives
-    // through this value says none: its folder is its space.
-    readonly space?: Space;
     // value: the extension is off for a machine until its owner turns it on there: the default of its switch. One
     // not marked is on wherever nothing turned it off.
     readonly opt?: boolean;
@@ -118,7 +108,6 @@ export type Extension = {
 const extensionFields = [
     'name',
     'summary',
-    'space',
     'opt',
     'adapters',
     'grants',

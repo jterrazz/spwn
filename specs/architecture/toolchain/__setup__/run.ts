@@ -56,7 +56,7 @@ async function layers(tracked: readonly string[]): Promise<readonly string[]> {
 
 // value: what the compiler says of the programs its own pass leaves out, and the sources in no program at all.
 async function types(tracked: readonly string[]): Promise<readonly string[]> {
-    const configs = tracked.filter((path) => /^(?!__drafts__).*tsconfig[^/]*\.json$/u.test(path));
+    const configs = tracked.filter((path) => /^(?:.*\/)?tsconfig[^/]*\.json$/u.test(path));
     const apart = configs.filter((path) => !path.endsWith('tsconfig.json'));
     const checked = await Promise.all(
         apart.map(async (path) => await ran([compiler, '--noEmit', '-p', path])),

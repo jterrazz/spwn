@@ -22,7 +22,7 @@ import { absent, inTheWay, is, laid } from './laying.ts';
 // value: the store the program carries, embedded when it was built: the bytes of each file by its path in the store.
 export type Carried = ReadonlyMap<string, Uint8Array>;
 
-// value: a file of the Library by its name, as a brick of a space reads it: its bytes, and whether a source holds it.
+// value: a file of the Library by its name, as a machine brick reads it: its bytes, and whether a source holds it.
 export type Read = (
     context: Context,
     name: string,

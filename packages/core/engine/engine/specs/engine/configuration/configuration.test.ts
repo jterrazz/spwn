@@ -2,7 +2,6 @@ import { example } from '@spwn/extensions/example';
 
 import { defineCall, defineConfiguration } from '../../../../../extension/bind.ts';
 import { onMachine } from '../../../../../extension/command.ts';
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { declare } from '../../../../../kernel/configuration/configuration.ts';
@@ -11,7 +10,7 @@ import { wire } from '../../../../../kernel/schema/schema.ts';
 import { noMachine } from '../../../../host/host.ts';
 import { awake } from '../../../__tests__/engine/opened.ts';
 import { over } from '../../../composition.ts';
-import type { Sections, Spaces, World } from '../../../composition.ts';
+import type { Machinery, Sections, World } from '../../../composition.ts';
 
 const started = { pid: 0, since: '', socket: '' };
 
@@ -25,7 +24,7 @@ const face = declare('face', 'How the face of the proofs draws.', {
 });
 
 // value: the machines of the proofs: `dev` alone.
-const machines: Spaces = {
+const machines: Machinery = {
     fleet: () => ({
         locate: async (_context, name) => {
             if (name !== 'dev') {
@@ -74,7 +73,6 @@ function other(): Extension {
             summary: 'How the other part runs.',
         }),
         name: 'other',
-        space: machineSpace,
         summary: 'A part of the proofs that reads its configuration.',
     };
 }
@@ -87,11 +85,11 @@ function file(sections: Readonly<Record<string, Readonly<Record<string, string>>
 
 async function told(
     world: Omit<World, 'started'>,
-    spaces: Spaces,
+    machinery: Machinery,
     parts: readonly Extension[],
     ...args: readonly string[]
 ): Promise<readonly [number, string, string]> {
-    const core = await awake(over({ started, ...world }, spaces, ...parts));
+    const core = await awake(over({ started, ...world }, machinery, ...parts));
     const [exit, answered, refused] = await new Program({ calls: core.calls, name: 'spwn' }).told(
         background(),
         args,
@@ -224,8 +222,8 @@ describe('configuration', () => {
         );
     });
 
-    test('testTheEngineComposesWithNoSpace', async () => {
-        // Given - the engine handed no brick of a space, and the specimen
+    test('testTheEngineComposesWithNoMachinery', async () => {
+        // Given - the engine handed no machine brick, and the specimen
         const parts = [example()];
         const cases = [
             { args: ['configuration', 'show'], does: 'it says how it runs', exit: 0, says: '' },
@@ -263,7 +261,7 @@ describe('configuration', () => {
             }),
         );
 
-        // Then - each answers as the engine with no space does
+        // Then - each answers as the engine with no machinery does
         expect(answers).toStrictEqual(cases);
     });
 });

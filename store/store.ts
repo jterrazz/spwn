@@ -29,12 +29,10 @@ export const effects: readonly Effect[] = [
 // neither its zone file, nor its README, nor its specs.
 // Each is held in the folder of its domain, which no address says: a file is `<kind>/<name>` wherever it is carried.
 export const domains: ReadonlyMap<string, string> = new Map([
-    ['agents', 'agents'],
     ['images', 'machines'],
     ['machinefiles', 'machines'],
     ['packs', 'machines'],
     ['plugins', 'machines'],
-    ['teams', 'agents'],
     ['templates', 'machines'],
 ]);
 

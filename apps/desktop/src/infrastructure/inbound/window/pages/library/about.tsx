@@ -141,7 +141,7 @@ export function What({
         ) : null,
     ].filter((line) => line !== null);
     return (
-        <Section description={specOf(entry, kind)} title="What the agent gets">
+        <Section description={specOf(entry, kind)} title="What the machine gets">
             {lines.length > 0 ? (
                 lines
             ) : (

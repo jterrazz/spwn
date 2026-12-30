@@ -68,9 +68,9 @@ describe('graph', () => {
         const read = factsOf(
             tree({
                 'packages/core/package.json': exported,
-                'packages/primitives/board/x.ts': said,
+                'packages/primitives/library/x.ts': said,
             }),
-            'packages/primitives/board/x.ts',
+            'packages/primitives/library/x.ts',
         );
 
         // Then - each lands on its file, or says why it lands nowhere
@@ -107,10 +107,10 @@ describe('graph', () => {
         const read = tree({});
 
         // Then - each file belongs to the deepest member that holds it
-        expect(memberOf(read, 'packages/primitives/spec/package/src/index.ts')?.name).toBe(
-            '@spwn/spec',
+        expect(memberOf(read, 'packages/primitives/trace/package/src/index.ts')?.name).toBe(
+            '@spwn/trace',
         );
-        expect(memberOf(read, 'packages/primitives/board/composition.ts')?.name).toBe(
+        expect(memberOf(read, 'packages/primitives/library/composition.ts')?.name).toBe(
             '@spwn/primitives',
         );
         expect(memberOf(read, 'packages/core/extension/extension.ts')?.name).toBe('@spwn/core');

@@ -67,10 +67,7 @@ function shares(files: readonly string[]): ReadonlyMap<string, Share> {
     const parts = new Map<string, Share>();
     for (const file of files) {
         const part = file.split('/', file.startsWith('packages/') ? 2 : 1).join('/');
-        if (
-            !/\.(?:spec|test)\.tsx?$/u.test(file) ||
-            ['packages/test', '__drafts__'].includes(part)
-        ) {
+        if (!/\.(?:spec|test)\.tsx?$/u.test(file) || part === 'packages/test') {
             continue;
         }
         const { of, on } = parts.get(part) ?? { of: 0, on: 0 };

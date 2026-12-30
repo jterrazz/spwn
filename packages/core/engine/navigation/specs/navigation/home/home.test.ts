@@ -14,20 +14,19 @@ async function across(): Promise<Document> {
 }
 
 // value: what the engine hands the tree, given out of its order: the core's Overview read over every machine and on
-// one, the core's Machinefile read on one, two extensions of the Machine space, one of which is off on `off`, and an
-// extension of a space beta 1.0 does not draw.
+// one, the core's Machinefile read on one, and two extensions, one of which is off on `off`.
 function owned(): Parameters<typeof compose>[0] {
     return {
         machines: these('dev', 'off'),
         pages: [
             {
+                extension: true,
                 icon: 'sun',
                 id: 'rest',
                 on: async (_context: Context, machine: string) =>
                     await Promise.resolve(machine !== 'off'),
                 order: 2,
                 read: said,
-                space: 'machine',
                 title: 'Rest',
             },
             {
@@ -39,8 +38,14 @@ function owned(): Parameters<typeof compose>[0] {
                 title: 'Overview',
             },
             { icon: 'checklist', id: 'machinefile', order: 2, read: said, title: 'Machinefile' },
-            { icon: 'pulse', id: 'load', order: 1, read: said, space: 'machine', title: 'Load' },
-            { icon: 'agent', id: 'crew', order: 1, read: said, space: 'agent', title: 'Crew' },
+            {
+                extension: true,
+                icon: 'pulse',
+                id: 'load',
+                order: 1,
+                read: said,
+                title: 'Load',
+            },
         ],
     };
 }
@@ -56,7 +61,7 @@ describe('home', () => {
         // Given - the tree of two machines, an extension off on the second
         const [dev, off] = await places();
 
-        // Then - back to every machine; Home, the core's pages read on it, then the Machine space's under "Its extensions"
+        // Then - back to every machine; Home, the core's pages read on it, then the extensions' under "Its extensions"
         expect(dev?.back).toStrictEqual({ label: 'All machines', page: 'machine/overview' });
         expect(
             dev?.groups.map((group) => [
@@ -83,7 +88,7 @@ describe('home', () => {
     });
 
     test('a machine where no extension is on has no group of extensions, and its Home still opens its place', async () => {
-        // Given - a machine with no page of the Machine space at all
+        // Given - a machine with no page at all
         const [tree] = await asked(
             compose({ machines: these('bare'), pages: [] }),
             'navigation.read',

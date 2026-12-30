@@ -42,7 +42,6 @@ export type Contributed = {
     readonly listed?: { readonly icon: string; readonly order: number };
     readonly name: string;
     readonly outline: boolean;
-    readonly space: string;
     readonly title: string;
 };
 
@@ -108,9 +107,7 @@ export function programQuestions(kernel: Grounds['kernel']): Readonly<Record<str
 
 // value: what the extensions of the program's list contribute, in its order.
 export function programContributions(): readonly Contributed[] {
-    return extensions.flatMap((extension) =>
-        extension.space === undefined ? [] : [contributed(extension, extension.space)],
-    );
+    return extensions.map((extension) => contributed(extension));
 }
 
 function checksOf(extension: Extension): readonly string[] {
@@ -121,9 +118,9 @@ function checksOf(extension: Extension): readonly string[] {
 }
 
 // invariant: an extension contributes the names of the checks and the histories it declares, which an engine answers;
-// its name; whether it is an outline; the icon and the order of its first page, when it lists one; the space it adds
-// to; and the title of its entry, the first page an outline declares, or its name with its first letter raised.
-function contributed(extension: Extension, space: string): Contributed {
+// its name; whether it is an outline; the icon and the order of its first page, when it lists one;
+// and the title of its entry, the first page an outline declares, or its name with its first letter raised.
+function contributed(extension: Extension): Contributed {
     const outlined = extension.outline;
     const pages = outlined === undefined ? (extension.pages ?? []) : (outlined.pages ?? []);
     const first = pages[0];
@@ -133,7 +130,6 @@ function contributed(extension: Extension, space: string): Contributed {
         ...(first === undefined ? {} : { listed: { icon: first.icon, order: first.order } }),
         name: extension.name,
         outline: outlined !== undefined,
-        space,
         title:
             outlined?.pages?.[0]?.title ??
             `${extension.name.slice(0, 1).toUpperCase()}${extension.name.slice(1)}`,
@@ -182,7 +178,7 @@ export function emitContributions(contributions: readonly Contributed[]): string
     return [
         "import type { Contribution } from '../application/gateway/engine.ts';",
         '',
-        '/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make generate` from the list of the program. */',
+        '/** Every extension of the program, in its order, with the names it declares that an engine answers and the title of its entry; written by `make generate` from the list of the program. */',
         'export const contributions: readonly Contribution[] = [',
         ...contributions.flatMap((one) => [
             '    {',
@@ -195,7 +191,6 @@ export function emitContributions(contributions: readonly Contributed[]): string
                   ]),
             `        name: '${one.name}',`,
             `        outline: ${String(one.outline)},`,
-            `        space: '${one.space}',`,
             `        title: '${one.title}',`,
             '    },',
         ]),

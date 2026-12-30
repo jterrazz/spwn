@@ -19,7 +19,7 @@ function published(lines: readonly string[], list: string): readonly string[] {
         .map((line) => line.slice('        - '.length));
 }
 
-// value: each brick of the Machine space that publishes calls, with its calls, the ones it declares far, the ones
+// value: each machine brick that publishes calls, with its calls, the ones it declares far, the ones
 // whose `here` it declares, and the ones it owes.
 function declarations(): readonly (readonly [
     string,
@@ -48,7 +48,7 @@ afterEach(settled);
 describe('declared', () => {
     afterEach(released);
 
-    test('each brick of the Machine space declares far the calls the composed core answers a paired Mac, and their here, no more and no less', async () => {
+    test('each machine brick declares far the calls the composed core answers a paired Mac, and their here, no more and no less', async () => {
         // Given - the composed core, and each brick's declaration
         const on = await fleet([]);
         const metas = new Map(on.calls.map((one) => [one.meta().name, one.meta()]));
@@ -80,7 +80,7 @@ describe('declared', () => {
         ).toStrictEqual([]);
     });
 
-    test('every call a brick of the Machine space publishes is one the composed core answers, hypervisor.show among them', async () => {
+    test('every call a machine brick publishes is one the composed core answers, hypervisor.show among them', async () => {
         // Given - the composed core, and each brick's declaration
         const on = await fleet([]);
         const names = new Set(on.calls.map((one) => one.meta().name));

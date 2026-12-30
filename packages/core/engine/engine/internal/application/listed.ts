@@ -38,23 +38,23 @@ export type Bricks = {
     readonly secrets: Vault;
 };
 
-// value: what of the engine's world the program's list reads: how it started, whether a space gives the machines, the
+// value: what of the engine's world the program's list reads: how it started, whether the machinery gives the machines, the
 // names of the owner's preferences, what its life is handed, and what `uninstall` and the permissions are handed.
 export type Listing = Parameters<typeof uninstallCalls>[0] & {
     readonly life: Parameters<typeof lifeCalls>[0];
     readonly names: Names | undefined;
     readonly programs?: Runner;
     readonly random?: (count: number) => Uint8Array;
-    readonly spaced: boolean;
+    readonly machined: boolean;
     readonly started: Omit<Status, 'open'>;
 };
 
 // value: the calls of the program: the engine's own, its life's, its notices, its uninstall, the permissions of this
-// Mac, the parts', the needs', the tree's over a space, then the memory's, the devices' and the vault's.
+// Mac, the parts', the needs', the tree's over the machinery, then the memory's, the devices' and the vault's.
 export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
     const { devices, held, needs, notices, remembered, secrets } = bricks;
     return [
-        ...own(world.started, world.spaced, held.configuration, {
+        ...own(world.started, world.machined, held.configuration, {
             names: world.names,
             running: world.life.process,
         }),

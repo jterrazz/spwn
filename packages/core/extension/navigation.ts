@@ -35,14 +35,14 @@ export type NavigationGroup = {
     readonly unread?: NavigationUnread;
 };
 
-/** The way out of the tree of a place: the page of its space it goes back to, and the words that say so. */
+/** The way out of the tree of a place: the page of the tree it goes back to, and the words that say so. */
 export type NavigationBack = {
     readonly label: string;
     readonly page: string;
 };
 
 /**
- * A place that has a tree of its own, drawn in place of the tree of its space while one of its pages is open: the
+ * A place that has a tree of its own, drawn in place of the tree while one of its pages is open: the
  * `entry` that opens it, the state it is in, its `groups`, each page named under its own, and the way `back`.
  */
 export type NavigationPlace = {
@@ -58,20 +58,18 @@ export type NavigationInbox = {
     readonly waits: readonly NavigationEntry[];
 };
 
-/** How many things wait for the owner outside any space: in the inbox, and in Settings. */
+/** How many things wait for the owner outside the tree: in the inbox, and in Settings. */
 export type NavigationWaiting = {
     readonly inbox: number;
     readonly settings: number;
 };
 
 /**
- * The navigation of the program: the tree of each space it names, the inbox, the places, and what waits outside them.
- * The API names the Machine space alone; a face that draws more spaces names them itself.
+ * The navigation of the program: the tree of the machines, the inbox, the places, and what waits outside them.
  */
-export type Navigation<Spaces extends string = 'machine'> = Readonly<
-    Record<Spaces, readonly NavigationGroup[]>
-> & {
+export type Navigation = {
     readonly inbox?: NavigationInbox;
+    readonly machine: readonly NavigationGroup[];
     readonly places?: readonly NavigationPlace[];
     readonly waiting?: NavigationWaiting;
 };

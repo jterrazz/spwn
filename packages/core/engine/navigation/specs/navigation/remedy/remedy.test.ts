@@ -131,7 +131,7 @@ describe('remedy', () => {
         );
         expect([marshal(bare), marshal(bareTree)]).toStrictEqual([
             '{"marked":"disk.asleep","why":"asleep","state":"unread"}',
-            '{"agent":[],"machine":[{"entries":[],"unread":{"why":"asleep"}}],"os":[]}',
+            '{"machine":[{"entries":[],"unread":{"why":"asleep"}}]}',
         ]);
     });
 });

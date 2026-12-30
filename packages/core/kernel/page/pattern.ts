@@ -1,10 +1,10 @@
 import { bracketed, quoted } from './fields.ts';
 
 // value: the layout a page is drawn in, one of six: what holds its blocks, and in which order a face places them.
-// `dashboard` is a notice, a row of tiles, then sections: the overview of a space, and a domain read as figures;
+// `dashboard` is a notice, a row of tiles, then sections: the overview of the machines, and a domain read as figures;
 // `table`, a notice, then one table: a list of things of one noun; `object`, one thing, with its state and its
-// commands at its head: a machine, an agent, a plugin; `gallery`, cards to pick from: what a store offers;
-// `document`, an outline, then what is read: a file of the owner, a page of a wiki; `settings`, sections of what the
+// commands at its head: a machine, a plugin; `gallery`, cards to pick from: what a store offers;
+// `document`, an outline, then what is read: a file of the owner, a page of a manual; `settings`, sections of what the
 // owner changes.
 export type Pattern = 'dashboard' | 'document' | 'gallery' | 'object' | 'settings' | 'table';
 

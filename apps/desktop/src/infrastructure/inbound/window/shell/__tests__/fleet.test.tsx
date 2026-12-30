@@ -309,10 +309,8 @@ describe('fleet', () => {
             );
             const result = await component.render(
                 <Sidebar
-                    note={null}
                     open={() => undefined}
                     route={{ page: 'overview', query: {} }}
-                    soon={() => undefined}
                     view={view}
                 />,
             );

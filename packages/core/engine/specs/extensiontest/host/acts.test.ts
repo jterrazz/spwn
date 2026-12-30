@@ -7,7 +7,7 @@ import { document as drawing } from '../../../../kernel/page/document.ts';
 import type { Document } from '../../../../kernel/page/document.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { newMachine } from '../../../__tests__/extensiontest/machine.adapter.ts';
-import { offers, reads, unanswered, validate } from '../../../host/host.ts';
+import { composes, offers, reads, unanswered, validate } from '../../../host/host.ts';
 
 const shelf = wire.document('', { machine: wire.text() });
 
@@ -76,7 +76,6 @@ function offering(pressed: string, ...declared: readonly string[]): Extension {
                 title: 'Shelf',
             },
         ],
-        space: 'machine',
         summary: 'A shelf a page empties.',
     };
 }
@@ -147,9 +146,12 @@ describe('acts', () => {
 
     test('testAPartOfTheCoreDeclaresTheCallsOfTheCoreAlone: a part of the core may declare the call of another brick of the core, never the call of an extension, nor a name that is no call', () => {
         // Given - a part of the core that declares a call of the core, of an extension, and a name that is no call
-        const ofTheCore = validate(core('needs.fix'), offering(emptied.name, emptied.name));
-        const ofAnExtension = validate(core(emptied.name), offering(emptied.name, emptied.name));
-        const noCall = validate(core('burn'));
+        const ofTheCore = composes([core('needs.fix')], [offering(emptied.name, emptied.name)]);
+        const ofAnExtension = composes(
+            [core(emptied.name)],
+            [offering(emptied.name, emptied.name)],
+        );
+        const noCall = composes([core('burn')], []);
 
         // Then - the first is held, the other two refused, each naming the act
         expect(ofTheCore).toBeUndefined();
@@ -191,16 +193,14 @@ describe('acts', () => {
             run: read,
         })(machine);
 
-        // When - the acts are judged against each, and an extension of a space is judged by neither
+        // When - the acts are judged against each
         const missing = unanswered([part], composed);
         const answered = unanswered([part], [...composed, fixing]);
-        const spaced = unanswered([offering(emptied.name, 'x.y')], []);
 
         // Then - only the part whose act no call answers is refused
         expect(missing).toBe(
             'tally: the page tally offers the act "needs.fix", which no brick of the program answers',
         );
         expect(answered).toBe('');
-        expect(spaced).toBe('');
     });
 });

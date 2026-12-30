@@ -32,10 +32,10 @@ describe('names', () => {
         async (_name, open) => {
             // Given - a file in a folder
             const [files, home] = await fresh(await open(), 'home-');
-            await home.lay('agents/config', 'ours', 0o644);
+            await home.lay('places/config', 'ours', 0o644);
 
             // When - it is read through the folder named in another case
-            const told = await code(async () => await files.read(context, 'Agents/config', 1024));
+            const told = await code(async () => await files.read(context, 'Places/config', 1024));
 
             // Then - no folder is there by that name
             expect(told).toBe('system.no-folder');

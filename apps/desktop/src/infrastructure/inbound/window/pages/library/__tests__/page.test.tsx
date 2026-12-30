@@ -216,7 +216,7 @@ describe('page', () => {
         expect([said, clipped]).toStrictEqual([label, false]);
     });
 
-    test('a Machinefile says its proof, what the agent gets, its plan, what it checks and who follows it', async () => {
+    test('a Machinefile says its proof, what the machine gets, its plan, what it checks and who follows it', async () => {
         // Given - the developer's Machinefile
         at('#/library/webdev');
         const result = await component.render(library(asking()), async (visitor) => {
@@ -225,7 +225,7 @@ describe('page', () => {
 
         // Then - the demo's blocks in order, its follower with its checks
         expect(result.content.text).toMatch(
-            /Proven: a real spawn passes every check\.[\s\S]*What the agent gets[\s\S]*Apps\s*git, GitHub CLI[\s\S]*The plan[\s\S]*What it checks[\s\S]*Machines that follow it[\s\S]*domekitchen-linux\s*on Mac mini/u,
+            /Proven: a real spawn passes every check\.[\s\S]*What the machine gets[\s\S]*Apps\s*git, GitHub CLI[\s\S]*The plan[\s\S]*What it checks[\s\S]*Machines that follow it[\s\S]*domekitchen-linux\s*on Mac mini/u,
         );
         expect(result.html.text).not.toContain('class="guard"');
         expect(result.html.text).toContain('class="hfrac"');
@@ -273,7 +273,7 @@ describe('page', () => {
         expect(result.content.text).not.toContain('Disk encryption');
         expect(result.html.text).toContain('<dt>Source</dt>');
         expect(result.html.text).toContain('<dd>machinefile</dd>');
-        expect(result.content.text).not.toContain('What the agent gets');
+        expect(result.content.text).not.toContain('What the machine gets');
     });
 
     test('a Library never answered draws bones under its head, never the empty state', async () => {
@@ -385,7 +385,7 @@ describe('page', () => {
         // Then - the page under the stamp of its read, dimmed
         expect(result.content.text).toContain(`As of ${hm(KEPT_AT)}`);
         expect(result.html.text).toMatch(
-            /class="asof whole"[\s\S]*class="asv"[\s\S]*What the agent gets/u,
+            /class="asof whole"[\s\S]*class="asv"[\s\S]*What the machine gets/u,
         );
     });
 });

@@ -11,8 +11,8 @@ import { listable } from './active.ts';
 import type { Told } from './active.ts';
 import type { Switches } from './switches.ts';
 
-// value: a page that lists what a brick of a space keeps, read once for its whole space and never for a machine: its
-// id, its title, the mark of its entry, its place in its group, the space and the group of its tree that list it, the
+// value: a page that lists what a machine brick keeps, read once for the whole program and never for a machine: its
+// id, its title, the mark of its entry, its place in its group, the group of the tree that lists it, the
 // pattern it is laid out in, the call that answers it, asked as any brick asks another, and the presenter that folds
 // that answer into its document. A list whose brick does not answer it yet says no call: its entry is listed and
 // nothing reads it. A list that `opens` a thing under its name, as the Library opens one of its files, is asked with
@@ -28,7 +28,6 @@ export type List = {
     readonly opens?: boolean;
     readonly order: number;
     readonly pattern: string;
-    readonly space: string;
     readonly title: string;
 };
 
@@ -81,10 +80,6 @@ function switched(
     };
 }
 
-function spaced(part: Extension): { readonly space?: string } {
-    return part.space === undefined ? {} : { space: part.space };
-}
-
 // value: the pages of one part, each read through the handle of who gave it and listed where its part is on, and the
 // pages of its outline, listed and read by nothing.
 export function shownOf(
@@ -93,6 +88,7 @@ export function shownOf(
     switches: Switches,
     told: Told,
 ): readonly Shown[] {
+    const extension = switches.holds(part.name);
     const given = (part.pages ?? []).map((page): Shown => {
         const read = reads(part, page, open);
         const across = every(part, page, open);
@@ -102,7 +98,7 @@ export function shownOf(
             order: page.order,
             title: page.title,
             ...switched(switches, part, told),
-            ...spaced(part),
+            ...(extension ? { extension } : {}),
             ...(read === undefined ? {} : { read }),
             ...(across === undefined ? {} : { every: across }),
         };
@@ -113,12 +109,12 @@ export function shownOf(
         order: page.order,
         outline: true,
         title: page.title,
-        ...spaced(part),
+        ...(extension ? { extension } : {}),
     }));
     return [...given, ...outlined];
 }
 
-// value: the entries of the tree the lists of the spaces give, each read once for its whole space.
+// value: the entries of the tree the lists of the machinery give, each read once for the whole program.
 export function listed(lists: readonly List[], peers: Router): readonly Shown[] {
     return lists.map((list): Shown => {
         const read = whole(list, peers);
@@ -127,7 +123,6 @@ export function listed(lists: readonly List[], peers: Router): readonly Shown[] 
             icon: list.mark,
             id: list.id,
             order: list.order,
-            space: list.space,
             title: list.title,
             ...(list.opens === true ? { opens: true } : {}),
             ...(read === undefined ? {} : { whole: read }),

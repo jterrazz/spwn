@@ -24,9 +24,8 @@ without changing anything.
 - [What Spwn trusts](concepts/trust.md): the Mac account, the build, and what a pairing gives.
 - [Licenses](concepts/licenses.md): the work of other people that a release holds, and its terms.
 
-Two designs that are not built:
+One design that is not built:
 
-- [The Mind](concepts/mind.md): how an agent could keep what it learns.
 - [One MCP server per machine](concepts/mcp.md): how an agent could ask a machine what it offers.
 
 ## Reference

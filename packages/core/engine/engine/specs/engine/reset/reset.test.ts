@@ -2,7 +2,6 @@ import { example } from '@spwn/extensions/example';
 
 import { defineCall } from '../../../../../extension/bind.ts';
 import { onMachine } from '../../../../../extension/command.ts';
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -57,7 +56,6 @@ function outside(): Extension {
             },
         ],
         name: 'outside',
-        space: machineSpace,
         summary: 'A part of the proofs that sets something outside the memory.',
     };
 }

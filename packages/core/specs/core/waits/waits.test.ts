@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { defineExtension, machineSpace, runOnMachine } from '../../../extension/extension.ts';
+import { defineExtension, runOnMachine } from '../../../extension/extension.ts';
 import type { Extension } from '../../../extension/extension.ts';
 import { defineKey } from '../../../extension/key.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
@@ -27,7 +27,6 @@ function orderly(): Extension {
             defineKey({ name: 'chores', plan, wanted: wire.text() }),
         ],
         name: 'orderly',
-        space: machineSpace,
         summary: 'A part of the proofs whose one key waits on its other.',
     });
 }

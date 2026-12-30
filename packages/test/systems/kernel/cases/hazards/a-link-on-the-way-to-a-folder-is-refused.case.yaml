@@ -6,24 +6,24 @@ given:
                 folder:
                     { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
             }
-        home: { folder: { agents: { link: ../outside } } }
+        home: { folder: { places: { link: ../outside } } }
 calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
     - {
           verb: openat,
           dir: h,
-          name: agents,
+          name: places,
           flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW],
           answer: { errno: ENOTDIR },
       }
     - {
           verb: fstatat,
           dir: h,
-          name: agents,
+          name: places,
           flags: [AT_SYMLINK_NOFOLLOW],
           answer: { value: { kind: link } },
       }
 then:
-    folders: { home: [agents], outside: [folder, target], outside/folder: [config] }
+    folders: { home: [places], outside: [folder, target], outside/folder: [config] }
     texts: { outside/target: theirs, outside/folder/config: theirs }
 branches: [fstatat/done, openat/ENOTDIR, openat/opened]

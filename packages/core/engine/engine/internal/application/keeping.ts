@@ -4,15 +4,15 @@ import type { Upheld } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { doing } from '../../../../kernel/confirmation/doing.ts';
 import type { Found } from '../../../findings/composition.ts';
+import type { Upholding } from './machinery.ts';
 import type { settling } from './settling.ts';
-import type { Upholding } from './spaces.ts';
 import type { Switches } from './switches.ts';
 
 type Asks = (context: Context, machine: string) => Promise<boolean>;
 type Tell = (said: string) => void;
 type First = ReturnType<typeof settling>;
 
-// value: a machine nothing keeps running, as This Mac is and as every machine of a space that keeps none.
+// value: a machine nothing keeps running, as This Mac is and as every machine that keeps none.
 export const unkept: Omit<Upheld, 'asked'> = { next: '', runs: true, why: '', word: '' };
 
 // invariant: a machine is kept by a person's yes to that machine alone, and while its extension is on there. No choice
@@ -41,7 +41,7 @@ function lookedBy(switches: Switches, name: string): Asks {
 }
 
 // value: the machines kept running, as the beats and the needs reach them: a look at them, and what one that is stopped
-// needs of its owner; none where no part keeps any, or no space can.
+// needs of its owner; none where no part keeps any, or no machinery can.
 export type Keeping = {
     readonly down: (context: Context, machine: string) => Promise<readonly Found[]>;
     readonly tick: (context: Context, tell: Tell) => Promise<void>;

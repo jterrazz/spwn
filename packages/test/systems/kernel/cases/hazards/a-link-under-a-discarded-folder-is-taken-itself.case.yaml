@@ -10,7 +10,7 @@ given:
             {
                 folder:
                     {
-                        agents:
+                        places:
                             {
                                 folder:
                                     {
@@ -18,10 +18,10 @@ given:
                                             {
                                                 folder:
                                                     {
-                                                        agent.yaml: { file: x },
+                                                        place.yaml: { file: x },
                                                         playbooks:
                                                             { link: ../../../outside/folder },
-                                                        SOUL.md: { link: ../../../outside/target },
+                                                        NOTE.md: { link: ../../../outside/target },
                                                     },
                                             },
                                     },
@@ -30,9 +30,9 @@ given:
             }
 calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
-    - { verb: openat, dir: h, name: agents, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: a }
+    - { verb: openat, dir: h, name: places, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: a }
     - { verb: openat, dir: a, name: neo, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: n }
-    - { verb: readdir, fd: n, answer: { value: [SOUL.md, agent.yaml, playbooks] } }
+    - { verb: readdir, fd: n, answer: { value: [NOTE.md, place.yaml, playbooks] } }
     - {
           verb: fstatat,
           dir: n,
@@ -41,10 +41,10 @@ calls:
           answer: { value: { kind: link } },
       }
     - { verb: unlinkat, dir: n, name: playbooks, answer: { value: null } }
-    - { verb: unlinkat, dir: n, name: SOUL.md, answer: { value: null } }
-    - { verb: unlinkat, dir: n, name: agent.yaml, answer: { value: null } }
+    - { verb: unlinkat, dir: n, name: NOTE.md, answer: { value: null } }
+    - { verb: unlinkat, dir: n, name: place.yaml, answer: { value: null } }
     - { verb: unlinkat, dir: a, name: neo, flags: [AT_REMOVEDIR], answer: { value: null } }
 then:
-    folders: { home/agents: [], outside/folder: [config] }
+    folders: { home/places: [], outside/folder: [config] }
     texts: { outside/target: theirs, outside/folder/config: theirs }
 branches: [fstatat/done, openat/opened, readdir/done, unlinkat/file, unlinkat/folder]

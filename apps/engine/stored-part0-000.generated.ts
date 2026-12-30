@@ -1,7 +1,5 @@
 // value: the store the engine carries, each file by its path in base64, written by `make generate` from store/.
 export const part0_000: Readonly<Record<string, string>> = {
-    'agents/README.md':
-        'IyBhZ2VudHMKCkFuIGFnZW50IHRvIHN0YXJ0IGZyb206IGl0cyByb2xlLCBpdHMgc2tpbGxzLCB3aGF0IGl0IG1heSByZWFjaC4K',
     'images/README.md':
         'IyBpbWFnZXMKCldoYXQgYSBtYWNoaW5lIHN0YXJ0cyBmcm9tOiBhIHN5c3RlbSwgYW5kIHdoYXQgaXMgY29va2VkIGluIGl0LgoKV2hhdCBhbiBpbWFnZSBpcywgYW5kIGhvdyBhIG1hY2hpbmUgYm9vdHMgZnJvbSBvbmUsIGlzIHRoZSBjb25jZXB0IG9mIGBwYWNrYWdlcy9jb3JlL21hY2hpbmUvaW1hZ2VgOyB0aGlzIGZvbGRlciBob2xkcyB0aGUgaXRlbXMuCg==',
     'images/macos-xcode.yaml':

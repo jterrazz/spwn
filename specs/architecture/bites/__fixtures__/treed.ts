@@ -18,10 +18,10 @@ function typed(api: string, kernel: string, key: string, reads: string, writes: 
 }
 
 // value: the kernel and the API that say every shape of the tree under the same keys and types, the kernel's
-// `undefined` and `readonly` and the API's `Record` of the spaces said apart, which P-04 leaves be.
+// `undefined` and `readonly` said apart, which P-04 leaves be.
 export const treedKept: Readonly<Record<string, string>> = {
-    [kernelTree]: `${shape('Entry', 'label: string', 'note?: Note | undefined')}${shape('Group', 'entries: readonly Entry[]')}${shape('Navigation', 'agent: readonly Group[]', 'inbox?: undefined | Inbox', 'machine: readonly Group[]', 'os: readonly Group[]')}`,
-    [apiTree]: `${shape('NavigationEntry', 'label: string', 'note?: NavigationNote')}${shape('NavigationGroup', 'entries: readonly NavigationEntry[]')}export type Navigation<Spaces extends string = 'machine'> = Readonly<\n    Record<Spaces, readonly NavigationGroup[]>\n> & {\n    readonly inbox?: NavigationInbox;\n};\n`,
+    [kernelTree]: `${shape('Entry', 'label: string', 'note?: Note | undefined')}${shape('Group', 'entries: readonly Entry[]')}${shape('Navigation', 'inbox?: undefined | Inbox', 'machine: readonly Group[]')}`,
+    [apiTree]: `${shape('NavigationEntry', 'label: string', 'note?: NavigationNote')}${shape('NavigationGroup', 'entries: readonly NavigationEntry[]')}${shape('Navigation', 'inbox?: NavigationInbox', 'machine: readonly NavigationGroup[]')}`,
 };
 
 // value: crossings of P-04: the tree is the kernel's `navigation.ts`, and the package `@spwn/extension` is the API's
@@ -71,13 +71,12 @@ export const fixturesP04: readonly Fixture[] = [
     },
     {
         rule: 'P-04',
-        breaks: 'a navigation that reads a key beside the three spaces the kernel does not write',
+        breaks: 'a navigation that reads a key the kernel does not write',
         patch: {
-            [kernelTree]: shape('Navigation', 'agent: readonly Group[]', 'machine: readonly Group[]', 'os: readonly Group[]'),
-            [apiTree]:
-                'export type Navigation = Readonly<Record<Space, readonly string[]>> & {\n    readonly inbox?: number;\n};\n',
+            [kernelTree]: shape('Navigation', 'machine: readonly Group[]'),
+            [apiTree]: shape('Navigation', 'inbox?: number', 'machine: readonly NavigationGroup[]'),
         },
-        says: [apart('Navigation', 'Navigation', 'agent inbox machine os', 'agent machine os')],
+        says: [apart('Navigation', 'Navigation', 'inbox machine', 'machine')],
     },
     {
         rule: 'P-04',

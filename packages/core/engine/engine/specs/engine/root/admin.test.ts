@@ -28,7 +28,7 @@ function heldOf(...effects: readonly Effect[]): Given['effects'] {
         },
     );
     if (given === undefined) {
-        throw new Error('the engine handed its spaces nothing');
+        throw new Error('the engine handed its machinery nothing');
     }
     return given.effects;
 }

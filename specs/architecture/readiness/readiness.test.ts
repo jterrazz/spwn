@@ -3,7 +3,6 @@ import { casesIn, readiness } from './__setup__/readiness.ts';
 import type { Evidence } from './__setup__/readiness.ts';
 
 const passing = 'apps/cli/specs/stories/bare/one.spec.yaml';
-const parked = 'apps/cli/specs/stories/bare/two.spec.yaml';
 const uncounted = 'packages/extensions/machines/ports/specs/stories/new.spec.yaml';
 
 function story(command: string, stdout: string): string {
@@ -22,28 +21,23 @@ const ready: Evidence = {
     counts: [
         { count: 0, direction: 'ceiling', name: 'specs/acceptance/pending.txt' },
         { count: 1, direction: 'floor', name: 'specs/stories/passing.txt' },
-        { count: 1, direction: 'ceiling', name: 'specs/stories/parked.txt' },
     ],
     drifted: [],
     elsewhere: [cell],
     files: filesOf({
         [uncounted]: story('ports list', 'none'),
-        'specs/stories/parked.txt': `${parked} parked for the Agent space\n`,
         'specs/stories/passing.txt': `${passing}\n`,
     }),
-    tracked: [passing, parked, 'apps/cli/specs/stand-in/ended/ended.test.ts'],
+    tracked: [passing, 'apps/cli/specs/stand-in/ended/ended.test.ts'],
 };
 
 describe('readiness', () => {
-    test('a tree with nothing owed is ready, and what is parked is counted apart', () => {
+    test('a tree with nothing owed is ready', () => {
         // Given - empty ledgers, each story counted, the proof of another host reported, no file drifted
         const found = readiness(ready);
 
-        // Then - no gap is left, and what is parked is still said
-        expect(found).toStrictEqual({
-            gaps: [],
-            parked: ['parked for later: specs/stories/parked.txt holds 1'],
-        });
+        // Then - no gap is left
+        expect(found).toStrictEqual([]);
     });
 
     test.each([
@@ -89,7 +83,6 @@ describe('readiness', () => {
                 files: filesOf({
                     'packages/core/plugin/specs/schema/no-consumer.yaml':
                         'service: No relay runs.\n',
-                    'specs/stories/parked.txt': `${parked} parked for the Agent space\n`,
                     'specs/stories/passing.txt': `${passing}\n`,
                 }),
             },
@@ -104,7 +97,7 @@ describe('readiness', () => {
         '%s is a gap',
         (_, change, gap) => {
             // Given - the ready tree with that one thing changed
-            const { gaps } = readiness({ ...ready, ...change });
+            const gaps = readiness({ ...ready, ...change });
 
             // Then - it is named, alone
             expect(gaps).toStrictEqual([gap]);
@@ -121,7 +114,7 @@ describe('readiness', () => {
         ];
 
         // Then - nothing is left
-        expect(readiness({ ...ready, cases }).gaps).toStrictEqual([]);
+        expect(readiness({ ...ready, cases })).toStrictEqual([]);
     });
 
     test('a report says of each case whether it passed, failed or was skipped', () => {

@@ -54,9 +54,9 @@ export const fixturesI38: readonly Fixture[] = [
         says: [says('docs/[name]/page.md', 1)],
     },
     {
-        breaks: 'a draft names a refused machine',
-        patch: { '__drafts__/notes.txt': `${invented}\n` },
+        breaks: 'a note names a refused machine',
+        patch: { 'store/notes.txt': `${invented}\n` },
         rule: 'I-38',
-        says: [says('__drafts__/notes.txt:1', 1)],
+        says: [says('store/notes.txt:1', 1)],
     },
 ];

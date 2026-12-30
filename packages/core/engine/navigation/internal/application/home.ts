@@ -1,9 +1,8 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { machines as machineSpace } from '../../../../kernel/page/navigation.ts';
 import type { Entry, Group } from '../../../../kernel/page/navigation.ts';
 import { entry, group, machinePlace } from '../../../../kernel/page/page.ts';
 import { named } from '../domain/name.ts';
-import { isOn, isSpaced, ordered } from './shown.ts';
+import { isListed, isOn, ordered } from './shown.ts';
 import type { Shown } from './shown.ts';
 
 // value: the words of the tree of one machine, as the demo draws it: its way back to every machine, its first entry,
@@ -14,7 +13,7 @@ const homeMark = 'grid';
 const extensionsTitle = 'Its extensions';
 
 function listedOn(shown: Shown): boolean {
-    return shown.outline !== true && !isSpaced(shown);
+    return shown.outline !== true && !isListed(shown);
 }
 
 async function entriesOf(
@@ -36,7 +35,7 @@ async function entriesOf(
 
 // invariant: the tree of a machine is two groups. The first, untitled, opens on Home, its place, then the pages of the
 // core read on it by their order, never a page of the core read over every machine, which its place stands for. The
-// second, "Its extensions", lists the pages of the Machine space on there by their order, and is left out when none is.
+// second, "Its extensions", lists the pages of the extensions on there by their order, and is left out when none is.
 export async function homeOf(
     pages: readonly Shown[],
     context: Context,
@@ -47,13 +46,13 @@ export async function homeOf(
         pages,
         context,
         machine,
-        (shown) => (shown.space ?? '') === '' && shown.every === undefined,
+        (shown) => shown.extension !== true && shown.every === undefined,
     );
     const extensions = await entriesOf(
         pages,
         context,
         machine,
-        (shown) => shown.space === machineSpace,
+        (shown) => shown.extension === true,
     );
     return [
         group({ entries: [home, ...own] }),

@@ -3,7 +3,6 @@ import {
     dashboard,
     defineCall,
     defineExtension,
-    machineSpace,
     onMachine,
     pulseIcon,
     runOnMachine,
@@ -91,7 +90,6 @@ export function activity(): Extension {
                 title: 'Activity',
             },
         ],
-        space: machineSpace,
         summary: 'See how hard a machine works, now and over the last hours.',
     });
 }

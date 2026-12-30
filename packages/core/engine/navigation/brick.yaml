@@ -1,5 +1,5 @@
 brick: navigation
-purpose: 'The tree of each space and of each machine, and the read of one page, built from what every part gave.'
+purpose: 'The tree of the machines and of each machine, and the read of one page, built from what every part gave.'
 status: living
 language: go
 needs:

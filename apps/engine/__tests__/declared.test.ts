@@ -254,7 +254,7 @@ describe('declared', () => {
         expect([
             questions['machines.delete']?.title,
             questions['storage.erase']?.title,
-            questions['agents.delete'],
+            questions['machines.burn'],
         ]).toStrictEqual(['Delete this machine?', 'Erase the data of this plugin?', undefined]);
         expect(Object.keys(questions).toSorted()).toStrictEqual(Object.keys(questions));
     });
@@ -323,7 +323,6 @@ describe('declared', () => {
             listed: { icon: 'database', order: 2 },
             name: 'storage',
             outline: false,
-            space: 'machine',
             title: 'Storage',
         });
     });

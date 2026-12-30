@@ -45,7 +45,6 @@ function shelf(names: boolean, distant = false): Extension {
             defineCall({ declaration: far, run: answer, command: { on: 'machine', refuses: [] } }),
         ],
         name: 'shelf',
-        space: 'machine',
         summary: 'A shelf a call empties.',
     };
 }

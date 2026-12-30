@@ -146,8 +146,8 @@ export type Page = {
     // value: what a face draws beside the page in its tree, one of the icons of the closed list the program draws: the
     // program names no extension, so it draws the icon it is given.
     readonly icon: Icon;
-    // value: the place of the page in the tree of its space, from 1.
-    // invariant: no other page of that space says it.
+    // value: the place of the page in the tree, from 1.
+    // invariant: no other page of an extension says it.
     readonly order: number;
     // value: the layout of the page, one of the six the program draws.
     readonly pattern: Pattern;
@@ -164,7 +164,7 @@ export type Page = {
     readonly blocks?: (answer: string) => Document;
     // value: the presenter of the page read over every machine at once: the `Scoped` of what the call answered on each
     // machine of the scope, in; the document of the page, out, pure as `blocks` is. The program fans the read out, and
-    // the page is listed in its space once, beside the machines. Absent for a page read one machine at a time.
+    // the page is listed in the tree once, beside the machines. Absent for a page read one machine at a time.
     // invariant: said only beside `blocks`.
     readonly every?: (scoped: string) => Document;
     // value: the name of the file of `display/` that draws the body.

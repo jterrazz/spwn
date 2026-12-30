@@ -10,12 +10,6 @@ export default defineConfig({
     docs: { public: true },
     presets: [docs(), test()],
     typescript: {
-        knip: {
-            entry: {
-                '__drafts__/outline/primitives/spec/package/{studio.config,vitest.config,src/index}.ts':
-                    'The preserved spec package has its own public entry and standalone configuration files.',
-            },
-        },
         names: [
             {
                 fix: 'name it for the subject it holds, as `tree.ts` or `fields.ts`',
@@ -32,10 +26,6 @@ export default defineConfig({
             },
         ],
         roots: {
-            __drafts__: {
-                reason: 'what the beta leaves out and keeps to migrate later, the Agent and OS spaces: reading, not a module, so it is not expected to build, and no pass reads or rewrites it',
-                verbatim: true,
-            },
             scripts:
                 'what is shipped beside the program and is no part of it: the script that installs it, read before it is run',
         },

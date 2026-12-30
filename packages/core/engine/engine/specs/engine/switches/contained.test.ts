@@ -1,5 +1,4 @@
 import { defineCall } from '../../../../../extension/bind.ts';
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { document } from '../../../../../extension/page.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -82,7 +81,6 @@ function holder(): Extension {
                 title: 'Holder',
             },
         ],
-        space: machineSpace,
         summary: 'A part of the proofs whose hold must end whatever its switch says.',
     };
 }

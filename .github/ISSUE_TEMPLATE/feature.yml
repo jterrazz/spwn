@@ -6,7 +6,7 @@ body:
       attributes:
           value: |
               **Describe the desired outcome, not the implementation.**
-              Our agents will design and implement the solution following project conventions. Focus on *what* and *why*, not *how*.
+              Say *what* you need and *why*. The *how* is chosen in the pull request.
 
     - type: textarea
       id: problem
@@ -21,7 +21,7 @@ body:
       id: proposal
       attributes:
           label: Desired behavior
-          description: Describe how it should work from a user's perspective. Include CLI examples, expected output, or workflows.
+          description: Describe how it should work from a user's perspective. Include CLI examples, or expected output.
           placeholder: |
               spwn machinefile plan
               shows what would change, without modifying the machine
