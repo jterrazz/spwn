@@ -180,23 +180,23 @@ describe('call', () => {
     });
 
     test('testAFlagHeldByAPointerTellsGivenEmptyFromNotGiven', async () => {
-        // Given - a flag that may be left out, asked without it, given empty, and given a team
+        // Given - a flag that may be left out, asked without it, given empty, and given a zone
         const edited = {
             name: { how: 'argument' },
-            team: { held: 'optional', how: 'flag' },
+            zone: { held: 'optional', how: 'flag' },
         } as const satisfies Inputs;
         const got: (null | string)[] = [];
         const edit = bind(
             { ...base, inputs: edited, mark: 'reads', name: 'specimen.edit' },
             async (_ctx, input) => {
-                got.push(input.team);
+                got.push(input.zone);
                 return { text: '' };
             },
         );
         for (const raw of [
             '{"name":"neo"}',
-            '{"name":"neo","team":""}',
-            '{"name":"neo","team":"core"}',
+            '{"name":"neo","zone":""}',
+            '{"name":"neo","zone":"core"}',
         ]) {
             await edit.invoke(background(), raw);
         }
@@ -212,7 +212,7 @@ describe('call', () => {
         // Then - not given is null, given empty is the empty text, and no other input may be left out so
         expect(edit.meta().inputs).toStrictEqual([
             derived({ argument: true, name: 'name' }),
-            derived({ name: 'team' }),
+            derived({ name: 'zone' }),
         ]);
         expect(got).toStrictEqual([null, '', 'core']);
         expect(unbound.filter(([, inputs]) => binds(inputs)).map(([says]) => says)).toStrictEqual(

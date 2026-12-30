@@ -15,7 +15,7 @@ export type Left = (
     context: Context,
 ) => Promise<readonly { readonly repair: string; readonly says: string }[]>;
 
-// value: why what runs the machines cannot run them, as the space that gives them reads it: its name and its state, the
+// value: why what runs the machines cannot run them, as the machinery that gives them reads it: its name and its state, the
 // failure behind it, and its repair; none when it stands, or when what the list was refused with is no word of it.
 export type Broken = (
     context: Context,
@@ -84,7 +84,7 @@ async function unsettled(context: Context, left: Left | undefined): Promise<read
     }
 }
 
-// invariant: what runs the machines is named with its state and its own repair where the space can tell them; a list
+// invariant: what runs the machines is named with its state and its own repair where the machinery can tell them; a list
 // that answered no machine is no proof it stands, since a missing one answers that too.
 async function broken(
     context: Context,

@@ -19,11 +19,11 @@ import type { Vault } from '../../../vault/composition.ts';
 import { handedAt } from './handed.ts';
 import { homedOf } from './handle.ts';
 import type { Account } from './handle.ts';
+import type { Reach } from './machinery.ts';
 import type { composeNotices } from './notices.ts';
 import { carried as switchesCarried } from './rows.ts';
-import type { Reach } from './spaces.ts';
 
-// value: the bricks the engine composes after the parts it holds, which what the spaces are handed reads once they
+// value: the bricks the engine composes after the parts it holds, which what the machinery is handed reads once they
 // stand: the devices, the needs and the notices; what keeps the last word of a read of the engine's own; and what
 // says that a read, by its name, answers no more what is there.
 export type Late = {
@@ -109,7 +109,7 @@ function drawn(random: ((count: number) => Uint8Array) | undefined): () => Uint8
     };
 }
 
-// value: what the machines of a space are composed on, beside the shelf and the pages the parts give: the carries of
+// value: what the machines are composed on, beside the shelf and the pages the parts give: the carries of
 // the engine's own stores that name a machine, what the vault hands a machine that started, the one clock, this Mac's device key, the book of
 // paired Macs, and the notices, each read once the engine composed it. A machine renamed is followed by the choice of
 // every terminal of this home, which names it; an engine with no home follows none.

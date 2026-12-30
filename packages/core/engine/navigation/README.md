@@ -1,6 +1,6 @@
 # navigation
 
-The tree of each space and of each machine, and the read of one page, built from what every part gave.
+The tree of the machines and of each machine, and the read of one page, built from what every part gave.
 
 ## Owns
 
@@ -27,17 +27,15 @@ and any [remedy](specs/navigation/remedy/). An invalid document fails the call.
 
 ## Which entries open?
 
-Use the [names](internal/domain/name.ts) returned by the tree. Agent and
-OS have empty trees and [desktop placeholders](../../../../apps/desktop/src/infrastructure/inbound/window/shell/space.tsx).
-Only Machine pages enter this list. An entry can be present without a
+Use the [names](internal/domain/name.ts) returned by the tree. An entry can be present without a
 readable document.
 
-- A space list opens once at `machine/<id>`. An extension can supply a
+- A list opens once at `machine/<id>`. An extension can supply a
   view across machines. Otherwise the engine can list the machines where
   the extension has a page. An outline or a list with no reader can be
   `absent`. A code view alone supplies no block document.
 - `machine/<machine>` needs a listed machine and a supplied home reader.
-  A matching space page takes precedence. Home comes before core pages,
+  A page listed under that name takes precedence. Home comes before core pages,
   then active extension pages in their declared order. Each page supplies
   its icon. A machine gets the flat Mac mark only when supplied as always
   present. Other entries get nested coloured dots. Pairing alone gives no

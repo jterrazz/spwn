@@ -1,12 +1,13 @@
 # Spwn
 
-Spwn turns a short file into a computer that is ready to work, on a Mac you own.
+Spwn makes machines from a file, and keeps them as the file says, on a Mac you own.
 You read every step before it runs.
 
 ## Why it exists
 
-You want to give an AI agent a computer of its own. So you make a virtual machine,
-then install Git, a compiler, Docker and a browser. You sign in, fix a path, and it works.
+You want a clean computer: for a project, for a test, or for an AI agent that should not work on
+yours. So you make a virtual machine, then install Git, a compiler, Docker and a browser. You sign
+in, fix a path, and it works.
 
 A month later you need a second one, and nobody remembers what the first one has. You could
 keep a setup script, but a script runs whole. It cannot say what is already there, or what
@@ -63,7 +64,6 @@ this same example.
 | The Mac it runs on                   | Apple silicon, macOS 26 or later. There is no Linux or Windows app |
 | Rebuilding a machine in place        | Closed. Make a new one from the same file instead                  |
 | Managing another Mac from this one   | Not open. Spwn can only check that both builds are compatible      |
-| Agents, Specs, Design and Workflows  | [Drafts](product.yaml), with no command in the program             |
 
 The newest release is 0.1.0. This manual describes `main`, which has moved on since: making a
 machine straight from a Machinefile, for one, is newer than 0.1.0. When a page and your

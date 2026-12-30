@@ -49,9 +49,9 @@ export function nouns(e: Extension): readonly string[] {
 
 // invariant: a part of the core declares as an act a call named `<brick>.<verb>`, its own or another brick's of the
 // core, never an extension's: an extension's call is offered by the extension's pages alone.
-function coreActs(parts: readonly Extension[]): string {
-    const spaced = new Set(parts.filter((e) => e.space !== undefined).map((e) => e.name));
-    for (const e of parts.filter((one) => one.space === undefined)) {
+function coreActs(core: readonly Extension[], extensions: readonly Extension[]): string {
+    const given = new Set(extensions.map((e) => e.name));
+    for (const e of core) {
         for (const shown of e.pages ?? []) {
             for (const act of shown.acts ?? []) {
                 const dot = act.indexOf('.');
@@ -59,7 +59,7 @@ function coreActs(parts: readonly Extension[]): string {
                 if (dot === -1 || !noun.test(named) || act.slice(dot + 1) === '') {
                     return `${e.name}: the page ${shown.id} offers the act ${JSON.stringify(act)}, which is no call named <brick>.<verb>`;
                 }
-                if (spaced.has(named)) {
+                if (given.has(named)) {
                     return `${e.name}: the page ${shown.id} offers the act ${JSON.stringify(act)}, the call of the extension ${named}: a part of the core declares the calls of the core alone`;
                 }
             }
@@ -70,8 +70,8 @@ function coreActs(parts: readonly Extension[]): string {
 
 // invariant: an act a part of the core declares is a call the program answers, its own or another brick's: a part
 // alone does not know the bricks beside it, so this is held once every call of the program is composed.
-export function unanswered(parts: readonly Extension[], answering: readonly Handler[]): string {
-    for (const e of parts.filter((one) => one.space === undefined)) {
+export function unanswered(core: readonly Extension[], answering: readonly Handler[]): string {
+    for (const e of core) {
         for (const shown of e.pages ?? []) {
             const act = (shown.acts ?? []).find(
                 (one) => !answering.some((handler) => handler.meta().name === one),
@@ -85,7 +85,7 @@ export function unanswered(parts: readonly Extension[], answering: readonly Hand
 }
 
 // value: the first noun or place an extension claims that one before it already holds, said; the claims recorded.
-function claims(e: Extension, owners: Map<string, string>, places: Map<string, string>): string {
+function claims(e: Extension, owners: Map<string, string>, places: Map<number, string>): string {
     for (const claimed of nouns(e)) {
         const other = owners.get(claimed);
         if (other !== undefined) {
@@ -94,33 +94,37 @@ function claims(e: Extension, owners: Map<string, string>, places: Map<string, s
         owners.set(claimed, e.name);
     }
     for (const shown of listed(e)) {
-        const at = `${e.space ?? ''}/${String(shown.order)}`;
-        const other = places.get(at);
+        const other = places.get(shown.order);
         if (other !== undefined) {
-            return `${e.name}: the page ${shown.id} is placed at ${String(shown.order)}, as the page ${other}: two pages of one space never tie`;
+            return `${e.name}: the page ${shown.id} is placed at ${String(shown.order)}, as the page ${other}: their places never tie`;
         }
-        places.set(at, `${shown.id} of ${e.name}`);
+        places.set(shown.order, `${shown.id} of ${e.name}`);
     }
     return '';
 }
 
-// invariant: each extension is judged whole, then its nouns and its pages' places against the ones before it, in the
+// invariant: each part is judged whole, the core's first, then its nouns and its pages' places against the ones before it, in the
 // order the program lists them; then the acts of the parts of the core, then the configuration keys.
-function placed(extensions: readonly Extension[]): string {
+function placed(core: readonly Extension[], extensions: readonly Extension[]): string {
+    const parts = [...core, ...extensions];
     const owners = new Map<string, string>();
-    const places = new Map<string, string>();
-    for (const e of extensions) {
-        const wrong = refusal(e);
-        const claimed = wrong === '' ? claims(e, owners, places) : `${e.name}: ${wrong}`;
+    const places = { core: new Map<number, string>(), extensions: new Map<number, string>() };
+    for (const [at, e] of parts.entries()) {
+        const own = at < core.length;
+        const wrong = refusal(e, own);
+        const claimed =
+            wrong === ''
+                ? claims(e, owners, own ? places.core : places.extensions)
+                : `${e.name}: ${wrong}`;
         if (claimed !== '') {
             return claimed;
         }
     }
-    const acts = coreActs(extensions);
+    const acts = coreActs(core, extensions);
     if (acts !== '') {
         return acts;
     }
-    for (const e of extensions) {
+    for (const e of parts) {
         const key = configured(e).find((one) => owners.has(`the key ${one}`));
         if (key !== undefined) {
             return `${e.name}: the configuration key ${key} has the name of the key ${key} given by ${owners.get(`the key ${key}`) ?? ''}: how the program runs is not what a machine should be`;
@@ -129,9 +133,17 @@ function placed(extensions: readonly Extension[]): string {
     return '';
 }
 
-// invariant: the program is composed only of extensions the core can hold: every refusal is made here, once, before
+// invariant: the program is composed only of parts the core can hold, its own and the extensions: every refusal is made here, once, before
 // any call runs, and names the extension and the declaration at fault.
-export function validate(...extensions: readonly Extension[]): FailureError | undefined {
-    const wrong = placed(extensions);
+export function composes(
+    core: readonly Extension[],
+    extensions: readonly Extension[],
+): FailureError | undefined {
+    const wrong = placed(core, extensions);
     return wrong === '' ? undefined : refused.of(wrong);
+}
+
+// value: why the core cannot hold these extensions beside no part of its own, none when it can.
+export function validate(...extensions: readonly Extension[]): FailureError | undefined {
+    return composes([], extensions);
 }

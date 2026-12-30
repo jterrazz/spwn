@@ -28,10 +28,8 @@ const roots = ['.config', '.local/state', '.local/share', '.cache', '.local/bin'
 // the product's own declaration.
 const read = /\.(?:ts|tsx|rs|swift|sh|json|plist|toml|html)$|(?:^|\/)(?:Makefile|product\.yaml)$/u;
 
-// value: the folders the suite never reads, at any depth, and those it never reads at their own place: what a run, an
-// install or a build writes, and the drafts.
+// value: the folders the suite never reads, at any depth: what a run, an install or a build writes.
 const unread = new Set(['.artifacts', '.cache', '.git', 'node_modules', 'target', 'dist']);
-const unreadAt = new Set(['__drafts__']);
 
 // value: the folders and files that are a proof, which run as the channel of the sources, `next`, and quote its names;
 // the scripts that build a bundle sit among the proofs but build what ships, so they are read as the product is.
@@ -75,7 +73,7 @@ function proof(path: string): boolean {
 function walked(files: Files, folder: string): readonly string[] {
     return files.list(folder).flatMap((entry) => {
         const path = folder === '' ? entry.name : `${folder}/${entry.name}`;
-        if (unread.has(entry.name) || unreadAt.has(path)) {
+        if (unread.has(entry.name)) {
             return [];
         }
         return entry.folder ? walked(files, path) : [path];

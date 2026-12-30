@@ -1,6 +1,6 @@
 import { defineCall } from '../../../../../extension/bind.ts';
 import { onMachine } from '../../../../../extension/command.ts';
-import { machineSpace, runOnMachine } from '../../../../../extension/extension.ts';
+import { runOnMachine } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import {
     browser,
@@ -113,7 +113,6 @@ function echo(put: Put): Extension {
                 title: 'Echo',
             },
         ],
-        space: machineSpace,
         summary: 'A part of the proofs that draws what a machine says.',
     };
 }

@@ -80,18 +80,17 @@ function shown(
 
 // invariant: a face draws every extension apart and names none: the icons are one list in the kernel and the API, and
 // every page an extension gives or will give says one of them and its place in the tree, a number from 1 that no
-// other page of its space says.
+// other page says.
 export const iconed: Rule = {
     check(tree) {
         const drawn = unionOf(tree, pageBrick, 'Icon');
         const said = [...iconsApart(drawn, unionOf(tree, api, 'Icon'))];
-        const placed = new Map<string, string>();
+        const placed = new Map<number, string>();
         for (const brick of brickPaths(tree)) {
             if (tree.bricks.get(brick)?.extension !== true) {
                 continue;
             }
             const at = `${brick}/extension.yaml`;
-            const space = textOf(parsed(tree.files.read(at))?.space);
             for (const page of pagesOf(tree, brick)) {
                 const wrong = shown(page, drawn, at);
                 if (wrong !== undefined) {
@@ -100,13 +99,12 @@ export const iconed: Rule = {
                 if (orderOf(page) < 1) {
                     continue;
                 }
-                const place = `${space}/${String(orderOf(page))}`;
-                const other = placed.get(place);
+                const other = placed.get(orderOf(page));
                 if (other === undefined) {
-                    placed.set(place, `${textOf(page.id)} of ${at}`);
+                    placed.set(orderOf(page), `${textOf(page.id)} of ${at}`);
                 } else {
                     said.push(
-                        `${at}: the page ${textOf(page.id)} is placed at ${String(orderOf(page))}, as the page ${other}: two pages of the space ${space} never tie`,
+                        `${at}: the page ${textOf(page.id)} is placed at ${String(orderOf(page))}, as the page ${other}: two pages never tie`,
                     );
                 }
             }
@@ -116,5 +114,5 @@ export const iconed: Rule = {
     id: 'P-06',
     name: 'a page says an icon of the list and a place of its own',
     protects:
-        'a face draws every extension apart and names none: the icons are one closed list, drawn by `packages/core/kernel/page` and read by the API word for word, and every page an extension gives or will give says one of them and its place in the tree, a number from 1 no other page of its space says',
+        'a face draws every extension apart and names none: the icons are one closed list, drawn by `packages/core/kernel/page` and read by the API word for word, and every page an extension gives or will give says one of them and its place in the tree, a number from 1 no other page says',
 };

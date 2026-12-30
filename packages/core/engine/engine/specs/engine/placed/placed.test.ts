@@ -9,7 +9,7 @@ import type { Need } from '../../../../findings/contract/findings.ts';
 import { homeOf, placed } from '../../../internal/application/placed.ts';
 import type { Homed } from '../../../internal/application/placed.ts';
 
-// value: the place of `dev` as its space folds it: its state as the first tile, then its facts.
+// value: the place of `dev` as the machinery folds it: its state as the first tile, then its facts.
 const place: Document = {
     actions: [],
     blocks: [
@@ -76,7 +76,6 @@ function given(overrides: Partial<Homed> = {}): Homed {
                         title: 'Accounts',
                     },
                 ],
-                space: 'machine',
                 summary: 'Sign a machine in to the services its tools need.',
             },
             {
@@ -91,10 +90,9 @@ function given(overrides: Partial<Homed> = {}): Homed {
                         title: 'Storage',
                     },
                 ],
-                space: 'machine',
                 summary: 'What fills a machine.',
             },
-            { name: 'quiet', space: 'machine', summary: 'An extension with no page.' },
+            { name: 'quiet', summary: 'An extension with no page.' },
             {
                 name: 'core',
                 pages: [
@@ -107,7 +105,7 @@ function given(overrides: Partial<Homed> = {}): Homed {
                         title: 'Core',
                     },
                 ],
-                summary: 'A brick of the core with a page, of no space an owner turns.',
+                summary: 'A brick of the core with a page, that no owner turns.',
             },
         ],
         needs: async () => await Promise.resolve([expired]),
@@ -140,7 +138,7 @@ function given(overrides: Partial<Homed> = {}): Homed {
 
 describe('placed', () => {
     test('a machine home is drawn as the demo draws it: its need, its tiles, Health, Extensions, Facts', async () => {
-        // Given - a machine that runs, needs one thing, and has two extensions of the Machine space, one turned off
+        // Given - a machine that runs, needs one thing, and has two extensions, one turned off
         const home = homeOf(given());
 
         // When - its home is read
@@ -161,7 +159,7 @@ describe('placed', () => {
         ]);
     });
 
-    test('each extension of the Machine space is a card whose switch turns it the other way on this machine', async () => {
+    test('each extension is a card whose switch turns it the other way on this machine', async () => {
         // Given - accounts on and storage off on dev
         const home = homeOf(given());
 
@@ -215,8 +213,8 @@ describe('placed', () => {
         ]);
     });
 
-    test('only an extension of the Machine space with a page is a card: a brick of the core and a page-less extension are none', async () => {
-        // Given - the extensions of the program: two of the Machine space, one with no page, one of no space
+    test('only an extension with a page is a card: a brick of the core and a page-less extension are none', async () => {
+        // Given - the extensions of the program: two an owner turns, one with no page, one of the core
         const home = homeOf(given());
 
         // When - its home is read
@@ -257,8 +255,8 @@ describe('placed', () => {
         ]);
     });
 
-    test('no home is read where the space gives no place', () => {
-        // Given - a space with no place
+    test('no home is read where the machinery gives no place', () => {
+        // Given - the machinery with no place
         // When - the home is composed
         // Then - there is none
         expect(homeOf(given({ place: undefined }))).toBeUndefined();
@@ -284,7 +282,6 @@ describe('placed', () => {
                     title: 'Awake',
                 },
             ],
-            space: 'machine',
             summary: 'Keep a machine from sleeping.',
         };
         const home = homeOf(given({ extensions: [...given().extensions, awake] }));

@@ -7,6 +7,7 @@ import {
     coreFile,
     extensions,
     isScript,
+    machineZone,
     proof,
     proves,
     walk,
@@ -109,15 +110,12 @@ function presenters(tree: Tree): string {
     return program === undefined ? '' : `${program.path}/cli/presentation/presenter/`;
 }
 
-// invariant: from outside the spaces, a brick of a space is named by one file, and by the proofs.
+// invariant: from outside the machine zone, one of its bricks is named by one file, and by the proofs.
 export const handed: Rule = {
     check(tree) {
         const read = presenters(tree);
         return zoneScripts(tree)
-            .filter(
-                (file) =>
-                    (tree.zones.get(zoneOf(tree, file))?.space ?? '') === '' && !proof(tree, file),
-            )
+            .filter((file) => zoneOf(tree, file) !== machineZone && !proof(tree, file))
             .flatMap((file) => {
                 const program = tree.zones.get(zoneOf(tree, file))?.program === true;
                 return factsOf(tree, file).edges.flatMap((edge) => {
@@ -127,19 +125,18 @@ export const handed: Rule = {
                             `${file}: imports ${inside}: the composed core is a program's to import, and no unit below it`,
                         ];
                     }
-                    const space = tree.zones.get(zoneOf(tree, inside))?.space ?? '';
                     const presented =
                         read !== '' && file.startsWith(read) && inside.includes('/contract/');
-                    return inside !== '' && space !== '' && !presented
+                    return zoneOf(tree, inside) === machineZone && !presented
                         ? [
-                              `${file}: imports ${inside}, a brick of the space ${space}: only \`${coreFile}\` names the bricks of the spaces`,
+                              `${file}: imports ${inside}, a brick of the machine zone: only \`${coreFile}\` names its bricks`,
                           ]
                         : [];
                 });
             });
     },
     id: 'I-15',
-    name: 'only one file names the bricks of the spaces',
+    name: 'only one file names the bricks of the machine zone',
     protects:
-        'a space is reached from outside the spaces by `packages/core/core.ts` alone, which hands its bricks to the engine: a program composes the core and never reaches into a space',
+        'the machine zone is reached from outside by `packages/core/core.ts` alone, which hands its bricks to the engine: a program composes the core and never reaches into the zone',
 };

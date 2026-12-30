@@ -33,6 +33,7 @@ import { forgettingOf, keychainOf, vaultDoors } from './internal/application/ins
 import type { Home, Installed } from './internal/application/installed.ts';
 import { beaten } from './internal/application/listed.ts';
 import type { Listing } from './internal/application/listed.ts';
+import type { Machinery, Reach } from './internal/application/machinery.ts';
 import { composeNotices } from './internal/application/notices.ts';
 import { actsOf } from './internal/application/pages.ts';
 import { composeParts } from './internal/application/parts.ts';
@@ -44,7 +45,6 @@ import type { Late } from './internal/application/reach.ts';
 import { readOn, reporting } from './internal/application/reporting.ts';
 import { extensionStores } from './internal/application/rows.ts';
 import { followed } from './internal/application/sources.ts';
-import type { Reach, Spaces } from './internal/application/spaces.ts';
 import { telling } from './internal/application/telling.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { keeping, remembering } from './internal/infrastructure/books/remembering.ts';
@@ -72,7 +72,8 @@ export type { Port } from './internal/application/handle.ts';
 export { guestHomes, settable } from './internal/application/written.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
 export { fieldOf, loginOf, sheetOf } from './internal/application/installed.ts';
-export type { Fleet, Given, Made, Pinned, Reach, Spaces } from './internal/application/spaces.ts';
+export type { Fleet, Given, Machinery } from './internal/application/machinery.ts';
+export type { Made, Pinned, Reach } from './internal/application/machinery.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { List } from './internal/application/lists.ts';
 export type { Declared } from './internal/application/switches.ts';
@@ -99,7 +100,7 @@ export type World = {
     readonly configuration?: Sections;
     readonly devices?: Doors;
     readonly mac?: boolean;
-    // value: the effects of the plugins of the store, which the engine holds for the spaces; none when none is handed.
+    // value: the effects of the plugins of the store, which the engine holds for the machinery; none when none is handed.
     readonly effects?: readonly Effect[];
     readonly faces?: readonly Section[];
     readonly field?: Field;
@@ -168,20 +169,20 @@ export function compose(world: World): Core {
 // value: what a program reads of its parts beside their calls: the id a word names and what opens them.
 const handing = ({ creation, identified, opens: open }: Parts) => ({ creation, identified, open });
 
-// invariant: the engine holds whatever parts it is handed, none by name, over the spaces that give the machines. The
-// tree and its pages are composed over a space, so a program handed none declares no tree: its tree waits for the
+// invariant: the engine holds whatever parts it is handed, none by name, over the machinery that gives the machines. The
+// tree and its pages are composed over the machinery, so a program handed none declares no tree: its tree waits for the
 // Machine composition that gives it its lists, and is never answered empty. The program is judged once every call is
 // composed.
 export function over(
     world: World,
-    spaces: Spaces | undefined,
+    machinery: Machinery | undefined,
     ...extensions: readonly Extension[]
 ): Core {
     const clock = world.clock ?? processClock;
     const keychain = keychainOf(world);
     const peers = new Router();
     const late: Late = {};
-    const { held, remembered } = holding(world, spaces, extensions, {
+    const { held, remembered } = holding(world, machinery, extensions, {
         forgetting: forgettingOf(keychain, () => secrets),
         needs: async (context, machine) => await ready(late.needs).of(context, machine),
         peers,
@@ -197,7 +198,7 @@ export function over(
         shelf: remembered.shelf,
     });
     const secrets = composeVault({
-        denied: spaces?.denied,
+        denied: machinery?.denied,
         clock,
         creation: held.creation,
         guests: held.guests,
@@ -213,9 +214,9 @@ export function over(
     });
     const bricks = { devices, held, needs, notices: composeNotices(peers), remembered, secrets };
     Object.assign(late, { devices, needs, notices: bricks.notices });
-    const { acting, aged, end, last, program } = beaten(listing(world, spaces), bricks);
+    const { acting, aged, end, last, program } = beaten(listing(world, machinery), bricks);
     Object.assign(late, { aged, last });
-    families = judged(held.parts, program.calls);
+    families = judged(held.core, program.calls);
     peers.list(...program.calls.map(peered));
     return {
         ...linked(devices, needs, {
@@ -224,7 +225,7 @@ export function over(
             },
             pinned: held.pinned,
         }),
-        acts: actsOf(held.parts, spaces?.lists),
+        acts: actsOf(held.parts, machinery?.lists),
         end,
         ...program,
         ...handing(held),
@@ -237,7 +238,7 @@ export function over(
 // shelf refuses. The memory is handed the vault's forgetting of the keychain's items, which a fresh start asks first.
 function holding(
     world: World,
-    spaces: Spaces | undefined,
+    machinery: Machinery | undefined,
     extensions: readonly Extension[],
     given: {
         readonly forgetting: ReturnType<typeof forgettingOf>;
@@ -269,9 +270,9 @@ function holding(
         reach: { ...given.reach, forget },
         releasing: world.releasing ?? [],
         shelf,
-        spaces,
+        machinery,
     });
-    const owned = [...deviceStores, ...stores, ...(spaces?.stores ?? [])];
+    const owned = [...deviceStores, ...stores, ...(machinery?.stores ?? [])];
     const kept = historyStores(held.parts, owned);
     memory.stores = [...owned, ...kept];
     const remembered = keeping(held.parts, memory.stores, given.forgetting);
@@ -289,11 +290,11 @@ function namesOf(home: World['home']): Names | undefined {
 }
 
 // value: the world as the program's list reads it.
-function listing(world: World, spaces: Spaces | undefined): Listing {
+function listing(world: World, machinery: Machinery | undefined): Listing {
     return {
         ...world,
         life: { ...world, clock: world.clock ?? processClock, pid: world.started.pid },
         names: namesOf(world.home),
-        spaced: spaces !== undefined,
+        machined: machinery !== undefined,
     };
 }

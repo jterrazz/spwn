@@ -2,7 +2,6 @@ import { example } from '@spwn/extensions/example';
 
 import { adapted, chainOf, on } from '../../../../../extension/adapter.ts';
 import { defineCall } from '../../../../../extension/bind.ts';
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
@@ -45,7 +44,6 @@ function placedOn(name: string, written: string): Extension {
             }),
         ],
         name,
-        space: machineSpace,
         summary: 'A part of the proofs placed on one system.',
     };
 }

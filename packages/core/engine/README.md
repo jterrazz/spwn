@@ -1,6 +1,6 @@
 # packages/core/engine
 
-The engine: what runs under the three spaces, holds the parts of the program, and names no brick of a space and no extension.
+The engine: what runs under the machine bricks, holds the parts of the program, and names no machine brick and no extension.
 
 | To trace                              | Read                                                                                                        |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |

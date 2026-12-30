@@ -3,13 +3,12 @@ export type Unit = { readonly name: string; readonly sources: readonly string[] 
 
 const SOURCE = /\.[cm]?[jt]sx?$/u;
 const TYPED = /\.[cm]?tsx?$/u;
-const ASIDE = /^(?:\.|__drafts__\/)/u;
 const CONFIG = 'studio.config.ts';
 
-// invariant: a source belongs to the deepest unit that holds it. One at the root of its unit, in a hidden folder or
-// invariant: among the drafts is asked of no layer: the toolchain walks a unit from its folders, and leaves those out.
+// invariant: a source belongs to the deepest unit that holds it. One at the root of its unit, or in a hidden
+// invariant: folder, is asked of no layer: the toolchain walks a unit from its folders, and leaves those out.
 export function unitsOf(tracked: readonly string[]): readonly Unit[] {
-    const walked = tracked.filter((path) => !ASIDE.test(path));
+    const walked = tracked.filter((path) => !path.startsWith('.'));
     const names = walked
         .filter((path) => path === CONFIG || path.endsWith(`/${CONFIG}`))
         .map((path) => path.slice(0, -CONFIG.length))
@@ -52,6 +51,6 @@ export function unlisted(path: string, text: string): string {
 export function untyped(tracked: readonly string[], typed: readonly string[]): readonly string[] {
     const met = new Set(typed);
     return tracked
-        .filter((path) => TYPED.test(path) && !ASIDE.test(path) && !met.has(path))
+        .filter((path) => TYPED.test(path) && !path.startsWith('.') && !met.has(path))
         .map((path) => `${path}: no tsconfig types it`);
 }

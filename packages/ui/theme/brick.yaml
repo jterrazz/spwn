@@ -1,5 +1,0 @@
-brick: theme
-purpose: 'The generated values of `design-system`, the palette of the window everywhere.'
-status: outline
-language: typescript
-needs: []

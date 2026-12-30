@@ -14,19 +14,19 @@ describe('links', () => {
                 const [files, home, outside] = await hazardous(
                     async () => await open(kernelName, machines),
                 );
-                await home.folder('agents');
-                await link(home, outside.at('folder'), 'agents/neo');
+                await home.folder('places');
+                await link(home, outside.at('folder'), 'places/neo');
 
                 // When - it is listed and discarded
                 const told = [
-                    await code(async () => await files.list(context, 'agents/neo')),
+                    await code(async () => await files.list(context, 'places/neo')),
                     await code(async () => {
-                        await files.discard(context, 'agents/neo');
+                        await files.discard(context, 'places/neo');
                     }),
                 ];
                 return [
                     ...told,
-                    await files.list(context, 'agents'),
+                    await files.list(context, 'places'),
                     ...(await untouched(outside)),
                 ];
             });
@@ -44,13 +44,13 @@ describe('links', () => {
                 const [files, home, outside] = await hazardous(
                     async () => await open(kernelName, machines),
                 );
-                await link(home, outside.root, 'agents');
+                await link(home, outside.root, 'places');
 
                 // When - a folder below it is listed and discarded
                 const told = [
-                    await code(async () => await files.list(context, 'agents/folder')),
+                    await code(async () => await files.list(context, 'places/folder')),
                     await code(async () => {
-                        await files.discard(context, 'agents/folder');
+                        await files.discard(context, 'places/folder');
                     }),
                 ];
                 return [...told, ...(await untouched(outside))];
@@ -69,13 +69,13 @@ describe('links', () => {
                 const [files, home, outside] = await hazardous(
                     async () => await open(kernelName, machines),
                 );
-                await home.lay('agents/neo/agent.yaml', 'x', 0o644);
-                await link(home, outside.at('folder'), 'agents/neo/playbooks');
-                await link(home, outside.at('target'), 'agents/neo/SOUL.md');
+                await home.lay('places/neo/place.yaml', 'x', 0o644);
+                await link(home, outside.at('folder'), 'places/neo/playbooks');
+                await link(home, outside.at('target'), 'places/neo/NOTE.md');
 
                 // When - the folder is discarded
-                await files.discard(context, 'agents/neo');
-                return [await home.names('agents'), ...(await untouched(outside))];
+                await files.discard(context, 'places/neo');
+                return [await home.names('places'), ...(await untouched(outside))];
             });
 
             // Then - it is gone whole, and what the links named is untouched
@@ -89,14 +89,14 @@ describe('links', () => {
             const result = await integration.call(async (machines) => {
                 // Given - a folder in a folder others can write
                 const [files, home] = await hazardous(async () => await open(kernelName, machines));
-                await home.lay('shared/neo/agent.yaml', 'x', 0o644);
+                await home.lay('shared/neo/place.yaml', 'x', 0o644);
                 await home.ground.chmod(home.at('shared'), 0o777);
 
                 // When - it is discarded
                 const told = await code(async () => {
                     await files.discard(context, 'shared/neo');
                 });
-                return [told, await home.dataOf('shared/neo/agent.yaml')];
+                return [told, await home.dataOf('shared/neo/place.yaml')];
             });
 
             // Then - it is refused as an open folder, and kept

@@ -20,10 +20,10 @@ export default defineConfig({
             reason: "core's tests run on bun test, whose globals it declares, as apps/engine does",
         },
         roots: {
-            engine: 'the engine: what runs under the three spaces, holds the parts, and names no brick of a space',
+            engine: 'the engine: what runs under the machine bricks, holds the parts, and names none of them',
             extension: 'THE API: the one surface an extension imports',
             kernel: 'the vocabulary every contract speaks, and the machinery that derives a program from it',
-            machine: 'the Machine space: the machine, its settings, its Machinefile, its overview',
+            machine: 'the machine bricks: the machine, its settings, its Machinefile, its overview',
             plugin: 'the plugin API: the manifest a plugin of the store is, and what its code is written with',
         },
     },

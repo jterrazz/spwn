@@ -20,25 +20,17 @@ import { fixturesI29 } from './__fixtures__/builtins.ts';
 import { citedKept, fixturesI41 } from './__fixtures__/cited.ts';
 import { fixturesI39, fixturesI40 } from './__fixtures__/commands.ts';
 import { fixturesK01, fixturesK02, fixturesK05 } from './__fixtures__/configured.ts';
-import {
-    fixturesI01,
-    fixturesI02,
-    fixturesI03,
-    fixturesI13,
-    fixturesI14,
-} from './__fixtures__/declarations.ts';
+import { fixturesI01, fixturesI02, fixturesI03, fixturesI14 } from './__fixtures__/declarations.ts';
 import { fixturesD01, fixturesP01 } from './__fixtures__/described.ts';
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
 import { fixturesS09, fixturesS10, fixturesS11, fixturesS12 } from './__fixtures__/documents.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
-import { fixturesI32 } from './__fixtures__/drafts.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
 import {
     fixturesA03,
     fixturesA04,
     fixturesA07,
     fixturesA08,
-    fixturesD07,
     fixturesD08,
     fixturesE07,
 } from './__fixtures__/extended.ts';
@@ -95,7 +87,6 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI07,
     ...fixturesI09,
     ...fixturesI10,
-    ...fixturesI13,
     ...fixturesI14,
     ...fixturesI15,
     ...fixturesI16,
@@ -114,7 +105,6 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI29,
     ...fixturesI30,
     ...fixturesI31,
-    ...fixturesI32,
     ...fixturesI33,
     ...fixturesI35,
     ...fixturesI36,
@@ -156,7 +146,6 @@ const fixtures: readonly Fixture[] = [
     ...fixturesA04,
     ...fixturesA07,
     ...fixturesA08,
-    ...fixturesD07,
     ...fixturesD08,
     ...fixturesE07,
     ...fixturesD02,

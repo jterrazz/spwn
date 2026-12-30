@@ -24,13 +24,13 @@ const swift = '/sources/stories/main.swift';
 const cellRules = 'packages/test/cell/src/linux/__tests__/';
 
 // value: whether a file holds tests a command of the tree runs, a story of the command line left to the lists of
-// `unselected.ts`, and a draft and a fixture left aside.
+// `unselected.ts`, and a fixture left aside.
 function holdsTests(file: string): boolean {
     return (
         (suite.test(file) ||
             rust.test(file) ||
             [swift, '.test.sh'].some((end) => file.endsWith(end))) &&
-        !/^__drafts__\/|(?:^|\/)__fixtures__\//u.test(file)
+        !/(?:^|\/)__fixtures__\//u.test(file)
     );
 }
 
@@ -89,7 +89,7 @@ function scriptsOf(tree: Played, line: string): readonly { member: string; scrip
         return [];
     }
     return tree.tracked
-        .filter((file) => file.endsWith('/package.json') && !file.startsWith('__drafts__/'))
+        .filter((file) => file.endsWith('/package.json'))
         .map((file) => ({ manifest: tree.files.read(file) ?? '', member: posix.dirname(file) }))
         .filter(({ manifest }) => filter === undefined || manifest.includes(`"name": "${filter}"`))
         .map(({ manifest, member }) => ({

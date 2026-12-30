@@ -5,7 +5,7 @@ import { firstOf, wired } from './fields.ts';
 import type { Init } from './fields.ts';
 import type { Quantity } from './quantity.ts';
 
-// value: the space every machine is listed in.
+// value: the first name of every place of the tree, a machine's and a page's alike.
 export const machines = 'machine';
 
 // value: the scope of a page read over every machine that holds them all.
@@ -57,13 +57,13 @@ export type Group = {
     readonly unread?: undefined | Unread;
 };
 
-// value: how many things wait for the owner outside any space.
+// value: how many things wait for the owner outside the tree.
 export type Waiting = { readonly inbox: number; readonly settings: number };
 
-// value: the way out of the tree of a place: the page of its space it goes back to, and the words that say so.
+// value: the way out of the tree of a place: the page of the tree it goes back to, and the words that say so.
 export type Back = { readonly label: string; readonly page: string };
 
-// value: a place that has a tree of its own, drawn in place of the tree of its space while one of its pages is open:
+// value: a place that has a tree of its own, drawn in place of the tree while one of its pages is open:
 // the entry that opens it, the state it is in, its groups, and the way back. The page of every entry of its groups is
 // named under the page of its own entry.
 export type Place = {
@@ -77,13 +77,11 @@ export type Place = {
 // answers it.
 export type Inbox = { readonly needs: readonly Entry[]; readonly waits: readonly Entry[] };
 
-// value: the navigation of the program: the tree of each of the three spaces, the inbox, the places that have a tree
-// of their own, and what waits outside them.
+// value: the navigation of the program: the tree of the machines, the inbox, the places that have a tree of their own,
+// and what waits outside them.
 export type Navigation = {
-    readonly agent: readonly Group[];
     readonly inbox?: Inbox | undefined;
     readonly machine: readonly Group[];
-    readonly os: readonly Group[];
     readonly places?: readonly Place[] | undefined;
     readonly waiting?: undefined | Waiting;
 };
@@ -132,7 +130,7 @@ export function inbox(given: Init<Inbox> = {}): Inbox {
 }
 
 export function navigation(given: Init<Navigation> = {}): Navigation {
-    return wired({ agent: [], machine: [], os: [], ...given }, ['places']);
+    return wired({ machine: [], ...given }, ['places']);
 }
 
 export function line(given: Init<Line> = {}): Line {
@@ -185,11 +183,7 @@ function soundPlace(held: Place): string {
 // that was not read lists nothing, a place says its way back and names its pages under its own, or its own page, and
 // every entry of the inbox opens a page.
 export function soundNavigation(held: Navigation): string {
-    const said = firstOf([
-        soundGroups('the space agent', held.agent, ''),
-        soundGroups('the space machine', held.machine, ''),
-        soundGroups('the space os', held.os, ''),
-    ]);
+    const said = soundGroups('the tree', held.machine, '');
     const entries = [...(held.inbox?.needs ?? []), ...(held.inbox?.waits ?? [])];
     if (said !== '') {
         return said;

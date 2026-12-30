@@ -1,6 +1,5 @@
 import { adapted, on as placedOn } from '../../../../../extension/adapter.ts';
 import { defineCall } from '../../../../../extension/bind.ts';
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { notGranted } from '../../../../host/host.ts';
@@ -32,7 +31,6 @@ export function probe(): Extension {
             }),
         ],
         name: 'probe',
-        space: machineSpace,
         summary: 'A part of the proofs that says whether it is on.',
     };
 }
@@ -90,7 +88,6 @@ export function chosen(): Extension {
         ],
         name: 'chosen',
         opt: true,
-        space: machineSpace,
         summary: 'A part of the proofs that is off until it is turned on.',
     };
 }
@@ -119,7 +116,6 @@ export function reach(): Extension {
         ],
         name: 'reach',
         opt: true,
-        space: machineSpace,
         summary: 'A part of the proofs granted nothing.',
     };
 }
@@ -139,7 +135,6 @@ export function local(): Extension {
             },
         ],
         name: 'local',
-        space: machineSpace,
         summary: 'A part of the proofs that runs on This Mac alone.',
     };
 }

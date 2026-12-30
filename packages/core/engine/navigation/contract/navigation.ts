@@ -52,7 +52,7 @@ export const read: Reads<typeof noInput, Navigation> = {
     mark: 'reads',
     name: 'navigation.read',
     summary:
-        'Read the tree of each space and of each machine, built from what every part of the program gave.',
+        'Read the tree of the machines and of each machine, built from what every part of the program gave.',
 };
 
 export const list: Reads<typeof noInput, Pages> = {

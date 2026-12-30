@@ -69,7 +69,7 @@ export const takesJSON: Value = 'json';
 // value: a value asked for and never shown, given as an option alone.
 export const takesSecret: Value = 'secret';
 
-// value: what a call acts on, one of two while beta 1.0 is the Machine space alone.
+// value: what a call acts on, one of two.
 export type Target = 'device' | 'machine';
 
 // value: one machine, the one the handler is called for.

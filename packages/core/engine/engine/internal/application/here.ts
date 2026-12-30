@@ -9,8 +9,8 @@ import { switchedOff } from '../../contract/switches.ts';
 import { switchedOn } from './active.ts';
 import { Known } from './facts.ts';
 import { noFleet } from './handle.ts';
+import type { Fleet } from './machinery.ts';
 import type { Opened } from './planned.ts';
-import type { Fleet } from './spaces.ts';
 import type { Switches } from './switches.ts';
 
 // value: how the parts reach a machine: what the machines say they are, the handle a page or a call opens, and the

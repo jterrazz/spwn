@@ -1,4 +1,3 @@
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
@@ -13,7 +12,6 @@ function ending(name: string, book: string[], failing = false): Extension {
             }
         },
         name,
-        space: machineSpace,
         summary: 'A part of the proofs that lets go as the engine ends.',
     };
 }

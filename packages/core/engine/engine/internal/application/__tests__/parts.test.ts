@@ -2,7 +2,6 @@ import { example } from '@spwn/extensions/example';
 
 import { adapted, on } from '../../../../../extension/adapter.ts';
 import { defineCall } from '../../../../../extension/bind.ts';
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { Router } from '../../../../../kernel/call/call.ts';
@@ -88,7 +87,6 @@ function pinging(): Extension {
             }),
         ],
         name: 'pinger',
-        space: machineSpace,
         summary: 'A part of the proofs with one call.',
     };
 }
@@ -122,10 +120,10 @@ async function refusal(reach: () => Promise<unknown>): Promise<string> {
     }
 }
 
-// value: what the parts of a proof are composed with, over the histories given, before its extensions and its spaces.
+// value: what the parts of a proof are composed with, over the histories given, before its extensions and its machinery.
 function handing(
     histories: () => Histories,
-): Omit<Parameters<typeof composeParts>[0], 'extensions' | 'spaces'> {
+): Omit<Parameters<typeof composeParts>[0], 'extensions' | 'machinery'> {
     const shelf = inProcess();
     return {
         effects: [],
@@ -166,30 +164,30 @@ function switchedPages(composed: ReturnType<typeof composeParts>): readonly [str
 }
 
 describe('parts', () => {
-    test('a page of a part of a space is on everywhere, and a page of an extension the program listed follows its switch', () => {
-        // Given - the specimen handed once as a part of a space, once as an extension the program listed
+    test('a page of a part of the core is on everywhere, and a page of an extension the program listed follows its switch', () => {
+        // Given - the specimen handed once as a part of the core, once as an extension the program listed
         const handed = handing(unkept);
         const ofSpace = composeParts({
             ...handed,
             extensions: [],
-            spaces: { parts: () => [example()] },
+            machinery: { parts: () => [example()] },
         });
-        const listed = composeParts({ ...handed, extensions: [example()], spaces: {} });
+        const listed = composeParts({ ...handed, extensions: [example()], machinery: {} });
 
         // When - their pages are read
         const pages = [switchedPages(ofSpace), switchedPages(listed)];
 
-        // Then - no switch turns the page of the space's part; the extension's page reads its switch
+        // Then - no switch turns the page of the core's part; the extension's page reads its switch
         expect(pages).toStrictEqual([[['example', false]], [['example', true]]]);
     });
 
     test('a part reaches the histories of the memory through the handle the engine opens for it, in a store of its own name', async () => {
-        // Given - a part that keeps a history, over a space whose machines are all there, and histories that write
+        // Given - a part that keeps a history, over machinery whose machines are all there, and histories that write
         const appended: string[] = [];
         const composed = composeParts({
             ...handing(() => writing(appended)),
             extensions: [noting()],
-            spaces: {
+            machinery: {
                 fleet: () => ({
                     locate: async (_context, machine) => await Promise.resolve(machine),
                 }),
@@ -204,17 +202,17 @@ describe('parts', () => {
     });
 
     test(
-        'the name This Mac has is read from the space, over the shelf of the memory, and it or This Mac confirms a call on This Mac',
+        'the name This Mac has is read from the machinery, over the shelf of the memory, and it or This Mac confirms a call on This Mac',
         storedName,
     );
 
     test('a check is read through the handle its part is scoped to: a part with no grant runs nothing on a machine', async () => {
-        // Given - a part granted nothing whose check runs `id`, over a space whose machines run every command they are asked
+        // Given - a part granted nothing whose check runs `id`, over machinery whose machines run every command they are asked
         const ran: string[] = [];
         const composed = composeParts({
             ...handing(unkept),
             extensions: [prying()],
-            spaces: {
+            machinery: {
                 fleet: () => ({
                     locate: async (_context, machine) => await Promise.resolve(machine),
                     run: async (_context, machine, command) => {
@@ -238,13 +236,13 @@ describe('parts', () => {
     });
 
     test('a machine the beat sees stopped is asked what it is again at the next asking after it runs', async () => {
-        // Given - a part placed on Linux with one job, over a space whose Debian guest dev answers, running
+        // Given - a part placed on Linux with one job, over machinery whose Debian guest dev answers, running
         const asked: string[] = [];
         let stopped = false;
         const composed = composeParts({
             ...handing(unkept),
             extensions: [linuxOnly()],
-            spaces: {
+            machinery: {
                 fleet: () => ({
                     locate: async (_context, machine) => await Promise.resolve(machine),
                     run: async (_context, machine, command) => {
@@ -281,7 +279,7 @@ async function storedName(): Promise<void> {
     const composed = composeParts({
         ...handed,
         extensions: [],
-        spaces: {
+        machinery: {
             fleet: () => ({
                 locate: async (_context, machine) => await Promise.resolve(machine),
             }),

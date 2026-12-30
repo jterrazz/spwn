@@ -1,6 +1,6 @@
 import type { Contribution } from '../application/gateway/engine.ts';
 
-/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make generate` from the list of the program. */
+/** Every extension of the program, in its order, with the names it declares that an engine answers and the title of its entry; written by `make generate` from the list of the program. */
 export const contributions: readonly Contribution[] = [
     {
         checks: ['expired'],
@@ -8,7 +8,6 @@ export const contributions: readonly Contribution[] = [
         listed: { icon: 'key', order: 4 },
         name: 'accounts',
         outline: false,
-        space: 'machine',
         title: 'Accounts',
     },
     {
@@ -17,7 +16,6 @@ export const contributions: readonly Contribution[] = [
         listed: { icon: 'pulse', order: 1 },
         name: 'activity',
         outline: false,
-        space: 'machine',
         title: 'Activity',
     },
     {
@@ -26,7 +24,6 @@ export const contributions: readonly Contribution[] = [
         listed: { icon: 'sun', order: 5 },
         name: 'awake',
         outline: false,
-        space: 'machine',
         title: 'Awake',
     },
     {
@@ -35,7 +32,6 @@ export const contributions: readonly Contribution[] = [
         listed: { icon: 'layers', order: 6 },
         name: 'automations',
         outline: false,
-        space: 'machine',
         title: 'Automations',
     },
     {
@@ -44,7 +40,6 @@ export const contributions: readonly Contribution[] = [
         listed: { icon: 'arrows', order: 3 },
         name: 'ports',
         outline: false,
-        space: 'machine',
         title: 'Ports',
     },
     {
@@ -53,7 +48,6 @@ export const contributions: readonly Contribution[] = [
         listed: { icon: 'server', order: 8 },
         name: 'servers',
         outline: false,
-        space: 'machine',
         title: 'Servers',
     },
     {
@@ -62,7 +56,6 @@ export const contributions: readonly Contribution[] = [
         listed: { icon: 'database', order: 2 },
         name: 'storage',
         outline: false,
-        space: 'machine',
         title: 'Storage',
     },
 ];

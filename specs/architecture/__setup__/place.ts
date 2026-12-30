@@ -2,13 +2,14 @@ import { artefact } from './tree.ts';
 import type { Tree } from './tree.ts';
 
 // value: the zone of the vocabulary and the machinery, whose bricks are flat; the API of extensions; the suite every
-// extension runs; the zone under the three spaces; the one file outside the spaces that names their bricks; the one
+// extension runs; the zone under the machine zone, and the machine zone; the one file outside it that names its bricks; the one
 // folder name that marks test-only code in a unit and at the root; the emulator, the member of its own every proof
 // composes its machines from.
 export const kernel = 'packages/core/kernel';
 export const api = 'packages/core/extension';
 export const conformance = 'packages/core/engine/__tests__/extensiontest';
 export const engineZone = 'packages/core/engine';
+export const machineZone = 'packages/core/machine';
 export const coreFile = 'packages/core/core.ts';
 export const marker = 'specs';
 export const emulatorFolders = [

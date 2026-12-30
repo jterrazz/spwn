@@ -15,7 +15,7 @@ Every feature of the program that is not the core, each one a folder that gives 
 
 ## Owns
 
-- One folder per capability, in the domain of the space it declares. Each returns a value through the
+- One folder per capability, under `machines`. Each returns a value through the
   [extension API](../core/extension/README.md).
 - Each capability's calls, presentation and tests, including any Machinefile keys it contributes.
 

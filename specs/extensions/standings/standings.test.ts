@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { extensions, releasing } from '../../../apps/engine/extensions.ts';
 import { over } from '../../../packages/core/engine/engine/composition.ts';
-import type { Spaces } from '../../../packages/core/engine/engine/composition.ts';
+import type { Machinery } from '../../../packages/core/engine/engine/composition.ts';
 import { createSystem, realKernel } from '../../../packages/core/engine/system/composition.ts';
 import { thisMac } from '../../../packages/core/extension/machine.ts';
 import { Program } from '../../../packages/core/kernel/command/command.ts';
@@ -28,7 +28,7 @@ const macSays: Readonly<Record<string, string>> = {
     'uname -s': 'Darwin\n',
 };
 
-const spaces: Spaces = {
+const machinery: Machinery = {
     fleet: () => ({
         listed: async () => await Promise.resolve([thisMac, ...Object.keys(systems)]),
         locate: async (_context, name) => await Promise.resolve(name),
@@ -63,7 +63,7 @@ type Run = (...args: readonly string[]) => Promise<string>;
 async function composed(): Promise<Run> {
     const core = over(
         { releasing, started: { pid: 0, since: '', socket: '' } },
-        spaces,
+        machinery,
         ...extensions,
     );
     const temporary = realpathSync(tmpdir());

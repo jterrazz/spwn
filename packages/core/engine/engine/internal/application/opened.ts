@@ -15,12 +15,12 @@ import type { Fleet as Reached } from './handle.ts';
 import { hereOnly, knownOver } from './here.ts';
 import type { Openers } from './here.ts';
 import { unkept } from './keeping.ts';
+import type { Fleet, Machinery, Made } from './machinery.ts';
 import { isStopped } from './reads.ts';
-import type { Fleet, Made, Spaces } from './spaces.ts';
 import type { Declared, Switches } from './switches.ts';
 
 // value: what a part's handle is opened with: the histories and the shelf of the memory, each read once the memory is
-// composed, the home of This Mac, the engine's one clock, the process the engine runs as, and the spaces.
+// composed, the home of This Mac, the engine's one clock, the process the engine runs as, and the machinery.
 export type Opening = {
     readonly histories: () => Histories;
     readonly homed: (() => Promise<Home>) | undefined;
@@ -28,16 +28,16 @@ export type Opening = {
     readonly reach: { readonly mark: Mark };
     readonly process: number;
     readonly shelf: () => Shelf;
-    readonly spaces: Spaces | undefined;
+    readonly machinery: Machinery | undefined;
 };
 
-// value: what the spaces give once the parts are judged: the configuration resolved, what a machine follows, and the
+// value: what the machinery gives once the parts are judged: the configuration resolved, what a machine follows, and the
 // machines; each part's handle reads them as they are then.
 export type Settled = { configuration?: Resolved; declared: Declared; fleet: Fleet; here?: Here };
 
 type Resolve = (context: Context, word: string) => Promise<Found>;
 
-// value: the machines a part meets: the space's, read when asked (it is composed after the switches); one it says
+// value: the machines a part meets: the machinery's, read when asked (it is composed after the switches); one it says
 // nothing of Spwn did not make.
 // invariant: a fleet with build guests resolves public names separately. Only the internal opener reaches
 // a build guest. The public handle's id and display name come from one resolution.
@@ -81,15 +81,15 @@ export function reachedOf(fleet: () => Fleet): Reached & {
     };
 }
 
-// value: how a part reaches a machine: its handle opened on a machine the space gives, holding the values of the
-// section named after it, the histories, the home and the one port of root of the spaces; and that handle scoped by
+// value: how a part reaches a machine: its handle opened on a machine the machinery gives, holding the values of the
+// section named after it, the histories, the home and the one port of root of the machinery; and that handle scoped by
 // what the part declared. A call or a page of an extension locates its machine through the one lookup by name, which
 // refuses a build guest as no machine; the engine's own steps of its build, its jobs and its checks reach it through the
 // handle they open, locating it by the one internal lookup.
 export function openers(given: Opening, settled: Settled, switches: Switches): Openers {
     const reached = reachedOf(() => settled.fleet);
     const known = knownOver(() => settled.fleet, given.shelf);
-    const port = given.spaces?.root?.(reached.made);
+    const port = given.machinery?.root?.(reached.made);
     const opening =
         (part: Extension, locate: Resolve): Open =>
         async (asked, word) => {

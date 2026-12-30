@@ -4,10 +4,10 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { lent } from '../../../host/host.ts';
 import { switchedOn } from './active.ts';
 import type { Gate } from './active.ts';
+import type { Shown as Told } from './machinery.ts';
 import type { Opened } from './planned.ts';
-import type { Shown as Told } from './spaces.ts';
 
-// value: every page the parts give, as the space that shows the pages of a machine is told it.
+// value: every page the parts give, as the machinery that shows the pages of a machine is told it.
 export function toldOf(parts: readonly Extension[]): readonly Told[] {
     return parts.flatMap((part) =>
         (part.pages ?? []).map((page) => ({
@@ -22,7 +22,7 @@ export function toldOf(parts: readonly Extension[]): readonly Told[] {
     );
 }
 
-// value: the calls the pages of the parts and the lists of the spaces declare as acts, each once and in the order of
+// value: the calls the pages of the parts and the lists of the machinery declare as acts, each once and in the order of
 // their names.
 export function actsOf(
     parts: readonly Extension[],

@@ -31,7 +31,7 @@ const opened = wire.document('Opened', {
     opened: wire.list(shown),
 });
 
-// value: the page every file of the Library opens under, the Machine space's own page of it.
+// value: the page every file of the Library opens under, the program's own page of it.
 const libraryPlace = 'machine/library';
 
 // value: the kinds of the Library in the order the demo shelves them, each with the mark its files are drawn by.
@@ -226,7 +226,7 @@ const headed = [
     }),
 ];
 
-// value: the page the Library is read as, once for the whole Machine space: the tree of every file of every source, as
+// value: the page the Library is read as, once for the whole program: the tree of every file of every source, as
 // `library list` answers them, beside the file its page names under it, as `library show` answers it, read only and
 // with its text; a file that is not the owner's offers its copy to his.
 export const libraryPage = {
@@ -263,6 +263,5 @@ export const libraryPage = {
     opens: true,
     order: 2,
     pattern: 'document',
-    space: 'machine',
     title: 'Library',
 };

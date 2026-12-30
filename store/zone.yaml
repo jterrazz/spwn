@@ -3,7 +3,6 @@ purpose: 'The built-in Library of images, plugins, packs, templates and Machinef
 imports:
     - packages/core/plugin
 holds:
-    - agents
     - specs
     - titles.yaml
 effects:

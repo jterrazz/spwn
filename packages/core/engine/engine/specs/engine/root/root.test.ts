@@ -1,4 +1,4 @@
-import { machineSpace, runAsRoot, runOnMachine } from '../../../../../extension/extension.ts';
+import { runAsRoot, runOnMachine } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { defineKey, Key } from '../../../../../extension/key.ts';
 import { writes, writesUnknown } from '../../../../../extension/vocabulary.ts';
@@ -48,7 +48,6 @@ function climber(): Extension {
             }),
         ],
         name: 'climber',
-        space: machineSpace,
         summary: 'A part of the proofs that plans a step of each kind.',
     };
 }
@@ -74,12 +73,11 @@ function dropper(): Extension {
             }),
         ],
         name: 'dropper',
-        space: machineSpace,
         summary: 'A part of the proofs that takes back and moves a step of each kind.',
     };
 }
 
-// value: what the engine hands the parts of its spaces, composed over the climber and the dropper, one machine `dev`
+// value: what the engine hands the parts of its machinery, composed over the climber and the dropper, one machine `dev`
 // Spwn made, and the effects handed.
 function handed(...effects: readonly Effect[]): Given {
     let given: Given | undefined;
@@ -105,7 +103,7 @@ function handed(...effects: readonly Effect[]): Given {
         dropper(),
     );
     if (given === undefined) {
-        throw new Error('the engine handed its spaces nothing');
+        throw new Error('the engine handed its machinery nothing');
     }
     return given;
 }
@@ -200,7 +198,7 @@ describe('root', () => {
     });
 
     test('testThePartsReadWhetherSpwnMadeAMachineFromTheFleet', async () => {
-        // Given - what the engine hands the parts of its spaces
+        // Given - what the engine hands the parts of its machinery
         const given = handed();
 
         // When - each machine is asked of

@@ -23,8 +23,8 @@ afterEach(settled);
 describe('seams', () => {
     afterEach(released);
 
-    test('the vault delivery is handed to no brick: no file of the Machine space and not core.ts names it', () => {
-        // Given - every source of the Machine space, and the file that composes it
+    test('the vault delivery is handed to no brick: no file of a machine brick and not core.ts names it', () => {
+        // Given - every source of the machine bricks, and the file that composes it
         const files = [...filesUnder(join(core, 'machine')), join(core, 'core.ts')];
 
         // Then - none names deliver

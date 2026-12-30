@@ -39,28 +39,27 @@ const read = navigation({
 });
 
 const wanted =
-    '{"agent":[],"inbox":{"needs":[{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}],"waits":[]},"machine":[' +
+    '{"inbox":{"needs":[{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}],"waits":[]},"machine":[' +
     '{"entries":[{"label":"Overview","mark":"home","nested":false,"page":"machine/overview"},{"label":"dev","mark":"d1","nested":true,"note":{"amount":{"unit":"count","value":2},"urgent":true},"page":"machine/dev"}]},' +
     '{"entries":[],"title":"Extensions","unread":{"why":"the engine is busy"}}],' +
-    '"os":[],"places":[{"back":{"label":"Machines","page":"machine/overview"},"entry":{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"},' +
+    '"places":[{"back":{"label":"Machines","page":"machine/overview"},"entry":{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"},' +
     '"groups":[{"entries":[{"label":"Disk","mark":"page","nested":false,"page":"machine/dev/disk"}]}]}],' +
     '"waiting":{"inbox":2,"settings":0}}';
 
-const wiki = entry({ label: 'Wiki', mark: 'book', page: 'os/wiki' });
 const disk = entry({ label: 'Disk', mark: 'page', page: 'machine/lab/disk' });
-const agents = entry({ label: 'Agents', page: 'agent/agents' });
+const unmarked = entry({ label: 'Library', page: 'machine/library' });
 const astray = place({ back: toMachines, entry: dev, groups: [group({ entries: [disk] })] });
 
 const refused: readonly (readonly [string, Navigation, string])[] = [
     [
         'a group not read that lists',
-        navigation({ os: [group({ entries: [wiki], unread: unread() })] }),
-        'group 1 of the space os was not read, and lists entries',
+        navigation({ machine: [group({ entries: [overview], unread: unread() })] }),
+        'group 1 of the tree was not read, and lists entries',
     ],
     [
         'an entry with no mark',
-        navigation({ agent: [group({ entries: [agents] })] }),
-        'an entry of group 1 of the space agent has no label, no mark or opens no page',
+        navigation({ machine: [group({ entries: [unmarked] })] }),
+        'an entry of group 1 of the tree has no label, no mark or opens no page',
     ],
     [
         'a place whose entry is named under another',
@@ -78,7 +77,7 @@ describe('navigation', () => {
     test('testANavigationIsWrittenAsItIsRead', () => {
         // Given - a navigation with a machine tree, a place, an inbox and what waits
 
-        // Then - it is sound, and written key for key: the three spaces always, empty lists, absent keys left out
+        // Then - it is sound, and written key for key: empty lists, absent keys left out
         expect(soundNavigation(read)).toBe('');
         expect(JSON.stringify(read)).toBe(wanted);
     });

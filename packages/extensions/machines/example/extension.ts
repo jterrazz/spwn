@@ -11,7 +11,6 @@ import {
     historyOf,
     listing,
     machinePlace,
-    machineSpace,
     Mode,
     named,
     notice,
@@ -225,7 +224,6 @@ export function example(): Extension {
                 title: 'Example',
             },
         ],
-        space: machineSpace,
         summary: 'The smallest extension that gives one of everything.',
     });
 }

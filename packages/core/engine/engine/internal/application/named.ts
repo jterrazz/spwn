@@ -2,10 +2,10 @@ import { thisMac } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Button } from '../../../../kernel/page/button.ts';
 import type { Fans } from '../../../host/host.ts';
+import type { Fleet } from './machinery.ts';
 import { reachedOf } from './opened.ts';
-import type { Fleet } from './spaces.ts';
 
-// value: the machines as the tree and every other reader name them, read from the fleet the space settled: the ones
+// value: the machines as the tree and every other reader name them, read from the fleet the machinery settled: the ones
 // `here` whatever the names answer, the names the tree lists, and the names themselves; none where it gives none. And
 // the remedy the fleet knows for a refusal of the names, none where it knows none, and the mark a face is served with a
 // machine, empty for This Mac and where nothing tells it from the next.

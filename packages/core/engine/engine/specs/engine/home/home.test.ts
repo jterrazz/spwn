@@ -2,7 +2,6 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { defineCall } from '../../../../../extension/bind.ts';
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
@@ -49,7 +48,6 @@ function homing(root: string): Extension {
         ],
         grants: ['host-files'],
         name: 'homing',
-        space: machineSpace,
         summary: 'A part of the proofs that reads the home of a machine.',
     };
 }

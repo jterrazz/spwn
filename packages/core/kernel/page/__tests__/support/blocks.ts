@@ -67,14 +67,14 @@ const tokens = card({
     label: 'Tokens',
     line: 'colour',
     mark: 't1',
-    opens: 'os/look/tokens',
+    opens: 'machine/look/tokens',
     preview: swatches({ colours: ['blue', 'ok'], says: '2 colours' }),
 });
 
-const agents = cards({
+const looks = cards({
     aside: badge({ text: 'new', tone: 'new' }),
     cards: [ada, tokens],
-    title: 'Agents',
+    title: 'Looks',
 });
 
 const turnedOff = choosing({ action: plain('example.off', 'Off') });
@@ -141,7 +141,7 @@ export const everyBlock: readonly Block[] = [
         none: 'No machine.',
         title: 'Machines',
     }),
-    agents,
+    looks,
     code({ lines: [written({ change: 'added', text: 'greeting: hello' })], title: 'Machinefile' }),
     whatHolds({
         rows: [

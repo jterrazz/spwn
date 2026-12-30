@@ -2,14 +2,7 @@ import { extensionFolders } from '../../__setup__/files.ts';
 import type { Files } from '../../__setup__/files.ts';
 import { commandsOf, notOpenSentence, ownList, runsOf, standsFor } from '../../__setup__/told.ts';
 import { debtsOf } from './bites.ts';
-import {
-    channelsCeilings,
-    channelsList,
-    mayRise,
-    patchedCeilings,
-    storiesParked,
-    storyCeilings,
-} from './debts.ts';
+import { channelsCeilings, channelsList, mayRise, patchedCeilings } from './debts.ts';
 import { lines, storyFloor } from './port.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
@@ -107,12 +100,12 @@ export function held(kept: readonly Count[], measured: readonly Measured[]): rea
     ];
 }
 
-// value: the ceilings that stand outside the debt sum, each a count of its own: the debts that may rise by
+// value: the ceilings that stand outside the debt sum, each a count of its own: the debt that may rise by
 // value: lines carrying their form; and the lists of the files that name the old program and that name a channel
 // value: outside its table, which never rise.
 const apart = new Set([...mayRise, channelsList]);
 
-// invariant: a ceiling never rises but one that may, whose lines `unformed` holds to their form; a floor
+// invariant: a ceiling never rises but one that may, whose lines a rule holds to their form; a floor
 // never falls, a count keeps its direction, and a count leaves the file only with what it counted.
 function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>): readonly string[] {
     const is = now.find((one) => one.name === was.name);
@@ -160,11 +153,11 @@ export function loosened(
 }
 
 // value: the names of the lists that hold a debt, wherever in the tree they are; the folders no count looks in
-// wherever they are (the proofs' fixtures, the leaving tree, what an install puts down); and the folders a build or a
+// wherever they are (the proofs' fixtures, what an install puts down); and the folders a build or a
 // fuzz writes, skipped at their own place alone.
 const lists = new Set(['declared.txt', 'pending.txt', 'typed.txt', 'unattested.txt']);
 const debts = 'baseline.txt';
-const unread = new Set(['.artifacts', '.git', '__drafts__', '__fixtures__', 'node_modules']);
+const unread = new Set(['.artifacts', '.git', '__fixtures__', 'node_modules']);
 const built = new Set([
     'apps/desktop/dist',
     'apps/desktop/native/target',
@@ -209,7 +202,7 @@ function storiesBeyond(files: Files, list: string, text: string): readonly strin
     return standsFor(list, {
         commands: commandsOf(page, extensions),
         pending: lines(text),
-        runs: runsOf(files, folder, storiesParked(files)),
+        runs: runsOf(files, folder),
         sentence: notOpenSentence(messages),
     });
 }
@@ -239,7 +232,6 @@ export function measure(files: Files): readonly Measured[] {
         ...listed,
         ...patchedCeilings(files),
         ...channelsCeilings(files),
-        ...storyCeilings(files),
         storyFloor(files),
     ].toSorted((left, right) => (left.name < right.name ? -1 : 1));
 }

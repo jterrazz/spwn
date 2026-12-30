@@ -1,6 +1,6 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const files = 'packages/primitives/board/internal/infrastructure/files';
+const files = 'packages/primitives/library/internal/infrastructure/files';
 
 const spells = (file: string, line: number): string =>
     `${file}: line ${String(line)} spells a way to root outside the one port: a run as root goes through the root port of packages/core/engine/system, whose files alone spell it; the owner is told a line in a repair or a summary`;

@@ -32,7 +32,6 @@ present. Give required empty lists as `[]`, never `null`. A change to a
 [variant or word](closed.ts) in the wire shape can move every channel
 mark that includes it. Check the [icon list](icon.ts), the nine
 [cell kinds](cells.ts) and the [navigation shape](navigation-wire.ts).
-The presence of three spaces in the shape does not enable every space.
 
 A button opens a page or requests a call. Pass [arguments](button.ts)
 as text keyed by input name. Use `none`, `yes` or `name` for confirmation.
@@ -49,7 +48,7 @@ for examples.
 ## How does a page reach a face?
 
 An extension [page](../../extension/page.ts) needs a unique lowercase id,
-a title, a recognized icon, an order from 1 without ties in its space,
+a title, a recognized icon, an order from 1 without ties among the extensions,
 one of six [patterns](pattern.ts) and its own read call in `answers`.
 Keep the read free of changes. An optional `brief` supplies a summary
 for views such as the overview.

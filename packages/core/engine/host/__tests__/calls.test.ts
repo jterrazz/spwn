@@ -2,7 +2,6 @@ import { example } from '@spwn/extensions/example';
 
 import { defineCall } from '../../../extension/bind.ts';
 import type { Call } from '../../../extension/command.ts';
-import { machineSpace } from '../../../extension/extension.ts';
 import type { Machine } from '../../../extension/machine.ts';
 import { background, recordedTarget, recording } from '../../../kernel/confirmation/context.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
@@ -50,7 +49,7 @@ describe('calls', () => {
             },
             run: async () => await Promise.resolve({}),
         });
-        const aimed = { calls: [act], name: 'aimed', space: machineSpace, summary: 'Strikes.' };
+        const aimed = { calls: [act], name: 'aimed', summary: 'Strikes.' };
         const [strike] = calls(
             aimed,
             async (_context, name) =>

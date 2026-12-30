@@ -101,13 +101,13 @@ describe('real', () => {
         async (_name, open) => {
             // Given - a pipe in a folder
             const [files, home] = await hazardous(open);
-            await home.folder('agents');
-            fifo(home.at('agents/pipe'));
+            await home.folder('places');
+            fifo(home.at('places/pipe'));
 
             // When - the folder is listed, and the pipe is listed as a folder
             const told = [
-                await files.list(context, 'agents'),
-                await code(async () => await files.list(context, 'agents/pipe')),
+                await files.list(context, 'places'),
+                await code(async () => await files.list(context, 'places/pipe')),
             ];
 
             // Then - the pipe is listed by its name and is no folder

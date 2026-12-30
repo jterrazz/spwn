@@ -46,7 +46,7 @@ function described(crossing: Parameters<typeof of>[0]): number {
 
 describe('composed', () => {
     test('the engine declares its own status and the calls of each brick it composes, and no other', () => {
-        // Given - the calls of the engine's own bricks, composed over no space
+        // Given - the calls of the engine's own bricks, composed over no machinery
         const names = compose({ started }).calls.map((handler) => handler.meta().name);
 
         // Then - the status, the judge, the notices, the preferences, the switches, the memory, the devices, the vault, the needs, the permissions
@@ -181,7 +181,7 @@ describe('composed', () => {
     });
 
     test('the agent asks the machines whether a host key is pinned, and keeps a binding to one they pin', async () => {
-        // Given - the engine over a space whose machines pin every host key they are asked of, its link joined
+        // Given - the engine over machinery whose machines pin every host key they are asked of, its link joined
         const pinned: string[] = [];
         const core = over(
             { started },

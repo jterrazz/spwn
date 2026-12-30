@@ -48,7 +48,6 @@ function reading(shown: Page): Extension {
         ],
         name: 'shelf',
         pages: [shown],
-        space: 'machine',
         summary: 'A shelf a page reads.',
     };
 }

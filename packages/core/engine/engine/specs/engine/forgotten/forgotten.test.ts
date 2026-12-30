@@ -44,7 +44,7 @@ function keychain(): {
     };
 }
 
-// value: the engine over a space whose machines are the names a proof moves, refusing the next read of them once a
+// value: the engine over machinery whose machines are the names a proof moves, refusing the next read of them once a
 // proof asks it; its memory open, a secret `token` in its book, and a clear of a need this Mac read on dev.
 async function engine(): Promise<{
     readonly grant: (to: string) => Promise<void>;
@@ -88,7 +88,7 @@ async function engine(): Promise<{
     const { calls } = await opened(core);
     const { reach } = holder;
     if (reach === undefined) {
-        throw new TypeError('the space was handed no reach');
+        throw new TypeError('the machinery was handed no reach');
     }
     const context = background();
     for (const [store, key, document] of [

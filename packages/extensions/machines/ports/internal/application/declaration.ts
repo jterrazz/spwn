@@ -6,7 +6,6 @@ import {
     defineCall,
     defineExtension,
     listing,
-    machineSpace,
     onMachine,
     runOnMachine,
     takesNumber,
@@ -214,7 +213,6 @@ export function declared(handed: Handed): Extension {
                 title: 'Ports',
             },
         ],
-        space: machineSpace,
         summary: 'See what listens on a machine, and share a port beyond it.',
     });
 }

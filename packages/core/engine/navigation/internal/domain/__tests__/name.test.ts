@@ -8,7 +8,7 @@ describe('name', () => {
             '',
             'machine',
             'machine/dev',
-            'agent/dev/disk',
+            'other/dev/disk',
             'machine//disk',
             'machine/dev/',
             'machine/dev/disk/more',

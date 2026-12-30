@@ -84,7 +84,6 @@ describe('manifest', () => {
                 kinds: ['note'],
                 pages: [{ icon: 'plug', id: 'later', order: 3, title: "Later's" }],
             },
-            space: 'machine',
             summary: "It's to come.",
         };
 
@@ -95,7 +94,6 @@ describe('manifest', () => {
                 'extension: later',
                 "summary: 'It''s to come.'",
                 'status: outline',
-                'space: machine',
                 'grants:',
                 '    - run-on-machine',
                 'kinds:',

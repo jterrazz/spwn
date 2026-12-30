@@ -187,36 +187,6 @@ export const fixturesA08: readonly Fixture[] = [
     },
 ];
 
-// value: crossings of D-07.
-export const fixturesD07: readonly Fixture[] = [
-    {
-        rule: 'D-07',
-        breaks: 'an extension that says no space',
-        patch: {
-            'packages/extensions/machines/storage/extension.yaml': manifest('storage', 'grants:\n    - host-files\n').replace(
-                'space: machine\n',
-                '',
-            ),
-        },
-        says: [
-            'packages/extensions/machines/storage/extension.yaml: space "": an extension says which space it adds a capability to, one of [machine agent os]',
-        ],
-    },
-    {
-        rule: 'D-07',
-        breaks: 'an extension in a space the product does not have',
-        patch: {
-            'packages/extensions/machines/storage/extension.yaml': manifest('storage', 'grants:\n    - host-files\n').replace(
-                'space: machine',
-                'space: cloud',
-            ),
-        },
-        says: [
-            'packages/extensions/machines/storage/extension.yaml: space "cloud": an extension says which space it adds a capability to, one of [machine agent os]',
-        ],
-    },
-];
-
 // value: crossings of D-08.
 export const fixturesD08: readonly Fixture[] = [
     {
@@ -250,15 +220,15 @@ export const fixturesD08: readonly Fixture[] = [
         rule: 'D-08',
         breaks: 'a primitive that keeps a record of another noun',
         patch: {
-            'packages/primitives/board/brick.yaml': brick(
-                'board',
+            'packages/primitives/library/brick.yaml': brick(
+                'library',
                 'living',
                 'needs: [packages/core/kernel/call]\n',
                 'publishes:\n    records: [machine.threads]\n',
             ),
         },
         says: [
-            'packages/primitives/board/brick.yaml: keeps the record machine.threads: a primitive keeps only a record of its own noun, board',
+            'packages/primitives/library/brick.yaml: keeps the record machine.threads: a primitive keeps only a record of its own noun, library',
         ],
     },
     {
@@ -271,12 +241,12 @@ export const fixturesD08: readonly Fixture[] = [
     },
     {
         rule: 'D-08',
-        breaks: 'a record kept by a unit of no space, outside the engine and the primitives',
+        breaks: 'a record kept by a unit outside the engine, the machine zone and the primitives',
         patch: {
-            'packages/ui/theme/brick.yaml': brick('theme', 'living', 'publishes:\n    records: [theme.tones]\n'),
+            'packages/ui/components/brick.yaml': brick('components', 'living', 'publishes:\n    records: [components.tones]\n'),
         },
         says: [
-            'packages/ui/theme/brick.yaml: keeps the record theme.tones: a record is kept by a brick of the engine, of a space, or by a primitive of its own noun',
+            'packages/ui/components/brick.yaml: keeps the record components.tones: a record is kept by a brick of the engine or of the machine zone, or by a primitive of its own noun',
         ],
     },
 ];
@@ -287,29 +257,29 @@ export const fixturesE07: readonly Fixture[] = [
         rule: 'E-07',
         breaks: 'a recorded session that holds a token',
         patch: {
-            'packages/primitives/board/specs/gatewaytest/golden/session.json': `{"token": "${token}"}\n`,
+            'packages/primitives/library/specs/gatewaytest/golden/session.json': `{"token": "${token}"}\n`,
         },
         says: [
-            `packages/primitives/board/specs/gatewaytest/golden/session.json:1: holds a password written in clear: ${unsecret}`,
-            `packages/primitives/board/specs/gatewaytest/golden/session.json:1: holds a token of GitHub: ${unsecret}`,
+            `packages/primitives/library/specs/gatewaytest/golden/session.json:1: holds a password written in clear: ${unsecret}`,
+            `packages/primitives/library/specs/gatewaytest/golden/session.json:1: holds a token of GitHub: ${unsecret}`,
         ],
     },
     {
         rule: 'E-07',
         breaks: 'a golden that holds a private key',
         patch: {
-            'packages/primitives/board/specs/gatewaytest/golden/key.txt': `-----BEGIN OPENSSH ${'PRIVATE KEY'}-----\nAAAA\n`,
+            'packages/primitives/library/specs/gatewaytest/golden/key.txt': `-----BEGIN OPENSSH ${'PRIVATE KEY'}-----\nAAAA\n`,
         },
-        says: [`packages/primitives/board/specs/gatewaytest/golden/key.txt:1: holds a private key: ${unsecret}`],
+        says: [`packages/primitives/library/specs/gatewaytest/golden/key.txt:1: holds a private key: ${unsecret}`],
     },
     {
         rule: 'E-07',
         breaks: 'a line of code that holds a token',
         patch: {
-            'packages/primitives/board/internal/infrastructure/files/token.ts': `\nexport const token = '${token}';\n`,
+            'packages/primitives/library/internal/infrastructure/files/token.ts': `\nexport const token = '${token}';\n`,
         },
         says: [
-            `packages/primitives/board/internal/infrastructure/files/token.ts:2: holds a token of GitHub: ${unsecret}`,
+            `packages/primitives/library/internal/infrastructure/files/token.ts:2: holds a token of GitHub: ${unsecret}`,
         ],
     },
     {
@@ -343,7 +313,7 @@ export const fixturesE07: readonly Fixture[] = [
     ...shapes.map(([kind, secret]) => ({
         rule: 'E-07',
         breaks: `a line of code that holds ${kind}`,
-        patch: { 'packages/primitives/board/internal/infrastructure/files/kept.ts': `export const kept = '${secret}';\n` },
-        says: [`packages/primitives/board/internal/infrastructure/files/kept.ts:1: holds ${kind}: ${unsecret}`],
+        patch: { 'packages/primitives/library/internal/infrastructure/files/kept.ts': `export const kept = '${secret}';\n` },
+        says: [`packages/primitives/library/internal/infrastructure/files/kept.ts:1: holds ${kind}: ${unsecret}`],
     })),
 ];

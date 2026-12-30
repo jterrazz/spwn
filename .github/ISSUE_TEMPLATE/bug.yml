@@ -16,8 +16,8 @@ body:
           label: Steps to reproduce
           description: Minimal steps to trigger the issue.
           placeholder: |
-              1. Run `spwn up -w .`
-              2. Run `spwn agent talk neo`
+              1. Run `spwn machines create lab --from @spwn/developer`
+              2. Run `spwn machines stop lab`
               3. Observe error in terminal
       validations:
           required: true

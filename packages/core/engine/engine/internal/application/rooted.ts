@@ -4,7 +4,7 @@ import { admittedFor } from '../../../device/contract/presented.ts';
 import { rootRefused } from '../../../system/contract/errors.ts';
 import type { Root } from '../../../system/contract/root.ts';
 import type { Port } from './handle.ts';
-import type { Made } from './spaces.ts';
+import type { Made } from './machinery.ts';
 
 // invariant: root is asked of a machine only by This Mac's own engine: a far call a paired device asked is refused,
 // whatever asks root on its behalf, before anything is read or asked.

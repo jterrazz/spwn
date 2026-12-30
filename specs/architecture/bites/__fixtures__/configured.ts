@@ -37,8 +37,8 @@ export const fixturesK01: readonly Fixture[] = [
     {
         rule: 'K-01',
         breaks: 'a display that reads the environment of its bundle',
-        patch: { 'packages/primitives/board/display/thread.ts': 'export const mode = import.meta.env.MODE;\n' },
-        says: [reads('packages/primitives/board/display/thread.ts', 1, 'import.meta.env.MODE')],
+        patch: { 'packages/primitives/library/display/thread.ts': 'export const mode = import.meta.env.MODE;\n' },
+        says: [reads('packages/primitives/library/display/thread.ts', 1, 'import.meta.env.MODE')],
     },
     {
         rule: 'K-01',

@@ -32,7 +32,7 @@ describe('rules', () => {
         };
         const refused = [
             '',
-            'Agent',
+            'Dev',
             '@spwn',
             '@spwn/',
             '@yours/x',
@@ -265,17 +265,14 @@ describe('rules', () => {
         expect(faults).toStrictEqual([]);
     });
 
-    // invariant: the kinds of the Library are the Machine's alone: a folder of a kind of the Agent or the OS space is
+    // invariant: the kinds of the Library are a closed list: a folder of any other name is
     // no kind, and a file in it is no entry.
-    test('a source holds the kinds of the Machine alone: a folder of agents, teams, skills, workflows or projects is no kind', async () => {
-        // Given - a source that holds a pack and a folder of each kind the Agent and OS spaces had
+    test('a source holds the kinds of the Library alone: a folder of any other name is no kind', async () => {
+        // Given - a source that holds a pack and two folders the Library does not name
         const tree = new Mapped({
             'packs/web.yaml': 'kind: pack\n',
-            'agents/scout.yaml': 'kind: agent\n',
-            'teams/crew.yaml': 'kind: team\n',
-            'skills/dig.yaml': 'kind: skill\n',
-            'workflows/ship.yaml': 'kind: workflow\n',
-            'projects/site.yaml': 'kind: project\n',
+            'recipes/ship.yaml': 'kind: recipe\n',
+            'boxes/dig.yaml': 'kind: box\n',
         });
 
         // When - it is read
@@ -288,7 +285,7 @@ describe('rules', () => {
             faults.map((fault) => said(fault)),
         ]).toStrictEqual([
             ['web'],
-            ['agents', 'projects', 'skills', 'teams', 'workflows'].map(
+            ['boxes', 'recipes'].map(
                 (folder) => `${folder}/: is no kind of the Library; its folders are ${folders}`,
             ),
         ]);

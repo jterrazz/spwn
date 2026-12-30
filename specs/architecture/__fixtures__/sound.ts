@@ -14,7 +14,7 @@ export function face(name: string, status: string): string {
 }
 
 export function manifest(name: string, ...more: readonly string[]): string {
-    return `extension: ${name}\nsummary: 'It is ${name}.'\napi: 0\nstatus: living\nspace: machine\n${more.join('')}`;
+    return `extension: ${name}\nsummary: 'It is ${name}.'\napi: 0\nstatus: living\n${more.join('')}`;
 }
 
 function members(...folders: readonly string[]): string {
@@ -27,7 +27,7 @@ export function member(name: string, more: Readonly<Record<string, unknown>> = {
 
 // value: the product's declaration, the order of its zones kept.
 export const product =
-    'product: spwn\nprogram: spwn\nzones: [packages/core/kernel, packages/core/extension, packages/core/plugin, packages/core/engine, packages/core/machine, packages/core/agent, packages/core/os, packages/primitives, packages/extensions, packages/ui, store, apps]\nlaws: laws\nbeside: [docs, packages/native]\n';
+    'product: spwn\nprogram: spwn\nzones: [packages/core/kernel, packages/core/extension, packages/core/plugin, packages/core/engine, packages/core/machine, packages/primitives, packages/extensions, packages/ui, store, apps]\nlaws: laws\nbeside: [docs, packages/native]\n';
 
 // value: what the manifest of accounts declares beside its name: the reach its owner granted, and its Machinefile key.
 export const accountsMore = 'grants:\n    - host-files\nkeys:\n    - signins\n';
@@ -92,7 +92,6 @@ const emulator = {
 // the API, the composed core, and the suite every extension runs.
 export const coreExports: Readonly<Record<string, string>> = {
     '.': './core.ts',
-    './agent/agent/contract': './agent/agent/contract/place.ts',
     './engine/extensiontest': './engine/__tests__/extensiontest/suite.ts',
     './extension': './extension/index.ts',
     './extension/display': './extension/display.ts',
@@ -100,16 +99,14 @@ export const coreExports: Readonly<Record<string, string>> = {
     './kernel/command': './kernel/command/command.ts',
     './machine/machine': './machine/machine/composition.ts',
     './machine/machine/contract': './machine/machine/contract/list.ts',
+    './machine/setup/contract': './machine/setup/contract/place.ts',
 };
 
 export const primitivesExports = member('@spwn/primitives', {
-    exports: { './board': './board/composition.ts', './board/contract': './board/contract/post.ts' },
+    exports: { './library': './library/composition.ts', './library/contract': './library/contract/post.ts' },
 });
 
 export const engineZone = 'imports: [packages/core/kernel, packages/core/extension]\nholds:\n    - host\n    - __tests__\n    - specs\n';
-
-export const osZone =
-    'imports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/core/agent, packages/primitives]\nspace: os\n';
 
 export const primitivesZone = zone('packages/primitives', 'imports: [packages/core/kernel]\n', 'standalone: true\n');
 
@@ -196,7 +193,7 @@ const engine = {
 };
 
 const machine = {
-    'packages/core/machine/zone.yaml': zone('packages/core/machine', 'imports: [packages/core/kernel, packages/core/extension, packages/core/engine]\n', 'space: machine\n'),
+    'packages/core/machine/zone.yaml': zone('packages/core/machine', 'imports: [packages/core/kernel, packages/core/extension, packages/core/engine]\n'),
     'packages/core/machine/machine/brick.yaml': brick('machine', 'living', 'needs: [packages/core/kernel/call]\n'),
     'packages/core/machine/machine/contract/list.ts': "import type { Call } from '../../../kernel/call/call.ts';\n",
     'packages/core/machine/machine/composition.ts': "import type { List } from './contract/list.ts';\n",
@@ -212,17 +209,12 @@ const machine = {
     'packages/core/machine/plugin/contract/plugins.ts': "import type { Call } from '../../../kernel/call/call.ts';\n",
     'packages/core/machine/plugin/composition.ts': "import type { Plugins } from './contract/plugins.ts';\n",
     'packages/core/machine/plugin/internal/domain/specs/schema/pending.txt': pendingAll(packDocument),
-};
-
-const spaces = {
-    'packages/core/agent/zone.yaml': zone('packages/core/agent', 'imports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine]\n', 'space: agent\n'),
-    'packages/core/agent/agent/brick.yaml': brick('agent', 'living', 'needs: [packages/core/kernel/call, packages/core/machine/machine]\n'),
-    'packages/core/agent/agent/contract/place.ts': "import type { Call } from '../../../kernel/call/call.ts';\n",
-    'packages/core/agent/agent/internal/application/place.ts':
-        "import type { List } from '../../../../machine/machine/contract/list.ts';\n",
-    'packages/core/os/zone.yaml': zone('packages/core/os', osZone),
-    'packages/core/os/project/README.md': '# project\n',
-    'packages/core/os/project/brick.yaml': brick('project', 'outline'),
+    'packages/core/machine/setup/brick.yaml': brick('setup', 'living', 'needs: [packages/core/kernel/call, packages/core/machine/machine]\n'),
+    'packages/core/machine/setup/contract/place.ts': "import type { Call } from '../../../kernel/call/call.ts';\n",
+    'packages/core/machine/setup/internal/application/place.ts':
+        "import type { List } from '../../../machine/contract/list.ts';\n",
+    'packages/core/machine/overview/README.md': '# overview\n',
+    'packages/core/machine/overview/brick.yaml': brick('overview', 'outline'),
 };
 
 const core = {
@@ -236,30 +228,29 @@ const core = {
     ...apis,
     ...engine,
     ...machine,
-    ...spaces,
 };
 
 const primitives = {
     'packages/primitives/package.json': primitivesExports,
     'packages/primitives/zone.yaml': primitivesZone,
-    'packages/primitives/flow/README.md': '# flow\n',
-    'packages/primitives/flow/brick.yaml': brick('flow', 'outline'),
+    'packages/primitives/quality/README.md': '# quality\n',
+    'packages/primitives/quality/brick.yaml': brick('quality', 'outline'),
     'packages/primitives/journal/brick.yaml': brick('journal', 'living', 'needs: [packages/core/kernel/call]\n'),
     'packages/primitives/journal/contract/journal.ts': "import type { Call } from '@spwn/core/kernel/call';\n",
-    'packages/primitives/board/brick.yaml': brick('board', 'living', 'needs: [packages/core/kernel/call]\n'),
-    'packages/primitives/board/contract/post.ts': "import type { Call } from '@spwn/core/kernel/call';\n",
-    'packages/primitives/board/internal/domain/board.ts': "import type { Post } from '../../contract/post.ts';\n",
-    'packages/primitives/board/internal/application/board.ts': "import { board } from '../domain/board.ts';\n",
-    'packages/primitives/board/internal/infrastructure/files/files.ts':
-        "import { constants } from 'node:fs';\nimport { board } from '../../application/board.ts';\n",
-    'packages/primitives/board/internal/infrastructure/files/__tests__/files.test.ts':
+    'packages/primitives/library/brick.yaml': brick('library', 'living', 'needs: [packages/core/kernel/call]\n'),
+    'packages/primitives/library/contract/post.ts': "import type { Call } from '@spwn/core/kernel/call';\n",
+    'packages/primitives/library/internal/domain/shelf.ts': "import type { Post } from '../../contract/post.ts';\n",
+    'packages/primitives/library/internal/application/shelf.ts': "import { shelf } from '../domain/shelf.ts';\n",
+    'packages/primitives/library/internal/infrastructure/files/files.ts':
+        "import { constants } from 'node:fs';\nimport { shelf } from '../../application/shelf.ts';\n",
+    'packages/primitives/library/internal/infrastructure/files/__tests__/files.test.ts':
         "import { test } from 'bun:test';\nimport { files } from '../files.ts';\n",
-    'packages/primitives/board/specs/fake/fake.ts': "import { board } from '../../internal/domain/board.ts';\n",
-    'packages/primitives/board/composition.ts': "import { files } from './internal/infrastructure/files/files.ts';\n",
-    'packages/primitives/spec/brick.yaml': brick('spec', 'living'),
-    'packages/primitives/spec/package/package.json': member('@spwn/spec', { exports: { '.': './src/index.ts' } }),
-    'packages/primitives/spec/package/src/index.ts': "export { check } from './internal/application/check.ts';\n",
-    'packages/primitives/spec/package/src/internal/application/check.ts': 'export const check = 0;\n',
+    'packages/primitives/library/specs/fake/fake.ts': "import { shelf } from '../../internal/domain/shelf.ts';\n",
+    'packages/primitives/library/composition.ts': "import { files } from './internal/infrastructure/files/files.ts';\n",
+    'packages/primitives/trace/brick.yaml': brick('trace', 'living'),
+    'packages/primitives/trace/package/package.json': member('@spwn/trace', { exports: { '.': './src/index.ts' } }),
+    'packages/primitives/trace/package/src/index.ts': "export { check } from './internal/application/check.ts';\n",
+    'packages/primitives/trace/package/src/internal/application/check.ts': 'export const check = 0;\n',
 };
 
 const extensions = {
@@ -297,14 +288,14 @@ const extensions = {
 const app = {
     'apps/README.md': '# apps\n',
     'apps/program.yaml':
-        "program: spwn\npurpose: 'It is apps.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine]\nneeds: [packages/core/kernel/command, packages/core/engine/engine, packages/core/machine/machine, packages/primitives/board]\nimports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/core/agent, packages/primitives, packages/extensions, packages/ui, store]\n",
+        "program: spwn\npurpose: 'It is apps.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine]\nneeds: [packages/core/kernel/command, packages/core/engine/engine, packages/core/machine/machine, packages/primitives/library]\nimports: [packages/core/kernel, packages/core/extension, packages/core/engine, packages/core/machine, packages/primitives, packages/extensions, packages/ui, store]\n",
     'apps/cli/face.yaml': face('cli', 'living'),
     'apps/desktop/face.yaml': face('desktop', 'living'),
     'apps/desktop/src/window.ts': "import { mark } from '@spwn/core/extension/display';\n",
     'apps/engine/face.yaml': face('engine', 'living'),
     'apps/engine/package.json': member('@spwn/engine'),
     'apps/engine/engine.bin.ts':
-        "import '@spwn/core';\nimport '@spwn/extensions/accounts';\nimport '@spwn/primitives/board';\n",
+        "import '@spwn/core';\nimport '@spwn/extensions/accounts';\nimport '@spwn/primitives/library';\n",
     'apps/engine/infrastructure/inbound/socket.ts': "import { createServer } from 'node:net';\n",
     'apps/cli/package.json': member('@spwn/cli'),
     'apps/cli/spwn.bin.ts': "import '@spwn/core/kernel/command';\n",
@@ -335,8 +326,6 @@ const readmes = {
             'packages/core/plugin',
             'packages/core/engine',
             'packages/core/machine',
-            'packages/core/agent',
-            'packages/core/os',
             'packages/primitives',
             'packages/extensions',
             'packages/ui',
@@ -354,11 +343,11 @@ const readmes = {
             ['packages/core/machine/machine', 'machine'],
             ['packages/core/machine/setting', 'setting'],
             ['packages/core/machine/plugin', 'plugin'],
-            ['packages/core/agent/agent', 'agent'],
+            ['packages/core/machine/setup', 'setup'],
             ['packages/primitives/journal', 'journal'],
-            ['packages/primitives/board', 'board'],
-            ['packages/primitives/spec', 'spec'],
-            ['packages/ui/theme', 'theme'],
+            ['packages/primitives/library', 'library'],
+            ['packages/primitives/trace', 'trace'],
+            ['packages/ui/components', 'components'],
             ['packages/extensions/machines/example', 'example'],
             ['packages/extensions/machines/accounts', 'accounts'],
             ['packages/extensions/machines/storage', 'storage'],
@@ -368,8 +357,8 @@ const readmes = {
         ].map(([folder, title]) => [`${folder}/README.md`, bordered(title ?? '')]),
     ),
     'packages/core/machine/image/README.md': outlined('image'),
-    'packages/core/os/project/README.md': outlined('project'),
-    'packages/primitives/flow/README.md': outlined('flow'),
+    'packages/core/machine/overview/README.md': outlined('overview'),
+    'packages/primitives/quality/README.md': outlined('quality'),
     'docs/guides/unit.yaml': "unit: guides\npurpose: 'It is guides.'\nstatus: living\n",
     'docs/guides/README.md': readme('guides'),
 };
@@ -377,7 +366,7 @@ const readmes = {
 // value: the smallest tree that keeps every rule this engine holds: each fixture is this one with a single thing wrong.
 export function sound(): Record<string, string> {
     return {
-        'product.yaml': `${product}parts:\n    - {name: Machines, space: machine, state: running, home: [packages/core/machine]}\n`,
+        'product.yaml': product,
         'package.json': member('spwn'),
         'pnpm-workspace.yaml': workspace,
         'outside/machines/x.ts': "import 'commander';\n",
@@ -389,8 +378,8 @@ export function sound(): Record<string, string> {
         ...harness,
         ...declarations,
         'packages/ui/zone.yaml': zone('packages/ui'),
-        'packages/ui/theme/brick.yaml': brick('theme', 'living'),
-        'packages/ui/theme/package/src/tone.ts': "export const tone = 'calm';\n",
+        'packages/ui/components/brick.yaml': brick('components', 'living'),
+        'packages/ui/components/package/src/tone.ts': "export const tone = 'calm';\n",
         'store/zone.yaml': zone(
             'store',
             "imports: [packages/core/plugin]\neffects: {purpose: 'It is an effect.'}\nkinds:\n    - {kind: plugins, domain: machines, purpose: 'It is plugins.', owner: packages/core/machine/setting, status: living}\n",

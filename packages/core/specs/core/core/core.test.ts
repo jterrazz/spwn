@@ -4,7 +4,6 @@ import { settled } from '@spwn/test/double';
 import type { World } from '../../../engine/engine/composition.ts';
 import { defineConfiguration } from '../../../extension/bind.ts';
 import type { Call } from '../../../extension/command.ts';
-import { machineSpace } from '../../../extension/extension.ts';
 import type { Extension } from '../../../extension/extension.ts';
 import { document, listing, plugIcon, sunIcon } from '../../../extension/page.ts';
 import type { Document, Page } from '../../../extension/page.ts';
@@ -191,7 +190,6 @@ const cannotHold: readonly (readonly [string, readonly Extension[], string])[] =
             {
                 name: 'rival',
                 outline: { pages: [{ icon: sunIcon, id: 'rival', order: 7, title: 'Rival' }] },
-                space: machineSpace,
                 summary: 'It outlines a page at the place of another.',
             },
         ],

@@ -1,15 +1,6 @@
 import { resolve } from 'node:path';
 
-import {
-    apart,
-    differs,
-    lines,
-    listed,
-    parkedFiles,
-    passingFiles,
-    read,
-    tells,
-} from '../__setup__/report.ts';
+import { differs, lines, listed, passingFiles, read, tells } from '../__setup__/report.ts';
 
 const root = '/work/spwn';
 const repository = resolve(import.meta.dir, '../../..');
@@ -140,31 +131,6 @@ describe('stories', () => {
         ]);
         expect(differs(list, list)).toStrictEqual([]);
         expect(listed('')).toStrictEqual([]);
-    });
-
-    test('a story file parked for a later space is told parked, never passing nor failing, and a parked file the run did not report is named', () => {
-        // Given - the report, with its failing story file parked, and a parked file the run never reported
-        const told = read(report(), root);
-        const parked = parkedFiles(
-            [
-                'apps/cli/specs/stories/bare/configuration.spec.yaml parked for the Agent space',
-                '',
-                'apps/cli/specs/stories/agents/gone.spec.yaml parked for the Agent space',
-            ].join('\n'),
-        );
-        const split = typeof told === 'string' ? undefined : apart(told, parked);
-
-        // Then - the parked file is told apart and counts neither way, the other file is kept, and the unreported one is named
-        expect(split?.told).toStrictEqual([
-            'parked apps/cli/specs/stories/bare/configuration.spec.yaml',
-        ]);
-        expect(split === undefined ? [] : lines(split.kept)).toStrictEqual([
-            'fail packages/extensions/machines/notes/specs/stories/list.spec.yaml: Error: spawn bun ENOENT',
-        ]);
-        expect(split?.kept.passing).toBe(0);
-        expect(split?.stale).toStrictEqual([
-            'apps/cli/specs/stories/agents/gone.spec.yaml is listed parked and the run reported no such story file',
-        ]);
     });
 
     test('make cli-stories plays the stories under Node, and starts no suite that Bun alone reads', () => {

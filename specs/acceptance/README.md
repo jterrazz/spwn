@@ -94,13 +94,6 @@ writes through `out/`, `OUT/` and `oUt/`. Require a [file refusal](../../package
 or change** outside the project. A different failure proves nothing.
 A case-sensitive Linux run cannot settle this.
 
-The analogous agent case is deferred with the [agent draft](../../product.yaml).
-On the same volume, `agents/Neo/agent.yaml` must keep its bytes when
-addressed as `neo`. The proposed show and confirmed delete operations
-should report `agent.not-found`, and list and discard through `agents/neo`
-should report `system.no-folder`. Save each status and output when
-those commands exist.
-
 ### Does authorization stay with one plan?
 
 This manual case is pending. Use an isolated test account in a disposable

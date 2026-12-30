@@ -3,8 +3,7 @@ import { badKind } from '../../contract/modes.ts';
 // value: one kind of the Library: the word a file says under `kind:`, and the folder of a source that holds them.
 export type Kind = { readonly folder: string; readonly word: string };
 
-// value: the kinds of the Library, closed: four that nest for a machine, and its Machinefile. The kinds of the Agent
-// and OS spaces left with those spaces.
+// value: the kinds of the Library, closed: four that nest for a machine, and its Machinefile.
 export const kinds: readonly Kind[] = [
     { folder: 'images', word: 'image' },
     { folder: 'plugins', word: 'plugin' },
