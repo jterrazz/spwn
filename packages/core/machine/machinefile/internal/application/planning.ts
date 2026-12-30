@@ -10,6 +10,7 @@ import type { Notice, Step as Shown } from '../../contract/documents.ts';
 import { keyRefused } from '../../contract/modes.ts';
 import { gone, inPhase, ordered, waiting } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
+import { updateAt } from './night.ts';
 import { remarked } from './remarks.ts';
 import { unplanned } from './unplanned.ts';
 
@@ -162,7 +163,10 @@ export type Owners = {
     readonly leafed: ReadonlySet<string>;
 };
 
-export function ownersOf(keys: readonly Key[]): Owners {
+// invariant: the keys a file may hold are read here alone, those the program was given and the brick's own `update-at`,
+// so a preview, a plan and a create own the same ones.
+export function ownersOf(given: readonly Key[]): Owners {
+    const keys = [...given, ...updateAt(given)];
     const byName = new Map(keys.map((key) => [key.name, key]));
     return {
         keys,

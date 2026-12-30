@@ -207,12 +207,12 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             const checked = { ...besides(given), ...held, declared, items: held.standing };
             const reads = { ...given.reads, checked, ...saved(observing(given)) };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
+            const [judges, made] = [judging(checked), defaultKeys(knowing(given.shelf).system)];
             const keys = [
                 ...given.keys,
-                ...[{ keys: defaultKeys() }, plugins, prefs, read].flatMap((one) => one.keys ?? []),
+                ...[{ keys: made }, plugins, prefs, read].flatMap((one) => one.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
-            const judges = judging(checked);
             const seer = foreseeing({ ...blanks, known: knowing(given.shelf).system }, born, given);
             const files = machinefile({ journal, judges, keys, library, project, root, seer });
             builds.by = forFleet({ folder, keys, library, open: open(files), project, root, seer });

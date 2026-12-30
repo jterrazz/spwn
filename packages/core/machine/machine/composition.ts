@@ -1,5 +1,3 @@
-import { Key } from '../../extension/key.ts';
-import { refusal } from '../../extension/strict.ts';
 import { bind } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
@@ -16,7 +14,6 @@ import type { Macs } from './internal/application/macs.ts';
 import { Marks } from './internal/application/marks.ts';
 import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
-import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.ts';
 import { login as worded } from './internal/domain/login.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
@@ -36,19 +33,7 @@ import { trustedOn } from './internal/infrastructure/own/trusted.ts';
 import { enginesOf, upholdingOn } from './internal/infrastructure/own/upheld.ts';
 import type { Reads } from './internal/infrastructure/own/upheld.ts';
 
-async function none(): Promise<readonly never[]> {
-    return await Promise.resolve([]);
-}
-
-// invariant: a Machinefile's `image:` and `size:` are the brick's keys: each plans nothing on a machine
-// that exists, since they are read once, as defaults, by a create `--from` the file; a document that is no image's
-// name or no size is refused when the file is read, by the words a create would refuse it with.
-export function keys(): readonly Key[] {
-    return [
-        new Key({ accepts: (raw) => refusal(() => imageOf(raw)), name: imageKey, plan: none }),
-        new Key({ accepts: (raw) => refusal(() => sizeOf(raw)), name: sizeKey, plan: none }),
-    ];
-}
+export { keys } from './internal/application/defaulting.ts';
 
 // value: the paired Macs as the link reaches them, and a paired Mac as it knows it, which `machines unlock` and
 // `machines wake` reach: a Mac, not a guest of this one.

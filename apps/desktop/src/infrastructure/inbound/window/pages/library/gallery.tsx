@@ -264,14 +264,18 @@ function Shelved(every: Galleried): ReactElement {
 export function Gallery({
     library,
     now,
+    unlisted,
     ...given
 }: Omit<Galleried, 'entries'> & {
     readonly library: Read<readonly LibraryEntry[]>;
     readonly now: number;
+    // value: the shared sources whose files are missing below.
+    readonly unlisted?: ReactNode;
 }): ReactElement {
     return (
         <>
             <Head date={stampOf(library, now)} open={given.open} tab="gallery" />
+            {unlisted}
             <Stated label="Reading the Library" read={library}>
                 {(entries) => <Shelved {...given} entries={entries} />}
             </Stated>

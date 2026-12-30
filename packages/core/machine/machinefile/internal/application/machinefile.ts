@@ -1,4 +1,5 @@
 import { Witness, witnessed } from '../../../../engine/host/told.ts';
+import { validating } from '../../../../extension/filed.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -31,7 +32,7 @@ import type { Files } from './gateway/files.ts';
 import type { Root } from './gateway/root.ts';
 import { fileOf, keep, lastFollowed, sourceOf } from './history.ts';
 import { nightDigest } from './moving.ts';
-import { flagOf, hourFollowed, hourRead, updateAt, updateAtKey } from './night.ts';
+import { flagOf, hourFollowed, hourRead, updateAtKey } from './night.ts';
 import { coming, night, nightOf } from './nightly.ts';
 import type { Hour, Once } from './nightly.ts';
 import { outsideOf } from './outside.ts';
@@ -54,10 +55,9 @@ export class Machinefiles {
     readonly #root: Root | undefined;
     readonly #acting = new Acting();
 
-    // invariant: a key is found by its name among those the program was given and the brick's own `update-at`.
     constructor(files: Files, keys: readonly Key[], root: Root | undefined) {
         this.#files = files;
-        this.#owners = ownersOf([...keys, ...updateAt(keys)]);
+        this.#owners = ownersOf(keys);
         this.#root = root;
     }
 
@@ -191,7 +191,8 @@ export class Machinefiles {
     // invariant: validation checks every file against the plan without executing any steps.
     async validate(context: Context, machine: Machine, input: ValidateInput): Promise<Validation> {
         return await validation(input.machinefile, this.#owners, {
-            plan: async (file) => await planKeys(context, this.#at(machine), file, whole),
+            plan: async (file) =>
+                await planKeys(validating(context), this.#at(machine), file, whole),
             read: async (file) => await this.#read(context, file),
         });
     }

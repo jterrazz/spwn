@@ -29,6 +29,15 @@ export const titledIn = (call: Call, library: View['library'] = []): readonly Ti
         title: call.shown?.titles?.[plugin] ?? appNamed(plugin, library),
     }));
 
+export function sourced(call: Call): Said {
+    const name = text(call, 'name');
+    return plain(name, {
+        body: 'Spwn reads its files at the commit its clone is at now. No machine is touched.',
+        title: `Update the shared source ${name}?`,
+        verb: 'Update',
+    });
+}
+
 export function updated(call: Call, view: View): Said {
     const machine = text(call, 'on');
     const versions =
