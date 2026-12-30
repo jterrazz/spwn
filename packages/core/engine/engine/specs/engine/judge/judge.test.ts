@@ -8,7 +8,7 @@ const twoBuilds =
 
 describe('judge', () => {
     test('testTheEngineJudgesAFaceByTheMarkOfTheSurfaceItIsBuiltAgainst', async () => {
-        // Given - the engine over no space, asked as a face asks it, and the mark of a surface one letter away
+        // Given - the engine over no machinery, asked as a face asks it, and the mark of a surface one letter away
         const core = over({ started: { pid: 0, since: '', socket: '' } }, {});
         const program = new Program({ calls: core.calls, name: 'spwn' });
         const judged = async (built: string): Promise<readonly [number, string, string]> =>

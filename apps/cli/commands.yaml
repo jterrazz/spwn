@@ -144,47 +144,6 @@ commands:
     - { name: vault remove, group: machine }
     - { name: vault grant, group: machine }
     - { name: vault revoke, group: machine }
-    - { name: agents list, group: agent, bare: true }
-    - { name: agents show, group: agent }
-    - { name: agents create, group: agent }
-    - { name: agents edit, group: agent }
-    - { name: agents delete, group: agent }
-    - { name: agents fork, group: agent }
-    - { name: agents export, group: agent }
-    - { name: agents import, group: agent }
-    - { name: agents dream, group: agent }
-    - { name: agents sleep, group: agent }
-    - { name: agents start, group: agent }
-    - { name: agents stop, group: agent }
-    - { name: agents talk, group: agent }
-    - { name: agents logs, group: agent }
-    - { name: skills list, group: agent, bare: true }
-    - { name: skills show, group: agent }
-    - { name: skills create, group: agent }
-    - { name: skills delete, group: agent }
-    - { name: teams list, group: agent, bare: true }
-    - { name: teams show, group: agent }
-    - { name: sandboxes list, group: agent, bare: true }
-    - { name: sandboxes show, group: agent }
-    - { name: sandboxes create, group: agent }
-    - { name: sandboxes enter, group: agent }
-    - { name: sandboxes logs, group: agent }
-    - { name: sandboxes edit, group: agent }
-    - { name: sandboxes delete, group: agent }
-    - { name: projects list, group: os, bare: true }
-    - { name: projects show, group: os }
-    - { name: projects create, group: os }
-    - { name: projects plan, group: os }
-    - { name: projects apply, group: os }
-    - { name: projects diff, group: os }
-    - { name: workflows list, group: os, bare: true }
-    - { name: workflows show, group: os }
-    - { name: workflows logs, group: os }
-    - { name: workflows run, group: os }
-    - { name: workflows stop, group: os }
-    - { name: studio show, group: os, bare: true }
-    - { name: board read, group: os }
-    - { name: board post, group: os }
     - {
           name: schema,
           group: developer,
@@ -243,7 +202,7 @@ exceptions:
     - {
           command: overview,
           call: overview.read,
-          because: 'a word that stands alone names no verb, and the overview is a brick of the Machine space that is read',
+          because: 'a word that stands alone names no verb, and the overview is a machine brick that is read',
       }
     - {
           command: reset,
@@ -253,7 +212,7 @@ exceptions:
     - {
           command: init,
           call: setup.init,
-          because: 'the first run on a machine is a brick of the Machine space, and no act of the engine',
+          because: 'the first run on a machine is a machine brick, and no act of the engine',
       }
 hidden:
     - { call: engine.beat, because: 'the face that holds the engine asks it on its timer' }

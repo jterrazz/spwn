@@ -215,7 +215,9 @@ function bodyRefusal(shown: Page): string {
         : '';
 }
 
-function pageRefusal(e: Extension, calls: readonly string[], shown: Page): string {
+// invariant: a page of an extension offers the calls of its extension alone; the acts of a part of the core are judged
+// over every part it is composed with.
+function pageRefusal(calls: readonly string[], shown: Page, core: boolean): string {
     if (!noun.test(shown.id) || shown.title === '') {
         return `the page ${JSON.stringify(shown.id)} has no id or no title`;
     }
@@ -229,7 +231,7 @@ function pageRefusal(e: Extension, calls: readonly string[], shown: Page): strin
     if (body !== '') {
         return body;
     }
-    const act = (shown.acts ?? []).find((one) => e.space !== undefined && !calls.includes(one));
+    const act = (shown.acts ?? []).find((one) => !core && !calls.includes(one));
     return act === undefined
         ? ''
         : `the page ${shown.id} offers the act ${JSON.stringify(act)}, which is no call of the extension`;
@@ -274,8 +276,9 @@ function configurationRefusal(e: Extension): string {
         : `the configuration key ${JSON.stringify(key.name)} is not lowercase letters, digits and dashes`;
 }
 
-// value: what is wrong with one extension alone, in the order Go judges it; empty when the core can hold it.
-export function refusal(e: Extension): string {
+// value: what is wrong with one extension alone, or with one part of the core, in the order Go judges it; empty when
+// the core can hold it.
+export function refusal(e: Extension, core = false): string {
     const early = first([() => headRefusal(e), () => admin(e), () => homeFolders(e)]);
     if (early !== '' || e.outline !== undefined) {
         return early === '' ? outlinedRefusal(e) : early;
@@ -285,7 +288,7 @@ export function refusal(e: Extension): string {
         () => callsRefusal(e),
         () => kindsRefusal(e),
         () => keysRefusal(e),
-        ...(e.pages ?? []).map((shown) => () => pageRefusal(e, calls, shown)),
+        ...(e.pages ?? []).map((shown) => () => pageRefusal(calls, shown, core)),
         () => misplaced(listed(e)),
         () => namedRefusal(e),
         () => historiesRefusal(e),

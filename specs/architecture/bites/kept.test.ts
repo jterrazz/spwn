@@ -6,7 +6,7 @@ import { rules } from '../__setup__/catalogue.ts';
 import { invented } from '../__setup__/rules/private.ts';
 import { commandsKept, referencedKept } from './__fixtures__/commands.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
-import { describedKept, pagedKept } from './__fixtures__/described.ts';
+import { pagedKept } from './__fixtures__/described.ts';
 import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
 import { ownersKept } from './__fixtures__/failures.ts';
 import { heldKept } from './__fixtures__/held.ts';
@@ -196,7 +196,7 @@ describe('kept', () => {
         expect(said(rules, files, { ...none, rule: 'E-02' })).toStrictEqual([]);
     });
 
-    test("the kernel and the API that say one tree, each in its own words, and the API's record of the spaces", () => {
+    test('the kernel and the API that say one tree, each in its own words', () => {
         // Given - the sound tree with a kernel and an API that say an entry, a group and the navigation alike
         const files = { ...sound(), ...treedKept };
 
@@ -205,7 +205,7 @@ describe('kept', () => {
     });
 
     test('the kernel and the API that say the same icons, and an extension and an outline that each place a page', () => {
-        // Given - the sound tree with one list of icons and two pages of the machine space at two places
+        // Given - the sound tree with one list of icons and two pages at two places
         const files = { ...sound(), ...iconedKept };
 
         // Then - the rule of a page's icon and place says nothing of them
@@ -218,13 +218,5 @@ describe('kept', () => {
 
         // Then - the rule of a page's one author says nothing of it
         expect(said(rules, files, { ...none, rule: 'P-01' })).toStrictEqual([]);
-    });
-
-    test('a part of the product drafted under the drafts', () => {
-        // Given - the sound tree with a part whose home left the zones for __drafts__/
-        const files = { ...sound(), ...describedKept };
-
-        // Then - the rule of a unit's README and declaration says nothing of it
-        expect(said(rules, files, { ...none, rule: 'D-01' })).toStrictEqual([]);
     });
 });

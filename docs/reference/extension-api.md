@@ -14,7 +14,6 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | --------------- | -------- | ------------------------------------------------------- |
 | `name`          | Yes      | `string`                                                |
 | `summary`       | Yes      | `string`                                                |
-| `space`         | No       | `Space`                                                 |
 | `opt`           | No       | `boolean`                                               |
 | `adapters`      | No       | `readonly Adapted[]`                                    |
 | `grants`        | No       | `readonly Grant[]`                                      |
@@ -142,7 +141,6 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `Sight`               | [core/kernel/call/awaited.ts](../../packages/core/kernel/call/awaited.ts)                               |
 | `Sketch`              | [core/kernel/page/cards.ts](../../packages/core/kernel/page/cards.ts)                                   |
 | `Sought`              | [core/kernel/page/tree.ts](../../packages/core/kernel/page/tree.ts)                                     |
-| `Space`               | [core/extension/extension.ts](../../packages/core/extension/extension.ts)                               |
 | `Spark`               | [core/kernel/page/cells.ts](../../packages/core/kernel/page/cells.ts)                                   |
 | `Split`               | [core/kernel/page/block.ts](../../packages/core/kernel/page/block.ts)                                   |
 | `Stage`               | [core/kernel/page/walk.ts](../../packages/core/kernel/page/walk.ts)                                     |
@@ -241,7 +239,6 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `list`                | [core/kernel/page/facts.ts](../../packages/core/kernel/page/facts.ts)                                   |
 | `listing`             | [core/extension/page.ts](../../packages/core/extension/page.ts)                                         |
 | `machinePlace`        | [core/kernel/page/navigation.ts](../../packages/core/kernel/page/navigation.ts)                         |
-| `machineSpace`        | [core/extension/extension.ts](../../packages/core/extension/extension.ts)                               |
 | `marked`              | [core/kernel/confirmation/known.ts](../../packages/core/kernel/confirmation/known.ts)                   |
 | `measured`            | [core/kernel/page/tile.ts](../../packages/core/kernel/page/tile.ts)                                     |
 | `megabytes`           | [core/extension/page.ts](../../packages/core/extension/page.ts)                                         |

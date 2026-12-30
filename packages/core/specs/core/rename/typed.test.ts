@@ -2,7 +2,6 @@ import { servers } from '@spwn/extensions/servers';
 import { settled } from '@spwn/test/double';
 
 import { defineCall } from '../../../extension/bind.ts';
-import { machineSpace } from '../../../extension/extension.ts';
 import type { Extension } from '../../../extension/extension.ts';
 import { serve } from '../../../kernel/command/wire.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
@@ -39,7 +38,6 @@ function aimed(): Extension {
             }),
         ],
         name: 'aimed',
-        space: machineSpace,
         summary: 'A part of the proofs that strikes the machine named.',
     };
 }

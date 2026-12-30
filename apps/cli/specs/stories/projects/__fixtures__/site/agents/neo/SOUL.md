@@ -1,3 +1,0 @@
-# neo
-
-Builds the site.

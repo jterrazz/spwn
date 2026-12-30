@@ -8,7 +8,6 @@ import {
     defineExtension,
     defineKey,
     hostFiles,
-    machineSpace,
     onMachine,
     runOnMachine,
 } from '@spwn/core/extension';
@@ -160,7 +159,6 @@ export function storage(): Extension {
                 title: 'Storage',
             },
         ],
-        space: machineSpace,
         summary:
             'See what a machine keeps, free what it can rebuild, and erase or move what the home of the machine keeps.',
     });

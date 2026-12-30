@@ -10,10 +10,10 @@ const gather = bind(
     {
         answers: wire.any(),
         errors: [],
-        example: 'specimen gather lab --agents neo --agents ada',
+        example: 'specimen gather lab --guests neo --guests ada',
         inputs: {
             name: { help: 'what is gathered', how: 'argument' },
-            agents: { held: 'list', help: 'one who joins', how: 'flag', short: 'a' },
+            guests: { held: 'list', help: 'one who joins', how: 'flag', short: 'g' },
             voice: { help: 'how it is said', how: 'flag' },
         },
         mark: 'reads',
@@ -105,36 +105,36 @@ const look = bind(
 );
 
 const gatherUsage =
-    'command.bad-usage: demo specimen gather <name> [--agents|-a <agents>]... [--voice <voice>] [--json]';
-const both = '{"name":"lab","agents":["neo","ada"],"voice":""}\n';
+    'command.bad-usage: demo specimen gather <name> [--guests|-g <guests>]... [--voice <voice>] [--json]';
+const both = '{"name":"lab","guests":["neo","ada"],"voice":""}\n';
 
 const gathered: readonly Case[] = [
     [
         'each value in its order',
-        ['specimen', 'gather', 'lab', '--agents', 'neo', '--agents=ada'],
+        ['specimen', 'gather', 'lab', '--guests', 'neo', '--guests=ada'],
         0,
         both,
         '',
     ],
-    ['by its letter', ['specimen', 'gather', 'lab', '-a', 'neo', '-a', 'ada'], 0, both, ''],
+    ['by its letter', ['specimen', 'gather', 'lab', '-g', 'neo', '-g', 'ada'], 0, both, ''],
     [
         'a comma is a letter',
-        ['specimen', 'gather', 'lab', '--agents', 'neo,ada'],
+        ['specimen', 'gather', 'lab', '--guests', 'neo,ada'],
         0,
-        '{"name":"lab","agents":["neo,ada"],"voice":""}\n',
+        '{"name":"lab","guests":["neo,ada"],"voice":""}\n',
         '',
     ],
-    ['none', ['specimen', 'gather', 'lab'], 0, '{"name":"lab","agents":null,"voice":""}\n', ''],
+    ['none', ['specimen', 'gather', 'lab'], 0, '{"name":"lab","guests":null,"voice":""}\n', ''],
     [
         'another flag given again',
         ['specimen', 'gather', 'lab', '--voice', 'low', '--voice', 'loud'],
         0,
-        '{"name":"lab","agents":null,"voice":"loud"}\n',
+        '{"name":"lab","guests":null,"voice":"loud"}\n',
         '',
     ],
     [
         'its name and its letter',
-        ['specimen', 'gather', 'lab', '--agents', 'neo', '-a', 'ada'],
+        ['specimen', 'gather', 'lab', '--guests', 'neo', '-g', 'ada'],
         2,
         '',
         gatherUsage,

@@ -1,4 +1,4 @@
-import type { Core, Fleet, Given, Reach, Spaces, World } from './engine/engine/composition.ts';
+import type { Core, Fleet, Given, Machinery, Reach, World } from './engine/engine/composition.ts';
 import { guestHomes, heard, hereAlone, over, rooted } from './engine/engine/composition.ts';
 import { noMachine as hostNoMachine, unreachable } from './engine/host/host.ts';
 import { guestDial } from './engine/link/composition.ts';
@@ -79,7 +79,7 @@ export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
 
 export type Grounds = {
     readonly beside?: (given: Given) => Besides;
-    readonly lists?: Spaces['lists'];
+    readonly lists?: Machinery['lists'];
     readonly data: string;
     readonly folder: (root: string) => Promise<Files>;
     readonly guests?: readonly Guest[];
@@ -164,7 +164,7 @@ function setupOf({ data, folder: open, home }: Grounds, { shelf }: Given) {
 }
 
 // invariant: one root serves all parts. Only the fleet receives its raw guest port.
-function spaced(grounds: Grounds, clock: World['clock']): Spaces {
+function handed(grounds: Grounds, clock: World['clock']): Machinery {
     const rights = createRoot(grounds.kernel);
     const port = rooted(rights, grounds.askpass ?? '');
     const project = placed(grounds.project, grounds.folder, grounds.kernel.boot.realpath);
@@ -296,5 +296,5 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
 }
 
 export function compose(world: World, grounds: Grounds, ...extensions: readonly Extension[]): Core {
-    return over(world, heard(spaced(grounds, world.clock), readers, grounds.unread), ...extensions);
+    return over(world, heard(handed(grounds, world.clock), readers, grounds.unread), ...extensions);
 }

@@ -1,13 +1,20 @@
 import ts from 'typescript';
 
 import { listOf, parsed, textOf } from '../fields.ts';
-import { brickPaths, extensions, isScript, marker, proof, walk, zonePaths } from '../place.ts';
+import {
+    brickPaths,
+    engineZone,
+    extensions,
+    isScript,
+    machineZone,
+    marker,
+    proof,
+    walk,
+    zonePaths,
+} from '../place.ts';
 import type { Rule } from '../rule.ts';
 import { sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
-
-// value: the three spaces a capability is added to.
-export const threeSpaces: readonly string[] = ['machine', 'agent', 'os'];
 
 // value: what an API zone may hold beside its flat surface: its proofs alone.
 const surfaceHolds: ReadonlySet<string> = new Set(['__tests__', marker]);
@@ -157,27 +164,7 @@ export const custody: Rule = {
         "a secret, a pairing and a chain of steps are the engine's: what an extension keeps is a history the engine can empty and fill again, so deleting an extension loses nothing of the owner",
 };
 
-// invariant: an extension says which of the three spaces it adds a capability to.
-export const spaced: Rule = {
-    check(tree) {
-        return extensions(tree).flatMap((brick) => {
-            const space = textOf(parsed(tree.files.read(`${brick}/extension.yaml`))?.space);
-            return threeSpaces.includes(space)
-                ? []
-                : [
-                      `${brick}/extension.yaml: space ${JSON.stringify(space)}: an extension says which space it adds a capability to, one of [${threeSpaces.join(' ')}]`,
-                  ];
-        });
-    },
-    id: 'D-07',
-    name: 'an extension declares its space',
-    protects:
-        'a reader knows which of the three spaces a feature belongs to from its declaration, and the map shows it',
-};
-
 const recordName = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/u;
-
-const engineZone = 'packages/core/engine';
 
 function recordsOf(tree: Tree, declaration: string): readonly string[] {
     const publishes = parsed(tree.files.read(declaration))?.publishes;
@@ -218,13 +205,12 @@ function homeless(
             ? undefined
             : `${declaration}: keeps the record ${record}: a primitive keeps only a record of its own noun, ${name}`;
     }
-    const space = tree.zones.get(zone)?.space ?? '';
-    return zone !== engineZone && space === ''
-        ? `${declaration}: keeps the record ${record}: a record is kept by a brick of the engine, of a space, or by a primitive of its own noun`
-        : undefined;
+    return zone === engineZone || zone === machineZone
+        ? undefined
+        : `${declaration}: keeps the record ${record}: a record is kept by a brick of the engine or of the machine zone, or by a primitive of its own noun`;
 }
 
-// invariant: a kept record has one owner. A brick of the engine or of a space keeps one, a primitive keeps only a
+// invariant: a kept record has one owner. A brick of the engine or of the machine zone keeps one, a primitive keeps only a
 // record of its own noun, and an extension keeps a history, never a record.
 export const recorded: Rule = {
     check(tree) {
@@ -251,5 +237,5 @@ export const recorded: Rule = {
     id: 'D-08',
     name: 'a kept record has one owner',
     protects:
-        'what only the owner can redo is kept in the memory of the engine under a name one brick declares: a brick of the engine or of a space keeps a record, a primitive keeps only the one of its own noun, on the shelf a program hands it, and an extension keeps a history',
+        'what only the owner can redo is kept in the memory of the engine under a name one brick declares: a brick of the engine or of the machine zone keeps a record, a primitive keeps only the one of its own noun, on the shelf a program hands it, and an extension keeps a history',
 };

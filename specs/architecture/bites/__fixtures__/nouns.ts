@@ -7,11 +7,11 @@ export const fixturesV02: readonly Fixture[] = [
         rule: 'V-02',
         breaks: 'two bricks of one name',
         patch: {
-            'packages/core/machine/board/README.md': '# board\n\nIt is board.\n',
-            'packages/core/machine/board/brick.yaml': brick('board', 'outline'),
+            'packages/core/machine/library/README.md': '# library\n\nIt is library.\n',
+            'packages/core/machine/library/brick.yaml': brick('library', 'outline'),
         },
         says: [
-            'packages/primitives/board: packages/core/machine/board already has that name, and a call is named <brick>.<verb>',
+            'packages/primitives/library: packages/core/machine/library already has that name, and a call is named <brick>.<verb>',
         ],
     },
     {
@@ -30,15 +30,15 @@ export const fixturesV02: readonly Fixture[] = [
         rule: 'V-02',
         breaks: 'a call published under the name of a unit it does not need',
         patch: {
-            'packages/primitives/board/brick.yaml': brick(
-                'board',
+            'packages/primitives/library/brick.yaml': brick(
+                'library',
                 'living',
                 'needs: [packages/core/kernel/call]\n',
                 'publishes:\n    calls: [setting.post]\n',
             ),
         },
         says: [
-            'packages/primitives/board/brick.yaml: gives setting.post under `setting`, the name of packages/core/machine/setting, which it does not need',
+            'packages/primitives/library/brick.yaml: gives setting.post under `setting`, the name of packages/core/machine/setting, which it does not need',
         ],
     },
     {
@@ -51,20 +51,20 @@ export const fixturesV02: readonly Fixture[] = [
                 'needs: [packages/core/kernel/call]\n',
                 'publishes:\n    calls: [machines.list]\n',
             ),
-            'packages/primitives/flow/brick.yaml': brick('flow', 'outline', 'publishes:\n    calls: [machines.pin]\n'),
+            'packages/primitives/quality/brick.yaml': brick('quality', 'outline', 'publishes:\n    calls: [machines.pin]\n'),
         },
         says: [
-            'packages/primitives/flow/brick.yaml: gives machines.pin under the noun `machines`, which packages/core/machine/machine gives too: two bricks share a noun only when one needs the other',
+            'packages/primitives/quality/brick.yaml: gives machines.pin under the noun `machines`, which packages/core/machine/machine gives too: two bricks share a noun only when one needs the other',
         ],
     },
     {
         rule: 'V-02',
         breaks: 'a call owed under the name of a unit it does not need',
         patch: {
-            'packages/primitives/flow/brick.yaml': brick('flow', 'outline', 'publishes:\n    owed: [journal.read]\n'),
+            'packages/primitives/quality/brick.yaml': brick('quality', 'outline', 'publishes:\n    owed: [journal.read]\n'),
         },
         says: [
-            'packages/primitives/flow/brick.yaml: gives journal.read under `journal`, the name of packages/primitives/journal, which it does not need',
+            'packages/primitives/quality/brick.yaml: gives journal.read under `journal`, the name of packages/primitives/journal, which it does not need',
         ],
     },
 ];

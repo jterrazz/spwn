@@ -13,7 +13,7 @@ What holds the parts of the program: the refusals at composition, the handle sco
 ## Never
 
 - Picks the set of extensions. The [program](../../../../apps/engine/README.md) supplies it.
-- Reaches into a machine brick to obtain the fleet. Its [space](internal/application/spaces.ts)
+- Reaches into a machine brick to obtain the fleet. Its [machinery](internal/application/machinery.ts)
   supplies those operations. Machine, file and setting policy stays with
   the parts that own those concepts.
 
@@ -41,8 +41,8 @@ its signal can still be running.
 
 ## Which parts can answer?
 
-The engine accepts a build with no spaces. It [validates](internal/application/parts.ts)
-space contributions first in the list, then extensions. Both have the same
+The engine accepts a build with no machinery. It [validates](internal/application/parts.ts)
+the core's parts first in the list, then extensions. Both have the same
 declaration and grant checks. [Engine calls](internal/application/listed.ts)
 have their own order. Extension names are strings, with no built-in name list
 here. `spwn extensions list` and `spwn extensions show` can describe an outline without
@@ -62,8 +62,8 @@ does not arrange [delivery](../vault/README.md) at machine start.
 ## Where do values come from?
 
 - [Configuration](internal/application/configuration.ts) uses defaults and
-  at most one file. Each part sees only its section. `configuration.show` requires a
-  space. The socket is `engine.sock` under the channel's state directory.
+  at most one file. Each part sees only its section. `configuration.show` requires
+  machinery. The socket is `engine.sock` under the channel's state directory.
 - [Project files](../../../../apps/engine/shipped.ts) use a directory opened
   at composition. Replacing the path does not redirect that handle. If the
   directory cannot be opened, the program can fall back to the engine alone.

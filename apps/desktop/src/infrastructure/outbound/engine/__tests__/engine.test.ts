@@ -63,7 +63,7 @@ function line(value: unknown): Heard {
 }
 
 // value: a tree as `navigation.read` answers it, with no entry.
-const TREE = { agent: [], machine: [], os: [] };
+const TREE = { machine: [] };
 
 describe('engine', () => {
     test('its status is the line of the engine: judging until its verdict, running with no version, absent by its socket, unread in its words', () => {
@@ -187,7 +187,7 @@ describe('engine', () => {
         on.move(1999);
         const early = on.asked.length;
         on.move(1);
-        on.asked[2]?.tell(line({ answer: { agent: [], machine: [], os: [] } }));
+        on.asked[2]?.tell(line({ answer: { machine: [] } }));
         on.move(TREE_EVERY);
         on.asked[3]?.tell({ kind: 'ended' });
         on.move(1000);

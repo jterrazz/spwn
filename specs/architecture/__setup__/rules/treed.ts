@@ -26,9 +26,6 @@ const treeShapes: readonly (readonly [string, string])[] = [
     ['Listed', 'ListedPage'],
 ];
 
-// value: the three spaces a tree is drawn for, which a `Record` of the spaces reads each.
-const threeSpaces = ['agent', 'machine', 'os'];
-
 // value: one key of a shape: whether it may be left out, and its type in the API's words.
 type Key = { readonly is: string; readonly optional: boolean };
 
@@ -64,14 +61,10 @@ function literalKeys(shape: ts.TypeLiteralNode, keys: Map<string, Key>): void {
 }
 
 function referenceKeys(shape: ts.TypeReferenceNode, keys: Map<string, Key>): void {
-    const [first, second] = shape.typeArguments ?? [];
+    const [first] = shape.typeArguments ?? [];
     const name = ts.isIdentifier(shape.typeName) ? shape.typeName.text : '';
     if (name === 'Readonly' && first !== undefined) {
         keysOfShape(first, keys);
-    } else if (name === 'Record' && second !== undefined) {
-        for (const space of threeSpaces) {
-            keys.set(space, { is: typeOf(second.getText()), optional: false });
-        }
     }
 }
 

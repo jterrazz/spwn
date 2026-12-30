@@ -8,7 +8,7 @@ const decoder = new TextDecoder();
 const yes = async (): Promise<boolean> => await Promise.resolve(true);
 const end = '=spwn-end';
 
-// value: what the vault asks of the machines of a space, each a Linux guest proved Spwn's own that runs, and the value each
+// value: what the vault asks of the machines, each a Linux guest proved Spwn's own that runs, and the value each
 // was last handed, as a program of it would read it.
 export function memories() {
     const held = new Map<string, string>();

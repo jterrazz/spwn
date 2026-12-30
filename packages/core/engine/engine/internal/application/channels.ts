@@ -20,11 +20,8 @@ export function channels(program: readonly Handler[]): readonly Description[] {
 
 // invariant: an act a part of the core offers is a call of the program, and the program's wire names no document
 // twice; then its far calls give the families of its channels, each once.
-export function judged(
-    parts: readonly Extension[],
-    program: readonly Handler[],
-): readonly string[] {
-    const acted = unanswered(parts, program);
+export function judged(core: readonly Extension[], program: readonly Handler[]): readonly string[] {
+    const acted = unanswered(core, program);
     if (acted !== '') {
         throw refused.of(acted);
     }

@@ -210,7 +210,7 @@ describe('refused', () => {
         },
     );
 
-    test('a refused start names the app by the name its process gives (SPACES-3 read, finding 1)', async () => {
+    test('a refused start names the app by the name its process gives', async () => {
         // Given - an engine nobody answers, and the shell of the app its process names Spwn Next, which read a refusal
         const work = working(thrown);
         const lines: EngineLine[] = [];

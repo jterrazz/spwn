@@ -49,21 +49,14 @@ function storyFiles(files: Files, folder: string): readonly string[] {
         });
 }
 
-// invariant: the runs of a list are those of the stories under its own folder, never a fixture's, and never a story
-// file parked for a later space (`specs/stories/parked.txt`), whose commands no program has yet; a file that is no
-// story document runs nothing.
-export function runsOf(
-    files: Files,
-    folder: string,
-    parked: ReadonlySet<string> = new Set(),
-): readonly Run[] {
-    return storyFiles(files, folder)
-        .filter((path) => !parked.has(path))
-        .flatMap((path) => {
-            const story: unknown = Bun.YAML.parse(files.read(path) ?? '');
-            const steps = field(story, 'runs');
-            return Array.isArray(steps) ? steps.map(runOf) : [];
-        });
+// invariant: the runs of a list are those of the stories under its own folder and never a fixture's; a file that is no story document
+// runs nothing.
+export function runsOf(files: Files, folder: string): readonly Run[] {
+    return storyFiles(files, folder).flatMap((path) => {
+        const story: unknown = Bun.YAML.parse(files.read(path) ?? '');
+        const steps = field(story, 'runs');
+        return Array.isArray(steps) ? steps.map(runOf) : [];
+    });
 }
 
 function escaped(text: string): string {

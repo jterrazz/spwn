@@ -8,6 +8,7 @@ import { changed, untold } from '../../../kernel/confirmation/known.ts';
 import { fits, sound } from '../../../kernel/page/document.ts';
 import type { Document } from '../../../kernel/page/document.ts';
 import { section, validate } from '../../host/host.ts';
+import { refusal } from '../../host/refusal.ts';
 import { probe } from './probe.ts';
 
 type Refusals = (e: Extension) => Promise<readonly string[]>;
@@ -30,8 +31,14 @@ async function attempt(act: () => Promise<unknown>): Promise<string | undefined>
 }
 
 const held: Refusals = async (e) => {
-    const refusal = validate(e);
-    return await Promise.resolve(refusal === undefined ? [] : [refusal.message]);
+    const wrong = validate(e);
+    return await Promise.resolve(wrong === undefined ? [] : [wrong.message]);
+};
+
+// value: what is wrong with a part of the core alone: the acts it offers are judged with every part beside it.
+const heldInTheCore: Refusals = async (e) => {
+    const wrong = refusal(e, true);
+    return await Promise.resolve(wrong === '' ? [] : [wrong]);
 };
 
 // invariant: a failure a call declares is its extension's own, but for the two of the core a call answers when what it
@@ -234,9 +241,14 @@ const concepts: readonly (readonly [name: string, refusals: Refusals])[] = [
     ['a grant: nothing is reached that is not declared', granted],
 ];
 
-// invariant: a concept of the API each, with the sentences that say how an extension breaks it, none when it holds.
+// invariant: a concept of the API each, with the sentences that say how an extension breaks it, none when it holds. A
+// part of the core is asked as one.
 export function conformances(
     e: Extension,
+    core = false,
 ): readonly (readonly [name: string, refusals: () => Promise<readonly string[]>])[] {
-    return concepts.map(([name, refusals]) => [name, async () => await refusals(e)] as const);
+    return concepts.map(([name, refusals]) => {
+        const judge = core && refusals === held ? heldInTheCore : refusals;
+        return [name, async () => await judge(e)] as const;
+    });
 }

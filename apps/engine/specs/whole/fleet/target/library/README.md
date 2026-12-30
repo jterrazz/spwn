@@ -1,6 +1,6 @@
 # library
 
-The Library's five launch jobs, written as the store will hold them before the code reads them: each a Machinefile of a profession agents take over, the whole computer that agent needs, with the plugins it names, the skills of its trade and the checks that say it is in order. What the code refuses of them is the backlog of the setup lots.
+The Library's five launch jobs, written as the store will hold them before the code reads them: each a Machinefile of one profession, the whole computer it needs, with the plugins it names, the skills of its trade and the checks that say it is in order. What the code refuses of them is the backlog of the setup lots.
 
 ## The tree
 

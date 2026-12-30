@@ -15,7 +15,7 @@ const ends: Readonly<Record<string, Badge>> = {
     [refusedThen]: badge({ text: 'Refused', tone: 'warn' }),
 };
 
-// value: the page the journal is read as, once for the whole Machine space: what the program did, one row per act, the
+// value: the page the journal is read as, once for the whole program: what the program did, one row per act, the
 // newest first; the page asks the journal as any brick asks another, and offers no act.
 export const journalPage = {
     answer: async (context: Context, peers: Router) =>
@@ -50,6 +50,5 @@ export const journalPage = {
     mark: 'checklist',
     order: 3,
     pattern: 'table',
-    space: 'machine',
     title: 'Journal',
 };

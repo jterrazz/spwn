@@ -1,5 +1,4 @@
 import { defineCall } from '../../../../../extension/bind.ts';
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
@@ -29,7 +28,6 @@ function watcher(): Extension {
             }),
         ],
         name: 'watcher',
-        space: machineSpace,
         summary: 'A part of the proofs that says the process of the engine.',
     };
 }

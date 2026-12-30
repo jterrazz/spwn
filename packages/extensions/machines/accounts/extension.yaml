@@ -1,7 +1,6 @@
 extension: accounts
 summary: 'Sign a machine in to the services its tools need.'
 status: living
-space: machine
 grants:
     - run-on-machine
 kinds:

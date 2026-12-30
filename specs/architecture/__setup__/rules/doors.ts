@@ -250,7 +250,7 @@ export const doors: Rule = {
 // value: a folder of the home opened through the door of files.
 const opensHome = /\bFolder\(\s*home\s*\)/gu;
 
-// invariant: product code opens the home in one place, the file that names the bricks of the spaces counted with the
+// invariant: product code opens the home in one place, the file that names the machine bricks counted with the
 // zones; a proof opens the folder it is handed, and is no product code.
 export const homed: Rule = {
     check(tree) {

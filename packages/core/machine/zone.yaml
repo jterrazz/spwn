@@ -1,6 +1,5 @@
 zone: packages/core/machine
 purpose: 'The Machine core: a machine and what it is made of, standing on the engine.'
-space: machine
 imports:
     - packages/core/kernel
     - packages/core/extension

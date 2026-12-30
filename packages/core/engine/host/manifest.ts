@@ -224,7 +224,6 @@ function adapters(e: Extension): string {
 export function manifest(e: Extension): string {
     const head = [
         `extension: ${e.name}\nsummary: ${single(e.summary)}\nstatus: ${status(e)}\n`,
-        e.space === undefined ? '' : `space: ${e.space}\n`,
         e.opt === true ? 'opt: true\n' : '',
         adapters(e),
     ].join('');

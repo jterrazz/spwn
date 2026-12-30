@@ -121,7 +121,7 @@ function placeOf(path: string, text: string): string {
     return line === 0 ? shown : `${shown}:${String(line)}`;
 }
 
-// invariant: no path and no text of the repository, the drafts among them, holds a name of the owner's machines, roles
+// invariant: no path and no text of the repository holds a name of the owner's machines, roles
 // or fleet; the refusal says the file and the line and never the name, even one its path holds, since a run's log is as
 // public as the tree.
 export const unowned: Rule = {

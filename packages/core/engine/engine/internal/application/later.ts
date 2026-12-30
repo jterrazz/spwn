@@ -1,7 +1,7 @@
 import { keysOf } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 
-// value: the shelf of the memory as a space is handed it, before the memory is composed: the engine composes the
+// value: the shelf of the memory as the machinery is handed it, before the memory is composed: the engine composes the
 // memory from what every part declares, so each use reads the shelf as it is then.
 export function later(shelf: () => Shelf): Shelf {
     return {

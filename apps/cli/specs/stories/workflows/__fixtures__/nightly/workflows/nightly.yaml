@@ -1,5 +1,0 @@
-kind: workflow
-agent: neo
-machine: dev
-on: { clock: '0 6 * * *' }
-task: write the report

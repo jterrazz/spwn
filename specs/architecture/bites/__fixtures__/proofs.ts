@@ -1,7 +1,7 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const domain = 'packages/primitives/board/internal/domain/__tests__';
-const kit = 'packages/primitives/board/specs/fake';
+const domain = 'packages/primitives/library/internal/domain/__tests__';
+const kit = 'packages/primitives/library/specs/fake';
 
 const home = (file: string, line: number, said: string): string =>
     `${file}: line ${String(line)} reads the home, ${said}, in a proof: a proof runs in a folder made for it and is handed that home`;

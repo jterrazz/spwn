@@ -1,6 +1,6 @@
 import { defineCall } from '../../../../../extension/bind.ts';
 import { onMachine } from '../../../../../extension/command.ts';
-import { machineSpace, runOnMachine } from '../../../../../extension/extension.ts';
+import { runOnMachine } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { listing, plugIcon } from '../../../../../extension/page.ts';
 import { marshal } from '../../../../../kernel/call/json.ts';
@@ -72,7 +72,6 @@ function lamp(emptyWhen: readonly Mode[]): Extension {
                 title: 'Lamp',
             },
         ],
-        space: machineSpace,
         summary: 'A part of the proofs whose page rests on a state of the machine.',
     };
 }

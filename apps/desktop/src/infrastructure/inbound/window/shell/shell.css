@@ -14,7 +14,6 @@
 .crumbs :focus-visible,
 .nl :focus-visible,
 .nfoot :focus-visible,
-.sg :focus-visible,
 .row .tx b :focus-visible,
 .tabs :focus-visible {
     outline-offset: -2px;
@@ -71,7 +70,7 @@
     flex-direction: column;
     min-height: 0;
     border-right: 1px solid var(--hair);
-    background: linear-gradient(var(--desk) calc(var(--head) + var(--tab-h)), var(--s1) 0);
+    background: var(--s1);
 }
 .nav .lights {
     position: relative;
@@ -82,6 +81,19 @@
     height: var(--head);
     padding: 0 var(--sp4);
     flex: none;
+    border-bottom: 1px solid var(--hair);
+    background: var(--desk);
+}
+.nav .lights::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    opacity: 0.5;
+    pointer-events: none;
+    background: radial-gradient(circle, var(--t4) 0.8px, transparent 1.3px) 50% 2px / 6px 6px;
+    -webkit-mask: linear-gradient(#000 12px, transparent);
+    mask: linear-gradient(#000 12px, transparent);
 }
 .nav .lights .lt {
     display: flex;
@@ -92,123 +104,6 @@
     height: 12px;
     border-radius: var(--r-pill);
     background: var(--s3);
-}
-.sw {
-    position: relative;
-    z-index: 3;
-    flex: none;
-    height: var(--tab-h);
-    padding: 0 var(--sp2);
-}
-.gr {
-    position: absolute;
-    z-index: 0;
-    inset: calc(0px - var(--head)) 0 0;
-    opacity: 0.5;
-    pointer-events: none;
-    --bp: 6px;
-    --gd: 0.8px;
-    background: radial-gradient(circle, var(--t4) var(--gd), transparent calc(var(--gd) + 0.5px))
-        50% 2px/var(--bp) var(--bp);
-    -webkit-mask: linear-gradient(#000 12px, transparent 56px);
-    mask: linear-gradient(#000 12px, transparent 56px);
-    transition: background-size var(--pitch);
-}
-.sw:has([data-sp='agent']:hover) .gr {
-    background-size: 12px 12px;
-}
-.sw:has([data-sp='os']:hover) .gr {
-    background-size: 24px 24px;
-}
-.sg {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    height: var(--tab-h);
-}
-.sg button {
-    position: relative;
-    z-index: 1;
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--sp1);
-    width: 88px;
-    height: var(--tab-h);
-    border-radius: var(--r-row) var(--r-row) 0 0;
-    color: var(--t3);
-    font: 500 12px/16px var(--font);
-    text-align: center;
-    transition:
-        color 0.15s,
-        transform 0.1s;
-}
-.sg [data-sp='agent'] {
-    width: 76px;
-}
-.sg [data-sp='os'] {
-    width: 60px;
-}
-.sg button:hover {
-    color: var(--t2);
-}
-.sg button[aria-checked='true'] {
-    color: var(--t1);
-}
-.sg .nic {
-    display: flex;
-    width: 16px;
-    height: 16px;
-    color: var(--t3);
-}
-.sg [aria-checked='true'] .nic {
-    color: var(--place);
-}
-.thumb {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 88px;
-    border-radius: var(--r-tab) var(--r-tab) 0 0;
-    background: var(--s1);
-    box-shadow:
-        inset 0 1px 0 var(--lit),
-        inset 1px 0 0 var(--hair),
-        inset -1px 0 0 var(--hair);
-    transition: transform var(--slide);
-}
-.thumb::before,
-.thumb::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    width: 8px;
-    height: 8px;
-}
-.thumb::before {
-    left: -8px;
-    background: radial-gradient(circle at 0 0, transparent 7.5px, var(--s1) 8px);
-}
-.thumb::after {
-    right: -8px;
-    background: radial-gradient(circle at 100% 0, transparent 7.5px, var(--s1) 8px);
-}
-.spop {
-    position: absolute;
-    z-index: 30;
-    left: var(--sp3);
-    right: var(--sp3);
-    top: calc(100% + var(--sp1));
-    padding: var(--sp2) var(--sp3);
-    border-radius: var(--r-row);
-    background: var(--s0);
-    box-shadow:
-        0 0 0 1px var(--edge),
-        0 16px 40px rgb(0 0 0/60%);
-    color: var(--t2);
-    font: var(--f-label);
 }
 .nl {
     position: relative;

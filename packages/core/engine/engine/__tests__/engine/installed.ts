@@ -20,7 +20,7 @@ import { createSystem, realKernel } from '../../../system/composition.ts';
 import type { Files } from '../../../system/contract/files.ts';
 import { Keychain } from '../../../vault/__tests__/vault/keychain.adapter.ts';
 import { compose, over } from '../../composition.ts';
-import type { Spaces, World } from '../../composition.ts';
+import type { Machinery, World } from '../../composition.ts';
 
 export const context = background();
 export const program = 'Contents/MacOS/spwn-next';
@@ -111,8 +111,8 @@ export function untouched(keys: Keychain): boolean {
 
 export type Told = (...args: readonly string[]) => Promise<readonly [number, string, string]>;
 
-export function toldOf(world: World, spaces?: Spaces): Told {
-    const core = spaces === undefined ? compose(world) : over(world, spaces);
+export function toldOf(world: World, machinery?: Machinery): Told {
+    const core = machinery === undefined ? compose(world) : over(world, machinery);
     const told = new Program({ calls: core.calls, name: 'spwn' });
     return async (...args) => {
         const [exit, answered, refused] = await told.told(context, args);

@@ -4,7 +4,7 @@ import type { Handler } from '../../../../kernel/call/call.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
-import type { Spaces } from './spaces.ts';
+import type { Machinery } from './machinery.ts';
 
 // value: the first failure of the modes given along the causes of an error, or none.
 function under(error: unknown, modes: readonly Mode[]): FailureError | undefined {
@@ -39,17 +39,17 @@ function hearing(handler: Handler, modes: readonly Mode[]): Handler {
     };
 }
 
-// value: the spaces given, each of their calls that `reads` names hearing the modes given; the others as they are.
-export function heard(spaces: Spaces, reads: RegExp, modes: readonly Mode[] = []): Spaces {
+// value: the machinery given, each of their calls that `reads` names hearing the modes given; the others as they are.
+export function heard(machinery: Machinery, reads: RegExp, modes: readonly Mode[] = []): Machinery {
     const one = (handler: Handler): Handler =>
         reads.test(handler.meta().name) ? hearing(handler, modes) : handler;
     const each = (call: Call): Call =>
         Object.assign((machine: Machine) => one(call(machine)), {
             ...(call.command && { command: call.command }),
         });
-    const { fleet, parts } = spaces;
+    const { fleet, parts } = machinery;
     return {
-        ...spaces,
+        ...machinery,
         ...(fleet && {
             fleet: (reach) => {
                 const given = fleet(reach);

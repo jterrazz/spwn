@@ -4,7 +4,7 @@ import ts from 'typescript';
 
 const core = fileURLToPath(new URL('../../../packages/core/', import.meta.url));
 
-// value: each brick of the Machine space, by the functions `packages/core/core.ts` composes it through, as that file names them.
+// value: each machine brick, by the functions `packages/core/core.ts` composes it through, as that file names them.
 const composers: Readonly<Record<string, readonly string[]>> = {
     hypervisor: ['opener'],
     image: ['ownImages'],
@@ -92,7 +92,7 @@ function handedBy(
     return name === 'undefined' || name === 'context' ? [] : [name];
 }
 
-// value: what `packages/core/core.ts` hands each brick of the Machine space, by every call of its composers.
+// value: what `packages/core/core.ts` hands each machine brick, by every call of its composers.
 function handedIn(): ReadonlyMap<string, readonly string[]> {
     const file = `${core}core.ts`;
     const source = ts.createSourceFile(
@@ -144,7 +144,7 @@ function declaredHanded(brick: string): readonly string[] {
 }
 
 describe('handed', () => {
-    test('each brick of the Machine space declares in its brick.yaml what packages/core/core.ts hands it, no more and no less', () => {
+    test('each machine brick declares in its brick.yaml what packages/core/core.ts hands it, no more and no less', () => {
         // Given - what core.ts hands each brick, read from its calls
         const handed = handedIn();
 

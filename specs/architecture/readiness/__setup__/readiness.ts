@@ -1,6 +1,5 @@
 import type { Files } from '../../../__setup__/files.ts';
 import type { Measured } from '../../__setup__/ceilings.ts';
-import { parkedStories } from '../../__setup__/debts.ts';
 import { lines } from '../../__setup__/port.ts';
 import { unselected } from '../../__setup__/unselected.ts';
 
@@ -24,8 +23,6 @@ export type Evidence = {
     readonly files: Files;
     readonly tracked: readonly string[];
 };
-
-export type Readiness = { readonly gaps: readonly string[]; readonly parked: readonly string[] };
 
 function owed(count: Measured): readonly string[] {
     const closed = count.beyond ?? [];
@@ -89,18 +86,13 @@ function unreadFields(files: Files): readonly string[] {
 
 // invariant: ready is nothing left: every ledger empty, every story counted, every proof run where it runs, and the
 // generated files as their scripts write them. The ceilings say a debt does not grow; this says whether one remains.
-export function readiness(given: Evidence): Readiness {
+export function readiness(given: Evidence): readonly string[] {
     const ceilings = given.counts.filter((one) => one.direction === 'ceiling' && one.count > 0);
-    return {
-        gaps: [
-            ...ceilings.filter((one) => one.name !== parkedStories).flatMap(owed),
-            ...unselected(given.files, given.tracked).map((file) => `unselected: ${file}`),
-            ...unreadFields(given.files),
-            ...unproved(given.cases, given.elsewhere),
-            ...given.drifted.map((file) => `drifted: ${file} is not what make generate writes`),
-        ],
-        parked: ceilings
-            .filter((one) => one.name === parkedStories)
-            .map((one) => `parked for later: ${one.name} holds ${String(one.count)}`),
-    };
+    return [
+        ...ceilings.flatMap(owed),
+        ...unselected(given.files, given.tracked).map((file) => `unselected: ${file}`),
+        ...unreadFields(given.files),
+        ...unproved(given.cases, given.elsewhere),
+        ...given.drifted.map((file) => `drifted: ${file} is not what make generate writes`),
+    ];
 }

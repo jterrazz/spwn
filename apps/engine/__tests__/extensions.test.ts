@@ -1,5 +1,5 @@
 import { over } from '@spwn/core/engine/engine';
-import type { Spaces } from '@spwn/core/engine/engine';
+import type { Machinery } from '@spwn/core/engine/engine';
 import { createSystem, realKernel } from '@spwn/core/engine/system';
 import { thisMac } from '@spwn/core/extension';
 import type { Extension } from '@spwn/core/extension';
@@ -52,7 +52,7 @@ function answered(mac: Mac, command: string): string | undefined {
     return answers[command];
 }
 
-function spacesOf(mac: Mac): Spaces {
+function machineryOf(mac: Mac): Machinery {
     return {
         declared: () => async (_context, _machine, key) =>
             await Promise.resolve(
@@ -104,7 +104,7 @@ async function keeping(mac: Mac, granted: readonly string[]) {
             releasing: granted,
             started: { pid: 0, since: '', socket: '' },
         },
-        spacesOf(mac),
+        machineryOf(mac),
         awake(),
     );
     const temporary = realpathSync(tmpdir());

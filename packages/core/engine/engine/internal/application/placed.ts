@@ -1,5 +1,4 @@
 import { applies } from '../../../../extension/adapter.ts';
-import { machineSpace } from '../../../../extension/extension.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Block, Document } from '../../../../extension/page.ts';
@@ -31,7 +30,7 @@ import type { Need } from '../../../findings/contract/findings.ts';
 import { off, on } from '../../contract/switches.ts';
 import type { Told } from './active.ts';
 import type { Known } from './facts.ts';
-import type { Fleet } from './spaces.ts';
+import type { Fleet } from './machinery.ts';
 import type { Switches } from './switches.ts';
 
 // value: the call `needs fix` runs, by the id of a need, as the Overview offers it.
@@ -159,7 +158,7 @@ function needsTile(around: Around['needs']): ReturnType<typeof tile> {
     });
 }
 
-// invariant: the home of a machine is its place as its space folded it, with what the engine alone knows laid in as
+// invariant: the home of a machine is its place as the machinery folded it, with what the engine alone knows laid in as
 // the approved demo draws it: the first thing it needs as a notice above all, a tile "Needs you" after the place's own,
 // then the table Health, one row per need, then the extensions a switch turns on it, each a card with its switch, then
 // the rest of the place. It says nothing what it was handed did not give. This Mac's home keeps the cards of the
@@ -203,7 +202,7 @@ export type Homed = {
     readonly turnedOn: (context: Context, machine: string, name: string) => Promise<boolean>;
 };
 
-// invariant: a switch is drawn only for an extension of the Machine space with a page that applies to the machine, as
+// invariant: a switch is drawn only for an extension with a page that applies to the machine, as
 // its facts resolve the extension's adapters: the ones a navigation lists there.
 async function turnable(
     given: Homed,
@@ -211,7 +210,7 @@ async function turnable(
     extension: Extension,
     machine: string,
 ): Promise<boolean> {
-    if (extension.space !== machineSpace || (extension.pages ?? []).length === 0) {
+    if ((extension.pages ?? []).length === 0) {
         return false;
     }
     return (
@@ -229,7 +228,7 @@ async function needsOf(given: Homed, context: Context, machine: string): Promise
         .catch((error: unknown) => ({ unread: kept(from(error).mode.when) }));
 }
 
-// invariant: the home is read where the space gives a place, and nowhere else; what a machine needs is read only while
+// invariant: the home is read where the machinery gives a place, and nowhere else; what a machine needs is read only while
 // it is not stopped, and a refusal of the needs is said in the table Health, in its words, and never fails the home.
 export function homeOf(
     given: Homed,
@@ -263,8 +262,8 @@ export function homeOf(
     };
 }
 
-// invariant: the home is read over the fleet as it stands when it is read, the space composed after the engine; a
-// machine is stopped only when the space says so, and a space that cannot say leaves it read.
+// invariant: the home is read over the fleet as it stands when it is read, the machinery composed after the engine; a
+// machine is stopped only when the machinery says so, and the machinery that cannot say leaves it read.
 export function homedOver(
     extensions: readonly Extension[],
     needs: Homed['needs'],

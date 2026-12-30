@@ -1,17 +1,17 @@
 ---
 name: navigation
-description: The tree of each space and of each machine, and the read of one page, built from what every part gave.
+description: The tree of the machines and of each machine, and the read of one page, built from what every part gave.
 ---
 
 # navigation
 
-The tree of each space and of each machine, and the read of one page, built from what every part gave.
+The tree of the machines and of each machine, and the read of one page, built from what every part gave.
 
 Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 
 ## navigation read
 
-Read the tree of each space and of each machine, built from what every part of the program gave.
+Read the tree of the machines and of each machine, built from what every part of the program gave.
 
 ```sh
 spwn-next navigation read

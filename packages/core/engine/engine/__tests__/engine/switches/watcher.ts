@@ -1,4 +1,3 @@
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 
 // value: what the watcher did, in its order: `check <machine>` for a check read, `job <machine>` for a job run, and
@@ -45,7 +44,6 @@ export function watcher(): Extension {
                 : Promise.resolve());
         },
         name: 'watcher',
-        space: machineSpace,
         summary: 'A part of the proofs that holds something alive on a machine.',
     };
 }

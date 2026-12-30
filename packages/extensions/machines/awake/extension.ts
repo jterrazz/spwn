@@ -5,7 +5,6 @@ import {
     dashboard,
     defineCall,
     defineExtension,
-    machineSpace,
     on,
     onMachine,
     runAsRoot,
@@ -107,7 +106,6 @@ export function awake(): Extension {
     return defineExtension({
         name: 'awake',
         summary: 'Keep a Mac from sleeping when idle for a set time, and say when it is kept.',
-        space: machineSpace,
         adapters: [adapted('power', [on('macos.host')])],
         grants: [runOnMachine, runAsRoot],
         admin,

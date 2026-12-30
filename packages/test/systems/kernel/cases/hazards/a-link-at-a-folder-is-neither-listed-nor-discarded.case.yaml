@@ -6,10 +6,10 @@ given:
                 folder:
                     { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
             }
-        home: { folder: { agents: { folder: { neo: { link: ../../outside/folder } } } } }
+        home: { folder: { places: { folder: { neo: { link: ../../outside/folder } } } } }
 calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
-    - { verb: openat, dir: h, name: agents, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: a }
+    - { verb: openat, dir: h, name: places, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: a }
     - {
           verb: openat,
           dir: a,
@@ -27,6 +27,6 @@ calls:
     - { verb: unlinkat, dir: a, name: neo, flags: [AT_REMOVEDIR], answer: { errno: ENOTDIR } }
     - { verb: readdir, fd: a, answer: { value: [neo] } }
 then:
-    folders: { home/agents: [neo], outside/folder: [config] }
+    folders: { home/places: [neo], outside/folder: [config] }
     texts: { outside/target: theirs, outside/folder/config: theirs }
 branches: [fstatat/done, openat/ENOTDIR, openat/opened, readdir/done, unlinkat/ENOTDIR]

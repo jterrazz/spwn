@@ -4,7 +4,7 @@ import type { Need } from '../../../../findings/contract/findings.ts';
 import { placed } from '../../../internal/application/placed.ts';
 import type { Turnable } from '../../../internal/application/placed.ts';
 
-// value: This Mac's place as its space folds it: its tiles, the machines it runs as cards, then its facts.
+// value: This Mac's place as the machinery folds it: its tiles, the machines it runs as cards, then its facts.
 const here: Document = {
     actions: [],
     blocks: [

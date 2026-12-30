@@ -12,17 +12,9 @@ const roots = [
     'store',
 ];
 
-// value: what is no guide: a design not built yet, a record of its day, the extension that only shows how one is made,
+// value: what is no guide: a record of its day, the extension that only shows how one is made,
 // and what a tool installs or builds.
-const unread = new Set([
-    '__drafts__',
-    '__fixtures__',
-    'decisions',
-    'dist',
-    'example',
-    'node_modules',
-    'target',
-]);
+const unread = new Set(['__fixtures__', 'decisions', 'dist', 'example', 'node_modules', 'target']);
 
 // value: a command as a guide shows it, with its line.
 export type Written = { readonly line: number; readonly shown: string };

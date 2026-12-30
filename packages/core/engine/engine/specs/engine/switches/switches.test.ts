@@ -249,7 +249,7 @@ describe('switches', () => {
         // Given - the chosen probe, which turns its own switch
         const { run } = await composed(none());
 
-        // When - it is asked on lab, which the space does not give, its name typed again
+        // When - it is asked on lab, which the machinery does not give, its name typed again
         const told = await toldOf(run, 'chosen', 'enable', '--on', 'lab', '--confirm', 'lab');
         const kept = keysOf(await dumped(run));
 

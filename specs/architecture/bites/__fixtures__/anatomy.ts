@@ -8,14 +8,14 @@ export const fixturesV01: readonly Fixture[] = [
     {
         rule: 'V-01',
         breaks: 'a name the anatomy does not know',
-        patch: { 'packages/primitives/board/helpers/x.ts': 'export const x = 0;\n' },
-        says: ['packages/primitives/board/helpers: not a name of the anatomy'],
+        patch: { 'packages/primitives/library/helpers/x.ts': 'export const x = 0;\n' },
+        says: ['packages/primitives/library/helpers: not a name of the anatomy'],
     },
     {
         rule: 'V-01',
         breaks: 'a folder of internal that is no layer',
-        patch: { 'packages/primitives/board/internal/utils/x.ts': 'export const x = 0;\n' },
-        says: ['packages/primitives/board/internal/utils: not a layer'],
+        patch: { 'packages/primitives/library/internal/utils/x.ts': 'export const x = 0;\n' },
+        says: ['packages/primitives/library/internal/utils: not a layer'],
     },
     {
         rule: 'V-01',
@@ -50,8 +50,8 @@ export const fixturesV01: readonly Fixture[] = [
     {
         rule: 'V-01',
         breaks: 'a second file beside the one that composes the core',
-        patch: { 'packages/core/spaces.ts': 'export const spaces = 0;\n' },
-        says: ['packages/core/spaces.ts: sits among zones and is not one'],
+        patch: { 'packages/core/more.ts': 'export const more = 0;\n' },
+        says: ['packages/core/more.ts: sits among zones and is not one'],
     },
     {
         rule: 'V-01',
@@ -68,14 +68,14 @@ export const fixturesV01: readonly Fixture[] = [
     {
         rule: 'V-01',
         breaks: 'a file of a workspace in a brick',
-        patch: { 'packages/primitives/board/tsconfig.json': '{}\n' },
-        says: ['packages/primitives/board/tsconfig.json: not a name of the anatomy'],
+        patch: { 'packages/primitives/library/tsconfig.json': '{}\n' },
+        says: ['packages/primitives/library/tsconfig.json: not a name of the anatomy'],
     },
     {
         rule: 'V-01',
         breaks: 'a second file of TypeScript beside the composition of a brick',
-        patch: { 'packages/primitives/board/wiring.ts': 'export const wiring = 0;\n' },
-        says: ['packages/primitives/board/wiring.ts: not a name of the anatomy'],
+        patch: { 'packages/primitives/library/wiring.ts': 'export const wiring = 0;\n' },
+        says: ['packages/primitives/library/wiring.ts: not a name of the anatomy'],
     },
     {
         rule: 'V-01',
@@ -86,8 +86,8 @@ export const fixturesV01: readonly Fixture[] = [
     {
         rule: 'V-01',
         breaks: 'a file of the infrastructure outside any adapter',
-        patch: { 'packages/primitives/board/internal/infrastructure/files.ts': 'export const files = 0;\n' },
-        says: ['packages/primitives/board/internal/infrastructure/files.ts: an adapter is a folder of the infrastructure layer'],
+        patch: { 'packages/primitives/library/internal/infrastructure/files.ts': 'export const files = 0;\n' },
+        says: ['packages/primitives/library/internal/infrastructure/files.ts: an adapter is a folder of the infrastructure layer'],
     },
     {
         rule: 'V-01',
@@ -106,11 +106,11 @@ export const fixturesV01: readonly Fixture[] = [
         breaks: 'a product file that imports from the composition\'s proofs',
         patch: {
             'packages/core/core.ts': "import './specs/core/__setup__/bench.ts';\n",
-            'packages/primitives/board/composition.ts': "import '../../core/specs/core/__setup__/bench.ts';\n",
+            'packages/primitives/library/composition.ts': "import '../../core/specs/core/__setup__/bench.ts';\n",
         },
         says: [
             `packages/core/core.ts: imports packages/core/specs/core/__setup__/bench.ts: ${ofTheCore}`,
-            `packages/primitives/board/composition.ts: imports packages/core/specs/core/__setup__/bench.ts: ${ofTheCore}`,
+            `packages/primitives/library/composition.ts: imports packages/core/specs/core/__setup__/bench.ts: ${ofTheCore}`,
         ],
     },
 ];

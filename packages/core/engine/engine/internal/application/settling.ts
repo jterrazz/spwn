@@ -1,5 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Settle } from './spaces.ts';
+import type { Settle } from './machinery.ts';
 
 // invariant: what an engine that died left is settled by the beat, so never before the engine opened, and no call waits
 // for it to be tried. It runs once at a time and ends for good once it answers true. One that could not be tried,

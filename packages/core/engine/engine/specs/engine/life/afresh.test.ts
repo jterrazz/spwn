@@ -23,7 +23,6 @@ describe('afresh', () => {
         const part: Extension = {
             jobs: [job('reads'), { ...job('acts'), acts: { bound: 60 } }],
             name: 'part',
-            space: 'machine',
             summary: 'The part of the proof.',
         };
         const jobs = jobsOf(

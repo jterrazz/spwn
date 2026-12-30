@@ -31,7 +31,7 @@ export type Pinned = (context: Context, hostKey: string) => Promise<boolean>;
 // value: a work done once after the engine opened, telling what it did; false asks for it again.
 export type Settle = (context: Context, tell: (said: string) => void) => Promise<boolean>;
 
-// value: what keeps machines running, as a space gives it: a look at them, handed whether a part keeps one; how one is
+// value: what keeps machines running, as the machinery gives it: a look at them, handed whether a part keeps one; how one is
 // kept, said wanted running first when asked; and what one that is stopped and should run needs of its owner.
 export type Upholding = {
     readonly down: (context: Context, machine: string) => Promise<readonly Wanting[]>;
@@ -47,7 +47,7 @@ export type Upholding = {
     ) => Promise<Omit<Upheld, 'asked'>>;
 };
 
-// value: the machines, as a space gives them to the engine: the calls that answer for them, the names of the ones that
+// value: the machines, as the machinery gives them to the engine: the calls that answer for them, the names of the ones that
 // are there, whether one is there, a command run on one, whether Spwn made one, the page of the place of one, and the
 // owner's ssh files written again as the engine opens. An error it answers is already one a person can read; what it
 // does not give, no machine answers, and no machine is one Spwn made.
@@ -111,7 +111,7 @@ export type Fleet = Partial<Reached> & {
     readonly unled?: (context: Context) => Promise<void>;
 };
 
-// value: what every part gave, collected once, for the bricks of a space that own each concept: the keys of a file,
+// value: what every part gave, collected once, for the machine bricks that own each concept: the keys of a file,
 // the switches' own first, each planned through the handle of who gave it and held to steps that run as the user; the
 // effects of the plugins, held to the same; whether Spwn made a machine, as the fleet says it; the handle of a part on
 // a machine, scoped by what the part declared; the pages of the extensions that say a line of a machine, each read
@@ -146,7 +146,7 @@ export type Given = {
 // value: the processors and the memory in megabytes a machine holds, each left out when it holds none.
 export type Sized = { readonly cpus?: number; readonly memory?: number };
 
-// value: what the machines of a space are composed on: the shelf of the memory, which refuses every read and write until
+// value: what the machines are composed on: the shelf of the memory, which refuses every read and write until
 // the engine opened it; what is told a machine just started, which never fails and answers what whoever started it should know; the one clock; the pages every part
 // shows on a machine; this Mac's device key, its public line and its signature of a message; whether this Mac's book
 // pairs a Mac of that name; a notice told the owner; the carry of every store of the engine whose rows name a machine;
@@ -172,7 +172,7 @@ export type Reach = {
     readonly tell: (title: string, body: string) => void;
 };
 
-// value: a page a part gives, as the space that shows the pages of a machine is told it: `code` is empty for a page
+// value: a page a part gives, as the machinery that shows the pages of a machine is told it: `code` is empty for a page
 // whose body is blocks.
 export type Shown = {
     readonly call: string;
@@ -184,13 +184,13 @@ export type Shown = {
     readonly title: string;
 };
 
-// value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they give
+// value: what stands on the engine, as the one file that names the machine bricks hands it: the parts they give
 // through the API, built from what every part gave, the machines, what the file a machine follows declares, the calls
-// of a space that are no part's, the stores they keep, and the one port of root of a machine, given what tells whether
+// of the machinery that are no part's, the stores they keep, and the one port of root of a machine, given what tells whether
 // Spwn made it.
-// invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
+// invariant: the engine names no machine brick. With nothing handed, it composes whole: no part of the core, no
 // machine, no machine that follows a file, and every plan of admin steps refused before anything runs.
-export type Spaces = {
+export type Machinery = {
     readonly denied?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
     readonly calls?: (given: Given) => readonly Handler[];
     readonly declared?: (given: Given) => Declared;
@@ -198,12 +198,12 @@ export type Spaces = {
     // value: the name This Mac has, read from the shelf of the memory, which a call confirmed on This Mac is matched
     // against; with none, This Mac is named This Mac.
     readonly here?: (shelf: Shelf) => Here;
-    // value: the pages that list what a brick of a space keeps, each read once for its whole space.
+    // value: the pages that list what a machine brick keeps, each read once for the whole program.
     readonly lists?: readonly List[];
     readonly parts?: (given: Given) => readonly Extension[];
     readonly root?: (made: Made) => Port | undefined;
-    // value: the sections of the configuration the bricks of the spaces read, each declared by its brick.
+    // value: the sections of the configuration the machine bricks read, each declared by its brick.
     readonly sections?: readonly Section[];
-    // value: the stores the bricks of the spaces keep in the memory, each declared by its brick.
+    // value: the stores the machine bricks keep in the memory, each declared by its brick.
     readonly stores?: readonly Store[];
 };

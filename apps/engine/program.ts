@@ -73,7 +73,7 @@ type Handed = Parameters<NonNullable<Grounded['beside']>>[0];
 export type Given = Partial<Pick<Handed, 'aged'>> & Pick<Handed, 'shelf'>;
 
 // value: what the program adds beside the core, once given its shelf, each of the core's `Besides` handed: the calls
-// of the journal and of the Library, and the readers the bricks of the Machine space are handed: a plugin's file and
+// of the journal and of the Library, and the readers the machine bricks are handed: a plugin's file and
 // the names of every plugin, a Machinefile or an image of the Library and the names of its images, and a file the store
 // keeps for a plugin.
 export type Beside = { readonly [Each in keyof Besides]-?: NonNullable<Besides[Each]> };

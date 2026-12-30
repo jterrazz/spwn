@@ -33,7 +33,7 @@ An extension uses its own code and the [extension API](index.ts). Its
 [zone](../../extensions/zone.yaml) allows no other core import. Give
 `defineExtension` a name starting with a lowercase letter, followed by
 lowercase letters, digits or dashes. Write a one-sentence summary ending
-in a period. The current space is `machine`. Core parts omit the space.
+in a period.
 
 [Composition](../engine/host/refusal.ts) refuses unknown or repeated grants.
 An outline reserves names for future contributions. Describe pages by id,
@@ -44,7 +44,7 @@ and closing hooks. The [host](../engine/host/host.ts) checks name conflicts
 and page positions across parts. An implemented [page](../kernel/page/README.md#how-does-a-page-reach-a-face)
 needs exactly one body, `blocks` or `code`. Even outlines need a title, an
 [icon](../kernel/page/icon.ts) from the list and an order from 1 without ties
-in the same space.
+in the program.
 
 The makers check [fields](closed.ts) and reject names they do not recognize.
 For entries and histories the [strict reader](strict.ts) expects one JSON

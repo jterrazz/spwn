@@ -105,16 +105,14 @@ describe('closed', () => {
         ]);
     });
 
-    // invariant: each of the twenty-two commands declared `bare`, and the seven extensions of the Machine domain that
-    // declare one, give their noun the call of their verb, every noun that `COMMANDS.md` writes with a verb in
-    // brackets; the Agent space's bridge, dropped with its extension, gives none.
+    // invariant: each of the fifteen commands declared `bare`, and the seven extensions that declare one, give their noun
+    // the call of their verb, every noun that `COMMANDS.md` writes with a verb in brackets.
     test('testEveryBareNounIsTheCallOfItsCommand', () => {
         // Given - the list of commands, and the extensions the program composes
         const [excepted] = declared();
         const nouns: Readonly<Record<string, string>> = {
             accounts: 'accounts.list',
             activity: 'activity.show',
-            agents: 'agents.list',
             automations: 'automations.list',
             awake: 'awake.show',
             configuration: 'configuration.show',
@@ -130,25 +128,18 @@ describe('closed', () => {
             plugins: 'plugins.list',
             ports: 'ports.list',
             preferences: 'preferences.show',
-            projects: 'projects.list',
-            sandboxes: 'sandboxes.list',
             servers: 'servers.list',
             settings: 'settings.list',
-            skills: 'skills.list',
             sources: 'sources.list',
             storage: 'storage.show',
-            studio: 'studio.show',
-            teams: 'teams.list',
             vault: 'vault.list',
-            workflows: 'workflows.list',
         };
 
-        // Then - the 29 nouns reach the call of their verb, and the bridge reaches none
-        expect(Object.keys(nouns)).toHaveLength(29);
+        // Then - the 22 nouns reach the call of their verb
+        expect(Object.keys(nouns)).toHaveLength(22);
         expect(
             Object.fromEntries(Object.keys(nouns).map((noun) => [noun, excepted[noun]])),
         ).toStrictEqual(nouns);
-        expect(excepted.bridge).toBeUndefined();
     });
 
     // invariant: with the engine not there, only a command that names a call the program recalls reaches the memory:

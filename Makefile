@@ -479,7 +479,7 @@ guest-ssh: bun ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: ssh2 on B
 	mkdir -p .artifacts/ssh2
 	bash specs/adapters/ssh2/run.sh $(CURDIR)/.artifacts/ssh2/world.json bun test ./specs/adapters/ssh2
 
-# invariant: every story of the command line runs, the parked ones too: a marker under .artifacts/cli-stories tells
+# invariant: every story of the command line runs: a marker under .artifacts/cli-stories tells
 # the cli project to run every story file, and not only those `specs/stories/passing.txt` lists, for the length of
 # the run, and is removed by a trap when the run ends, however it ends; the targets that run the listed stories remove
 # it first, so a run that was killed leaves no marker under them. The runner's failures

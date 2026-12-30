@@ -1,5 +1,4 @@
 import { defineCall } from '../../../../../extension/bind.ts';
-import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension, Grant } from '../../../../../extension/extension.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
 import { writes } from '../../../../../extension/vocabulary.ts';
@@ -11,7 +10,7 @@ import { wire } from '../../../../../kernel/schema/schema.ts';
 import { admitting } from '../../../../device/contract/presented.ts';
 import type { Authorized, RootPort } from '../../../../system/contract/root.ts';
 import { over } from '../../../composition.ts';
-import type { Core, Spaces } from '../../../composition.ts';
+import type { Core, Machinery } from '../../../composition.ts';
 import { awake } from '../opened.ts';
 
 // value: what a port of root of the proofs heard: each plan's steps, each command run, each end, and how many times it
@@ -143,7 +142,6 @@ export function lifter(grants: readonly Grant[], plans: Plan[], lifting: Lifting
             lifting.opened?.push(machine.name());
             await ask(context, machine, 'lower');
         },
-        space: machineSpace,
         summary: 'A part of the proofs that asks the engine for a plan of admin steps.',
     };
 }
@@ -152,7 +150,7 @@ export function lifter(grants: readonly Grant[], plans: Plan[], lifting: Lifting
 export type Reach = ((context: Context, machine: Machine) => Promise<RootPort>) | undefined;
 
 // value: the engine composed over one part, every machine there, and the port of root handed.
-export function rootCore(reach: Reach, part: Extension, spaces: Spaces = {}): Core {
+export function rootCore(reach: Reach, part: Extension, machinery: Machinery = {}): Core {
     return over(
         { started: { pid: 0, since: '', socket: '' } },
         {
@@ -160,7 +158,7 @@ export function rootCore(reach: Reach, part: Extension, spaces: Spaces = {}): Co
                 locate: async (_context, machine) => await Promise.resolve(machine),
             }),
             root: () => reach,
-            ...spaces,
+            ...machinery,
         },
         part,
     );

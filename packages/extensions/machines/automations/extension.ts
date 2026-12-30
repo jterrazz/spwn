@@ -8,7 +8,6 @@ import {
     homeFiles,
     layersIcon,
     listing,
-    machineSpace,
     on,
     onMachine,
     runOnMachine,
@@ -61,7 +60,6 @@ export function automations(): Extension {
     return defineExtension({
         name: 'automations',
         summary: 'See what runs on a Mac with no window, and remove it from a guest Mac.',
-        space: machineSpace,
         adapters: [adapted('jobs', [on('macos')])],
         grants: [runOnMachine, homeFiles],
         home: [folder],

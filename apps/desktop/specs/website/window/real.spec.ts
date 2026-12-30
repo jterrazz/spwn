@@ -320,7 +320,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await shown(page, 'main h1:text-is("Agent workspace")');
         await main.locator('summary').filter({ hasText: 'File and details' }).press('Enter');
         await shown(page, 'main dd:text-is("@spwn/agent-workspace")');
-        await expect(visible(main)).resolves.not.toContain('What the agent gets');
+        await expect(visible(main)).resolves.not.toContain('What the machine gets');
         await page.context().close();
     });
 

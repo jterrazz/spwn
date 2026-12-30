@@ -25,7 +25,7 @@ const keyed = 'a global of the runtime is reached by a dotted name alone, so tha
 const aside =
     'a member of the module of files is called where it is named, behind packages/core/engine/system alone, so that the doors read what it does';
 
-const specAdapter = 'packages/primitives/spec/internal/infrastructure/files/files.ts';
+const specAdapter = 'packages/primitives/trace/internal/infrastructure/files/files.ts';
 
 const doorIndex = 'packages/core/engine/system/internal/infrastructure/local/index.ts';
 
@@ -220,8 +220,8 @@ export const fixturesI06: readonly Fixture[] = [
     {
         rule: 'I-06',
         breaks: 'a domain that reads a file',
-        patch: { 'packages/primitives/board/internal/domain/board.ts': "import { readFileSync } from 'node:fs';\n" },
-        says: [`packages/primitives/board/internal/domain/board.ts: imports node:fs: ${pure}`],
+        patch: { 'packages/primitives/library/internal/domain/shelf.ts': "import { readFileSync } from 'node:fs';\n" },
+        says: [`packages/primitives/library/internal/domain/shelf.ts: imports node:fs: ${pure}`],
     },
     {
         rule: 'I-06',
@@ -232,35 +232,35 @@ export const fixturesI06: readonly Fixture[] = [
     {
         rule: 'I-06',
         breaks: 'a contract that opens a socket',
-        patch: { 'packages/primitives/board/contract/post.ts': "import { connect } from 'node:net';\n" },
-        says: [`packages/primitives/board/contract/post.ts: imports node:net: ${pure}`],
+        patch: { 'packages/primitives/library/contract/post.ts': "import { connect } from 'node:net';\n" },
+        says: [`packages/primitives/library/contract/post.ts: imports node:net: ${pure}`],
     },
     {
         rule: 'I-06',
         breaks: 'a domain that runs a program through the global of Bun',
-        patch: { 'packages/primitives/board/internal/domain/board.ts': "export const ran = Bun.spawnSync(['true']);\n" },
-        says: [`packages/primitives/board/internal/domain/board.ts: says Bun.spawnSync: ${pure}`],
+        patch: { 'packages/primitives/library/internal/domain/shelf.ts': "export const ran = Bun.spawnSync(['true']);\n" },
+        says: [`packages/primitives/library/internal/domain/shelf.ts: says Bun.spawnSync: ${pure}`],
     },
     {
         rule: 'I-06',
         breaks: 'a contract that names a type of the database of Bun',
-        patch: { 'packages/primitives/board/contract/post.ts': "import type { Database } from 'bun:sqlite';\n" },
-        says: [`packages/primitives/board/contract/post.ts: imports bun:sqlite: ${pure}`],
+        patch: { 'packages/primitives/library/contract/post.ts': "import type { Database } from 'bun:sqlite';\n" },
+        says: [`packages/primitives/library/contract/post.ts: imports bun:sqlite: ${pure}`],
     },
 ];
 
 export const fixturesI16: readonly Fixture[] = [
     {
         rule: 'I-16',
-        breaks: 'a brick of a space that runs a program itself',
+        breaks: 'a machine brick that runs a program itself',
         patch: { 'packages/core/machine/machine/composition.ts': "import { spawn } from 'node:child_process';\n" },
         says: [`packages/core/machine/machine/composition.ts: imports node:child_process: ${runs}`],
     },
     {
         rule: 'I-16',
         breaks: 'an adapter of a primitive that opens the network',
-        patch: { 'packages/primitives/board/internal/infrastructure/files/files.ts': "import { connect } from 'node:net';\n" },
-        says: [`packages/primitives/board/internal/infrastructure/files/files.ts: imports node:net: ${network}`],
+        patch: { 'packages/primitives/library/internal/infrastructure/files/files.ts': "import { connect } from 'node:net';\n" },
+        says: [`packages/primitives/library/internal/infrastructure/files/files.ts: imports node:net: ${network}`],
     },
     {
         rule: 'I-16',
@@ -296,9 +296,9 @@ export const fixturesI16: readonly Fixture[] = [
         rule: 'I-16',
         breaks: 'an adapter of a primitive that opens a file',
         patch: {
-            'packages/primitives/spec/internal/infrastructure/files/files.ts': "import { openSync } from 'node:fs';\nopenSync('spec', 'r');\n",
+            'packages/primitives/trace/internal/infrastructure/files/files.ts': "import { openSync } from 'node:fs';\nopenSync('spec', 'r');\n",
         },
-        says: [`packages/primitives/spec/internal/infrastructure/files/files.ts: says openSync: ${read}`],
+        says: [`packages/primitives/trace/internal/infrastructure/files/files.ts: says openSync: ${read}`],
     },
     {
         rule: 'I-16',
@@ -333,14 +333,14 @@ export const fixturesI16: readonly Fixture[] = [
     {
         rule: 'I-16',
         breaks: 'an adapter of a primitive that imports syscall',
-        patch: { 'packages/primitives/spec/internal/infrastructure/files/files.ts': "process.dlopen({ exports: {} }, 'door.node');\n" },
-        says: [`packages/primitives/spec/internal/infrastructure/files/files.ts: says process.dlopen: ${door}`],
+        patch: { 'packages/primitives/trace/internal/infrastructure/files/files.ts': "process.dlopen({ exports: {} }, 'door.node');\n" },
+        says: [`packages/primitives/trace/internal/infrastructure/files/files.ts: says process.dlopen: ${door}`],
     },
     {
         rule: 'I-16',
         breaks: 'an adapter of a primitive that opens a file below a folder of its own',
-        patch: { 'packages/primitives/spec/internal/infrastructure/files/files.ts': "export const spec = Bun.file('spec');\n" },
-        says: [`packages/primitives/spec/internal/infrastructure/files/files.ts: says Bun.file: ${read}`],
+        patch: { 'packages/primitives/trace/internal/infrastructure/files/files.ts': "export const spec = Bun.file('spec');\n" },
+        says: [`packages/primitives/trace/internal/infrastructure/files/files.ts: says Bun.file: ${read}`],
     },
     {
         rule: 'I-16',
@@ -418,7 +418,7 @@ export const fixturesI17: readonly Fixture[] = [
     },
     {
         rule: 'I-17',
-        breaks: 'the file that names the bricks of the spaces opens the home again for a space',
+        breaks: 'the file that names the machine bricks opens the home again for one',
         patch: { 'packages/core/engine/engine/home.ts': opensHome, 'packages/core/core.ts': 'export const files = system.Folder(home);\n' },
         says: [`the home is opened in 2 places, packages/core/engine/engine/home.ts, packages/core/core.ts: ${opened}`],
     },

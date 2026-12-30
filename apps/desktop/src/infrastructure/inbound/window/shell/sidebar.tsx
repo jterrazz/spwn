@@ -7,8 +7,6 @@ import { Ghost } from '../parts/ghost.tsx';
 import { Icon } from '../parts/icons.tsx';
 import type { IconName } from '../parts/icons.tsx';
 import { Refused } from './refused.tsx';
-import { Space } from './space.tsx';
-import type { Soon } from './space.tsx';
 import { current, Tree } from './tree.tsx';
 import { engineName, plural } from './view.ts';
 import type { ShellView } from './view.ts';
@@ -151,16 +149,12 @@ function EngineLine({
 }
 
 export function Sidebar({
-    note,
     open,
     route,
-    soon,
     view,
 }: {
-    readonly note: null | Soon;
     readonly open: Open;
     readonly route: Route;
-    readonly soon: (space: null | Soon) => void;
     readonly view: ShellView;
 }): ReactElement {
     const at = path(route);
@@ -173,7 +167,6 @@ export function Sidebar({
                     <i />
                 </span>
             </div>
-            <Space note={note} press={soon} />
             <nav aria-label="Pages" className="nl">
                 <Pages at={at} now={view.now} open={open} />
                 <Tree at={at} devices={view.devices} open={open} />

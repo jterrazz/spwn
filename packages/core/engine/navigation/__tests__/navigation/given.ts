@@ -25,15 +25,22 @@ async function disk(_context: Context, machine: string): Promise<Document> {
     return await Promise.resolve(document({ says: `The disk of ${machine}.` }));
 }
 
-// value: what a proof hands the brick: a page of blocks of the Machine space, a page of code of the core, a page of
-// code of the Machine space given after the one it is listed before, and two machines, one of which refuses.
+// value: what a proof hands the brick: a page of blocks of an extension, a page of code of the core, a page of
+// code of an extension given after the one it is listed before, and two machines, one of which refuses.
 export function given(machines?: Machines): Given {
     return {
         machines,
         pages: [
-            { icon: 'database', id: 'disk', order: 2, read: disk, space: 'machine', title: 'Disk' },
+            {
+                extension: true,
+                icon: 'database',
+                id: 'disk',
+                order: 2,
+                read: disk,
+                title: 'Disk',
+            },
             { icon: 'grid', id: 'overview', order: 1, title: 'Overview' },
-            { icon: 'arrows', id: 'lamp', order: 1, space: 'machine', title: 'Lamp' },
+            { extension: true, icon: 'arrows', id: 'lamp', order: 1, title: 'Lamp' },
         ],
     };
 }
@@ -46,7 +53,7 @@ async function templates(): Promise<Document> {
     throw await Promise.resolve(asleep.of('the templates'));
 }
 
-// value: a page of the Machine space read over every machine, which says the scope, the span and the machines it was
+// value: a page read over every machine, which says the scope, the span and the machines it was
 // handed, and the machine where its part is off.
 export function fleet(machines: Machines): Given {
     return {
@@ -62,6 +69,7 @@ export function fleet(machines: Machines): Given {
                     await Promise.resolve(
                         document({ says: `${scope} ${span} ${scoped.join(',')}` }),
                     ),
+                extension: true,
                 icon: 'pulse',
                 id: 'load',
                 on: async (_context: Context, machine: string) =>
@@ -69,17 +77,15 @@ export function fleet(machines: Machines): Given {
                 order: 1,
                 read: async (_context: Context, machine: string, span: string) =>
                     await Promise.resolve(document({ says: `${machine} ${span}` })),
-                space: 'machine',
                 title: 'Load',
             },
         ],
     };
 }
 
-// value: the pages of the Machine space read once a proof hands the brick, two lists in one group given out of their
-// order, one of which its brick refuses, a list its brick does not answer yet, and an outline; beside them, what the
-// Agent and OS spaces would give: a list of each, an outline and a page of blocks of a machine.
-export function spaces(machines: Machines): Given {
+// value: the pages read once a proof hands the brick, two lists in one group given out of their
+// order, one of which its brick refuses, a list its brick does not answer yet, and an outline.
+export function lists(machines: Machines): Given {
     return {
         machines,
         pages: [
@@ -96,37 +102,23 @@ export function spaces(machines: Machines): Given {
                 icon: 'box',
                 id: 'templates',
                 order: 1,
-                space: 'machine',
                 title: 'Templates',
                 whole: templates,
             },
             { group: 'Store', icon: 'shapes', id: 'plugins', order: 3, title: 'Plugins' },
-            { icon: 'checklist', id: 'atlas', order: 4, outline: true, title: 'Atlas' },
             {
-                group: 'Crew',
-                icon: 'agent',
-                id: 'crew',
-                order: 1,
-                space: 'agent',
-                title: 'Crew',
-                whole: images,
+                extension: true,
+                icon: 'checklist',
+                id: 'atlas',
+                order: 4,
+                outline: true,
+                title: 'Atlas',
             },
-            {
-                group: 'Work',
-                icon: 'flow',
-                id: 'runs',
-                order: 1,
-                space: 'os',
-                title: 'Runs',
-                whole: images,
-            },
-            { icon: 'shapes', id: 'ledger', order: 1, outline: true, space: 'os', title: 'Ledger' },
-            { icon: 'server', id: 'team', order: 1, read: disk, space: 'agent', title: 'Team' },
         ],
     };
 }
 
-// value: the pages of the Machine space read once a proof hands the brick, a list that opens a thing under its name,
+// value: the pages read once a proof hands the brick, a list that opens a thing under its name,
 // which says what it was handed, beside one that opens nothing.
 export function opening(machines: Machines): Given {
     return {

@@ -15,7 +15,6 @@ export const TOKENS: readonly (readonly [string, unknown])[] = [
         {
             edge: 'rgba(255, 255, 255, 0.14)',
             hair: 'rgba(255, 255, 255, 0.08)',
-            lit: 'rgba(255, 255, 255, 0.09)',
             strong: 'rgba(255, 255, 255, 0.3)',
         },
     ],
@@ -92,19 +91,13 @@ export const TOKENS: readonly (readonly [string, unknown])[] = [
             row: '44px',
             row2: '56px',
             tab: '40px',
-            'tab-h': '36px',
         },
     ],
-    [
-        'radii',
-        { 'r-card': '12px', 'r-ctl': '6px', 'r-pill': '999px', 'r-row': '8px', 'r-tab': '10px' },
-    ],
+    ['radii', { 'r-card': '12px', 'r-ctl': '6px', 'r-pill': '999px', 'r-row': '8px' }],
     [
         'curves',
         {
             ease: 'cubic-bezier(0.2, 0, 0, 1)',
-            pitch: '0.5s cubic-bezier(0.2, 0.8, 0.2, 1)',
-            slide: '0.34s cubic-bezier(0.3, 1.25, 0.5, 1)',
             spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
         },
     ],

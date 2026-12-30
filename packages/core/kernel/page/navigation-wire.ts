@@ -37,13 +37,11 @@ const inbox = wire.vocabulary('Inbox', { needs: entries, waits: entries });
 
 const waiting = wire.vocabulary('Waiting', { inbox: whole, settings: whole });
 
-// value: the navigation as the wire carries it: the tree of each of the three spaces, the inbox, the places, and what
+// value: the navigation as the wire carries it: the tree of the machines, the inbox, the places, and what
 // waits outside them.
 export const navigationWire = wire.vocabulary('Navigation', {
-    agent: groups,
     inbox: wire.sometimes(inbox),
     machine: groups,
-    os: groups,
     places: wire.sometimes(wire.list(place)),
     waiting: wire.sometimes(waiting),
 });

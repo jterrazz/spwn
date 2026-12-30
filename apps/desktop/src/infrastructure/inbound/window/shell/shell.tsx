@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ReactElement, RefObject } from 'react';
 
 import type { Ask, Opens } from '../../../../application/fleet/acts.ts';
@@ -25,7 +25,6 @@ import { useNoticed } from './noticed.ts';
 import { useRail } from './rail.tsx';
 import { Sidebar } from './sidebar.tsx';
 import { Skip } from './skip.tsx';
-import type { Soon } from './space.tsx';
 import { cutOf } from './stale.tsx';
 import { Top } from './top.tsx';
 import { deviceOf } from './view.ts';
@@ -171,22 +170,11 @@ type WindowProps = {
     readonly address: Addressed;
     readonly drawer: Drawer;
     readonly nav: RefObject<HTMLElement | null>;
-    readonly note: null | Soon;
     readonly open: (route: Route) => void;
     readonly page: RefObject<HTMLDivElement | null>;
-    readonly setNote: (note: null | Soon) => void;
     readonly shown: Shown;
 };
-function Window({
-    address,
-    drawer,
-    nav,
-    note,
-    open,
-    page,
-    setNote,
-    shown,
-}: WindowProps): ReactElement {
+function Window({ address, drawer, nav, open, page, shown }: WindowProps): ReactElement {
     const rail = useRail(drawer.small);
     const cut = useRef(false);
     cut.current = cutOf(shown.view.refreshing, cut.current);
@@ -203,13 +191,7 @@ function Window({
                         ref={nav}
                         role={drawer.open ? 'dialog' : undefined}
                     >
-                        <Sidebar
-                            note={note}
-                            open={open}
-                            route={address.route}
-                            soon={setNote}
-                            view={shown.view}
-                        />
+                        <Sidebar open={open} route={address.route} view={shown.view} />
                     </aside>
                     {rail.handle}
                     {rail.toggle}
@@ -237,13 +219,11 @@ export function Shell(shown: Shown): ReactElement {
     const nav = useRef<HTMLElement>(null);
     const page = useRef<HTMLDivElement>(null);
     const drawer = useDrawer(nav);
-    const [note, setNote] = useState<null | Soon>(null);
     const own = useVoice();
     const { announce, said } = shown.voice ?? own;
     const { open: opened } = address;
     const open = useCallback(
         (to: Route): void => {
-            setNote(null);
             if (phone()) {
                 drawer.show(false);
             }
@@ -255,12 +235,7 @@ export function Shell(shown: Shown): ReactElement {
     useToldAt(address, shown.moved);
     useOwnTab(address, shown.view, shown.tabs);
     useNoticed(shown.shell, shown.view, open, address.route);
-    useKeys(
-        useMemo(
-            () => ({ drawer, find: shown.find, nav, note, setNote }),
-            [drawer, shown.find, note],
-        ),
-    );
+    useKeys(useMemo(() => ({ drawer, find: shown.find, nav }), [drawer, shown.find]));
     const given = usePageContext(shown, address, open, announce);
     return (
         <PageGiven.Provider value={given}>
@@ -275,10 +250,8 @@ export function Shell(shown: Shown): ReactElement {
                 address={address}
                 drawer={drawer}
                 nav={nav}
-                note={note}
                 open={open}
                 page={page}
-                setNote={setNote}
                 shown={shown}
             />
             <div aria-live="polite" className="vh-only" id="live" role="status">

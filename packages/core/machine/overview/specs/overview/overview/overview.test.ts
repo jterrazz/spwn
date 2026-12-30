@@ -371,7 +371,7 @@ describe('overview', () => {
 
         // When - each concept of the API is run on it
         const said: string[] = [];
-        for (const [name, refusals] of conformances(part)) {
+        for (const [name, refusals] of conformances(part, true)) {
             const refused = await refusals();
             said.push(...refused.map((one) => `${name}: ${one}`));
         }

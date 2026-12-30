@@ -71,7 +71,7 @@ function entry(path: string, base64: string): string {
 
 // invariant: split at directory and plugin initial boundaries so additions stay local.
 // Each entry takes at most two lines. Even a single large plugin can span pages.
-const boundaries = ['plugins/', 'plugins/g', 'plugins/n', 'plugins/t', 'teams/'];
+const boundaries = ['plugins/', 'plugins/g', 'plugins/n', 'plugins/t', 'templates/'];
 const capacity = 100;
 
 export function emit(root = folder): Readonly<Record<string, string>> {

@@ -43,29 +43,29 @@ function owned(): Given {
             },
             {
                 every: across,
+                extension: true,
                 icon: 'pulse',
                 id: 'activity',
                 order: 1,
                 read: said,
-                space: 'machine',
                 title: 'Activity',
             },
             {
+                extension: true,
                 icon: 'database',
                 id: 'storage',
                 order: 2,
                 read: said,
-                space: 'machine',
                 title: 'Storage',
             },
             {
+                extension: true,
                 icon: 'server',
                 id: 'servers',
                 on: async (_context: Context, machine: string) =>
                     await Promise.resolve(machine !== 'off'),
                 order: 7,
                 read: said,
-                space: 'machine',
                 title: 'Servers',
             },
         ],
@@ -85,7 +85,7 @@ const extensions =
     '{"entries":[{"label":"Activity","mark":"pulse","nested":false,"page":"machine/activity"},{"label":"Storage","mark":"database","nested":false,"page":"machine/storage"},{"label":"Servers","mark":"server","nested":false,"page":"machine/servers"}],"title":"Extensions"}';
 
 describe('extensions', () => {
-    test('the Machine tree opens on the core pages and lists every living extension of the space, each once', async () => {
+    test('the Machine tree opens on the core pages and lists every living extension, each once', async () => {
         // Given - the core's Overview, the Library and the Journal, and three extensions, two read one machine at a time
         const handlers = compose(owned());
 

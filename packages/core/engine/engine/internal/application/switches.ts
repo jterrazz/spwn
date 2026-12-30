@@ -18,7 +18,7 @@ import type { Entries } from './entries.ts';
 import { removalOf, turningOf } from './foretold.ts';
 import type { Turning } from './foretold.ts';
 
-// value: what the file a machine follows declares under one key, as the space that owns the file reads it: the file's
+// value: what the file a machine follows declares under one key, as the machinery that owns the file reads it: the file's
 // name and the document under the key, empty when the file says nothing there; follows is false for a machine that
 // follows no file.
 export type Declared = (
@@ -30,7 +30,7 @@ export type Declared = (
 // value: what the switches are handed: the extensions the program listed, none known here by name; the ones off for a
 // machine until its owner turns them on there, each marked `opt`; the ones that let something go as they turn off
 // (`leaves`); the id of the machine a word names; the book of the
-// memory, opened once the memory is; and what the file a machine follows declares, that it follows none when no space
+// memory, opened once the memory is; and what the file a machine follows declares, that it follows none when no machinery
 // reads a file.
 export type Given = {
     readonly book: () => Book<Switch>;
@@ -56,7 +56,7 @@ export class Switches {
         this.chosen = new Chosen(given);
     }
 
-    // value: whether a switch turns the part of that name: an extension the program listed, never a part of a space.
+    // value: whether a switch turns the part of that name: an extension the program listed, never a part of the core.
     holds(name: string): boolean {
         return this.#given.names.includes(name);
     }

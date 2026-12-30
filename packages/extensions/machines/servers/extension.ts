@@ -5,7 +5,6 @@ import {
     defineExtension,
     freeGrammar,
     keepRunning,
-    machineSpace,
     onMachine,
     runOnMachine,
     serverIcon,
@@ -111,7 +110,6 @@ export function servers(): Extension {
                 title: 'Servers',
             },
         ],
-        space: machineSpace,
         summary: 'Keep a machine running as a server, and check that it answers.',
     });
 }

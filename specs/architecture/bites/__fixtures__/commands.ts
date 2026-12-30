@@ -1,12 +1,12 @@
 import { brick } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const board = {
-    'packages/primitives/board/brick.yaml': brick(
-        'board',
+const shelf = {
+    'packages/primitives/library/brick.yaml': brick(
+        'shelf',
         'living',
         'needs: [packages/core/kernel/call]\n',
-        'publishes:\n    calls: [board.post]\n',
+        'publishes:\n    calls: [shelf.post]\n',
     ),
 };
 
@@ -26,20 +26,20 @@ export const fixturesI39: readonly Fixture[] = [
         rule: 'I-39',
         breaks: 'a sentence that shows a command with no program, whole or with a value in it',
         patch: {
-            ...board,
+            ...shelf,
             'packages/core/kernel/call/told.ts':
-                "export const told = 'write it again with `board post`';\nexport const named = (name: string) => `run \\`board post ${name}\\``;\n",
+                "export const told = 'write it again with `shelf post`';\nexport const named = (name: string) => `run \\`shelf post ${name}\\``;\n",
         },
         says: [
-            bare('packages/core/kernel/call/told.ts', 1, 'board post'),
-            bare('packages/core/kernel/call/told.ts', 2, 'board post'),
+            bare('packages/core/kernel/call/told.ts', 1, 'shelf post'),
+            bare('packages/core/kernel/call/told.ts', 2, 'shelf post'),
         ],
     },
     {
         rule: 'I-39',
         breaks: 'a row whose fix is a command whole, with no program',
-        patch: { ...board, 'packages/core/kernel/call/told.ts': "export const row = { fix: 'board post' };\n" },
-        says: [bare('packages/core/kernel/call/told.ts', 1, 'board post')],
+        patch: { ...shelf, 'packages/core/kernel/call/told.ts': "export const row = { fix: 'shelf post' };\n" },
+        says: [bare('packages/core/kernel/call/told.ts', 1, 'shelf post')],
     },
     {
         rule: 'I-39',
@@ -58,13 +58,13 @@ export const fixturesI39: readonly Fixture[] = [
         rule: 'I-39',
         breaks: 'a sentence composed as it runs that names the release, whatever program says it',
         patch: {
-            ...board,
+            ...shelf,
             ...listed,
             'packages/core/kernel/call/told.ts':
-                "export const told = 'run `spwn board post`';\nexport const again = (name: string) => `${name}: run \\`spwn open\\``;\n",
+                "export const told = 'run `spwn shelf post`';\nexport const again = (name: string) => `${name}: run \\`spwn open\\``;\n",
         },
         says: [
-            released('packages/core/kernel/call/told.ts', 1, 'board post'),
+            released('packages/core/kernel/call/told.ts', 1, 'shelf post'),
             released('packages/core/kernel/call/told.ts', 2, 'open'),
         ],
     },
@@ -72,24 +72,24 @@ export const fixturesI39: readonly Fixture[] = [
         rule: 'I-39',
         breaks: 'a declaration that shows a command with no program: a contract, a failure and a question',
         patch: {
-            ...board,
-            'packages/core/kernel/call/contract/post.ts': "export const says = 'what `board post` wrote';\n",
+            ...shelf,
+            'packages/core/kernel/call/contract/post.ts': "export const says = 'what `shelf post` wrote';\n",
             'packages/core/kernel/call/modes.ts':
-                "class Mode {\n    constructor(readonly said: object) {}\n}\nexport const gone = new Mode({ repair: 'run `board post`' });\n",
-            'packages/primitives/board/asked.ts':
-                "export const asked = { question: { loses: 'nothing: `board post` brings it back' } };\n",
+                "class Mode {\n    constructor(readonly said: object) {}\n}\nexport const gone = new Mode({ repair: 'run `shelf post`' });\n",
+            'packages/primitives/library/asked.ts':
+                "export const asked = { question: { loses: 'nothing: `shelf post` brings it back' } };\n",
         },
         says: [
-            bare('packages/core/kernel/call/contract/post.ts', 1, 'board post', 'spwn'),
-            bare('packages/core/kernel/call/modes.ts', 4, 'board post', 'spwn'),
-            bare('packages/primitives/board/asked.ts', 1, 'board post', 'spwn'),
+            bare('packages/core/kernel/call/contract/post.ts', 1, 'shelf post', 'spwn'),
+            bare('packages/core/kernel/call/modes.ts', 4, 'shelf post', 'spwn'),
+            bare('packages/primitives/library/asked.ts', 1, 'shelf post', 'spwn'),
         ],
     },
 ];
 
 const page = {
     'docs/reference/commands.md':
-        '| `spwn board post`, `spwn board` | `board.post` | No |  | `--on <machine>` |\n| `spwn reset` | `memory.reset` | No |  | `--record <record>` |\n',
+        '| `spwn shelf post`, `spwn shelf` | `shelf.post` | No |  | `--on <machine>` |\n| `spwn reset` | `memory.reset` | No |  | `--record <record>` |\n',
 };
 
 const typed = {
@@ -115,13 +115,13 @@ export const fixturesI40: readonly Fixture[] = [
         patch: {
             ...page,
             'packages/core/kernel/call/told.ts':
-                "const program = 'spwn';\nexport const told = (id: string) => ({ fix: `${program} board status ${id}` });\nexport const again = `run \\`${program} post\\``;\n",
-            'store/machines/plugins/board.yaml': "checks:\n    - fix: 'run `spwn board drop`'\n",
+                "const program = 'spwn';\nexport const told = (id: string) => ({ fix: `${program} shelf status ${id}` });\nexport const again = `run \\`${program} post\\``;\n",
+            'store/machines/plugins/shelf.yaml': "checks:\n    - fix: 'run `spwn shelf drop`'\n",
         },
         says: [
-            absent('packages/core/kernel/call/told.ts', 2, 'board status …', 'is no command'),
+            absent('packages/core/kernel/call/told.ts', 2, 'shelf status …', 'is no command'),
             absent('packages/core/kernel/call/told.ts', 3, 'post', 'is no command'),
-            absent('store/machines/plugins/board.yaml', 2, 'board drop', 'is no command'),
+            absent('store/machines/plugins/shelf.yaml', 2, 'shelf drop', 'is no command'),
         ],
     },
     {
@@ -129,12 +129,12 @@ export const fixturesI40: readonly Fixture[] = [
         breaks: 'a guide that shows a command the reference does not have, in a block and in a sentence',
         patch: {
             ...page,
-            'docs/start/board.md':
-                '# Board\n\n```sh\nspwn board drop notes\n```\n\nThen run `spwn reset --fresh`.\n',
+            'docs/start/shelf.md':
+                '# Shelf\n\n```sh\nspwn shelf drop notes\n```\n\nThen run `spwn reset --fresh`.\n',
         },
         says: [
-            absent('docs/start/board.md', 4, 'board drop notes', 'is no command'),
-            absent('docs/start/board.md', 7, 'reset --fresh', 'has no option --fresh'),
+            absent('docs/start/shelf.md', 4, 'shelf drop notes', 'is no command'),
+            absent('docs/start/shelf.md', 7, 'reset --fresh', 'has no option --fresh'),
         ],
     },
     {
@@ -161,10 +161,10 @@ export const fixturesI40: readonly Fixture[] = [
             ...page,
             ...typed,
             'packages/core/kernel/call/contract/post.ts':
-                "export const says = 'run `spwn call board.post --on dev`, then `spwn memory dump --all`';\n",
+                "export const says = 'run `spwn call shelf.post --on dev`, then `spwn memory dump --all`';\n",
         },
         says: [
-            ['call board.post --on dev', '--on', 'apps/cli/commands.yaml'],
+            ['call shelf.post --on dev', '--on', 'apps/cli/commands.yaml'],
             ['memory dump --all', '--all', 'packages/core/engine/memory/skill/SKILL.md'],
         ].map(([shown = '', flag = '', by]) =>
             absent(
@@ -195,23 +195,23 @@ export const referencedKept: Readonly<Record<string, string>> = {
     ...page,
     ...typed,
     'packages/core/kernel/call/contract/reset.ts':
-        "export const says = 'run `spwn call board.post --input <json> --json` or `spwn memory dump --store board`';\nexport const about = 'a folder named `spwn notes`, one called `spwn board --draft`';\n",
+        "export const says = 'run `spwn call shelf.post --input <json> --json` or `spwn memory dump --store shelf`';\nexport const about = 'a folder named `spwn notes`, one called `spwn shelf --draft`';\n",
     'packages/core/kernel/call/contract/post.ts':
-        "export const says = 'run `spwn board --json`, `spwn memory reset --record <record>` or `spwn memory`';\n",
+        "export const says = 'run `spwn shelf --json`, `spwn memory reset --record <record>` or `spwn memory`';\n",
     'packages/core/kernel/call/told.ts':
-        "const program = 'spwn';\nexport const told = (on: string) => `run \\`${program} board post${on} --on dev -- ls --all\\``;\n",
-    'docs/start/board.md':
-        '# Board\n\n```sh\nspwn board --json\n```\n\nA machine named `spwn notes` stays. `spwn reset --record all` empties it.\n',
+        "const program = 'spwn';\nexport const told = (on: string) => `run \\`${program} shelf post${on} --on dev -- ls --all\\``;\n",
+    'docs/start/shelf.md':
+        '# Shelf\n\n```sh\nspwn shelf --json\n```\n\nA machine named `spwn notes` stays. `spwn reset --record all` empties it.\n',
 };
 
 // value: what the rule of the commands leaves alone: one shown with its program, one a contract or a declared failure
 // writes as the release's, words that are no command, and one in a comment.
 export const commandsKept: Readonly<Record<string, string>> = {
-    ...board,
+    ...shelf,
     ...listed,
     'packages/core/kernel/call/told.ts':
-        "// value: what `board post` answers.\nconst program = 'spwn';\nexport const told = `run \\`${program} board post\\``;\nexport const other = 'the key `board` and `open x`';\n",
+        "// value: what `shelf post` answers.\nconst program = 'spwn';\nexport const told = `run \\`${program} shelf post\\``;\nexport const other = 'the key `shelf` and `open x`';\n",
     'packages/core/kernel/call/modes.ts':
-        "class Mode {\n    constructor(readonly said: object) {}\n}\nexport const gone = new Mode({ repair: 'run `spwn board post`' });\n",
-    'packages/core/kernel/call/contract/post.ts': "export const says = 'what `spwn board post` wrote';\n",
+        "class Mode {\n    constructor(readonly said: object) {}\n}\nexport const gone = new Mode({ repair: 'run `spwn shelf post`' });\n",
+    'packages/core/kernel/call/contract/post.ts': "export const says = 'what `spwn shelf post` wrote';\n",
 };

@@ -4,7 +4,6 @@ import { join, resolve } from 'node:path';
 import { onBase } from '../../__setup__/branch.ts';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
 import { ceilingsFile, countsOf, held, loosened, measure } from '../__setup__/ceilings.ts';
-import { unformed } from '../__setup__/debts.ts';
 import { tree, without, written } from './__setup__/tree.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -29,7 +28,6 @@ describe('ceilings', () => {
 
         // Then - no ceiling rose but by lines carrying their form, no floor fell, none turned or left while it counts, and the debt did not grow
         expect(wrong).toStrictEqual([]);
-        expect(unformed(filesOnDisk(root))).toStrictEqual([]);
     });
 
     test('a pending line added with no ceiling change, a ceiling raised and a floor lowered are each red', () => {

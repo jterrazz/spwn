@@ -1,7 +1,6 @@
 extension: servers
 summary: 'Keep a machine running as a server, and check that it answers.'
 status: living
-space: machine
 opt: true
 grants:
     - run-on-machine

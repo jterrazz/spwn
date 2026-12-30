@@ -103,7 +103,6 @@ face core/extension/index.ts
     Sight  core/kernel/call/awaited.ts
     Sketch  core/kernel/page/cards.ts
     Sought  core/kernel/page/tree.ts
-    Space  core/extension/extension.ts
     Spark  core/kernel/page/cells.ts
     Split  core/kernel/page/block.ts
     Stage  core/kernel/page/walk.ts
@@ -202,7 +201,6 @@ face core/extension/index.ts
     list  core/kernel/page/facts.ts
     listing  core/extension/page.ts
     machinePlace  core/kernel/page/navigation.ts
-    machineSpace  core/extension/extension.ts
     marked  core/kernel/confirmation/known.ts
     measured  core/kernel/page/tile.ts
     megabytes  core/extension/page.ts
@@ -835,8 +833,6 @@ export declare const hostFiles: Grant;
     = "host-files"
 export declare const keepRunning: Grant;
     = "keep-running"
-export declare const machineSpace: Space;
-    = "machine"
 export declare const runAsRoot: Grant;
     = "run-as-root"
 export declare const runOnMachine: Grant;
@@ -845,7 +841,6 @@ export declare function defineExtension<const E extends Extension>(extension: E)
 export type Extension = {
     readonly name: string;
     readonly summary: string;
-    readonly space?: Space;
     readonly opt?: boolean;
     readonly adapters?: readonly Adapted[];
     readonly grants?: readonly Grant[];
@@ -881,7 +876,6 @@ export type Outlined = {
     readonly icon: Icon;
     readonly order: number;
 };
-export type Space = 'machine';
 
 file core/extension/key.ts
 export declare class Key {
@@ -1078,8 +1072,9 @@ export type ListedPage = {
     readonly reading?: PageLine;
     readonly title: string;
 };
-export type Navigation<Spaces extends string = 'machine'> = Readonly<Record<Spaces, readonly NavigationGroup[]>> & {
+export type Navigation = {
     readonly inbox?: NavigationInbox;
+    readonly machine: readonly NavigationGroup[];
     readonly places?: readonly NavigationPlace[];
     readonly waiting?: NavigationWaiting;
 };

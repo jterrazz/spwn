@@ -50,7 +50,7 @@ export class Findings {
     // invariant: every check the program was given is read on every machine that is there, in the order it was
     // given; none is known here by name.
     readonly #checks: readonly Judged[];
-    // value: the names of the machines that are there; none when no space gave any.
+    // value: the names of the machines that are there; none when no machinery gave any.
     readonly #machines: ((context: Context) => Promise<readonly string[]>) | undefined;
     // value: the other Macs that report what they need, in the order the link lists them, read again at each listing:
     // a Mac whose link closed, or whose channel of needs is off, reports nothing from then on.

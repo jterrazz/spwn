@@ -57,8 +57,6 @@ and I-08. A repository check alone does not run the toolchain's checks.
 
 ### Which files have special restrictions?
 
-- [I-32](__setup__/rules/drafts.ts) keeps draft imports out of the
-  program and references out of non-comment Makefile lines.
 - [I-33](__setup__/rules/words.ts) checks identifiers in `packages/test`.
   Avoid `sandbox`, `mock`, `fake`, `stub`, `world`, `shim` and `kit`,
   including plurals, and words beginning with `simulat`.
@@ -93,7 +91,7 @@ and I-08. A repository check alone does not run the toolchain's checks.
 - [I-41](__setup__/rules/cited.ts) refuses a comment that cites a plan, a
   review or a lot that is not in the repository. Write the reason itself, or
   nothing. It reads the lines that are a comment whole, in every language of
-  the tree outside `__drafts__`, and never a string or a comment after code.
+  the tree, and never a string or a comment after code.
 
 ### What must a call declare?
 
@@ -117,7 +115,7 @@ before changing a type or literal. Run `make generate` and review the diff.
 
 A ceiling says a debt does not grow. `make readiness` says whether one remains. It lists
 [each gap](readiness/__setup__/readiness.ts) and stays red until none is left.
-What waits for a later space is counted apart. Pass JUnit reports in `REPORTS`:
+Pass JUnit reports in `REPORTS`:
 
 - `.artifacts/reach/tests.xml`, which `make test` writes, names the tests this system skips;
 - the reports of `make real` make the suites of another host count as run.
@@ -138,8 +136,7 @@ reads it where the branch last took `origin/main`. If the file is absent there,
   obligations covered only by a closed-app result.
 - Ceilings for outstanding work can fall. The floor for passing story files can rise. Do not reverse a direction or remove a count still measured.
   The sum of ordinary debt cannot grow, even across renames.
-- [Exceptions](__setup__/debts.ts) let the count of
-  parked stories rise, each line with its space. It and the patches are outside the sum. The
+- [Patches](__setup__/debts.ts) are outside the sum. The
   retired-name and channel lists also sit outside it and cannot grow.
 - I-10 requires a full [patch record](patched.txt) per patched dependency.
   Give the name, exact version, lowercase SHA-256 of the patch, decision

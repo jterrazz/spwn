@@ -54,7 +54,7 @@ export default defineConfig({
             shipped:
                 'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
             stories:
-                'the lists of the stories of the command line, the ones that pass and the ones parked for a later space, held to the run and to the calls',
+                'the list of the stories of the command line that pass, held to the run and to the calls',
             workspace: 'the proofs of the workspace itself: the one Bun every target runs',
         },
     },

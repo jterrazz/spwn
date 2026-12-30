@@ -19,7 +19,7 @@ function accountsPage(page: string): string {
 const signIns = 'id: sign-ins, title: Sign-ins, icon: key, order: 1, pattern: table, call: accounts.list, blocks: true';
 
 function awakePage(page: string): string {
-    return `extension: awake\nsummary: 'It is awake.'\napi: 0\nstatus: outline\nspace: machine\npages:\n    - {${page}}\n`;
+    return `extension: awake\nsummary: 'It is awake.'\napi: 0\nstatus: outline\npages:\n    - {${page}}\n`;
 }
 
 const awakeShown = 'id: awake, title: Awake, icon: layers, order: 2, pattern: dashboard, call: awake.show, blocks: true';
@@ -83,10 +83,10 @@ export const fixturesP06: readonly Fixture[] = [
     },
     {
         rule: 'P-06',
-        breaks: 'two pages of one space at one place',
+        breaks: 'two pages at one place',
         patch: iconed({ [awake]: awakePage(awakeShown.replace('order: 2', 'order: 1')) }),
         says: [
-            `${awake}: the page awake is placed at 1, as the page sign-ins of ${accounts}: two pages of the space machine never tie`,
+            `${awake}: the page awake is placed at 1, as the page sign-ins of ${accounts}: two pages never tie`,
         ],
     },
 ];

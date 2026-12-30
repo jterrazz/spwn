@@ -6,7 +6,7 @@ import { FailureError, refused as refusedType } from '../../../../../kernel/fail
 import { Mode, unexpected } from '../../../../../kernel/failure/mode.ts';
 import { marker } from '../../../../../kernel/secret/value.ts';
 import { over } from '../../../composition.ts';
-import type { Line, Log, Process, Spaces, World } from '../../../composition.ts';
+import type { Line, Log, Machinery, Process, World } from '../../../composition.ts';
 
 const started = { pid: 41, since: '', socket: '' };
 
@@ -37,10 +37,10 @@ function ending(before = false): { readonly ends: boolean[]; readonly process: P
 // value: the failure a command was refused with, or none.
 async function failureOf(
     world: Omit<World, 'started'>,
-    spaces: Spaces,
+    machinery: Machinery,
     ...args: readonly string[]
 ): Promise<FailureError | undefined> {
-    const core = over({ started, ...world }, spaces, example());
+    const core = over({ started, ...world }, machinery, example());
     try {
         await new Program({ calls: core.calls, name: 'spwn' }).answer(background(), args, () => {});
         return undefined;
@@ -50,11 +50,11 @@ async function failureOf(
 }
 
 // value: the machines, as a fleet that cannot list them gives them, counting each time it was asked.
-function unlisted(said: unknown): { readonly asked: { count: number }; readonly spaces: Spaces } {
+function unlisted(said: unknown): { asked: { count: number }; readonly machinery: Machinery } {
     const asked = { count: 0 };
     return {
         asked,
-        spaces: {
+        machinery: {
             fleet: () => ({
                 names: async () => {
                     asked.count += 1;
@@ -68,10 +68,10 @@ function unlisted(said: unknown): { readonly asked: { count: number }; readonly 
 
 async function told(
     world: Omit<World, 'started'>,
-    spaces: Spaces,
+    machinery: Machinery,
     ...args: readonly string[]
 ): Promise<readonly [number, string, string]> {
-    const core = over({ started, ...world }, spaces, example());
+    const core = over({ started, ...world }, machinery, example());
     const [exit, answered, refused] = await new Program({ calls: core.calls, name: 'spwn' }).told(
         background(),
         args,
@@ -87,7 +87,7 @@ function fields(answered: string, name: string): readonly string[] {
 }
 
 // value: machines that stop each one but `db`, which ran not, and refuse to stop the one kept.
-function stopping(kept: string): Spaces {
+function stopping(kept: string): Machinery {
     return {
         fleet: () => ({
             names: async () => await Promise.resolve(['web', 'dev', 'db']),
@@ -117,12 +117,12 @@ describe('life', () => {
     test('testAQuitThatCannotNameTheMachinesItStopsRefuses', async () => {
         // Given - the engine held open over machines that cannot be listed
         const held = ending();
-        const { spaces } = unlisted(new Error('tart: the machines could not be listed'));
+        const { machinery } = unlisted(new Error('tart: the machines could not be listed'));
 
         // When - it is asked to quit and stop its machines
         const [exit, , refused] = await told(
             { process: held.process },
-            spaces,
+            machinery,
             'engine',
             'quit',
             '--stop-machines',
@@ -141,12 +141,12 @@ describe('life', () => {
     test('testAPlainQuitListsNoMachine', async () => {
         // Given - the engine held open over machines that cannot be listed
         const held = ending();
-        const { asked, spaces } = unlisted(new Error('tart: the machines could not be listed'));
+        const { asked, machinery } = unlisted(new Error('tart: the machines could not be listed'));
 
         // When - it is asked to quit
         const [exit, answered, refused] = await told(
             { process: held.process },
-            spaces,
+            machinery,
             'engine',
             'quit',
             '--yes',
@@ -180,7 +180,7 @@ describe('life', () => {
             saids.map(async (said) => {
                 const [, answered, refused] = await told(
                     { process: ending().process },
-                    unlisted(said).spaces,
+                    unlisted(said).machinery,
                     'engine',
                     'doctor',
                 );

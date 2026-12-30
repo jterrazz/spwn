@@ -1,5 +1,0 @@
-brick: design-system
-purpose: 'The tokens and the contract of one family of shapes, from which every theme is generated.'
-status: outline
-language: typescript
-needs: []
