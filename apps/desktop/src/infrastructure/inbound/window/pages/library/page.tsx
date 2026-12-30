@@ -17,6 +17,7 @@ import { checksOf, useHeard, valueOf, viewOf } from './heard.ts';
 import { Images } from './images.tsx';
 import { Machinefile } from './machinefile.tsx';
 import { Stated } from './stated.tsx';
+import { Unlisted } from './unlisted.tsx';
 
 import sheet from './library.css?inline';
 
@@ -27,6 +28,7 @@ type Acts = {
 };
 
 type Acting = Acts & {
+    readonly built: Fleet['built'];
     readonly filter: (query: Query) => void;
     readonly heard: Heard;
     readonly images: Fleet['images'];
@@ -104,7 +106,7 @@ function Opened(opened: Acting): ReactElement {
 }
 
 function Drawn(drawn: Acting): ReactElement {
-    const { act, docs, filter, heard, now, open, route, spawn } = drawn;
+    const { act, built, docs, filter, heard, now, open, route, spawn } = drawn;
     if (route.page === 'images') {
         return (
             <Images
@@ -130,6 +132,7 @@ function Drawn(drawn: Acting): ReactElement {
             operations={valueOf(heard.operations) ?? []}
             query={'query' in route ? route.query : {}}
             spawn={spawn}
+            unlisted={<Unlisted act={act} built={built} read={heard.unlisted} />}
         />
     );
 }
@@ -166,6 +169,7 @@ function Library(): ReactElement {
             </style>
             <Drawn
                 {...acts}
+                built={fleet.built}
                 filter={(query) => {
                     filter({ page: 'library', query });
                 }}

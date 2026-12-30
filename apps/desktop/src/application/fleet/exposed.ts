@@ -95,12 +95,14 @@ export type Left = {
 };
 
 // value: how an extension stands on one machine: on, off, not for this kind of machine, or unread with why; what
-// value: decided it, the choices beneath, and the file when the file decides.
+// value: decided it, the choices beneath, and the file when the file decides. `moved` names the shared source whose
+// value: clone moved since it was read, which is then why.
 export type Standing = {
     readonly all?: string;
     readonly default?: string;
     readonly file?: string;
     readonly from?: 'all' | 'default' | 'file' | 'switch';
+    readonly moved?: string;
     readonly own?: string;
     readonly says?: string;
     readonly state: 'absent' | 'off' | 'on' | 'unread';

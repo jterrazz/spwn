@@ -26,6 +26,18 @@ export async function available(
     );
 }
 
+// invariant: the disk asked is judged by one floor, the image's and the one of the system a machine made from it runs,
+// before the image is fetched and after, so a refusal names the least that is taken.
+export async function diskOf(
+    context: Context,
+    host: Making,
+    order: Order,
+    has: number,
+): Promise<number> {
+    const locked = await host.locks?.(context, order.image);
+    return disk(order.name, locked === true ? macOS : '', has, order.size.disk);
+}
+
 // invariant: preview and creation check the same source, guest minimum and host free space.
 export async function capacityOf(
     context: Context,
@@ -34,9 +46,7 @@ export async function capacityOf(
     given: { readonly source: Guest },
 ): Promise<number> {
     const { source } = given;
-    const locked = await host.locks?.(context, order.image);
-    const requested =
-        disk(order.name, locked === true ? macOS : '', source.disk, order.size.disk) || source.disk;
+    const requested = (await diskOf(context, host, order, source.disk)) || source.disk;
     const reason = await host.pressure?.(context, requested);
     if (reason !== undefined && reason !== '') {
         throw lowSpace.of(reason);

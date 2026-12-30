@@ -35,6 +35,7 @@ import type { Reaching } from './reached.ts';
 import { journalOf } from './reports.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { planOf } from './steps.ts';
+import { unlistedOf } from './unlisted.ts';
 import { runningOf, timedBy } from './usual.ts';
 
 // value: the updates this window has under way, which answer for themselves.
@@ -218,7 +219,7 @@ export function engineFleet(source: Link): Fleet {
     };
 }
 // value: the extensions the engine has, and what each may do.
-function listed(store: Store): Pick<Fleet, 'extensions' | 'permissions'> {
+function listed(store: Store): Pick<Fleet, 'extensions' | 'permissions' | 'unlisted'> {
     return {
         extensions: store.follow({
             call: 'extensions.list',
@@ -230,6 +231,7 @@ function listed(store: Store): Pick<Fleet, 'extensions' | 'permissions'> {
             read: permissionsOf,
             what: 'permissions',
         }),
+        unlisted: store.follow({ call: 'library.list', read: unlistedOf, what: 'a Library' }),
     };
 }
 

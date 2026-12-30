@@ -135,6 +135,9 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                   `Renamed to ${text(call, 'name')}`,
               )
             : undefined,
+    // value: packages/primitives/library/contract, `sources.update` (plans): {name}, made on nothing named.
+    'sources.update': (call) =>
+        ending(direct(call, ['name'], 'yes'), `Updated ${text(call, 'name')}`),
     'machines.keep': single('machine', 'yes'),
     'machines.restart': single('name', 'yes'),
     'machines.start': single('name', 'yes'),

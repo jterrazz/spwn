@@ -28,7 +28,6 @@ import { chainOf, declaredOf, pinned } from './chain.ts';
 import type { Files } from './gateway/files.ts';
 import type { Foresee } from './gateway/foresee.ts';
 import { fileOf, lastFollowed, recordOf } from './history.ts';
-import { updateAt } from './night.ts';
 import { flat, noticesOf, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { lasting } from './presses.ts';
@@ -88,7 +87,7 @@ export class Foreseeing {
 
     constructor(files: Files, keys: readonly Key[], seer: Seer) {
         this.#files = files;
-        this.#owners = ownersOf([...keys, ...updateAt(keys)]);
+        this.#owners = ownersOf(keys);
         this.#seer = seer;
     }
 

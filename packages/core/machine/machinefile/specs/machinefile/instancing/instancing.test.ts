@@ -3,6 +3,7 @@ import { settled } from '@spwn/test/double';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { fails, machineOf, projectOf, words } from '../../../__tests__/machinefile/proofs.ts';
 import { compose, forFleet } from '../../../composition.ts';
+import { ownersOf } from '../../../internal/application/planning.ts';
 
 const context = background();
 
@@ -74,5 +75,49 @@ describe('instancing', () => {
             false,
         ]);
         expect(listed).toContain('"file":"good.yaml","source":"project"');
+    });
+
+    // invariant: a create reads every key a preview and a plan own, the brick's own among them; a key given to the
+    // brick with no document here fails this walk.
+    test('every key the brick owns is one a machine is made from', async () => {
+        // Given - a file for each key the brick owns, holding a document that key reads
+        const documents: Readonly<Record<string, string>> = {
+            'update-at': "'03:00'",
+            words: '[hi]',
+        };
+        const { owned } = ownersOf([words]);
+        const { instances } = await instancesOf(
+            Object.fromEntries(
+                owned.map((key) => [`${key}.yaml`, `${key}: ${documents[key] ?? ''}\n`]),
+            ),
+        );
+
+        // When - each is read as a create `--from` reads it
+        const read: (readonly [string, readonly string[]])[] = [];
+        for (const key of owned) {
+            const declared = await instances.resolved(context, `${key}.yaml`);
+            read.push([key, [...declared.keys()]]);
+        }
+
+        // Then - each gave its key, and every document was asked for
+        expect(read).toStrictEqual(owned.map((key) => [key, [key]]));
+        expect(owned.toSorted()).toStrictEqual(Object.keys(documents).toSorted());
+    });
+
+    // invariant: the hour a file says is the one the machine made from it is updated at.
+    test('a file that says its hour is followed at that hour by the machine made', async () => {
+        // Given - a file that is updated at 03:00
+        const { dev, instances } = await instancesOf({
+            'night.yaml': "words: [hi]\nupdate-at: '03:00'\n",
+        });
+
+        // When - it is read, then followed by dev
+        const declared = await instances.resolved(context, 'night.yaml');
+        await instances.follow(context, 'dev', 'night.yaml');
+        const [exit, listed] = await dev.command('machinefile', 'list', '--on', 'dev');
+
+        // Then - its hour was read, and dev is updated at it
+        expect([declared.get('update-at'), exit]).toStrictEqual(['"03:00"', 0]);
+        expect(listed).toContain('"nightly":"03:00"');
     });
 });

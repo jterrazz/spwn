@@ -53,6 +53,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'settings.refresh',
     'settings.set',
     'settings.unset',
+    'sources.update',
     'storage.free',
     'storage.move',
     'upkeep.set',
@@ -147,9 +148,8 @@ export function followWords(file: string, machine: string): string {
 const turning = (call: Call, word: string): string =>
     `extensions ${word} ${shell(one(call, 'extension'))}${option(call, 'on', 'machine')}`;
 
-// value: each act's words, as the command line writes them (noun, then verb;
-// value: what it acts on is a positional, where it runs is `--on`). An act the engine has no call for keeps the words
-// value: its confirmation prints, and it is drawn closed on the engine source.
+// value: each act's words, as the command line writes them: noun, verb, what it acts on, then `--on` where it runs. An
+// value: act the engine has no call for keeps the words its confirmation prints, and is drawn closed on its source.
 const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'accounts.sign-in': (call) =>
         `accounts sign-in ${one(call, 'account')} --on ${shell(one(call, 'on'))}`,
@@ -197,6 +197,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
         `settings refresh ${shell(one(call, 'name'))} --on ${shell(one(call, 'machine'))}`,
     'settings.unset': (call) =>
         `settings unset ${shell(one(call, 'name'))}${place(call)}${option(call, 'seen')} --yes`,
+    'sources.update': (call) => `sources update ${shell(one(call, 'name'))}`,
     'storage.free': (call) =>
         `storage free --on ${shell(one(call, 'device'))}${option(call, 'folder')}${one(call, 'image') === '' && one(call, 'leftovers') === '' ? ' --yes' : ''}`,
     'storage.move': (call) =>
@@ -277,8 +278,7 @@ const VERBS: Readonly<Record<string, string>> = {
 
 export const verbOf = (call: Call): string | undefined => VERBS[call.name];
 
-// value: the word the live line says when an act ends ("Stopped domekitchen-linux in 2 s").
-// value: a setting act has no word here: its line names the setting and its place, a whole sentence its asking carries.
+// value: the word the live line says when an act ends ("Stopped dev in 2 s"). A setting's own sentence has none here.
 export const PAST: Readonly<Record<string, string>> = {
     'accounts.sign-in': 'Signed in',
     'checks.run': 'Checked',
