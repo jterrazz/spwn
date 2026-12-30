@@ -38,7 +38,7 @@ function engineOf(): Engine {
         follow: () => () => undefined,
         list: () => () => undefined,
         navigate: (heard) => {
-            heard({ agent: [], machine: [], os: [] });
+            heard({ machine: [] });
             return () => undefined;
         },
         plan: async () => await Promise.resolve({ state: 'refused', why: 'no plan is read' }),

@@ -24,7 +24,7 @@ const FLEET: Pick<Fleet, 'hypervisor'> = {
 };
 
 // value: the tree the engine that stands in answers: no machine, nothing to set up.
-const TREE = JSON.stringify({ answer: { agent: [], machine: [], os: [] } });
+const TREE = JSON.stringify({ answer: { machine: [] } });
 
 type Stood = {
     readonly asked: (readonly [call: string, input: unknown, word: unknown])[];

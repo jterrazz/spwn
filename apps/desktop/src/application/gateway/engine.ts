@@ -11,9 +11,6 @@ import type {
 import type { Pending } from '../fleet/read.ts';
 import type { Fed, Operation } from '../operations/state.ts';
 
-/** The three spaces the window draws: the Machine space, and the two it shows as coming. */
-export type Space = 'agent' | 'machine' | 'os';
-
 /**
  * What the engine says of itself, as the desktop needs it: one state of a closed list, each with the facts the
  * engine gave. `absent` carries where nobody answered, when the app knows it, `unplaced`, why the app started no
@@ -101,7 +98,7 @@ export type Engine = {
     readonly follow: (heard: (line: EngineLine) => void) => () => void;
     readonly list: (heard: (pages: readonly ListedPage[]) => void) => () => void;
     readonly navigate: (
-        heard: (navigation: Navigation<Space>) => void,
+        heard: (navigation: Navigation) => void,
         pending?: (read: Pending | undefined) => void,
     ) => () => void;
     readonly plan: (call: CallLine) => Promise<Planned>;
@@ -137,6 +134,6 @@ export type Contribution = {
     readonly listed?: { readonly icon: Icon; readonly order: number };
     readonly name: string;
     readonly outline: boolean;
-    readonly space: Space;
+    readonly space: 'machine';
     readonly title: string;
 };

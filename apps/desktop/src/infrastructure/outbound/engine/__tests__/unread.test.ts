@@ -40,9 +40,7 @@ describe('unread', () => {
         // Then - the group of machines is said not read, as no engine answers
         expect(trees).toStrictEqual([
             {
-                agent: [],
                 machine: [{ entries: [], title: 'Machines', unread: { why: 'no engine answers' } }],
-                os: [],
             },
         ]);
     });

@@ -55,7 +55,7 @@ const calls: Record<string, unknown> = {
     'machinefile.plan': plan,
     'machines.show': { cpus: 2, memory: 4096 },
     'machines.list': FLEET,
-    'navigation.read': { machine: [], agent: [], os: [] },
+    'navigation.read': { machine: [] },
     'needs.list': { needs: [] },
     'operations.list': { operations: [operation] },
     'operations.watch': operation,
