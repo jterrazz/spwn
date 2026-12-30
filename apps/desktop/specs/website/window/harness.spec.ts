@@ -189,12 +189,18 @@ describe('harness', () => {
     test.each(['cr', 'wk'] as const)(
         'an error and a block too wide that come after the page is ready are seen in %s',
         async (engine) => {
-            // Given - a page where both come 300 ms after it is loaded, announced by nothing
+            // Given - a page whose first layout must be measured before the delayed change
             const { errors, page } = await opened(await browserOf(engine), 1440);
             await builtAt(page, website.origin, { ...self(), route: '?late' });
 
-            // Then - the page that stays says each of them
-            const failures = await staying(page, { errors });
+            // When - the error and the wide block arrive 300 ms into the observation
+            const failures = await staying(page, { errors }, async () => {
+                await page.evaluate(() => {
+                    document.dispatchEvent(new Event('measured'));
+                });
+            });
+
+            // Then - the check reports both failures and the change in layout
             errors.length = 0;
             expect(failures.map((failure) => failure.split(':')[0])).toStrictEqual([
                 'errors',
