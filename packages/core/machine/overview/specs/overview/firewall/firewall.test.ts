@@ -10,6 +10,7 @@ const command = ['/usr/libexec/ApplicationFirewall/socketfilterfw', '--getglobal
 const fix = 'Turn on the firewall in System Settings, Network, Firewall.';
 
 async function firewall(): Promise<void> {
+    // Given - a Machinefile requires the firewall on and only a user read is available
     const context = background();
     const checked: Checked = {
         ...library(),
@@ -24,6 +25,8 @@ async function firewall(): Promise<void> {
     const dev = newMachine('dev', part).answer('Firewall is enabled. (State = 1)', 0, ...command);
     const read = judging(checked);
     const head = { item: 'firewall', kind: 'check', want: 'on' };
+
+    // When - read the check with the firewall enabled, disabled and inaccessible
     const enabled = await read(context, dev);
     dev.answer('Firewall is enabled. (State = 2)', 0, ...command);
     const blocking = await read(context, dev, 'firewall');
@@ -39,6 +42,8 @@ async function firewall(): Promise<void> {
 
     const on = [{ ...head, have: 'on', state: 'as expected' }];
     const unread = [{ ...head, state: 'unknown', why: `\`${command.join(' ')}\` did not say it` }];
+
+    // Then - both enabled modes agree, drift offers a repair and refused reads stay unknown
     expect([enabled.rows, blocking.rows]).toStrictEqual([on, on]);
     expect([drift.rows, found]).toStrictEqual([
         [{ ...head, fix, have: 'off', state: 'needs a look' }],

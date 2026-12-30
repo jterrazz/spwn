@@ -51,9 +51,10 @@ describe('occupied', () => {
         dev.held.add('path:~/.local/bin/uv');
 
         // When - uv is planned
-        await planOf(dev, '@spwn/uv');
+        const [, plan] = await planOf(dev, '@spwn/uv');
 
-        // Then - one command asked for that file, with all the others the plan looks for
+        // Then - the one probe protects the owner's file and the plan explains how to continue
+        expect(plan).toContain(says('@spwn/uv', '~/.local/bin/uv'));
         const asked = dev.ran.filter((line) => line.includes('.local/bin/uv'));
         expect(asked).toHaveLength(1);
     });

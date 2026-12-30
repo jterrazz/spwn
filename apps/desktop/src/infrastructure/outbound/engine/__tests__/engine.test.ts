@@ -4,59 +4,11 @@ import { describe, expect, test } from 'vitest';
 
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import { nextEngine } from '../engine.ts';
-import { lined } from '../fleet/__tests__/bench.ts';
-import type { Lined } from '../fleet/__tests__/bench.ts';
 import { LINE_EVERY, TREE_EVERY } from '../watch.ts';
 import { actsOf } from '../watched.ts';
-import type { Heard, Timer, Word } from '../watched.ts';
-
-// value: one call asked of the engine, with its word, held until a proof tells it what to say.
-type Held = {
-    call: string;
-    input: unknown;
-    tell: (heard: Heard) => void;
-    hung: boolean;
-    word: undefined | Word;
-};
-
-// value: a clock moved by hand, and an engine whose every call is held until a proof tells it what to say.
-function bench(): {
-    readonly asked: Held[];
-    readonly move: (ms: number) => void;
-    readonly timer: Timer;
-    readonly transport: Lined;
-} {
-    let now = 0;
-    const waits: { at: number; run: () => void; stopped: boolean }[] = [];
-    const asked: Held[] = [];
-    return {
-        asked,
-        move: (ms) => {
-            now += ms;
-            for (const wait of waits.filter((each) => !each.stopped && each.at <= now)) {
-                wait.stopped = true;
-                wait.run();
-            }
-        },
-        timer: {
-            after: (ms, run) => {
-                const wait = { at: now + ms, run, stopped: false };
-                waits.push(wait);
-                return () => {
-                    wait.stopped = true;
-                };
-            },
-            now: () => new Date(Date.UTC(2026, 11, 4, 9, 0, 0) + now),
-        },
-        transport: lined((call, input, tell, word) => {
-            const held = { call, hung: false, input, tell, word };
-            asked.push(held);
-            return () => {
-                held.hung = true;
-            };
-        }),
-    };
-}
+import type { Heard } from '../watched.ts';
+import type { Held } from './timed.ts';
+import { bench } from './timed.ts';
 
 function line(value: unknown): Heard {
     return { kind: 'line', line: JSON.stringify(value) };
@@ -351,6 +303,7 @@ describe('engine', () => {
 });
 
 async function refreshSchedule(): Promise<void> {
+    // Given - a live engine line and navigation tree with controlled reply times
     const on = bench();
     const acts = actsOf();
     const engine = nextEngine(on.transport, on.timer, 'Spwn', acts);
@@ -372,13 +325,17 @@ async function refreshSchedule(): Promise<void> {
     };
     const count = (call: string): number => on.asked.filter((one) => one.call === call).length;
     const polls = () => ['engine.status', 'engine.judge', 'navigation.read'].map(count);
+
+    // When - settle the initial reads, advance time and finish a stop command
     answerAll();
-    on.move(LINE_EVERY - 1);
+    on.move(9999);
     const early = polls();
     on.move(1);
     answerAll();
     const later = polls();
-    on.move(TREE_EVERY - LINE_EVERY);
+    on.move(49_999);
+    const beforeMinute = count('navigation.read');
+    on.move(1);
     answerAll();
     const minute = count('navigation.read');
     const acted = engine.act({
@@ -390,7 +347,12 @@ async function refreshSchedule(): Promise<void> {
     await acted;
     const after = count('navigation.read');
 
-    expect([LINE_EVERY >= 10_000, TREE_EVERY >= 60_000, early, later, minute, after]).toStrictEqual(
-        [true, true, [1, 1, 1], [2, 2, 1], 2, 3],
-    );
+    // Then - line status refreshes at ten seconds, the tree at a minute and again on completion
+    expect({ early, later, beforeMinute, minute, after }).toStrictEqual({
+        early: [1, 1, 1],
+        later: [2, 2, 1],
+        beforeMinute: 1,
+        minute: 2,
+        after: 3,
+    });
 }

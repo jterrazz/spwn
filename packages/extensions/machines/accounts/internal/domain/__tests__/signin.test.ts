@@ -8,10 +8,12 @@ const marks = { gone, inside, out };
 
 // invariant: a sign-in left unread says why, from the program and its exit, never what it printed.
 function unreadExit(): void {
+    // Given - an account status command can be missing or return no usable identity
     const command = ['gh', 'auth', 'status'];
 
     const said = [unreadWhy(command, 127), unreadWhy(command, 4), unreadWhy(command, 0)];
 
+    // Then - the explanation distinguishes a missing program, an unknown exit and an empty reply
     expect(said).toStrictEqual([
         '`gh` is not on this machine, so nobody can be read as signed in',
         '`gh auth status` answered exit 4, which its entry reads as neither signed in nor out',

@@ -10,6 +10,7 @@ const PAIRED = 'macbook-pro';
 const FAR = 'far-machine';
 
 function journalRecovery(): void {
+    // Given - the journal is opened before the engine is ready
     const engine = holding();
     const timer = clock();
     const fleet = engineFleet({ timer, transport: engine.transport });
@@ -34,6 +35,8 @@ function journalRecovery(): void {
         }),
     );
     timer.pass(10_000);
+
+    // Then - the second read recovers the saved entry with its original manager output
     expect(engine.of('journal.show')).toHaveLength(2);
     expect(last(reads)).toMatchObject({
         kind: 'read',

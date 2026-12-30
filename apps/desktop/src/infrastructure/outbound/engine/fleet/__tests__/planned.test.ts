@@ -38,6 +38,7 @@ const viewOf = (file: MachineMachinefile): View => ({
 });
 
 async function disappeared(stage: string) {
+    // Given - a machine disappears while its file or plan is being read
     const engine = holding();
     const timer = clock();
     const fleet = engineFleet({ timer, transport: engine.transport });
@@ -57,6 +58,8 @@ async function disappeared(stage: string) {
         list?.tell(LISTED);
     }
     timer.pass(3000);
+
+    // Then - a stale reply cannot publish the missing machine's plan or start another read
     expect(engine.of('machinefile.list')).toHaveLength(1);
     expect(engine.of('machinefile.plan')).toHaveLength(stage === 'plan' ? 1 : 0);
     expect(last(reads)).toMatchObject({

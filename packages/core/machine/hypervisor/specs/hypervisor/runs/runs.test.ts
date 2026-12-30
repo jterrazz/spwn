@@ -27,24 +27,6 @@ const macSource =
 
 const devStopped = '[{"Name":"dev","Source":"local","Running":false}]';
 
-async function unknownStates() {
-    const results: boolean[] = [];
-    for (const Running of [undefined, null, 0, 'false']) {
-        const [technology] = told(() => ({
-            errors: '',
-            exit: 0,
-            output: JSON.stringify([{ Name: 'dev', Source: 'local', Running }]),
-        }));
-        results.push(
-            await technology
-                .guests(context)
-                .then(() => false)
-                .catch(() => true),
-        );
-    }
-    expect(results).toStrictEqual([true, true, true, true]);
-}
-
 async function quiet(act: Promise<unknown>): Promise<void> {
     try {
         await act;
@@ -120,9 +102,22 @@ describe('runs', () => {
         ).toStrictEqual([]);
     });
 
-    test(
-        'a local guest without an explicit running state cannot be listed as stopped',
-        unknownStates,
+    test.each([undefined, null, 0, 'false'])(
+        'a local guest without an explicit running state cannot be listed as stopped (%j)',
+        async (Running) => {
+            // Given - the local guest has a missing or non-boolean running flag
+            const [technology] = told(() => ({
+                errors: '',
+                exit: 0,
+                output: JSON.stringify([{ Name: 'dev', Source: 'local', Running }]),
+            }));
+
+            // When - the host requests its guests
+            const reason = await message(technology.guests(context));
+
+            // Then - it learns which part of the listing is ambiguous
+            expect(reason).toBe('tart list: unknown local guest state');
+        },
     );
 
     test('testAnImageTartCachedFromARegistryIsNoGuest', async () => {

@@ -18,7 +18,10 @@ const sample = [
 
 function steps(plan: string): unknown {
     const read: unknown = JSON.parse(plan);
-    return typeof read === 'object' && read !== null && 'steps' in read ? read.steps : read;
+    if (typeof read !== 'object' || read === null || !('steps' in read)) {
+        throw new Error(`Missing steps in the installation plan: ${plan}`);
+    }
+    return read.steps;
 }
 
 let held: Promise<Box> | undefined;
@@ -41,24 +44,31 @@ describe('store.guest', () => {
             // Given - an Ubuntu where the command is not found
             const box = await here();
             const before = await box.typed(`command -v ${command}`);
-            expect(before.output).toBe('');
+            expect([before.exit, before.output]).toStrictEqual([1, '']);
 
-            // When - the owner installs the plugin, and asks its plan again
+            // When - the owner installs the plugin, asks for a fresh plan, starts the command and removes it
             const [exit, , refused] = await box.dev.command(...installing(plugin));
-            const [, planned] = await box.dev.command(...planning(plugin));
+            const [status, planned, error] = await box.dev.command(...planning(plugin));
             const version = await box.typed(`${command} --version`);
-
-            // Then - the command answers a version, and nothing is left to do
-            expect([refused, exit]).toStrictEqual(['', 0]);
-            expect([version.exit, /\d+\.\d+/u.test(version.output)]).toStrictEqual([0, true]);
-            expect(steps(planned)).toStrictEqual([]);
-
-            // When - the owner removes it
             const [gone, , kept] = await box.dev.command(...removal(plugin));
             const after = await box.typed(`command -v ${command}`);
 
-            // Then - a login finds the command no more, unless a script wrote it
-            expect([kept, gone, after.output]).toStrictEqual(['', 0, left]);
+            // Then - a working install needs no more steps and only a script's own file survives removal
+            expect([exit, refused, status, error, steps(planned)]).toStrictEqual([
+                0,
+                '',
+                0,
+                '',
+                [],
+            ]);
+            expect(version.exit).toBe(0);
+            expect(version.output).toMatch(/\d+\.\d+\.\d+/u);
+            expect([gone, kept, after.exit, after.output]).toStrictEqual([
+                0,
+                '',
+                left === '' ? 1 : 0,
+                left,
+            ]);
         },
         patience,
     );

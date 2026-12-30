@@ -6,6 +6,7 @@ import { spawnOf, useLayering } from '../held.ts';
 import { aroundIn, fleetOf } from './world.ts';
 
 async function ownership(): Promise<void> {
+    // Given - two request tokens competing for the same sheet
     const spawn = spawnOf(aroundIn(fleetOf()));
     const first = Symbol('first');
     const second = Symbol('second');
@@ -39,9 +40,12 @@ async function ownership(): Promise<void> {
         );
     }
 
+    // When - try to replace, dismiss and complete the requests in a single press
     await component.render(<Host />, async (visitor) => {
         await visitor.click(button('Submit'));
     });
+
+    // Then - only the current token can finish its request and each finish counts once
     expect(accepted).toStrictEqual([
         'start first',
         'finish first',

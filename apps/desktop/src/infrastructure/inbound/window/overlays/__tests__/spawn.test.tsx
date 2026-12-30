@@ -24,6 +24,7 @@ import { libraryEngine } from './creating.ts';
 const idle = (): void => undefined;
 
 async function submit(id: string, input: Readonly<Record<string, string>>): Promise<void> {
+    // Given - only this Mac is available to host the selected image
     const { engine, fleet, view } = alone();
     const spawn = spawnOf({ view }, { machinefile: id });
     expect(spawn.device).toBe('This Mac');
@@ -37,6 +38,8 @@ async function submit(id: string, input: Readonly<Record<string, string>>): Prom
     const go = (): void => {
         void fleet.run(call, { kind: 'yes' });
     };
+
+    // When - submit Create only on the local Mac
     await component.render(
         <SpawnSheet
             built={fleet.built}
@@ -55,6 +58,7 @@ async function submit(id: string, input: Readonly<Record<string, string>>): Prom
         },
     );
 
+    // Then - the approved request carries the selected source and explicit confirmation
     const create = engine.of('machines.create')[0];
     expect(create?.input).toStrictEqual(input);
     expect(create?.word).toStrictEqual({ confirmed: true });
@@ -62,7 +66,10 @@ async function submit(id: string, input: Readonly<Record<string, string>>): Prom
 }
 
 function choices(): void {
+    // Given - no other computer is paired with this Mac
     const { view } = alone();
+
+    // Then - the sheet defaults to Ubuntu and the palette offers only local creation sources
     expect(spawnOf({ view })).toMatchObject({
         device: 'This Mac',
         machinefile: '@spwn/ubuntu-24.04',
@@ -75,6 +82,7 @@ function choices(): void {
 }
 
 async function retrySpawn(): Promise<void> {
+    // Given - a low-space refusal interrupts creation from the Library
     const { engine, fleet } = libraryEngine('webdev');
     let refusedAt = '';
     let duplicate = false;
@@ -83,6 +91,8 @@ async function retrySpawn(): Promise<void> {
     const told = `T${when.slice(1)}.`;
     const create = () => engine.of('machines.create');
     globalThis.history.replaceState(null, '', '#/library/gallery');
+
+    // When - try to leave the pending sheet, then correct the name and submit again
     const result = await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
@@ -107,6 +117,8 @@ async function retrySpawn(): Promise<void> {
             await visitor.gone(sheet);
         },
     );
+
+    // Then - no duplicate runs while waiting and the edited retry opens Machines
     expect([refusedAt, duplicate]).toStrictEqual(['#/library/gallery', false]);
     expect(create().map((one) => one.input)).toStrictEqual([
         { from: 'webdev', name: 'first' },
@@ -117,12 +129,15 @@ async function retrySpawn(): Promise<void> {
 }
 
 async function retryBatch(): Promise<void> {
+    // Given - web-1 appears in the fleet before the disk check refuses web-2
     const { engine, fleet, second } = libraryEngine('web');
     const create = () => engine.of('machines.create');
     const when =
         'the new disk would leave less than 15% free on the host or its capacity is unreadable';
     const told = `T${when.slice(1)}.`;
     globalThis.history.replaceState(null, '', '#/library/gallery');
+
+    // When - retry the failed member of the pair
     await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
@@ -146,6 +161,8 @@ async function retryBatch(): Promise<void> {
             await visitor.gone(sheet);
         },
     );
+
+    // Then - web-1 is created once, web-2 is retried and the window returns to Machines
     expect(create().map((one) => one.input)).toStrictEqual([
         { from: 'web', name: 'web-1' },
         { from: 'web', name: 'web-2' },
@@ -163,9 +180,12 @@ const unfollowed = {
 const UNFOLLOWED = `${unfollowed.when}: ${unfollowed.subject}`;
 
 async function continueBatch(): Promise<void> {
+    // Given - the second computer in a batch of three is created but cannot follow its file
     const { engine, fleet, second } = libraryEngine('web');
     const create = () => engine.of('machines.create');
     globalThis.history.replaceState(null, '', '#/library/gallery');
+
+    // When - review the recovery command and retry the remaining computer
     await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
@@ -192,6 +212,8 @@ async function continueBatch(): Promise<void> {
             await visitor.gone(dialog('Web'));
         },
     );
+
+    // Then - retry creates only web-3 and leaves the first two computers intact
     expect(create().map((one) => one.input)).toStrictEqual([
         { from: 'web', name: 'web-1' },
         { from: 'web', name: 'web-2' },
@@ -200,9 +222,12 @@ async function continueBatch(): Promise<void> {
 }
 
 async function keptMachine(): Promise<void> {
+    // Given - the engine creates web-1 but cannot make it follow its Machinefile
     const { engine, fleet } = libraryEngine('web');
     globalThis.history.replaceState(null, '', '#/library/gallery');
     const words = `Created web-1. ${UNFOLLOWED}. To make web-1 follow its Machinefile, run spwn-next machinefile follow web --on web-1`;
+
+    // When - close the recovery sheet after reading the suggested repair
     const result = await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
@@ -217,8 +242,12 @@ async function keptMachine(): Promise<void> {
             await visitor.gone(dialog('Spawn a computer'));
         },
     );
+
+    // Then - the recovery command remains available without a second create request
     expect(result.html.text).toContain(`id="live" role="status">${words}`);
-    expect(engine.of('machines.create')).toHaveLength(1);
+    expect(engine.of('machines.create').map((request) => request.input)).toStrictEqual([
+        { from: 'web', name: 'web-1' },
+    ]);
 }
 
 describe('spawn', () => {

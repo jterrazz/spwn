@@ -27,7 +27,7 @@ const poem: Extension = {
 const image = "image: '@studio/ubuntu-24.04'\n";
 
 // value: every key a Machinefile may hold, each in a file a machine is made from.
-const files: Readonly<Record<string, string>> = {
+const files = {
     checks: `${image}checks: {}\n`,
     extensions: `${image}extensions:\n    poem: on\n`,
     image,
@@ -44,41 +44,45 @@ const files: Readonly<Record<string, string>> = {
 describe('created', () => {
     afterEach(released);
 
-    // invariant: a file a preview reads is one a machine is made from, whatever key it holds, and the machine follows it.
-    test('every key a preview accepts, a create accepts', async () => {
-        // Given - a file for each key
-        const { on } = await pressing([poem]);
-        const ended: Record<string, readonly unknown[]> = {};
-
-        // When - each is previewed, then a machine is made from it
-        for (const [key, written] of Object.entries(files)) {
+    test.each(Object.entries(files))(
+        'preview and creation accept %s and the machine follows the same file',
+        async (key, written) => {
+            // Given - a project file with one of the keys a preview accepts
+            const { on } = await pressing([poem]);
             const file = `machines/${key}.yaml`;
+            const machine = `m-${key}`;
             lay(join(on.project, file), written);
+
+            // When - the reader previews it and creates a machine from that same file
             const seen = await on.run('machinefile', 'preview', file);
-            const made = await on.run('machines', 'create', `m-${key}`, '--from', file);
-            const listed = await on.run('machinefile', 'list', '--on', `m-${key}`);
-            ended[key] = [seen[0], seen[2], made[0], made[2], listed[1].includes(file)];
-        }
+            const made = await on.run('machines', 'create', machine, '--from', file);
+            const [exit, out, error] = await on.run('machinefile', 'list', '--on', machine);
 
-        // Then - every one is read by both, and followed by its machine
-        expect(ended).toStrictEqual(
-            Object.fromEntries(Object.keys(files).map((key) => [key, [0, '', 0, '', true]])),
-        );
-    }, 30_000);
+            // Then - the new machine follows exactly that project file
+            expect([seen[0], made[0], exit]).toStrictEqual([0, 0, 0]);
+            expect([seen[2], made[2], error]).toStrictEqual(['', '', '']);
+            const listed: unknown = JSON.parse(out);
+            expect(listed).toMatchObject({ files: [{ file, source: 'project' }], machine });
+        },
+    );
 
-    // invariant: the hour of the file is the hour of the machine made from it.
-    test('the hour a file says is kept by the machine made from it', async () => {
+    test('the nightly hour belongs to the file the new machine follows', async () => {
         // Given - a file updated at 03:00
         const { on } = await pressing();
-        lay(join(on.project, 'night.yaml'), files['update-at'] ?? '');
+        lay(join(on.project, 'night.yaml'), files['update-at']);
 
         // When - a machine is made from it
-        const [exit] = await on.run('machines', 'create', 'dev', '--from', 'night.yaml');
-        const [, listed] = await on.run('machinefile', 'list', '--on', 'dev');
+        const made = await on.run('machines', 'create', 'dev', '--from', 'night.yaml');
+        const [exit, out, error] = await on.run('machinefile', 'list', '--on', 'dev');
 
-        // Then - the machine is updated at that hour
-        expect(exit).toBe(0);
-        expect(listed).toContain('"nightly":"03:00"');
+        // Then - the named file on dev carries the requested hour
+        expect([made[0], exit]).toStrictEqual([0, 0]);
+        expect([made[2], error]).toStrictEqual(['', '']);
+        const listed: unknown = JSON.parse(out);
+        expect(listed).toMatchObject({
+            files: [{ file: 'night.yaml', nightly: '03:00', source: 'project' }],
+            machine: 'dev',
+        });
     });
 
     // invariant: a macOS disk under 256G is refused with that floor before any machine is made: a validation refuses

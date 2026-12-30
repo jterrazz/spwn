@@ -115,6 +115,7 @@ describe('list', () => {
 });
 
 function launchdStatus(): void {
+    // Given - a waiting launchd job has no live process
     const job = {
         app: '',
         exit: 0,
@@ -126,5 +127,6 @@ function launchdStatus(): void {
 
     const groups = [-9, -15, 78, 1].map((exit) => judge({ ...job, exit }, false).group);
 
+    // Then - SIGKILL leaves its status unknown while SIGTERM and nonzero exits indicate failure
     expect(groups).toStrictEqual(['unknown', 'failing', 'failing', 'failing']);
 }

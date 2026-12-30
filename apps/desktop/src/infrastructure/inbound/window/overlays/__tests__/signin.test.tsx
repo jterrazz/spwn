@@ -22,6 +22,7 @@ const TITLE = `Sign ${DEV} in to GitHub`;
 const DONE = 'domekitchen-linux is signed in to GitHub as ada';
 
 type Asked = {
+    readonly inputs: Call['inputs'];
     readonly end: (ran: Ran) => void;
     readonly tell: (shown?: Operation['shown']) => void;
 };
@@ -44,6 +45,7 @@ function held() {
             const { promise, resolve } = Promise.withResolvers<Ran>();
             const id = `op-${String(asked.length)}`;
             asked.push({
+                inputs: call.inputs,
                 end: resolve,
                 tell: (shown) => {
                     const operation: Operation = {
@@ -168,20 +170,31 @@ describe('signin', () => {
         expect(asked).toHaveLength(2);
     });
 
-    test('a sign-in that failed keeps the words of the command, and is tried again from there', async () => {
+    test('a sign-in that failed can be retried on the same machine from its refusal', async () => {
         // Given - a provider whose program ended badly
         const { asked, fleet } = held();
         const said = 'GitHub could not sign in: it ended with exit 1. Sign in again.';
+        let remaining: string | undefined;
         await component.render(drawn(fleet), async (visitor) => {
             await visitor.click(button('Sign in', { exact: true }));
             asked[0]?.end({ kind: 'refused', said });
             await visitor.see(content(said));
+
+            // When - retry from the refusal and finish signing in
             await visitor.click(button('Try again'));
             await visitor.see(content('Asking GitHub…'));
+            asked[1]?.end({ kind: 'done', said: DONE });
+            await visitor.see(content(DONE));
+            await visitor.click(button('Done'));
+            remaining = sheet();
         });
 
-        // Then - it was asked for once more
-        expect(asked).toHaveLength(2);
+        // Then - both attempts used the same guest and provider and the owner is back on the page
+        expect(asked.map(({ inputs }) => inputs)).toStrictEqual([
+            { account: 'gh', on: 'domekitchen-linux' },
+            { account: 'gh', on: 'domekitchen-linux' },
+        ]);
+        expect(remaining).toBe('');
     });
 
     test.each(['before', 'after'])(

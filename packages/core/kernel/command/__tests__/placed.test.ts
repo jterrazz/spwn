@@ -75,7 +75,9 @@ describe('placed', () => {
 });
 
 function placedWords(_case: string, typed: string[], sent: string[]): void {
+    // Given - a command line and a project directory
     const placed = program.placed(typed, place);
 
+    // Then - only file arguments are rooted at the project and the other words retain their spelling
     expect(placed).toStrictEqual(sent);
 }

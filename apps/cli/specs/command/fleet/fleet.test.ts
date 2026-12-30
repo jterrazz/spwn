@@ -71,21 +71,30 @@ describe('fleet', () => {
 
     // invariant: every act that answers one machine is drawn in the one form `machines start` is, so one stream never
     // carries a machine as text for one act and as JSON for the next.
-    test('every act that answers one machine is drawn as the start is', () => {
-        // Given - the machine each act answers
+    test.each([
+        'machines.create',
+        'machines.edit',
+        'machines.restart',
+        'machines.start',
+        'machines.stop',
+    ])('%s shows the name and state of the returned machine', (call) => {
+        // Given - the command returned a stopped computer
         const document = { disk: 20, name: 'qa2', state: 'stopped' };
-        const acts = [
-            'machines.create',
-            'machines.edit',
-            'machines.restart',
-            'machines.start',
-            'machines.stop',
-        ];
 
-        // Then - each draws the same view
-        expect(acts.map((call) => present(call, document))).toStrictEqual(
-            acts.map(() => present('machines.start', document)),
-        );
-        expect(present('machines.start', document)).toBeDefined();
+        // When - the terminal prepares its view
+        const view = present(call, document);
+
+        // Then - the computer is identified by name and its stopped state is marked
+        expect(view).toStrictEqual({
+            blocks: [
+                {
+                    kind: 'fields',
+                    fields: [
+                        { label: 'name', value: { mark: '', text: 'qa2', tone: 'strong' } },
+                        { label: 'state', value: { mark: 'absent', text: 'stopped', tone: '' } },
+                    ],
+                },
+            ],
+        });
     });
 });

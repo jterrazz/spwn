@@ -15,6 +15,7 @@ import { host, places, remote, digest as seatDigest, seats } from './seats.tsx';
 const digest = 'abcdef0123456789';
 
 async function retry() {
+    // Given - the engine has a last observation but cannot currently read one check
     const machine = 'domekitchen-linux';
     const { engine, fleet } = told();
     const seen = heard();
@@ -74,6 +75,8 @@ async function retry() {
                 );
             }),
     };
+
+    // When - retry the unread check from the tab
     const result = await component.render(
         <Overlaying seen={[]}>{placed(<module.Tab machine={machine} />, source, seen)}</Overlaying>,
         async (visitor) => {
@@ -81,6 +84,8 @@ async function retry() {
             await visitor.click(button('Check again'));
         },
     );
+
+    // Then - the missing observation remains separate from the tally and only its probe runs again
     expect(result.content.text).toMatch(/1\/2 met\s*1 not read/u);
     const ask = engine.of('checks.run')[0];
     expect([ask?.input, ask?.word]).toStrictEqual([{ machine, only: 'probe' }, {}]);
@@ -88,6 +93,7 @@ async function retry() {
 }
 
 async function cleanup({ keys, keep }: { keys: readonly string[]; keep: boolean }) {
+    // Given - a cleanup preview would take back an old step on domekitchen-linux
     const seen = heard();
     const machine = 'domekitchen-linux';
     const previewed: unknown[] = [];
@@ -106,6 +112,8 @@ async function cleanup({ keys, keep }: { keys: readonly string[]; keep: boolean 
         },
     };
     const plan = { keys, digest: 'before', steps: keys };
+
+    // When - request cleanup for the selected part of the plan
     await component.render(
         placed(<Selection machine={machine} plan={plan} />, source, seen),
         async (visitor) => {
@@ -118,6 +126,8 @@ async function cleanup({ keys, keep }: { keys: readonly string[]; keep: boolean 
         },
     );
     const only = keep ? 'other' : undefined;
+
+    // Then - the review names the removal and binds the typed machine and digest to the write
     expect(previewed).toStrictEqual([[machine, only, true]]);
     const act = seen.asked[0];
     expect(act?.typed).toBe(machine);
@@ -142,10 +152,13 @@ async function cleanup({ keys, keep }: { keys: readonly string[]; keep: boolean 
 }
 
 async function unsupported(machine: string) {
+    // Given - the current seat has no local Machinefile reader
     const { tab, calls } = seats(false);
     const result = await component.render(tab(machine), async () => {
         await Promise.resolve();
     });
+
+    // Then - the tab explains why review is unavailable and issues no request
     expect(calls).toStrictEqual([]);
     expect(result.content.text).toContain(
         'Machinefiles are available only on This Mac and its local guests.',
@@ -155,10 +168,13 @@ async function unsupported(machine: string) {
 }
 
 async function guarded() {
+    // Given - a remote route has the same spelling as a local display name
     const { fleet, calls } = seats(false);
     recorded(fleet.machinefile(remote));
     const call = { name: 'machinefile.apply', inputs: { machines: [remote], seen: [seatDigest] } };
     const built = fleet.built(call.name, call);
+
+    // Then - build, preview and apply all reject the ambiguous target without contacting the engine
     await expect(fleet.run(call, { kind: 'yes' })).resolves.toMatchObject({ kind: 'refused' });
     await expect(fleet.preview?.(remote, undefined, true)).rejects.toThrow(
         'Select a change on a local machine.',
@@ -176,11 +192,16 @@ async function guarded() {
 }
 
 async function local({ machine, remove }: { machine: string; remove: boolean }) {
+    // Given - a locally reviewable machine and a plan bound to that seat
     const { tab, seen, calls, fleet } = seats(remove);
     expect(fleet.canReview?.(machine)).toBe(true);
+
+    // When - request review from that machine's tab
     await component.render(tab(machine), async (visitor) => {
         await visitor.click(button(remove ? 'Look for what to remove…' : 'Review changes…'));
     });
+
+    // Then - the command, approval and write carry the same target, selection and reviewed digest
     expect([
         seen.failed,
         seen.asked.length,

@@ -81,16 +81,19 @@ describe('validating', () => {
 });
 
 async function validatePlan(): Promise<void> {
+    // Given - two files, only one of which names an unknown source
     const project = await projectOf({
         'bad.yaml': 'sourced: nope\nwords: [hello]\n',
         'good.yaml': 'sourced: held\n',
     });
     const dev = machineOf('dev', compose(project.files, [sourced, words], undefined));
 
+    // When - validate both files and plan the unknown source
     const bad = await dev.command('machinefile', 'validate', '--on', 'dev', 'bad.yaml');
     const good = await dev.command('machinefile', 'validate', '--on', 'dev', 'good.yaml');
     const plan = await dev.command('machinefile', 'plan', '--on', 'dev', 'bad.yaml');
 
+    // Then - both readers explain the missing source, the valid file passes and nothing runs
     expect([bad, good, plan[2]]).toStrictEqual([
         [2, '', 'machinefile.invalid: bad.yaml: sourced: no source of the Library holds it: nope'],
         [0, '{"valid":true,"files":[{"file":"good.yaml","refused":[]}]}\n', ''],

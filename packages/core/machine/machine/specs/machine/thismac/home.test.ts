@@ -283,10 +283,12 @@ describe('home', () => {
 });
 
 async function unavailableFleet(): Promise<void> {
+    // Given - the host cannot read its list of guests
     const fleet = laid({ refused: true });
 
     const here = await fleet.place(thisMac);
 
+    // Then - the page explains the failure and keeps the machine controls available
     expect(blockOf(here, 'tiles')?.tiles[1]).toStrictEqual({
         line: 'not read',
         reads: { figure: '?', kind: 'said', words: '' },
@@ -295,7 +297,11 @@ async function unavailableFleet(): Promise<void> {
     const machines = blockOf(here, 'cards');
     expect([machines?.cards, machines?.aside]).toStrictEqual([
         [],
-        { kind: 'text', quiet: true, text: hostFailed.of('x').mode.when },
+        {
+            kind: 'text',
+            quiet: true,
+            text: 'what runs the machines on this host did not answer as expected',
+        },
     ]);
     expect(headOf(here).map(([call = '']) => call)).toStrictEqual([
         'machines.create',
@@ -304,6 +310,7 @@ async function unavailableFleet(): Promise<void> {
 }
 
 async function emptyFleet(): Promise<void> {
+    // Given - a host with a confirmed empty inventory
     const empty = listedFirst(
         { mac: true },
         {
@@ -316,6 +323,8 @@ async function emptyFleet(): Promise<void> {
     const here = await empty.place(context, thisMac);
 
     const machines = blockOf(here, 'cards');
+
+    // Then - the empty list explains how to create the first guest
     expect([machines?.cards, machines?.aside]).toStrictEqual([
         [],
         { kind: 'text', quiet: true, text: 'none yet · New machine makes one' },

@@ -3,38 +3,23 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import { held } from '@spwn/core/kernel/failure/failure';
 import { inProcess } from '@spwn/core/kernel/record/process';
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 import { gitSearched, program } from '../program.ts';
 import type { Beside } from '../program.ts';
 import { cleared } from './support/ground.ts';
-import { laidOut, lay } from './support/laid.ts';
+import { gitIn, laidOut, lay } from './support/laid.ts';
 
 const context = background();
 const decoder = new TextDecoder();
 const commitOf = /^[0-9a-f]{40}$/u;
 
-afterEach(cleared);
+const creation = {
+    damaged: [],
+    lines: [{ at: '2026-12-03T09:00:00Z', call: 'machines.create', outcome: 'done' }],
+};
 
-function gitIn(folder: string, ...args: readonly string[]): string {
-    const ran = Bun.spawnSync(['git', '-C', folder, ...args], {
-        env: {
-            GIT_AUTHOR_DATE: '2026-12-03T09:00:00Z',
-            GIT_AUTHOR_EMAIL: 'proof@spwn.invalid',
-            GIT_AUTHOR_NAME: 'proof',
-            GIT_COMMITTER_DATE: '2026-12-03T09:00:00Z',
-            GIT_COMMITTER_EMAIL: 'proof@spwn.invalid',
-            GIT_COMMITTER_NAME: 'proof',
-            GIT_CONFIG_NOSYSTEM: '1',
-            HOME: folder,
-            PATH: dirname(Bun.which('git') ?? '/usr/bin/git'),
-        },
-    });
-    if (ran.exitCode !== 0) {
-        throw new Error(`git ${args.join(' ')}: ${ran.stderr.toString()}`);
-    }
-    return ran.stdout.toString().trim();
-}
+afterEach(cleared);
 
 async function refusal(asked: () => Promise<unknown>): Promise<string> {
     try {
@@ -57,6 +42,11 @@ async function causes(asked: () => Promise<unknown>): Promise<string> {
         }
         return said.join(' <- ');
     }
+}
+
+async function journal(beside: Beside): Promise<unknown> {
+    const handler = beside.calls.find((one) => one.meta().name === 'journal.show');
+    return await handler?.invoke(context, '{}');
 }
 
 describe('program', () => {
@@ -99,23 +89,40 @@ describe('program', () => {
         ]);
     });
 
-    // invariant: the engine hands the journal every act that ended through the program's `keep`, which keeps its line
-    // on the shelf of the memory the core was given; before the memory is given, it keeps none.
-    test('the keep the program hands the process keeps a line of the journal on the shelf of the memory', async () => {
-        // Given - the program, its keep asked once before its memory is given, then once after
+    test('a line of the journal is kept only after the program receives its shelf', async () => {
+        // Given - a stop ended before the program had its memory
         const { grounds } = await laidOut();
-        const shelf = inProcess();
         const composed = program(grounds);
-        await composed.keep(context, 'machines.create', undefined);
-        const before = await shelf.list(context, 'journal.lines');
-        composed.beside({ shelf });
+        await composed.keep(context, 'machines.stop', undefined);
 
-        // When - an act that ended is kept
+        // When - the program receives its shelf and a creation ends
+        const beside = composed.beside({ shelf: inProcess() });
         await composed.keep(context, 'machines.create', undefined);
 
-        // Then - one line is kept, after the memory was given and not before
-        const after = await shelf.list(context, 'journal.lines');
-        expect([before.length, after.length]).toStrictEqual([0, 1]);
+        // Then - opening the journal shows the creation alone, never the earlier stop
+        await expect(journal(beside)).resolves.toStrictEqual(creation);
+    });
+
+    test('a line of the journal is announced only once it can be read', async () => {
+        // Given - a reader that opens the journal the moment it hears of a change
+        const { grounds } = await laidOut();
+        const composed = program(grounds);
+        const notices: string[] = [];
+        const views: Promise<unknown>[] = [];
+        const beside: Beside = composed.beside({
+            shelf: inProcess(),
+            aged: (read) => {
+                notices.push(read);
+                views.push(journal(beside));
+            },
+        });
+
+        // When - a creation ends
+        await composed.keep(context, 'machines.create', undefined);
+
+        // Then - one notification, and its reader already sees the finished creation
+        expect(notices).toStrictEqual(['journal.show']);
+        await expect(Promise.all(views)).resolves.toStrictEqual([creation]);
     });
 
     // invariant: the record of the shared sources the Library reads and writes is the engine's, on the shelf of the
@@ -377,24 +384,5 @@ describe('program', () => {
             ['ubuntu'],
             [],
         ]);
-    });
-
-    test('a line of the journal is told once it can be read, and never before', async () => {
-        // Given - the program, handed what tells that a read changed
-        const { grounds } = await laidOut();
-        const composed = program(grounds);
-        const shelf = inProcess();
-        const told: Record<string, ReturnType<typeof shelf.list>>[] = [];
-        const aged = (read: string) => {
-            told.push({ [read]: shelf.list(context, 'journal.lines') });
-        };
-        composed.beside({ aged, shelf });
-
-        // When - an act that ended is kept
-        await composed.keep(context, 'machines.create', undefined);
-
-        // Then - the read of the journal is told once, its line there
-        expect(told).toHaveLength(1);
-        await expect(told[0]?.['journal.show']).resolves.toHaveLength(1);
     });
 });

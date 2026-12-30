@@ -67,6 +67,7 @@ async function setup() {
 }
 
 async function interrupted() {
+    // Given - a Sunday deletion can fail while removing the guest
     const { state, opened, sunday, given } = await setup();
     const observed: string[] = [];
     const erase = opened.delete.bind(opened);
@@ -78,6 +79,8 @@ async function interrupted() {
             throw new Error('interrupted after guest removal');
         },
     });
+
+    // When - run the failed cleanup and try again after the guest returns
     const failed = await sunday(6);
     Object.assign(opened, { delete: erase });
     const absent = await state();
@@ -87,24 +90,32 @@ async function interrupted() {
     const before = await state();
     const later = await sunday(27);
     const kept = [[id], id];
+
+    // Then - the removal permission disappears before deletion and stays withdrawn after recovery
     expect(observed).toStrictEqual(['withdrawn']);
     expect([absent, before, await state()]).toStrictEqual([[[], id], kept, kept]);
     expect([failed, gap, first, later].every((message) => message.includes('manual'))).toBe(true);
 }
 
 async function replaced() {
+    // Given - the original image is replaced between scheduled cleanups
     const { state, opened, sunday } = await setup();
+
+    // When - fetch another guest with the same name and visit two Sundays
     await opened.delete(context, id);
     await opened.fetch(context, id, pinned);
     const first = await sunday(6);
     const before = await state();
     const later = await sunday(13);
     const kept = [[id], id];
+
+    // Then - neither Sunday removes a guest it cannot identify
     expect([before, await state()]).toStrictEqual([kept, kept]);
     expect([first, later].every((message) => message.includes('manual'))).toBe(true);
 }
 
 async function lastCheck() {
+    // Given - the last inspection can find a running, replaced or duplicate guest
     const results = [];
     for (const change of ['running', 'replaced', 'duplicate']) {
         const { state, opened, sunday, technology } = await setup();
@@ -134,10 +145,13 @@ async function lastCheck() {
         results.push([message.includes('manual'), await state(), attempts]);
     }
     const kept = [true, [[id], id], 0];
+
+    // Then - the guest stays and the only deletion was the deliberate replacement
     expect(results).toStrictEqual([kept, [true, [[id], id], 1], kept]);
 }
 
 async function manual() {
+    // Given - a manual image deletion can stop after the guest is removed
     const { state, opened, sunday, given } = await setup();
     const book = bookOn(given.shelf);
     const erase = opened.delete.bind(opened);
@@ -150,6 +164,8 @@ async function manual() {
             throw new Error('interrupted');
         },
     });
+
+    // When - interrupt deletion, fetch a replacement and run cleanup twice more
     const handler = own(given).find((one) => one.meta().name === 'images.delete');
     await handler
         ?.invoke(confirmed(named(context, id)), '{"image":"macos"}')
@@ -162,6 +178,8 @@ async function manual() {
     const immediate = await state();
     await sunday(20);
     const kept = [[id], id];
+
+    // Then - later Sunday cleanups leave the replacement image intact
     expect([observed, absent, immediate, await state()]).toStrictEqual([
         ['withdrawn'],
         [[], id],
@@ -171,12 +189,17 @@ async function manual() {
 }
 
 async function missing() {
+    // Given - an image can move away and return under its original name
     const { state, opened, sunday, given } = await setup();
+
+    // When - run a Sunday cleanup at each name
     await opened.rename(context, id, 'away');
     const gap = await sunday(6);
     const [record] = await bookOn(given.shelf).get(context, id);
     await opened.rename(context, 'away', id);
     const later = await sunday(13);
+
+    // Then - the gap permanently withdraws permission to remove it
     expect([
         record?.foreign,
         gap.includes('manual'),
@@ -186,6 +209,7 @@ async function missing() {
 }
 
 async function benchChanged() {
+    // Given - a throwaway bench is eligible after a full day
     const { opened, given } = await setup();
     let elapsed = 0;
     const host = new Host({
@@ -208,6 +232,8 @@ async function benchChanged() {
     if (bench?.eligible !== true) {
         throw new Error('expected eligible bench');
     }
+
+    // When - replace the guest during the final delete and read the registry
     const erase = opened.delete.bind(opened);
     Object.assign(opened, {
         delete: async (...args: Parameters<typeof erase>) => {
@@ -222,6 +248,8 @@ async function benchChanged() {
         .catch(() => false);
     const [record] = await host.book.get(context, 'dev');
     const guests = await opened.guests(context);
+
+    // Then - the replacement keeps its record and remains in the guest list
     expect([outcome, record?.made, guests.map((one) => one.name)]).toStrictEqual([
         false,
         bench.made,
@@ -230,6 +258,7 @@ async function benchChanged() {
 }
 
 async function concurrentFetch() {
+    // Given - a listing can miss an image that is being fetched
     const { given, opened, state, sunday } = await setup();
     const handlers = own(given);
     const call = async (name: string) => {
@@ -239,6 +268,8 @@ async function concurrentFetch() {
         }
         await handler.invoke(confirmed(named(context, id)), '{"image":"macos"}');
     };
+
+    // When - delete the original and let the next fetch finish during a stale read
     await call('images.delete');
     const guests = opened.guests.bind(opened);
     Object.assign(opened, {
@@ -252,6 +283,8 @@ async function concurrentFetch() {
     await call('images.show');
     const [entry] = await bookOn(given.shelf).get(context, id);
     const identity = await opened.identity?.(context, id);
+
+    // Then - the new record still identifies the fetched image and remains eligible for normal cleanup
     expect([entry?.guest, await state(), await sunday(6), await state()]).toStrictEqual([
         identity,
         [[id], id],
@@ -261,7 +294,10 @@ async function concurrentFetch() {
 }
 
 async function positive() {
+    // Given - a successful fetch left an unused stopped image
     const { state, sunday } = await setup();
+
+    // Then - Sunday cleanup removes that image and clears its record
     expect([await state(), await sunday(6), await state()]).toStrictEqual([
         [[id], id],
         '',

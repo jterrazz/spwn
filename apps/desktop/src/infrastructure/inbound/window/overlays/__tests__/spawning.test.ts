@@ -63,9 +63,14 @@ const BASE: Spawn = {
 };
 
 function remaining(): void {
+    // Given - a numbered batch starts at lab-7
     const file = entryOf('webdev');
     const first = submitting(view, file, { ...BASE, name: 'lab-7', count: 3 });
+
+    // When - let one more machine finish before each disk failure
     const retry = refusedSpawn(first, 'Disk full', 1);
+
+    // Then - each retry keeps the original numbers and excludes every completed machine
     expect(spawnCall(view, file, retry, 'engine').inputs.names).toStrictEqual(['lab-8', 'lab-9']);
     const last = refusedSpawn(submitting(view, file, retry), 'Disk full', 1);
     expect(last.refusal).toBe('Created lab-7, lab-8. Disk full');
@@ -92,8 +97,8 @@ describe('spawning', () => {
     });
 
     test('a proposed name keeps lowercase letters, digits and single dashes', () => {
-        // Given - the fleet of the demo
-        // Then - it holds
+        // Given - a proposed name includes spaces, underscores or a leading dash
+        // Then - words are separated by a single dash and the first character is a letter
         expect(normalName('My  Bench__2')).toBe('my-bench-2');
         expect(normalName('-x')).toBe('x');
     });
@@ -110,15 +115,15 @@ describe('spawning', () => {
     });
 
     test('three machines are named in a row from the one typed', () => {
-        // Given - the fleet of the demo
+        // Given - a batch of three starts at web-4
         const weighs = weighed(view, entryOf('webdev'), { ...BASE, count: 3, name: 'web-4' });
-        // Then - it holds
+        // Then - the new names start at four and preserve the prefix
         expect(weighs.names).toStrictEqual(['web-4', 'web-5', 'web-6']);
     });
 
     test('what does not fit on the device is refused, and a name ending with a dash too', () => {
-        // Given - the fleet of the demo
-        // Then - it holds
+        // Given - the MacBook Pro lacks room for three guests and web- ends in a dash
+        // Then - the plan distinguishes a capacity refusal from an invalid name
         expect(
             weighed(view, entryOf('webdev'), { ...BASE, count: 3, device: 'macbook-pro' }).over,
         ).toBe(true);
@@ -126,8 +131,8 @@ describe('spawning', () => {
     });
 
     test('a spawn is one call, its machines counted', () => {
-        // Given - the fleet of the demo
-        // Then - it holds
+        // Given - two web guests should start at web-7 on the Mac mini
+        // Then - one request targets the Mac mini and includes both numbered names
         expect(
             spawnCall(view, entryOf('webdev'), { ...BASE, count: 2, name: 'web-7' }, 'fixture'),
         ).toStrictEqual({
@@ -143,8 +148,8 @@ describe('spawning', () => {
     });
 
     test('a Machinefile fits the roomiest device that answers', () => {
-        // Given - the fleet of the demo
-        // Then - it holds
+        // Given - the MacBook Pro has the most available capacity
+        // Then - the MacBook Pro has room for this Machinefile
         expect(fitOf(view, entryOf('webdev'))).toStrictEqual({ device: 'macbook-pro', fits: true });
     });
 

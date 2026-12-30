@@ -200,17 +200,20 @@ describe('names', () => {
 });
 
 async function confirmTitle(): Promise<void> {
+    // Given - a named Mac and another without a stored name
     const opened: string[] = [];
     const e = shelf(true);
     const first = callOf(gave, e, opened);
     const second = callOf(none, e, opened);
 
+    // When - submit correct and incorrect confirmation words to each Mac
     const right = await said(first.invoke(confirmed('studio'), '{}'));
     const words = await said(first.invoke(confirmed(thisMac), '{}'));
     const wrong = await said(first.invoke(confirmed('lab'), '{}'));
     const unnamed = await said(second.invoke(confirmed(thisMac), '{}'));
     const other = await said(second.invoke(confirmed('studio'), '{}'));
 
+    // Then - only the right name and the local alias open the requested machine
     expect([right, words, wrong, unnamed, other]).toStrictEqual([
         'answered',
         'answered',

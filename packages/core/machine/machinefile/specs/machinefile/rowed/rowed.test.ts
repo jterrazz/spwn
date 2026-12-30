@@ -47,6 +47,7 @@ const key = (item: string): string =>
     `{"fix":"spwn-next machinefile apply --on dev","item":"${item}","kind":"key","state":"changed","why":"its plan would change the machine"}`;
 
 async function mixedDrift(): Promise<void> {
+    // Given - a followed file both lacks a plugin and changes a setting
     const project = await projectOf({ Machinefile: 'plugins: hello\nsettings: a\n' });
     const plugin = { item: '@spwn/ripgrep', kind: 'item', state: 'absent' };
     const judges: Judges = async () =>
@@ -59,8 +60,12 @@ async function mixedDrift(): Promise<void> {
         'dev',
         composed({ judges, keys, project: project.files, root: undefined }),
     );
+
+    // When - follow the file and request its status
     await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile');
     const listed = await dev.command('machinefile', 'list', '--on', 'dev');
+
+    // Then - the list names the missing plugin and the changed key and counts two differences
     expect(listed).toStrictEqual([
         0,
         `{"machine":"dev","files":[{"file":"Machinefile","source":"project","matches":false,"rows":[` +
@@ -158,6 +163,7 @@ describe('rowed', () => {
 });
 
 async function changedKeys(): Promise<void> {
+    // Given - a file changes two keys that the overview does not display
     const project = await projectOf({ Machinefile: 'greeting: hello\nwords: [a]\n' });
     const dev = machineOf(
         'dev',
@@ -168,10 +174,13 @@ async function changedKeys(): Promise<void> {
             root: undefined,
         }),
     );
+
+    // When - follow the file and read its rows
     await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile');
 
     const listed = await dev.command('machinefile', 'list', '--on', 'dev');
 
+    // Then - the listing names both keys and reports two differences
     expect(listed).toStrictEqual([
         0,
         `{"machine":"dev","files":[{"file":"Machinefile","source":"project","matches":false,"rows":[` +
@@ -182,6 +191,7 @@ async function changedKeys(): Promise<void> {
 }
 
 async function differentOverview(): Promise<void> {
+    // Given - the overview reports a disabled check even though the plan is empty
     const project = await projectOf({ Machinefile: '' });
     const dev = machineOf(
         'dev',
@@ -192,10 +202,13 @@ async function differentOverview(): Promise<void> {
             root: undefined,
         }),
     );
+
+    // When - follow the file and list its current state
     await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile');
 
     const listed = await dev.command('machinefile', 'list', '--on', 'dev');
 
+    // Then - the file still reports a difference and identifies the failing check
     expect(listed).toStrictEqual([
         0,
         `{"machine":"dev","files":[{"file":"Machinefile","source":"project","matches":false,${rows}}]}\n`,

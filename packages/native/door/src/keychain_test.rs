@@ -2,6 +2,7 @@ use crate::keychain::{self, PARAM};
 
 #[test]
 fn an_unsound_path_or_item_is_refused_before_the_framework_is_asked() {
+    // Given - invalid paths and item names for each keychain operation
     let refused = [
         keychain::find("relative/proof.keychain-db", "vault.a").err(),
         keychain::find("/tmp/a\0b", "vault.a").err(),
@@ -14,17 +15,22 @@ fn an_unsound_path_or_item_is_refused_before_the_framework_is_asked() {
         keychain::holds("relative", "vault.a").err(),
         keychain::holds("/tmp/proof.keychain-db", "").err(),
     ];
+
+    // Then - all requests return the parameter error before opening a keychain
     assert_eq!(refused, [Some(PARAM); 10]);
 }
 
 #[test]
 fn a_path_through_a_dot_or_ending_in_a_link_is_refused_before_the_framework_is_asked() {
+    // Given - a temporary directory with a symbolic link and paths containing dot components
     let folder = std::env::temp_dir().join(format!("door-keychain-link-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("the folder of the proof is made");
     let link = folder.join("link.keychain-db");
     let _ = std::fs::remove_file(&link);
     std::os::unix::fs::symlink(folder.join("proof.keychain-db"), &link).expect("a link is made");
     let link = link.to_string_lossy().into_owned();
+
+    // When - the operations receive these names
     let refused = [
         keychain::find(&link, "vault.a").err(),
         keychain::keep(&link, "vault.a", b"v", false).err(),
@@ -35,13 +41,18 @@ fn a_path_through_a_dot_or_ending_in_a_link_is_refused_before_the_framework_is_a
         keychain::find("/tmp/proof.keychain-db/..", "vault.a").err(),
     ];
     let _ = std::fs::remove_dir_all(&folder);
+
+    // Then - each path is refused as an invalid parameter
     assert_eq!(refused, [Some(PARAM); 7]);
 }
 
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn every_act_answers_unimplemented_where_no_keychain_is() {
+    // Given - a valid absolute path on a host without a macOS keychain
     let path = "/tmp/proof.keychain-db";
+
+    // When - the client tries each operation
     let answered = [
         keychain::find(path, "vault.a").map(|_| ()).err(),
         keychain::keep(path, "vault.a", b"v", false).err(),
@@ -50,6 +61,8 @@ fn every_act_answers_unimplemented_where_no_keychain_is() {
         keychain::forget(path).map(|_| ()).err(),
         keychain::holds(path, "vault.a").err(),
     ];
+
+    // Then - every operation reports that the feature is unavailable
     assert_eq!(answered, [Some(keychain::UNIMPLEMENTED); 6]);
 }
 
@@ -153,28 +166,32 @@ mod mac {
         now
     }
 
-    // invariant: both halves of the door's refusal to ask a person hold on their own: a query tells the framework to
-    // fail rather than ask, and the framework's user interaction is off for an act and set back after it.
     #[test]
     fn every_act_is_asked_of_a_generic_password_with_no_person_to_ask() {
+        // Given - a Mac with user interaction initially allowed
         let _one = serial();
         assert_eq!(unsafe { SecKeychainSetUserInteractionAllowed(1) }, 0);
+
+        // When - the client constructs a query and runs an operation
         let query = keychain::unprompted(&[]).expect("a query is made");
         let names = |key: Ref, value: Ref| unsafe { CFDictionaryGetValue(query.0, key) } == value;
         let asked = unsafe {
             (names(kSecClass, kSecClassGenericPassword), names(kSecUseAuthenticationUI, kSecUseAuthenticationUIFail))
         };
         let during = keychain::unasked(|| Ok(interaction()));
+
+        // Then - it asks for a generic password without prompting and restores interaction
         assert_eq!((asked, during, interaction()), ((true, true), Ok(0), 1));
     }
 
-    // invariant: the interaction is the process's, so acts asked from two threads at once take it one at a time, and
-    // it is set back as it was once they end.
     #[test]
     fn acts_asked_from_two_threads_at_once_leave_the_interaction_as_it_was() {
+        // Given - an isolated keychain with interaction enabled
         let _one = serial();
         let proof = Proof::made();
         assert_eq!(unsafe { SecKeychainSetUserInteractionAllowed(1) }, 0);
+
+        // When - two threads issue simultaneous requests over repeated rounds
         let rounds: Vec<_> = (0..20)
             .map(|_| {
                 let threads: Vec<_> = ["vault.a", "vault.b"]
@@ -196,16 +213,20 @@ mod mac {
                 (answered, interaction())
             })
             .collect();
+
+        // Then - every operation succeeds and each round restores interaction
         assert_eq!(rounds, vec![(vec![Ok(true); 50], 1); 20]);
     }
 
     #[test]
     fn a_value_is_kept_found_replaced_deleted_and_forgotten_and_no_lookalike_is_reached() {
+        // Given - a disposable keychain with similar entries and a binary value
         let _one = serial();
         let proof = Proof::made();
         let path = proof.path.as_str();
         let every: Vec<u8> = (0..1500u32).map(|at| ((at * 89 + 7) % 256) as u8).collect();
 
+        // When - two items are stored, one is replaced and both are removed
         let unkept = keychain::find(path, "vault.a").err();
         keychain::keep(path, "vault.a", b"first", false).expect("kept");
         keychain::keep(path, "vault.a", b"second", false).expect("kept again");
@@ -215,6 +236,7 @@ mod mac {
         let gone = keychain::find(path, "vault.a").err();
         let forgotten = [keychain::forget(path), keychain::forget(path)];
 
+        // Then - both values round-trip intact and only the selected entries disappear
         assert_eq!(unkept, Some(NOT_FOUND));
         assert_eq!(found, [Ok(b"second".to_vec()), Ok(every)]);
         assert_eq!(deleted, [None, Some(NOT_FOUND)]);
@@ -225,40 +247,44 @@ mod mac {
 
     #[test]
     fn a_value_added_is_read_back_whole_and_never_takes_the_place_of_one_there() {
+        // Given - one occupied name and one free name
         let _one = serial();
         let proof = Proof::made();
         let path = proof.path.as_str();
         keychain::keep(path, "vault.a", b"there before", false).expect("kept");
 
+        // When - the same new value is added to both
         let added = [keychain::add(path, "vault.a", b"typed"), keychain::add(path, "vault.b", b"typed")];
         let found = [keychain::find(path, "vault.a"), keychain::find(path, "vault.b")];
 
+        // Then - the existing value is preserved and the new entry can be read in full
         assert_eq!(added, [Err(DUPLICATE), Ok(())]);
         assert_eq!(found, [Ok(b"there before".to_vec()), Ok(b"typed".to_vec())]);
         assert_eq!(proof.lookalikes(), whole());
     }
 
-    // invariant: whether an item is there is told by a status alone, of the item named and no lookalike, and a locked
-    // keychain refuses it though the framework itself would answer.
     #[test]
     fn an_item_is_said_there_or_not_by_a_status_alone() {
+        // Given - a new temporary keychain
         let _one = serial();
         let proof = Proof::made();
         let path = proof.path.as_str();
+
+        // When - the client checks for two items before and after storing one and locking the keychain
         let before = keychain::holds(path, "vault.a");
         keychain::keep(path, "vault.a", b"mine", false).expect("kept");
         let after = [keychain::holds(path, "vault.a"), keychain::holds(path, "vault.b")];
         assert_eq!(security(&["lock-keychain", path]).0, 0);
         let locked = keychain::holds(path, "vault.a");
         assert_eq!(security(&["unlock-keychain", "-p", "throwaway", path]).0, 0);
+
+        // Then - the status distinguishes presence, absence and restricted access
         assert_eq!((before, after, locked), (Err(NOT_FOUND), [Ok(()), Err(NOT_FOUND)], Err(AUTH_FAILED)));
     }
 
-    // invariant: a locked keychain answers errSecAuthFailed at once to a keep and a find, with the framework's user
-    // interaction off, never a prompt that waits on a person, in a session with a screen too; it still lets spwn's
-    // items go, and the lookalikes stay whole.
     #[test]
     fn a_locked_keychain_answers_at_once_that_no_person_may_be_asked() {
+        // Given - two saved items in a locked test keychain
         let _one = serial();
         let proof = Proof::made();
         let path = proof.path.as_str();
@@ -266,6 +292,7 @@ mod mac {
         keychain::keep(path, "vault.b", b"mine", false).expect("kept");
         assert_eq!(security(&["lock-keychain", path]).0, 0);
 
+        // When - the client attempts reads, writes and removal without a prompt
         let started = Instant::now();
         let refused = [
             keychain::keep(path, "vault.c", b"v", false).err(),
@@ -277,6 +304,7 @@ mod mac {
         let took = started.elapsed();
         assert_eq!(security(&["unlock-keychain", "-p", "throwaway", path]).0, 0);
 
+        // Then - access fails promptly and removal leaves unrelated entries intact
         assert_eq!(refused, [Some(AUTH_FAILED); 3]);
         assert!(took < Duration::from_secs(2), "the locked keychain took {took:?}");
         assert_eq!((deleted, forgotten), (Ok(()), Ok(1)));
@@ -286,6 +314,7 @@ mod mac {
 
     #[test]
     fn a_path_at_which_no_keychain_stands_is_never_read_as_one_that_holds_nothing() {
+        // Given - a missing file, an ordinary file and a folder
         let _one = serial();
         let proof = Proof::made();
         let missing = proof.folder.join("missing.keychain-db").to_string_lossy().into_owned();
@@ -294,6 +323,7 @@ mod mac {
         let plain = plain.to_string_lossy().into_owned();
         let folder = proof.folder.to_string_lossy().into_owned();
 
+        // When - the client addresses each path as a keychain
         let answered: Vec<_> = [missing.as_str(), plain.as_str(), folder.as_str()]
             .iter()
             .map(|path| {
@@ -307,8 +337,9 @@ mod mac {
             })
             .collect();
 
+        // Then - path errors stay distinct from a missing item and the ordinary file stays intact
         assert_eq!(answered[0], [Some(NO_SUCH_KEYCHAIN); 5]);
         assert!(answered.iter().flatten().all(|told| told.is_some_and(|why| why != NOT_FOUND)), "{answered:?}");
-        assert!(!plain.is_empty() && fs::read(&plain).expect("the plain file stays") == b"no keychain");
+        assert_eq!(fs::read(&plain).expect("the plain file stays"), b"no keychain");
     }
 }

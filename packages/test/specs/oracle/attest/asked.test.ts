@@ -312,6 +312,11 @@ describe('asked', () => {
         });
 
         // Then - one refusal says the four things to repair
-        expect(all).toHaveLength(4);
+        expect(all).toStrictEqual([
+            'system: this is neither macOS nor Ubuntu 24.04',
+            'marker: /var/tmp/spwn-proof-guest is not there: a real run is made on a throwaway guest alone',
+            'caller: a real run is never made as the administrator',
+            'request: .artifacts/attest/ask.txt is not there, write a case a line in it',
+        ]);
     });
 });

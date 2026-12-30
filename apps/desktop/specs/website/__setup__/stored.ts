@@ -5,8 +5,8 @@ import type { Transport } from '../../../src/infrastructure/outbound/engine/watc
 
 type Mapping = ReadonlyMap<string, Plain>;
 
-/** A job the store ships, as the engine serves it: what lists it, and what its own page says. */
-export type Shipped = {
+// value: the job listing and the contents of its own page as served by the engine.
+type Shipped = {
     readonly listed: Readonly<Record<string, unknown>> & { readonly name: string };
     readonly skills: readonly { readonly name: string; readonly summary: string }[];
     readonly start: { readonly sample: string; readonly waits: readonly string[] };
@@ -115,8 +115,8 @@ function shippedBy(name: string): Shipped {
     };
 }
 
-/** Every job the store ships. */
-export const shippedJobs = (): readonly Shipped[] =>
+// value: every job the store ships.
+const shippedJobs = (): readonly Shipped[] =>
     Object.keys(FILES).flatMap((path) => {
         const name = /machinefiles\/(?<name>[^/]+)\/job\.yaml$/u.exec(path)?.groups?.name;
         return name === undefined ? [] : [shippedBy(name)];

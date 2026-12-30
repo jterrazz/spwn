@@ -272,7 +272,9 @@ async function shell(page: Document): Promise<void> {
 
 const ASKED = new URLSearchParams(globalThis.location.search);
 
-if (globalThis.location.hash.startsWith('#/')) {
+if (ASKED.has('native')) {
+    await import('./native.ts');
+} else if (globalThis.location.hash.startsWith('#/')) {
     await shell(globalThis.document);
 } else if (ASKED.has('foundation')) {
     foundation(globalThis.document);

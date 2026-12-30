@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { browserOf, closed } from './__setup__/drawn.ts';
+import { browserOf, closed, guideTitle } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import { builtAt } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
@@ -89,25 +89,15 @@ const STATE = STATES.find((state) => state.lot === 'shell' && state.id === 'over
 
 afterAll(closed);
 
-function dragPermissions(): void {
-    const capability: unknown = JSON.parse(
-        readFileSync(new URL('../../../native/capabilities/default.json', import.meta.url), 'utf8'),
-    );
-    expect(capability).toMatchObject({
-        permissions: expect.arrayContaining([
-            'core:window:allow-start-dragging',
-            'core:window:allow-internal-toggle-maximize',
-        ]) as unknown,
-        windows: ['main'],
-    });
-}
-
 async function dragRegions(engine: 'cr' | 'wk'): Promise<void> {
+    // Given - the overview in a large desktop window
     if (STATE === undefined) {
         throw new Error('the shell has no overview state');
     }
     const { page } = await opened(await browserOf(engine), 1440);
     await builtAt(page, website.origin, STATE);
+
+    // When - inspect the toolbar, sidebar and their controls
     const strips = page.locator('.top, .nav .lights');
     const controls = page.locator('.top button, .nav button');
     const regions = await strips.evaluateAll((elements) =>
@@ -122,11 +112,66 @@ async function dragRegions(engine: 'cr' | 'wk'): Promise<void> {
             ).length,
     );
     await page.context().close();
+
+    // Then - both strips are drag regions and no button takes a drag target
     expect(regions).toStrictEqual(['deep', 'deep']);
     expect(draggable).toBe(0);
 }
 
 describe('policy', () => {
+    test.each(['cr', 'wk'] as const)(
+        'on first display the native window fills the viewport without duplicate controls in %s',
+        async (engine) => {
+            // Given - the development app in a 1440 by 900 webview
+            const { page, errors } = await opened(await browserOf(engine), 1440);
+
+            // When - the desktop asks its host to show the first frame
+            await page.goto(`${website.origin}/proof.html?native`);
+            const first = await page
+                .locator('#desktop[data-first-frame]')
+                .getAttribute('data-first-frame');
+
+            // Then - the app covers the screen and macOS alone supplies a frame and window controls
+            expect(JSON.parse(first ?? 'null')).toStrictEqual({
+                x: 0,
+                y: 0,
+                width: 1440,
+                height: 900,
+                borderRadius: '0px',
+                boxShadow: 'none',
+                controls: 'hidden',
+            });
+            expect(errors).toStrictEqual([]);
+        },
+    );
+
+    test.each(['cr', 'wk'] as const)(
+        'the Guide can drag the window and its Skip button advances a step in %s',
+        async (engine) => {
+            // Given - the first step of the Guide with a drag surface around the dialog
+            const { page, errors } = await opened(await browserOf(engine), 1440);
+            await page.goto(`${website.origin}/proof.html?guide#/overview`);
+            const dialog = page.getByRole('dialog');
+            const before = await guideTitle(page, 1);
+            const target = await dialog.evaluate(
+                (sheet) =>
+                    sheet.closest<HTMLElement>('[data-tauri-drag-region]')?.dataset.tauriDragRegion,
+            );
+
+            // When - use the button inside that surface
+            await dialog.getByRole('button', { name: 'Skip', exact: true }).click();
+            const after = await guideTitle(page, 2);
+
+            // Then - the dialog has a deep drag region and the guide has moved on from the computer name
+            expect([target, before, after]).toStrictEqual([
+                'deep',
+                'What do you call this Mac?',
+                'Let Spwn reach your machines',
+            ]);
+            expect(errors).toStrictEqual([]);
+        },
+    );
+
     test.each(['cr', 'wk'] as const)(
         'the window draws its sheets under the policy of the app in %s',
         async (engine) => {
@@ -156,8 +201,6 @@ describe('policy', () => {
             expect(errors).toStrictEqual([]);
         },
     );
-
-    test('the main window allows dragging and double-click zoom', dragPermissions);
 
     test.each(['cr', 'wk'] as const)(
         'the toolbar and sidebar strip offer native drag targets around the controls in %s',

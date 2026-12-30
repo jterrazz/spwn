@@ -213,6 +213,7 @@ describe('composed', () => {
 });
 
 async function secureSocket(): Promise<void> {
+    // Given - three live sockets behind a link, in a shared folder and in a private one
     const outside = homeOf();
     const elsewhere = listening(join(outside, 'elsewhere.sock'));
     const linked = homeOf();
@@ -224,6 +225,7 @@ async function secureSocket(): Promise<void> {
     const sound = homeOf();
     const inSound = listening(join(stateOf(sound), 'engine.sock'));
 
+    // When - ask each home for its machines
     const byLink = await told(linked, ['machines', 'list']);
     const inOpenFolder = await told(open, ['machines', 'list']);
     const exits = [byLink.exit, inOpenFolder.exit];
@@ -232,6 +234,7 @@ async function secureSocket(): Promise<void> {
     inOpen.stop();
     inSound.stop();
 
+    // Then - only the private socket gets a connection and both unsafe paths exit with code 3
     expect([exits, elsewhere.connections(), inOpen.connections()]).toStrictEqual([[3, 3], 0, 0]);
     expect(inSound.connections()).toBeGreaterThan(0);
 }

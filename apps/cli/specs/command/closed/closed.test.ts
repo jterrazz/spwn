@@ -62,6 +62,7 @@ async function alone(
 }
 
 async function importProgress(): Promise<void> {
+    // Given - an import that records the start of progress and each request
     const { data, drawn: out } = drawn(sayings(), pipe);
     const events: string[] = [];
     const run = new Run({
@@ -78,8 +79,12 @@ async function importProgress(): Promise<void> {
             },
         },
     });
+
+    // When - import the same draft for a person and for a script
     await run.do(background(), ['plugins', 'import', 'draft']);
     await run.do(background(), ['plugins', 'import', 'draft', '--json']);
+
+    // Then - the terminal announces its read once and the JSON request runs quietly
     expect(events).toStrictEqual(['progress', 'ask', 'ask']);
 }
 
@@ -251,6 +256,7 @@ describe('closed', () => {
 });
 
 async function closedCalls(): Promise<void> {
+    // Given - the engine is closed but offline commands are available by their full names
     const [, shut] = declared();
     const said = sayings();
     const calls: Readonly<Record<string, string>> = {
@@ -261,6 +267,8 @@ async function closedCalls(): Promise<void> {
         'machines list': 'machines.list',
     };
     const ended: (readonly [number, boolean])[] = [];
+
+    // When - run each command with both words
     for (const args of [
         ['engine', 'doctor'],
         ['engine', 'logs'],
@@ -289,6 +297,7 @@ async function closedCalls(): Promise<void> {
         ended.push([await run.do(background(), args), answered]);
     }
 
+    // Then - doctor and logs run locally while listing machines exits with code 3
     expect(ended).toStrictEqual([
         [0, true],
         [0, true],

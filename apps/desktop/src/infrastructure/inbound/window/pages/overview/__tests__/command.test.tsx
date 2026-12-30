@@ -11,11 +11,14 @@ import { module } from '../page.tsx';
 import { asking, flat, postGiven, windowAt } from './drawn.tsx';
 
 async function unmeasured() {
+    // Given - the engine has supplied no measurements for the overview
     const result = await component.render(windowAt('#/overview', 'unserved'), async (visitor) => {
         await visitor.see(heading('Command post'));
     });
 
     const text = flat(result.content.text);
+
+    // Then - tiles describe the gap and link to the Library without borrowing demo figures
     expect(text).toContain(
         'Checks This is another version of Spwn. Update it to see this. Rules This is another version of Spwn. Update it to see this.',
     );

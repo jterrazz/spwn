@@ -33,6 +33,7 @@ async function collision() {
 }
 
 async function opened() {
+    // Given - a linked device and a guest share the name dev
     const devices = await collision();
     const fleet: ReturnType<typeof fleetOf> = {
         ...fleetOf(),
@@ -41,10 +42,14 @@ async function opened() {
             return () => undefined;
         },
     };
+
+    // When - open dev from the Devices table
     await component.render(hosted(module, '#/devices', { fleet }), async (visitor) => {
         await visitor.see(heading('Devices'));
         document.querySelector<HTMLButtonElement>('tr.go button[title="dev"]')?.click();
     });
+
+    // Then - the URL encodes the linked device and the guest still resolves separately
     expect(globalThis.location.hash).toBe('#/machine/linked%3Adev/overview');
     expect(seatOf(devices, 'linked:dev')).toMatchObject({
         kind: 'device',
@@ -55,9 +60,12 @@ async function opened() {
 }
 
 async function actions() {
+    // Given - the device dev has a route distinct from the guest with the same name
     const devices = await collision();
     const fleet = fleetOf();
     const view = { ...aroundIn(fleet).view, devices };
+
+    // Then - navigation uses separate ids while unlinking requires the actual device name
     expect(
         foundIn(view, [], 'dev')
             .filter((row) => row.label === 'dev')
@@ -87,6 +95,7 @@ async function actions() {
 }
 
 async function health() {
+    // Given - a disk check failed on the guest whose name also belongs to a remote device
     const check = {
         area: 'disk',
         at: 1,
@@ -103,6 +112,8 @@ async function health() {
         [{ device: 'this-mac', machine: 'dev', machinefile: 'base', checks: [check] }],
         [],
     );
+
+    // Then - only the guest cell reports the failure and the remote cells stay empty
     expect(matrix.rows[0]?.cells).toStrictEqual(['empty', 'fail', 'empty', 'empty']);
 }
 

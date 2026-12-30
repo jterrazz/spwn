@@ -2,6 +2,10 @@ import { context, setup } from '../../../__tests__/rules/calls.ts';
 
 const disk = async () => await Promise.resolve({ free: 20, total: 100 });
 const bench = async () => await Promise.resolve(true);
+const mismatch = {
+    says: 'This machine differs from its Machinefile.',
+    repair: 'Review the Machinefile diff and apply the changes you want.',
+};
 
 function night() {
     const {
@@ -57,18 +61,27 @@ function night() {
 }
 
 async function first(): Promise<void> {
+    // Given - a host with a Machinefile difference, an old bench and an idle image
     const { actions, enable, lines, ran, target } = night();
+
+    // When - try the disabled rules, alternate hours and two eligible ticks
     await actions.night(context, target);
-    expect([lines, ran]).toStrictEqual([[], []]);
+    const disabled = [[...lines], [...ran]];
     for (const id of ['security', 'old-benches', 'images', 'difference']) {
         await enable(id);
     }
     await actions.night(context, { ...target, hour: async () => await Promise.resolve('04:00') });
     await actions.night(context, { ...target, hour: async () => await Promise.resolve('never') });
     await actions.night(context, { ...target, at: new Date(2026, 11, 13, 4) });
-    expect([lines, ran]).toStrictEqual([[], []]);
+    const outside = [[...lines], [...ran]];
     await actions.night(context, target);
     await actions.night(context, target);
+    const difference = await actions.findings(context, target.differs);
+    const matches = await actions.findings(context, async () => await Promise.resolve(false));
+
+    // Then - only one eligible night runs and the mismatch offers a repair
+    expect(disabled).toStrictEqual([[], []]);
+    expect(outside).toStrictEqual([[], []]);
     expect(ran).toStrictEqual(['secure', 'old', 'idle']);
     expect(lines.map((line) => line.rule)).toStrictEqual([
         'difference',
@@ -76,32 +89,44 @@ async function first(): Promise<void> {
         'old-benches',
         'images',
     ]);
-    const difference = await actions.findings(context, target.differs);
-    const matches = await actions.findings(context, async () => await Promise.resolve(false));
-    expect([difference.length, matches]).toStrictEqual([1, []]);
+    expect({ difference, matches }).toStrictEqual({ difference: [mismatch], matches: [] });
 }
 
 async function second(): Promise<void> {
+    // Given - Sunday image cleanup is enabled
     const { actions, enable, ran, target } = night();
     await enable('images');
+
+    // When - try on Monday, on a guest and on a host without the turn
     await actions.night(context, { ...target, at: new Date(2026, 11, 14, 3) });
     await actions.night(context, { ...target, host: false });
     await actions.night(context, { ...target, alone: () => undefined });
+
+    // Then - none of these attempts frees an image
     expect(ran).toStrictEqual([]);
 }
 
 async function third(): Promise<void> {
+    // Given - a disk with 20 GiB free out of 100 and a throwaway bench
     const { actions, enable, lines } = night();
-    const off = [await actions.disk(context, 6, disk), await actions.denied(context, bench), lines];
-    expect(off).toStrictEqual(['', false, []]);
+
+    // When - check the defaults and then enable both protections
+    const off = [
+        await actions.disk(context, 6, disk),
+        await actions.denied(context, bench),
+        [...lines],
+    ];
     await enable('disk');
     await enable('accounts');
-    const result1 = await actions.disk(context, 5, disk);
-    expect(result1).toBe('');
-    const result2 = await actions.disk(context, 6, disk);
-    expect(result2).toContain('14');
+    const threshold = await actions.disk(context, 5, disk);
+    const below = await actions.disk(context, 6, disk);
     const refused = await actions.denied(context, bench);
     const allowed = await actions.denied(context, async () => await Promise.resolve(false));
+
+    // Then - 15 GiB is accepted, 14 GiB explains the shortfall and only the bench loses access
+    expect(off).toStrictEqual(['', false, []]);
+    expect(threshold).toBe('');
+    expect(below).toBe('20 GiB free of 100, 6 GiB requested, 14 GiB would remain, below 15%');
     expect([refused, allowed]).toStrictEqual([true, false]);
 }
 
@@ -137,6 +162,7 @@ async function freed({ held = '', made = '' }: { held?: string; made?: string })
 }
 
 async function failures(): Promise<void> {
+    // Given - the security manager fails every time it runs
     const { actions, enable, lines, target } = night();
     await enable('security');
     const failing = {
@@ -145,10 +171,15 @@ async function failures(): Promise<void> {
             throw new Error('manager failed');
         },
     };
+
+    // When - start just outside the window, move inside and repeat
     await actions.night(context, { ...failing, at: new Date(2026, 11, 13, 3, 5) });
-    expect(lines).toStrictEqual([]);
+    const late = [...lines];
     await actions.night(context, { ...failing, at: new Date(2026, 11, 13, 3, 4) });
     await actions.night(context, failing);
+
+    // Then - only the in-window attempt produces a single failed journal entry
+    expect(late).toStrictEqual([]);
     expect(lines).toStrictEqual([
         { at: '2026-12-13T03:00:00Z', rule: 'security', outcome: 'failed' },
     ]);
@@ -157,15 +188,19 @@ async function failures(): Promise<void> {
 const hour = async () => await Promise.resolve('23:59');
 
 async function midnight() {
+    // Given - Sunday cleanup is scheduled for 23:59
     const { actions, enable, ran, target } = night();
     await enable('images');
 
+    // When - visit both sides of the midnight cutoff and revisit Sunday
     await actions.night(context, { ...target, hour, at: new Date(2026, 11, 14, 0, 4) });
-    expect(ran).toStrictEqual([]);
+    const late = [...ran];
     await actions.night(context, { ...target, hour, at: new Date(2026, 11, 14, 0, 3) });
-    expect(ran).toStrictEqual(['idle']);
+    const lastMinute = [...ran];
     await actions.night(context, { ...target, hour, at: new Date(2026, 11, 13, 23, 59) });
-    expect(ran).toStrictEqual(['idle']);
+
+    // Then - 00:03 belongs to Sunday, 00:04 is too late and a repeated claim does nothing
+    expect([late, lastMinute, ran]).toStrictEqual([[], ['idle'], ['idle']]);
 }
 
 describe('run', () => {
@@ -218,12 +253,13 @@ describe('run', () => {
             });
         }
 
-        // Then - only the guest has each override
-        expect(ran).toStrictEqual(['secure']);
         const denied = await actions.denied(context, bench, 'dev');
         const other = await actions.denied(context, bench, 'other');
         const quiet = await actions.findings(context, bench, 'dev');
         const raised = await actions.findings(context, bench, 'other');
-        expect([denied, other, quiet, raised.length]).toStrictEqual([true, false, [], 1]);
+
+        // Then - dev alone runs security and blocks the account, while the other guest sees the repair
+        expect(ran).toStrictEqual(['secure']);
+        expect([denied, other, quiet, raised]).toStrictEqual([true, false, [], [mismatch]]);
     });
 });

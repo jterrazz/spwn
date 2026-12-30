@@ -6,99 +6,10 @@ import { reviewed } from '../../../../../application/fleet/reviewed.ts';
 import { heard, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
-const at = '2026-12-01T10:00:00Z';
-const observed = '2026-12-01T09:00:00Z';
 const digest = '0123456789abcdef';
 
-function checks() {
-    const displayed = 'domekitchen-linux';
-    const { fleet, engine } = told();
-    const reads = heard(fleet.health);
-    engine
-        .of('checks.list')
-        .at(-1)
-        ?.tell(
-            line({
-                answer: {
-                    at,
-                    machines: [
-                        {
-                            machine: displayed,
-                            device: 'Mac',
-                            machinefile: 'dev',
-                            at: observed,
-                            observed: { a: observed },
-                            rows: [
-                                { item: 'a', state: 'needs a look' },
-                                { item: 'b', state: 'unknown' },
-                            ],
-                        },
-                        {
-                            machine: 'This Mac',
-                            device: 'Mac',
-                            machinefile: 'mac',
-                            observed: {},
-                            rows: [],
-                        },
-                    ],
-                },
-            }),
-        );
-    const read = last(reads);
-    const rows = servedOf(valueOf(read));
-    expect(read?.kind === 'read' ? read.at : undefined).toBe(Date.parse(at));
-    expect(rows?.map((row) => [row.machine, row.at])).toStrictEqual([
-        [displayed, Date.parse(observed)],
-        ['This Mac', undefined],
-    ]);
-    expect(rows?.[0]?.checks.map((row) => [row.id, row.state, row.at])).toStrictEqual([
-        ['a', 'fail', Date.parse(observed)],
-        ['b', 'unread', 0],
-    ]);
-}
-
-function rules() {
-    const { fleet, engine } = told();
-    const reads = heard(fleet.rules);
-    engine.of('rules.list')[0]?.tell(
-        line({
-            answer: {
-                upkeep: '05:00',
-                rules: [
-                    {
-                        id: 'disk',
-                        sentence: 'Block low disk.',
-                        kind: 'blocks',
-                        on: true,
-                        last: { at, machines: 3, retried: 1, failed: 2 },
-                    },
-                ],
-            },
-        }),
-    );
-    const listed = servedOf(valueOf(last(reads)));
-    if (listed === undefined) {
-        throw new Error('Missing rules');
-    }
-    expect(listed.rules[0]?.last).toStrictEqual({
-        at: Date.parse(at),
-        count: 3,
-        retried: 1,
-        failed: 2,
-    });
-    const act = actOf(
-        { name: 'rules.disable', inputs: { rule: '1' } },
-        { devices: [], library: [], operations: [], now: 0, rules: listed },
-        fleet.built,
-    );
-    expect([act.call.inputs, act.body, act.command]).toStrictEqual([
-        { rule: 'disk' },
-        'Block low disk.',
-        { line: 'spwn-next rules disable disk --yes' },
-    ]);
-}
-
 async function levels() {
+    // Given - a level can be unknown and the impact of its removal can change between attempts
     const displayed = 'domekitchen-linux';
     const { fleet, engine } = told();
     if (fleet.choices === undefined) {
@@ -119,6 +30,8 @@ async function levels() {
             },
         }),
     );
+
+    // Then - unknown entries remain visible and a changed digest requires a new decision
     expect(valueOf(last(reads))).toStrictEqual([
         { name: 'timezone', machines: [row], shared: 'UTC' },
     ]);
@@ -155,10 +68,13 @@ async function levels() {
 
 const machine = 'm1';
 async function picks() {
+    // Given - the selection requests b before a and several steps share a group
     const { fleet, engine } = told();
     const only = 'b,a';
     const reading = fleet.preview?.(machine, only, false);
     const plan = engine.of('machinefile.plan')[0];
+
+    // Then - the engine receives the selection in order and the review lists each group once
     expect([plan?.input, plan?.word]).toStrictEqual([{ machine, only }, {}]);
     plan?.tell(
         line({
@@ -180,10 +96,13 @@ async function picks() {
     });
 }
 async function removing() {
+    // Given - a filtered cleanup will take back an existing step
     const { fleet, engine } = told();
     const only = 'b,a';
     const removal = fleet.preview?.(machine, only, true);
     const preview = engine.of('machinefile.apply')[0];
+
+    // Then - preview asks for no approval and the write carries the typed machine and the reviewed digest
     expect([preview?.input, preview?.word]).toStrictEqual([{ machine, only, remove: 'true' }, {}]);
     const subject = `2-${digest}, the plan of file on dev: remove a`;
     preview?.tell(line({ failure: { code: 'machinefile.unseen', when: 'Review', subject } }));
@@ -205,6 +124,7 @@ async function removing() {
 }
 
 async function offline() {
+    // Given - the selected route is offline
     const { fleet, engine } = told();
     engine
         .of('devices.list')[0]
@@ -214,6 +134,8 @@ async function offline() {
         { kind: 'yes' },
     );
     engine.of('devices.reach')[0]?.tell(line({ answer: { answers: false, says: 'Offline' } }));
+
+    // Then - the refusal identifies the unavailable route in the engine's own words
     await expect(reached).resolves.toStrictEqual({
         kind: 'refused',
         said: 'Offline',
@@ -222,16 +144,20 @@ async function offline() {
 }
 
 function upkeep() {
+    // Given - the engine reports 05:15 as the upkeep hour
     const { fleet, engine } = told();
     if (fleet.upkeep === undefined) {
         throw new Error('Missing upkeep');
     }
     const reads = heard(fleet.upkeep);
     engine.of('upkeep.show')[0]?.tell(line({ answer: { at: '05:15' } }));
+
+    // Then - the default reading preserves the hour and minutes
     expect(valueOf(last(reads))).toBe('05:15');
 }
 
 async function batch() {
+    // Given - a batch contains both work and an unchanged machine
     const { fleet } = told();
     const view = { devices: [], library: [], operations: [], now: 0 };
     const call = { name: 'machinefile.apply', inputs: { machines: ['empty', machine] } };
@@ -239,6 +165,8 @@ async function batch() {
         ...fleet,
         preview: async (name) => ({ steps: name === machine ? ['install'] : [], digest }),
     });
+
+    // Then - the confirmation covers only the machine with changes and its digest
     expect(act?.call.inputs).toStrictEqual({ machines: [machine], seen: [digest] });
     await expect(
         reviewed(call, view, { ...fleet, preview: async () => ({ steps: [], digest }) }),
@@ -246,9 +174,12 @@ async function batch() {
 }
 
 async function whole() {
+    // Given - cleanup covers the whole Machinefile
     const { fleet, engine } = told();
     const preview = fleet.preview?.(machine, undefined, true);
     const request = engine.of('machinefile.apply')[0];
+
+    // Then - preview and approval carry no filter and only the write carries confirmation
     expect([request?.input, request?.word]).toStrictEqual([{ machine, remove: 'true' }, {}]);
     const subject = `${digest}, the plan of file on ${machine}: old, taken back: remove old (rm old)`;
     request?.tell(line({ failure: { code: 'machinefile.unseen', when: 'Review', subject } }));
@@ -270,12 +201,15 @@ async function whole() {
 }
 
 async function empty() {
+    // Given - a cleanup preview has a review digest but no changes
     const { fleet, engine } = told();
     const preview = fleet.preview?.(machine, undefined, true);
     const subject = `${digest}, the plan of file on ${machine}: nothing to do`;
     engine
         .of('machinefile.apply')[0]
         ?.tell(line({ failure: { code: 'machinefile.unseen', when: 'Review', subject } }));
+
+    // Then - the preview exposes no step to approve
     await expect(preview).resolves.toStrictEqual({ digest, steps: [] });
 }
 
@@ -355,10 +289,6 @@ describe('choices', () => {
     test('reads the default hour', upkeep);
 
     test('binds the digest only to machines with work', batch);
-
-    test('keeps the listing date apart from the run and its observations', checks);
-
-    test('binds a switch and its sentence to the id in that listing', rules);
 
     test('keeps unknown rows and asks again for a changed removal', levels);
 

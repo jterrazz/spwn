@@ -83,7 +83,10 @@ async function refused(work: Promise<unknown>): Promise<boolean> {
 }
 
 async function collisions() {
+    // Given - two creation records collide after case folding
     const results = [];
+
+    // When - read both possible orders and try to remove the bench
     for (const reverse of [false, true]) {
         const { plant, shelf, remove, removed } = await ready();
         plant(held);
@@ -103,13 +106,18 @@ async function collisions() {
         ]);
     }
     const untouched = [true, true, [false, []]];
+
+    // Then - inventory and removal both refuse the collision and neither record is erased
     expect(results).toStrictEqual([untouched, untouched]);
 }
 
 async function conflicts() {
+    // Given - a stopped throwaway bench and several possible changes to its record or guest
     const results = [];
     const unknown = { ...stopped };
     Reflect.deleteProperty(unknown, 'running');
+
+    // When - attempt cleanup with conflicting inventories and with a fresh matching pair
     for (const guests of [
         [running, stopped],
         [stopped, running],
@@ -133,23 +141,27 @@ async function conflicts() {
         plant({ ...old, ...change });
         results.push([await refused(remove()), removed()]);
     }
-    expect(results).toStrictEqual(Array.from({ length: 11 }, () => [true, [false, []]]));
+
     const { remove, removed } = await ready();
     await remove();
+
+    // Then - only the exact unchanged guest and its matching claim are removed
+    expect(results).toStrictEqual(Array.from({ length: 11 }, () => [true, [false, []]]));
     expect(removed()).toStrictEqual([true, ['dev@20261201T040000Z']]);
 }
 
 async function replacement() {
+    // Given - a stopped bench whose name is reused by another creation
     const other = { ...old, made: '2026-12-01T04:00:01Z', completed: '2026-12-01T04:00:01.100Z' };
     const prior = await ready();
+
+    // When - replace one record before removal and another while deletion is in flight
     prior.plant(other);
     await prior.inspect();
     prior.advance(day + 1);
-    expect([await prior.eligible(), await refused(prior.remove()), prior.removed()]).toStrictEqual([
-        true,
-        true,
-        [false, []],
-    ]);
+
+    const eligible = await prior.eligible();
+    const refusedPrior = await refused(prior.remove());
     const during = await ready();
     const erase = during.opened.delete.bind(during.opened);
     Object.assign(during.opened, {
@@ -160,6 +172,9 @@ async function replacement() {
     });
     const guarded = await refused(during.remove());
     const [remaining] = await during.host.book.get(context, old.id);
+
+    // Then - the stale request cannot remove the replacement or forget its new record
+    expect([eligible, refusedPrior, prior.removed()]).toStrictEqual([true, true, [false, []]]);
     expect([guarded, remaining?.made, during.removed()]).toStrictEqual([
         true,
         other.made,
@@ -168,7 +183,10 @@ async function replacement() {
 }
 
 async function dates() {
+    // Given - completion dates of different precision and two clocks that can advance separately
     const decisions = [];
+
+    // When - try malformed times, then advance the clocks separately across the cutoff
     for (const date of [
         'broken',
         '2026-12-01',
@@ -184,7 +202,7 @@ async function dates() {
         advance(day + 10);
         decisions.push(await eligible());
     }
-    expect(decisions).toStrictEqual([false, false, false, false, false, false, false]);
+
     const { plant, clock, advance, eligible } = proof();
     plant(old);
     await eligible();
@@ -199,20 +217,21 @@ async function dates() {
     advance(1);
     const exact = await eligible();
     advance(1);
-    expect([jumped, slow, before, exact, await eligible()]).toStrictEqual([
-        false,
-        false,
-        false,
-        false,
-        true,
-    ]);
+    const after = await eligible();
+
+    // Then - a valid completion and more than a day on both clocks are required
+    expect(decisions).toStrictEqual([false, false, false, false, false, false, false]);
+    expect([jumped, slow, before, exact, after]).toStrictEqual([false, false, false, false, true]);
 }
 
 async function uncertain() {
+    // Given - a recorded bench has already aged on the original host
     const { shelf, host, advance, eligible, plant, clock } = proof();
     plant(old);
     await eligible();
     advance(day + 1);
+
+    // When - restart observation with and without a monotonic clock
     const restarted = new Host({
         shelf,
         open: host.open,
@@ -226,6 +245,8 @@ async function uncertain() {
     const [unknown] = await missing.benches.inspect(context, empty);
     const [observed] = await restarted.benches.inspect(context, empty);
     clock.elapsed = Number.NaN;
+
+    // Then - only a full day observed since restart permits removal and a lost clock revokes it
     expect([
         fresh?.eligible,
         unknown?.eligible,
@@ -235,6 +256,7 @@ async function uncertain() {
 }
 
 async function claims() {
+    // Given - creation claims with missing, malformed or future dates
     const results = [];
     for (const date of ['broken', '2026-11-30', '2026-11-31T04:00:00Z', '2027-01-01T04:00:00Z']) {
         const { plant, advance, eligible } = proof();
@@ -243,10 +265,13 @@ async function claims() {
         advance(day + 1);
         results.push(await eligible());
     }
+
+    // Then - none of those claims allows the bench to be removed
     expect(results).toStrictEqual([false, false, false, false]);
 }
 
 async function delayed() {
+    // Given - a guest that takes time to finish cloning
     const shelf = inProcess();
     const technology = new Technology({ name: 'base', disk: 40 });
     let time = 0;
@@ -260,6 +285,8 @@ async function delayed() {
         },
         open: async () => await Promise.resolve(fake(technology)),
     });
+
+    // When - create the bench and inspect it on either side of one day after completion
     await host.create(context, {
         name: 'dev',
         id: 'dev',
@@ -270,14 +297,15 @@ async function delayed() {
         size: { cpus: 0, disk: 40, memory: 0 },
     });
     const [one] = await host.book.get(context, 'dev');
-    expect([one?.made, one?.completed]).toStrictEqual([
-        made,
-        new Date(origin + time).toISOString(),
-    ]);
+
+    const finished = new Date(origin + time).toISOString();
     time += day - 1;
     const [young] = await host.benches.inspect(context, empty);
     time += 2;
     const [aged] = await host.benches.inspect(context, empty);
+
+    // Then - the claim keeps its creation time and cleanup eligibility starts at completion
+    expect([one?.made, one?.completed]).toStrictEqual([made, finished]);
     expect([young?.eligible, aged?.eligible]).toStrictEqual([false, true]);
 }
 

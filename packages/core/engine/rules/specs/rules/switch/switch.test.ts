@@ -4,17 +4,22 @@ import { caveat, context, setup } from '../../../__tests__/rules/calls.ts';
 import { named } from '../../../contract/rules.ts';
 
 async function first(): Promise<void> {
+    // Given - a local rule book and the known disk rule
     const { call, shelf, rules } = setup();
     const input = { rule: 'disk' };
+
+    // When - try unknown rules and disable disk with and without confirmation
     const refused = [
         await call('rules.enable', { rule: '1' }),
         await call('rules.disable', { rule: 'other' }, true),
     ];
-    expect(refused).toStrictEqual(['rules.unknown', 'rules.unknown']);
     const enabled = await call('rules.enable', input);
     const missing = await call('rules.disable', input);
     const listing = await setup(shelf).call('rules.list');
     const disabled = await call('rules.disable', input, true);
+    // Then - unknown ids fail, an unconfirmed disable persists no change and only reads are remote
+    expect(refused).toStrictEqual(['rules.unknown', 'rules.unknown']);
+
     expect([enabled, missing, disabled]).toMatchObject([
         { id: 'disk', on: true },
         'confirmation.needed',

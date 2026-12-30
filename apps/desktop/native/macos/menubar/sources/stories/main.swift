@@ -49,16 +49,22 @@ func drawn(_ story: URL) throws -> String {
     try drawing(story).written().joined(separator: "\n") + "\n"
 }
 
+// Given - the saved engine replies and their reviewed drawings
 let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
 let stories = names.filter { $0.hasSuffix(".json") }.sorted()
 var failed = 0
+
+// Then - every drawing has a corresponding story
 for name in names.filter({ $0.hasSuffix(".drawn") }) where !stories.contains(name.replacingOccurrences(of: ".drawn", with: ".json")) {
     print("FAIL \(name): a drawing with no story")
     failed += 1
 }
 for name in stories {
+    // Given - a story and the expected text beside it
     let story = folder.appendingPathComponent(name)
     let golden = story.deletingPathExtension().appendingPathExtension("drawn")
+
+    // When - the panel draws the reply at the fixed time
     let drawing: String
     do {
         drawing = try drawn(story)
@@ -72,6 +78,8 @@ for name in stories {
         print("wrote \(golden.lastPathComponent)")
         continue
     }
+
+    // Then - every word of the item and panel matches the saved drawing
     guard let expected = try? String(contentsOf: golden, encoding: .utf8) else {
         print("FAIL \(name): no drawing")
         failed += 1
@@ -84,8 +92,8 @@ for name in stories {
         failed += 1
     }
 }
-// value: where the panel hangs, on a 2064 x 1336 pt screen whose bar is 54 pt tall (a notched MacBook's, its menu bar
-// value: enlarged), for an item the bar placed, one it has not placed yet, and one it hides past the notch.
+
+// Given - a notched display with the status item visible, hidden or awaiting placement
 let screen = NSRect(x: 0, y: 0, width: 2064, height: 1336)
 let under = NSRect(x: 0, y: 0, width: 2064, height: 1282)
 let size = NSSize(width: 340, height: 250)
@@ -98,7 +106,10 @@ let placements: [(String, NSRect, NSRect, NSRect)] = [
     ("an item in a hidden bar", NSRect(x: 1588, y: 1312, width: 32, height: 24), screen, NSRect(x: 1280, y: 1057, width: 340, height: 250)),
 ]
 for (name, item, visible, expected) in placements {
+    // When - the menu opens under the item
     let hung = Hanging.frame(item: item, screen: screen, visible: visible, bar: 24, size: size)
+
+    // Then - the entire panel occupies the expected screen rectangle
     if hung == expected {
         print("ok hanging: \(name)")
     } else {
@@ -141,9 +152,13 @@ func drawnGlyph(_ form: Glyph.Form, side: CGFloat, pixels: Int, phase: Int = 0) 
     rendered(Glyph.image(form, side: side, phase: phase, label: "Spwn Next"), side: side, pixels: pixels)
 }
 
-// value: each form's renders, named as `build-icons.sh` writes them: `glyph<form>[-16][@2x].png`.
+// Given - the four marks rendered at 18 pt and 16 pt, at both pixel densities
 let suffixes: [Glyph.Form: String] = [.plain: "", .need: "-need", .wave: "-wave", .slashed: "-slashed"]
 var marks: [(String, Glyph.Form, CGFloat, Int)] = []
+if Set(Glyph.Form.allCases) != Set(suffixes.keys) || Glyph.side != 18 || Glyph.panel != 16 {
+    print("FAIL marks: expected the four forms at 18 and 16 pt")
+    failed += 1
+}
 for form in Glyph.Form.allCases {
     for side in [Glyph.side, Glyph.panel] {
         let base = "glyph\(suffixes[form] ?? "?")\(side == Glyph.side ? "" : "-\(Int(side))")"
@@ -152,14 +167,17 @@ for form in Glyph.Form.allCases {
     }
 }
 for (file, form, side, pixels) in marks {
+    // When - the status item draws its template
     let image = Glyph.image(form, side: side, label: "Spwn Next")
+
+    // Then - its size and every alpha value agree with the reference within the rendering tolerance
     guard image.isTemplate, image.size == NSSize(width: side, height: side) else {
         print("FAIL mark \(file): the item's mark is no \(Int(side)) pt template")
         failed += 1
         continue
     }
     guard let data = try? Data(contentsOf: icons.appendingPathComponent(file)), let expected = NSBitmapImageRep(data: data),
-          expected.pixelsWide == pixels, let drawnRep = drawnGlyph(form, side: side, pixels: pixels)
+          expected.pixelsWide == pixels, expected.pixelsHigh == pixels, let drawnRep = drawnGlyph(form, side: side, pixels: pixels)
     else {
         print("FAIL mark \(file): no render of \(pixels) px to hold the mark to")
         failed += 1
@@ -176,12 +194,14 @@ for (file, form, side, pixels) in marks {
     }
 }
 
-// value: two channels in one bar are told apart by the mark alone, whatever the form: another channel's is an outline,
-// value: so it holds less ink than the first's and no pixel of it is drawn outside the first's.
 MainActor.assumeIsolated {
+    // Given - two channels using the same mark
     for form in Glyph.Form.allCases {
+        // When - both templates are rendered at double resolution
         let first = Glyph.image(form, label: "Spwn")
         let other = Glyph.image(form, next: true, label: "Spwn Next")
+
+        // Then - the outline of Spwn Next is visible and uses less ink than the solid mark
         guard let one = rendered(first, side: Glyph.side, pixels: 36).map(alphas),
               let two = rendered(other, side: Glyph.side, pixels: 36).map(alphas)
         else {
@@ -198,14 +218,19 @@ MainActor.assumeIsolated {
         }
     }
 }
-for (name, expected) in [("Spwn", false), ("Spwn Next", true)] where
+
+// Given - both application names with no engine answers
+let channels = [("Spwn", false), ("Spwn Next", true)]
+
+// Then - the status item still distinguishes the two channels
+for (name, expected) in channels where
     Drawn.of(name: name, heard: [:], unfolded: []).item.next != expected
 {
     print("FAIL channel \(name): its item is drawn as the other channel's")
     failed += 1
 }
 
-// value: what the end of a notice opens: a click on it what it speaks of, any other end of it nothing.
+// Given - a notice about web and one from a build that supplied no context
 let web: [AnyHashable: Any] = ["kind": "need", "machine": "web"]
 let ends: [(String, String, [AnyHashable: Any], String?)] = [
     ("a click", UNNotificationDefaultActionIdentifier, web, "need web"),
@@ -213,7 +238,10 @@ let ends: [(String, String, [AnyHashable: Any], String?)] = [
     ("a dismissal", UNNotificationDismissActionIdentifier, web, nil),
 ]
 for (name, action, held, expected) in ends {
+    // When - the owner clicks or dismisses the notice
     let about = Notices.about(action: action, held).map { "\($0.kind) \($0.machine)" }
+
+    // Then - only a click opens the requested destination or the fallback for an old notice
     if about == expected {
         print("ok notice: \(name)")
     } else {
@@ -234,6 +262,7 @@ func opening(_ id: AEEventID, said: OSType?) -> NSAppleEventDescriptor {
     return event
 }
 
+// Given - an open, a reopen, a service launch and a missing Apple event
 let launches: [(String, NSAppleEventDescriptor?, Bool)] = [
     ("an open at login", opening(AEEventID(kAEOpenApplication), said: OSType(keyAELaunchedAsLogInItem)), true),
     ("an open by hand", opening(AEEventID(kAEOpenApplication), said: nil), false),
@@ -242,7 +271,10 @@ let launches: [(String, NSAppleEventDescriptor?, Bool)] = [
     ("no event", nil, false),
 ]
 for (name, event, expected) in launches {
+    // When - the app inspects the event
     let read = Login.atLogin(event)
+
+    // Then - only a fresh launch as a login item counts as automatic
     if read == expected {
         print("ok launch: \(name)")
     } else {
@@ -251,8 +283,7 @@ for (name, event, expected) in launches {
     }
 }
 
-// value: what macOS answers for the app's own login item, each with the code the process reads; macOS 26 says an app
-// value: it never registered, or one turned off, not found, and the owner may still turn that one on.
+// Given - every state reported for the login item by macOS
 let statuses: [(String, SMAppService.Status, Int32)] = [
     ("enabled", .enabled, 0),
     ("not registered", .notRegistered, 1),
@@ -260,7 +291,10 @@ let statuses: [(String, SMAppService.Status, Int32)] = [
     ("held for approval", .requiresApproval, 2),
 ]
 for (name, status, expected) in statuses {
+    // When - the native bridge encodes the status
     let read = Login.said(status)
+
+    // Then - the window can distinguish an active item from one awaiting approval
     if read == expected {
         print("ok status: \(name)")
     } else {
@@ -269,14 +303,30 @@ for (name, status, expected) in statuses {
     }
 }
 
-// value: the wave's phases light the same three dots in turn: each phase differs from the others, and none adds or
-// value: takes ink, so its total alpha stays within 1 % of phase 0's.
+// Given - the three dots of the running operation indicator
+let phases = 3
 var waves = 0
-if let first = drawnGlyph(.wave, side: Glyph.side, pixels: 36).map(alphas) {
+
+// When - the mark is rendered once for each phase
+let frames = (0..<phases).map { phase in
+    drawnGlyph(.wave, side: Glyph.side, pixels: 36, phase: phase).map(alphas)
+}
+
+// Then - every phase is visible and distinct with the same amount of ink
+if Glyph.phases != phases {
+    print("FAIL wave: expected three phases, got \(Glyph.phases)")
+    failed += 1
+}
+if let first = frames[0], first.contains(where: { $0 > 0 }) {
+    waves = 1
     var seen = [first]
-    for phase in 1..<Glyph.phases {
+    for phase in 1..<phases {
+        guard let next = frames[phase] else {
+            print("FAIL wave phase \(phase): no mark is drawn")
+            failed += 1
+            continue
+        }
         waves += 1
-        guard let next = drawnGlyph(.wave, side: Glyph.side, pixels: 36, phase: phase).map(alphas) else { continue }
         let ink = Double(next.reduce(0, +)) / Double(first.reduce(0, +))
         if seen.contains(next) || abs(ink - 1) > 0.01 {
             print("FAIL wave phase \(phase): it repeats another phase or changes the ink (\(String(format: "%.3f", ink)))")
@@ -286,12 +336,21 @@ if let first = drawnGlyph(.wave, side: Glyph.side, pixels: 36).map(alphas) {
         }
         seen.append(next)
     }
+} else {
+    print("FAIL wave phase 0: no visible mark")
+    failed += 1
 }
 
-// invariant: the item never says a number, in its mark or in its words.
+// Given - every recorded status item
 var numbered = 0
 for name in stories {
-    guard let line = (try? drawn(folder.appendingPathComponent(name)))?.split(separator: "\n").first else { continue }
+    guard let line = (try? drawn(folder.appendingPathComponent(name)))?.split(separator: "\n").first else {
+        print("FAIL \(name): no status item text")
+        failed += 1
+        continue
+    }
+
+    // Then - the item describes the state without displaying a number
     if line.contains(where: \.isNumber) {
         print("FAIL \(name): the item says a number: \(line)")
         numbered += 1
@@ -299,18 +358,23 @@ for name in stories {
 }
 failed += numbered
 
-// invariant: each story's item is dressed on a button by the one path the host dresses its status button with: the
-// invariant: button carries the mark and no title, so nothing but the mark is ever written in the bar, and a dimmed
-// invariant: item's mark has no pixel past the dimmed ink while a lit one reaches full ink (the panel's states: not
-// invariant: answering is the last mark dimmed, slashed only when the engine is down).
+// Given - a button with a stale title for every saved story
 var dressed = 0
 MainActor.assumeIsolated {
     for name in stories {
-        guard let item = (try? drawing(folder.appendingPathComponent(name)))?.item else { continue }
+        guard let item = (try? drawing(folder.appendingPathComponent(name)))?.item else {
+            print("FAIL \(name): no item to dress")
+            failed += 1
+            continue
+        }
         dressed += 1
         let button = NSButton(frame: NSRect(x: 0, y: 0, width: 34, height: 22))
         button.title = "Spwn Next"
+
+        // When - the host dresses the button with the current item
         item.dress(button)
+
+        // Then - a visible template at the expected brightness replaces the title
         if !button.title.isEmpty || button.attributedTitle.length > 0 {
             print("FAIL \(name): the item's button says \"\(button.title)\"")
             failed += 1
@@ -324,7 +388,7 @@ MainActor.assumeIsolated {
             continue
         }
         let ink = alphas(rep).max() ?? 0
-        let lit = item.dimmed ? ink <= Int((Glyph.dimmed * 255).rounded()) + 2 : ink >= 250
+        let lit = item.dimmed ? ink > 0 && ink <= Int((Glyph.dimmed * 255).rounded()) + 2 : ink >= 250
         if lit {
             print("ok dressed \(name): \(item.dimmed ? "dimmed" : "lit"), ink \(ink)")
         } else {
@@ -334,8 +398,6 @@ MainActor.assumeIsolated {
     }
 }
 
-// invariant: a quit macOS asks of the app, Cmd-Q or the Dock's Quit, is answered Later and handed to the process's
-// invariant: own quit, once per ask, on a delegate that had no answer of its own and on one that had.
 final class Unanswering: NSObject, NSApplicationDelegate {}
 final class Answering: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply { .terminateNow }
@@ -345,15 +407,19 @@ var heard: NSAppleEventDescriptor?
 var replies: [Bool] = []
 Quitting.replied = { replies.append($0) }
 MainActor.assumeIsolated {
+    // Given - a delegate without its own answer and one that would quit immediately
     let delegates: [(String, NSObject.Type)] = [
         ("a delegate with no answer", Unanswering.self),
         ("a delegate that quit at once", Answering.self),
     ]
     for (name, type) in delegates {
+        // When - macOS asks each delegate to quit
         let asked = Quitting.ask(on: type, heard: { heard }) { quits += 1 }
         let before = quits
         let reply = (type.init() as? NSApplicationDelegate)?.applicationShouldTerminate?(NSApplication.shared)
         let answered = Quitting.answer(true)
+
+        // Then - each consults the app exactly once and waits for the decision
         if asked && reply == .terminateLater && quits == before + 1 && answered {
             print("ok quit asked first: \(name)")
         } else {
@@ -363,9 +429,6 @@ MainActor.assumeIsolated {
     }
 }
 
-// invariant: a quit macOS asks for a logout, a restart or a shutdown goes through at once, with nothing running and
-// invariant: nothing asked of the process: Spwn never cancels one. A quit whose event gives
-// invariant: another reason, or none, is still asked first.
 // value: -1 and 0 are kAutoGenerateReturnID and kAnyTransactionID of the Apple Event Manager.
 func quitFor(_ reason: String?) -> NSAppleEventDescriptor {
     let event = NSAppleEventDescriptor(
@@ -378,6 +441,7 @@ func quitFor(_ reason: String?) -> NSAppleEventDescriptor {
 }
 var systemQuits = 0
 MainActor.assumeIsolated {
+    // Given - restart, logout, shutdown and ordinary quit events
     let reasons: [(String, String?, NSApplication.TerminateReply)] = [
         ("a restart", "rest", .terminateNow),
         ("a restart asked from the menu", "rrst", .terminateNow),
@@ -391,9 +455,13 @@ MainActor.assumeIsolated {
     for (name, reason, expected) in reasons {
         heard = quitFor(reason)
         let before = quits
+
+        // When - the delegate answers a request to terminate
         let reply = (Unanswering() as NSApplicationDelegate).applicationShouldTerminate?(NSApplication.shared)
         let handed = quits - before
         let waited = Quitting.answer(false)
+
+        // Then - only an ordinary quit waits for the app to decide
         if reply == expected && handed == (expected == .terminateNow ? 0 : 1) && waited == (expected == .terminateLater) {
             print("ok system quit: \(name) answered \(expected == .terminateNow ? "now" : "later, asked first")")
             systemQuits += 1
@@ -405,16 +473,19 @@ MainActor.assumeIsolated {
     heard = nil
 }
 
-// invariant: a quit asked waits for one answer, as the process's own quit decided it, and is answered once: Quit, or
-// invariant: Stay; with none waiting, as after the menu bar's own Quit Spwn, nothing is answered.
 MainActor.assumeIsolated {
+    // Given - a delegate with no pending request
     replies = []
+
+    // When - it receives a stray reply and two quit requests, one with a repeated reply
     let none = Quitting.answer(true)
     _ = (Unanswering() as NSApplicationDelegate).applicationShouldTerminate?(NSApplication.shared)
     let first = Quitting.answer(true)
     let again = Quitting.answer(false)
     _ = (Unanswering() as NSApplicationDelegate).applicationShouldTerminate?(NSApplication.shared)
     let stay = Quitting.answer(false)
+
+    // Then - the app accepts only the first decision for each request, quit then stay
     if !none && first && !again && stay && replies == [true, false] {
         print("ok a quit asked is answered once, as decided")
     } else {
@@ -423,10 +494,7 @@ MainActor.assumeIsolated {
     }
 }
 
-// invariant: the item's tick on a slow engine, on a clock moved by hand: a read still in flight is never asked again by
-// invariant: a tick, while the status, quick, is asked at each; the panel says it reads, with the age of its last
-// invariant: answer, and never that the engine stopped answering; an act owes one read more, asked once the one in
-// invariant: flight ends.
+// Given - a manual clock, a prompt status reply and slow reads of needs and overview
 var clock = moment
 var asked: [String] = []
 var held: [String: [(Heard) -> Void]] = [:]
@@ -459,10 +527,14 @@ func asks(_ key: String) -> Int {
     asked.filter { $0 == key }.count
 }
 var ticks: [(String, Bool)] = []
+
+// When - the menu polls for two minutes without receiving either slow reply
 for at in stride(from: 0.0, through: 120, by: 30) {
     tick(at: at)
 }
 let first = panel(at: 125)
+
+// Then - the menu shows the age of the pending read and continues polling only the status
 ticks.append(("five ticks over a read of 125 s ask it once and the status five times", asks(Call.needs) == 1
     && asks("overview.read dev") == 1 && asks(Call.status) == 5))
 ticks.append(("a first read in flight is said read, with its age, and the engine never stopped", first == [
@@ -471,11 +543,17 @@ ticks.append(("a first read in flight is said read, with its age, and the engine
     "notice: Reading what needs you…: asked 2 min ago",
     "footer: Open Spwn Next, Quit Spwn Next",
 ] && !first.contains { $0.contains("stopped") }))
+
+// Given - a list of needs and a failed overview arrive after the initial wait
 answer(Call.needs, listed, at: 130)
 answer("overview.read dev", .lost("the engine wrote no line for 120 s"), at: 131)
+
+// When - the next two polls start a fresh read
 tick(at: 150)
 tick(at: 180)
 let again = panel(at: 275)
+
+// Then - the panel retains the previous answer and its age while the new requests are pending
 ticks.append(("a read that ended is asked at the next tick, and once", asks(Call.needs) == 2 && asks("overview.read dev") == 2))
 ticks.append(("the answer before a read in flight stays drawn, with its age", again == [
     #"item: spwn.ghost · "Spwn Next: nothing needs you""#,
@@ -486,12 +564,18 @@ ticks.append(("the answer before a read in flight stays drawn, with its age", ag
     "    Reading its overview",
     "footer: Open Spwn Next, Quit Spwn Next",
 ]))
+
+// Given - a read is still pending when two actions request a refresh
 tick(at: 280, owing: true)
 tick(at: 290, owing: true)
 let owing = asks(Call.needs)
+
+// When - that read completes and the follow-up answer arrives
 answer(Call.needs, listed, at: 300)
 let owed = asks(Call.needs)
 answer(Call.needs, listed, at: 310)
+
+// Then - the two actions trigger one additional read
 ticks.append(("an act owes one read more, asked once the read in flight ends", owing == 2 && owed == 3 && asks(Call.needs) == 3))
 for (name, passed) in ticks {
     if passed {
@@ -502,27 +586,7 @@ for (name, passed) in ticks {
     }
 }
 
-// invariant: each choice is on until it is turned off, comes back on, and moves no other one, in a domain of the test's own.
-let domain = "spwn.menubar-stories.\(ProcessInfo.processInfo.processIdentifier)"
-if let kept = UserDefaults(suiteName: domain) {
-    let chosen = Chosen(kept: kept)
-    let names = [Chosen.icon, "act-ended", "need"]
-    let first = names.map(chosen.on)
-    chosen.choose("need", false)
-    let off = names.map(chosen.on)
-    chosen.choose("need", true)
-    let back = names.map(chosen.on)
-    kept.removePersistentDomain(forName: domain)
-    if first == [true, true, true] && off == [true, true, false] && back == first {
-        print("ok chosen")
-    } else {
-        print("FAIL chosen: \(first) then \(off) then \(back)")
-        failed += 1
-    }
-} else {
-    print("FAIL chosen: no domain of preferences to try it in")
-    failed += 1
-}
+failed += choices()
 
 MainActor.assumeIsolated { failed += folding() }
 

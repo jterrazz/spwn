@@ -19,18 +19,18 @@ mod marks;
 use marks::MARKS;
 
 // value: what one call told, in order.
-fn told(path: &std::path::Path, call: &str) -> (Vec<Heard>, String) {
+fn told(path: &std::path::Path, call: &str) -> Vec<Heard> {
     let heard = RefCell::new(Vec::new());
     ask(path, call, &json!({ "page": "machine/load" }), &Word::default(), &|line| {
         heard.borrow_mut().push(line);
         true
     }, &|_| ());
-    (heard.into_inner(), String::new())
+    heard.into_inner()
 }
 
-// invariant: a call writes its one line, then tells every line of the engine as it came, and that the call ended.
 #[test]
 fn a_call_tells_each_line_of_the_engine_then_its_end() {
+    // Given - an engine socket that writes a progress line and an answer
     let path = folder("lines").join("engine.sock");
     let listener = UnixListener::bind(&path).unwrap();
     let engine = thread::spawn(move || {
@@ -40,7 +40,11 @@ fn a_call_tells_each_line_of_the_engine_then_its_end() {
         stream.write_all(b"{\"each\":{\"n\":1}}\n{\"answer\":{\"n\":2}}\n").unwrap();
         asked
     });
-    let (heard, _) = told(&path, "pages.read");
+
+    // When - the desktop asks for the load page
+    let heard = told(&path, "pages.read");
+
+    // Then - one request reaches the engine and the two lines precede a single end
     assert_eq!(engine.join().unwrap(), "{\"call\":\"pages.read\",\"input\":{\"page\":\"machine/load\"}}\n");
     assert_eq!(
         heard,
@@ -52,34 +56,46 @@ fn a_call_tells_each_line_of_the_engine_then_its_end() {
     );
 }
 
-// invariant: nobody at the socket is said absent, with the place asked and what the system said.
 #[test]
 fn nobody_at_the_socket_is_absent() {
+    // Given - an engine socket path with no listener
     let path = folder("absent").join("engine.sock");
-    let (heard, _) = told(&path, "engine.status");
-    assert!(matches!(&heard[..], [Heard::Absent { at, .. }] if *at == path.display().to_string()), "{heard:?}");
+    let missing = std::io::Error::from_raw_os_error(libc::ENOENT).to_string();
+
+    // When - the window asks for the engine status
+    let heard = told(&path, "engine.status");
+
+    // Then - the only reply identifies the missing socket and the system error
+    assert_eq!(heard, vec![Heard::Absent { at: path.display().to_string(), said: missing }]);
 }
 
-// invariant: an engine that ends the connection in the middle of a line has lost the call.
 #[test]
 fn a_line_cut_in_its_middle_is_the_call_lost() {
+    // Given - an engine that closes the connection halfway through a reply
     let path = folder("cut").join("engine.sock");
     let listener = UnixListener::bind(&path).unwrap();
     let engine = thread::spawn(move || {
         let (mut stream, _) = listener.accept().unwrap();
+        let mut request = String::new();
+        BufReader::new(stream.try_clone().unwrap()).read_line(&mut request).unwrap();
         stream.write_all(b"{\"each\":").unwrap();
     });
-    let (heard, _) = told(&path, "navigation.read");
+
+    // When - the window asks for navigation
+    let heard = told(&path, "navigation.read");
     engine.join().unwrap();
+
+    // Then - only a lost call reaches the window, without a partial line or a clean end
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-// invariant: only the thirty reads of the gateway, the gestures of a machine and the acts the pages of the program
-// declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
 #[test]
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
+    // Given - read requests and actions with different forms of confirmation
     let none = Word::default();
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: None };
+
+    // Then - only known calls with object inputs and matching approvals can leave
     assert_eq!(refusal("navigation.read", &json!({}), &none), None);
     assert_eq!(refusal("engine.judge", &json!({ "mark": "sha256:9f2c" }), &none), None);
     assert_eq!(refusal("machines.stop", &json!({}), &yes), None);
@@ -105,12 +121,9 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("engine.status", &json!("all"), &none), Some(String::from("the input of engine.status is not an object")));
 }
 
-// invariant: what the process lets through is this list and nothing else: the thirty reads some code of the window
-// asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
-// invariant: the tell of the permissions, the twenty acts of the window, and the eleven acts the pages of the program
-// declare that the window forms. A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
+    // Given - the native lists of reads, actions, operations and notifications
     let mut through: Vec<&str> = ASKED
         .iter()
         .chain(LIFE.iter())
@@ -122,6 +135,8 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
         .copied()
         .collect();
     through.sort_unstable();
+
+    // Then - together they expose exactly the reviewed calls with no duplicates
     assert_eq!(
         through,
         vec![
@@ -207,10 +222,9 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
     );
 }
 
-// invariant: a plan is read of the acts named alone, whole and with no word; and the acts themselves leave only with the
-// word of their own question: a yes on one machine, or the name of the job or of the plugin typed again.
 #[test]
 fn a_plan_is_read_with_no_word_and_its_act_leaves_with_its_own() {
+    // Given - previews for devices, plugins, storage and other changes on a machine
     let none = Word::default();
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: mark() };
     let bare = Word { target: None, ..yes.clone() };
@@ -231,6 +245,8 @@ fn a_plan_is_read_with_no_word_and_its_act_leaves_with_its_own() {
         ("storage.free", json!({ "machine": "dev" })),
         ("storage.move", json!({ "machine": "dev", "plugin": "npm" })),
     ];
+
+    // Then - a preview needs no approval and each change requires its own confirmation
     assert_eq!(planned.len(), PLANNED.len());
     for (call, input) in &planned {
         assert_eq!(unplanned(call, input, &none), None, "{call}");
@@ -277,9 +293,9 @@ fn a_plan_is_read_with_no_word_and_its_act_leaves_with_its_own() {
     assert!(unplanned("storage.free", &json!({ "machine": "This Mac" }), &none).is_some());
 }
 
-// invariant: what leaves for a plan says so on its line, and carries no word.
 #[test]
 fn a_plan_is_asked_on_its_line() {
+    // Given - an engine that records one request
     let path = folder("plan").join("engine.sock");
     let listener = UnixListener::bind(&path).unwrap();
     let engine = thread::spawn(move || {
@@ -288,8 +304,12 @@ fn a_plan_is_asked_on_its_line() {
         BufReader::new(stream).read_line(&mut line).unwrap();
         line
     });
+
+    // When - the window previews free space on dev
     plan(&path, "storage.free", &json!({ "machine": "dev" }), &|_| true, &|_| ());
     let asked: Value = serde_json::from_str(&engine.join().unwrap()).unwrap();
+
+    // Then - the request includes the plan flag and no confirmation
     assert_eq!(asked, json!({ "call": "storage.free", "input": { "machine": "dev" }, "planned": true }));
 }
 
@@ -313,9 +333,9 @@ fn made(call: &str) -> impl Iterator<Item = &'static str> + '_ {
     MARKS.iter().filter(move |(act, _)| *act == call).map(|(_, mark)| *mark)
 }
 
-// invariant: an act whose question showed a plan leaves only with the mark of that plan, whole, and its plan with none.
 #[test]
 fn an_act_held_by_its_plan_leaves_only_with_its_mark() {
+    // Given - actions with a reviewed plan, its full reference and invalid references
     let on = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: mark() };
     let bare = Word { target: None, ..on.clone() };
     let named = |name: &str| Word { confirmed: false, target: Some(String::from(name)), typed: Some(String::from(name)), seen: mark() };
@@ -333,6 +353,8 @@ fn an_act_held_by_its_plan_leaves_only_with_its_mark() {
         ("storage.free", json!({}), on),
         ("storage.move", json!({ "machine": "dev" }), named("npm")),
     ];
+
+    // Then - only a complete reference can approve the action and the preview carries none
     assert_eq!(acts.len(), PLANNED.len());
     for (call, input, word) in &acts {
         assert_eq!(made(call).count(), 1, "{call}");
@@ -348,10 +370,9 @@ fn an_act_held_by_its_plan_leaves_only_with_its_mark() {
     }
 }
 
-// invariant: an act on one machine may leave with the mark that machine had, whole, and with no other; on This Mac or on
-// invariant: every machine it leaves with none.
 #[test]
 fn an_act_on_a_machine_leaves_with_the_mark_of_that_machine_alone() {
+    // Given - a machine action with a reference from the displayed state
     let on = |target: Option<&str>, seen: Option<&str>| Word {
         confirmed: true,
         target: target.map(String::from),
@@ -359,6 +380,8 @@ fn an_act_on_a_machine_leaves_with_the_mark_of_that_machine_alone() {
         seen: seen.map(String::from),
     };
     let whole = made("rules.choose").next().map(String::from);
+
+    // Then - the reference applies only to its single machine and a confirmed action
     for call in STANDING {
         assert_eq!(made(call).count(), 1, "{call}");
         let mut input = fitting(call);
@@ -383,9 +406,9 @@ fn an_act_on_a_machine_leaves_with_the_mark_of_that_machine_alone() {
     assert!(refusal("machines.stop", &json!({}), &on(Some("dev"), whole.as_deref())).is_some());
 }
 
-// invariant: the folder typed to empty the cache of This Mac is held here, and the engine is told the yes and the mark.
 #[test]
 fn a_free_of_this_mac_tells_the_engine_its_yes_and_its_mark() {
+    // Given - the owner typed the cache folder and confirmed a preview for This Mac
     let path = folder("free").join("engine.sock");
     let listener = UnixListener::bind(&path).unwrap();
     let engine = thread::spawn(move || {
@@ -395,16 +418,21 @@ fn a_free_of_this_mac_tells_the_engine_its_yes_and_its_mark() {
         line
     });
     let word = Word { confirmed: true, target: Some(String::from("This Mac")), typed: Some(String::from(".cache")), seen: mark() };
+
+    // When - the window asks the engine to free it
     ask(&path, "storage.free", &json!({ "folder": ".cache" }), &word, &|_| true, &|_| ());
     let asked: Value = serde_json::from_str(&engine.join().unwrap()).unwrap();
+
+    // Then - the request carries the approval and preview without repeating the typed folder
     assert_eq!(asked, json!({ "call": "storage.free", "input": { "folder": ".cache" }, "target": "This Mac", "confirmed": true, "seen": "0123456789abcdef" }));
 }
 
-// invariant: the acts the pages of the program declare leave only where the window forms them, and only while the
-// program still declares them: every other generated act is refused, whatever word it carries.
 #[test]
 fn of_the_acts_the_program_declares_only_those_the_window_forms_leave() {
+    // Given - actions declared by the engine and a confirmed selection
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")), seen: None };
+
+    // Then - only actions the window can form are eligible to reach the engine
     for act in WINDOW_ACTS {
         assert!(ACTS.contains(&act), "{act} is no act the program declares");
     }
@@ -413,11 +441,12 @@ fn of_the_acts_the_program_declares_only_those_the_window_forms_leave() {
     }
 }
 
-// invariant: a call of the engine the window never asks is refused, whatever word it carries: the machines alone, one
-// operation, the pages, a plan of an install and the settings.
 #[test]
 fn the_calls_the_window_never_asks_never_leave() {
+    // Given - a selection that names and confirms dev
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")), seen: None };
+
+    // Then - unsupported calls are refused with or without the selection
     for call in [
         "machines.watch",
         "operations.follow",
@@ -431,12 +460,13 @@ fn the_calls_the_window_never_asks_never_leave() {
     }
 }
 
-// invariant: the images are listed as a read, with no word; an image fetched and this Mac named are acts, each carrying
-// the word the owner gave, for the engine to judge.
 #[test]
 fn the_images_are_read_and_fetched_and_this_mac_named_as_acts() {
+    // Given - an image list, an image choice and a name for This Mac
     let none = Word::default();
     let deleted = Word { confirmed: false, target: Some(String::from("ubuntu-24.04")), typed: Some(String::from("ubuntu-24.04")), seen: None };
+
+    // Then - listing needs no approval, deletion needs the exact name and a build is unavailable
     assert_eq!(refusal("images.list", &json!({}), &none), None);
     assert_eq!(
         refusal("images.list", &json!({}), &deleted),
@@ -453,12 +483,12 @@ fn the_images_are_read_and_fetched_and_this_mac_named_as_acts() {
     assert_eq!(refusal("images.build", &json!({}), &none), Some(String::from("images.build is no call this desktop asks the engine")));
 }
 
-// invariant: there is no act that sets an account up for machines: `setup.own`
-// is refused as no call; the machines are read, never with a word, and the acts that wake, unlock or read the logs of
-// one stay refused.
 #[test]
 fn no_account_is_set_up_and_the_machines_are_read_with_no_word() {
+    // Given - an owner who has confirmed an action
     let yes = Word { confirmed: true, target: None, typed: None, seen: None };
+
+    // Then - the window cannot create an account and listing machines takes no confirmation
     assert_eq!(
         refusal("setup.own", &json!({}), &yes),
         Some(String::from("setup.own is no call this desktop asks the engine"))
@@ -470,11 +500,12 @@ fn no_account_is_set_up_and_the_machines_are_read_with_no_word() {
     );
 }
 
-// invariant: a terminal and a command on a machine are reached through the bundle's command line alone: neither is
-// ever asked through the socket, whatever word it carries.
 #[test]
 fn a_terminal_and_a_command_never_go_through_the_socket() {
+    // Given - a confirmed machine selection
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: None };
+
+    // Then - terminal and sample commands belong to the CLI and cannot use the socket
     assert_eq!(REACHED, ["machines.exec", "machines.ssh"]);
     for call in REACHED {
         assert_eq!(refusal(call, &json!({ "machine": "dev" }), &Word::default()), Some(format!("{call} is no call this desktop asks the engine")));
@@ -484,21 +515,29 @@ fn a_terminal_and_a_command_never_go_through_the_socket() {
 
 #[test]
 fn creation_refuses_a_typed_name_alone() {
+    // Given - only the name of the proposed machine was typed
     let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")), seen: None };
+
+    // Then - creating it still requires confirmation
     assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &typed), Some(String::from("machines.create requires confirmation")));
 }
 
 #[test]
 fn creation_refuses_even_a_confirmed_target() {
+    // Given - a confirmed action targets an existing machine
     let aimed = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: None };
+
+    // Then - creation refuses the target even when it matches the new name
     assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &aimed), Some(String::from("machines.create takes no target")));
 }
 
-// invariant: creation needs explicit local confirmation. Pairing stays closed.
 #[test]
 fn creation_needs_a_word_and_pairing_never_leaves() {
+    // Given - a creation sheet for dev and a local confirmation
     let input = json!({ "name": "dev", "image": "ubuntu-24.04" });
     let yes = Word { confirmed: true, target: None, typed: None, seen: None };
+
+    // Then - the confirmation permits creation alone and pairing remains unavailable
     assert_eq!(refusal("machines.create", &input, &yes), None);
     assert!(refusal("machines.create", &input, &Word { typed: Some("dev".into()), ..yes.clone() }).is_some());
     assert_eq!(refusal("machines.create", &input, &Word::default()), Some(String::from("machines.create requires confirmation")));
@@ -506,12 +545,14 @@ fn creation_needs_a_word_and_pairing_never_leaves() {
     assert_eq!(refusal("devices.pair", &json!({ "name": "dev" }), &typed), Some(String::from("devices.pair is no call this desktop asks the engine")));
 }
 
-// invariant: a creation leaves with what its sheet showed and nothing more.
 #[test]
 fn a_creation_carries_only_what_its_sheet_showed() {
+    // Given - a confirmed creation request built from the fields on the sheet
     let yes = Word { confirmed: true, target: None, typed: None, seen: None };
     let press = "0123456789abcdef0123456789abcdef";
     let leaves = |input: Value| refusal("machines.create", &input, &yes).is_none();
+
+    // Then - any additional or invalid field blocks the request
     assert!(leaves(json!({ "name": "dev", "from": "@spwn/web", "image": "ubuntu", "cpus": "2", "memory": "4G", "disk": "64G" })));
     assert!(leaves(json!({ "name": "dev", "from": "@spwn/web", "memory": "8G", "preview": "sha256:1", "press": press })));
     for input in [
@@ -530,43 +571,49 @@ fn a_creation_carries_only_what_its_sheet_showed() {
     }
 }
 
-// invariant: a comparison names one machine, one preview and the word of one press.
 #[test]
 fn a_comparison_names_one_press_alone() {
+    // Given - one machine, one preview and a specific button press
     let ask = |input: Value| refusal("machinefile.covered", &input, &Word::default()).is_none();
     let press = "0123456789abcdef0123456789abcdef";
+
+    // Then - only a complete comparison for that press is accepted
     assert!(ask(json!({ "machine": "dev", "preview": "sha256:1", "press": press })));
     assert!(!ask(json!({ "machine": "dev", "preview": "sha256:1" })));
     assert!(!ask(json!({ "machine": "dev", "preview": "sha256:1", "press": press, "device": "mini" })));
 }
 
-// invariant: the hypervisor the window's Settings and Guide draw is asked as a read: with no word, never with one.
 #[test]
 fn the_hypervisor_is_asked_as_a_read() {
+    // Given - the hypervisor information shown in Settings and Guide
     let none = Word::default();
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: None };
+
+    // Then - reading it cannot carry confirmation
     assert_eq!(refusal("hypervisor.show", &json!({}), &none), None);
     assert_eq!(refusal("hypervisor.show", &json!({}), &yes), Some(String::from("hypervisor.show is a read, and a read carries no word")));
 }
 
-// invariant: the window tells the engine what it read of the permissions macOS says only to it, by
-// `permissions.tell`, which carries no word: a tell with one never leaves.
 #[test]
 fn the_window_tells_the_engine_its_permissions_and_a_tell_carries_no_word() {
+    // Given - the permissions macOS reports to the window
     let none = Word::default();
     let yes = Word { confirmed: true, target: None, typed: None, seen: None };
     let input = json!({ "login": "granted", "notifications": "not-asked", "touch-id": "missing" });
+
+    // Then - the native bridge forwards them as a notification without approval
     assert_eq!(TOLD, ["permissions.tell"]);
     assert_eq!(refusal("permissions.tell", &input, &none), None);
     assert_eq!(refusal("permissions.tell", &input, &yes), Some(String::from("permissions.tell carries no word")));
 }
 
-// invariant: the window follows the operations by three calls and no other: the list and the
-// watch are reads, which carry no word; the cancel is an act, which carries the owner's yes.
 #[test]
 fn the_operations_are_followed_by_reads_and_cancelled_by_a_yes() {
+    // Given - operation tracking with and without confirmation
     let none = Word::default();
     let yes = Word { confirmed: true, target: None, typed: None, seen: None };
+
+    // Then - list and watch are reads and only cancellation takes a yes
     assert_eq!(OPERATIONS, ["operations.list", "operations.watch", "operations.cancel"]);
     for read in ["operations.list", "operations.watch"] {
         assert_eq!(refusal(read, &json!({}), &none), None);
@@ -579,22 +626,22 @@ fn the_operations_are_followed_by_reads_and_cancelled_by_a_yes() {
     );
 }
 
-// invariant: a quit names, from the engine's own list, every operation that has not ended, and none of a line that is
-// no list of them.
 #[test]
 fn a_quit_names_the_operations_that_run_from_the_engines_list() {
+    // Given - an engine reply with running, cancelling and completed operations
     let line = r#"{"answer":{"operations":[{"label":"Fetching ubuntu","state":"running"},{"label":"Making web","state":"queued"},{"label":"Making dev","state":"done"},{"label":"Cancelling lab","state":"cancelling"}]}}"#;
+
+    // Then - quit lists only unfinished work in order and invents no work from invalid replies
     assert_eq!(unended(line), vec!["Fetching ubuntu", "Making web", "Cancelling lab"]);
     assert_eq!(unended(r#"{"failure":{"code":"engine.closing","when":"closing"}}"#), Vec::<String>::new());
     assert_eq!(unended("not json"), Vec::<String>::new());
 }
 
-// invariant: what runs is asked of the engine on its socket as the window asks it: an engine that is not there is
-// quit, one that names what runs asks the owner, naming it.
 #[test]
 fn what_runs_is_asked_of_the_engine_and_none_when_it_is_absent() {
+    // Given - the same socket before and after an engine starts a job
     let path = folder("running").join("engine.sock");
-    assert_eq!(quitting(&path), Quitted::Quit);
+    let absent = quitting(&path);
     let listener = UnixListener::bind(&path).unwrap();
     let engine = thread::spawn(move || {
         let (mut stream, _) = listener.accept().unwrap();
@@ -603,7 +650,13 @@ fn what_runs_is_asked_of_the_engine_and_none_when_it_is_absent() {
         stream.write_all(b"{\"answer\":{\"operations\":[{\"label\":\"Making web\",\"state\":\"running\"}]}}\n").unwrap();
         asked
     });
-    assert_eq!(quitting(&path), Quitted::Ask(vec![String::from("Making web")]));
+
+    // When - the desktop requests a second quit with the job running
+    let running = quitting(&path);
+
+    // Then - the owner is asked about Making web only while the engine reports it
+    assert_eq!(absent, Quitted::Quit);
+    assert_eq!(running, Quitted::Ask(vec![String::from("Making web")]));
     assert_eq!(engine.join().unwrap(), "{\"call\":\"operations.list\",\"input\":{}}\n");
 }
 
@@ -646,14 +699,16 @@ const NEEDED_NAMING: &str = "{\"failure\":{\"code\":\"confirmation.needed\",\"sa
 // value: the same word when nothing runs.
 const NEEDED: &str = "{\"failure\":{\"code\":\"confirmation.needed\",\"says\":\"Spwn closes, and what it shares from this Mac ends with it\"}}\n";
 
-// invariant: an engine that takes the quit's question and never answers holds the quit no longer than
-// its patience; past it, the quit is never confirmed against what the engine runs unnamed: the
-// engine is asked `engine.quit` with no word, and an engine silent to both asks the owner in the window.
 #[test]
 fn an_engine_that_never_answers_holds_a_quit_no_longer_than_its_patience() {
+    // Given - an engine that accepts both requests but answers neither
     let path = folder("silent").join("engine.sock");
     let engine = engine_answering(&path, vec![None, None]);
+
+    // When - the quit deadline passes
     let decided = quit_within(&path, Duration::from_millis(200));
+
+    // Then - the owner sees the timeout after the list request and one unconfirmed quit
     assert_eq!(decided, Some(Quitted::Ask(vec![String::from(UNSAID)])));
     assert_eq!(QUIT_PATIENCE, Duration::from_secs(2));
     assert_eq!(
@@ -662,12 +717,13 @@ fn an_engine_that_never_answers_holds_a_quit_no_longer_than_its_patience() {
     );
 }
 
-// invariant: an engine slow to list what runs, which then refuses the unconfirmed quit naming
-// what it would cancel, asks the owner in the window, naming each operation; one that names none is quit.
 #[test]
 fn a_slow_engine_is_asked_to_quit_unconfirmed_and_what_it_names_is_asked_in_the_window() {
+    // Given - an engine too slow to list its operations before the deadline
     let naming = folder("slow-naming").join("engine.sock");
     let engine = engine_answering(&naming, vec![None, Some(NEEDED_NAMING)]);
+
+    // Then - the fallback quit sends no confirmation and asks only about work the engine names
     assert_eq!(
         quit_within(&naming, Duration::from_millis(200)),
         Some(Quitted::Ask(vec![String::from("Making web"), String::from("images.update of macos")]))
@@ -679,9 +735,9 @@ fn a_slow_engine_is_asked_to_quit_unconfirmed_and_what_it_names_is_asked_in_the_
     engine.join().unwrap();
 }
 
-// invariant: a call that acts writes its target, its yes and the name typed on its one line, for the engine to judge.
 #[test]
 fn an_act_carries_its_word_to_the_engine() {
+    // Given - an engine listening for the typed name that approves deleting lab
     let path = folder("word").join("engine.sock");
     let listener = UnixListener::bind(&path).unwrap();
     let engine = thread::spawn(move || {
@@ -693,7 +749,11 @@ fn an_act_carries_its_word_to_the_engine() {
     });
     let word = Word { confirmed: false, target: Some(String::from("lab")), typed: Some(String::from("lab")), seen: None };
     let word = Word { seen: Some(String::from("doubt:0123456789abcdef")), ..word };
+
+    // When - the desktop submits the typed name and the displayed reference
     ask(&path, "machines.delete", &json!({}), &word, &|_| true, &|_| ());
+
+    // Then - the one request preserves the exact machine and reference
     assert_eq!(engine.join().unwrap(), "{\"call\":\"machines.delete\",\"input\":{},\"seen\":\"doubt:0123456789abcdef\",\"target\":\"lab\",\"typed\":\"lab\"}\n");
 }
 
@@ -720,24 +780,28 @@ const FLEET_READS: [&str; 18] = [
     "permissions.list",
 ];
 
-// invariant: each read of the fleet the window asks is let through with no word and an object for its input.
 #[test]
 fn each_read_of_the_fleet_is_asked_with_no_word() {
+    // Given - the fleet reads with an empty input object and no approval
+    let none = Word::default();
+
+    // Then - every listed read can be requested directly
     for call in FLEET_READS {
         assert!(ASKED.contains(&call), "{call} is not asked");
-        assert_eq!(refusal(call, &json!({}), &Word::default()), None, "{call}");
+        assert_eq!(refusal(call, &json!({}), &none), None, "{call}");
     }
 }
 
-// invariant: a read of the fleet never leaves with a word, whichever of the three the word carries, and never with an
-// input that is not an object; none of them is an act of the process.
 #[test]
 fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
+    // Given - a confirmation, a target and a typed name supplied to fleet reads
     let words = [
         Word { confirmed: true, target: None, typed: None, seen: None },
         Word { confirmed: false, target: Some(String::from("dev")), typed: None, seen: None },
         Word { confirmed: false, target: None, typed: Some(String::from("dev")), seen: None },
     ];
+
+    // Then - all are refused, as is a non-object input, and no read doubles as an action
     for call in FLEET_READS {
         for word in &words {
             assert_eq!(refusal(call, &json!({}), word), Some(format!("{call} is a read, and a read carries no word")), "{call}");
@@ -747,14 +811,34 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
     }
 }
 
-// invariant: the acts of the window the process lets through beside its older lists are these twenty and no
-// other, each one a call of the engine a confirmation of that window ends with.
 #[test]
 fn the_acts_of_the_window_are_explicit() {
-    assert_eq!(
-        FLEET_ACTS.as_slice(),
-        ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.edit", "machines.keep", "machines.restart", "servers.disable", "servers.enable", "settings.set", "settings.unset", "sources.update"]
-    );
+    // Given - the fleet actions supported by the window
+    let actions = [
+        "extensions.off",
+        "extensions.on",
+        "extensions.unset",
+        "ports.unshare",
+        "devices.link",
+        "rules.choose",
+        "rules.disable",
+        "rules.enable",
+        "settings.refresh",
+        "upkeep.set",
+        "devices.forget",
+        "machinefile.follow",
+        "machines.edit",
+        "machines.keep",
+        "machines.restart",
+        "servers.disable",
+        "servers.enable",
+        "settings.set",
+        "settings.unset",
+        "sources.update",
+    ];
+
+    // Then - the native registry exposes exactly this list
+    assert_eq!(FLEET_ACTS.as_slice(), actions);
 }
 
 // value: the input the window sends with each act.
@@ -781,11 +865,12 @@ fn fitting(act: &str) -> Value {
     }
 }
 
-// invariant: the update of an image nothing proves leaves with its name typed and the mark of its doubt, the deletion of one
-// as well, and neither takes another argument.
 #[test]
 fn a_doubtful_image_is_answered_by_its_name_and_its_mark() {
+    // Given - an image name typed in response to a warning
     let typed = Word { confirmed: false, target: Some(String::from("macos")), typed: Some(String::from("macos")), seen: Some(String::from("doubt:0123456789abcdef")) };
+
+    // Then - update and deletion accept only a complete reference for that question
     for call in ["images.update", "images.delete"] {
         assert_eq!(made(call).count(), 1, "{call}");
         for seen in made(call) {
@@ -799,13 +884,14 @@ fn a_doubtful_image_is_answered_by_its_name_and_its_mark() {
     assert!(refusal("images.update", &json!({ "image": "macos" }), &Word { seen: None, ..typed }).is_some());
 }
 
-// invariant: every act has its row, and no act takes a key outside it, whatever word comes with it: a keep-awake never
-// asks for the lid or the battery, and a server never brings a check the question did not say.
 #[test]
 fn each_act_takes_the_arguments_of_its_question_alone() {
+    // Given - requests with missing, malformed or additional arguments
     let yes = Word { confirmed: true, target: Some(String::from("This Mac")), typed: None, seen: None };
     let typed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::from("This Mac")), seen: None };
     let words = [Word::default(), Word { target: None, ..yes.clone() }, yes.clone(), typed.clone()];
+
+    // Then - approval cannot extend the set of fields the question allows
     for act in LIFE.into_iter().chain(OWN).chain(FLEET_ACTS).chain(WINDOW_ACTS).chain(["checks.run", "devices.reach", "operations.cancel"]) {
         assert!(HOLDS.iter().any(|(name, _)| *name == act), "{act} has no row");
         for (key, value) in [("lid", json!("true")), ("battery", json!("true")), ("check", json!("http://a.example")), ("other", json!("x"))] {
@@ -830,17 +916,19 @@ fn each_act_takes_the_arguments_of_its_question_alone() {
     assert!(refusal("machinefile.apply", &json!({ "seen": "6f5f", "machine": "dev" }), &yes).is_some());
 }
 
-// invariant: the name shown, typed letter for letter, stands for the id the act is made on; any other text, and a name
-// shown for no target, never leaves.
 #[test]
 fn the_name_shown_typed_exactly_stands_for_the_id() {
+    // Given - a Mac shown as Mac Mini whose identifier is This Mac
     let text = |said: &str| Some(String::from(said));
+    let mismatch = Err(String::from("the name typed is not the name shown"));
+
+    // Then - only the exact displayed name resolves to the identifier
     assert_eq!(settled(text("Mac Mini"), Some("Mac Mini"), Some("This Mac")), Ok(text("This Mac")));
     for typed in [text("mac mini"), text("This Mac"), text(" Mac Mini"), text(""), None] {
-        assert!(settled(typed.clone(), Some("Mac Mini"), Some("This Mac")).is_err(), "{typed:?}");
+        assert_eq!(settled(typed.clone(), Some("Mac Mini"), Some("This Mac")), mismatch, "{typed:?}");
     }
-    assert!(settled(text("Mac Mini"), Some("Mac Mini"), None).is_err());
-    assert!(settled(text(" "), Some(" "), Some("This Mac")).is_err());
+    assert_eq!(settled(text("Mac Mini"), Some("Mac Mini"), None), mismatch);
+    assert_eq!(settled(text(" "), Some(" "), Some("This Mac")), mismatch);
     assert_eq!(settled(text("dev"), None, Some("dev")), Ok(text("dev")));
     assert_eq!(settled(None, None, Some("dev")), Ok(None));
     let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed, seen: mark() };
@@ -849,9 +937,9 @@ fn the_name_shown_typed_exactly_stands_for_the_id() {
     assert!(refusal("servers.enable", &json!({}), &word(text("Mac Mini"))).is_some());
 }
 
-// invariant: wordless acts refuse every word and the rest require a yes or a nonblank name.
 #[test]
 fn window_acts_enforce_their_word() {
+    // Given - the window can send a yes, a typed name, a target or no answer
     let yes = Word { confirmed: true, target: Some(String::from("This Mac")), typed: None, seen: None };
     let typed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::from("This Mac")), seen: None };
     let aimed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: None, seen: None };
@@ -861,6 +949,8 @@ fn window_acts_enforce_their_word() {
     let wrong = Word { typed: Some(String::from("other")), ..typed.clone() };
     let missing = Word { target: None, ..typed.clone() };
     let none = Word::default();
+
+    // Then - each action accepts only the form of approval displayed to the owner
     for act in FLEET_ACTS.into_iter().chain(WINDOW_ACTS).chain(["machines.delete", "machines.stop", "operations.cancel"]) {
         let input = fitting(act);
         let shown = |word: &Word| Word { seen: mark().filter(|_| PLANNED.iter().any(|(name, _)| *name == act)), ..word.clone() };
@@ -886,22 +976,35 @@ fn window_acts_enforce_their_word() {
     }
 }
 
-// invariant: a link with no word is no act, and one that names no device has no plan.
 #[test]
 fn a_link_leaves_as_its_plan_or_with_its_yes() {
+    // Given - a device named mini and a request without approval
     let none = Word::default();
+    let approved = Word { confirmed: true, seen: mark(), ..Word::default() };
+    let device = json!({ "name": "mini" });
+
+    // Then - the complete name permits a preview and linking needs a reviewed confirmation
+    assert_eq!(unplanned("devices.link", &device, &none), None);
+    assert_eq!(refusal("devices.link", &device, &approved), None);
     for input in [json!({}), json!({ "name": " " }), json!({ "name": "mini" })] {
         assert!(refusal("devices.link", &input, &none).is_some(), "{input}");
     }
     for input in [json!({}), json!({ "name": " " }), json!({ "name": "mini", "host": "other.example" })] {
-        assert!(unplanned("devices.link", &input, &none).is_some(), "{input}");
+        assert_eq!(
+            unplanned("devices.link", &input, &none).as_deref(),
+            Some("the plan of devices.link takes only what its question names"),
+            "{input}"
+        );
     }
 }
 
 #[test]
 fn automatic_deletion_requires_only_an_explicit_local_yes() {
+    // Given - a local confirmation and rules that can delete old images or benches
     let act = "rules.enable";
     let yes = Word { confirmed: true, ..Word::default() };
+
+    // Then - automatic deletion takes only a local yes and other rules take none
     for rule in ["images", "old-benches"] {
         let input = json!({ "rule": rule });
         assert_eq!(refusal(act, &input, &yes), None);
@@ -923,9 +1026,12 @@ fn automatic_deletion_requires_only_an_explicit_local_yes() {
 
 #[test]
 fn keep_requires_its_exact_word() {
+    // Given - a confirmation targeting dev and a typed name for comparison
     let yes = Word { confirmed: true, target: Some("dev".into()), typed: None, seen: None };
     let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()), seen: None };
     let act = "machines.keep";
+
+    // Then - keeping a machine requires a confirmed nonblank target matching that machine
     assert!(FLEET_ACTS.contains(&act));
     assert_eq!(refusal(act, &json!({}), &yes), None);
     assert!(refusal(act, &json!({}), &typed).is_some());
@@ -934,13 +1040,15 @@ fn keep_requires_its_exact_word() {
     assert!(refusal(act, &json!({}), &Word { target: Some(" ".into()), ..yes.clone() }).is_some());
 }
 
-// invariant: the window gives a machine a name and nothing else: no size leaves it, and no word but a yes on one machine.
 #[test]
 fn an_edit_carries_a_name_alone() {
+    // Given - a rename to Kitchen on dev
     let yes = Word { confirmed: true, target: Some("dev".into()), typed: None, seen: None };
     let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()), seen: None };
     let act = "machines.edit";
     let named = json!({"name":"Kitchen"});
+
+    // Then - only the name may change and the confirmation must name dev
     assert_eq!(refusal(act, &named, &yes), None);
     for input in [json!({}), json!({"name":" "}), json!({"name":"Kitchen","cpus":"4"}), json!({"name":"Kitchen","disk":"90G"}), json!({"name":"Kitchen","machine":"other"})] {
         assert!(refusal(act, &input, &yes).is_some(), "{input}");
@@ -952,9 +1060,12 @@ fn an_edit_carries_a_name_alone() {
 
 #[test]
 fn rebuild_cannot_reach_the_engine_even_with_a_matching_typed_target() {
+    // Given - attempts to rebuild dev with no answer, confirmation or its typed name
     let act = "machines.rebuild";
     let yes = Word { confirmed: true, target: Some("dev".into()), typed: None, seen: None };
     let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()), seen: None };
+
+    // Then - every form reports that rebuild is unavailable
     for word in [&Word::default(), &yes, &typed] {
         for input in [json!({}), json!({"machine":"dev"}), json!({"name":"dev"})] {
             assert_eq!(refusal(act, &input, word).as_deref(), Some("Not available yet."));
@@ -965,11 +1076,14 @@ fn rebuild_cannot_reach_the_engine_even_with_a_matching_typed_target() {
 
 #[test]
 fn removal_is_previewed_without_a_word_and_approved_by_matching_name_only() {
+    // Given - a removal preview and an application with a matching typed name
     let act = "machinefile.apply";
     let none = Word::default();
     let preview = json!({"remove":"true","machine":"dev"});
     let apply = json!({"remove":"true","seen":"1234567890abcdef"});
     let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()), seen: None };
+
+    // Then - the preview carries no approval and only the matching name permits removal
     assert_eq!(refusal(act, &preview, &none), None);
     assert_eq!(refusal(act, &apply, &typed), None);
     assert!(refusal(act, &preview, &typed).is_some());
@@ -991,12 +1105,14 @@ fn removal_is_previewed_without_a_word_and_approved_by_matching_name_only() {
     }
 }
 
-// invariant: the plan an apply would run is asked as a read, before the owner's word: with no word, never with one.
 #[test]
 fn the_plan_of_a_machinefile_is_asked_as_a_read() {
+    // Given - a machinefile plan requested with a yes, a target or neither
     let none = Word::default();
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: None };
     let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None, seen: None };
+
+    // Then - only the request without either addition is a read
     assert_eq!(refusal("machinefile.plan", &json!({}), &none), None);
     assert_eq!(
         refusal("machinefile.plan", &json!({}), &yes),
@@ -1008,11 +1124,12 @@ fn the_plan_of_a_machinefile_is_asked_as_a_read() {
     );
 }
 
-// invariant: an act the window draws that no call of the engine carries never leaves, whatever word it is
-// given, nor does an act of a machinefile no page of that window forms.
 #[test]
 fn an_act_no_call_of_the_engine_carries_never_leaves() {
+    // Given - an approved selection of dev
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")), seen: None };
+
+    // Then - unknown actions are refused by name before reaching the engine
     for call in [
         "machinefile.unfollow",
         "machinefile.update",
@@ -1047,15 +1164,16 @@ const EXPOSED_ACTS: [&str; 17] = [
     "vault.revoke",
 ];
 
-// invariant: each read of what an extension exposes is let through with no word, and refused with any of the three: a
-// read never confirms, never types a name, and names its machine in its input alone.
 #[test]
 fn each_read_an_extension_tab_draws_is_asked_with_no_word() {
+    // Given - a machine tab and the possible answers to a confirmation
     let words = [
         Word { confirmed: true, target: None, typed: None, seen: None },
         Word { confirmed: false, target: Some(String::from("dev")), typed: None, seen: None },
         Word { confirmed: false, target: None, typed: Some(String::from("dev")), seen: None },
     ];
+
+    // Then - each tab read accepts only an unconfirmed request for the machine
     for call in EXPOSED_READS {
         assert!(ASKED.contains(&call), "{call} is not asked");
         assert_eq!(refusal(call, &json!({ "machine": "dev" }), &Word::default()), None, "{call}");
@@ -1066,14 +1184,16 @@ fn each_read_an_extension_tab_draws_is_asked_with_no_word() {
     }
 }
 
-// invariant: the reads added no act: no act of their nouns is among the reads, and the vault's four acts, which keep,
-// give and take a secret, are let through by no list at all.
 #[test]
 fn no_act_of_an_exposed_noun_is_a_read_and_the_vault_is_only_listed() {
+    // Given - the actions available to extension tabs
+    let private = ["vault.add", "vault.grant", "vault.remove", "vault.revoke", "vault.show", "vault.get", "vault.read"];
+
+    // Then - none is a read and the vault exposes only its list
     for call in EXPOSED_ACTS {
         assert!(!ASKED.contains(&call), "{call} is asked as a read");
     }
-    for call in ["vault.add", "vault.grant", "vault.remove", "vault.revoke", "vault.show", "vault.get", "vault.read"] {
+    for call in private {
         assert_eq!(
             refusal(call, &json!({}), &Word::default()),
             Some(format!("{call} is no call this desktop asks the engine")),
@@ -1121,12 +1241,14 @@ fn the_spawn_preview_limits_tool_names_to_built_in_jobs() {
     assert!(ask("web", "size", "guest").is_some());
 }
 
-// invariant: the mark of what a question showed leaves only for the acts it is of, beside the name typed for them.
 #[test]
 fn a_mark_goes_back_with_the_name_typed_for_a_deletion_alone() {
+    // Given - the typed name of m2 and the references returned by its deletion preview
     let named = Word { target: Some("m2".into()), typed: Some("m2".into()), ..Word::default() };
     let marked = |seen: &str, word: &Word| Word { seen: Some(seen.into()), ..word.clone() };
     let whole: Vec<&str> = made("machines.delete").collect();
+
+    // Then - only complete references accompany that name and only on deletion
     assert_eq!(whole.iter().map(|seen| seen.starts_with("doubt:")).collect::<Vec<_>>(), [false, true]);
     for seen in whole {
         assert_eq!(refusal("machines.delete", &json!({}), &marked(seen, &named)), None, "{seen}");

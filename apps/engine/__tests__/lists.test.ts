@@ -1,6 +1,7 @@
 import { journalPage } from '../lists.ts';
 
 function inertPage(): void {
+    // Given - a journal entry containing terminal controls and a second line
     const answer = JSON.stringify({
         lines: [
             {
@@ -14,6 +15,8 @@ function inertPage(): void {
     });
     const [table] = journalPage.blocks(answer).blocks;
     const cell = table?.kind === 'table' ? table.rows[0]?.[3] : undefined;
+
+    // Then - the cell quotes the continuation and displays the controls as text
     expect(cell).toMatchObject({ text: '| first\\u{1b}[2J\\u{d}\\u{9b}\n  | second' });
 }
 

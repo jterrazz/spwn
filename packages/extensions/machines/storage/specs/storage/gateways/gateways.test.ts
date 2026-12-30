@@ -97,12 +97,15 @@ describe('gateways', () => {
     test('a walk of the folder of images stops when the context it is asked in has ended', async () => {
         // Given - a folder of images, and a context already ended
         const [host, folder] = onDisk(300, 700);
-        const ended: Context = { signal: AbortSignal.abort(), values: context.values };
+        const ended: Context = {
+            signal: AbortSignal.abort(new Error('image scan cancelled')),
+            values: context.values,
+        };
 
         // When - the folder is sized in it
         const kept = await said(host.kept(ended, folder));
 
-        // Then - nothing is sized: the walk refuses on the context
-        expect(kept).toBeTypeOf('string');
+        // Then - the caller receives the cancellation reason instead of a partial count
+        expect(kept).toBe('image scan cancelled');
     });
 });

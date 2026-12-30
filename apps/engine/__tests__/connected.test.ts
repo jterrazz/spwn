@@ -42,6 +42,7 @@ async function* bytes(line: string) {
 }
 
 async function compatibleAnswer(): Promise<void> {
+    // Given - a peer that returns an incompatible build
     const asked: string[] = [];
     let closes = 0;
     const dial = async () =>
@@ -57,15 +58,20 @@ async function compatibleAnswer(): Promise<void> {
                     new TextEncoder().encode('{"answer":{"compatible":false}}\n'),
                 ),
         });
+
+    // When - send three malformed requests and one complete build question
     const wrong = await connected(bytes('other\n'), dial);
     const short = await connected(bytes('build'), dial);
     const extra = await connected(bytes('build\n{}'), dial);
     const mismatch = await connected(bytes('build\n'), dial);
+
+    // Then - only the complete question reaches the peer and no incompatible answer escapes
     expect([short, extra, wrong, mismatch, closes]).toStrictEqual(['', '', '', '', 1]);
     expect(asked).toStrictEqual([`${JSON.stringify({ call: 'engine.judge', input: { mark } })}\n`]);
 }
 
 async function twoEngines(): Promise<void> {
+    // Given - two engines in independent homes and a recorder in place of SSH
     const home = homed();
     const away = homed();
     const remote = startedIn(away, away);
@@ -112,12 +118,16 @@ async function twoEngines(): Promise<void> {
             const program = new Program({ calls: core.calls, name: 'spwn' });
             const run = async (verb: string, ...word: readonly string[]) =>
                 await program.told(background(), ['devices', verb, 'mini', ...word]);
+
+            // When - try the closed link, configure it and ask the remote engine to identify its build
             const closed = await run('link');
             const config = join(home, '.config', 'spwn-next');
             mkdirSync(config, { recursive: true });
             writeFileSync(join(config, 'preferences.yaml'), 'device-target: mini.local\n');
             const linked = await run('link', '--yes');
             const [exit, answer] = await run('reach');
+
+            // Then - only the configured link and reach use SSH and the reply carries the build mark
             expect([ready, linked[0], linked[2], exit]).toStrictEqual([true, 0, '', 0]);
             expect(closed[2]).toContain('device.door-closed');
             expect(answer).toContain(mark);
@@ -135,7 +145,6 @@ async function twoEngines(): Promise<void> {
                 'mini.local',
                 'if test -x "$HOME/Applications/Spwn Next.app/Contents/Resources/bin/spwn-engine"; then exec "$HOME/Applications/Spwn Next.app/Contents/Resources/bin/spwn-engine" connect; else exec "/Applications/Spwn Next.app/Contents/Resources/bin/spwn-engine" connect; fi',
             ];
-            expect(commands).toHaveLength(2);
             expect(commands).toStrictEqual([expected, expected]);
         } finally {
             await close();

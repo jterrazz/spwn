@@ -47,11 +47,14 @@ function appended(over: readonly Release[]): boolean {
 }
 
 function frozen(): void {
+    // Given - the release history already present on users' computers
     const next: Release = { release: '0.23', stamp: 12, step: second };
     const [first, other, ...rest] = releases;
     if (first === undefined || other === undefined) {
         throw new Error('the ledger holds no release');
     }
+
+    // Then - only an unchanged history or a distinct release appended at the end is accepted
     expect([releases, [...releases, next]].map(appended)).toStrictEqual([true, true]);
     expect(
         [
@@ -66,6 +69,7 @@ function frozen(): void {
 }
 
 function forward() {
+    // Given - the list of database versions available at each release
     const migrations = releases.slice(1).map((next, index) => {
         const previous = releases.slice(0, index + 1);
         const ledgerAtRelease = releases.slice(0, index + 2);
@@ -76,6 +80,8 @@ function forward() {
             )
         );
     });
+
+    // Then - every earlier version has a migration path and every stamp fits SQLite
     expect(migrations).toStrictEqual(releases.slice(1).map(() => true));
     expect(releases.every((one) => one.stamp > 0 && one.stamp < 2 ** 31)).toBe(true);
 }

@@ -98,7 +98,9 @@ describe('conforms', () => {
         const found = await refused(e);
 
         // Then - the first concept says why the core refuses it
-        expect(found[held]).toHaveLength(1);
+        expect(found[held]).toStrictEqual([
+            'extension.refused: Not A Noun: its name is not lowercase letters, digits and dashes',
+        ]);
     });
 
     test('a call that has no summary, or an example that is not its own command, or a failure of another extension, is refused', async () => {

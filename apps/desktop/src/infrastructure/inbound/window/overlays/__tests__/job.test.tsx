@@ -1,4 +1,4 @@
-import { button, component, heading } from '@jterrazz/test';
+import { button, component, content, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { changed } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
@@ -6,23 +6,9 @@ import { module as machine } from '../../pages/machine/page.tsx';
 import { Overlaid } from '../overlaid.tsx';
 import { lineOf } from './ended.ts';
 import { digest, workstation } from './oneclick.ts';
-import { spawn } from './pressed.tsx';
+import { spawn, visited } from './pressed.tsx';
 
 const stopped = { id: 'lab-2', name: 'Previous', state: 'stopped' };
-
-async function visited(fault: string) {
-    const { fleet } = workstation(fault);
-    globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
-    let page = '';
-    await component.render(
-        <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
-        async (visitor) => {
-            await visitor.see(heading('Previous'));
-            page = document.querySelector('main')?.textContent ?? '';
-        },
-    );
-    return page;
-}
 
 describe('job', () => {
     test('a single choice shows a job and its named tools', async () => {
@@ -103,7 +89,9 @@ describe('job', () => {
         const { engine, header } = await spawn('');
 
         // Then - every step reaches the normal transport with its matching approval
-        expect(engine.of('machines.create')).toHaveLength(1);
+        expect(engine.of('machines.create').map(({ word, input }) => [word, input])).toStrictEqual([
+            [{ confirmed: true }, { from: '@spwn/developer', name: 'Lab' }],
+        ]);
         expect(engine.of('machines.start').map((one) => one.word)).toStrictEqual([
             { confirmed: true, target: 'lab-2' },
         ]);
@@ -384,10 +372,18 @@ describe('job', () => {
 
     test('nothing left to install goes straight to checks', async () => {
         // Given - the image already holds the program
-        const { engine } = await spawn('empty');
+        const { engine } = await spawn('empty', async (visitor) => {
+            await visitor.see(content('Ready. Build software.'));
+            await visitor.see(button('Open terminal'));
+        });
 
-        // Then - an empty plan never sends an approval
-        expect(engine.of('machinefile.apply')).toHaveLength(0);
-        expect(engine.of('checks.run')).toHaveLength(1);
+        // Then - the chosen job is ready after checking Lab without requesting an installation
+        expect(engine.of('machines.create').map(({ word, input }) => [word, input])).toStrictEqual([
+            [{ confirmed: true }, { from: '@spwn/developer', name: 'Lab' }],
+        ]);
+        expect(engine.of('machinefile.apply')).toStrictEqual([]);
+        expect(engine.of('checks.run').map(({ word, input }) => [word, input])).toStrictEqual([
+            [{}, { machine: 'lab-2' }],
+        ]);
     });
 });

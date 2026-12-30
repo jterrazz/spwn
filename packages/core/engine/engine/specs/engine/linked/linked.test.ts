@@ -309,9 +309,9 @@ describe('linked', () => {
 
         // Then - laptop holds no peer, and studio's book refuses mini the family it was not paired for
         expect(stranger.peer).toBeUndefined();
-        expect(stranger.refused).toBeDefined();
+        expect(stranger.refused?.message).toContain('unable to authenticate');
         expect(dialed.refused).toBeUndefined();
-        expect(asked).toContain('device.channel-off');
+        expect(asked).toBe('link.answered: studio: device.channel-off: mini: whoami');
     });
 
     test('testAMacThatTriedACallAnsweredHereAloneIsANeedOfTheMacItReached: a call this Mac answers to itself alone, asked over the link, is kept as tried by the device that asked it', async () => {

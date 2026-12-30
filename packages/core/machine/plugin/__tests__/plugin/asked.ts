@@ -1,3 +1,11 @@
+import { wire } from '../../../../kernel/schema/schema.ts';
+
+export const foretold = wire.document('', {
+    seen: wire.sometimes(wire.text()),
+    steps: wire.list(wire.text()),
+    writes: wire.list(wire.text()),
+});
+
 // value: the install of a plugin on dev, on the owner's word typed again.
 export function installing(...named: readonly string[]): readonly string[] {
     return ['plugins', 'install', '--on', 'dev', ...named, '--confirm', named.join(' ')];

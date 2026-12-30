@@ -52,7 +52,10 @@ fn a_size_a_launch_asks_is_never_under_the_floor_the_configuration_gives() {
 
 #[test]
 fn the_room_of_a_volume_is_read_and_a_path_that_is_not_there_gives_none() {
+    // Given - a temporary directory on a mounted volume and a missing child
     let here = std::env::temp_dir();
+
+    // Then - only the mounted directory reports free bytes
     assert!(free_at(&here).is_some_and(|free| free > 0));
     assert_eq!(free_at(&here.join("no-such-folder-of-the-window-test")), None);
 }
@@ -83,7 +86,11 @@ fn this_mac_is_said_by_the_name_macos_gives_it() {
 #[test]
 #[cfg_attr(not(target_os = "macos"), ignore = "runs on a Mac alone, by make mac-native")]
 fn a_mac_on_apple_silicon_is_read_as_one() {
-    assert_eq!(super::arm64(), std::env::consts::ARCH == "aarch64");
+    // Given - the architecture of the current Mac build
+    let architecture = std::env::consts::ARCH;
+
+    // Then - the launch reports Apple silicon exactly on arm64
+    assert_eq!(super::arm64(), architecture == "aarch64");
 }
 
 // value: whether this Mac is a virtual one, as its kernel says by `kern.hv_vmm_present`: a Mac with no Touch ID sensor.
@@ -136,17 +143,21 @@ fn the_permissions_of_this_mac_are_read_in_the_words_the_window_knows_and_local_
 
 #[test]
 fn a_release_reads_no_word_of_its_launch_and_a_development_build_reads_them_all() {
+    // Given - a launch with an executable name followed by a source flag and its value
     let started = || {
         ["spwn-next", "--source", "demo"]
             .iter()
             .map(|word| word.to_string())
     };
+
+    // Then - only a development build forwards the flag and value
     assert!(worded(false, started()).is_empty());
     assert_eq!(worded(true, started()), vec!["--source", "demo"]);
 }
 
 #[test]
 fn a_launch_is_sized_by_the_number_after_its_flag_and_by_nothing_else() {
+    // Given - a numeric width, a word for height and no depth
     let words: Vec<String> = [
         "--page",
         "machine/overview",
@@ -158,6 +169,8 @@ fn a_launch_is_sized_by_the_number_after_its_flag_and_by_nothing_else() {
     .iter()
     .map(|word| word.to_string())
     .collect();
+
+    // Then - the window receives only the width
     assert_eq!(measure(&words, "--width"), Some(1180.0));
     assert_eq!(measure(&words, "--height"), None);
     assert_eq!(measure(&words, "--depth"), None);
@@ -165,7 +178,10 @@ fn a_launch_is_sized_by_the_number_after_its_flag_and_by_nothing_else() {
 
 #[test]
 fn the_window_is_claimed_once() {
+    // Given - a window that has yet to appear
     let shown = Shown::default();
+
+    // Then - only the first attempt to show it succeeds
     assert!(shown.claim());
     assert!(!shown.claim());
     assert!(!shown.claim());
@@ -173,30 +189,44 @@ fn the_window_is_claimed_once() {
 
 #[test]
 fn the_hard_cap_shows_a_window_the_page_never_showed() {
+    // Given - the page never asks to show the window
     let shown = Shown::default();
     let waited = RefCell::new(Vec::new());
     let shows = Cell::new(0);
+
+    // When - the native fallback waits for its deadline
     capped(
         |cap| waited.borrow_mut().push(cap),
         || shown.claim(),
         || shows.set(shows.get() + 1),
     );
+
+    // Then - the deadline expires once and the window appears once
     assert_eq!(*waited.borrow(), vec![HARD_CAP]);
     assert_eq!(shows.get(), 1);
 }
 
 #[test]
 fn the_hard_cap_shows_nothing_once_the_page_showed_it() {
+    // Given - the page has already shown the window
     let shown = Shown::default();
     assert!(shown.claim());
     let shows = Cell::new(0);
+
+    // When - the native deadline expires
     capped(|_| {}, || shown.claim(), || shows.set(shows.get() + 1));
+
+    // Then - the window stays where it is without another show
     assert_eq!(shows.get(), 0);
 }
 
 #[test]
 fn the_hard_cap_comes_after_the_pages_own() {
-    assert!(HARD_CAP > Duration::from_millis(800));
+    // Given - the page has 800 ms to reveal itself
+    let page_deadline = Duration::from_millis(800);
+
+    // Then - the native fallback waits longer but never more than two seconds
+    assert!(HARD_CAP > page_deadline);
     assert!(HARD_CAP <= Duration::from_secs(2));
 }
 

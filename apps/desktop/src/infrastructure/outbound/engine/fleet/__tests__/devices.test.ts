@@ -322,6 +322,7 @@ async function refusedWatch(): Promise<void> {
 }
 
 async function retryAfterAct(): Promise<void> {
+    // Given - a machine watch is waiting after a refusal
     const timer = clock();
     const engine = holding();
     const acts = actsOf();
@@ -362,5 +363,6 @@ async function retryAfterAct(): Promise<void> {
     const afterUpkeep = engine.of('machines.list').length;
     timer.pass(60_000);
 
+    // Then - completed actions immediately refresh the list without a third periodic retry
     expect([afterInstall, afterUpkeep, engine.of('machines.list').length]).toStrictEqual([2, 3, 3]);
 }

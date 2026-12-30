@@ -23,11 +23,13 @@ const renamed: View = {
 };
 
 function removedAt() {
+    // Given - a time zone removal at machine, device and shared scope
     const titles = ['domekitchen-linux', 'mac-mini', 'all'].map(
         (level) =>
             actOf(call('settings.unset', { for: level, name: 'timezone' }), engine, every).title,
     );
 
+    // Then - each question identifies the exact computer or group that loses its choice
     expect(titles).toStrictEqual([
         'Remove Time zone for domekitchen-linux?',
         'Remove Time zone for Mac mini?',

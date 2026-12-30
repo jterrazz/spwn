@@ -386,8 +386,10 @@ describe('engine.bin', () => {
 });
 
 function closedRepair(): void {
+    // Given - a fresh home without a running engine
     const said = told(homed(), ['machines', 'list']);
 
+    // Then - the listing exits with code 3 and directs the caller to open Spwn Next
     expect(said).toStrictEqual({
         exit: 3,
         stderr: 'Spwn Next is not open\n  repair: open it: spwn-next open\n',

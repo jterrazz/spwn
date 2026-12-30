@@ -95,12 +95,16 @@ function oldJournal(place: Place, stamp: number): Uint8Array {
 }
 
 async function upgradedJournal(stamp: number): Promise<void> {
+    // Given - a database with journal and install records written by an older release
     const place = placed();
     const bytes = oldJournal(place, stamp);
     const adds = defaults(place.home);
+
+    // When - start the current engine on that database
     const engine = opened(place.home, adds);
     const ready = await soon(async () => await answers(place.socket));
     try {
+        // Then - the upgraded database retains both original documents and records the reset
         expect(ready).toBe(true);
         expect(told(place.home, ['memory', 'reset', '--confirm', 'reset'], adds).exit).toBe(0);
         const answer = await call(place, '{"call":"journal.show","input":{}}');

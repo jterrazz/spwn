@@ -5,13 +5,18 @@ import { store } from '../../../composition.ts';
 import { keyOf } from '../../../internal/application/line.ts';
 
 async function preserved(): Promise<void> {
+    // Given - an existing entry occupies the first key for this instant
     const { journal, shelf } = clocked();
     const written = new TextEncoder().encode(
         `kind: journal-line\nat: "${noon.toISOString()}"\ncall: machine.start\noutcome: done\n`,
     );
     await shelf.put(context, store.name, keyOf(noon, 0), written);
+
+    // When - record another action at the same time
     await journal.keep(context, 'machine.stop', undefined);
     const rows = await shelf.list(context, store.name);
+
+    // Then - a second key is used and the old document remains byte for byte identical
     expect(rows.map((row) => row.key)).toStrictEqual([keyOf(noon, 0), keyOf(noon, 1)]);
     expect(rows[0]?.document).toStrictEqual(written);
 }

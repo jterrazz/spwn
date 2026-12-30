@@ -22,13 +22,39 @@ bun test apps/cli/specs/command/reference
 
 - **Put a unit test beside its module**, in `__tests__/`. What a unit's tests share goes in its `specs/`.
   Work across units goes in the `specs/` of the root.
-- **Say the setup and the outcome.** `// Given -` marks the first, `// Then -` the second.
+- **Tell the story where it runs.** Put `// Given -` above the setup and `// Then -` above the checks that prove
+  the outcome. Use `// When -` for a distinct action. A named callback carries its own markers. An inline table
+  can describe the shared setup once. Shell tests print each step with `echo`.
 - **Watch a new guard fail once.** Break what it guards, and check that it fails for the right reason.
 - **Compare the whole output, word for word.** Change the expected text only when the words are part of your
   change.
 - **Never reach a real person's things.** Use a throwaway home and the [doubles](../../packages/test/double/README.md)
   the spec gives you: no keychain, SSH file, permission or machine of anyone. What ships
   [has no path to a double](../../specs/architecture/__setup__/rules/composed.ts).
+
+### Which boundary proves it?
+
+Run the [built CLI](#prove-a-command-with-a-story). After a [rename](../../apps/cli/specs/stories/machines/rename-running-linux.spec.yaml),
+read the logs by the new name and verify the original id. Check each [port](../../packages/extensions/machines/ports/specs/ports/page/page.test.ts)
+against its audience and Share action.
+
+Follow [first launch](../../apps/desktop/specs/website/window/guide.spec.ts) in both browsers.
+Open [jobs](../../apps/desktop/specs/website/window/jobs.spec.ts) by keyboard and reload each address.
+Check the [visit list](../../apps/desktop/specs/website/window/checks-cr.spec.ts) independently.
+The [Tauri stand-in](../../apps/desktop/specs/website/window/policy.spec.ts) records requests.
+Only a native run proves window placement.
+
+Keep a unit test when you need to choose a condition the public path cannot reproduce. Explain which one.
+
+- Supply a [release stamp](../../apps/cli/infrastructure/outbound/terminal/__tests__/version.test.ts) absent from the [development build](../../apps/cli/specs/stories/help/version.spec.yaml).
+- Enumerate [override combinations](../../packages/core/machine/setting/internal/domain/__tests__/level.test.ts), then [reopen stored settings](../../packages/core/machine/setting/specs/setting/levels/).
+- Interrupt [concurrent reads](../../packages/core/machine/plugin/internal/application/__tests__/managed.test.ts) and check [imported files](../../packages/core/machine/plugin/specs/plugin/imported/imported.test.ts) separately.
+- Reverse [chart replies](../../apps/desktop/src/infrastructure/outbound/engine/__tests__/visible.test.ts) or [wake the window](../../apps/desktop/src/infrastructure/outbound/engine/fleet/__tests__/series.test.ts).
+- Supply [saved switch names](../../apps/desktop/native/src/chosen_test.rs) without changing system preferences. A [Swift story](../../apps/desktop/native/macos/menubar/sources/stories/Choices.swift) toggles each switch in a temporary domain.
+- Read the [journal](../../apps/engine/__tests__/program.test.ts) during notification. A later read can hide an early signal.
+
+Check [wiring](../../specs/architecture/rules/composition.test.ts) and [packaged permissions](../../specs/shipped/plist/capabilities.test.ts)
+as static contracts.
 
 ### Prove a command with a story
 
@@ -50,8 +76,11 @@ pnpm --filter @spwn/cli run test:stories specs/stories/machines/rebuild-unavaila
   `spwn-next-open` in its folder, and a [stand-in](../../apps/cli/specs/__setup__/stand-in.ts) opens the built
   engine for it.
 
-`make cli-stories` runs every listed story against the full list, on Linux only. `make test` runs the CLI project;
-`make skeleton` does not. Check that the stories you meant did run: an empty selection proves nothing.
+`make test` runs the CLI stories in the [passing list](../../specs/stories/passing.txt).
+On Linux, `make cli-stories` runs the whole collection and compares the report to that list.
+Check the report for the commands and outcomes you meant to exercise. A closed-app response proves
+the refusal alone.
+`make skeleton` leaves the CLI project out.
 
 ## What must a change to the program preserve?
 

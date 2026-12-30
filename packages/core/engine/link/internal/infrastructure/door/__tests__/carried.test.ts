@@ -79,8 +79,11 @@ describe('carried', () => {
         const ended = await told;
         const next = await outcome(way.send(context, Buffer.from('a frame')));
 
-        // Then - neither it nor what is asked behind it is answered
+        // Then - the first request reports cancellation and the next reports a closed channel
         expect(ended).toBeInstanceOf(UnansweredError);
-        expect(next).toBeInstanceOf(Error);
+        expect(next).toBeInstanceOf(UnansweredError);
+        expect(
+            [ended, next].map((reply) => (reply instanceof Error ? reply.message : reply)),
+        ).toStrictEqual(['the context ended before a reply', 'the channel ended before a reply']);
     });
 });

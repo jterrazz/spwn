@@ -1,0 +1,18 @@
+description: the packaged CLI reports a development build in both formats without opening the engine
+
+runs:
+    - command: --version
+      exit: 0
+      stdout: |
+          dev
+      stderr: ''
+    - command: machines list --json --version
+      exit: 0
+      stdout: |
+          {"data":{"version":"dev","commit":"","day":""},"citation":null,"machine":null}
+      stderr: ''
+    - command: status --json
+      exit: 0
+      stdout: |
+          {"data":{"open":false,"pid":0,"since":"","socket":"{{path}}/.local/state/spwn-next/engine.sock"},"citation":null,"machine":null}
+      stderr: ''

@@ -82,15 +82,16 @@ export function ownTart(
 // Mac (`inGuest`), whose line before an input that shell takes, and absent (127) when that folder has none of its name;
 // it is started in the root of the computer, stricter than `tart exec`, which starts a command in its user's home, so a
 // step that relies on where it starts is caught, and handed its input only under `-i`, as `tart exec` hands it; every
-// run is written down, word by word, in the file given.
-export function guests(runs: string): string {
+// run is written down, word by word, in the file given. A caller that reads whole commands can separate
+// them with a zero byte, which no argument can contain, even in a script of several lines.
+export function guests(runs: string, separator = '\n'): string {
     return [
         "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';",
         "import { basename, join } from 'node:path';",
         "const home = process.env['TART_HOME'] ?? '';",
         'const args = process.argv.slice(2);',
         'const nl = String.fromCodePoint(10);',
-        `appendFileSync(${JSON.stringify(runs)}, args.join(' ') + nl);`,
+        `appendFileSync(${JSON.stringify(runs)}, args.join(' ') + ${JSON.stringify(separator)});`,
         'if (home === "" || args.length === 0) { process.exit(9); }',
         "const at = (name) => join(home, 'vms', name);",
         'const there = (name) => existsSync(at(name));',
@@ -194,49 +195,30 @@ export function madeByTheLife(name: string): boolean {
     return ownPath(name) || sshAndState.has(name);
 }
 
-// value: the prefix of a run that places the device's key in the guest's admin account, as root.
-const placing = 'exec dev sudo -n -- /bin/';
+// value: the prefix of a privileged guest command in the recorded life of dev.
+const asRoot = 'exec dev sudo -n -- /bin/';
 
-// value: the runs an emulated `tart` wrote down, each whole: a line that begins with no verb goes on with the one before.
-export function runsOf(written: string): readonly string[] {
-    return written.trimEnd().split(/\n(?=(?:clone|delete|exec|ip|list|rename|run|set|stop) )/u);
-}
-
-// value: the run that tries the public password of a base in a Linux guest once the device's key is there, which a
-// start on a host that holds a device key adds (a Mac), and one without makes none of. A guest that refuses it is
-// asked nothing more.
-export const passwordTried =
+// value: the four calls to install the key, then the check of the guest login, on a Mac with a device key.
+// A host without native guests makes none of these calls.
+export const guestAccess =
     process.platform === 'darwin'
         ? [
-              `${placing}sh -c printf 'admin\\000' | /usr/sbin/unix_chkpwd admin nullok > /dev/null 2>&1\ncase $? in 7) exit 0 ;; 0) exit 3 ;; *) exit 2 ;; esac`,
+              `${asRoot}mkdir -p /home/admin/.ssh`,
+              `${asRoot}sh -c [ "$(/bin/cat /home/admin/.ssh/authorized_keys 2>/dev/null)" = "$1" ] || { umask 077 && printf '%s\\n' "$1" > /home/admin/.ssh/authorized_keys; } sh ecdsa-sha2-nistp256 <key>`,
+              `${asRoot}chown -R admin:admin /home/admin/.ssh`,
+              `${asRoot}chmod 700 /home/admin/.ssh`,
+              `${asRoot}sh -c printf 'admin\\000' | /usr/sbin/unix_chkpwd admin nullok > /dev/null 2>&1\ncase $? in 7) exit 0 ;; 0) exit 3 ;; *) exit 2 ;; esac`,
           ]
         : [];
 
-// value: whether a run of `tart` is a step of the life: no list, no placing of the device's key.
-export function lived(run: string): boolean {
-    return run !== 'list --format json' && !placesTheKey(run);
-}
-
-// value: the runs that place this Mac's device key in a Linux guest's admin account, its line read as one word, which
-// a start on a host that holds a device key adds (a Mac), and one without makes none of.
-export const keyPlaced =
-    process.platform === 'darwin'
-        ? [
-              `${placing}mkdir -p /home/admin/.ssh`,
-              `${placing}sh -c [ "$(/bin/cat /home/admin/.ssh/authorized_keys 2>/dev/null)" = "$1" ] || { umask 077 && printf '%s\\n' "$1" > /home/admin/.ssh/authorized_keys; } sh ecdsa-sha2-nistp256 <key>`,
-              `${placing}chown -R admin:admin /home/admin/.ssh`,
-              `${placing}chmod 700 /home/admin/.ssh`,
-          ]
-        : [];
-
-// value: whether a run of `tart` places the device's key in the guest's admin account.
-export function placesTheKey(run: string): boolean {
-    return run.startsWith(placing) && !passwordTried.includes(run);
-}
-
-// value: a run that places the device key, its key written `<key>`.
-export function keyless(run: string): string {
-    return run.replace(/ecdsa-sha2-nistp256 [A-Za-z0-9+/=]+$/u, 'ecdsa-sha2-nistp256 <key>');
+// value: the guest manager's commands in order, hiding only the generated public key.
+export function actionsOf(runs: string): string[] {
+    return readFileSync(runs, 'utf8')
+        .split('\0')
+        .filter((run) => run !== '' && run !== 'list --format json')
+        .map((run) =>
+            run.replace(/ecdsa-sha2-nistp256 [A-Za-z0-9+/=]+$/u, 'ecdsa-sha2-nistp256 <key>'),
+        );
 }
 
 // value: This Mac as `machines.list` answers it first on a Mac, its kind said, its id the word every caller keys it by,

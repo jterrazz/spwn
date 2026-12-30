@@ -234,12 +234,15 @@ const helping: readonly Case[] = [
 // typed, `help` asks the list or the help of what follows, a noun asked its help lists its verbs, one or many, a
 // heading with nothing under it is left out, and the errors of the shared reach are not listed under each command.
 async function typedHelp(): Promise<void> {
+    // Given - a program with aliases and a table of help requests
     const told = await tell(typing(), helping);
 
+    // Then - each help page uses the command as typed and returns the expected exit and streams
     expect(told).toStrictEqual(wanted(helping));
 }
 
 async function singleWord(): Promise<void> {
+    // Given - one exception lets a noun stand for the full command
     const program = new Program({
         alone: new Set(['well']),
         calls: [draw],
@@ -257,8 +260,10 @@ async function singleWord(): Promise<void> {
         ],
     ];
 
+    // When - list the commands without a verb
     const told = await tell(program, typedAlone);
 
+    // Then - the help lists well by itself with its description
     expect(told).toStrictEqual(wanted(typedAlone));
 }
 
