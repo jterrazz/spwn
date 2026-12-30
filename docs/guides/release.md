@@ -45,6 +45,26 @@ It also names each file the last release shipped that the store no longer has.
 Say in its list, `gone`, what becomes of a machine that installed from that file.
 Empty the list when you record a release.
 
+## What do people read about it?
+
+The release page comes from [the changelog](../../CHANGELOG.md), through [one script](../../.github/release/notes.sh).
+
+1. **Write as you merge.** A change that people notice adds its line under `Unreleased`, in the same pull request.
+   Say what they gain or must do, never how it was built.
+2. **Name the version before you tag.** Turn `Unreleased` into `## 1.2.3 (2027-01-31)` and add one sentence that sums it up.
+   Leave out a section that would be empty.
+3. **Look at the page:**
+
+    ```sh
+    bash .github/release/notes.sh v1.2.3
+    ```
+
+    The script adds the install commands and the links. It refuses a version with no words, and a stable one that leaves
+    lines under `Unreleased`. The workflow asks it before it builds.
+
+Keep it under thirty seconds of reading: at most five highlights, one line each. A picture shows the real app of that version,
+without the name of anyone's machine.
+
 ## How do I rehearse a release?
 
 A rehearsal never publishes, so do one before every tag.

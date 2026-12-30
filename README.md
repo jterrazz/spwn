@@ -90,8 +90,7 @@ data, so you can try a change beside the one you rely on.
 The [installer](scripts/install/README.md) takes
 [the latest release](https://github.com/jterrazz/spwn/releases/latest), checks its sum, and
 stops if the app or the command is already there. If it says `~/.local/bin` is not on your
-`PATH`, add it. Spwn does not update itself: for a newer release, move the
-old app and command aside and install again.
+`PATH`, add it. Spwn does not update itself: [update it by hand](docs/guides/update.md).
 
 Then, from your home folder:
 
@@ -121,6 +120,8 @@ and changes nothing.
 | Know what the words mean              | [The words of Spwn](docs/concepts/words.md)                                      |
 | Read a plan and say yes               | [Approve a change](docs/guides/approve-a-change.md)                              |
 | Look up a command                     | [Commands](docs/reference/commands.md)                                           |
+| Know its limits first                 | [What Spwn cannot do yet](docs/concepts/limits.md)                               |
+| See what changed                      | [The changelog](CHANGELOG.md)                                                    |
 | Understand the code, then change it   | [Architecture](docs/concepts/architecture.md), [Develop](docs/guides/develop.md) |
 | See every page                        | [The map](docs/README.md)                                                        |
 
