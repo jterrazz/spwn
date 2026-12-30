@@ -10,97 +10,13 @@ import {
     heading,
     option,
 } from '@jterrazz/test';
-import { useState } from 'react';
-import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
-import type { Call } from '../../../../../application/fleet/model.ts';
 import { UNSERVED } from '../../../../../application/fleet/read.ts';
-import type { View } from '../../../../../application/fleet/viewed.ts';
-import { usePage } from '../../shell/context.tsx';
-import type { PageModule } from '../../shell/modules.ts';
-import { Overlaid, useOverlays } from '../overlaid.tsx';
+import { Overlaid } from '../overlaid.tsx';
+import { drawn, pageOf } from './questions.tsx';
 import { aroundIn, copying, fleetOf, NOW, stood } from './world.ts';
-
-const CALLS: Readonly<Record<string, Call>> = {
-    'Open Delete': { inputs: { name: 'tmp-bench9' }, name: 'machines.delete' },
-    'Open Remove': { inputs: { for: 'all', name: 'awake' }, name: 'settings.unset' },
-    'Open Check now': { inputs: { machine: 'mac-mini' }, name: 'checks.run' },
-    'Open Free': { inputs: { device: 'mac-mini', leftovers: 'yes' }, name: 'storage.free' },
-    'Open Stop': { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' },
-    'Open Unlink': { inputs: { device: 'mac-mini' }, name: 'devices.forget' },
-};
-
-function pageOf(fleet: Fleet, view: View): PageModule {
-    function Asking(): ReactElement {
-        const { ask } = usePage();
-        const overlays = useOverlays();
-        const [said, setSaid] = useState('nothing answered');
-        return (
-            <>
-                <h1>Machines</h1>
-                <p>{said}</p>
-                {Object.entries(CALLS).map(([name, call]) => (
-                    <button
-                        key={name}
-                        onClick={() => {
-                            void (async () => {
-                                const answer = await ask(actOf(call, view, fleet.built));
-                                setSaid(
-                                    answer === undefined ? 'cancelled' : `answered ${answer.kind}`,
-                                );
-                            })();
-                        }}
-                        type="button"
-                    >
-                        {name}
-                    </button>
-                ))}
-                <button
-                    aria-label="More actions for domekitchen-linux"
-                    onClick={(event) => {
-                        overlays.menu('domekitchen-linux', event.currentTarget);
-                    }}
-                    type="button"
-                >
-                    ⋯
-                </button>
-                <button
-                    onClick={() => {
-                        overlays.spawn({ machinefile: 'webdev' });
-                    }}
-                    type="button"
-                >
-                    Spawn a computer
-                </button>
-                <button
-                    onClick={() => {
-                        overlays.upkeep();
-                    }}
-                    type="button"
-                >
-                    Change…
-                </button>
-            </>
-        );
-    }
-    return { Page: Asking, routes: ['machines'] };
-}
-
-function drawn(variant: 'drawn' | 'unserved' = 'drawn'): ReactElement {
-    globalThis.history.replaceState(null, '', '#/machines');
-    const fleet = fleetOf(variant);
-    return (
-        <Overlaid
-            clock={() => NOW}
-            fleet={fleet}
-            pages={[pageOf(fleet, aroundIn(fleet).view)]}
-            tabs={[]}
-        />
-    );
-}
 
 describe('Overlaid', () => {
     test('escape cancels a stop and gives the focus back; Enter confirms it', async () => {
@@ -122,13 +38,14 @@ describe('Overlaid', () => {
             await visitor.see(content('answered yes'));
         });
 
-        // Then - the sheet said the act, its device's bar and its command
+        // Then - only the second attempt confirms the stop
         expect(result.html.text).toContain('answered yes');
     });
 
     test('a delete waits for its name to be typed, Enter dead until then', async () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
+            // When - try Enter before and after typing the exact guest name
             await visitor.click(button('Open Delete'));
             await visitor.see(focused(field('Type tmp-bench9 to confirm')));
             await visitor.see(disabled(button('Delete', { exact: true })));
@@ -141,31 +58,33 @@ describe('Overlaid', () => {
             await visitor.see(content('answered typed'));
         });
 
-        // Then - it holds
+        // Then - the caller receives a typed confirmation for the guest
         expect(result.html.text).toContain('answered typed');
     });
 
     test('an unlink is blocked while machines run on the device', async () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
+            // When - try to unlink the Mac mini while it has a running guest
             await visitor.click(button('Open Unlink'));
             await visitor.see(content('Resolve each line above first'));
             await visitor.see(disabled(field('Type mac-mini to confirm')));
             await visitor.see(disabled(button('Unlink', { exact: true })));
         });
 
-        // Then - it holds
+        // Then - the sheet tells the owner how to free the device before unlinking it
         expect(result.html.text).toContain('Move or delete it');
     });
 
     test('a dangerous act with no name to type focuses Cancel', async () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
+            // When - remove the shared setting
             await visitor.click(button('Open Remove'));
             await visitor.see(focused(button('Cancel')));
         });
 
-        // Then - it holds
+        // Then - the sheet explains what the affected machines will inherit
         expect(result.html.text).toContain('Each machine below falls back');
     });
 
@@ -198,11 +117,12 @@ describe('Overlaid', () => {
     test('check now says nothing changes', async () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
+            // When - inspect the command that checks the Mac mini
             await visitor.click(button('Open Check now'));
             await visitor.see(content('spwn-next checks run --on mac-mini'));
         });
 
-        // Then - it holds
+        // Then - the owner knows the check leaves the device unchanged
         expect(result.html.text).toContain('Nothing on it changes.');
     });
 
@@ -237,9 +157,10 @@ describe('Overlaid', () => {
         );
     });
 
-    test('it opens on its first item and Escape gives the focus back', async () => {
+    test('pressing Escape closes the guest menu and returns focus to More actions', async () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
+            // When - open the guest menu and dismiss it with Escape
             await visitor.click(button('More actions for domekitchen-linux'));
             await visitor.see(content('Rebuild from its Machinefile…', { exact: false }));
             await visitor.see(content('Not available yet.'));
@@ -247,8 +168,9 @@ describe('Overlaid', () => {
             await visitor.see(focused(button('More actions for domekitchen-linux')));
         });
 
-        // Then - it holds
-        expect(result.html.text).toContain('More actions for domekitchen-linux');
+        // Then - the menu closes without a command and focus returns to its trigger
+        expect(result.html.text).not.toContain('Rebuild from its Machinefile…');
+        expect(result.html.text).toContain('nothing answered');
     });
 
     test('a name that exists closes Spawn it; a free one spawns and opens Machines', async () => {
@@ -270,7 +192,7 @@ describe('Overlaid', () => {
             await visitor.see(focused(heading('Machines')));
         });
 
-        // Then - it holds
+        // Then - the sheet closes on the Machines route
         expect(globalThis.location.hash).toBe('#/machines');
         expect(result.html.text).not.toContain('Spawn a computer?');
     });
@@ -309,20 +231,30 @@ describe('Overlaid', () => {
         expect(asked).toBe(2);
     });
 
-    test('find opens it, a query finds the act, and Enter asks it', async () => {
-        // Given - the fleet of the demo
-        const result = await component.render(drawn(), async (visitor) => {
-            await visitor.click(button('Find or do (⌘K)'));
-            await visitor.see(dialog('Find or do'));
-            await visitor.fill(field('Find a machine, a page or an action…'), 'stop dome');
-            await visitor.see(option('Stop domekitchen-linux…'));
-            await visitor.press('Enter');
-            await visitor.see(heading('Stop domekitchen-linux?'));
-        });
+    test.each(['button', 'shortcut'])(
+        'opening Find by %s offers to stop the selected guest',
+        async (opener) => {
+            // Given - the demo fleet includes two guests on domekitchen
+            const overlay = drawn();
 
-        // Then - it holds
-        expect(result.html.text).toContain('spwn-next machines stop domekitchen-linux');
-    });
+            // When - find the Linux guest from the palette and open its Stop action
+            const result = await component.render(overlay, async (visitor) => {
+                await (opener === 'button'
+                    ? visitor.click(button('Find or do (⌘K)'))
+                    : visitor.press('Meta>}k{/Meta'));
+                await visitor.see(dialog('Find or do'));
+                await visitor.fill(field('Find a machine, a page or an action…'), 'stop dome');
+                await visitor.see(option('Stop domekitchen-linux…'));
+                await visitor.press('Enter');
+                await visitor.see(heading('Stop domekitchen-linux?'));
+                await visitor.see(focused(button('Stop')));
+            });
+
+            // Then - the confirmation shows the exact command for that guest
+            expect(result.html.text).toContain('spwn-next machines stop domekitchen-linux');
+            expect(result.errors.text).toBe('');
+        },
+    );
 
     test('on the engine source, which serves no rules, no hour shows as the one set', async () => {
         // Given - the engine source, which serves no rules
@@ -377,12 +309,14 @@ describe('Overlaid', () => {
         const result = await component.render(drawn(), async (visitor) => {
             await visitor.click(button('Change…'));
             await visitor.see(dialog('When Nightly upkeep runs'));
+            // When - change the hour and confirm it
             await visitor.click(button('05:00'));
             await visitor.click(button('Run at 05:00'));
             await visitor.see(content('Nightly upkeep runs at 05:00', { exact: false }));
         });
 
-        // Then - it holds
-        expect(result.html.text).toContain('05:00');
+        // Then - the announcement gives the new schedule and the picker closes
+        expect(result.html.text).toContain('Nightly upkeep runs at 05:00');
+        expect(result.html.text).not.toContain('When Nightly upkeep runs');
     });
 });

@@ -96,10 +96,13 @@ async function shown(given: Readonly<Record<string, readonly Row[]>>) {
 }
 
 async function choose({ name, set }: { name: string; set: boolean }) {
+    // Given - several running machines are available for a time zone override
     const { fleet, engine } = told();
     const seen = heard();
     const more = names.map((id) => ({ id, name: id, state: 'running' }));
     await changed(engine, 'machines.list', { answer: { machines: [...FLEET.machines, ...more] } });
+
+    // When - choose a machine and submit the change
     await component.render(drawn(<Choices follow={follow} />, fleet, seen), async (visitor) => {
         await visitor.click(content('Change a setting…'));
         await visitor.see(button('Remove…'));
@@ -117,6 +120,8 @@ async function choose({ name, set }: { name: string; set: boolean }) {
         }
     });
     const act = seen.asked[0];
+
+    // Then - the confirmation, command and approved engine request target the selected machine
     expect(act?.title).toBe(`${set ? 'Set' : 'Remove'} Time zone for machine ${name}?`);
     expect(act?.command).toStrictEqual({
         line: set

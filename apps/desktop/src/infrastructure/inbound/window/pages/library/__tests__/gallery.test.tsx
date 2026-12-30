@@ -1,4 +1,4 @@
-import { button, component, content } from '@jterrazz/test';
+import { button, component, content, link } from '@jterrazz/test';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
@@ -28,7 +28,7 @@ function reading(fleet: Fleet): ReactElement {
 
 describe('gallery', () => {
     test('a long All grid draws its first 24 cards and one verb for the rest', async () => {
-        // Given - the engine's Library of 16 files, served three times over
+        // Given - 48 different project files on a single shelf
         at('#/library/gallery');
         const fleet = fixtureFleet({
             timer: { after: () => () => undefined },
@@ -43,8 +43,10 @@ describe('gallery', () => {
                             ? {
                                   ...read,
                                   value: [0, 1, 2].flatMap((n) =>
-                                      read.value.map((one) => ({
+                                      read.value.map((one, index) => ({
                                           ...one,
+                                          source: 'project',
+                                          title: `Workshop ${String(n * 16 + index + 1).padStart(2, '0')}`,
                                           id: `${one.id}-${String(n)}`,
                                       })),
                                   ),
@@ -55,11 +57,22 @@ describe('gallery', () => {
         };
         const result = await component.render(reading(wide), async (visitor) => {
             await visitor.see(content('All · 48'));
+            await visitor.see(link('Workshop 24'));
+            await visitor.gone(link('Workshop 25'));
+
+            // When - the reader opens the second half of the shelf
             await visitor.click(button('Show the other 24'));
+            await visitor.see(link('Workshop 25'));
+            await visitor.gone(button('Show the other 24'));
         });
 
-        // Then - the rest was drawn once asked
-        expect(result.html.text.match(/class="pcard"/gu)).toHaveLength(48);
+        // Then - each title is readable once, including the last file
+        expect(result.content.text.match(/Workshop [0-9]{2}/gu)).toStrictEqual(
+            Array.from(
+                { length: 48 },
+                (_, index) => `Workshop ${String(index + 1).padStart(2, '0')}`,
+            ),
+        );
     });
 
     test('names each shared source whose files are missing, with the act that repairs a moved one', async () => {

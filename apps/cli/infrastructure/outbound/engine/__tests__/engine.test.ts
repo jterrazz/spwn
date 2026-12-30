@@ -132,11 +132,15 @@ async function told(): Promise<void> {
 }
 
 function helpBoundary(): void {
-    expect([
+    // Given - a command flag, the same word passed to a guest and a plain listing
+    const asks = [
         asksHelp(['machines', 'stop', '--help']),
         asksHelp(['machines', 'exec', 'dev', '--', 'ls', '--help']),
         asksHelp(['machines', 'list']),
-    ]).toStrictEqual([true, false, false]);
+    ];
+
+    // Then - only the flag before the separator asks Spwn for help
+    expect(asks).toStrictEqual([true, false, false]);
 }
 
 describe('engine', () => {

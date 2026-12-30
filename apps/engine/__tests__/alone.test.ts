@@ -36,16 +36,21 @@ async function answered(home: string, words: readonly string[]): Promise<readonl
 }
 
 async function bundledRepair(): Promise<void> {
+    // Given - a running Spwn Next bundle missing from PATH
     const path = '/Users/o/Applications/Spwn Next.app/Contents/Resources/bin/spwn';
     const process = { answers: () => false, bundled: () => path };
     const { calls } = compose({ process, started: { pid: 0, since: '', socket: '' } });
     const program = new Program({ calls, name: 'spwn-next' });
+
+    // When - ask for a repair with no command on the search path
     const [exit, report] = await program.told(background(), [
         'engine',
         'doctor',
         '--path',
         '/nowhere',
     ]);
+
+    // Then - the doctor offers a working link to the binary inside that bundle
     expect(exit).toBe(0);
     expect(report).toContain(
         "link spwn-next into a folder on PATH with `ln -s '/Users/o/Applications/Spwn Next.app/Contents/Resources/bin/spwn' ~/.local/bin/spwn-next`, then run doctor again",
@@ -276,10 +281,12 @@ describe('alone', () => {
 });
 
 async function standaloneCalls(): Promise<void> {
+    // Given - a private home with no engine listening
     const home = short();
 
     const calls = await aloneIn(home);
 
+    // Then - the offline list and its handlers agree on the five available commands
     expect([unheld, calls.map((call) => call.meta().name)]).toStrictEqual([
         ['engine.doctor', 'engine.logs', 'memory.dump', 'engine.status', 'engine.uninstall'],
         ['engine.doctor', 'engine.logs', 'engine.uninstall', 'memory.dump', 'engine.status'],
@@ -287,10 +294,12 @@ async function standaloneCalls(): Promise<void> {
 }
 
 async function closedStatus(): Promise<void> {
+    // Given - a private home with no engine listening
     const home = short();
 
     const answers = await answered(home, ['engine', 'status']);
 
+    // Then - status reports a closed engine and the socket for this home
     expect(answers).toStrictEqual([
         {
             open: false,

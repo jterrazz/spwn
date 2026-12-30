@@ -198,7 +198,11 @@ onGuest('git on the real system', () => {
         // When - the head of the copy is read
         const told = await thrown(async () => await typed.head(context, copy));
 
-        // Then - it is a failure, never the repository above it
-        expect(told).toBeInstanceOf(Error);
+        // Then - Git finds no repository below the boundary even though the parent has a commit
+        expect(told).toMatchObject({
+            name: 'FailureError',
+            message:
+                'system.failed: git rev-parse: fatal: not a git repository (or any of the parent directories): .git',
+        });
     });
 });

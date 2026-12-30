@@ -58,11 +58,17 @@ describe('docs', () => {
         ]);
     });
 
-    test('the generator writes the same pages twice', () => {
-        // Given - two runs of the generator on the same data
+    test('a different file enumeration produces the same published pages', () => {
+        // Given - the checked-in pages and their inputs listed in reverse order
+        const kept = held();
+        const input = documented();
+        const files = Object.fromEntries(Object.entries(input.data.files).toReversed());
 
-        // Then - they write the same bytes
-        expect(reference(documented())).toStrictEqual(reference(documented()));
+        // When - regenerate from that listing
+        const pages = reference({ ...input, data: { ...input.data, files } });
+
+        // Then - every page keeps its path and its reviewed bytes
+        expect(kept).toStrictEqual(pages);
     });
 
     test('one page for each program, one for each state, an index, and an extension page', () => {

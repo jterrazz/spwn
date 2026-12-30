@@ -183,7 +183,7 @@ describe('schema', () => {
         const [read, root, refusals] = lamp.parse('lamp.yaml', 'kind: lamp\n');
 
         // Then - the tree is there, nothing is refused, and no half-read lamp is handed as a lamp
-        expect(root).not.toBeNull();
+        expect(root?.at('kind').map((one) => [one.text, one.line])).toStrictEqual([['lamp', 1]]);
         expect(refusals.sentences()).toStrictEqual([]);
         expect(read).toBeUndefined();
     });

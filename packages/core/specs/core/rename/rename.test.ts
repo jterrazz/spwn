@@ -55,17 +55,70 @@ function read(rows: readonly Row[]): readonly string[] {
     return rows.map((row) => `${row.store}/${row.key}: ${decoder.decode(row.document)}`);
 }
 
+const guestNames = ['studio', 'STUDIO', 'DEV'];
+const guest = {
+    exit: 0,
+    error: '',
+    shown: { id: 'dev', name: 'studio', state: 'stopped' },
+    logged: [0, '{"id":"dev","name":"studio","lines":[]}', ''],
+};
+
 afterEach(settled);
 
 describe('rename', () => {
     afterEach(released);
 
-    test(
-        'setup refuses a renamed guest by current name or id and both readers reach it',
-        reservedGuest,
-    );
+    test.each(guestNames)('setup keeps %s reserved for the renamed guest', async (name) => {
+        // Given - dev has been renamed studio
+        const { on, edit } = await renamedGuest();
 
-    test('a previously saved title cannot hide a renamed guest or its id', overlappingTitle);
+        // When - ask for the same host name, then read the guest and its logs by that spelling
+        const setup = await on.run('setup', 'init', '--name', name, '--yes');
+        const answers = await guestAnswers(on, name);
+        const rows = await on.rows();
+        const titles = rows.filter((row) => row.store === 'setup.name');
+
+        // Then - the name remains with dev and setup writes no host title
+        expect(edit).toStrictEqual([
+            0,
+            '{"id":"dev","name":"studio","state":"stopped","system":"linux"}',
+            '',
+        ]);
+        expect(setup).toStrictEqual([2, '', `setup.name-taken: ${name}`]);
+        expect(titles).toStrictEqual([]);
+        expect(answers).toMatchObject(guest);
+    });
+
+    test.each(guestNames)('a saved host title of %s cannot hide the guest', async (name) => {
+        // Given - the stored host title overlaps a guest name or id
+        const { on } = await renamedGuest();
+        const record = encoder.encode(JSON.stringify({ kind: 'this-mac', name }));
+        await on.shelf.put(background(), 'setup.name', 'this-mac', record);
+
+        // When - list the fleet and ask both readers for that name
+        const [exit, listed, error] = await on.run('machines', 'list');
+        const body: unknown = JSON.parse(listed);
+        const answers = await guestAnswers(on, name);
+
+        // Then - the title belongs to This Mac while show and logs still reach dev
+        expect({ exit, error, body }).toStrictEqual({
+            exit: 0,
+            error: '',
+            body: {
+                machines: [
+                    {
+                        id: 'This Mac',
+                        kind: 'this-mac',
+                        name: 'This Mac',
+                        state: 'running',
+                        title: name,
+                    },
+                    { id: 'dev', name: 'studio', state: 'stopped', system: 'linux' },
+                ],
+            },
+        });
+        expect(answers).toMatchObject(guest);
+    });
 
     test('testARenameLeavesNoRowOfTheOldName: a rename writes the name in the machine record alone; every row of every store the program carries stays under the id', async () => {
         // Given - the core over dev and lab, both stopped, every store holding a row of each
@@ -180,44 +233,15 @@ describe('rename', () => {
     });
 });
 
-async function renamedGuest(): Promise<Fleet> {
+async function renamedGuest() {
     const on = await fleet([{ name: 'dev', running: false }], { mac: true });
-    const [exit, , refused] = await on.run('machines', 'edit', 'dev', '--name', 'studio');
-    expect([exit, refused]).toStrictEqual([0, '']);
-    return on;
+    const edit = await on.run('machines', 'edit', 'dev', '--name', 'studio');
+    return { on, edit };
 }
 
-const guestNames = ['studio', 'STUDIO', 'DEV'];
-
-async function guestAnswers(on: Fleet, name: string): Promise<void> {
-    const [exit, shown, refused] = await on.run('machines', 'show', name);
-    expect([exit, refused]).toStrictEqual([0, '']);
-    expect(JSON.parse(shown)).toMatchObject({ id: 'dev', name: 'studio', state: 'stopped' });
+async function guestAnswers(on: Fleet, name: string) {
+    const [exit, answer, error] = await on.run('machines', 'show', name);
+    const shown: unknown = JSON.parse(answer);
     const logged = await on.run('machines', 'logs', name);
-    expect(logged).toStrictEqual([0, '{"id":"dev","name":"studio","lines":[]}', '']);
-}
-
-async function reservedGuest(): Promise<void> {
-    const on = await renamedGuest();
-    const answers = [];
-    for (const name of guestNames) {
-        answers.push(await on.run('setup', 'init', '--name', name, '--yes'));
-        await guestAnswers(on, name);
-    }
-    const rows = await on.rows();
-    expect(answers).toStrictEqual(guestNames.map((name) => [2, '', `setup.name-taken: ${name}`]));
-    expect(rows.filter((row) => row.store === 'setup.name')).toStrictEqual([]);
-}
-
-async function overlappingTitle(): Promise<void> {
-    const titles = [];
-    for (const name of guestNames) {
-        const on = await renamedGuest();
-        const record = encoder.encode(JSON.stringify({ kind: 'this-mac', name }));
-        await on.shelf.put(background(), 'setup.name', 'this-mac', record);
-        const [, listed] = await on.run('machines', 'list');
-        titles.push(listed.includes(`"title":"${name}"`));
-        await guestAnswers(on, name);
-    }
-    expect(titles).toStrictEqual([true, true, true]);
+    return { exit, error, shown, logged };
 }

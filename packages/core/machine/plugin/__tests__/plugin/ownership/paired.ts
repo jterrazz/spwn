@@ -135,6 +135,10 @@ export function paired(
             }
             dev.ran.splice(0);
         },
+        withdraw: (name: string) => {
+            behind.delete(name);
+            dev.archive.set(name, from);
+        },
         again,
         there: () => names[by].filter((name) => dev.held.has(`${kind}:${name}`)),
     };

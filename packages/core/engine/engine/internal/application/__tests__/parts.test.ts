@@ -316,6 +316,7 @@ describe('parts', () => {
 });
 
 async function storedName(): Promise<void> {
+    // Given - a local part whose device name comes from storage
     const shelves: unknown[] = [];
     const handed = handing(unkept);
     const composed = composeParts({
@@ -334,10 +335,12 @@ async function storedName(): Promise<void> {
     });
     const ping = composed.calls.find((one) => one.meta().name === 'pinger.ping');
 
+    // When - confirm with the stored name and the local alias
     const said = [
         await refusal(async () => await ping?.invoke(typed(background(), 'Studio'), '{}')),
         await refusal(async () => await ping?.invoke(typed(background(), thisMac), '{}')),
     ];
 
+    // Then - both spellings confirm the call using one shared shelf
     expect([said, shelves.length]).toStrictEqual([['', ''], 1]);
 }

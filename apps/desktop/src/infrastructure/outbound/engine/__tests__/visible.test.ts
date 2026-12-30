@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { ABSENT, clock, FLEET, heard, last, line } from '../fleet/__tests__/bench.ts';
+import { ABSENT, clock, FLEET, heard, last, line, valueOf } from '../fleet/__tests__/bench.ts';
 import { countedTimer } from '../tauri.ts';
 import { windowed } from './windowed.ts';
 
@@ -286,22 +286,33 @@ describe('visible', () => {
     });
 
     test('a machine shares its activity across charts, and nothing asks for it by the clock', () => {
-        // Given - two metrics of the same span and one other machine
+        // Given - two charts of one machine and the load of another
         const { engine, fleet, timer, show } = windowed();
         heard(fleet.devices);
         engine.of('machines.list')[0]?.tell(line({ answer: AWAKE }));
-        heard(fleet.usage('m1', 'cpu', '6m'));
-        heard(fleet.usage('m1', 'memory', '6m'));
-        heard(fleet.usage('m2', 'cpu', '6m'));
-        for (const one of engine.of('activity.show')) {
-            one.tell(line({ answer: { samples: [], rates: [] } }));
-        }
-        timer.pass(600_000);
+        const cpu = heard(fleet.usage('m1', 'cpu', '6m'));
+        const memory = heard(fleet.usage('m1', 'memory', '6m'));
+        const other = heard(fleet.usage('m2', 'cpu', '6m'));
 
-        // Then - one call for each machine, whatever time passes, seen or hidden
-        expect(engine.of('activity.show')).toHaveLength(2);
+        // When - the machines answer in reverse order, then ten minutes pass in and out of sight
+        const size = { total: 16 * 1024 ** 3, used: 4 * 1024 ** 3 };
+        engine.of('activity.show')[1]?.tell(line({ answer: { samples: [{ busy: 74 }] } }));
+        engine
+            .of('activity.show')[0]
+            ?.tell(line({ answer: { samples: [{ busy: 21, memory: size }] } }));
+        timer.pass(600_000);
         show(false);
         timer.pass(600_000);
-        expect(engine.of('activity.show')).toHaveLength(2);
+
+        // Then - one request per machine, and each chart keeps its own reading
+        expect(engine.of('activity.show').map(({ input }) => input)).toStrictEqual([
+            { machine: 'm1', span: '6m' },
+            { machine: 'm2', span: '6m' },
+        ]);
+        expect([valueOf(last(cpu)), valueOf(last(memory)), valueOf(last(other))]).toMatchObject([
+            { bars: [21] },
+            { bars: [4] },
+            { bars: [74] },
+        ]);
     });
 });

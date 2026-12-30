@@ -159,16 +159,23 @@ describe('series', () => {
         const stopMemory = fleet.usage('m1', 'memory', '1h')(() => undefined);
         const answer = line({ answer: { samples: [{ busy: 101, cores: 18 }] } });
         engine.of('activity.show')[0]?.tell(answer);
+
+        // When - the window is hidden for two minutes and shown before both charts close
+        const requests = () => engine.of('activity.show').map(({ input }) => input);
         see(false);
         timer.pass(120_000);
-        // Then - no reads in the background, one on wake, none after release
-        expect(engine.of('activity.show')).toHaveLength(1);
+        const hidden = requests();
         see(true);
-        expect(engine.of('activity.show')).toHaveLength(2);
+        const shown = requests();
         engine.of('activity.show')[1]?.tell(answer);
         stopCpu();
         stopMemory();
         timer.pass(60_000);
-        expect(engine.of('activity.show')).toHaveLength(2);
+
+        // Then - the same hour is read once on wake, never in the background or after release
+        const hour = { machine: 'm1', span: '1h' };
+        expect(hidden).toStrictEqual([hour]);
+        expect(shown).toStrictEqual([hour, hour]);
+        expect(requests()).toStrictEqual([hour, hour]);
     });
 });

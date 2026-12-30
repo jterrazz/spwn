@@ -5,7 +5,7 @@ import { updatesOf } from '../../../../../extension/filed.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { installing, removal, updating } from '../../../__tests__/plugin/asked.ts';
+import { foretold, installing, removal, updating } from '../../../__tests__/plugin/asked.ts';
 import {
     manifestOf,
     names,
@@ -134,6 +134,53 @@ describe('alongside', () => {
         // Then - each has its own mark, and the same words have the same
         expect(mark(['apt also moves b'])).not.toBe(mark(['apt also moves c']));
         expect(mark(['apt also moves b'])).toBe(mark(['apt also moves b']));
+    });
+
+    test('the review mark follows the extra package named by the manager', async () => {
+        // Given - apt would update both tool and its data when the owner asks for tool alone
+        const { dev, released, withdraw } = paired('apt', plugins('apt', false, true), [one]);
+        await dev.command(...installing(one, two));
+        await released();
+        const ask = ['plugins', 'update', one, '--on', 'dev', '--plan'];
+        const steps = [
+            "@fleet/one: refresh the lists of apt: each version shown below was read from apt's archive when the plan was read, and one that moved since refuses the rest, as root",
+            '@fleet/one: update tool (1.1) with apt for @fleet/one, as root',
+        ];
+        const writes = [
+            '/var/lib/apt/lists',
+            '/usr',
+            '/etc',
+            '/var/lib/dpkg',
+            '~/.cache/spwn-next/apt',
+        ];
+
+        // When - the same request loses its companion update and later gets it back
+        const first = await dev.command(...ask);
+        withdraw('tool-data');
+        const alone = await dev.command(...ask);
+        await released();
+        const again = await dev.command(...ask);
+
+        // Then - only the side effect and review mark change, and the original plan is reproducible
+        const { seen: review, ...together } = strict(first[1], foretold);
+        const { seen: revised, ...single } = strict(alone[1], foretold);
+        expect([first[0], first[2], alone[0], alone[2]]).toStrictEqual([0, '', 0, '']);
+        expect({ together, single }).toStrictEqual({
+            together: {
+                steps: [
+                    ...steps,
+                    'apt also moves tool-data 1.0 to 1.1, installed by Spwn: what this update brings needs it',
+                ],
+                writes,
+            },
+            single: { steps, writes },
+        });
+        const invalid = [review, revised].filter(
+            (mark) => mark === undefined || !/^[a-f0-9]{16}$/u.test(mark),
+        );
+        expect(invalid).toStrictEqual([]);
+        expect(revised).not.toBe(review);
+        expect(again).toStrictEqual(first);
     });
 
     // invariant: a manager that cannot move one app alone says, before the yes, which of Spwn's others go with it.

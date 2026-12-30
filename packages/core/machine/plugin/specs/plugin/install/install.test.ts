@@ -289,10 +289,12 @@ describe('install', () => {
 });
 
 async function unknownPlugin(): Promise<void> {
+    // Given - no configured source provides a plugin called nope
     const { dev, root } = bench();
 
     const told = await dev.command('plugins', 'install', '--on', 'dev', 'nope');
 
+    // Then - the command suggests the available alternatives and sends no request to root
     expect([told[0], told[2], root.asked]).toStrictEqual([
         2,
         'plugins.unknown: nope. Did you mean tool, plain, script?',

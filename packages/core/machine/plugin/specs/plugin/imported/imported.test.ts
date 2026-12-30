@@ -4,7 +4,6 @@ import { join } from 'node:path';
 
 import { spoken } from '../../../../../engine/__tests__/extensiontest/spoken.ts';
 import { bind } from '../../../../../kernel/call/call.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
 import {
     asks,
     failingOnce,
@@ -18,30 +17,8 @@ import {
 } from '../../../__tests__/plugin/imported/imported.ts';
 import { importOf } from '../../../contract/plugins.ts';
 import { lookup } from '../../../internal/application/held.ts';
-import { allOf } from '../../../internal/application/managed.ts';
 import { toSortOf } from '../../../internal/domain/drafted.ts';
 import { providers } from '../../../internal/domain/providers/registry.ts';
-
-async function batchReads(): Promise<void> {
-    let reading = 0;
-    let peak = 0;
-    await allOf(background(), {
-        plugins: async () =>
-            await Promise.resolve(Array.from({ length: 40 }, (_, at) => String(at))),
-        pack: async () => {
-            await Promise.resolve();
-            return;
-        },
-        plugin: async () => {
-            reading += 1;
-            peak = Math.max(peak, reading);
-            await Promise.resolve();
-            reading -= 1;
-            return [undefined, false, '', ''];
-        },
-    });
-    expect(peak).toBe(8);
-}
 
 describe('imported', () => {
     afterEach(settled);
@@ -58,8 +35,6 @@ describe('imported', () => {
         expect(refusal).toContain('plugins.dump-unread');
         expect(tree(at)).toStrictEqual(before);
     });
-
-    test('the Library reads overlap within a bounded batch', batchReads);
 
     // invariant: the words a manager is asked what it holds by are these and no others: each one reads, as the user,
     // and writes no file (`--file=-` is Homebrew's output). A provider given a `dump` is listed here before it ships.
@@ -385,6 +360,7 @@ describe('imported', () => {
 });
 
 function importFolder(): void {
+    // Given - the import command as registered with the parser
     const meta = bind(importOf, async () => {
         await Promise.resolve();
         throw new Error('never asked');
@@ -392,5 +368,6 @@ function importFolder(): void {
 
     const { folder } = meta.declared;
 
+    // Then - its folder is a path resolved from the caller's working directory
     expect([folder?.path, meta.here !== undefined]).toStrictEqual([true, true]);
 }

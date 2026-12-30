@@ -10,9 +10,30 @@ const context = background();
 describe('settled', () => {
     afterEach(settled);
 
-    // invariant: a sign-in has the checks that say who is signed in read again, and never the whole round.
-    test('an act has only the checks it settles read again, and the need of each other stays', async () => {
-        // Given - a file that expects a sign-in and room on the disk, both read otherwise
+    test.each([
+        {
+            reason: 'a sign-in only clears the account warning',
+            action: 'accounts.sign-in',
+            limit: 'under-80',
+            read: ['github-auth'],
+            runs: ['gh auth status'],
+        },
+        {
+            reason: 'a changed limit also clears the disk warning',
+            action: 'accounts.sign-in',
+            limit: 'under-95',
+            read: ['disk-used', 'github-auth'],
+            runs: ['/bin/sh -c df -P "$HOME"', 'gh auth status'],
+        },
+        {
+            reason: 'opening the Machinefile reads every key again',
+            action: 'machinefile.list',
+            limit: 'under-80',
+            read: ['disk-used', 'github-auth'],
+            runs: ['/bin/sh -c df -P "$HOME"', 'gh auth status'],
+        },
+    ])('$reason', async ({ action, limit, read, runs }) => {
+        // Given - the disk is 91% full and the account is signed out at the first read
         const recorded: unknown[] = [];
         const file = { 'disk-used': 'under-80', firewall: 'on', 'github-auth': 'signed-in' };
         const part = compose(undefined, [], undefined, {
@@ -28,39 +49,49 @@ describe('settled', () => {
             'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/a 9 8 1 91% /\n';
         dev.answer(disk, 0, '/bin/sh', '-c', 'df -P "$HOME"');
         const [check] = part.checks ?? [];
-        const whole = (await check?.read(context, dev)) ?? [];
-        dev.answer('✓ Logged in to github.com account ada', 0, 'gh', 'auth', 'status');
+        const whole = await check?.read(context, dev);
         const ran = dev.ran.length;
+        dev.answer('✓ Logged in to github.com account ada', 0, 'gh', 'auth', 'status');
+        file['disk-used'] = limit;
 
-        // When - it is read after a sign-in
-        const after = (await check?.read(context, dev, ['accounts.sign-in'])) ?? [];
+        // When - a second read follows the action with the updated machine state
+        const after = await check?.read(context, dev, [action]);
 
-        // Then - its need alone is gone, by its program alone
-        const names = (found: typeof after): readonly string[] =>
-            found.map(({ says }) => says.split(' ')[0] ?? '');
-        expect([names(whole), names(after), dev.ran.slice(ran)]).toStrictEqual([
-            ['disk-used', 'github-auth'],
-            ['disk-used'],
-            ['gh auth status'],
+        // Then - affected checks alone run again and the remaining warning gives the actual limit and repair
+        const diskWarning = {
+            repair: 'Free space in the folders the work writes to, or give the machine a larger disk.',
+            says: 'disk-used is 91%, and its Machinefile expects under-80',
+        };
+        expect(whole).toStrictEqual([
+            diskWarning,
+            {
+                repair: 'Sign in on the machine with `gh auth login`.',
+                says: 'github-auth is signed-out, and its Machinefile expects signed-in',
+            },
         ]);
-        expect(recorded.at(-1)).toStrictEqual(['github-auth']);
+        expect(after).toStrictEqual(limit === 'under-95' ? [] : [diskWarning]);
+        expect(dev.ran.slice(ran)).toStrictEqual([...runs]);
+        expect(recorded).toStrictEqual([['disk-used', 'github-auth'], read]);
+    });
 
-        // When - its file is edited to take less room, then it is read after a sign-in
-        file['disk-used'] = 'under-95';
-        const edited = (await check?.read(context, dev, ['accounts.sign-in'])) ?? [];
+    test('the overview listens to account, disk and Machinefile changes', () => {
+        // Given - a composed overview that exposes a check to the engine
+        const part = compose(undefined, [], undefined, {
+            checked: { declared: expecting({}), ...library() },
+        });
 
-        // Then - what the file no longer asks is no need
-        expect(names(edited)).toStrictEqual([]);
+        // When - the engine reads the actions that invalidate the check
+        const [check] = part.checks ?? [];
 
-        // When - it is read after a look at its file that found it otherwise
-        await check?.read(context, dev, ['machinefile.list']);
-
-        // Then - every check is read again, as the look read each of its keys
-        expect(recorded.at(-1)).toStrictEqual(recorded[0]);
-        const by = check?.settledBy ?? [];
-        expect([by.includes('accounts.sign-out'), by.includes('machinefile.list')]).toStrictEqual([
-            true,
-            true,
+        // Then - signing out and opening the file both refresh the overview
+        expect(check?.settledBy).toStrictEqual([
+            'accounts.list',
+            'accounts.sign-in',
+            'accounts.sign-out',
+            'storage.erase',
+            'storage.free',
+            'storage.move',
+            'machinefile.list',
         ]);
     });
 });

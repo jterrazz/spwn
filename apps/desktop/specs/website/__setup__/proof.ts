@@ -133,6 +133,20 @@ function confirming(asked: Confirming): void {
     (typed === undefined ? verbButton : field).focus();
 }
 
+function failAfterMeasurement(main: HTMLElement): void {
+    const page = main.ownerDocument;
+    page.addEventListener(
+        'measured',
+        () => {
+            setTimeout(() => {
+                main.append(made(page, 'div', { class: 'wide' }));
+                throw new Error('the harness throws late on purpose');
+            }, 300);
+        },
+        { once: true },
+    );
+}
+
 /** The self-test page of the harness, drawn in `page`, breaking the rules its address names. */
 export function harness(page: Document, asked: URLSearchParams): void {
     const overlay = made(page, 'div', { id: 'ovl' });
@@ -186,10 +200,7 @@ export function harness(page: Document, asked: URLSearchParams): void {
         }, 0);
     }
     if (asked.has('late')) {
-        setTimeout(() => {
-            main.append(made(page, 'div', { class: 'wide' }));
-            throw new Error('the harness throws late on purpose');
-        }, 300);
+        failAfterMeasurement(main);
     }
 }
 
@@ -272,7 +283,9 @@ async function shell(page: Document): Promise<void> {
 
 const ASKED = new URLSearchParams(globalThis.location.search);
 
-if (globalThis.location.hash.startsWith('#/')) {
+if (ASKED.has('native')) {
+    await import('./native.ts');
+} else if (globalThis.location.hash.startsWith('#/')) {
     await shell(globalThis.document);
 } else if (ASKED.has('foundation')) {
     foundation(globalThis.document);

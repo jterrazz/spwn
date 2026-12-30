@@ -14,17 +14,22 @@ async function commands(dnf: boolean, config: string): Promise<string[]> {
 }
 
 async function managers(): Promise<void> {
+    // Given - a DNF manager or an APT configuration with varying update origins
     const origin = 'Unattended-Upgrade::Allowed-Origins:: "Ubuntu:noble-security";';
     const mixed = `${origin}\nUnattended-Upgrade::Allowed-Origins:: "Ubuntu:noble-updates";`;
     const checks = ['dnf --version', 'apt-config dump'];
-    const result1 = await commands(true, '');
-    expect(result1).toStrictEqual(['dnf --version', 'dnf -y upgrade --security']);
-    const result2 = await commands(false, origin);
-    expect(result2).toStrictEqual([...checks, 'unattended-upgrade']);
-    const result3 = await commands(false, mixed);
-    expect(result3).toStrictEqual(checks);
-    const result4 = await commands(false, '');
-    expect(result4).toStrictEqual(checks);
+
+    // When - run the security rule for each manager and configuration
+    const dnf = await commands(true, '');
+    const securityOnly = await commands(false, origin);
+    const ordinaryUpdates = await commands(false, mixed);
+    const unknown = await commands(false, '');
+
+    // Then - only security-filtered DNF and security-only APT install anything
+    expect(dnf).toStrictEqual(['dnf --version', 'dnf -y upgrade --security']);
+    expect(securityOnly).toStrictEqual([...checks, 'unattended-upgrade']);
+    expect(ordinaryUpdates).toStrictEqual(checks);
+    expect(unknown).toStrictEqual(checks);
 }
 
 describe('security', () => {

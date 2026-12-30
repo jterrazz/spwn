@@ -10,11 +10,11 @@ function refused(word: string): string {
 }
 
 function buildWords(): void {
-    expect([buildOf('cb9e6ef91a 2026-12-15'), buildOf(' '), buildOf(undefined)]).toStrictEqual([
-        'cb9e6ef91a 2026-12-15',
-        '',
-        '',
-    ]);
+    // Given - a build stamp, a blank stamp and a checkout without Git
+    const stamps = [buildOf('cb9e6ef91a 2026-12-15'), buildOf(' '), buildOf(undefined)];
+
+    // Then - only the real build contributes a version and date
+    expect(stamps).toStrictEqual(['cb9e6ef91a 2026-12-15', '', '']);
 }
 
 describe('channels', () => {

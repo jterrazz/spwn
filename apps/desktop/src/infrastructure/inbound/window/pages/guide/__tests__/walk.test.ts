@@ -112,7 +112,9 @@ describe('walk', () => {
 });
 
 function guideSteps(): void {
+    // Given - the Guide starts from a first launch
     const walked = FIRST;
 
+    // Then - naming comes before network access, preferences and readiness
     expect(stepsOf(walked)).toStrictEqual(['name', 'reach', 'close', 'ready']);
 }

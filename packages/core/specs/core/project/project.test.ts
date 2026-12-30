@@ -242,12 +242,14 @@ describe('project', () => {
 });
 
 async function absoluteFile(): Promise<void> {
+    // Given - a Machinefile outside the project sits beside unrelated files
     const [on, outside] = await beside();
     const file = join(outside, 'Machinefile');
     const before = untouched(outside);
 
     const [exit, answered] = await on.run('machinefile', 'plan', '--on', 'dev', file);
 
+    // Then - the plan identifies the absolute file and leaves its directory intact
     expect([exit, answered.includes(`"file":"${file}"`), untouched(outside)]).toStrictEqual([
         0,
         true,
@@ -263,6 +265,7 @@ async function readOf(on: Awaited<ReturnType<typeof beside>>[0], file: string): 
 }
 
 async function saidOutside(): Promise<void> {
+    // Given - a project link reaches a file outside the machine folder
     const [on, folder] = await beside();
     const [project, outside] = [on.project, folder].map((path) => realpathSync(path));
     symlinkSync(folder, join(on.project, 'Out'));
@@ -271,12 +274,14 @@ async function saidOutside(): Promise<void> {
     lay(join(on.project, 'machines', 'inside.yaml'), 'extends: base.yaml\n');
     lay(join(on.project, 'machines', 'above.yaml'), 'extends: ../Out/Machinefile\n');
 
+    // When - read the link, a sibling extension and the parent through the link
     const [linked, inside, above] = [
         await readOf(on, join(on.project, 'Out', 'Machinefile')),
         await readOf(on, join(on.project, 'machines', 'inside.yaml')),
         await readOf(on, join(on.project, 'machines', 'above.yaml')),
     ];
 
+    // Then - only the link and the external parent produce notices with the actual paths
     expect(linked).toStrictEqual([
         {
             key: '',
@@ -293,6 +298,7 @@ async function saidOutside(): Promise<void> {
 }
 
 async function saidOfRelative(): Promise<void> {
+    // Given - three project files name a local parent, an external parent and a climbing path
     const [on, folder] = await beside();
     const [project, outside] = [on.project, folder].map((path) => realpathSync(path));
     lay(join(folder, 'Machinefile'), 'example: theirs\n');
@@ -302,9 +308,11 @@ async function saidOfRelative(): Promise<void> {
     const climbs = relative(on.project, join(folder, 'Machinefile'));
     lay(join(on.project, 'up.yaml'), `extends: ${climbs}\n`);
 
+    // When - read both absolute parents and plan the relative escape
     const said = [await readOf(on, 'in.yaml'), await readOf(on, 'out.yaml')];
     const up = await on.run('machinefile', 'plan', '--on', 'dev', 'up.yaml');
 
+    // Then - the absolute external path is reported and the climbing relative path is refused
     expect(said).toStrictEqual([
         [],
         [
@@ -318,6 +326,7 @@ async function saidOfRelative(): Promise<void> {
 }
 
 async function siblingParents(): Promise<void> {
+    // Given - an external file extends sibling and nested files that shadow a project file
     const [on, outside] = await beside();
     const file = join(outside, 'Machinefile');
     lay(file, 'extends: [base.yaml, ./sub/child.yaml]\n');
@@ -328,5 +337,6 @@ async function siblingParents(): Promise<void> {
 
     const [exit, answered, told] = await on.run('machinefile', 'plan', '--on', 'dev', file);
 
+    // Then - the plan uses the keys from the file's own directory
     expect([exit, answered.includes('"does":"say theirs"'), told]).toStrictEqual([0, true, '']);
 }

@@ -1,6 +1,7 @@
 import { caveat, setup } from '../../../__tests__/rules/calls.ts';
 
 async function first(): Promise<void> {
+    // Given - the six default rules and an empty journal
     const { call, lines } = setup();
     const expected = [
         {
@@ -43,8 +44,9 @@ async function first(): Promise<void> {
             caveat,
         },
     ];
+
+    // When - list the rules before and after recording two disk checks
     const result1 = await call('rules.list');
-    expect(result1).toStrictEqual({ rules: expected, upkeep: '03:00' });
     lines.push(
         { at: '2026-12-12T03:00:00Z', rule: 'disk', outcome: 'done' },
         { at: '2026-12-13T03:00:00Z', rule: 'disk', outcome: 'refused' },
@@ -55,6 +57,9 @@ async function first(): Promise<void> {
             : one,
     );
     const result2 = await call('rules.list');
+
+    // Then - the defaults are off and only the disk rule gains counts from its most recent night
+    expect(result1).toStrictEqual({ rules: expected, upkeep: '03:00' });
     expect(result2).toStrictEqual({ rules: latest, upkeep: '03:00' });
 }
 

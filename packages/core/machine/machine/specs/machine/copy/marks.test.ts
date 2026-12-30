@@ -170,19 +170,28 @@ describe('marks', () => {
     });
 
     test('the last hundred copies that ended without a word are kept, and no more', async () => {
-        // Given - more than a hundred of them
-        const { held, marks } = await memory();
-        const engine = marks();
-        for (let copy = 0; copy < 103; copy += 1) {
-            await engine.marking(context, 'build', async () => {
-                await Promise.resolve();
-            });
+        // Given - 103 interrupted copies whose IDs run in reverse chronological order
+        const { marks, shelf } = await memory();
+        let began = clock().getTime() - 103_000;
+        const book = copiesOn(shelf, () => new Date(began));
+        const ids = Array.from({ length: 103 }, (_, index) =>
+            (103 - index).toString(16).padStart(24, '0'),
+        );
+        for (const id of ids) {
+            await book.add(context, 'build', id, undefined);
+            began += 1000;
         }
 
-        // When - the memory is read
-        const kept = await held();
+        // When - the next copy reads the interrupted work and leaves nothing of its own
+        const ended = await marks().marking(context, 'build', async (mark) => {
+            await mark.gone(context);
+            return mark.ended;
+        });
+        const retained = await book.of(context, 'build');
 
-        // Then - it is bounded
-        expect(kept.length).toBeLessThanOrEqual(101);
+        // Then - only the three oldest are absent, both from the work list and from storage
+        const latest = ids.slice(3);
+        expect(ended).toStrictEqual(latest);
+        expect(retained.here).toStrictEqual(latest);
     });
 });

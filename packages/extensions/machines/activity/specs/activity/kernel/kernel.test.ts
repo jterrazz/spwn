@@ -151,12 +151,15 @@ describe('kernel', () => {
 });
 
 function sampleLimit(): void {
+    // Given - the activity extension schedules a sample on a slow Mac
     const [job] = activity().jobs ?? [];
 
-    expect([job?.name, (job?.acts?.bound ?? 0) > 5]).toStrictEqual(['sample', true]);
+    // Then - the sample has a twenty-second deadline
+    expect([job?.name, job?.acts?.bound]).toStrictEqual(['sample', 20]);
 }
 
 async function failedProgram(): Promise<void> {
+    // Given - the machine refuses to run the sampling program
     const unreachable = new Mode({
         code: 'extension.machine-unreachable',
         repair: 'start it',
@@ -175,5 +178,6 @@ async function failedProgram(): Promise<void> {
         .then(() => '')
         .catch((error: unknown) => (error instanceof Error ? error.message : ''));
 
+    // Then - the user sees which program did not answer without an internal failure code
     expect(why).toBe('`/bin/sh` did not answer: the machine did not answer in time');
 }

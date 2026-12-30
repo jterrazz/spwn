@@ -17,8 +17,11 @@ runs:
       exit: 0
       stdout: |
           deleted	macos
-    - command: memory dump --store machine.images
+    - command: memory dump --store machine.images --json
       exit: 0
+      stdout: |
+          {"data":{"rows":[]},"citation":null,"machine":null}
+      stderr: ''
     - command: images delete macos --confirm macos
       exit: 2
       stderr: |

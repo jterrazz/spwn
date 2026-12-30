@@ -1,12 +1,13 @@
-import { runAsRoot, runOnMachine } from '../../../../../extension/extension.ts';
+import { runAsRoot } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
-import { defineKey, Key } from '../../../../../extension/key.ts';
+import { defineKey } from '../../../../../extension/key.ts';
+import type { Key } from '../../../../../extension/key.ts';
 import { writes, writesUnknown } from '../../../../../extension/vocabulary.ts';
 import type { Step } from '../../../../../extension/vocabulary.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { Effect } from '../../../../../plugin/plugin.ts';
-import { noMachine } from '../../../../host/host.ts';
+import { climber, handed } from '../../../__tests__/engine/root/effects.ts';
 import {
     lift,
     lifter,
@@ -18,95 +19,6 @@ import {
 } from '../../../__tests__/engine/root/lifter.ts';
 import type { Heard, Reach } from '../../../__tests__/engine/root/lifter.ts';
 import { over } from '../../../composition.ts';
-import type { Given } from '../../../composition.ts';
-
-// value: a step of each kind, by its name: one that claims root, two that reach root by themselves, by a path or by a
-// name, and one that runs as the user.
-function stepsOfEachKind(): Readonly<Record<string, Step>> {
-    return {
-        ask: writes('ask for the rights', ['osascript', '-e', 'beep']),
-        claim: writes('install git as root', ['apt-get', 'install', 'git']).asRoot(),
-        plain: writes('say hello', ['echo', 'hello']),
-        sudo: writes('reboot', ['/usr/bin/sudo', 'reboot']),
-    };
-}
-
-// value: a part of the proofs whose key plans the step its document names: one that claims root, one that reaches
-// root by itself, or one that runs as the user.
-function climber(): Extension {
-    const steps = stepsOfEachKind();
-    return {
-        grants: [runOnMachine],
-        keys: [
-            defineKey({
-                name: 'climb',
-                wanted: wire.text(),
-                plan: async (_context, _machine, wanted) => {
-                    const step = steps[wanted];
-                    return await Promise.resolve(step === undefined ? [] : [step]);
-                },
-            }),
-        ],
-        name: 'climber',
-        summary: 'A part of the proofs that plans a step of each kind.',
-    };
-}
-
-// value: a part of the proofs whose key takes back, and moves, by the step its item or its document names.
-function dropper(): Extension {
-    const steps = stepsOfEachKind();
-    const of = (name: string): readonly Step[] => {
-        const step = steps[name];
-        return step === undefined ? [] : [step];
-    };
-    return {
-        grants: [runOnMachine],
-        keys: [
-            new Key({
-                items: () => ['sudo', 'claim', 'plain'],
-                name: 'drop',
-                plan: async () => await Promise.resolve([]),
-                remove: async (_context, _machine, items) =>
-                    await Promise.resolve(items.map((item) => ({ item, steps: of(item) }))),
-                update: async (_context, _machine, wanted) =>
-                    await Promise.resolve(of(wanted.replaceAll('"', ''))),
-            }),
-        ],
-        name: 'dropper',
-        summary: 'A part of the proofs that takes back and moves a step of each kind.',
-    };
-}
-
-// value: what the engine hands the parts of its machinery, composed over the climber and the dropper, one machine `dev`
-// Spwn made, and the effects handed.
-function handed(...effects: readonly Effect[]): Given {
-    let given: Given | undefined;
-    over(
-        { effects, started: { pid: 0, since: '', socket: '' } },
-        {
-            fleet: () => ({
-                locate: async (_context, name) => {
-                    if (name !== 'dev') {
-                        throw noMachine.of(name);
-                    }
-                    return await Promise.resolve(name);
-                },
-                made: async (_context, name) => await Promise.resolve(name === 'dev'),
-                names: async () => await Promise.resolve(['dev']),
-            }),
-            parts: (from) => {
-                given = from;
-                return [];
-            },
-        },
-        climber(),
-        dropper(),
-    );
-    if (given === undefined) {
-        throw new Error('the engine handed its machinery nothing');
-    }
-    return given;
-}
 
 async function messageOf(done: Promise<unknown>): Promise<string> {
     try {
@@ -142,21 +54,43 @@ function thrownBy(act: () => unknown): string {
     }
 }
 
-// value: parts whose plans of root are wrong: plans without the grant, the grant with none, a program that reaches
-// root by itself by its name or its path, a plan named twice or that does nothing, and a step that claims no root.
-function wrongParts(): readonly Extension[] {
+function refusedPlans(): [string, Extension][] {
     const granted = [runAsRoot];
     const unclaimed = raise('raise', 'pmset');
     unclaimed.undo = [writes('lower it', ['pmset', '-a', '0'])];
     return [
-        lifter([], [raise('raise', 'pmset')]),
-        lifter(granted, []),
-        lifter(granted, [raise('raise', 'sudo')]),
-        lifter(granted, [raise('raise', 'osascript')]),
-        lifter(granted, [raise('raise', '/usr/bin/pmset')]),
-        lifter(granted, [raise('raise', 'pmset'), raise('raise', 'pmset')]),
-        lifter(granted, [{ does: [], name: 'raise', undo: [] }]),
-        lifter(granted, [unclaimed]),
+        [
+            'the plans of `Admin` need the grant run-as-root: they run as root',
+            lifter([], [raise('raise', 'pmset')]),
+        ],
+        [
+            'the grant run-as-root declares no plan of `Admin`: it would reach root for nothing',
+            lifter(granted, []),
+        ],
+        [
+            'the admin plan raise: the program sudo reaches root by itself: an admin step names the program root runs',
+            lifter(granted, [raise('raise', 'sudo')]),
+        ],
+        [
+            'the admin plan raise: the program osascript reaches root by itself: an admin step names the program root runs',
+            lifter(granted, [raise('raise', 'osascript')]),
+        ],
+        [
+            'the admin plan raise: the program "/usr/bin/pmset" is no bare name',
+            lifter(granted, [raise('raise', '/usr/bin/pmset')]),
+        ],
+        [
+            'the admin plan "raise" is no noun, or is named twice',
+            lifter(granted, [raise('raise', 'pmset'), raise('raise', 'pmset')]),
+        ],
+        [
+            'the admin plan raise does nothing',
+            lifter(granted, [{ does: [], name: 'raise', undo: [] }]),
+        ],
+        [
+            'the admin plan raise: the step lower it does not claim root',
+            lifter(granted, [unclaimed]),
+        ],
     ];
 }
 
@@ -293,10 +227,15 @@ describe('root', () => {
             1,
             raised,
         ]);
+    });
 
-        // When - a plan it does not declare, with no port, and with no grant
-        heard.said = [];
-        heard.asked = 0;
+    test('an undeclared plan, a missing port and a missing grant have distinct refusals', async () => {
+        // Given - a root port that records both requests and commands
+        const heard: Heard = { asked: 0, said: [] };
+        const reach: Reach = async () => await Promise.resolve(portOf(heard));
+        const granted = [runAsRoot];
+
+        // When - the same caller lacks a different prerequisite on each attempt
         const [undeclared] = await lift(reach, lifter(granted, [raise('raise', 'pmset')]), 'other');
         const [portless] = await lift(
             undefined,
@@ -305,27 +244,28 @@ describe('root', () => {
         );
         const [ungranted] = await lift(reach, lifter([], []), 'raise');
 
-        // Then - each is refused, and the port is asked nothing
-        expect([
-            undeclared.endsWith('extension.not-granted: lifter: the admin plan other'),
-            portless.endsWith('system.root-refused: dev'),
-            ungranted.endsWith('extension.not-granted: lifter: run-as-root'),
-            heard.asked,
-        ]).toStrictEqual([true, true, true, 0]);
+        // Then - the caller learns which prerequisite failed before any request for elevation
+        expect([undeclared, portless, ungranted]).toStrictEqual([
+            'call.undeclared-failure: lifter lift: extension.not-granted: lifter: the admin plan other',
+            'call.undeclared-failure: lifter lift: system.root-refused: dev',
+            'call.undeclared-failure: lifter lift: extension.not-granted: lifter: run-as-root',
+        ]);
+        expect(heard).toStrictEqual({ asked: 0, said: [] });
+    });
 
-        // When - parts whose plans are wrong are composed
-        const wrong = wrongParts();
-        const refusals = await Promise.all(
-            wrong.map(async (part) => {
-                const [, composing] = await lift(reach, part, 'raise');
-                return composing instanceof Error ? composing.message : '';
-            }),
-        );
+    test.each(refusedPlans())('composition fails because %s', async (reason, part) => {
+        // Given - a malformed declaration and a port that could grant access
+        const heard: Heard = { asked: 0, said: [] };
+        const reach: Reach = async () => await Promise.resolve(portOf(heard));
 
-        // Then - each is refused before anything runs
-        expect(refusals.map((one) => one.startsWith('extension.refused: lifter: '))).toStrictEqual(
-            wrong.map(() => true),
+        // When - the engine tries to compose the extension before running its command
+        const [reply, composing] = await lift(reach, part, 'raise');
+
+        // Then - composition identifies the offending declaration before a command or root request
+        expect(composing instanceof Error ? composing.message : composing).toBe(
+            `extension.refused: lifter: ${reason}`,
         );
+        expect([reply, heard]).toStrictEqual(['', { asked: 0, said: [] }]);
     });
 
     test('testAPlanChangedAfterTheProgramIsComposedRunsAsItWasChecked', async () => {

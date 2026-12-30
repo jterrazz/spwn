@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use super::{
     asked, command_line, exec_words, here_words, named, open_words, opener, page_words, run, signable, signer, signs,
-    COMMAND_LINE, OPENER, OPENERS, PAGES, PROGRAM, RUNS, SIGNER, THIS_MAC,
+    COMMAND_LINE, OPENERS, PAGES, PROGRAM, RUNS, THIS_MAC,
 };
 use crate::engine_child::UNDER_RESOURCES;
 use crate::next::REACHED;
@@ -28,12 +28,17 @@ fn words(said: &[&str]) -> Vec<String> {
     said.iter().map(|word| (*word).to_owned()).collect()
 }
 
-// invariant: a machine is reached by a name a machine holds and no other, so a name is never an option, a path or code.
 #[test]
 fn a_machine_is_reached_by_a_name_a_machine_holds() {
+    // Given - two guest names, a name at the length limit and invalid spellings
+    let longest = "a".repeat(63);
+    let too_long = "a".repeat(64);
+
+    // Then - only lowercase machine names up to 63 bytes are usable
+    assert!(named(&longest));
     assert!(named("qa3-linux"));
     assert!(named("0dev"));
-    for refused in ["", "-rf", "Dev", "dev name", "dev;rm", "../dev", "dev\n", "$(dev)", &"a".repeat(64)] {
+    for refused in ["", "-rf", "Dev", "dev name", "dev;rm", "../dev", "dev\n", "$(dev)", &too_long] {
         assert!(!named(refused), "{refused:?}");
     }
 }
@@ -41,24 +46,24 @@ fn a_machine_is_reached_by_a_name_a_machine_holds() {
 // value: the sample of a job, the one command of the window.
 const SAMPLE: [&str; 3] = ["sh", "-c", "PATH=\"$HOME/.local/bin:$PATH\" exec job-sample"];
 
-// invariant: a terminal opens on the bundle's program as `machines ssh <machine>`, and the sample is its words after
-// `--`; a name that is no machine's runs nothing.
 #[test]
 fn a_session_and_a_command_are_the_words_of_the_command_line() {
+    // Given - a job sample for dev and a name that looks like an option
+    let sample = words(&SAMPLE);
+
+    // Then - SSH and exec keep their argument boundaries and the option is refused
     assert_eq!(ssh_words("dev"), words(&["machines", "ssh", "dev"]));
     assert_eq!(
-        exec_words("dev", &words(&SAMPLE)),
+        exec_words("dev", &sample),
         Ok(words(&["machines", "exec", "dev", "--", "sh", "-c", "PATH=\"$HOME/.local/bin:$PATH\" exec job-sample"]))
     );
-    assert_eq!(exec_words("-o", &words(&SAMPLE)), Err(String::from("-o is no name of a machine of this Mac")));
+    assert_eq!(exec_words("-o", &sample), Err(String::from("-o is no name of a machine of this Mac")));
 }
 
-// invariant: the window runs the sample of a job in a machine and nothing else: another program, another line for the
-// shell, a word more, a word less or a line that only holds the sample never leaves.
 #[test]
 fn a_machine_runs_the_sample_and_no_other_command_of_the_window() {
+    // Given - a job sample with changes to the interpreter, words or command line
     let refused = Err(format!("{} runs no such command in a machine", env!("SPWN_APP")));
-    assert_eq!(RUNS, [SAMPLE.as_slice()]);
     let line = SAMPLE[2];
     let others: [&[&str]; 11] = [
         &[],
@@ -73,28 +78,28 @@ fn a_machine_runs_the_sample_and_no_other_command_of_the_window() {
         &["sh", "-c", &format!(" {line}")],
         &["sh", "-c", &format!("{line}\0")],
     ];
+
+    // Then - the sample is the sole allowed command and every variation is refused
+    assert_eq!(RUNS, [SAMPLE.as_slice()]);
     for other in others {
         assert_eq!(exec_words("dev", &words(other)), refused, "{other:?}");
     }
 }
 
-// invariant: a refusal of the window's reach names the app as its channel's build names it, which the proofs build as
-// next: never the product's word alone.
 #[test]
 fn a_refusal_of_the_reach_names_the_app_of_the_build() {
+    // Given - a Spwn Next build asked to run an unsupported command
+    let refused = exec_words("dev", &words(&["uname"]));
+
+    // Then - both the refusal and the quit timeout identify this channel
     assert_eq!(env!("SPWN_APP"), "Spwn Next");
-    assert_eq!(
-        exec_words("dev", &words(&["uname"])),
-        Err(String::from("Spwn Next runs no such command in a machine"))
-    );
+    assert_eq!(refused, Err(String::from("Spwn Next runs no such command in a machine")));
     assert_eq!(crate::next::quit::UNSAID, "what Spwn Next runs now: the engine did not say in time");
 }
 
-// invariant: a terminal and a command on a machine run the bundle's command line, `bin/spwn` under its resources, never
-// its engine, `bin/spwn-engine`, which refuses every word but its own internal forms; a bundle that holds
-// no command line reaches no machine, whatever engine it holds.
 #[test]
 fn a_machine_is_reached_by_the_command_line_of_the_bundle_never_its_engine() {
+    // Given - a bundle with the CLI and the engine installed side by side
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("target")
         .join(format!("bundle-cli-{}", std::process::id()));
@@ -106,11 +111,13 @@ fn a_machine_is_reached_by_the_command_line_of_the_bundle_never_its_engine() {
         std::fs::set_permissions(resources.join(under), std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 
+    // When - the window looks for the CLI before and after its removal
     let placed = command_line(Some(resources.clone()));
     std::fs::remove_file(resources.join(COMMAND_LINE)).unwrap();
     let engine_alone = command_line(Some(resources.clone()));
     let _ = std::fs::remove_dir_all(&root);
 
+    // Then - only the original absolute path works, even if the engine remains
     assert_eq!(COMMAND_LINE, "bin/spwn");
     assert_ne!(COMMAND_LINE, UNDER_RESOURCES);
     assert_eq!(placed, Some(resources.join("bin/spwn")));
@@ -118,128 +125,168 @@ fn a_machine_is_reached_by_the_command_line_of_the_bundle_never_its_engine() {
     assert_eq!(command_line(Some(PathBuf::from("Resources"))), None);
 }
 
-// invariant: the window reaches a machine by the two calls `REACHED` names, the ones a terminal and a command make.
 #[test]
 fn the_window_reaches_a_machine_by_a_session_and_a_command() {
+    // Given - a terminal session and a job sample on dev
+    let terminal = ssh_words("dev");
+    let sample = exec_words("dev", &words(&SAMPLE)).unwrap();
+
+    // Then - only machines.exec and machines.ssh are reachable through the window
     assert_eq!(REACHED, ["machines.exec", "machines.ssh"]);
-    assert_eq!(format!("machines.{}", ssh_words("dev")[1]), REACHED[1]);
-    assert_eq!(format!("machines.{}", exec_words("dev", &words(&SAMPLE)).unwrap()[1]), REACHED[0]);
+    assert_eq!(format!("machines.{}", terminal[1]), REACHED[1]);
+    assert_eq!(format!("machines.{}", sample[1]), REACHED[0]);
 }
 
-// invariant: the opener of a terminal is the same text whatever the machine, holds no word the window gave, and is
-// written with the program and the HOME beside it, in a folder of the app's own at 0700, as a program only its owner
-// runs.
 #[test]
 fn the_opener_of_a_terminal_holds_no_value_the_window_gave() {
+    // Given - a private folder for two terminal sessions
     let under = folder("opener");
+
+    // When - two machines with different programs and homes get openers
     let one = opener(&under, &PathBuf::from("/Applications/Spwn Next.app/Contents/Resources/bin/spwn"), "/Users/me", "qa3-linux").unwrap();
     let other = opener(&under, &PathBuf::from("/x/spwn"), "/h", "dev").unwrap();
+    let script = std::fs::read_to_string(&one).unwrap();
+
+    // Then - each private opener uses the same script and Terminal receives just its path
     assert_eq!(one, under.join(OPENERS).join("qa3-linux.command"));
-    assert_eq!(std::fs::read_to_string(&one).unwrap(), OPENER);
-    assert_eq!(std::fs::read_to_string(&other).unwrap(), OPENER);
-    assert!(!OPENER.contains("qa3") && !OPENER.contains("/Users") && !OPENER.contains("dev"));
+    assert_eq!(std::fs::read_to_string(&other).unwrap(), script);
+    assert!(!script.contains("qa3") && !script.contains("/Users") && !script.contains("dev"));
     assert_eq!(std::fs::read_to_string(under.join(OPENERS).join(PROGRAM)).unwrap(), "/x/spwn\n/h\n");
     assert_eq!(std::fs::metadata(&one).unwrap().permissions().mode() & 0o777, 0o700);
     assert_eq!(std::fs::metadata(under.join(OPENERS)).unwrap().permissions().mode() & 0o777, 0o700);
     assert_eq!(open_words(&one), words(&["-b", "com.apple.Terminal", &one.display().to_string()]));
 }
 
-// invariant: a name that is no machine's, a program that is not absolute, or a line break in the program or the HOME
-// writes no opener; nor does a folder of openers others can reach.
 #[test]
 fn an_opener_is_refused_before_anything_is_written() {
+    // Given - an empty folder for openers and an absolute CLI path
     let under = folder("refused");
     let program = PathBuf::from("/x/spwn-next");
-    assert!(opener(&under, &program, "/h", "dev;open -a Calculator").is_err());
-    assert!(opener(&under, &PathBuf::from("spwn-next"), "/h", "dev").is_err());
-    assert!(opener(&under, &program, "/h\nexport X=1", "dev").is_err());
+
+    // Then - invalid names, paths, home directories and shared folders leave no opener
+    assert_eq!(
+        opener(&under, &program, "/h", "dev;open -a Calculator"),
+        Err(String::from("dev;open -a Calculator is no name of a machine of this Mac"))
+    );
+    let invalid = Err(String::from("the bundle's command line or the HOME cannot be handed to a terminal"));
+    assert_eq!(opener(&under, &PathBuf::from("spwn-next"), "/h", "dev"), invalid);
+    assert_eq!(opener(&under, &program, "/h\nexport X=1", "dev"), invalid);
     assert!(!under.join(OPENERS).exists());
     std::fs::create_dir(under.join(OPENERS)).unwrap();
     std::fs::set_permissions(under.join(OPENERS), std::fs::Permissions::from_mode(0o777)).unwrap();
-    assert!(opener(&under, &program, "/h", "dev").is_err());
+    assert_eq!(
+        opener(&under, &program, "/h", "dev"),
+        Err(String::from("the folder of the terminal's opener is not the app's own"))
+    );
+    assert_eq!(std::fs::read_dir(under.join(OPENERS)).unwrap().count(), 0);
 }
 
-// invariant: a terminal on This Mac, the place's Open terminal, is Terminal opened on the
-// HOME the app runs with, by `open` and its words alone: no opener, no program of the bundle, no ssh; a HOME that is not
-// absolute or holds a line break or a NUL opens nothing. This Mac is still no name a command is run on.
 #[test]
 fn a_terminal_on_this_mac_opens_terminal_on_the_home() {
+    // Given - the local Mac selected in the window
+    let local = here_words("/Users/me");
+
+    // Then - Terminal opens an absolute home directly and the Mac cannot run a guest command
     assert_eq!(THIS_MAC, "This Mac");
-    assert_eq!(here_words("/Users/me"), Ok(words(&["-b", "com.apple.Terminal", "/Users/me"])));
+    assert_eq!(local, Ok(words(&["-b", "com.apple.Terminal", "/Users/me"])));
     for refused in ["", "Users/me", "-a", "/Users/me\nexport X=1", "/Users/me\0"] {
-        assert!(here_words(refused).is_err(), "{refused:?}");
+        assert_eq!(
+            here_words(refused),
+            Err(String::from("the HOME of the app cannot be handed to a terminal")),
+            "{refused:?}"
+        );
     }
     assert!(!named(THIS_MAC));
-    assert!(exec_words(THIS_MAC, &words(&SAMPLE)).is_err());
+    assert_eq!(
+        exec_words(THIS_MAC, &words(&SAMPLE)),
+        Err(String::from("This Mac is no name of a machine of this Mac"))
+    );
 }
 
-// invariant: the opener, run as Terminal runs it, runs the program it names with `machines ssh` and the machine of its
-// own name as whole words, under the HOME beside it.
 #[test]
 fn the_opener_runs_the_program_on_the_machine_of_its_name() {
+    // Given - a stand-in CLI that prints its home and arguments
     let under = folder("ran");
     let program = under.join("said.sh");
     scratch::program(&program, "#!/bin/sh\nprintf '%s|' \"$HOME\" \"$@\"\n");
+
+    // When - Terminal runs the opener for qa3-linux
     let path = opener(&under, &program, "/home of me", "qa3-linux").unwrap();
     let ran = scratch::output(&path);
+
+    // Then - the CLI receives the entire home and just the SSH arguments for that guest
+    assert!(ran.status.success());
+    assert!(ran.stderr.is_empty());
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "/home of me|machines|ssh|qa3-linux|");
 }
 
-// invariant: a command runs as its words with no shell, its exit, its output and what it said kept apart, and one that
-// outlasts its time is ended and said so.
 #[test]
 fn a_command_runs_as_its_words_and_is_ended_past_its_time() {
+    // Given - a program that reports its arguments, writes to stderr and can stall
     let under = folder("run");
     let program = under.join("program.sh");
     scratch::program(&program, "#!/bin/sh\nprintf '%s|' \"$@\"\necho said >&2\n[ \"$1\" = slow ] && sleep 5\nexit 3\n");
+
+    // When - the window runs it normally and with a short deadline
     let ran = run(&program, &words(&["a b", "$HOME", ";ls"]), Duration::from_secs(5)).unwrap();
+    let slow = run(&program, &words(&["slow"]), Duration::from_millis(300)).unwrap();
+
+    // Then - the streams and exit code stay separate and the stalled run times out
     assert_eq!(ran.exit, Some(3));
     assert_eq!(ran.output, "a b|$HOME|;ls|");
     assert_eq!(ran.said, "said\n");
     assert!(!ran.ended && !ran.cut);
-    let slow = run(&program, &words(&["slow"]), Duration::from_millis(300)).unwrap();
     assert_eq!((slow.exit, slow.ended), (None, true));
 }
 
-// invariant: a sign-in is two names and never a command, each refused before the engine is asked or anything is written;
-// This Mac is no machine a sign-in opens on.
 #[test]
 fn a_sign_in_is_two_names_and_never_a_command() {
+    // Given - a valid guest and service plus inputs that cannot name either
     let under = folder("signs");
     let program = PathBuf::from("/x/spwn-next");
+
+    // Then - all three entry points give the same precise refusal before any opener is written
     assert_eq!(signs("dev", "claude"), Ok(()));
-    for (machine, service) in [
-        ("dev;open -a Calculator", "claude"),
-        ("-o", "claude"),
-        (THIS_MAC, "claude"),
-        ("dev", "claude auth login"),
-        ("dev", "--yes"),
-        ("dev", "../dev"),
-        ("dev", "a.b"),
-        ("dev", ""),
+    for (machine, service, message) in [
+        ("dev;open -a Calculator", "claude", "dev;open -a Calculator is no name of a machine of this Mac"),
+        ("-o", "claude", "-o is no name of a machine of this Mac"),
+        (THIS_MAC, "claude", "This Mac is no name of a machine of this Mac"),
+        ("dev", "claude auth login", "claude auth login is no name of a service"),
+        ("dev", "--yes", "--yes is no name of a service"),
+        ("dev", "../dev", "../dev is no name of a service"),
+        ("dev", "a.b", "a.b is no name of a service"),
+        ("dev", "", " is no name of a service"),
     ] {
-        assert!(signs(machine, service).is_err(), "{machine:?} {service:?}");
-        assert!(signer(&under, &program, "/h", machine, service).is_err(), "{machine:?} {service:?}");
+        let expected = String::from(message);
+        assert_eq!(signs(machine, service), Err(expected.clone()));
+        assert_eq!(signer(&under, &program, "/h", machine, service), Err(expected.clone()));
         assert_eq!(
             asked(&under.join("nobody.sock"), machine, service, Duration::from_secs(1)),
-            signs(machine, service)
+            Err(expected)
         );
     }
     assert!(!under.join(OPENERS).exists());
 }
 
-// invariant: the opener of a sign-in is the same text whatever is signed in to, and, run as Terminal runs it, runs the
-// program with the service and the machine of its own name as whole words, the machine always named by `--on`.
 #[test]
 fn the_opener_of_a_sign_in_names_the_machine_in_full() {
+    // Given - a stand-in CLI that prints its home and arguments
     let under = folder("signed");
     let program = under.join("said.sh");
     scratch::program(&program, "#!/bin/sh\nprintf '%s|' \"$HOME\" \"$@\"\n");
+
+    // When - the window creates and runs the sign-in opener for Claude on qa3-linux
     let path = signer(&under, &program, "/home of me", "qa3-linux", "claude").unwrap();
-    assert_eq!(path, under.join(OPENERS).join("qa3-linux.claude.command"));
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), SIGNER);
-    assert!(!SIGNER.contains("claude") && !SIGNER.contains("qa3"));
+    let script = std::fs::read_to_string(&path).unwrap();
     let ran = scratch::output(&path);
+
+    // Then - the private script stays generic and the CLI receives the full guest name
+    assert_eq!(path, under.join(OPENERS).join("qa3-linux.claude.command"));
+    let other = signer(&under, &program, "/home of me", "dev", "gh").unwrap();
+    assert_eq!(std::fs::read_to_string(other).unwrap(), script);
+    assert!(!script.contains("claude") && !script.contains("qa3"));
+    assert!(ran.status.success());
+    assert!(ran.stderr.is_empty());
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "/home of me|accounts|sign-in|claude|--on|qa3-linux|");
 }
 
@@ -247,12 +294,14 @@ fn row(state: &str, more: &str) -> String {
     format!(r#"{{"answer":{{"machine":"dev","signins":[{{"provider":"claude","label":"Claude","state":"{state}","who":""{more}}}]}}}}"#)
 }
 
-// invariant: a sign-in opens only on a service the engine reads as signed out or expired; every
-// other answer is its own sentence, and what the service said of who is signed in is never in it.
 #[test]
 fn a_sign_in_opens_only_where_the_engine_reads_one_missing() {
-    assert_eq!(signable(&row("signed-out", ""), "dev", "claude"), Ok(()));
-    assert_eq!(signable(&row("expired", ""), "dev", "claude"), Ok(()));
+    // Given - account replies covering signed-out, expired, signed-in, unread and failure states
+    let sign_in = |state| signable(&row(state, ""), "dev", "claude");
+
+    // Then - only signed-out and expired allow sign-in and every refusal explains why
+    assert_eq!(sign_in("signed-out"), Ok(()));
+    assert_eq!(sign_in("expired"), Ok(()));
     for (line, says) in [
         (row("signed-in", ""), "dev is already signed in to Claude"),
         (row("unread", r#","why":"`claude` is not on this machine""#), "`claude` is not on this machine"),
@@ -266,13 +315,11 @@ fn a_sign_in_opens_only_where_the_engine_reads_one_missing() {
     }
 }
 
-// invariant: the engine is asked one read, by the two names and no word; one that is not there, or silent past the time
-// given, opens nothing.
 #[test]
 fn a_sign_in_is_asked_of_the_engine_before_terminal_opens() {
+    // Given - an absent engine, an engine that answers and one that stays silent
     let at = folder("asked").join("e.sock");
     let absent = asked(&at, "dev", "claude", Duration::from_secs(1));
-    assert_eq!(absent, Err(String::from("the engine is not there to ask")));
 
     let listener = UnixListener::bind(&at).unwrap();
     let engine = std::thread::spawn(move || {
@@ -283,10 +330,14 @@ fn a_sign_in_is_asked_of_the_engine_before_terminal_opens() {
         let (silent, _) = listener.accept().unwrap();
         (line, silent)
     });
+
+    // When - the window requests the sign-in state of Claude on dev
     let opens = asked(&at, "dev", "claude", Duration::from_secs(5));
     let late = asked(&at, "dev", "claude", Duration::from_millis(200));
     let (line, _silent) = engine.join().unwrap();
 
+    // Then - only the signed-out answer allows opening and the request names both targets
+    assert_eq!(absent, Err(String::from("the engine is not there to ask")));
     assert_eq!(opens, Ok(()));
     assert_eq!(late, Err(String::from("the engine did not say in time who is signed in on dev")));
     let read: serde_json::Value = serde_json::from_str(&line).unwrap();
@@ -296,9 +347,9 @@ fn a_sign_in_is_asked_of_the_engine_before_terminal_opens() {
     );
 }
 
-// invariant: the pages the window opens are the ones the entries of the store name, and no other.
 #[test]
 fn the_pages_opened_are_the_ones_the_store_names_for_a_sign_in() {
+    // Given - the GitHub and npm entries shipped in the sign-in store
     let entries = [
         include_str!("../../../../packages/extensions/machines/accounts/store/sign-in/gh.yaml"),
         include_str!("../../../../packages/extensions/machines/accounts/store/sign-in/npm.yaml"),
@@ -309,17 +360,28 @@ fn the_pages_opened_are_the_ones_the_store_names_for_a_sign_in() {
         .filter(|line| line.trim_start().starts_with("pages:"))
         .flat_map(|line| line.split('\'').filter(|word| word.starts_with("https://")))
         .collect();
+
+    // Then - the window allows exactly the pages in those entries
     assert_eq!(named, PAGES);
 }
 
-// invariant: another site, a page that only begins alike, a file or an option is never opened.
 #[test]
 fn a_page_of_a_sign_in_is_opened_and_no_other_address() {
-    for page in [PAGES[0], "https://www.npmjs.com/auth/cli/0f-1a", "https://www.npmjs.com/login?next=/login/cli/0f"] {
+    // Given - the GitHub device page and npm paths with a query or a suffix
+    let device = "https://github.com/login/device";
+    let at_limit = format!("{device}?{}", "a".repeat(2048 - device.len() - 1));
+    let long = format!("{at_limit}a");
+
+    // Then - the intended URLs open unchanged and lookalikes, options and oversize inputs fail
+    for page in [
+        device,
+        "https://www.npmjs.com/auth/cli/0f-1a",
+        "https://www.npmjs.com/login?next=/login/cli/0f",
+        &at_limit,
+    ] {
         assert_eq!(page_words(page), Ok(words(&[page])));
     }
     let refused = Err(format!("{} does not open this page", env!("SPWN_APP")));
-    let long = format!("{}?{}", PAGES[0], "a".repeat(2048));
     for other in [
         "",
         "-a",

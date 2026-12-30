@@ -1,4 +1,4 @@
-import { button, component, content, field } from '@jterrazz/test';
+import { button, component, content, field, heading } from '@jterrazz/test';
 
 import type { Shell } from '../../../../../application/gateway/shell.ts';
 import { module as library } from '../../pages/library/page.tsx';
@@ -96,4 +96,19 @@ export async function spawn(
         },
     );
     return { engine, header, line, sheet, list };
+}
+
+// value: the proposed job as seen on the machine that already owns it.
+export async function visited(fault: string) {
+    const { fleet } = workstation(fault);
+    globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
+    let page = '';
+    await component.render(
+        <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
+        async (visitor) => {
+            await visitor.see(heading('Previous'));
+            page = document.querySelector('main')?.textContent ?? '';
+        },
+    );
+    return page;
 }

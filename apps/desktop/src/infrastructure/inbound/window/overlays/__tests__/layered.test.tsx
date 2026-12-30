@@ -18,14 +18,25 @@ describe('layered', () => {
     });
 
     test('one press asks for the plan a pack job waits on', async () => {
-        // Given - a started job with a pack
+        // Given - the Developer job includes a pack the owner has yet to review
         const { engine } = await spawn('packs', async (visitor) => {
+            // When - the owner opens the plan and leaves both steps unsigned
             await visitor.click(button('Review the plan…'));
+            await visitor.see(content('Apply its Machinefile to Lab?'));
+            await visitor.see(content('Install ruff 1.0'));
+            await visitor.see(content('Install agent-base'));
             await visitor.see(button('Apply 2 steps', { exact: false }));
         });
 
-        // Then - nothing is installed before the answer
-        expect(engine.of('machinefile.apply')).toHaveLength(0);
+        // Then - only the chosen computer starts and no installation or check follows
+        expect(engine.of('machines.create').map(({ word, input }) => [word, input])).toStrictEqual([
+            [{ confirmed: true }, { from: '@spwn/developer', name: 'Lab' }],
+        ]);
+        expect(engine.of('machines.start').map((one) => one.word)).toStrictEqual([
+            { confirmed: true, target: 'lab-2' },
+        ]);
+        expect(engine.of('machinefile.apply')).toStrictEqual([]);
+        expect(engine.of('checks.run')).toStrictEqual([]);
     });
 
     test('a job that changed since the sheet opened is shown again before anything is made', async () => {
@@ -41,16 +52,25 @@ describe('layered', () => {
         expect(again).toContain('Install 1 toolother');
     });
 
-    test('the second press creates from the steps shown again', async () => {
-        // Given - an owner who read the new steps
+    test('the second press creates the reviewed computer and pauses for any extra step', async () => {
+        // Given - the owner sees the changed list of tools before creating Lab
         const { engine } = await spawn('edited', async (visitor) => {
             await visitor.see(asked);
+
+            // When - the owner confirms the new list and the machine still asks for ruff
             await visitor.click(button('Spawn it', { exact: false }));
-            await visitor.see(content('Paused', { exact: false }));
+            await visitor.see(content('Paused · The plan goes beyond what you approved: ruff'));
+            await visitor.see(button('Continue'));
         });
 
-        // Then - one computer
-        expect(engine.of('machines.create')).toHaveLength(1);
+        // Then - the review allowed one creation and start, with no consent to install ruff
+        expect(engine.of('machines.create').map(({ word, input }) => [word, input])).toStrictEqual([
+            [{ confirmed: true }, { from: '@spwn/developer', name: 'Lab' }],
+        ]);
+        expect(engine.of('machines.start').map((one) => one.word)).toStrictEqual([
+            { confirmed: true, target: 'lab-2' },
+        ]);
+        expect(engine.of('machinefile.apply')).toStrictEqual([]);
     });
 
     test('a guest of a batch offers no Continue before its turn', async () => {

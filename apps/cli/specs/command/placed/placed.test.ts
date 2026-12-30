@@ -37,18 +37,22 @@ describe('placed', () => {
 });
 
 function relativePath(typed: string, sent: string): void {
+    // Given - a path typed from /u/p with /home/o as the user home
     const place = placing('/u/p', '/home/o', recipes);
 
     const placed = place(typed, 'machinefile.plan');
 
+    // Then - the Machinefile plan receives the path for this form of input
     expect(placed).toBe(sent);
 }
 
 function missingHome(): void {
+    // Given - an import beginning with a tilde and no home directory
     const place = placing('/u/p', undefined, recipes);
 
     const placed = place('~/x', 'plugins.import');
 
+    // Then - the unresolved path reaches the importer unchanged
     expect(placed).toBe('~/x');
 }
 
@@ -75,9 +79,11 @@ const elsewhere = {
 
 // invariant: the declared commands are read, so a new input that names a file and is not declared `path` fails here.
 function everyPath(): void {
+    // Given - the declared command inputs and the exceptions for paths on other machines
     const place = placing('/u/p', '/home/o', recipes);
     const metas = calls.map((call) => call.meta());
 
+    // When - place the same file against the command catalogue
     const untold = metas.flatMap((meta) =>
         meta.inputs
             .filter((one) => !one.switch && /\b(?:file|folder|path)s?\b/u.test(one.help))
@@ -99,6 +105,7 @@ function everyPath(): void {
                 });
         });
 
+    // Then - local paths become absolute in both positional arguments and options
     expect(untold.toSorted()).toStrictEqual(Object.keys(elsewhere));
     expect(sent).toContain('machines.create --from=/u/p/x.yaml');
     expect(sent).toContain('machinefile.preview /u/p/x.yaml');
@@ -106,8 +113,11 @@ function everyPath(): void {
 }
 
 function libraryInputs(): void {
+    // Given - an import path and Library names that can also be relative paths
     const program = new Program({ calls, name: 'spwn' });
     const place = placing('/u/p', '/home/o', recipes);
+
+    // Then - only file arguments are rooted at the project and accepted Library names keep their spelling
     expect(
         program.placed(['images', 'build', 'kit', '@studio/base', 'machines/dev.yaml'], place),
     ).toStrictEqual([
@@ -132,7 +142,7 @@ function libraryInputs(): void {
         ['machinefile', 'preview', name],
         ['machines', 'create', 'demo', '--from', name],
     ]);
-    expect(words.map((typed) => program.placed(typed, place))).toStrictEqual(words);
+    expect(words.map((typed) => program.placed([...typed], place))).toStrictEqual(words);
     expect(program.placed(['machinefile', 'explain', '--file=imp'], place)).toStrictEqual([
         'machinefile',
         'explain',

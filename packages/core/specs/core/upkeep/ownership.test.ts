@@ -1,125 +1,18 @@
 import { settled } from '@spwn/test/double';
 
-import { background } from '../../../kernel/confirmation/context.ts';
 import { held } from '../../../kernel/failure/failure.ts';
-import { fake } from '../../../machine/hypervisor/__tests__/environment/fake.ts';
-import { Technology } from '../../../machine/hypervisor/__tests__/environment/technology.adapter.ts';
-import { bookOn, pinned } from '../../../machine/image/__tests__/image/images.ts';
-import { own, reclaimable, store } from '../../../machine/image/composition.ts';
+import { pinned } from '../../../machine/image/__tests__/image/images.ts';
+import { own, store } from '../../../machine/image/composition.ts';
 import { written as image } from '../../../machine/image/internal/infrastructure/own/record.ts';
-import { Host } from '../../../machine/machine/internal/infrastructure/own/host.ts';
-import { written } from '../../../machine/machine/internal/infrastructure/own/record.ts';
-import { fleet, released } from '../__setup__/machines.ts';
-
-const context = background();
-const id = 'macos';
-const day = 86_400_001;
-const made = '2026-12-01T04:00:00Z';
-const completed = '2026-12-01T04:00:00.500Z';
-const bench = {
-    guest: 'original',
-    id,
-    made,
-    completed,
-    image: 'base',
-    name: id,
-    system: 'linux',
-    ephemeral: true,
-};
-
-async function setup(present = true) {
-    const { shelf } = await fleet([]);
-    const technology = new Technology(
-        ...(present ? [{ name: id, running: false, identity: bench.guest }] : []),
-    );
-    technology.registry(pinned, 'macos');
-    const opened = fake(technology);
-    let elapsed = 0;
-    const advance = () => {
-        elapsed += day;
-    };
-    const given = {
-        builds: {},
-        recipes: undefined,
-        shelf,
-        clock: () => new Date(Date.parse(completed) + elapsed),
-        open: async () => await Promise.resolve(opened),
-        monotonic: () => elapsed,
-    };
-    const forgotten: string[] = [];
-    const reopen = () => {
-        const owner = new Host(given);
-        owner.forget = {
-            forget: async (_context, creation) => {
-                forgotten.push(creation);
-            },
-        };
-        return owner;
-    };
-    let host = reopen();
-    await host.book.put(context, id, written(bench));
-    const images = bookOn(shelf);
-    const { claims } = reclaimable(given);
-    const inspect = async () => {
-        const [one] = await host.benches.inspect(context, claims);
-        if (!one) {
-            throw new Error('lost machine record');
-        }
-        return one.eligible;
-    };
-    const look = async () => {
-        const [one] = await host.benches.inspect(context, claims);
-        return one;
-    };
-    const night = async () => {
-        const [one] = await host.benches.inspect(context, claims);
-        return { gone: one?.gone, manual: one?.manual };
-    };
-    const remove = async () => {
-        try {
-            await host.benches.remove(context, bench, claims);
-            return true;
-        } catch {
-            return false;
-        }
-    };
-    const another = async () => {
-        const [one] = await host.benches.inspect(context, claims);
-        return one?.other;
-    };
-    const state = async () => {
-        const [record] = await host.book.get(context, id);
-        const [entry] = await images.get(context, id);
-        const guests = await opened.guests(context);
-        return [guests.map((one) => one.name), record?.made, entry?.name, [...forgotten]];
-    };
-    const restart = () => {
-        host = reopen();
-    };
-    const manual = async () => {
-        await host.delete(context, id);
-    };
-    return {
-        look,
-        list: async () => await host.machines(context),
-        advance,
-        another,
-        inspect,
-        state,
-        images,
-        opened,
-        remove,
-        restart,
-        given,
-        manual,
-        night,
-        technology,
-    };
-}
+import { released } from '../__setup__/machines.ts';
+import { completed, context, id, made, setup } from './__setup__/ownership.ts';
 
 async function replaced() {
+    // Given - a bench disappears between two ordinary listings
     const proof = await setup();
     await proof.inspect();
+
+    // When - list the gap, fetch a replacement and inspect it again after restart
     await proof.opened.delete(context, id);
     const gap = await proof.list();
     proof.advance();
@@ -130,13 +23,18 @@ async function replaced() {
     proof.advance();
     const later = [await proof.inspect(), await proof.remove(), await proof.state()];
     const kept = [false, false, [[id], made, undefined, []]];
+
+    // Then - neither the new guest nor its record inherits the old cleanup permission
     expect([gap, first, later]).toStrictEqual([[], kept, kept]);
 }
 
 async function missing() {
+    // Given - the first inspection finds no guest
     const proof = await setup(false);
     const initial = await proof.inspect();
     proof.advance();
+
+    // When - fetch the missing name and inspect it before and after restart
     await proof.opened.fetch(context, id, pinned);
     const first = await proof.inspect();
     proof.advance();
@@ -144,6 +42,8 @@ async function missing() {
     proof.restart();
     await proof.inspect();
     proof.advance();
+
+    // Then - a newly fetched guest cannot age from the earlier gap even after restart
     expect([
         initial,
         first,
@@ -155,14 +55,19 @@ async function missing() {
 }
 
 async function vanished() {
+    // Given - a bench has aged long enough for cleanup
     const proof = await setup();
     await proof.inspect();
     proof.advance();
     const ready = await proof.inspect();
+
+    // When - move it away at the final check and then return it
     await proof.opened.rename(context, id, 'another');
     const absent = await proof.remove();
     await proof.opened.rename(context, 'another', id);
     proof.advance();
+
+    // Then - the failed final check retires the earlier observation permanently
     expect([
         ready,
         absent,
@@ -173,15 +78,20 @@ async function vanished() {
 }
 
 async function mismatch() {
+    // Given - an eligible guest name can also be spelled in uppercase
     const proof = await setup();
     await proof.inspect();
     proof.advance();
     const ready = await proof.inspect();
+
+    // When - change the casing during inspection and restore it
     await proof.opened.rename(context, id, 'MACOS');
     const changed = await proof.inspect();
     await proof.opened.rename(context, 'MACOS', id);
     proof.advance();
     const later = await proof.inspect();
+
+    // Then - a case-insensitive match cannot recover the old removal permission
     expect([ready, changed, later, await proof.remove(), await proof.state()]).toStrictEqual([
         true,
         false,
@@ -192,10 +102,13 @@ async function mismatch() {
 }
 
 async function fetched() {
+    // Given - a guest was approved for cleanup before its deletion was interrupted
     const proof = await setup();
     await proof.inspect();
     proof.advance();
     const ready = await proof.inspect();
+
+    // When - delete the old guest, update the image and retry the old cleanup
     await proof.opened.delete(context, id);
     const update = own(proof.given).find((handler) => handler.meta().name === 'images.update');
     if (!update) {
@@ -206,6 +119,8 @@ async function fetched() {
     const eligible = await proof.inspect();
     const deleted = await proof.remove();
     const intact = [[id], made, id, []];
+
+    // Then - the replacement image survives cleanup with its own record
     expect([ready, before, eligible, deleted, await proof.state()]).toStrictEqual([
         true,
         intact,
@@ -216,6 +131,7 @@ async function fetched() {
 }
 
 async function interrupted() {
+    // Given - a manual or automatic removal can be interrupted
     const results = [];
     for (const manual of [true, false]) {
         const proof = await setup();
@@ -238,10 +154,13 @@ async function interrupted() {
         results.push([absent, await proof.inspect(), await proof.state()]);
     }
     const protectedGuest = [[[], made, undefined, []], false, [[id], made, undefined, []]];
+
+    // Then - the evidence for the deleted guest never authorizes removal of its successor
     expect(results).toStrictEqual([protectedGuest, protectedGuest]);
 }
 
 async function damaged() {
+    // Given - the image record is malformed or belongs to a different guest
     const results = [];
     for (const document of [
         new TextEncoder().encode('{}'),
@@ -258,10 +177,13 @@ async function damaged() {
         results.push([blocked, await proof.remove(), await proof.state()]);
     }
     const kept = [true, false, [[id], made, undefined, []]];
+
+    // Then - inspection and removal fail without losing the guest or its record
     expect(results).toStrictEqual([kept, kept]);
 }
 
 async function competing() {
+    // Given - an image claim can appear between inspection and deletion
     const decisions = [];
     for (const fetchedAt of ['', completed]) {
         const proof = await setup();
@@ -277,24 +199,34 @@ async function competing() {
         decisions.push([ready, deleted, await proof.inspect(), await proof.state()]);
     }
     const kept = [true, false, false, [[id], made, id, []]];
+
+    // Then - both pending and completed fetches protect the image and invalidate earlier permission
     expect(decisions).toStrictEqual([kept, kept]);
 }
 
 // value: the night's proof alone: a guest that took the name is never offered, whatever its record still grants.
 async function unproven() {
+    // Given - a throwaway guest has already been inspected
     const proof = await setup();
     await proof.inspect();
+
+    // When - replace it with an image under the same name
     await proof.opened.delete(context, id);
     await proof.opened.fetch(context, id, pinned);
     const seen = await proof.look();
+
+    // Then - the replacement is ineligible for automatic removal
     expect(seen).toMatchObject({ eligible: false, manual: true, stopped: false });
 }
 
 // value: the permission alone: once a night met another guest, the first one back under its name is proved again and
 // still never offered, however long it stays.
 async function withdrawn() {
+    // Given - a guest was eligible before it was renamed
     const proof = await setup();
     await proof.inspect();
+
+    // When - inspect it under another name and bring it back
     await proof.opened.rename(context, id, 'another');
     await proof.inspect();
     await proof.opened.rename(context, 'another', id);
@@ -302,6 +234,8 @@ async function withdrawn() {
     proof.advance();
     const later = await proof.look();
     const kept = { eligible: false, manual: false, stopped: true };
+
+    // Then - returning to the old name cannot restore permission even after another day
     expect(back).toMatchObject({ ...kept, completed: '' });
     expect(later).toMatchObject(kept);
     const removed = await proof.remove();
@@ -309,8 +243,11 @@ async function withdrawn() {
 }
 
 async function departed() {
+    // Given - a bench has a tracked guest
     const proof = await setup();
     await proof.inspect();
+
+    // When - rename the guest, lose access to its identity and finally confirm it is gone
     await proof.opened.rename(context, id, 'another');
     const renamed = [await proof.night(), await proof.remove(), await proof.state()];
     await proof.opened.delete(context, 'another');
@@ -321,6 +258,8 @@ async function departed() {
     const unread = [await proof.night(), await proof.remove(), await proof.state()];
     Object.assign(proof.technology, { bearer });
     const gone = [await proof.night(), await proof.remove(), await proof.state()];
+
+    // Then - only verified absence allows the old record to be forgotten
     expect([renamed, unread, gone]).toStrictEqual([
         [{ gone: false, manual: true }, false, [['another'], made, undefined, []]],
         [{ gone: false, manual: true }, false, [[], made, undefined, []]],
@@ -333,8 +272,11 @@ async function departed() {
 }
 
 async function known() {
+    // Given - a tracked guest is replaced by another under the same name
     const proof = await setup();
     const before = await proof.another();
+
+    // When - replace the guest, restart and try the old removal
     await proof.opened.delete(context, id);
     await proof.opened.fetch(context, id, pinned);
     const after = await proof.another();
@@ -344,6 +286,8 @@ async function known() {
         .manual()
         .then(() => undefined)
         .catch(held);
+
+    // Then - the new identity remains visible after restart and the old delete is refused
     expect([before, after, later]).toStrictEqual([false, true, true]);
     expect([refused?.mode.code, await proof.state()]).toStrictEqual([
         'machine.not-ours',

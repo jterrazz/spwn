@@ -6,14 +6,10 @@ import {
     changed,
     clock,
     FLEET,
-    heard,
     holding,
-    last,
     line,
     lined,
-    valueOf,
 } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
-import { told } from '../../../../../outbound/engine/fleet/__tests__/told.ts';
 import { engineFleet } from '../../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../../outbound/engine/watched.ts';
 import { description } from '../../../parts/recorded.tsx';
@@ -22,7 +18,7 @@ import { module as machine } from '../../machine/page.tsx';
 import { rulesTile } from '../../overview/post.ts';
 import { grouped, matching } from '../lines.ts';
 import { module } from '../page.tsx';
-import { fixture, flat, hosted, NOW } from './hosted.tsx';
+import { fixture, flat, historyOf, hosted, NOW } from './hosted.tsx';
 
 const DAY = 86_400_000;
 
@@ -46,48 +42,11 @@ const restarts = (...when: readonly number[]) => ({
     },
 });
 
-function historyOf() {
-    const { engine, fleet } = told();
-    const reads = heard(fleet.journal);
-    engine.of('journal.show')[0]?.tell(
-        line({
-            answer: {
-                lines: [
-                    { at: '2026-12-13T03:12:00Z', actor: 'upkeep', call: 'new', outcome: 'done' },
-                    {
-                        at: '2026-12-12T03:00:00Z',
-                        actor: 'upkeep',
-                        call: 'old',
-                        outcome: 'refused',
-                        failure: 'not.allowed',
-                    },
-                    {
-                        at: '2026-12-11T03:00:00Z',
-                        call: 'unsigned',
-                        outcome: 'failed',
-                        failure: 'plugin.failed',
-                    },
-                    {
-                        at: '2026-12-13T08:00:00Z',
-                        actor: 'upkeep',
-                        call: 'day',
-                        target: 'tmp-x',
-                        sentence: 'The file is missing.',
-                        outcome: 'done',
-                    },
-                ],
-            },
-        }),
-    );
-    const entries = valueOf(last(reads));
-    if ('unserved' in entries) {
-        throw new Error('No journal');
-    }
-    return entries;
-}
-
 function bounded() {
+    // Given - the retained journal spans three dates and a daytime action
     const entries = historyOf();
+
+    // Then - only the latest overnight action appears in the night filter and the upkeep count
     expect(entries.find((one) => one.who === 'day')).toMatchObject({
         where: 'tmp-x',
         sentence: 'The file is missing.',
@@ -120,21 +79,31 @@ const kept = (entries: readonly JournalEntry[], query = '') =>
         },
     });
 
-async function filtered({ result, words }: { result: string; words: string[] }) {
+async function filtered({ result, rows }: { result: string; rows: string[] }): Promise<void> {
+    // Given - the journal holds successful upkeep, a refusal and a failed unsigned action
     const entries = historyOf();
-    const first = entries.find(matching({ result }, NOW));
+    let shown: (null | string)[] = [];
+
+    // When - follow a filtered link and open every visible entry
     const page = await component.render(kept(entries, `?result=${result}`), async (visitor) => {
         await visitor.see(heading('Journal'));
         for (const one of document.querySelectorAll<HTMLElement>('.recorded summary')) {
             one.click();
         }
-        await visitor.see(content(`${first?.who ?? ''} · ${result}`, { exact: false }));
+        for (const detail of rows) {
+            await visitor.see(content(detail));
+        }
+        shown = Array.from(
+            document.querySelectorAll('.recorded'),
+            (entry) => entry.querySelector('pre')?.textContent ?? null,
+        );
     });
-    expect(entries.filter(matching({ result }, NOW)).map((row) => row.what)).toStrictEqual(words);
+
+    // Then - only the matching entries appear, newest first, with their own failure code and actor
+    expect(shown).toStrictEqual(rows);
     expect(page.html.text).toContain('Result: Failed');
     expect(page.html.text).toContain('Result: Refused');
     expect(page.html.text).not.toContain('Result: Retried');
-    expect(page.html.text).toContain(words[0]);
 }
 
 describe('page', () => {
@@ -247,9 +216,9 @@ describe('page', () => {
     test('only the last night in retained history groups, filters and counts', bounded);
 
     test.each([
-        { result: 'done', words: ['done', 'done'] },
-        { result: 'failed', words: ['plugin.failed'] },
-        { result: 'refused', words: ['not.allowed'] },
+        { result: 'done', rows: ['day · done · upkeep', 'new · done · upkeep'] },
+        { result: 'failed', rows: ['unsigned · failed · plugin.failed'] },
+        { result: 'refused', rows: ['old · refused · not.allowed · upkeep'] },
     ])('filters $result independently of failure and actor', filtered);
 
     test('says the last action, then the lines in calendar days with the machine a link', async () => {

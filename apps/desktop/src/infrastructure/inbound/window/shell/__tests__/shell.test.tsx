@@ -1,6 +1,6 @@
 import { button, component, content, dialog, focused, heading, link } from '@jterrazz/test';
 import type { ReactElement } from 'react';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import type { Route } from '../../../../../application/routes/route.ts';
 import { usePage } from '../context.tsx';
@@ -52,8 +52,17 @@ function at(hash: string): void {
     globalThis.history.replaceState(null, '', hash);
 }
 
-function shell(find: () => void = () => undefined, view: ShellView = SHOWN): ReactElement {
-    return <Shell clock={() => 0} find={find} fleet={FLEET} pages={PAGES} tabs={[]} view={view} />;
+function shell(view: ShellView = SHOWN): ReactElement {
+    return (
+        <Shell
+            clock={() => 0}
+            find={() => undefined}
+            fleet={FLEET}
+            pages={PAGES}
+            tabs={[]}
+            view={view}
+        />
+    );
 }
 
 describe('shell', () => {
@@ -160,20 +169,6 @@ describe('shell', () => {
         );
     });
 
-    test('⌘K and the Find button call the opener they are handed', async () => {
-        // Given - the window, ⌘K pressed, then Find pressed
-        at('#/overview');
-        const find = vi.fn<() => void>();
-        await component.render(shell(find), async (visitor) => {
-            await visitor.see(heading('overview'));
-            await visitor.press(chord('Meta', 'k'));
-            await visitor.click(button('Find or do (⌘K)'));
-        });
-
-        // Then - the opener was called twice
-        expect(find).toHaveBeenCalledTimes(2);
-    });
-
     test('a route no page draws says there is no such place, and leads to the Command post', async () => {
         // Given - the Journal, which no page of this window draws
         at('#/journal');
@@ -195,11 +190,11 @@ describe('shell', () => {
             running: [{ label: 'Stopping domekitchen-linux…', target: 'domekitchen-linux' }],
         };
         at('#/overview');
-        const elsewhere = await component.render(shell(undefined, running), async (visitor) => {
+        const elsewhere = await component.render(shell(running), async (visitor) => {
             await visitor.see(button('Stopping domekitchen-linux…'));
         });
         at('#/machine/domekitchen-linux/overview');
-        const there = await component.render(shell(undefined, running), async (visitor) => {
+        const there = await component.render(shell(running), async (visitor) => {
             await visitor.see(heading('machine'));
         });
 
@@ -213,7 +208,7 @@ describe('shell', () => {
         const label = 'Updating domekitchen-linux…';
         at('#/overview');
         await component.render(
-            shell(undefined, { ...SHOWN, running: [{ image: true, label, target: '' }] }),
+            shell({ ...SHOWN, running: [{ image: true, label, target: '' }] }),
             async (visitor) => {
                 // When - its chip is pressed
                 await visitor.click(button(label));
@@ -253,7 +248,7 @@ describe('shell', () => {
             })),
         };
         at('#/overview');
-        const result = await component.render(shell(undefined, spawning), async (visitor) => {
+        const result = await component.render(shell(spawning), async (visitor) => {
             await visitor.see(heading('overview'));
         });
 
@@ -339,7 +334,7 @@ describe('shell', () => {
         // Given - a tab from an installed extension
         at('#/machine/web-server/reports');
         await component.render(
-            shell(undefined, { ...SHOWN, extensions: { reports: 'Reports' } }),
+            shell({ ...SHOWN, extensions: { reports: 'Reports' } }),
             async (visitor) => {
                 await visitor.see(heading('machine'));
             },

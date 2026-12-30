@@ -17,22 +17,6 @@ const counts = wire.list(wire.number());
 const bell = wire.document('bell', { loud: wire.number(), times: wire.sometimes(counts) });
 const shown = wire.variants('kind', { bell, lamp });
 
-// value: handlers written against the recipe and the bell, each wrong in one way.
-const wrong = (read: Recipe, said: Carried<typeof shown>): readonly unknown[] => [
-    // @ts-expect-error a key the recipe does not declare
-    read.title,
-    // @ts-expect-error an optional key may be absent
-    read.tags.length,
-    // @ts-expect-error a word the closed list does not hold
-    read.heat === 'medium',
-    // @ts-expect-error a text is no number
-    read.name * 2,
-    // @ts-expect-error an arm of a group may be absent
-    read.steps[0]?.boil.length,
-    // @ts-expect-error a field of one variant is not read on another
-    said.lit,
-];
-
 function ring(said: Carried<typeof shown>): string {
     return said.kind === 'bell' ? String(said.loud) : String(said.lit);
 }
@@ -46,7 +30,7 @@ describe('typed', () => {
         );
         const told = read === undefined ? '' : cook(read);
 
-        // Then - the handler reads what the declaration holds, and the lines below fail to compile
+        // Then - the recipe has its default, the bell rings three times and its declaration is a variant
         expect(told).toBe('soup true low water ');
         expect(ring({ kind: 'bell', loud: 3 })).toBe('3');
         expect(described(shown).form).toBe('one-of');
@@ -69,10 +53,25 @@ describe('typed', () => {
         },
     );
 
-    test('the compiler refuses a handler that disagrees with its declaration', () => {
-        // Given - handlers written against the recipe and the bell, each wrong in one way
+    // value: only the type checker can reject an unsafe handler before it runs. The parser is exercised above.
+    test('the inferred recipe type restricts a handler to the declared fields and values', () => {
+        // Given - the handler takes the recipe inferred from its declaration
+        type Step = Recipe['steps'][number];
 
-        // Then - each line is a compile error, and `tsc` fails as "Unused" when one compiles
-        expect(wrong).toBeInstanceOf(Function);
+        // Then - names are text, tags and step arms can be absent, and heat has two possible settings
+        expectTypeOf<Recipe>().not.toHaveProperty('title');
+        expectTypeOf<Recipe['name']>().toBeString();
+        expectTypeOf<Recipe['tags']>().toEqualTypeOf<readonly string[] | undefined>();
+        expectTypeOf<Step['boil']>().toEqualTypeOf<string | undefined>();
+        expectTypeOf<Recipe['heat']>().toEqualTypeOf<'high' | 'low' | undefined>();
+    });
+
+    test('a handler must distinguish a lamp from a bell before reading its fields', () => {
+        // Given - a handler shared by both variants
+        type Signal = Carried<typeof shown>;
+
+        // Then - only the lamp carries a light switch
+        expectTypeOf<Signal>().not.toHaveProperty('lit');
+        expectTypeOf<Extract<Signal, { kind: 'lamp' }>['lit']>().toBeBoolean();
     });
 });

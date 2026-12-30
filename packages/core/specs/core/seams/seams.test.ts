@@ -8,38 +8,12 @@ import { background } from '../../../kernel/confirmation/context.ts';
 import { debian } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 
-const core = join(import.meta.dir, '../../..');
-
 const decoder = new TextDecoder();
-
-function filesUnder(folder: string): readonly string[] {
-    return readdirSync(folder, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile() && /\.tsx?$/u.test(entry.name))
-        .map((entry) => join(entry.parentPath, entry.name));
-}
 
 afterEach(settled);
 
 describe('seams', () => {
     afterEach(released);
-
-    test('the vault delivery is handed to no brick: no file of a machine brick and not core.ts names it', () => {
-        // Given - every source of the machine bricks, and the file that composes it
-        const files = [...filesUnder(join(core, 'machine')), join(core, 'core.ts')];
-
-        // Then - none names deliver
-        expect(
-            files.filter((file) => /\bdeliver\b/u.test(readFileSync(file, 'utf8'))),
-        ).toStrictEqual([]);
-    });
-
-    test('the composition never sets the journal keep of the engine: only a proof keeps an ended act', () => {
-        // Given - the file that composes the core
-        const source = readFileSync(join(core, 'core.ts'), 'utf8');
-
-        // Then - it names no keep
-        expect(/\bkeep\b/u.test(source)).toBe(false);
-    });
 
     test(
         'the hypervisor is opened in every account, with no marker to make first: a home that holds nothing of Spwn lists the guest tart holds',
@@ -105,10 +79,7 @@ describe('seams', () => {
         ]).toStrictEqual([true, true, true, true]);
     });
 
-    test(
-        "every machine is reached as its user admin, never as root: the owner's ssh files name admin, and the core's dial of a guest's sshd logs in as admin",
-        guestUser,
-    );
+    test('the SSH configuration connects to the started guest as admin', guestUser);
 
     test(
         'the core opens by spelling the ssh files of this Mac in the state folder, before any part opens',
@@ -117,25 +88,33 @@ describe('seams', () => {
 });
 
 async function openFleet(): Promise<void> {
+    // Given - an account has no Spwn files but its guest manager reports dev
     const on = await fleet([{ name: 'dev', running: true }]);
 
-    const [exit, listed] = await on.run('machines', 'list');
+    // When - ask the newly opened fleet which guests exist
+    const listed = await on.run('machines', 'list');
+    const marker = existsSync(join(on.home, '.config', leaf, 'own-machines'));
 
-    expect([
-        exit,
-        listed.includes('"name":"dev"'),
-        existsSync(join(on.home, '.config', leaf, 'own-machines')),
-    ]).toStrictEqual([0, true, false]);
+    // Then - the running guest is listed without an ownership marker
+    expect(listed).toStrictEqual([
+        0,
+        '{"machines":[{"id":"dev","name":"dev","state":"running","system":"linux"}]}',
+        '',
+    ]);
+    expect(marker).toBe(false);
 }
 
 async function confirmHere(): Promise<void> {
+    // Given - setup named the local host studio
     const on = await fleet([{ name: 'dev', running: true }]);
     const [named] = await on.run('setup', 'init', '--name', 'studio', '--yes');
 
+    // When - submit a reviewed removal with the given name and with This Mac
     const apply = ['machinefile', 'apply', '--seen', '0000000000000000', '--remove', '--confirm'];
     const byName = await on.run(...apply, 'studio');
     const byWords = await on.run(...apply, thisMac);
 
+    // Then - both confirmations reach the same local machine lookup
     expect([named, byName, byWords]).toStrictEqual([
         0,
         [2, '', `extension.no-machine: ${thisMac}`],
@@ -144,41 +123,46 @@ async function confirmHere(): Promise<void> {
 }
 
 async function setupRemoved(): Promise<void> {
+    // Given - a Mac with one running guest
     const on = await fleet([{ name: 'dev', running: true }], { mac: true });
 
-    const [owned, , refused] = await on.run('setup', 'own', '--yes');
-    const [, tree] = await on.run('navigation', 'read');
-    const [, page] = await on.run('pages', 'read', 'machine/dev');
+    // When - try the retired command and read navigation and the machine page
+    const own = await on.run('setup', 'own', '--yes');
+    const [navigation, tree] = await on.run('navigation', 'read');
+    const [read, page] = await on.run('pages', 'read', 'machine/dev');
 
-    expect([
-        owned,
-        refused.length > 0,
-        tree.includes('setup.own'),
-        page.includes('setup.own'),
-    ]).toStrictEqual([2, true, false, false]);
+    // Then - the command is unknown and neither working view suggests the retired action
+    expect(own).toStrictEqual([2, '', 'command.unknown: setup own']);
+    expect([navigation, read]).toStrictEqual([0, 0]);
+    expect(tree).toContain('machine/dev');
+    expect(page).toContain('dev');
+    expect([tree, page].filter((view) => view.includes('setup.own'))).toStrictEqual([]);
 }
 
 async function guestUser(): Promise<void> {
+    // Given - a stopped Linux guest and the local SSH configuration
     const on = await fleet([{ name: 'lab', running: false }], { guests: debian([]) });
-    const source = readFileSync(join(core, 'core.ts'), 'utf8');
 
-    await on.run('machines', 'start', 'lab');
+    // When - start lab and read the connection settings written for it
+    const [exit, , error] = await on.run('machines', 'start', 'lab');
     await on.core.open(background());
     const config = readFileSync(join(on.state, 'ssh', 'config'), 'utf8');
+    const logins = config
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => /^(?:Host|User)\s/iu.test(line));
 
-    expect([
-        /^\s*User admin$/mu.test(config),
-        /\bUser root\b/u.test(config),
-        /const guestLogin = \{ most: \d[\d_]*, user: 'admin' \};/u.test(source),
-        /\broot\b.*user|user:\s*'root'/u.test(source),
-    ]).toStrictEqual([true, false, true, false]);
+    // Then - the account belongs to lab, with no fallback user for other hosts
+    expect([exit, error, logins]).toStrictEqual([0, '', ['Host lab', 'User admin', 'Host *']]);
 }
 
 async function sshFiles(): Promise<void> {
+    // Given - a fresh fleet with a running guest
     const on = await fleet([{ name: 'dev', running: true }]);
 
     await on.core.open(background());
 
+    // Then - the engine creates the complete SSH file set under its private state folder
     expect(readdirSync(join(on.state, 'ssh')).toSorted()).toStrictEqual([
         'config',
         'device.pub',

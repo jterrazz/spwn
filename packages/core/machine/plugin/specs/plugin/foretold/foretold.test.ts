@@ -7,9 +7,9 @@ import {
     recordedOutput,
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
-import { wire } from '../../../../../kernel/schema/schema.ts';
 import {
     digestOf,
+    foretold,
     installing,
     planning,
     removal,
@@ -32,12 +32,6 @@ const files = new Map([
         "kind: plugin\nsummary: 'One.'\nrequires: ['@team/tool']\napp: { install: { script: [{ run: set-up, installed-if: { path: '~/.set-up' } }] } }\n",
     ],
 ]);
-
-const foretold = wire.document('', {
-    seen: wire.sometimes(wire.text()),
-    steps: wire.list(wire.text()),
-    writes: wire.list(wire.text()),
-});
 
 // value: the steps an act says it ran, in the words its plan says them.
 function said(answered: string): readonly string[] {

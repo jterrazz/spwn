@@ -264,12 +264,14 @@ function declared(dev: Machine): readonly string[] {
 
 // invariant: a sign-in its program leaves unread says why, and one that reads says no why.
 async function unreadProvider(): Promise<void> {
+    // Given - a provider is configured but its program is unavailable
     const bare = newMachine('bare', accounts())
         .answer('ada\n', 0, 'gh', 'api', 'user', '--jq', '.login')
         .answer('', 127, 'npm', 'whoami', '--logs-max=0');
 
     const told = await bare.command('accounts', 'list', '--on', 'bare');
 
+    // Then - the account listing explains why the sign-in state cannot be read
     expect(told).toStrictEqual([
         0,
         '{"machine":"bare","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"ada"},{"provider":"npm","label":"npm","state":"unread","who":"","why":"`npm` is not on this machine, so nobody can be read as signed in","absent":true}],"at":"1970-01-01T00:00:00.000Z"}\n',

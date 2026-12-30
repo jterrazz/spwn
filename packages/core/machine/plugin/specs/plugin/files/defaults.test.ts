@@ -42,8 +42,11 @@ async function oldMark(): Promise<string> {
 }
 
 async function undoOldMark(): Promise<void> {
+    // Given - a previous install recorded a Dock tile size of 36
     const at = await oldMark();
     const taken = await removed(at);
+
+    // Then - removal restores size 36 and clears the old marker
     expect([taken, held(at, 'com.apple.dock', 'tilesize'), markNames(at)]).toStrictEqual([
         [0],
         'int 36',
@@ -52,10 +55,15 @@ async function undoOldMark(): Promise<void> {
 }
 
 async function overwriteOldMark(): Promise<void> {
+    // Given - a previous install recorded a Dock tile size of 36
     const at = await oldMark();
+
+    // When - apply a new size and then remove it
     const over = await applied(at, manifestOf([{ ...tilesize, value: '64' }]));
     const written = held(at, 'com.apple.dock', 'tilesize');
     const taken = await removed(at);
+
+    // Then - size 64 is visible until removal restores 36 and clears the marker
     expect([over.exits, written, taken]).toStrictEqual([[0, 0], 'int 64', [0, 0]]);
     expect([held(at, 'com.apple.dock', 'tilesize'), markNames(at)]).toStrictEqual(['int 36', []]);
 }
@@ -160,11 +168,11 @@ describe('defaults', () => {
     // invariant: a key another plugin's mark names is that plugin's (ADR-037 §3): the later plugin is told and writes
     // nothing, its taking back leaves the key and the mark, even a step handed that mark; and in one plan the first
     // plugin that gives the key holds it.
-    test("a key another plugin wrote is that plugin's: the later one is told, its taking back leaves it, and in one plan the first holds it", async () => {
+    test('a later plugin cannot change a marked key or remove its ownership', async () => {
         // Given - a Mac where the plugin wrote com.example k
         const at = mac();
         const first = await applied(at, manifestOf([keyOf('a')]));
-        const written = markNames(at);
+        expect(markNames(at)).toStrictEqual(['f77cde32b10ea99da9d5768384b03c9a']);
 
         // When - another plugin gives the same key, is taken back, and a step takes back the mark in its name
         const later = await applied(at, manifestOf([keyOf('b')]), other);
@@ -184,7 +192,7 @@ describe('defaults', () => {
             {
                 exits: [],
                 said: [
-                    `${other.plugin}: the default com.example k is written by ${plugin}: one key has one value, and it is left`,
+                    '@fleet/other-prefs: the default com.example k is written by @fleet/shell-prompt: one key has one value, and it is left',
                 ],
             },
         ]);
@@ -192,11 +200,15 @@ describe('defaults', () => {
             [],
             0,
             'string a',
-            written,
+            ['f77cde32b10ea99da9d5768384b03c9a'],
         ]);
+    });
 
-        // When - on a fresh Mac, two plugins that no mark names give the key in one plan
+    test('the first of two plugins claiming the same unmarked key wins in a single plan', async () => {
+        // Given - a Mac with no prior value or ownership mark
         const fresh = mac();
+
+        // When - the owner installs both plugins together
         const together = await plannedTogether(fresh, [
             [owner, manifestOf([keyOf('a')])],
             [other, manifestOf([keyOf('b')])],
@@ -213,7 +225,7 @@ describe('defaults', () => {
         ]).toStrictEqual([
             [0],
             [
-                `${other.plugin}: the default com.example k is written by ${plugin}: one key has one value, and it is left`,
+                '@fleet/other-prefs: the default com.example k is written by @fleet/shell-prompt: one key has one value, and it is left',
             ],
             'string a',
         ]);

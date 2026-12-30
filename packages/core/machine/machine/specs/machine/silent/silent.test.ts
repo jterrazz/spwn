@@ -39,6 +39,14 @@ async function read(fleet: ReturnType<typeof over>, machine: string): Promise<st
     }
 }
 
+async function startDev(fleet: ReturnType<typeof over>): Promise<void> {
+    const starting = fleet.calls.find((call) => call.meta().name === 'machines.start');
+    if (starting === undefined) {
+        throw new Error('The fleet has no machines.start call.');
+    }
+    await starting.invoke(background(), '{"name":"dev"}');
+}
+
 describe('silent', () => {
     test('changing the caller project keeps the same boot and a stop retires its silence', async () => {
         // Given - two project roots using the same engine and guest
@@ -118,8 +126,7 @@ describe('silent', () => {
         };
 
         // When - a reading comes in the middle of the start, and another once it ended
-        const starting = fleet.calls.find((call) => call.meta().name === 'machines.start');
-        await starting?.invoke(background(), '{"name":"dev"}');
+        await startDev(fleet);
         const after = await read(fleet, 'dev');
 
         // Then - the first said nothing of the machine that runs now
@@ -193,9 +200,11 @@ describe('silent', () => {
         // When - dev is stopped through the fleet, run again by the host alone, then read
         await fleet.stop(background(), 'dev');
         await host.start(background(), 'dev');
+        const before = host.ran.length;
         const said = await read(fleet, 'dev');
 
-        // Then - it answers
+        // Then - the first read contacts dev immediately and gets an answer
+        expect(host.ran.slice(before)).toStrictEqual(['dev']);
         expect(said).toBe('ok');
     });
 
@@ -208,11 +217,12 @@ describe('silent', () => {
         await host.stop(background(), 'dev');
 
         // When - dev is started through the fleet's call, then read
-        const starting = fleet.calls.find((call) => call.meta().name === 'machines.start');
-        await starting?.invoke(background(), '{"name":"dev"}');
+        await startDev(fleet);
+        const before = host.ran.length;
         const said = await read(fleet, 'dev');
 
-        // Then - it answers
+        // Then - the first read contacts dev immediately and gets an answer
+        expect(host.ran.slice(before)).toStrictEqual(['dev']);
         expect(said).toBe('ok');
     });
 

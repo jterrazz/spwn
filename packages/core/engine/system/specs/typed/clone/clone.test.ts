@@ -21,7 +21,15 @@ import {
     plainly,
     snapshot,
 } from '../../../__tests__/typed/repository.ts';
-import { clone, createSystem, judgeOf, realKernel, verbs } from '../../../composition.ts';
+import {
+    clone,
+    createSystem,
+    errForeign,
+    errNoClone,
+    judgeOf,
+    realKernel,
+    verbs,
+} from '../../../composition.ts';
 import type { Clone, Standing } from '../../../composition.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/support/ending.ts';
 import {
@@ -297,8 +305,8 @@ onGuest('clone on the real system', () => {
             ),
         );
 
-        // Then - each is refused
-        expect(told.map((error) => error instanceof Error)).toStrictEqual([true, true, true, true]);
+        // Then - each is outside the set of permitted work trees
+        expect(told).toStrictEqual([errNoClone, errNoClone, errNoClone, errNoClone]);
     });
 
     test('testACloneWrittenByOthersIsRefused', async () => {
@@ -312,8 +320,8 @@ onGuest('clone on the real system', () => {
         // When - its head is read
         const told = await thrown(async () => await typed.head(context, at));
 
-        // Then - it is refused
-        expect(told).toBeInstanceOf(Error);
+        // Then - a writable clone is refused as someone else's, even though its layout is valid
+        expect(told).toBe(errForeign);
     });
 
     test('testAPartialCloneNeverFetchesTheObjectItLacks', async () => {

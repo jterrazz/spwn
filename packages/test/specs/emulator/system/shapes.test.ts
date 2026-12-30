@@ -10,9 +10,12 @@ const row = '{{device:14}} {{bytes:11}} {{bytes:8}} {{bytes:9}} {{percent:6}}   
 const said = `${header}${row}`;
 
 function listenerFields(): void {
+    // Given - the listener emulator declares two possible field lists
     const { scenarios } = program;
     const matches = (field: string) =>
         scenarios.map((scenario) => match(scenario, ['-nP', '-iTCP', '-sTCP:LISTEN', field]));
+
+    // Then - only the two supported flag spellings match and return their own fields
     expect(['-Fn', '-Fnc', '-F', '-Fnt', 'n', '-Fn|-Fnc'].map(matches)).toStrictEqual([
         [{ fields: '-Fn' }],
         [{ fields: '-Fnc' }],

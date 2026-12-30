@@ -3,8 +3,10 @@ import { nameNeeded, needed, wordNeeded } from '../confirmation.ts';
 // invariant: a call that waits for its confirmation says that nothing ran and what it waits for, and its repair
 // says to read what it does: it never says that it destroys, since most calls it guards only change.
 function confirmationWords(): void {
+    // Given - three kinds of missing confirmation
     const modes = [needed, nameNeeded, wordNeeded];
 
+    // Then - each refusal names the missing consent and tells the caller how to supply it
     expect(modes.map((mode) => [mode.code, mode.when, mode.repair])).toStrictEqual([
         [
             'confirmation.needed',

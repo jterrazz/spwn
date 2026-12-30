@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 
 import type { Ask } from '../../../../../application/fleet/acts.ts';
 import type { Answer, Fleet } from '../../../../../application/fleet/gateway.ts';
+import type { Call } from '../../../../../application/fleet/model.ts';
 import { Overlaying } from '../../overlays/__tests__/given.tsx';
 import { Overlaid } from '../../overlays/overlaid.tsx';
 import { fixture, NOW } from '../../pages/journal/__tests__/hosted.tsx';
@@ -179,11 +180,11 @@ describe('refused', () => {
 
     test('a plan that changed is read again by a button of that name', async () => {
         // Given - a window whose act was refused with a way to read it again
-        const ran: string[] = [];
+        const ran: Call[] = [];
         const fleet: Fleet = {
-            ...refusing(ran, false),
+            ...fixture('drawn'),
             run: async (call) => {
-                ran.push(call.name);
+                ran.push(call);
                 return await Promise.resolve(
                     ran.length === 1
                         ? {
@@ -198,11 +199,21 @@ describe('refused', () => {
         await component.render(drawn(machines, '#/machines', fleet), async (visitor) => {
             await visitor.click(field('Select Mac mini and its machines'));
             await visitor.click(button('Stop 2…'));
+            // When - the first plan is stale and the owner asks for another
             await visitor.click(button('Plan again'));
             await visitor.see(content('Done it'));
         });
 
-        // Then - asked twice
-        expect(ran.filter((one) => one === 'machines.stop')).toHaveLength(2);
+        // Then - the retry asks to stop the same two running machines and no others
+        expect(ran.map(({ name, inputs }) => ({ name, inputs }))).toStrictEqual([
+            {
+                inputs: { names: ['domekitchen-linux', 'domekitchen-macos'] },
+                name: 'machines.stop',
+            },
+            {
+                inputs: { names: ['domekitchen-linux', 'domekitchen-macos'] },
+                name: 'machines.stop',
+            },
+        ]);
     });
 });

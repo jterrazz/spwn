@@ -186,16 +186,18 @@ describe('lists', () => {
             example(),
         );
         const pages = core.calls.find((one) => one.meta().name === 'pages.read');
+        if (pages === undefined) {
+            throw new Error('The engine has no pages.read call.');
+        }
 
         // When - the list is read as a face reads it
         const refused = await refusedOf(
-            async () => await pages?.invoke(background(), '{"page":"machine/shelf"}'),
+            async () => await pages.invoke(background(), '{"page":"machine/shelf"}'),
         );
 
-        // Then - the document is refused before it reaches a face
-        expect(pages).toBeDefined();
-        expect(refused).toContain(
-            'the page shelf offers the call "shelf.empty", which is none of the acts it declares',
+        // Then - the response identifies the page and the undeclared call
+        expect(refused).toBe(
+            'navigation.unsound: machine/shelf: the page shelf offers the call "shelf.empty", which is none of the acts it declares',
         );
     });
 

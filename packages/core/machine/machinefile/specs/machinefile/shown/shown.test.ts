@@ -9,6 +9,7 @@ import { shown } from '../../../internal/application/planning.ts';
 // invariant: every call that declares `shows` runs no step and answers `machinefile.unseen` when asked with no
 // digest, with a yes and without: what it would run is shown, never run.
 async function unseenCalls(): Promise<void> {
+    // Given - a guest with commands that require review of a digest
     const ground = await groundOf();
     const dev = named(ground.machines, 'dev');
 
@@ -18,6 +19,8 @@ async function unseenCalls(): Promise<void> {
         .map((meta) => meta.name)
         .toSorted();
     const told: (readonly [string, number, string])[] = [];
+
+    // When - request each change with and without a bare yes
     for (const call of calls) {
         const verb = call.slice('machinefile.'.length);
         for (const yes of [[], ['--yes']]) {
@@ -33,6 +36,7 @@ async function unseenCalls(): Promise<void> {
         }
     }
 
+    // Then - apply and update both refuse without a review and no command reaches the guest
     expect(calls).toStrictEqual(['machinefile.apply', 'machinefile.update']);
     expect(told).toStrictEqual(
         calls.flatMap((call) => [

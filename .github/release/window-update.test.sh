@@ -66,6 +66,7 @@ resigned() {
     base64 < "$root/changed" | tr -d '\n' > "$1"
 }
 
+echo 'Given - two disposable app versions and the public key for the current channel'
 app old 1.0.0
 app new 1.1.0
 signed ours "$root/old/dist/Spwn.app.tar.gz" >/dev/null
@@ -75,49 +76,79 @@ archive=$root/case/Spwn.app.tar.gz
 window=$root/new/app/Spwn.app
 unproved='does not verify against plugins.updater.pubkey'
 
+echo 'When - the current archive is verified and its update manifest is generated'
 spoiled
 update verify "$archive"
 update manifest "$window" "$root/case"
+
+echo 'Then - the version and signature belong to that archive and platform'
 jq -e --rawfile signature "$archive.sig" \
     '.version == "1.1.0" and .platforms["darwin-aarch64-window"].signature == $signature' \
     "$root/case/latest.json" >/dev/null
 
+echo 'Given - a change to the archive after signing'
 spoiled
 printf 'x' >> "$archive"
+
+echo 'Then - the verifier refuses the changed content'
 refused 'a changed file' "$unproved" verify "$archive"
 
+echo 'Given - a change to the recorded signature alone'
 spoiled
 resigned "$archive.sig" '2{s/^\(.\{40\}\)A/\1B/;t
 s/^\(.\{40\}\)./\1A/;}'
+
+echo 'Then - verification fails for that signature'
 refused 'a changed signature' "$unproved" verify "$archive"
 
+echo 'Given - the version in the signed record has changed'
 spoiled
 resigned "$archive.sig" '3s/version:1\.1\.0/version:1.2.0/'
+
+echo 'Then - the changed record is refused'
 refused 'a signature whose version was changed' "$unproved" verify "$archive"
 
+echo 'Given - a different signing identity'
 spoiled
+
+echo 'Then - the channel refuses the result at signing and verification'
 if signed other "$archive" > "$root/said" 2>&1; then echo 'signed with another key'; exit 1; fi
 test -s "$archive.sig"
 refused 'another key' "$unproved" verify "$archive"
 
+echo 'Given - the complete update for an older app'
 spoiled
 cp "$root/old/dist/"* "$root/case/"
+
+echo 'Then - the current app cannot advertise it as its own'
 refused 'an older version offered again' "holds another version than $window's 1.1.0" manifest "$window" "$root/case"
 
+echo 'Given - the new archive beside the old signature'
 spoiled
 cp "$root/old/dist/Spwn.app.tar.gz.sig" "$archive.sig"
+
+echo 'Then - the old signature cannot validate the new archive'
 refused 'the signature of an older version' "$unproved" verify "$archive"
 
+echo 'Given - a new archive signed for the earlier app version'
 spoiled
 TAURI_SIGNING_PRIVATE_KEY=$(cat "$root/ours.key") TAURI_SIGNING_PRIVATE_KEY_PASSWORD='' \
     tauri sign --app-version 1.0.0 "$archive"
+
+echo 'Then - the diagnostic names the required version'
 refused 'a signature made for another version' 'is not bound to version 1.1.0' verify "$archive"
 
+echo 'Given - a missing signature file'
 spoiled
 rm "$archive.sig"
+
+echo 'Then - both verification and manifest creation report the missing file'
 refused 'no signature' 'Spwn.app.tar.gz.sig does not exist' verify "$archive"
 refused 'no signature, at the manifest' 'Spwn.app.tar.gz.sig does not exist' manifest "$window" "$root/case"
 
+echo 'Given - an empty signature file'
 spoiled
 : > "$archive.sig"
+
+echo 'Then - the verifier distinguishes an invalid signature from a missing file'
 refused 'an empty signature' "$unproved" verify "$archive"

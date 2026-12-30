@@ -38,3 +38,24 @@ export function lay(at: string, text: string): void {
     mkdirSync(dirname(at), { recursive: true });
     writeFileSync(at, text);
 }
+
+// value: the proof owns its Git identity, home and timestamp along with the copy it follows.
+export function gitIn(folder: string, ...args: readonly string[]): string {
+    const ran = Bun.spawnSync(['git', '-C', folder, ...args], {
+        env: {
+            GIT_AUTHOR_DATE: '2026-12-03T09:00:00Z',
+            GIT_AUTHOR_EMAIL: 'proof@spwn.invalid',
+            GIT_AUTHOR_NAME: 'proof',
+            GIT_COMMITTER_DATE: '2026-12-03T09:00:00Z',
+            GIT_COMMITTER_EMAIL: 'proof@spwn.invalid',
+            GIT_COMMITTER_NAME: 'proof',
+            GIT_CONFIG_NOSYSTEM: '1',
+            HOME: folder,
+            PATH: dirname(Bun.which('git') ?? '/usr/bin/git'),
+        },
+    });
+    if (ran.exitCode !== 0) {
+        throw new Error(`git ${args.join(' ')}: ${ran.stderr.toString()}`);
+    }
+    return ran.stdout.toString().trim();
+}

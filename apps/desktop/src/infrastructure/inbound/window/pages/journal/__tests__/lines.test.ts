@@ -17,9 +17,12 @@ const entry = (at: number, more: Partial<JournalEntry> = {}): JournalEntry => ({
 });
 
 function interval() {
+    // Given - the completed eight-hour UTC interval and a row from an arbitrary actor
     const within = lastNight(NOW);
     const end = NIGHT + 2 * 3_600_000;
     const start = end - 8 * 3_600_000;
+
+    // Then - the first millisecond belongs to last night and the upper bound belongs to today
     expect(
         [start - 1, start, end - 1, end].map((at) =>
             within({ at, who: 'anyone', what: 'done', duration: 0, where: '' }),

@@ -145,6 +145,7 @@ describe('init', () => {
 });
 
 async function firstRun(): Promise<void> {
+    // Given - a new account and its own guest manager
     const place = placed();
     const runs = join(place.home, 'runs');
     ownTart(place, guests(runs));
@@ -152,12 +153,14 @@ async function firstRun(): Promise<void> {
     const opening = await soon(async () => await answers(place.socket));
     const file = join(place.home, '.config', 'spwn-next', 'own-machines');
 
+    // When - name the device, list its machines and try the old ownership call
     const init = await asked(place.socket, '{"call":"setup.init","input":{"name":"ops"}}');
     const listed = await asked(place.socket, '{"call":"machines.list","input":{}}');
     const own = await asked(place.socket, '{"call":"setup.own","input":{},"confirmed":true}');
     await engine.stdin.end();
     const ended = await endedWithin(engine);
 
+    // Then - the manager answers without an ownership marker and the retired call is unknown
     expect([
         opening,
         init.startsWith('{"answer":{"name":"ops",'),
@@ -171,10 +174,12 @@ async function firstRun(): Promise<void> {
 }
 
 async function namedDevice(): Promise<void> {
+    // Given - a fresh engine with no device name
     const place = placed();
     const engine = opened(place.home);
     const opening = await soon(async () => await answers(place.socket));
 
+    // When - read the device on both sides of setup
     const before = await asked(place.socket, '{"call":"devices.show","input":{}}');
     await asked(place.socket, '{"call":"setup.init","input":{"name":"ops"}}');
     const after = await asked(place.socket, '{"call":"devices.show","input":{}}');
@@ -182,6 +187,8 @@ async function namedDevice(): Promise<void> {
     const ended = await endedWithin(engine);
 
     // value: a Mac says its chip in the answer too.
+
+    // Then - the device gains the name ops only after setup
     expect([opening, JSON.parse(before), JSON.parse(after), ended]).toMatchObject([
         true,
         { answer: { name: '', this: true } },
