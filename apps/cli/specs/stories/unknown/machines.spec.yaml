@@ -1,0 +1,21 @@
+description: a verb of the machines no command has, wake and unlock among them, is no command of its own
+
+runs:
+    - command: machines frob mini
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: machines wake mini
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: machines unlock mini
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open

@@ -1,6 +1,6 @@
 import type { Extension } from '@spwn/core/extension';
 import { told } from '@spwn/core/kernel/call/call';
-import type { Meta } from '@spwn/core/kernel/call/call';
+import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import type { Program } from '@spwn/core/kernel/command/command';
 import { written } from '@spwn/core/kernel/command/usage';
 
@@ -100,4 +100,10 @@ export function typed(program: Program): readonly Typed[] {
 // value: the calls `hidden` in `commands.yaml`, which a program asks and no list shows.
 export function hiddenOf(declared: unknown): ReadonlySet<string> {
     return new Set(entries(declared, 'hidden').map((one) => text(one, 'call')));
+}
+
+// value: the calls a command may name: every one declared but the `untyped` ones of `commands.yaml`.
+export function typable(calls: readonly Handler[], declared: unknown): readonly Handler[] {
+    const untyped = new Set(entries(declared, 'untyped').map((one) => text(one, 'call')));
+    return calls.filter((call) => !untyped.has(call.meta().name));
 }

@@ -1,4 +1,4 @@
-description: a bad line count, unsafe copy and a wake fail before contacting a guest
+description: a bad line count and an unsafe copy fail before contacting a guest
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
@@ -12,9 +12,4 @@ runs:
       exit: 2
       stdout: |
           {"error":{"code":"machine.bad-path","type":"refused","subject":"$PROJECT/a: a copy reaches a file or a folder below your home alone","when":"one path of the copy cannot be read or written, so nothing was copied","repair":"copy a file or a folder of your home, like ~/Documents/report.pdf, to or from <machine>:<path>"}}
-      stderr: ''
-    - command: machines wake mini --no-packet --json
-      exit: 2
-      stdout: |
-          {"error":{"code":"no-recovery","type":"refused","subject":"","when":"Spwn cannot wake or unlock another Mac yet","repair":"wake it by hand, and type its password at the Mac itself"}}
       stderr: ''

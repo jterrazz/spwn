@@ -452,9 +452,8 @@ remains unverified. Inspect it before changing anything. See [ADR-042](../../../
 ## Can I wake or unlock a paired Mac?
 
 No. Wake it by hand, and type its password at the Mac itself. The command
-line lists neither `spwn machines wake` nor `spwn machines unlock`, and
-[refuses both](../../../../apps/cli/application/command/reach.ts) if typed, with
-Spwn open or closed.
+line has no command for either: [its list](../../../../apps/cli/commands.yaml) keeps
+both calls `untyped`, so their words are as unknown as any other.
 
 The [calls](internal/application/macs.ts) stay declared for a provider that
 does not exist yet: [the shipped adapter](internal/application/paired.ts)

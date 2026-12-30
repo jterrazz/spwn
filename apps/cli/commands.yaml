@@ -229,14 +229,6 @@ hidden:
           call: memory.dump,
           because: 'a developer prints the memory with it, to read what the program keeps',
       }
-    - {
-          call: machines.unlock,
-          because: 'no pairing gives the address it needs, so the command line refuses it in one sentence',
-      }
-    - {
-          call: machines.wake,
-          because: 'no pairing gives the address nor the sender it needs, so the command line refuses it in one sentence',
-      }
     - { call: navigation.read, because: 'the desktop app draws its trees from it' }
     - {
           call: overview.brief,
@@ -248,3 +240,6 @@ hidden:
           call: permissions.tell,
           because: 'the window of the app tells it what macOS says only to it',
       }
+untyped:
+    - { call: machines.unlock, because: 'no pairing gives the address it needs' }
+    - { call: machines.wake, because: 'no pairing gives the address nor the sender it needs' }
