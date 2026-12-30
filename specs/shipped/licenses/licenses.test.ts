@@ -23,8 +23,9 @@ const loose = [
     'Rust standard library',
 ];
 
-// value: what the lockfile of the packages says each package of these keys needs, and those they need in turn.
-const lock: unknown = Bun.YAML.parse(read('pnpm-lock.yaml'));
+// invariant: pnpm puts its own tools in the first YAML document. The workspace graph is in the last one.
+const documents: unknown = Bun.YAML.parse(read('pnpm-lock.yaml'));
+const lock: unknown = Array.isArray(documents) ? documents.at(-1) : documents;
 const under = (from: unknown, ...keys: readonly string[]): unknown => {
     const [key, ...left] = keys;
     return key === undefined ? from : under(fieldOf(from, key), ...left);

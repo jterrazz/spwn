@@ -15,9 +15,11 @@ packages:
 minimumReleaseAgeExclude:
     - '@jterrazz/*'
 
-onlyBuiltDependencies:
-    - sharp
-    - unrs-resolver
+allowBuilds:
+    cpu-features: false
+    sharp: true
+    ssh2: false
+    unrs-resolver: true
 
 patchedDependencies:
     ssh2@1.17.0: specs/adapters/ssh2/ssh2@1.17.0.patch

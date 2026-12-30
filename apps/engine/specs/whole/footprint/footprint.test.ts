@@ -17,6 +17,7 @@ import {
     unmade,
 } from '../__setup__/homes.ts';
 import { identityOf, inventory, listening, moved } from '../__setup__/kept.ts';
+import { guests, ownTart } from '../__setup__/life.ts';
 
 afterEach(settled);
 
@@ -33,6 +34,8 @@ describe('footprint', () => {
         // Given - a seeded home, another program's socket answering, and a `tart` first on the PATH that writes its runs
         const place = placed(homed());
         seeded(place.home);
+        const runs = join(homed(), 'runs');
+        ownTart(place, guests(runs));
         for (const name of ['gh', 'npm']) {
             writeFileSync(join(place.home, '.local', 'bin', name), '#!/bin/sh\nexit 127\n', {
                 mode: 0o755,
