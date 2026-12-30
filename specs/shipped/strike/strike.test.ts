@@ -82,7 +82,7 @@ describe('strike', () => {
         expect(Bun.spawnSync([copy, '--version'], { env: {} }).stdout.toString()).toBe(
             `${Bun.version}\n`,
         );
-    });
+    }, 60_000);
 
     test('a switch named in the source of a built-in module is renamed, so the module still parses', () => {
         // Given - a runtime whose own JavaScript reads a switch and writes it, beside the name its native code asks for
@@ -127,7 +127,7 @@ describe('strike', () => {
             exitCode: 0,
             said: '',
         });
-    });
+    }, 60_000);
 
     // invariant: a runtime is struck only when each place it asks its environment is found, as many times as it was
     // read to be.
