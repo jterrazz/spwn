@@ -81,11 +81,14 @@ async function kept(shelf: Process, key: string): Promise<string> {
 }
 
 async function inserted(): Promise<void> {
+    // Given - a book with a damaged row and a free key
     const context = background();
     const [b, shelf] = book();
     const first = 'kind: probe\nsays: first\n';
     const next = bytes('kind: probe\nsays: next\n');
     shelf.plant(store.name, 'b', bytes('damaged'));
+
+    // When - write twice, then try the damaged key and invalid input
     const added = await b.insert(context, 'a', bytes(first));
     const occupied = await b.insert(context, 'a', next);
     const broken = await code(async () => await b.insert(context, 'b', next));
@@ -94,6 +97,8 @@ async function inserted(): Promise<void> {
     const keys = await b.keys(context);
     const original = await kept(shelf, 'a');
     const unreadable = await kept(shelf, 'b');
+
+    // Then - only the first valid insert succeeds and both existing values keep their original bytes
     expect([added, occupied]).toStrictEqual([true, false]);
     expect([broken, invalid, malformed]).toStrictEqual([damaged.code, unfit.code, unfit.code]);
     expect(keys).toStrictEqual(['a', 'b']);

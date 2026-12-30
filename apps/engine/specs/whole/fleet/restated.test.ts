@@ -10,9 +10,12 @@ function refused(why: string) {
 }
 
 function compareRefusals(): void {
+    // Given - a file refused for an unknown account and a missing plugin
     const checked = refused(
         `invalid: ${file}: accounts: ${unknown}; ${file}: plugins: missing tool`,
     );
+
+    // Then - a repeat must match the file, the key and the whole diagnostic
     expect([
         repeats(file, checked, refused(`${unknown}: accounts`)),
         repeats(file, checked, refused(`${rejected}: plugins: missing tool`)),

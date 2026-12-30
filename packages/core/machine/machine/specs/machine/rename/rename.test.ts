@@ -280,12 +280,15 @@ describe('rename', () => {
 });
 
 async function nameFirst(): Promise<void> {
+    // Given - one machine is named Studio and another has studio as its id
     const machines = told(
         new Fake(
             { id: 'dev', name: 'Studio', state: 'stopped' },
             { id: 'studio', name: 'Lab', state: 'running' },
         ),
     );
+
+    // Then - both the details and the logs belong to the machine named Studio
     expect([await machines('show', 'STUDIO'), await machines('logs', 'studio')]).toStrictEqual([
         '{"id":"dev","name":"Studio","state":"stopped","pages":[]}',
         '{"id":"dev","name":"Studio","lines":[]}',

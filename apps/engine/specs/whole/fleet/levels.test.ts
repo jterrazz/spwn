@@ -6,12 +6,17 @@ afterAll(async () => {
 });
 
 async function choices(): Promise<void> {
+    // Given - an engine with a Linux guest called dev
     const { engine, place } = await openedOver('linux');
     try {
         const made = await started(place);
+
+        // When - set the time zone, read its levels and ask for the resolved value
         const set = said(place, ['settings', 'set', 'timezone', 'utc', '--on', 'dev', '--json']);
         const read = said(place, ['settings', 'levels', 'timezone', '--on', 'dev', '--json']);
         const shown = said(place, ['settings', 'show', 'timezone', '--on', 'dev', '--json']);
+
+        // Then - both views report UTC for dev and identify the override as a machine choice
         expect([made, set.exit, read.exit, shown.exit]).toStrictEqual([[true, true], 0, 0, 0]);
         expect(JSON.parse(shown.stdout)).toStrictEqual({
             machine: 'dev',

@@ -24,7 +24,10 @@ function refusal(output: string): string {
 }
 
 function airPlay(): void {
+    // Given - ControlCenter listens on both AirPlay ports and one unrelated port
     const ports = listeners('macos', 'p12\ncControlCenter\nn*:5000\nn*:7000\nn*:7777\n');
+
+    // Then - only its listeners on ports 5000 and 7000 are identified as AirPlay
     expect(ports.map((one) => one.program)).toStrictEqual([
         'AirPlay (ControlCenter)',
         'AirPlay (ControlCenter)',

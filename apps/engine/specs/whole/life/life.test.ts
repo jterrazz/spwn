@@ -15,21 +15,17 @@ import {
 } from '../__setup__/homes.ts';
 import { inventory, moved } from '../__setup__/kept.ts';
 import {
+    actionsOf,
     call,
     goneAndFree,
+    guestAccess,
     guests,
     holding,
-    keyless,
-    keyPlaced,
     listedHere,
-    lived,
     madeByHand,
     madeByTheLife,
     ownTart,
-    passwordTried,
-    placesTheKey,
     recording,
-    runsOf,
 } from '../__setup__/life.ts';
 
 afterAll(async () => {
@@ -99,8 +95,8 @@ describe('life', () => {
     // invariant: a machine's whole life, made, started, listed, stopped and deleted, runs on the engine's own `tart` in
     // the engine's own folder of machines, and leaves the tree another program keeps in the home byte for byte as it
     // was, nothing new written outside the engine's four folders but the owner's ssh folder, its file of logins and the
-    // root of state; the device key is placed in the guest by exactly its four runs on a Mac, and by none elsewhere,
-    // and there the public password of a base is tried once, before the stop, and a guest that refuses it is left as it is.
+    // root of state. On a Mac the four runs placing the device key precede a single check of the base password.
+    // The guest refuses it. No attempt to change the password may follow.
     test(
         "testAMachinesWholeLifeLeavesTheReleasedTreeAsItWas: made, started, listed, stopped and deleted on the engine's own tart, and another program's tree is left as it was",
         releasedTree,
@@ -126,6 +122,7 @@ describe('life', () => {
 });
 
 async function quitPreservesMachines(): Promise<void> {
+    // Given - an engine with its own guest manager
     const place = placed();
     const runs = join(homed(), 'tart-runs');
     const bin = homed();
@@ -138,6 +135,7 @@ async function quitPreservesMachines(): Promise<void> {
     const opening = await soon(async () => await holding(place, engine));
     const pid = pidOf(place);
 
+    // When - request a quit, check status and confirm the quit
     const steps = [['quit'], ['status'], ['quit', '--yes']].map((words) => {
         const said = told(place.home, words, adds);
         return [said.exit, words[0] === 'status' ? '' : said.stdout, said.stderr];
@@ -147,6 +145,7 @@ async function quitPreservesMachines(): Promise<void> {
     const after = told(place.home, ['status'], adds);
     const log = readFileSync(join(place.state, 'logs', 'engine.log'), 'utf8');
 
+    // Then - only the confirmed quit closes the engine, releases its socket and leaves all guests alone
     expect([opening, steps]).toStrictEqual([
         true,
         [
@@ -177,6 +176,7 @@ async function quitPreservesMachines(): Promise<void> {
 }
 
 async function restartDrainsCalls(): Promise<void> {
+    // Given - a guest listing held open by the manager
     const place = placed();
     const runs = join(homed(), 'tart-runs');
     ownTart(
@@ -188,6 +188,7 @@ async function restartDrainsCalls(): Promise<void> {
     const opening = await soon(async () => await holding(place, engine));
     const pid = pidOf(place);
 
+    // When - restart the engine while the listing is in progress
     const listing = call(place, '{"call":"machines.list","input":{}}');
     const listed = await soon(() => existsSync(runs));
     const restart = told(place.home, ['restart'], adds);
@@ -199,6 +200,7 @@ async function restartDrainsCalls(): Promise<void> {
     const ended = await endedWithin(engine);
     const free = await goneAndFree(place, pid);
 
+    // Then - the first listing finishes and the same process serves a second complete answer
     expect([opening, listed, restart, taken, back, samePid, again, ended, free]).toStrictEqual([
         true,
         true,
@@ -217,9 +219,10 @@ async function restartDrainsCalls(): Promise<void> {
 }
 
 async function releasedTree(): Promise<void> {
+    // Given - another installation and a base image in the same home
     const place = placed();
     const runs = join(homed(), 'tart-runs');
-    ownTart(place, guests(runs));
+    ownTart(place, guests(runs, '\0'));
     const base = join(place.machines, 'vms', 'base');
     mkdirSync(base, { mode: 0o700, recursive: true });
     writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
@@ -238,6 +241,7 @@ async function releasedTree(): Promise<void> {
     });
     const opening = await soon(async () => await answers(place.socket));
 
+    // When - create, start, list, stop and delete a guest
     const said = [];
     for (const line of [
         '{"call":"machines.create","input":{"name":"dev","image":"base"}}',
@@ -253,6 +257,7 @@ async function releasedTree(): Promise<void> {
     await engine.stdin.end();
     const ended = await endedWithin(engine);
 
+    // Then - the guest lifecycle uses the private manager and leaves the other installation intact
     expect([opening, said, ended]).toStrictEqual([
         true,
         [
@@ -266,28 +271,21 @@ async function releasedTree(): Promise<void> {
         ],
         0,
     ]);
-    const ran = runsOf(readFileSync(runs, 'utf8'));
-    expect([
-        moved(before, inventory(place.home), madeByTheLife),
-        ran.filter((run) => placesTheKey(run)).map((run) => keyless(run)),
-        ran.filter((run) => lived(run)),
-    ]).toStrictEqual([
-        [],
-        keyPlaced,
-        [
-            'clone base dev',
-            'set dev --random-mac',
-            'run --no-graphics --serial-path /dev/fd/0 dev',
-            'exec dev /bin/cat /etc/ssh/ssh_host_ed25519_key.pub',
-            'exec dev /bin/sync',
-            ...passwordTried,
-            'exec dev sudo -n -- systemctl --no-block poweroff',
-            'delete dev',
-        ],
+    expect(moved(before, inventory(place.home), madeByTheLife)).toStrictEqual([]);
+    expect(actionsOf(runs)).toStrictEqual([
+        'clone base dev',
+        'set dev --random-mac',
+        'run --no-graphics --serial-path /dev/fd/0 dev',
+        'exec dev /bin/cat /etc/ssh/ssh_host_ed25519_key.pub',
+        'exec dev /bin/sync',
+        ...guestAccess,
+        'exec dev sudo -n -- systemctl --no-block poweroff',
+        'delete dev',
     ]);
 }
 
 async function concurrentReads(): Promise<void> {
+    // Given - a base image whose clone waits for a signal
     const place = placed();
     const runs = join(homed(), 'tart-runs');
     const release = join(place.machines, 'release');
@@ -307,6 +305,7 @@ async function concurrentReads(): Promise<void> {
     });
     const opening = await soon(async () => await answers(place.socket));
 
+    // When - read the images, page and status while creating dev
     const making = call(place, '{"call":"machines.create","input":{"name":"dev","image":"base"}}');
     const cloning = await soon(
         () => existsSync(runs) && readFileSync(runs, 'utf8').includes('clone base dev'),
@@ -328,6 +327,7 @@ async function concurrentReads(): Promise<void> {
     await engine.stdin.end();
     const ended = await endedWithin(engine);
 
+    // Then - all reads finish before the clone is released and the guest is then created
     expect([opening, cloning, reads, held, made, ended]).toStrictEqual([
         true,
         true,
@@ -343,6 +343,7 @@ async function concurrentReads(): Promise<void> {
 }
 
 async function freshTree(): Promise<void> {
+    // Given - a new engine with no ownership marker
     const place = placed();
     const engine = opened(place.home);
     const opening = await soon(async () => await answers(place.socket));
@@ -352,6 +353,8 @@ async function freshTree(): Promise<void> {
     const ended = await endedWithin(engine);
 
     const mac = process.platform === 'darwin';
+
+    // Then - only macOS lists This Mac first and no platform offers the retired setup step
     expect([
         opening,
         tree.includes('{"entries":[{"label":"This Mac","mark":"mac","nested":false'),

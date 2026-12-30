@@ -5,8 +5,13 @@ What changes for you in each version of Spwn, newest first. The page of each
 
 ## Unreleased
 
+### Highlights
+
+- **Compare two builds.** Choose Reverse engineer in the Library to get Reverse Engineer Anything (REA), its agent skill and a sample that shows which functions changed.
+
 ### Changes
 
+- The retired support setup leaves existing machines intact. Remove its sample and skills from custom Machinefiles before planning again.
 - A Mac new to Spwn gets Tart 2.43.0, which refuses an image damaged during its download. A Mac that already has Tart from Spwn keeps its copy.
 
 ### Fixes

@@ -45,6 +45,8 @@ func refusing(_ words: Int) -> Drawn {
 // value: how the height is shared out, for each way the needs and the machines can be long.
 func sharing() -> Int {
     var failed = 0
+
+    // Given - a 560 pt panel with fixed header and footer and five combinations of list heights
     let shares: [(String, [CGFloat], [CGFloat])] = [
         ("all fits", [50, 200, 100, 40], [50, 200, 100, 40]),
         ("long needs leave the machines whole", [50, 900, 100, 40], [50, 370, 100, 40]),
@@ -53,7 +55,10 @@ func sharing() -> Int {
         ("no need leaves it all to the machines", [50, 0, 900, 40], [50, 0, 470, 40]),
     ]
     for (name, asked, expected) in shares {
+        // When - the panel allocates space between needs and machines
         let given = Shares.heights(top: asked[0], needs: asked[1], machines: asked[2], bottom: asked[3], tallest: 560)
+
+        // Then - the shorter list stays whole and two long lists share the remaining height
         if given == expected {
             print("ok shares: \(name)")
         } else {
@@ -64,8 +69,6 @@ func sharing() -> Int {
     return failed
 }
 
-// invariant: with no need, one, three or ten, or a failure said in very many words, the panel is no taller than 560 pt
-// invariant: and ends on the same two buttons, seen with no scroll. `--pictures <folder>` keeps each picture.
 @MainActor
 func folding() -> Int {
     var failed = sharing()
@@ -73,9 +76,12 @@ func folding() -> Int {
     let folder = arguments.firstIndex(of: "--pictures").flatMap { at in
         at + 1 < arguments.count ? URL(fileURLWithPath: arguments[at + 1]) : nil
     }
+
+    // Given - panels ranging from no needs to ten, plus a long failure message
     var first: [Int]?
     let panels = [0, 1, 3, 10].map { ("\($0)-needs", needing($0)) } + [("long-failure", refusing(400))]
     for (name, drawn) in panels {
+        // When - the panel is rendered without scrolling
         guard let picture = drawn.pictured() else {
             print("FAIL panel \(name): no picture")
             failed += 1
@@ -86,6 +92,8 @@ func folding() -> Int {
             try? picture.representation(using: .png, properties: [:])?
                 .write(to: folder.appendingPathComponent("panel-\(name).png"))
         }
+
+        // Then - Open and Quit remain visible at the bottom of every panel within 560 pt
         let seen = buttons(picture)
         let ink = seen.reduce(0, +)
         let same = first ?? seen

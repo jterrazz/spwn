@@ -9,6 +9,7 @@ afterAll(async () => {
 });
 
 async function validatePaths(): Promise<void> {
+    // Given - two valid machine files in a folder with spaces
     const { engine, place } = await openedOver('linux');
     await started(place);
     const cwd = join(homed(), 'My Project');
@@ -19,11 +20,15 @@ async function validatePaths(): Promise<void> {
     }
     const ask = (verb: string, paths: readonly string[]) =>
         told(place.home, ['machinefile', verb, '--on', 'dev', ...paths, '--json'], {}, { cwd });
+
+    // When - plan each file separately and validate both together
     const plans = files.map((file) => ask('plan', [file]));
     const checked = ask('validate', files);
     await engine.stdin.end();
     const ended = await endedWithin(engine);
     const paths = plans.map((plan) => dataOf(plan.stdout, 'file'));
+
+    // Then - validation returns both absolute paths in the same order as the separate plans
     expect([ended, plans.map((plan) => plan.exit), paths]).toStrictEqual([
         0,
         [0, 0],

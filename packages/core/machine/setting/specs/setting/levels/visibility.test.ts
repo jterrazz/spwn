@@ -3,9 +3,12 @@ import { fleet } from '../../../__tests__/setting/fleet.ts';
 import { Library } from '../../../internal/infrastructure/library/library.ts';
 
 async function hidden(): Promise<void> {
+    // Given - a private setting is declared in a guest file
     const { mac, values, files, memory } = fleet();
     files.set('lab', '{"private":"from-file"}');
     const refused = [];
+
+    // When - try reading and writing the private name through each public route
     for (const args of [
         ['set', 'private', 'one', '--all'],
         ['set', 'private', 'two', '--with-machines'],
@@ -18,6 +21,8 @@ async function hidden(): Promise<void> {
     const all = await mac.command('settings', 'levels');
     const rows = await memory.all(background());
     const landed = await values.get('dev', 'private');
+
+    // Then - the value stays out of the public listing, stored records and guest settings
     expect(refused).toStrictEqual(Array.from({ length: 4 }, () => 'setting.bad-level: private'));
     expect(all[1]).not.toContain('private');
     expect(all[1]).not.toContain('from-file');
@@ -25,9 +30,12 @@ async function hidden(): Promise<void> {
 }
 
 async function visible(): Promise<void> {
+    // Given - a public effect has no corresponding declaration
     const { mac, values } = fleet();
     const result = await mac.command('settings', 'set', 'public', 'open', '--all');
     const landed = await values.get('dev', 'public');
+
+    // Then - the shared command still applies its value to dev
     expect([result[0], landed]).toStrictEqual([0, ['open', true]]);
 }
 describe('visibility', () => {

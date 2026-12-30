@@ -57,6 +57,7 @@ function Page() {
 }
 
 async function visible({ verb, said }: { verb: string; said: string }) {
+    // Given - the engine returns a short result for an action in the current window
     globalThis.history.replaceState(null, '', verb === 'Link' ? '#/devices' : '#/machines');
     const base = fleetOf();
     const fleet: Fleet = {
@@ -67,6 +68,8 @@ async function visible({ verb, said }: { verb: string; said: string }) {
     };
     let visibleText;
     let live;
+
+    // When - submit the action from the page that offers it
     await component.render(
         <Overlaid
             clock={() => NOW}
@@ -109,6 +112,8 @@ async function visible({ verb, said }: { verb: string; said: string }) {
             live = document.querySelector('#live')?.textContent;
         },
     );
+
+    // Then - the visible result and the live announcement agree with the engine
     expect(visibleText).toContain(said);
     expect(live).toBe(said);
 }

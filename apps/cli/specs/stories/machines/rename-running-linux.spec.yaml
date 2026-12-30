@@ -1,4 +1,4 @@
-description: a rename changes the listed name while the guest stays running
+description: a renamed running guest keeps its id and its logs are readable by the new name
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
@@ -13,4 +13,17 @@ runs:
       exit: 0
       stdout: |
           studio	running
+      stderr: ''
+    - command: machines logs STUDIO --lines 2
+      exit: 0
+      stdout: |
+          id	dev
+          name	studio
+          lines
+          none
+      stderr: ''
+    - command: machines list --json
+      exit: 0
+      stdout: |
+          {"data":{"machines":[{"id":"dev","name":"studio","state":"running","disk":50,"system":"linux"}]},"citation":null,"machine":null}
       stderr: ''

@@ -100,10 +100,13 @@ async function machinesOf(): Promise<readonly [Extension, ReadonlyMap<string, Ma
 // invariant: the example of set and show is typed as their usage reads it, and runs as it is written; the repairs
 // point to the available names for an unknown setting and to the saved values for a store failure.
 async function settingsExample(): Promise<void> {
+    // Given - a guest with the settings commands installed
     const [, machines] = await machinesOf();
     const dev = machines.get('dev');
 
     const helps: string[] = [];
+
+    // When - read both help pages and run the commands they recommend
     for (const verb of ['set', 'show']) {
         const [, help = ''] = (await dev?.command('settings', verb, '--help')) ?? [];
         helps.push(help);
@@ -115,6 +118,7 @@ async function settingsExample(): Promise<void> {
         ran.push(exit);
     }
 
+    // Then - the examples run and the repairs point to available names and the settings file
     expect(examples).toStrictEqual([
         'spwn settings set timezone utc --on dev',
         'spwn settings show timezone --on dev',

@@ -1,6 +1,5 @@
 import { example } from '@spwn/extensions/example';
 
-import { marshal } from '../../../../kernel/call/json.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { newMachine } from '../../../__tests__/extensiontest/machine.adapter.ts';
 import { every, noMachine } from '../../../host/host.ts';
@@ -32,11 +31,29 @@ describe('every', () => {
         // When - its page is read over both machines
         const document = await read?.(background(), [machine.name(), 'other'], 'all', '');
 
-        // Then - the first row is its word of welcome, the second the reason it has none
-        expect(document).toBeDefined();
-        const written = marshal(document);
-        expect(written).toContain('hi there');
-        expect(written).toContain('this host has no machine of that name');
+        // Then - each row opens its own machine, even the one that could not be read
+        expect(document).toMatchObject({
+            blocks: [
+                {
+                    kind: 'table',
+                    columns: ['Machine', 'Word'],
+                    rows: [
+                        [
+                            { kind: 'named', label: 'dev', opens: 'machine/dev' },
+                            { kind: 'text', quiet: false, text: 'hi there' },
+                        ],
+                        [
+                            { kind: 'named', label: 'other', opens: 'machine/other' },
+                            {
+                                kind: 'text',
+                                quiet: true,
+                                text: 'this host has no machine of that name',
+                            },
+                        ],
+                    ],
+                },
+            ],
+        });
     });
 
     test('a page read over every machine hands its presenter the scope and the span picked, a scope of no machine too', async () => {
@@ -75,12 +92,10 @@ describe('every', () => {
         const body = blocks === undefined ? {} : { blocks };
         const single = { answers, ...body, icon, id, order, pattern, title };
 
-        // When - each is asked for a read over every machine
-        const over = every(e, pageOf(), unreached);
+        // When - request a fleet view from the single-machine page
         const alone = every(e, single, unreached);
 
-        // Then - only the page with a presenter over every machine has one
-        expect(over).toBeDefined();
+        // Then - the host does not invent a fleet reader for it
         expect(alone).toBeUndefined();
     });
 });

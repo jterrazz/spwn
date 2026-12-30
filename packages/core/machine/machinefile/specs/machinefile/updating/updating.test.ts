@@ -287,15 +287,18 @@ describe('updating', () => {
 });
 
 async function invalidTime(_does: string, said: string): Promise<void> {
+    // Given - a Machinefile with an invalid update time
     const project = await projectOf({ Machinefile: `words: [hello]\n${said}` });
     const part = compose(project.files, [words], undefined);
     const dev = machineOf('dev', part);
 
+    // When - validate and plan the same file
     const validating = await dev.command('machinefile', 'validate', '--on', 'dev', 'Machinefile');
     const planning = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
     const validated = validating[2];
     const planned = planning[2];
 
+    // Then - validation rejects the file and the plan identifies update-at
     expect([validated, planned].map((one) => one.split(':').slice(0, 2).join(':'))).toStrictEqual([
         'machinefile.invalid: Machinefile',
         'machinefile.key-refused: update-at',

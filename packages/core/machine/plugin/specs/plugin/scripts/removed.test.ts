@@ -75,11 +75,21 @@ describe('removed', () => {
         await dev.command(...installing(name));
         dev.scripts.set(back, () => ({ exit: 1, output: '' }));
 
-        // Then - it says so and the plugin is still known
-        const [exit] = await dev.command(...removal(name));
-        expect(exit).not.toBe(0);
-        const record = await recordOf(dev.shelf, context, name);
-        expect(record).toBeDefined();
+        // When - the removal fails, then the owner retries once the machine can run the script
+        const [failed, , reason] = await dev.command(...removal(name));
+        const kept = await recordOf(dev.shelf, context, name);
+        dev.scripts.delete(back);
+        const [exit, , error] = await dev.command(...removal(name));
+        const after = await recordOf(dev.shelf, context, name);
+
+        // Then - the failure preserves the exact script and rights until the retry succeeds
+        expect([failed, reason]).toStrictEqual([
+            1,
+            'plugins.step-failed: @spwn/tool: run the removal script of @spwn/tool (exit 1)',
+        ]);
+        expect(kept?.plugin).toBe(name);
+        expect(kept?.removal).toStrictEqual({ root: true, script: back });
+        expect([exit, error, takenBack(dev), after]).toStrictEqual([0, '', 2, undefined]);
     });
 
     test('a plugin that lacks the removal it names is refused before any step', async () => {

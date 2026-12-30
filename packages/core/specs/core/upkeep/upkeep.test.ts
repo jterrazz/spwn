@@ -92,6 +92,7 @@ async function message(run: () => Promise<void>): Promise<string> {
 }
 
 async function invalid() {
+    // Given - a schedule can specify an invalid hour directly or through a parent
     const results = [];
     for (const source of [
         'update-at: false',
@@ -103,10 +104,13 @@ async function invalid() {
         results.push([await message(run), await claims(), freed]);
     }
     const skipped = ['Invalid update-at. Use HH:MM or never.', 0, []];
+
+    // Then - each refusal explains the valid forms and leaves claims and images alone
     expect(results).toStrictEqual([skipped, skipped, skipped, skipped]);
 }
 
 async function valid() {
+    // Given - an absent, null, disabled or overridden update hour
     const results = [];
     for (const source of [
         '{}',
@@ -119,13 +123,20 @@ async function valid() {
         results.push([freed, await claims()]);
     }
     const once = [['idle'], 1];
+
+    // Then - the default runs once, "never" skips cleanup and a local hour takes precedence
     expect(results).toStrictEqual([once, once, once, [[], 0]]);
 }
 
 async function failure() {
+    // Given - the journal cannot record a completed cleanup
     const { run, claims, freed } = await extension('update-at: "03:00"', true);
+
+    // When - run the cleanup and repeat it for the same night
     const text = await message(run);
     await run();
+
+    // Then - the failure names the rule while the saved claim prevents another deletion
     expect([text, await claims(), freed]).toStrictEqual([
         'Could not record the images rule in the journal.',
         1,
@@ -134,10 +145,13 @@ async function failure() {
 }
 
 async function rollback() {
+    // Given - a successful cleanup has already claimed one Sunday in SQLite
     const { shelf } = await fleet([]);
     const first = await extension('{}', false, shelf);
     await first.run();
     const next = new Date(2026, 11, 20, 3);
+
+    // When - fail the next journal write, reopen and revisit both dates
     const broken = await extension('{}', true, shelf);
     const reported = await message(async () => {
         await broken.run(next);
@@ -145,6 +159,8 @@ async function rollback() {
     const reopened = await extension('{}', false, shelf);
     await reopened.run();
     await reopened.run(next);
+
+    // Then - the claim survives the journal error and no replay deletes another image
     expect([
         reported,
         first.freed,
@@ -161,15 +177,20 @@ async function rollback() {
 }
 
 async function beat() {
+    // Given - the guest follows a valid Machinefile and has security upkeep enabled
     const on = await fleet([{ name: 'dev', running: true }]);
     const file = join(on.project, 'Machinefile');
     writeFileSync(file, 'update-at: "03:00"\n');
     const [follow] = await on.run('machinefile', 'follow', '--on', 'dev', 'Machinefile');
     const [enabled] = await on.run('rules', 'enable', 'security');
+
+    // When - replace the schedule with an invalid inherited time and run the beat
     writeFileSync(file, 'extends: base.yaml\n');
     writeFileSync(join(on.project, 'base.yaml'), 'update-at: false\n');
     const result = await on.run('engine', 'beat', 'dev');
     const rows = await on.shelf.list(context, 'rules.nights');
+
+    // Then - the engine reports the invalid hour and records no night claim
     expect([follow, enabled, result, rows]).toStrictEqual([
         0,
         0,
@@ -180,6 +201,7 @@ async function beat() {
 
 // value: the needs an upkeep told of one guest an image build left says of This Mac, then of a machine.
 async function leftover() {
+    // Given - an interrupted build left a guest on the host
     const project = await projectOf({ Machinefile: '{}' });
     const files = compose(project.files, [], undefined);
     const upkeep = new Upkeep(async () => await Promise.resolve([]), list, undefined);
@@ -198,10 +220,14 @@ async function leftover() {
     const mac = machineOf(thisMac, files);
     const on = declared(project.files, async () => await Promise.resolve(mac));
     const check = upkeep.maintain(files, on).checks?.find((one) => one.name === 'builds');
+
+    // When - read the host and guest needs
     const read = [
         await check?.read(context, mac),
         await check?.read(context, machineOf('lab', files)),
     ];
+
+    // Then - only This Mac has a repair for the leftover guest
     expect(read).toStrictEqual([[need], []]);
 }
 

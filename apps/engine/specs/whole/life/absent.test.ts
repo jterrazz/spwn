@@ -140,6 +140,7 @@ describe('absent', () => {
 });
 
 async function fetchPinned(): Promise<void> {
+    // Given - an empty image store with a pinned macOS source
     const { engine, opening, place, runs } = await bare();
 
     const made = await call(
@@ -150,6 +151,7 @@ async function fetchPinned(): Promise<void> {
     await engine.stdin.end();
     const ended = await endedWithin(engine);
 
+    // Then - the engine fetches the pinned image before cloning it into the stopped guest
     expect([opening, made, operations, cloned(runs), ended]).toStrictEqual([
         true,
         '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50,"system":"macos"}}',
@@ -163,6 +165,7 @@ async function fetchPinned(): Promise<void> {
 }
 
 async function buildLibrary(): Promise<void> {
+    // Given - the Library offers Ubuntu but no local image exists
     const { engine, opening, place, runs } = await bare();
 
     const made = await call(
@@ -174,6 +177,7 @@ async function buildLibrary(): Promise<void> {
     await engine.stdin.end();
     const ended = await endedWithin(engine);
 
+    // Then - the engine builds and retains the base before cloning it into dev
     expect([opening, made, operations, held, cloned(runs), ended]).toStrictEqual([
         true,
         '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50,"system":"linux"}}',
@@ -190,6 +194,7 @@ async function buildLibrary(): Promise<void> {
 }
 
 async function unknownImage(): Promise<void> {
+    // Given - an empty store and a name absent from the Library
     const { engine, opening, place, runs } = await bare();
 
     const made = await call(
@@ -200,6 +205,7 @@ async function unknownImage(): Promise<void> {
     await engine.stdin.end();
     const ended = await endedWithin(engine);
 
+    // Then - creation fails once with machine.no-image and runs no clone
     expect([opening, codeOf(made), operations, cloned(runs), ended]).toStrictEqual([
         true,
         'machine.no-image',

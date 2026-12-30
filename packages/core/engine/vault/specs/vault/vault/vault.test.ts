@@ -24,13 +24,18 @@ const decoder = new TextDecoder();
 const clear = decoder.decode(typed);
 
 async function excluded(): Promise<void> {
+    // Given - a machine with a grant that predates the bench restriction
     let denied = false;
     const mac = newMac(async () => await Promise.resolve(denied));
     await must(mac, 'vault.add', { name: 'deploy-token' });
     await must(mac, 'vault.grant', { secret: 'deploy-token', to: 'build' });
+
+    // When - restrict the machine and try granting and delivering again
     denied = true;
     const grant = await asked(mac, 'vault.grant', { secret: 'deploy-token', to: 'build' });
     const delivery = await handed(mac, 'build', 'deploy-token');
+
+    // Then - the rule blocks both a new grant and delivery through the earlier grant
     expect([code(grant.error), delivery]).toStrictEqual(['vault.bench-denied', undefined]);
 }
 

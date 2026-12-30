@@ -69,11 +69,14 @@ describe('given', () => {
             why: 'It needs the app.',
         });
 
-        // Then - its input is the very same, it is still run by an administrator, and the reason ends its words
-        expect(said?.step.input()).toBe(step.input());
-        expect(step.input()).toBeDefined();
-        expect(said?.step.root()).toBe(step.root());
-        expect(said?.step.does()).toBe(`${step.does()}: It needs the app`);
+        // Then - the installer gets the full URL on its input and only the redacted URL is shown
+        const input = said?.step.input();
+        expect(input).toBe(step.input());
+        expect(new TextDecoder().decode(input?.reveal())).toBe(`url = "${whole}"\n`);
+        expect(said?.step.root()).toBe(true);
+        expect(said?.step.does()).toBe(
+            "install the package https://get.example/install.sh?withheld with macOS's installer for app, the rest of its address given privately: It needs the app",
+        );
     });
 
     test('no word of any command holds a hidden part of the address, of a script or of a package', async () => {

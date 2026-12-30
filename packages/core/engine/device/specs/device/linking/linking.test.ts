@@ -46,9 +46,14 @@ function setup() {
 }
 
 async function twoWriters(): Promise<void> {
+    // Given - two writers sharing a device book
     const { here, reopen } = setup();
     const other = reopen();
+
+    // When - try to reserve the same name concurrently
     const results = await Promise.all([asked(here, link, { name }), asked(other, link, { name })]);
+
+    // Then - one link succeeds and the other reports a duplicate
     expect(results.map((row) => code(row.error)).toSorted()).toStrictEqual([
         '',
         'device.duplicate',
@@ -56,8 +61,11 @@ async function twoWriters(): Promise<void> {
 }
 
 async function rolledBack(): Promise<void> {
+    // Given - a linked name and a book that changes after a trusted snapshot
     const { here, calls } = setup();
     await asked(here, link, { name });
+
+    // When - pair under the linked name, then restore the old book and try both routes
     const collision = await pair(here, name, device(), '');
     await paired(here, 'phone', device());
     const copy = await written(here);
@@ -67,6 +75,8 @@ async function rolledBack(): Promise<void> {
     here.shelf.plant('device.book', 'book', copy);
     const add = await asked(here, link, { name: 'desk' });
     const probe = await asked(here, reach, { device: name });
+
+    // Then - the collision and the rollback both block writes and prevent any further probe
     expect([code(collision.error), code(add.error), code(probe.error)]).toStrictEqual([
         'device.duplicate',
         'device.rolled-back',
@@ -76,8 +86,11 @@ async function rolledBack(): Promise<void> {
 }
 
 async function preference(): Promise<void> {
+    // Given - a device preference that may be absent, malformed or changed
     const { calls, here, state } = setup();
     const denied: string[] = [];
+
+    // When - try each target for a new link and then for an existing one
     for (const host of [
         '',
         '-oProxyCommand=x',
@@ -103,6 +116,8 @@ async function preference(): Promise<void> {
         const result = await asked(here, reach, { device: name });
         blocked.push(code(result.error));
     }
+
+    // Then - only the permitted destination is saved and dialled
     expect(denied).toStrictEqual([
         'device.door-closed',
         ...Array.from({ length: 10 }, () => 'device.bad-target'),
@@ -117,8 +132,11 @@ async function preference(): Promise<void> {
 }
 
 async function oneProbe(): Promise<void> {
+    // Given - a device whose availability can change between probes
     const { here, calls, reopen, state } = setup();
     state.online = false;
+
+    // When - try offline, link online, reopen the book and check both states again
     const refused = await asked(here, link, { name });
     const before = await here.shelf.all(context);
     state.online = true;
@@ -132,6 +150,8 @@ async function oneProbe(): Promise<void> {
     const at = now.toISOString();
     const rows = await again.shelf.all(context);
     const documents = rows.map((row) => new TextDecoder().decode(row.document));
+
+    // Then - the caller sees each live result while only the address survives reopening
     expect([code(refused.error), before, code(duplicate.error)]).toStrictEqual([
         'device.unreached',
         [],
@@ -152,14 +172,19 @@ async function oneProbe(): Promise<void> {
 }
 
 async function forgetRoute(): Promise<void> {
+    // Given - a linked device with an outbound address
     const { here } = setup();
     await asked(here, link, { name });
+
+    // When - read the warning, confirm removal and try the same address
     const prompt = await ask(here.brick.calls, background(), 'devices.forget', { device: name });
+    const forgot = await asked(here, 'devices.forget', { device: name });
+    const unseen = await asked(here, reach, { device: name });
+
+    // Then - the warning describes both cases and only the outbound route is removed
     expect(held(prompt.error)?.subject).toBe(
         'remove the outbound route to mini if linked, or revoke its access to this Mac through Spwn if paired. SSH access is unchanged.',
     );
-    const forgot = await asked(here, 'devices.forget', { device: name });
-    const unseen = await asked(here, reach, { device: name });
     expect([forgot.out, code(unseen.error), here.anchor.writes]).toStrictEqual([
         { name },
         'device.unknown',
@@ -168,11 +193,14 @@ async function forgetRoute(): Promise<void> {
 }
 
 async function localOnly(): Promise<void> {
+    // Given - a paired phone can present its key to the local door
     const { here, calls } = setup();
     const phone = device();
     await paired(here, 'phone', phone);
     const door = here.brick.door(here.brick.calls);
     const far = presenting(context, phone);
+
+    // When - request a link with different combinations of origin and consent
     const results = await Promise.all([
         asked(here, reach, { device: 'phone' }),
         asked(here, link, { name: 'phone' }),
@@ -181,6 +209,8 @@ async function localOnly(): Promise<void> {
         ask(door, far, link, { name }),
         ask(door, far, reach, { device: name }),
     ]);
+
+    // Then - all unattended or remote attempts are refused before any connection
     expect(results.map((result) => code(result.error))).toStrictEqual([
         'device.unaddressed',
         'device.duplicate',
@@ -193,14 +223,19 @@ async function localOnly(): Promise<void> {
 }
 
 async function unreadableAnchor(): Promise<void> {
+    // Given - a paired name whose trust record is temporarily unreadable
     const { here, calls } = setup();
     const phone = device();
     const original = await paired(here, name, phone);
     here.anchor.unreadable = true;
+
+    // When - try to link the name and then restore access to the record
     const blocked = await asked(here, link, { name });
     here.anchor.unreadable = false;
     const admitted = await here.brick.admit(context, phone, 'devices');
     const restored = await list(here);
+
+    // Then - the existing name stays reserved, the key still works and no link is added
     expect(code(blocked.error)).toBe('device.duplicate');
     expect(calls).toStrictEqual([]);
     expect(admitted).toStrictEqual(original);
@@ -208,13 +243,18 @@ async function unreadableAnchor(): Promise<void> {
 }
 
 async function ambiguousName(): Promise<void> {
+    // Given - a paired device and a link that already share a name
     const { here } = setup();
     const phone = device();
     const original = await paired(here, name, phone);
     const row = JSON.stringify({ kind: 'device-address', name, target });
     here.shelf.plant('device.addresses', name, new TextEncoder().encode(row));
+
+    // When - forget the shared name and reopen the listing
     const result = await asked(here, 'devices.forget', { device: name });
     const restored = await list(here);
+
+    // Then - the ambiguous request leaves both records intact
     expect(code(result.error)).toBe('device.ambiguous');
     expect(restored.devices).toStrictEqual([original]);
     expect(restored.linked).toStrictEqual([{ name, target }]);

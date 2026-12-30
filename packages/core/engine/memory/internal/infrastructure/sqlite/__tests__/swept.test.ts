@@ -161,7 +161,7 @@ describe('swept', () => {
         expect(cuts(dir)).toStrictEqual([name]);
     });
 
-    test('a folder that cannot be listed keeps no memory from opening', async () => {
+    test('memory reopens with its stored documents even if listing the folder fails', async () => {
         // Given - a memory in a place that refuses to say its names
         const { dir, place } = held();
         await made(place, ours);
@@ -175,7 +175,11 @@ describe('swept', () => {
         const kept = await shelf.list(background(), 'probe.kept');
         await shelf.close();
 
-        // Then - it answers
-        expect(kept).toHaveLength(2);
+        // Then - both original keys and their documents are readable after reopening
+        const decoder = new TextDecoder();
+        expect(kept.map((row) => [row.key, decoder.decode(row.document)])).toStrictEqual([
+            ['k1', 'one'],
+            ['k2', 'two'],
+        ]);
     });
 });

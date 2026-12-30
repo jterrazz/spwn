@@ -69,11 +69,18 @@ const ordered = (name: string, image: string, disk: number, ephemeral = false): 
 });
 
 async function lowSpace(): Promise<void> {
+    // Given - a guest request that would leave too little free space
     const technology = new Technology({ disk: 50, name: 'noble' });
-    const host = owned(technology, inProcess(), async () => await Promise.resolve('14%'));
+    const shelf = inProcess();
+    const host = owned(technology, shelf, async () => await Promise.resolve('14%'));
+
+    // When - ask the host to create the guest
     const failure = await code(host.create(context, ordered('small', 'noble', 50)));
     const fleet = await host.machines(context);
+
+    // Then - neither a guest nor a claim on its name survives the refusal
     expect([failure, fleet]).toStrictEqual(['machine.low-space', []]);
+    await expect(shelf.all(context)).resolves.toStrictEqual([]);
 }
 
 describe('ending', () => {

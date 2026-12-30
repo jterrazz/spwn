@@ -27,6 +27,25 @@ export async function visible(item: Locator): Promise<string> {
     return texts.join(' ');
 }
 
+/** Read the heading of the requested step from the same dialog as its progress indicator. */
+export async function guideTitle(page: Page, step: 1 | 2 | 3 | 4): Promise<string> {
+    await page
+        .locator('[role="dialog"]')
+        .getByRole('group', {
+            name: `Step ${String(step)} of 4`,
+            exact: true,
+        })
+        .waitFor();
+    return await visible(page.getByRole('dialog').getByRole('heading', { level: 1 }));
+}
+
+/** Read the page title after the Guide closes and the requested section appears. */
+export async function guideDestination(page: Page, section: string): Promise<string> {
+    await page.locator('[role="dialog"]').waitFor({ state: 'hidden' });
+    await page.locator('main').getByText(section, { exact: true }).first().waitFor();
+    return await visible(page.locator('main h1'));
+}
+
 // value: one Mac with no machine and no other Mac.
 const ALONE = 'real=none&linked=none';
 

@@ -37,6 +37,11 @@ const prints = new Map<string, readonly Print[]>([
     ['job-check jupyter-kernel', ['jupyter-kernel: works\n', 'jupyter-kernel: broken\n']],
     ['job-check ocr-ready', ['ocr-ready: works\n', 'ocr-ready: broken\n']],
     ['job-check spreadsheet-ready', ['spreadsheet-ready: works\n', 'spreadsheet-ready: broken\n']],
+    ['rea-check analysis-ready', ['analysis-ready: ok\n', 'analysis-ready: broken\n']],
+    ['rea-check formats-ready', ['formats-ready: ok\n', 'formats-ready: broken\n']],
+    ['rea-check providers-ready', ['providers-ready: ok\n', 'providers-ready: broken\n']],
+    ['rea-check rea-ready', ['rea-ready: ok\n', 'rea-ready: broken\n']],
+    ['rea-check rea-skill-ready', ['rea-skill-ready: ok\n', 'rea-skill-ready: broken\n']],
     [
         'csrutil status',
         [

@@ -11,11 +11,14 @@ import { module } from '../page.tsx';
 import { asking, flat, postGiven, windowAt } from './drawn.tsx';
 
 async function unmeasured() {
+    // Given - the engine has supplied no measurements for the overview
     const result = await component.render(windowAt('#/overview', 'unserved'), async (visitor) => {
         await visitor.see(heading('Command post'));
     });
 
     const text = flat(result.content.text);
+
+    // Then - tiles describe the gap and link to the Library without borrowing demo figures
     expect(text).toContain(
         'Checks This is another version of Spwn. Update it to see this. Rules This is another version of Spwn. Update it to see this.',
     );
@@ -168,7 +171,7 @@ describe('command', () => {
             'Devices Mac mini 13.9 GB memory free Load 28% Memory 78% 140 GB free 4 36 GB given of 64 GB MacBook Pro 23.8 GB memory free Load 14% Memory 34% 325 GB free 1 4 GB given of 36 GB Mac mini (old) Away since Dec 10',
         );
         expect(text).toContain(
-            'Software developer Customer support Data analyst Bookkeeper Video editor Other…',
+            'Software developer Reverse engineer Data analyst Bookkeeper Video editor Other…',
         );
         expect(result.html.text).toContain('aria-label="Mac mini (old): Away since Dec 10"');
         // Then - a Mac with a need of now, or a check that fails, has the amber dot of its page
@@ -299,7 +302,7 @@ describe('command', () => {
         );
         // Then - three jobs, a readable load, the last refusal and no claim of health
         expect(result.html.text.match(/class="starter"/gu)).toHaveLength(3);
-        expect(result.content.text).toMatch(/Developer[\s\S]*Bookkeeper[\s\S]*Customer support/u);
+        expect(result.content.text).toMatch(/Developer[\s\S]*Bookkeeper[\s\S]*Reverse engineer/u);
         expect(result.content.text).toContain('Overloaded');
         expect(result.content.text).toContain('Could not create a machine');
         expect(result.content.text).not.toContain('in order');

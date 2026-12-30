@@ -21,7 +21,7 @@ describe('browser.guest', () => {
     // invariant: Docker's own filter forbids the sandbox a browser makes for itself, so this container has none, and the
     // browser keeps its sandbox as on a machine.
     test(
-        'the browser of the customer support job, installed from its real sources in a fresh Ubuntu, opens a page with its sandbox on, for a person and for agent-browser',
+        'the browser shared by jobs, installed from its real sources in a fresh Ubuntu, opens a page with its sandbox on, for a person and for agent-browser',
         async () => {
             // Given - an Ubuntu with no browser
             held = await opened('--security-opt', 'seccomp=unconfined');
@@ -29,8 +29,10 @@ describe('browser.guest', () => {
             const given = await box.rooted(parser);
             expect([given.exit, given.exit === 0 ? '' : given.errors]).toStrictEqual([0, '']);
 
-            // When - the plugin of the job is installed, with all it requires
-            const [exit, , refused] = await box.dev.command(...installing('@spwn/support-sample'));
+            // When - the browser plugin is installed, with all it requires
+            const [exit, , refused] = await box.dev.command(
+                ...installing('@spwn/job-agent-browser'),
+            );
             expect([refused, exit]).toStrictEqual(['', 0]);
 
             // Then - Chromium answers its name, and the job's own check opens a page in it

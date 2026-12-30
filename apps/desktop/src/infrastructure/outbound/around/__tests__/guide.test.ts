@@ -71,30 +71,36 @@ describe('guide', () => {
             const engine = framed(asking().engine, { app, mac: apple }, unknown, shell.permitted);
 
             // When - its first step and Ready are read, and Local Network's Ask is pressed
-            const login = JSON.stringify(read(engine, 'around/guide'));
-            const ready = JSON.stringify(read(engine, 'around/guide/ready'));
+            const login = read(engine, 'around/guide');
+            const ready = read(engine, 'around/guide/ready');
             const outcome = await engine.act(TRY);
 
-            // Then - each names the app, and no sentence of the Guide names the product's word apart from it
-            const alone = /\bSpwn\b(?! Next)/v;
-            expect({
-                login: [
-                    login.includes(`"title":"Welcome to ${app}"`),
-                    login.includes(`${app} opens when you log in, in the menu bar.`),
-                    login.includes(`Nothing here is forced: skip any step and ${app} still runs.`),
-                ],
-                ready: ready.includes(`"label":"Open ${app}"`),
-                tried: outcome,
-                unnamed: app === 'Spwn' ? false : alone.test(login) || alone.test(ready),
-            }).toStrictEqual({
-                login: [true, true, true],
-                ready: true,
-                tried: {
-                    says: `Local Network is allowed: macOS lets ${app} through.`,
-                    state: 'done',
+            // Then - the channel's welcome and final action identify the same app and lead to Machines
+            expect(login).toMatchObject({
+                state: 'read',
+                document: {
+                    blocks: [
+                        {
+                            kind: 'steps',
+                            title: `Welcome to ${app}`,
+                            foot: `Nothing here is forced: skip any step and ${app} still runs.`,
+                            on: { says: `${app} opens when you log in, in the menu bar.` },
+                        },
+                    ],
                 },
-                unnamed: false,
             });
+            expect(actions(ready)[0]).toStrictEqual({
+                kind: 'open',
+                label: `Open ${app}`,
+                page: 'machine/overview',
+                weight: 'primary',
+            });
+            expect(outcome).toStrictEqual({
+                says: `Local Network is allowed: macOS lets ${app} through.`,
+                state: 'done',
+            });
+            const bare = /\bSpwn\b(?! Next)/v.test(JSON.stringify([login, ready]));
+            expect(bare).toBe(app === 'Spwn');
         },
     );
 
@@ -139,8 +145,11 @@ describe('guide', () => {
             'A macOS privacy permission. Without it a machine is created and never answers. Asking waits until this window reads the permissions.',
         ]);
         expect(detail(name)).toBe('');
-        expect(named).toBeDefined();
-        expect(named?.tone).toBeUndefined();
+        expect(named).toStrictEqual({
+            current: false,
+            label: "This Mac's name",
+            opens: 'around/guide/name',
+        });
     });
 
     test('the name step saves on the engine path: Save the name calls setup.init, open, its field empty (R9)', () => {
@@ -148,14 +157,32 @@ describe('guide', () => {
         const engine = framed(asking().engine, { app: 'Spwn' }, unknown);
 
         // When - the step This Mac's name is read
-        const text = JSON.stringify(read(engine, 'around/guide/name'));
+        const answer = read(engine, 'around/guide/name');
 
-        // Then - Save the name calls setup.init and waits for nothing, and the field starts empty
-        expect([
-            text.includes('"call":"setup.init","kind":"call","label":"Save the name"'),
-            text.includes('waits'),
-            text.includes('"field":{"argument":"name","label":"The name of this Mac","text":""}'),
-        ]).toStrictEqual([true, false, true]);
+        // Then - the empty field binds the name and Save invokes setup.init without a wait
+        expect(answer).toMatchObject({
+            state: 'read',
+            document: {
+                blocks: [
+                    {
+                        kind: 'steps',
+                        on: {
+                            field: { argument: 'name', label: 'The name of this Mac', text: '' },
+                        },
+                    },
+                ],
+            },
+        });
+        expect(actions(answer)).toStrictEqual([
+            {
+                asks: { kind: 'none' },
+                call: 'setup.init',
+                kind: 'call',
+                label: 'Save the name',
+                weight: 'primary',
+            },
+            { kind: 'open', label: 'Skip', page: 'around/guide/ready', weight: 'plain' },
+        ]);
     });
 
     test('the name step proposes the name macOS says of this Mac, as the owner wrote it, until a name is kept', async () => {

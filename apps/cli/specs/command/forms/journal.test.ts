@@ -97,6 +97,7 @@ function same(result: Awaited<ReturnType<typeof roundTrip>>, output: string): bo
 const lineBreaks = ['\r', '\r\n', '\n', '\u0085', '\u2028', '\u2029', '\u000B', '\f'];
 
 async function concealed(): Promise<void> {
+    // Given - a credential interrupted by formatting, colour or control codes
     const colour = '\u001B[36m';
     const reset = '\u001B[0m';
     const sample = 'short-demo';
@@ -113,6 +114,8 @@ async function concealed(): Promise<void> {
         `\u001B]0;Authorization: Bearer ${sample}\u0007`,
     ];
     const failures: number[] = [];
+
+    // When - replay each formatted value through the journal
     for (const [index, text] of cases.entries()) {
         const result = await roundTrip(`${text}\nnext line`);
         if (
@@ -129,6 +132,8 @@ async function concealed(): Promise<void> {
             failures.push(index);
         }
     }
+
+    // Then - none of the disguised credentials reaches the stored act or the remote reader
     expect(failures).toStrictEqual([]);
 }
 
@@ -168,6 +173,7 @@ function variants(mark: string): string[] {
 }
 
 async function unicode(): Promise<void> {
+    // Given - lookalike punctuation and hidden spaces in credentials alongside harmless Unicode
     const sample = 'short-demo';
     const cases = [
         ...[...spaces, ...formats].flatMap(variants),
@@ -177,6 +183,8 @@ async function unicode(): Promise<void> {
         '？token＝',
     ];
     const failures: number[] = [];
+
+    // When - send both kinds through the journal
     for (const [index, prefix] of cases.entries()) {
         for (const name of [prefix, `\u001B[36m${prefix}\u001B[0m`]) {
             const result = await roundTrip(`${name}${sample}\nnext line`);
@@ -188,6 +196,8 @@ async function unicode(): Promise<void> {
     }
     const clean = `ＡＢＣ${spaces.join('')}${formats.join('')}done`;
     const result = await roundTrip(clean);
+
+    // Then - credentials stay hidden and harmless text survives storage and display
     expect([failures, same(result, clean), inert(result.forms, clean)]).toStrictEqual([
         [],
         true,
@@ -196,6 +206,7 @@ async function unicode(): Promise<void> {
 }
 
 async function characters(): Promise<void> {
+    // Given - controls, separators and reserved code points occur inside manager output
     const codes = [
         ...Array.from({ length: 32 }, (_, n) => n),
         ...Array.from({ length: 33 }, (_, n) => n + 127),
@@ -205,6 +216,8 @@ async function characters(): Promise<void> {
         0xff_ff,
     ];
     const failures: number[] = [];
+
+    // When - journal two entries at the same rank and read them back
     for (const code of codes) {
         const input = `one${String.fromCodePoint(code)}two`;
         const result = await roundTrip(input);
@@ -213,10 +226,13 @@ async function characters(): Promise<void> {
             failures.push(code);
         }
     }
+
+    // Then - each value survives both entries and prints without turning into terminal instructions
     expect(failures).toStrictEqual([]);
 }
 
 async function fixtures(): Promise<void> {
+    // Given - terminal escapes, Unicode text and isolated surrogate halves
     const cases = [
         'install\u001B[2J\rover\u009B31m\u0007\t\nmachines.create done',
         '\\n\\u009b\uFEFF\u{1F9EA}\u202E',
@@ -224,6 +240,8 @@ async function fixtures(): Promise<void> {
         'x\uDFFFx',
     ];
     const failures: number[] = [];
+
+    // When - store and read each entry through the journal
     for (const [index, input] of cases.entries()) {
         const result = await roundTrip(input);
         const expected = input.isWellFormed() ? input : notice;
@@ -231,10 +249,13 @@ async function fixtures(): Promise<void> {
             failures.push(index);
         }
     }
+
+    // Then - valid text survives and each broken scalar leaves a safe notice on the failed act
     expect(failures).toStrictEqual([]);
 }
 
 async function descriptions(): Promise<void> {
+    // Given - credential assignments embedded in ordinary descriptions and targets
     const sample = 'short-demo';
     const cases = [
         ...[' ', ...spaces, ...formats].flatMap(variants),
@@ -252,6 +273,8 @@ async function descriptions(): Promise<void> {
     ];
     const expected = { at, call: 'plugins.install', outcome: 'failed', failure: failure.code };
     const failures: number[] = [];
+
+    // When - write each failed install and read it back over the link
     for (const [index, prefix] of cases.entries()) {
         const result = await roundTrip('', prefix + sample);
         if (
@@ -266,6 +289,8 @@ async function descriptions(): Promise<void> {
             failures.push(index);
         }
     }
+
+    // Then - every stored and remote act keeps the failure and drops its sensitive details
     expect(failures).toStrictEqual([]);
 }
 

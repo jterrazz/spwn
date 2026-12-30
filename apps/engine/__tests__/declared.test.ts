@@ -21,7 +21,11 @@ import {
 } from './support/window.ts';
 
 function refusals() {
-    expect(readFileSync(refusalsFile, 'utf8')).toBe(emitRefusals());
+    // Given - the failure codes shared with the desktop
+    const shipped = readFileSync(refusalsFile, 'utf8');
+
+    // Then - the entire desktop catalogue matches the declared refusals
+    expect(shipped).toBe(emitRefusals());
 }
 
 const homes: string[] = [];
@@ -71,9 +75,14 @@ async function shippedIn(): Promise<readonly string[]> {
 }
 
 function generatedPages(): void {
+    // Given - the declared engine calls and the pages distributed with the program
     const metas = new Map(declared(kernel).map((call) => [call.meta().name, call.meta()]));
     const pages = skillPages();
+
+    // When - render the Library page from the current declarations
     const library = emitSkill(skillText('packages/primitives/library/skill/SKILL.md'), metas);
+
+    // Then - each family is present, every page is current and the Library explains how clones are read
     expect(library).toContain('dirty: not counted');
     expect(library).toContain('at the commit its HEAD named when it was added');
     expect(emitSkill(library, metas)).toBe(library);
@@ -81,7 +90,12 @@ function generatedPages(): void {
     expect(
         pages.filter((page) => skillText(page) !== emitSkill(skillText(page), metas)),
     ).toStrictEqual([]);
-    expect(pages.length).toBeGreaterThan(0);
+    const required = [
+        'packages/core/machine/machine/skill/SKILL.md',
+        'packages/extensions/machines/accounts/skill/SKILL.md',
+        'packages/primitives/library/skill/SKILL.md',
+    ];
+    expect(required.filter((page) => !pages.includes(page))).toStrictEqual([]);
 }
 
 describe('declared', () => {

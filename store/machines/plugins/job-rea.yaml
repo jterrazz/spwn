@@ -1,0 +1,23 @@
+kind: plugin
+summary: 'Reverse Engineer Anything (REA) for inspecting local artifacts with a coding agent.'
+provides:
+    [rea, rea-check, rea-source, apktool, kuna, wasm-objdump, wasm-validate, wasm2wat, wat2wasm]
+requires:
+    - '@spwn/job-node'
+    - '@spwn/job-formats'
+    - '@spwn/job-ghidra'
+    - '@spwn/curl'
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/share/job-rea-7.2.0-cf759fc5/.whole }
+checks:
+    - name: rea-ready
+      summary: 'Whether Reverse Engineer Anything has the expected release, source and manual.'
+      read: [rea-check, rea-ready]
+      values:
+          ok: 'rea-ready: ok'
+          broken: 'rea-ready: broken'
+      fix: 'Move the affected job-rea folder out of ~/.local/share, remove @spwn/job-rea from the machine and apply the job again.'

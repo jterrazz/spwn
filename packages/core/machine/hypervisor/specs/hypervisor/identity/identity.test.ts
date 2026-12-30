@@ -8,12 +8,15 @@ const marker = `${folder}/.spwn-guest`;
 const image = `${folder}/disk.img`;
 
 async function diskChanged() {
+    // Given - a disk and an identity issued for its current guest
     const place = await disk();
     const { files } = place.lay(image, 'one', 0o600);
     const read = async (issue = false) => await identity(context, files, 'dev', issue);
     const issued = await read(true);
     const fresh = await read();
     const prior = await files.read(context, image, 10);
+
+    // When - replace the disk, request a new identity and empty its marker
     await files.write(context, image, {
         data: new TextEncoder().encode('two'),
         mode: 0o600,
@@ -22,6 +25,8 @@ async function diskChanged() {
     const other = await read();
     const renewed = await read(true);
     place.lay(marker, '', 0o600);
+
+    // Then - the identity is stable until replacement and an empty marker authorizes nothing
     expect([
         issued.length > 0,
         issued === fresh,
@@ -32,9 +37,12 @@ async function diskChanged() {
 }
 
 async function linked() {
+    // Given - the disk path links to an unrelated file
     const place = await disk();
     place.lay('other', 'unrelated', 0o600).link(image, '../../other');
     const outcome = await identity(context, place.files, 'dev', true).catch(() => 'refused');
+
+    // Then - identity issuance fails without leaving a marker
     expect([outcome, place.there(marker)]).toStrictEqual(['refused', false]);
 }
 

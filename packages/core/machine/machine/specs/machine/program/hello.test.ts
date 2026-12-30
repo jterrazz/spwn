@@ -1,7 +1,11 @@
 import { answers } from '../../../internal/domain/program.ts';
 
 function versionMatches(output: string, wanted: boolean): void {
-    expect(answers(output, 'v1.2.3')).toBe(wanted);
+    // Given - the first line returned by a guest program
+    const matches = answers(output, 'v1.2.3');
+
+    // Then - only version 1.2.3 matches, with an optional v and optional build details
+    expect(matches).toBe(wanted);
 }
 
 describe('hello', () => {

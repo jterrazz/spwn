@@ -239,12 +239,15 @@ describe('runs', () => {
 });
 
 async function takenName(): Promise<void> {
+    // Given - a guest already owns the name dev
     const shelf = inProcess();
     const [home, run] = program(shelf);
 
+    // When - request the name through setup and its preview
     const answer = await run('init', '--name', 'dev');
     const planned = await run('init', '--name', 'dev', '--plan');
 
+    // Then - both attempts refuse the name before writing a record or creating a folder
     expect([answer, planned, await rows(shelf), listed(home)]).toStrictEqual([
         [2, '', 'setup.name-taken: dev'],
         [2, '', 'setup.name-taken: dev'],
@@ -254,12 +257,15 @@ async function takenName(): Promise<void> {
 }
 
 async function firstRunFiles(): Promise<void> {
+    // Given - an account without any setup marker
     const shelf = inProcess();
     const [home, run] = program(shelf);
 
+    // When - name the host and try the retired ownership command
     const named = await run('init', '--name', 'macbook');
     const [exit, answered, refused] = await run('setup', 'own', '--yes');
 
+    // Then - the new name is accepted without creating an ownership marker or enabling the old command
     expect([
         named[0],
         existsSync(join(home, '.config')),
@@ -270,12 +276,14 @@ async function firstRunFiles(): Promise<void> {
 }
 
 async function unnamedPlan(): Promise<void> {
+    // Given - a new Mac has no saved name
     const shelf = inProcess();
     const [home, run] = program(shelf);
 
     const [exit, answered] = await run('init', '--plan');
     const said = String(answered);
 
+    // Then - the preview describes the future name and folders and writes nothing
     expect([
         exit,
         said.includes('keep the name given with --name in the memory of the engine'),

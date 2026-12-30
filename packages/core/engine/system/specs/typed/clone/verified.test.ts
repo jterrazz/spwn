@@ -336,7 +336,7 @@ onGuest('a clone verified on the real system', () => {
         // When - its origin is read
         const told = await thrown(async () => await typed.origin(context, at));
 
-        // Then - it has none, the included file unread
-        expect(told).toBeInstanceOf(Error);
+        // Then - the local lookup finds no origin despite the value in the included file
+        expect(told).toMatchObject({ name: 'FailureError', message: 'system.failed: git config:' });
     });
 });

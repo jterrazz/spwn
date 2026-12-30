@@ -3,8 +3,11 @@ import { recording, recordPart, recordTarget } from '@spwn/core/kernel/confirmat
 import { clocked, context, refusedAct } from '../../../__tests__/journal/acts.ts';
 
 async function first(): Promise<void> {
+    // Given - a journal with one entry from before actor and timing information was recorded
     const { journal, shelf } = clocked();
     await journal.keep(context, 'machine.start', undefined);
+
+    // When - record a user action, a refused repair and scheduled cleanup, then reopen the journal
     const act = recording(context, 'machine.start');
     recordTarget(act, 'machine.stop', 'nested');
     recordTarget(act, 'machine.start', 'dev');
@@ -22,6 +25,8 @@ async function first(): Promise<void> {
     const read = clocked(shelf).journal.calls.find((one) => one.meta().name === 'journal.show');
     const before = { at: '2026-11-30T12:00:00Z', call: 'machine.start', outcome: 'done' };
     const result1 = await read?.invoke(context, '{}');
+
+    // Then - the old line and the new targets, actors and durations survive a restart
     expect(result1).toStrictEqual({
         damaged: [],
         lines: [

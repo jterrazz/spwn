@@ -110,32 +110,34 @@ function leftOut(call: string, document: unknown): readonly string[] {
 }
 
 function inertJournal(): void {
+    // Given - a manager writes terminal control codes and a second line that looks like a machine creation
     const output = 'install\u001B[2J\rover\u009B31m\u0007\t\nmachines.create done';
     const document = {
         lines: [{ at: 'now', call: 'plugins.install', outcome: 'done', output }],
         damaged: [],
     };
     const call = 'journal.show';
+
+    // When - present the journal entry for a person, a pipe and a JSON reader
     const view = present(call, document);
     if (view === undefined) {
         throw new Error('missing journal');
     }
-    const marked = '| install\\u{1b}[2J\\u{d}over\\u{9b}31m\\u{7}\\u{9}\n  | machines.create done';
     const forms = [person, pipe].map((form) => write(form, view));
-    expect(
-        forms.map((said) => [
-            said.includes(marked),
-            said.includes('\u001B[2J'),
-            said.includes('\r'),
-            said.includes('\u009B'),
-        ]),
-    ).toStrictEqual([
-        [true, false, false, false],
-        [true, false, false, false],
-    ]);
     const out = new Written();
     new Json(out).answer({ call, document, words: '' });
-    expect(JSON.parse(out.said)).toMatchObject({ data: document });
+
+    // Then - both terminals quote the second line and escape controls while JSON preserves the original bytes
+    const marked =
+        '| install\\u{1b}[2J\\u{d}over\\u{9b}31m\\u{7}\\u{9}\n  | machines.create done\n';
+    expect(forms).toStrictEqual([
+        '\u001B[2mat\u001B[0m   \u001B[2mcall\u001B[0m             \u001B[2moutcome\u001B[0m  ' +
+            '\u001B[2mfailure\u001B[0m  \u001B[2moutput\u001B[0m\n' +
+            `now  \u001B[1mplugins.install\u001B[0m  \u001B[32m●\u001B[0m done            ${marked}` +
+            '\u001B[2mdamaged\u001B[0m\n',
+        `now\tplugins.install\tdone\t\t${marked}`,
+    ]);
+    expect(JSON.parse(out.said)).toStrictEqual({ data: document, citation: null, machine: null });
 }
 
 describe('forms', () => {

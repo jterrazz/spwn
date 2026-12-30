@@ -125,14 +125,18 @@ describe('recorded', () => {
         ]);
         await dev.command(...installing(needing));
 
-        // Then - alone it is refused by the name of the one that needs it, and nothing ran
+        // When - try to remove the dependency alone, then remove both together
         const [refused, , error] = await dev.command(...removal(name));
-        expect([refused, ran(back)]).toStrictEqual([2, 0]);
-        expect(error).toContain(`plugins.still-needed: ${needing} needs ${name}`);
+        const calls = ran(back);
         const record = await recordOf(dev.shelf, context, name);
-        expect(record).toBeDefined();
         const [exit] = await dev.command(...removal(needing, name));
-        expect([exit, ran(back)]).toStrictEqual([0, 1]);
+        const after = await recordOf(dev.shelf, context, name);
+
+        // Then - the refusal preserves the script and the joint removal runs it exactly once
+        expect([refused, calls]).toStrictEqual([2, 0]);
+        expect(error).toContain(`plugins.still-needed: ${needing} needs ${name}`);
+        expect(record?.removal).toStrictEqual({ root: false, script: back });
+        expect([exit, ran(back), after]).toStrictEqual([0, 1, undefined]);
     });
 
     test('a file that no longer names what another installed plugin needs leaves it there', async () => {

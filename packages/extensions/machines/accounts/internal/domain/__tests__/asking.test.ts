@@ -151,6 +151,16 @@ describe('asking', () => {
         const said = Array.from({ length: 1000 }, () => 'x'.repeat(1000));
 
         // Then - the code is still found
-        expect(shown(github, ...said, '\n', first)).toHaveLength(1);
+        expect(shown(github, ...said, '\n', first)).toStrictEqual([
+            { address: page, code: '1A2B-3C4D' },
+        ]);
+    });
+
+    test('a line cannot complete a prompt that has left the last 4096 characters', () => {
+        // Given - a prompt followed by a screenful of blanks, then an unrelated line
+        const past = ['One-time code:', ' '.repeat(4096), '9Z8Y-7X6W\n'];
+
+        // Then - only the fresh prompt and its code are shown
+        expect(shown(github, ...past, first)).toStrictEqual([{ address: page, code: '1A2B-3C4D' }]);
     });
 });

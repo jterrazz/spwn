@@ -1,7 +1,7 @@
 import { FILES } from './files.ts';
 
 const PLUGINS =
-    'actionlint age agent-browser agent-desktop analyst-skills ansible-lint ansible ast-grep authorized-key automatic-updates bat bitwarden bookkeeper-skills browser-use build-essential bun ccusage claude-code claude-desktop clock-synced cocoapods compressor coreutils developer-skills dia difftastic discord disk-used dock docker duckdb eza fd ffmpeg filevault final-cut-pro firewall font-jetbrains-mono fonts gatekeeper gh ghostty git-filter-repo git-identity git-signing git github-mcp google-chrome gotestsum gpg hcloud helm helmfile herdr-app homebrew hushlogin hyperfine hyperframes-chrome hyperframes-quiet hyperframes infisical jq jump-desktop-connect jump-desktop jupyterlab k3d kubeconform kubectl libreoffice logic-pro mas mise never-sleeps node notion office-skills ohmyzsh passepartout pending-updates pipifier playwright-mcp poppler postgresql-client qmd qrencode raindrop rclone remote-login remotion-skills restart-after-power-cut ripgrep rtk rustup screen-lock sevenzip shellcheck sip ssh-key starship support-skills system terraform tesseract time-machine tmux uv watchman x xcodegen yt-dlp zed zoxide zsh zstd'.split(
+    'actionlint age agent-browser agent-desktop analyst-skills ansible-lint ansible ast-grep authorized-key automatic-updates bat bitwarden bookkeeper-skills browser-use build-essential bun ccusage claude-code claude-desktop clock-synced cocoapods compressor coreutils developer-skills dia difftastic discord disk-used dock docker duckdb eza fd ffmpeg filevault final-cut-pro firewall font-jetbrains-mono fonts gatekeeper gh ghostty git-filter-repo git-identity git-signing git github-mcp google-chrome gotestsum gpg hcloud helm helmfile herdr-app homebrew hushlogin hyperfine hyperframes-chrome hyperframes-quiet hyperframes infisical job-formats job-ghidra job-rea jq jump-desktop-connect jump-desktop jupyterlab k3d kubeconform kubectl libreoffice logic-pro mas mise never-sleeps node notion office-skills ohmyzsh passepartout pending-updates pipifier playwright-mcp poppler postgresql-client qmd qrencode raindrop rclone remote-login remotion-skills restart-after-power-cut reverse-engineer-sample ripgrep rtk rustup screen-lock sevenzip shellcheck sip ssh-key starship system terraform tesseract time-machine tmux uv watchman x xcodegen yt-dlp zed zoxide zsh zstd'.split(
         ' ',
     );
 export const IMAGES = ['macos-xcode', 'macos', 'ubuntu-24.04'];
@@ -24,10 +24,10 @@ const SHIPPED = [
         'Match receipts to bank statements and list what does not add up.',
     ],
     [
-        'customer-support',
-        'Customer support',
-        'headset',
-        'Sort support tickets by urgency and draft replies for you to review.',
+        'reverse-engineer',
+        'Reverse engineer',
+        'search',
+        'Compare builds with REA and explain how a feature changed.',
     ],
     [
         'video-editor',

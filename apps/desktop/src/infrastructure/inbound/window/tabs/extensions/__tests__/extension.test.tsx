@@ -16,9 +16,11 @@ const DEVICE = { device: true, id: 'mac-mini' } as const;
 const SAID = 'The engine does not answer.';
 
 async function storageHere() {
+    // Given - the guest has no disk reading
     const got = heard();
     const { Tab } = storage;
 
+    // When - open Storage for the guest
     const result = await component.render(
         drawn(
             <Tab machine="domekitchen-linux" />,
@@ -38,6 +40,7 @@ async function storageHere() {
         },
     );
 
+    // Then - the tab explains which disk could not be read and offers no invented cleanup or schedule
     expect(result.content.text).not.toContain('spwn storage free');
     expect(result.content.text).not.toContain('spwn-next storage free');
     expect(result.content.text).not.toContain('03:22');

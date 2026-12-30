@@ -16,7 +16,7 @@ function budgetOf(route: string, width: Width): number | undefined {
     return budgets.length === 0 ? undefined : Math.min(...budgets);
 }
 
-export const ROUTES = [...new Map(STATES.map((state) => [state.route, state])).values()];
+const ROUTES = [...new Map(STATES.map((state) => [state.route, state])).values()];
 
 // invariant: every route is checked twice: on the fixture as the demo draws it, and on the fixture answering as the
 // invariant: engine does today (`?unserved`: what no engine call serves is unserved), where no demo page exists to

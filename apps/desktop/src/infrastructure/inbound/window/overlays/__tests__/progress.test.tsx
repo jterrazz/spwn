@@ -33,8 +33,11 @@ describe('progress', () => {
                 seed,
             );
 
-            // Then - nothing ran before the answer
-            expect(engine.of('machinefile.apply')).toHaveLength(0);
+            // Then - Lab started once and the plan still waits for approval
+            expect(engine.of('machines.start').map(({ word }) => word)).toStrictEqual([
+                { confirmed: true, target: 'lab-2' },
+            ]);
+            expect(engine.of('machinefile.apply')).toStrictEqual([]);
         },
     );
 
@@ -43,13 +46,17 @@ describe('progress', () => {
         const { engine } = await spawn('relaunch', async (visitor, { fleet }) => {
             await visitor.click(button('Continue'));
             await visitor.see(button('Start', { exact: false }));
+            // When - a check refreshes the list just as the owner agrees to start Lab
             await fleet.run(checking('lab-2'), { kind: 'yes' });
             document.querySelector<HTMLElement>('[role=alertdialog] .pri')?.click();
             await visitor.see(button('Apply 1 step', { exact: false }));
         });
 
-        // Then - the start was sent once, on the new list
-        expect(engine.of('machines.start')).toHaveLength(1);
+        // Then - the refreshed list still starts only Lab and installs nothing yet
+        expect(engine.of('machines.start').map(({ word }) => word)).toStrictEqual([
+            { confirmed: true, target: 'lab-2' },
+        ]);
+        expect(engine.of('machinefile.apply')).toStrictEqual([]);
     });
 
     test('a list that does not come back pauses in plain words and asks nothing of the guest', async () => {

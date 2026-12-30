@@ -254,7 +254,6 @@ const JOB_ICONS: Readonly<Record<string, IconName>> = {
     chart: 'chart',
     code: 'code',
     film: 'film',
-    headset: 'headset',
     pen: 'pen',
     scale: 'scale',
     search: 'search',

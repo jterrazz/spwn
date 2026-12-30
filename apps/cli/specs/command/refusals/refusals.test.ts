@@ -1,6 +1,5 @@
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
-import { channels } from '@spwn/core/kernel/program/channels';
 import type { Channel } from '@spwn/core/kernel/program/channels';
 import { followsAnother, noFile } from '@spwn/core/machine/machinefile/contract/modes';
 import { describe, expect, test } from 'vitest';
@@ -34,12 +33,16 @@ const followsRepair =
 const followsWhen =
     'the machine follows another file, and only the file it follows is applied to it';
 
-const all = Object.keys(channels).filter((one): one is Channel => one in channels);
+const distributions = [
+    ['next', 'Spwn Next', 'spwn-next'],
+    ['release', 'Spwn', 'spwn'],
+] as const;
 
 // invariant: the terminal rewrites no word of a refusal: its sentence and its repair reach it filled, with the names a
 // person wrote in them, and are said as they came, as what it is about, its cause and the values of a document are; so
 // the text says what `--json` says. The line that applies a plan, which the terminal composes, names this program.
 function programWords(): void {
+    // Given - Spwn Next prints a refusal and a journal containing the literal command spwn apply
     const errors = new Written();
     const out = new Written();
     const drawing = new Drawn({
@@ -51,6 +54,8 @@ function programWords(): void {
         refusals: pipe,
         said: {},
     });
+
+    // When - render the refusal, journal and a plan
     drawing.refuse({
         code: 'demo.refused',
         cause: 'a log line says `spwn apply`',
@@ -76,6 +81,7 @@ function programWords(): void {
         words: '',
     });
 
+    // Then - quoted data keeps its spelling and the generated apply command uses spwn-next
     expect(errors.said).toBe(
         'nothing ran: `spwn-next machinefile plan` first: spwn apply: a log line says `spwn apply`\n  repair: try `spwn-next machines delete spwn mini`, or run `spwn-next machinefile apply` again\n',
     );
@@ -156,7 +162,10 @@ describe('refusals', () => {
 
     // invariant: the sentences the command line says of its app name that app as its channel names it, and its command
     // by the channel's program: the release says Spwn and `spwn`, next says Spwn Next and `spwn-next`.
-    test.each(all)('%s: the command line names its channel’s app and its program', channelWords);
+    test.each(distributions)(
+        '%s: the command line names its channel’s app and its program',
+        channelWords,
+    );
 
     // invariant: the words the command line prints of a refusal are screened wherever they came from: a failure whose
     // subject was written whole, and what refused to start the desktop app.
@@ -233,13 +242,14 @@ describe('refusals', () => {
         ]);
     });
 
-    test('testOnlyTheProgramsOwnWordsNameThisChannelsProgram', programWords);
+    test('only generated commands take the program name of this channel', programWords);
 });
 
-function channelWords(channel: Channel): void {
+function channelWords(channel: Channel, app: string, leaf: string): void {
+    // Given - a named distribution channel with its own desktop app and executable
     const said = sayings(channel);
-    const { app, leaf } = channels[channel];
 
+    // Then - the repair opens that app and the progress message points to the same executable
     expect(said['not-open']?.repair).toBe(`open it: ${leaf} open`);
     expect(['not-open', 'opening', 'not-opened'].map((id) => said[id]?.says)).toStrictEqual([
         `${app} is not open`,

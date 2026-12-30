@@ -347,26 +347,38 @@ describe('exposed', () => {
         expect(none.html.text).toContain('class="fig none"');
     });
 
-    test('on the engine, Usage draws its series, a sample never read as a gap', async () => {
-        // Given - an engine that serves three samples, the second never read
+    test('on the engine, Usage shows the peak load, memory limit and gaps of each series', async () => {
+        // Given - an hour with no second reading of load and no first reading of memory
         const { Tab } = usage;
-        const series = { bars: [12, 12, 40], gaps: [1], max: 100 };
+        const cpu = { bars: [12, 12, 40], gaps: [1], max: 100 };
+        const memory = { bars: [0, 3, 5], gaps: [0], max: 8 };
+        const charts: { gaps: boolean[]; label: null | string }[] = [];
 
         // When - the tab is drawn
         const result = await component.render(
             drawn(
                 <Tab machine="domekitchen-linux" />,
-                engine({ usage: () => answered(series) }),
+                engine({ usage: (_, metric) => answered(metric === 'cpu' ? cpu : memory) }),
                 heard(),
             ),
             async (visitor) => {
-                await visitor.see(heading('Load'));
+                await visitor.see(heading('Memory'));
+                for (const graph of document.querySelectorAll('[role="img"]')) {
+                    charts.push({
+                        gaps: [...graph.children].map((bar) => bar.classList.contains('gap')),
+                        label: graph.getAttribute('aria-label'),
+                    });
+                }
             },
         );
 
-        // Then - two charts, each with one gap
-        expect(result.html.text.match(/class="gap"/gu)?.length).toBe(2);
-        expect(result.html.text.match(/role="img"/gu)?.length).toBe(2);
+        // Then - each chart names the hour, reports its own values and leaves only its missing bar blank
+        expect(charts).toStrictEqual([
+            { gaps: [false, true, false], label: 'Load over 1 h' },
+            { gaps: [true, false, false], label: 'Memory over 1 h' },
+        ]);
+        expect(result.content.text).toContain('Peak 40%');
+        expect(result.content.text).toMatch(/max 8\sGB/u);
     });
 
     test('the accounts read before the tab was opened say as of when, and those read since say nothing', async () => {

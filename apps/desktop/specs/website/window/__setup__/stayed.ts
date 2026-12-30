@@ -26,9 +26,13 @@ async function laid(page: Page): Promise<readonly string[]> {
 export async function staying(
     page: Page,
     asked: Parameters<typeof failing>[1],
+    afterBaseline?: () => Promise<void>,
 ): Promise<readonly string[]> {
     const ready = await failing(page, asked);
     const before = await laid(page);
+    if (afterBaseline !== undefined) {
+        await afterBaseline();
+    }
     await page.waitForTimeout(STAYS);
     const after = await laid(page);
     const longest = before.length > after.length ? before : after;

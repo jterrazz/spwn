@@ -1,6 +1,7 @@
 import { timeMachine } from '../../../internal/application/reads/disk.ts';
 
 function backup(sample: string, zone: string, local: string, instant: string): void {
+    // Given - a backup path from a Mac whose time zone may differ from the reading process
     const [shell, flag, script] = timeMachine.asks[0] ?? [];
     const source = (script ?? '').replace('/usr/bin/tmutil latestbackup', 'echo "$BACKUP"');
     expect(source).not.toContain('tmutil');
@@ -13,6 +14,8 @@ function backup(sample: string, zone: string, local: string, instant: string): v
         '}',
         source.replace('/bin/date ', 'convert '),
     ].join('\n');
+
+    // When - read the path from three different process zones
     const results = ['UTC', 'Europe/Paris', 'America/New_York'].map((processZone) => {
         const run = Bun.spawnSync([shell ?? '', flag ?? '', date], {
             cwd: '/',
@@ -23,6 +26,8 @@ function backup(sample: string, zone: string, local: string, instant: string): v
         return [run.exitCode, output, taken];
     });
     const expected = [0, `${local}\n`, instant];
+
+    // Then - all three processes return the same local timestamp and instant
     expect(results).toStrictEqual([expected, expected, expected]);
 }
 

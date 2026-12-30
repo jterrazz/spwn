@@ -11,6 +11,7 @@ const { Page } = module;
 const SAID = 'The engine does not answer.';
 
 async function listedCards() {
+    // Given - Network is open on a fleet with six installed extensions
     const got = heard();
     const route = { id: 'network', page: 'extension' } as const;
 
@@ -21,6 +22,7 @@ async function listedCards() {
         },
     );
 
+    // Then - all six cards appear and Ports can be opened on the Mac mini
     expect(result.content.text).toContain('6 installed');
     expect(result.html.text.match(/class="ecard/gu)?.length).toBe(6);
     expect(result.html.text).toMatch(
@@ -31,8 +33,10 @@ async function listedCards() {
 }
 
 async function openCard() {
+    // Given - the extension list already shows one open card
     const got = heard();
 
+    // When - open the Servers card
     await component.render(
         drawn(<Page route={{ page: 'extensions' }} />, fixture(), got),
         async (visitor) => {
@@ -40,6 +44,7 @@ async function openCard() {
         },
     );
 
+    // Then - Servers replaces the current extension in the same window
     expect(got.opened).toStrictEqual([{ id: 'servers', page: 'extension' }]);
 }
 

@@ -70,7 +70,7 @@ describe('shelved', () => {
         // Given - three names of Machinefiles
         // Then - the computer goes, a name without it stays
         expect(jobName("Software developer's computer")).toBe('Software developer');
-        expect(jobName('Customer support computer')).toBe('Customer support');
+        expect(jobName('Reverse engineer computer')).toBe('Reverse engineer');
         expect(jobName('Build bench')).toBe('Build bench');
     });
 });

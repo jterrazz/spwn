@@ -91,13 +91,13 @@ describe('crumbs', () => {
 
     test('a computer still being made is named under this device', () => {
         // Given - a page opened at the press, before the fleet lists its computer
-        const making = { ...SHOWN, creating: { 'lab-2': 'Support' } };
+        const making = { ...SHOWN, creating: { 'lab-2': 'Reverse engineer' } };
         const labels = crumbs(parsed('#/machine/lab-2/overview').route, making).map(
             (one) => one.label,
         );
 
         // Then - the name its owner gave it, never an empty path
-        expect(labels.slice(-2)).toStrictEqual(['Support', 'Overview']);
+        expect(labels.slice(-2)).toStrictEqual(['Reverse engineer', 'Overview']);
         expect(labels).toHaveLength(3);
     });
 });

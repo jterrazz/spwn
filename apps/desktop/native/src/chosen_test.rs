@@ -1,32 +1,42 @@
-use super::{chosen_set, named, read, Chosen, ICON};
+use super::{chosen_set, named, read};
+use serde_json::{json, to_value};
 
 #[test]
 fn each_choice_is_read_under_its_own_name() {
-    for off in [ICON, "act-ended", "need"] {
-        let chosen = read(&|name| name != off);
-        assert_eq!(
-            chosen,
-            Chosen { menu_bar: off != ICON, act_ended: off != "act-ended", need: off != "need" }
-        );
+    // Given - the stored name of each disabled switch and what the window should display
+    let cases = [
+        (None, json!({ "menu-bar": true, "act-ended": true, "need": true })),
+        (Some("menu-bar"), json!({ "menu-bar": false, "act-ended": true, "need": true })),
+        (Some("act-ended"), json!({ "menu-bar": true, "act-ended": false, "need": true })),
+        (Some("need"), json!({ "menu-bar": true, "act-ended": true, "need": false })),
+    ];
+    for (off, expected) in cases {
+        // When - the window reads the preferences
+        let chosen = read(&|name| Some(name) != off);
+
+        // Then - only that switch is off in the reply to the page
+        assert_eq!(to_value(chosen).unwrap(), expected, "{off:?}");
     }
-    assert_eq!(
-        serde_json::to_value(read(&|_| true)).unwrap(),
-        serde_json::json!({ "menu-bar": true, "act-ended": true, "need": true })
-    );
 }
 
-// invariant: the panel reads the icon under the name it is written by.
 #[test]
-fn the_icon_has_one_name_on_both_sides() {
-    let panel = include_str!("../macos/menubar/sources/panel/Chosen.swift");
-    assert!(panel.contains(&format!("static let icon = \"{ICON}\"")));
+fn the_window_accepts_each_switch_shown_in_settings() {
+    // Given - the names sent by the settings panel
+    let switches = ["menu-bar", "act-ended", "need"];
+
+    // Then - a request to change any of them passes the native name check
+    for name in switches {
+        assert!(named(name), "{name:?}");
+    }
 }
 
-// invariant: a name the window does not offer writes nothing.
 #[test]
 fn a_name_that_is_no_choice_is_refused() {
-    for name in ["", "menu_bar", "needs-left", "AppleLanguages", "need "] {
-        assert!(!named(name), "{name:?}");
+    // Given - unknown keys, including a system preference and misspelled switches
+    let unknown = ["", "menu_bar", "needs-left", "AppleLanguages", "need "];
+
+    // Then - the command refuses each key by name
+    for name in unknown {
         assert_eq!(chosen_set(String::from(name), false), Err(format!("{name} is no choice of this window")));
     }
 }

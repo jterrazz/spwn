@@ -271,12 +271,14 @@ describe('landing', () => {
 });
 
 async function missingTart(): Promise<void> {
+    // Given - a host outside macOS with no installed guest manager
     const folder = await disk(leaf);
     const runner = new Runner({
         '/usr/bin/curl': fetching(archive),
         '/usr/bin/tar': unpacking('a program\n'),
     });
 
+    // When - try to open the hypervisor
     const opened = await code(
         owned(
             context,
@@ -291,5 +293,6 @@ async function missingTart(): Promise<void> {
         ),
     );
 
+    // Then - opening reports the missing manager and creates no files
     expect([opened, folder.names()]).toStrictEqual(['hypervisor.tart-missing', []]);
 }

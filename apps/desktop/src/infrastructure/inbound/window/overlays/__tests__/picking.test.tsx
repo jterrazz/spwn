@@ -26,8 +26,11 @@ const both = ({ library }: Pick<View, 'library'>): readonly LibraryEntry[] =>
 
 // value: the sheet with no entry asked, on a library whose first image is not on this Mac and whose second is.
 function hereFirst(): void {
+    // Given - a Library with two systems and a Mac that may already hold an image
     const { view } = alone();
     const library = both(view);
+
+    // Then - the sheet prefers the local Ubuntu image and falls back to macOS without it
     expect(spawnOf({ view: { ...view, images: IMAGES, library } }).machinefile).toBe(
         '@spwn/ubuntu-24.04',
     );

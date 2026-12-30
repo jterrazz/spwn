@@ -8,6 +8,7 @@ import { brokeAct, clocked, context } from '../../../__tests__/journal/acts.ts';
 const token = ['sk', 'ant-api03-abcdefghijklmnopqrstuv'].join('-');
 
 async function screenedOutput(): Promise<void> {
+    // Given - a manager writes multiple streams including sensitive and oversized output
     const { journal, shelf } = clocked();
     const act = recording(context);
     managerOutput(act, { output: 'first\nsecond', errors: `warning ${token}` });
@@ -15,6 +16,8 @@ async function screenedOutput(): Promise<void> {
     await journal.keep(act, 'plugins.install', undefined);
     const rows = await shelf.all(context);
     const stored = new TextDecoder().decode(rows[0]?.document);
+
+    // Then - the saved text preserves safe lines, omits the private value and marks truncation
     expect(stored).toContain(String.raw`first\u000asecond\u000awarning withheld`);
     expect(stored).not.toContain(token);
     expect(stored).toContain('…');
@@ -22,12 +25,15 @@ async function screenedOutput(): Promise<void> {
 }
 
 async function multiline(): Promise<void> {
+    // Given - a failed action wrote a sensitive header followed by another line
     const { journal, shelf } = clocked();
     const act = recording(context);
     managerOutput(act, {
         output: `Authorization: Bearer ${token}\nnext diagnostic`,
         errors: `?token=${token}\nlast diagnostic`,
     });
+
+    // When - save the failed action and read the journal through the command
     await journal.keep(act, 'machine.start', brokeAct.of('dev'));
     const stored = await shelf.all(context);
     const bytes = new TextDecoder().decode(stored[0]?.document);
@@ -35,6 +41,8 @@ async function multiline(): Promise<void> {
         'journal',
         'show',
     ]);
+
+    // Then - the stored entry and the command output retain the failure without the sensitive text
     expect(exit).toBe(0);
     expect([bytes, shown].some((text) => text.includes(token))).toBe(false);
     expect(JSON.parse(bytes)).toStrictEqual({
@@ -62,6 +70,7 @@ async function multiline(): Promise<void> {
 }
 
 async function largeJournal(): Promise<void> {
+    // Given - a hundred actions have enough manager output to overflow a reply
     const { journal, shelf } = clocked();
     const output = '\u0001'.repeat(16_384);
     const act = recording(context);
@@ -69,6 +78,8 @@ async function largeJournal(): Promise<void> {
     for (let i = 0; i < 100; i += 1) {
         await journal.keep(act, i === 0 ? 'machine.start' : 'machine.stop', undefined);
     }
+
+    // When - request the complete journal and compare it with the first saved entry
     const [exit, shown] = await new Program({ calls: journal.calls, name: 'spwn' }).told(context, [
         'journal',
         'show',
@@ -76,6 +87,8 @@ async function largeJournal(): Promise<void> {
     const stored = await shelf.all(context);
     const first = new TextDecoder().decode(stored[0]?.document);
     const read: unknown = JSON.parse(shown);
+
+    // Then - every action remains visible, omissions are explicit and the original bytes stay stored
     expect(read).toMatchObject({ damaged: [] });
     expect(new TextEncoder().encode(shown).length).toBeLessThan(8 * 1024 * 1024);
     expect([

@@ -41,9 +41,17 @@ describe('effecttest', () => {
         // Given - the effect proved above, its step handed a text
         const given = editor([setEditor.handed('vi')], unsetEditor);
 
-        // Then - it says that no fake system takes it
-        const said = check(given, 'vi').filter((one) => one.includes('it is handed an input'));
-        expect(said.length).toBeGreaterThan(0);
+        // Then - on every ground the set requires a real shell and its undo has no proof
+        expect(check(given, 'vi')).toStrictEqual(
+            places.flatMap((where) => {
+                const system = where.startsWith('macos') ? 'macos' : 'ubuntu-24.04';
+                const undo = unproven('git config --global --unset-all core.editor', system);
+                return [
+                    `git-editor on ${where}: set "vi", step 1 (open vi): it is handed an input, which no fake system takes: prove it on a real shell`,
+                    `git-editor on ${where}: undo "vi", step 1 (open the default): ${undo}`,
+                ];
+            }),
+        );
     });
 
     test('testAnEffectThatLeavesAKeyBehindIsRefusedOnEachSystem', () => {

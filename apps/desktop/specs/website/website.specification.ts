@@ -5,6 +5,7 @@ import { afterAll } from 'vitest';
  * The desktop as a visitor meets it: the proof build, which draws the window on the fixture with no engine behind it,
  * built once by the script that runs the stories (`test:stories`) and served for a real browser. A story opens
  * `proof.html` on a route, `#/overview`, with the words of its address (`proof.ts`).
+ * `?native` opens the development entry on that fleet. A Tauri IPC stand-in records the first frame requested by the app.
  */
 export const { cleanup, url } = await specification.website({
     server: {

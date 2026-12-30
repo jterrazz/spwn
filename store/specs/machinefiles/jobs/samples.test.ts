@@ -152,9 +152,59 @@ chmod +x "$2/rtk"`,
         ]);
     });
 
+    test('two builds leave a checked report and a failed comparison clears it', () => {
+        // Given - a local compiler and a reader that lists the two public interfaces
+        const { fake, run, sample } = guest();
+        const script = readFileSync(join(plugins, 'reverse-engineer-sample/run.sh'), 'utf8');
+        fake('clang', 'for last; do :; done; printf "library" > "$last"');
+        fake(
+            'rea',
+            'test "$1" = inspect-artifact && test "$3" = --json || exit 1\necho \'{"subject":{"identity":{"format":"elf","architecture":"arm64"}}}\'',
+        );
+        fake(
+            'llvm-nm',
+            [
+                'for last; do :; done',
+                'echo palette_version',
+                'case "$last" in *before.so) echo palette_rgb ;; *after.so) echo palette_rgba ;; esac',
+            ].join('\n'),
+        );
+        const report = join(sample, 'report.md');
+        const changes = join(sample, 'changes.json');
+
+        // Then - the report and the machine-readable result agree, and a bad rerun leaves neither
+        expect(run(script)).toBe(0);
+        expect(readFileSync(report, 'utf8')).toContain('Removed `palette_rgb`');
+        expect(JSON.parse(readFileSync(changes, 'utf8'))).toStrictEqual({
+            added: ['palette_rgba'],
+            removed: ['palette_rgb'],
+            retained: ['palette_version'],
+        });
+        fake('llvm-nm', 'echo palette_version');
+        expect(run(script)).not.toBe(0);
+        expect([existsSync(report), existsSync(changes)]).toStrictEqual([false, false]);
+    });
+
+    test('a failed REA inspection leaves no success report', () => {
+        // Given - the compiler works but the first artifact cannot be identified
+        const { fake, run, sample } = guest();
+        const script = readFileSync(join(plugins, 'reverse-engineer-sample/run.sh'), 'utf8');
+        fake('clang', 'for last; do :; done; printf "library" > "$last"');
+        fake('rea', `touch "${sample}/inspected"; echo "{}"`);
+        const report = join(sample, 'report.md');
+        writeFileSync(report, 'previous run');
+
+        // Then - symbol comparison never starts and the obsolete report is gone
+        fake('llvm-nm', `touch "${sample}/comparison"`);
+        expect(run(script)).not.toBe(0);
+        expect(existsSync(report)).toBe(false);
+        expect(existsSync(join(sample, 'inspected'))).toBe(true);
+        expect(existsSync(join(sample, 'comparison'))).toBe(false);
+    });
+
     test.each([
         ['developer', 'developer-sample/run.sh'],
-        ['customer-support', 'support-sample/run.sh'],
+        ['reverse-engineer', 'reverse-engineer-sample/run.sh'],
         ['data-analyst', 'notebook-sample/notebook.sh'],
         ['bookkeeper', 'bookkeeper-sample/run.sh'],
         ['video-editor', 'video-sample/render.sh'],
@@ -172,7 +222,7 @@ chmod +x "$2/rtk"`,
 
     test.each([
         ['developer', 'developer-sample/run.sh', 'git'],
-        ['customer-support', 'support-sample/run.sh', 'jq'],
+        ['reverse-engineer', 'reverse-engineer-sample/run.sh', 'clang'],
         ['data-analyst', 'notebook-sample/notebook.sh', 'duckdb'],
         ['bookkeeper', 'bookkeeper-sample/run.sh', 'soffice'],
         ['video-editor', 'video-sample/render.sh', 'ffmpeg'],
@@ -192,14 +242,15 @@ chmod +x "$2/rtk"`,
 
     test('every job opens on one page, with the same first steps and its own next ones', () => {
         // Given - the first page of each job
-        const pages = ['developer', 'support', 'notebook', 'bookkeeper', 'video'].map((name) =>
-            readFileSync(join(plugins, `${name}-sample/start.md`), 'utf8').split('\n## '),
+        const pages = ['developer', 'reverse-engineer', 'notebook', 'bookkeeper', 'video'].map(
+            (name) => readFileSync(join(plugins, `${name}-sample/start.md`), 'utf8').split('\n## '),
         );
 
-        // Then - all say that own work waits for the sign-in and show the sample, then each has its part
+        // Then - the first task comes before sign-in, with a choice of where the agent works
         expect(new Set(pages.map(([first = '']) => first.trim())).size).toBe(1);
-        expect(pages[0]?.[0]).toContain('Your own work waits for one thing: Claude signed in');
-        expect(pages[0]?.[0]).toContain('job-sample');
+        expect(pages[0]?.[0]).toContain('needs no account');
+        expect(pages[0]?.[0]).toMatch(/job-sample.*claude auth login/su);
+        expect(pages[0]?.[0]).toContain('agent on your Mac');
         expect(new Set(pages.map(([, own]) => own)).size).toBe(5);
     });
 });

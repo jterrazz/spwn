@@ -138,14 +138,6 @@ const DRAWN = {
             <path d="M5.5 3v3h4V3M5 13V9h6v4" />
         </>
     ),
-    headset: (
-        <>
-            <path d="M3 10V8a5 5 0 0 1 10 0v2" />
-            <rect height="4" rx="1" width="2.5" x="2.5" y="9.5" />
-            <rect height="4" rx="1" width="2.5" x="11" y="9.5" />
-            <path d="M12.25 13.5c0 .9-1.5 1.5-3.25 1.5" />
-        </>
-    ),
     telescope: (
         <>
             <path d="m2.5 9.5 9-4.5 1.5 3-9 4.5z" />

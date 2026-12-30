@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { Step } from '../../../../../extension/vocabulary.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { home, plugin, removed, roots, run } from '../../../__tests__/plugin/files/home.ts';
 import { inWorld } from '../../../__tests__/plugin/store.ts';
@@ -25,6 +26,22 @@ function files(at: string): string[] {
         .toSorted();
 }
 
+const script = 'printf tool > "$HOME/.tool"\n';
+
+async function placement(): Promise<readonly Step[]> {
+    const dev = inWorld('linux', {
+        beside: new Map([[plugin, manifest]]),
+        files: new Map([
+            ['scripts/install.sh', script],
+            ['settings', 'managed\n'],
+        ]),
+        store: false,
+    });
+    const key = dev.part.keys?.find((one) => one.name === 'plugins');
+    const plan = await key?.prepare?.(background(), dev, JSON.stringify([plugin]), []);
+    return plan?.steps ?? [];
+}
+
 describe('installer', () => {
     afterEach(settled);
 
@@ -34,38 +51,37 @@ describe('installer', () => {
         }
     });
 
-    test.each([false, true])('only declared files are taken back, edited = %s', async (edit) => {
-        // Given - a prepared installer that writes outside the declared placement
+    test('install declares the settings and their mark but leaves the script output unowned', async () => {
+        // Given - the script also writes a tool outside the declared placement
         const at = home();
-        const body = 'printf tool > "$HOME/.tool"\n';
-        const dev = inWorld('linux', {
-            beside: new Map([[plugin, manifest]]),
-            files: new Map([
-                ['scripts/install.sh', body],
-                ['settings', 'managed\n'],
-            ]),
-            store: false,
-        });
-        const key = dev.part.keys?.find((one) => one.name === 'plugins');
-        const plan = await key?.prepare?.(background(), dev, JSON.stringify([plugin]), []);
-        const steps = plan?.steps ?? [];
-        const declared = steps.flatMap((step) => step.files());
+        const steps = await placement();
+        const before = files(at);
 
-        // When - the approved commands run in an empty temporary home
-        expect(files(at)).toStrictEqual([]);
-        expect(steps.map((step) => run(at, step))).toStrictEqual([0, 0]);
+        // When - the approved commands run in the temporary home
+        const exits = steps.map((step) => run(at, step));
 
-        // Then - only the declared file and its mark are known, the script warns about the rest
+        // Then - the warning identifies the script and only managed paths appear on the plan
+        const mark = '~/.config/spwn-next/placed/a6e5afa973d340980d9b488c98a97cc2';
+        expect(exits).toStrictEqual([0, 0]);
         expect(
             steps.filter((step) => step.unknown()[1]).map((step) => scriptOf(step).toString()),
-        ).toStrictEqual([body]);
-        expect([declared.includes('~/.config/tool.conf'), files(at)]).toStrictEqual([
-            true,
-            [...declared, '~/.tool'].toSorted(),
-        ]);
+        ).toStrictEqual(['printf tool > "$HOME/.tool"\n']);
+        expect(steps.flatMap((step) => step.files())).toStrictEqual(['~/.config/tool.conf', mark]);
+        expect({ before, after: files(at) }).toStrictEqual({
+            before: [],
+            after: [mark, '~/.config/tool.conf', '~/.tool'],
+        });
+        expect(readFileSync(join(at, '.config/tool.conf'), 'utf8')).toBe('managed\n');
+    });
+
+    test.each([false, true])('only declared files are taken back, edited = %s', async (edit) => {
+        // Given - the installer placed a managed file and its script wrote an extra tool
+        const at = home();
+        const steps = await placement();
+        expect(steps.map((step) => run(at, step))).toStrictEqual([0, 0]);
+        const config = join(at, '.config/tool.conf');
 
         // When - the plugin is taken back, with or without a change by the owner
-        const config = join(at, '.config/tool.conf');
         if (edit) {
             writeFileSync(config, 'owner\n');
         }

@@ -56,6 +56,19 @@ async function recorded(
     return kept.map((one) => [one.file, one.keys] as const);
 }
 
+async function shortenedFile(): Promise<{ before: number; dev: Machine; part: Extension }> {
+    const project = await projectOf({ Machinefile: 'words: [hello, there]\n' });
+    const part = compose(project.files, [words], undefined);
+    const dev = machineOf('dev', part);
+    const shown = refusedOf(await applying(dev, '--yes'));
+    const [exit, , error] = await applying(dev, '--seen', shownDigest(shown), '--yes');
+    if (exit !== 0) {
+        throw new Error(error);
+    }
+    project.lay('Machinefile', 'words: [hello]\n');
+    return { before: dev.ran.length, dev, part };
+}
+
 describe('remove', () => {
     afterEach(settled);
 
@@ -119,17 +132,11 @@ describe('remove', () => {
         );
     });
 
-    test('testARemovalIsBoundedByTheRecordAndAsksTheMachinesName: a yes alone removes nothing, the name typed again takes back what the record lists', async () => {
-        // Given - a machine that applied two words, then a file that lists one of them
-        const project = await projectOf({ Machinefile: 'words: [hello, there]\n' });
-        const part = compose(project.files, [words], undefined);
-        const dev = machineOf('dev', part);
-        const shown = refusedOf(await applying(dev, '--yes'));
-        const [first] = await applying(dev, '--seen', shownDigest(shown), '--yes');
-        project.lay('Machinefile', 'words: [hello]\n');
-        const before = dev.ran.length;
+    test('testARemovalIsBoundedByTheRecordAndAsksTheMachinesName: a yes alone removes nothing', async () => {
+        // Given - dev applied two words and its Machinefile now lists only hello
+        const { before, dev, part } = await shortenedFile();
 
-        // When - it is asked to remove with a yes alone, with no word, with another name, from another surface
+        // When - the caller tries yes, no name, a different name, and consent from another surface
         const yesAlone = await applying(dev, '--remove', '--yes');
         const noWord = await applying(dev, '--remove');
         const another = await applying(dev, '--remove', '--confirm', 'lab');
@@ -137,48 +144,81 @@ describe('remove', () => {
             part,
             dev,
         )('{"machinefile":"Machinefile","remove":"true","seen":"0000000000000000"}');
-        const ranUnconfirmed = dev.ran.slice(before);
 
-        // Then - each is refused and nothing runs
-        expect([
-            first,
-            yesAlone[0],
-            yesAlone[2].startsWith('command.bad-usage'),
-            noWord[0],
-            noWord[2].startsWith('machinefile.unseen: '),
-            surface.startsWith('confirmation.name-needed'),
-            ranUnconfirmed,
-        ]).toStrictEqual([0, 2, true, 2, true, true, []]);
+        // Then - each refusal names the missing consent and the record stays untouched
+        expect(yesAlone).toStrictEqual([
+            2,
+            '',
+            'command.bad-usage: --yes is not an option here. Usage: spwn machinefile apply [<machinefile>] [--on <machine>] [--only <only>] [--phase <phase>] [--remove] [--seen <seen>] [--plan] [--yes | --remove --confirm <machine>] [--json]',
+        ]);
+        expect(noWord).toStrictEqual([
+            2,
+            '',
+            'machinefile.unseen: 61f35879160d5506, the plan of Machinefile on dev: words: say hello (say hello); words, taken back: take back there (say unsaid-there)',
+        ]);
         expect(another).toStrictEqual([
             2,
             '',
             'confirmation.mismatch: lab, where the command acts on dev',
         ]);
+        expect(surface).toBe(
+            'confirmation.name-needed: the machine is changed by the plan 0000000000000000 of Machinefile, what Spwn installed for it that it no longer lists taken back, and by nothing else',
+        );
+        expect([dev.ran.slice(before), await recorded(dev)]).toStrictEqual([
+            [],
+            [['Machinefile', { words: ['hello', 'there'] }]],
+        ]);
+    });
 
-        // When - the machine's name is typed again, its plan read and given back, then asked again
+    test('a confirmed removal updates the record and a fresh preview never removes the word twice', async () => {
+        // Given - only there has disappeared from the file applied to dev
+        const { before, dev } = await shortenedFile();
         const removing = ['--remove', '--confirm', 'dev'];
-        const removal = refusedOf(await applying(dev, ...removing));
-        const [removed] = await applying(dev, ...removing, '--seen', shownDigest(removal));
-        const again = refusedOf(await applying(dev, ...removing));
 
-        // Then - the plan says the word kept and the word taken back, only those run, and nothing is taken back twice
-        expect([
-            removal.startsWith('machinefile.unseen: '),
-            removal.endsWith(
-                'words: say hello (say hello); words, taken back: take back there (say unsaid-there)',
-            ),
-            removed,
-            dev.ran.slice(before),
-            again.includes('taken back'),
-        ]).toStrictEqual([true, true, 0, ['say hello', 'say unsaid-there'], false]);
+        // When - the owner reads the plan, confirms its digest and asks what remains
+        const preview = await applying(dev, ...removing);
+        const [exit, , error] = await applying(
+            dev,
+            ...removing,
+            '--seen',
+            shownDigest(refusedOf(preview)),
+        );
+        const again = await applying(dev, ...removing);
 
-        // When - a machine no apply touched is asked to remove
-        const lab = machineOf('lab', part);
-        project.lay('Machinefile', 'words: []\n');
-        const empty = refusedOf(await applying(lab, '--remove', '--confirm', 'lab'));
+        // Then - the next plan has a new digest and only the kept word remains on record
+        expect(preview).toStrictEqual([
+            2,
+            '',
+            'machinefile.unseen: 61f35879160d5506, the plan of Machinefile on dev: words: say hello (say hello); words, taken back: take back there (say unsaid-there)',
+        ]);
+        expect([exit, error, dev.ran.slice(before)]).toStrictEqual([
+            0,
+            '',
+            ['say hello', 'say unsaid-there'],
+        ]);
+        await expect(recorded(dev)).resolves.toStrictEqual([['Machinefile', { words: ['hello'] }]]);
+        expect(again).toStrictEqual([
+            2,
+            '',
+            'machinefile.unseen: 9fe12a17f95e11c6, the plan of Machinefile on dev: words: say hello (say hello)',
+        ]);
+    });
 
-        // Then - it has nothing taken back, whatever it holds
-        expect([empty.endsWith('on lab: nothing to do'), lab.ran]).toStrictEqual([true, []]);
+    test('a machine with no apply record has nothing to take back', async () => {
+        // Given - the file lists no words and lab has never applied it
+        const project = await projectOf({ Machinefile: 'words: []\n' });
+        const lab = machineOf('lab', compose(project.files, [words], undefined));
+
+        // When - the owner asks for removal on lab
+        const preview = await applying(lab, '--remove', '--confirm', 'lab');
+
+        // Then - the empty plan leaves the machine and its history alone
+        expect(preview).toStrictEqual([
+            2,
+            '',
+            'machinefile.unseen: 15cbd22486633c77, the plan of Machinefile on lab: nothing to do',
+        ]);
+        expect([lab.ran, await recorded(lab)]).toStrictEqual([[], []]);
     });
 
     test(
@@ -256,9 +296,11 @@ describe('remove', () => {
 });
 
 async function confirmRemoval(): Promise<void> {
+    // Given - a reviewed removal on This Mac, named macbook during setup
     const project = await projectOf({ Machinefile: 'words: [hello]\n' });
     const mac = machineOf(thisMac, compose(project.files, [words], undefined)).called('macbook');
 
+    // When - compare missing, wrong and valid names before applying the review
     const missing = await applying(mac, '--remove');
     const other = await applying(mac, '--remove', '--confirm', 'lab');
     const itself = refusedOf(await applying(mac, '--remove', '--confirm', thisMac));
@@ -272,6 +314,7 @@ async function confirmRemoval(): Promise<void> {
         shownDigest(shown),
     );
 
+    // Then - the alias and stored name reach review, lab is refused and only the approved step runs
     expect(missing[2]).toBe(itself);
     expect(itself).toContain(' on This Mac: ');
     expect([other, itself.split(':')[0], shown.split(':')[0]]).toStrictEqual([

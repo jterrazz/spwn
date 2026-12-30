@@ -7,16 +7,15 @@ import { doesOf, openedOver, outcome, said } from './__setup__/fleet.ts';
 
 const promises = {
     bookkeeper: 'Match receipts to bank statements and list what does not add up.',
-    'customer-support': 'Sort support tickets by urgency and draft replies for you to review.',
     'data-analyst': 'Explore your data, answer questions and draw charts you can share.',
     developer: 'Write code, run its tests and review changes before they ship.',
+    'reverse-engineer': 'Compare builds with REA and explain how a feature changed.',
     'video-editor': 'Turn pictures and clips into short videos with captions.',
 };
 
 // value: the skills each job shows a person.
 const cando = {
     bookkeeper: ['reconciliation', 'journal-entry-prep', 'close-management', 'xlsx', 'pdf'],
-    'customer-support': ['ticket-triage', 'draft-response', 'kb-article', 'customer-escalation'],
     'data-analyst': [
         'explore-data',
         'write-query',
@@ -26,6 +25,13 @@ const cando = {
     ],
     developer: [
         'test-driven-development',
+        'systematic-debugging',
+        'verification-before-completion',
+        'code-review',
+        'testing-strategy',
+    ],
+    'reverse-engineer': [
+        'reverse-engineer-anything',
         'systematic-debugging',
         'verification-before-completion',
         'code-review',
@@ -42,15 +48,9 @@ const jobs = [
         'libreoffice-calc',
         ['Accounting', 'Receipts', 'Spreadsheets'],
     ],
-    [
-        'customer-support',
-        'Support',
-        'headset',
-        'agent-browser',
-        ['Help desk', 'Browser', 'Writing'],
-    ],
     ['data-analyst', 'Research', 'chart', 'jupyter-lab', ['Data', 'Python', 'Notebooks']],
     ['developer', 'Dev', 'code', 'build-essential', ['GitHub', 'Docker', 'Linux']],
+    ['reverse-engineer', 'Dev', 'search', 'abigail-tools', ['REA', 'Binaries', 'Formats']],
     ['video-editor', 'Video', 'film', 'hyperframes', ['HyperFrames', 'FFmpeg', 'Captions']],
 ] as const;
 
@@ -122,13 +122,14 @@ describe('jobs', () => {
                     answer: { skills: skills.map((name) => ({ name })) },
                 })),
             );
-            expect(shown[1]).toMatchObject({
+            expect(shown[Object.keys(cando).indexOf('reverse-engineer')]).toMatchObject({
                 answer: {
                     skills: [
-                        { summary: 'Sort a ticket by urgency, topic and who owns it.' },
-                        { summary: 'Draft a reply for you to check and send.' },
-                        { summary: 'Turn a solved ticket into a knowledge-base article.' },
-                        { summary: 'Hand a ticket to a person with what they need to act.' },
+                        { summary: 'Explain what changed between two releases of your project.' },
+                        { summary: 'Find the cause of a bug before changing anything.' },
+                        { summary: 'Check that a change really works before calling it done.' },
+                        { summary: 'Review a change for correctness, security and clarity.' },
+                        { summary: 'Plan which tests a project needs.' },
                     ],
                 },
             });

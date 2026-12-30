@@ -27,10 +27,10 @@ on:
 # invariant: a door Linux fails to link reddens the bundles and `mac-door` alone: the other proofs of a Mac are played without it
 # invariant: the Bun suites take half an hour on a Mac, so a push to `main` and the day play them, never a pull request
 
-# invariant: a new head of a pull request ends the run of the head before it, whatever its jobs were waiting for; the group of any other run is its own number, so a run of `main` or of the day always ends by itself
+# invariant: a new head of a pull request ends the run of the head before it, whatever its jobs were waiting for; any other run is in the group of its branch, where the run already started ends by itself and a newer one takes the place of the one that was waiting, so `main` holds two runs of this file at most
 concurrency:
-    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-    cancel-in-progress: true
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
     contents: read

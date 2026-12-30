@@ -9,7 +9,6 @@ export const SECTORS: readonly string[] = [
     'Design',
     'Video',
     'Finance',
-    'Support',
     'Sales',
     'Research',
     'Ops',

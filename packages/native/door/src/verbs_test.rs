@@ -56,34 +56,47 @@ fn kind(mode: u32) -> u32 {
 
 #[test]
 fn the_peer_of_a_local_socket_is_the_user_and_the_process_it_runs_as() {
+    // Given - a connected pair of local sockets in this process
     let (one, _other) = UnixStream::pair().unwrap();
+
+    // Then - the peer is the current user and process
     assert_eq!(verbs::peer(one.as_raw_fd()), Ok((unsafe { libc::getuid() }, unsafe { libc::getpid() })));
 }
 
 #[test]
 fn a_descriptor_that_is_no_local_socket_has_no_peer() {
+    // Given - a directory, a network socket and an invalid descriptor
     let held = Held::new();
-    assert_eq!(verbs::peer(held.dir), Err(libc::ENOTSOCK));
     let network = UdpSocket::bind("127.0.0.1:0").unwrap();
+
+    // Then - each reports the appropriate error instead of identifying a local peer
+    assert_eq!(verbs::peer(held.dir), Err(libc::ENOTSOCK));
     assert_eq!(verbs::peer(network.as_raw_fd()), Err(libc::EOPNOTSUPP));
     assert_eq!(verbs::peer(c_int::MAX), Err(libc::EBADF));
 }
 
 #[test]
 fn a_local_socket_with_no_peer_has_none() {
+    // Given - a local datagram socket with no connection
     let alone = UnixDatagram::unbound().unwrap();
+
+    // Then - looking up its peer reports that it is unconnected
     assert_eq!(verbs::peer(alone.as_raw_fd()), Err(libc::ENOTCONN));
 }
 
 #[test]
 fn a_socket_that_listens_has_no_peer() {
+    // Given - a local socket listening for connections
     let held = Held::new();
     let listening = UnixListener::bind(held.at("listening.sock")).unwrap();
+
+    // Then - the listener itself has no connected peer
     assert_eq!(verbs::peer(listening.as_raw_fd()), Err(libc::ENOTCONN));
 }
 
 #[test]
 fn a_link_is_never_followed_when_it_is_opened_so() {
+    // Given - file and directory links beside their targets
     let held = Held::new();
     held.lay("real", "real");
     fs::create_dir(held.at("folder")).unwrap();
@@ -91,6 +104,7 @@ fn a_link_is_never_followed_when_it_is_opened_so() {
     symlink("folder", held.at("way")).unwrap();
     let no_link = libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK;
 
+    // Then - a request to open without following links cannot reach either target through a link
     assert_eq!(verbs::openat(held.dir, "link", no_link, 0), Err(libc::ELOOP));
     let through = verbs::openat(held.dir, "way", no_link | libc::O_DIRECTORY, 0);
     assert!(through == Err(libc::ELOOP) || through == Err(libc::ENOTDIR), "a link to a folder: got {through:?}");
@@ -100,12 +114,14 @@ fn a_link_is_never_followed_when_it_is_opened_so() {
 
 #[test]
 fn a_name_is_one_step_from_the_folder_held() {
+    // Given - a directory with a nested file and flags for reading and creation
     let held = Held::new();
     fs::create_dir(held.at("folder")).unwrap();
     held.lay("folder/file", "file");
     let read = libc::O_RDONLY;
     let make = libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW;
 
+    // Then - opening or creating an entry requires a single valid name in that directory
     for name in ["folder/file", "/etc/hosts", "", "fi\0le", "../held/folder"] {
         assert_eq!(verbs::openat(held.dir, name, read, 0), Err(libc::EINVAL), "opening {name:?}");
     }
@@ -127,11 +143,13 @@ fn a_name_is_one_step_from_the_folder_held() {
 
 #[test]
 fn a_file_is_made_through_no_link() {
+    // Given - an unoccupied name and a link pointing outside the directory
     let held = Held::new();
     let outside = held.path.join("out");
     symlink(&outside, held.at("dangling")).unwrap();
     let make = libc::O_WRONLY | libc::O_CREAT;
 
+    // Then - only an explicit creation at the free name succeeds and no outside file appears
     assert_eq!(verbs::openat(held.dir, "dangling", make, 0o600), Err(libc::EINVAL));
     assert_eq!(verbs::openat(held.dir, "dangling", make | libc::O_EXCL, 0o600), Err(libc::EINVAL));
     assert_eq!(verbs::openat(held.dir, "free", make, 0o600), Err(libc::EINVAL));
@@ -145,12 +163,14 @@ fn a_file_is_made_through_no_link() {
 
 #[test]
 fn a_rename_never_leaves_the_folder_held() {
+    // Given - an existing file, a nested file and a destination outside the directory
     let held = Held::new();
     held.lay("new", "new");
     fs::create_dir(held.at("folder")).unwrap();
     held.lay("folder/inner", "inner");
     let outside = held.path.join("out");
 
+    // Then - every rename mode rejects paths and leaves the original contents in place
     for flags in [0, RENAME_EXCLUSIVE, RENAME_SWAP] {
         for to in ["../out", "folder/new", outside.to_str().unwrap(), "..", ".", ""] {
             assert_eq!(verbs::renameat(held.dir, "new", to, flags), Err(libc::EINVAL), "onto {to:?}");
@@ -168,6 +188,7 @@ fn a_rename_never_leaves_the_folder_held() {
 
 #[test]
 fn a_rename_never_replaces() {
+    // Given - two files and two occupied directories
     let held = Held::new();
     held.lay("new", "new");
     held.lay("theirs", "theirs");
@@ -177,6 +198,7 @@ fn a_rename_never_replaces() {
     held.lay("made/a", "a");
     held.lay("kept/b", "b");
 
+    // Then - an exclusive rename preserves occupied destinations and accepts a free name
     assert_eq!(verbs::renameat(held.dir, "new", "theirs", RENAME_EXCLUSIVE), Err(libc::EEXIST));
     assert_eq!((held.holds("new"), held.holds("theirs")), ("new".into(), "theirs".into()));
     let onto = verbs::renameat(held.dir, "made", "kept", RENAME_EXCLUSIVE);
@@ -188,10 +210,12 @@ fn a_rename_never_replaces() {
 
 #[test]
 fn a_swap_trades_two_names_and_a_plain_rename_replaces() {
+    // Given - two files with distinct contents
     let held = Held::new();
     held.lay("one", "one");
     held.lay("other", "other");
 
+    // Then - swap exchanges existing files and an ordinary rename replaces the destination
     assert_eq!(verbs::renameat(held.dir, "one", "other", RENAME_SWAP), Ok(()));
     assert_eq!((held.holds("one"), held.holds("other")), ("other".into(), "one".into()));
     assert_eq!(verbs::renameat(held.dir, "one", "absent", RENAME_SWAP), Err(libc::ENOENT));
@@ -202,10 +226,12 @@ fn a_swap_trades_two_names_and_a_plain_rename_replaces() {
 
 #[test]
 fn a_stat_follows_a_link_only_when_asked() {
+    // Given - a regular file and a symbolic link to it
     let held = Held::new();
     held.lay("real", "real");
     symlink("real", held.at("link")).unwrap();
 
+    // Then - metadata identifies the link or its target according to the requested mode
     let link = verbs::fstatat(held.dir, "link", libc::AT_SYMLINK_NOFOLLOW).unwrap();
     assert_eq!(kind(link.mode), u32::from(libc::S_IFLNK));
     let real = verbs::fstatat(held.dir, "link", 0).unwrap();
@@ -221,12 +247,14 @@ fn a_stat_follows_a_link_only_when_asked() {
 
 #[test]
 fn a_folder_is_listed_by_its_names_and_its_place_never_moves() {
+    // Given - two ordinary files, a hidden file and a directory
     let held = Held::new();
     for name in ["b", "a", ".hidden"] {
         held.lay(name, name);
     }
     fs::create_dir(held.at("folder")).unwrap();
 
+    // Then - both listings return the same four names and a regular file cannot be listed
     for _ in 0..2 {
         let mut names = verbs::readdir(held.dir).unwrap();
         names.sort();
@@ -240,6 +268,7 @@ fn a_folder_is_listed_by_its_names_and_its_place_never_moves() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_name_that_is_no_text_lists_no_name() {
+    // Given - a directory containing a valid name and one that is invalid UTF-8
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
 
@@ -247,18 +276,23 @@ fn a_name_that_is_no_text_lists_no_name() {
     held.lay("text", "text");
     fs::write(held.path.join("held").join(OsStr::from_bytes(b"no-\xff-text")), "bytes").unwrap();
 
+    // Then - the listing fails as a whole with a text encoding error
     assert_eq!(verbs::readdir(held.dir), Err(libc::EILSEQ));
 }
 
 #[test]
 #[ignore = "the other process in the file lock test"]
 fn the_writer_seen_by_a_reader() {
+    // Given - the lock test starts this reader in its own directory
     let file = fs::File::open("config.json").unwrap();
-    println!("writer={}", verbs::writer(file.as_raw_fd()).unwrap());
+
+    // Then - the parent receives the observed writer as a complete line
+    println!("\nwriter={}", verbs::writer(file.as_raw_fd()).unwrap());
 }
 
 #[test]
 fn the_writer_can_be_observed_without_taking_a_lock() {
+    // Given - an exclusive write lock and a probe running in a separate process
     let held = Held::new();
     held.lay("config.json", "");
     let file = fs::File::create(held.at("config.json")).unwrap();
@@ -272,19 +306,32 @@ fn the_writer_can_be_observed_without_taking_a_lock() {
             .output()
             .unwrap();
         assert!(read.status.success());
-        String::from_utf8(read.stdout).unwrap()
+        String::from_utf8(read.stdout)
+            .unwrap()
+            .lines()
+            .filter_map(|line| line.strip_prefix("writer="))
+            .map(|writer| writer.parse::<u32>().expect("a numeric writer"))
+            .collect::<Vec<_>>()
     };
-    assert!(probe().contains(&format!("writer={}", std::process::id())));
+
+    // When - the probe reads the owner before and after the descriptor closes
+    let locked = probe();
     drop(file);
-    assert!(probe().contains("writer=0"));
+    let released = probe();
+
+    // Then - the reader reports the exact owner once and then zero
+    assert_eq!(locked, [std::process::id()]);
+    assert_eq!(released, [0]);
 }
 
 #[test]
 fn a_lock_another_holds_is_an_answer_and_never_a_wait() {
+    // Given - two descriptors for the same directory
     let held = Held::new();
     let one = verbs::openat(held.dir, ".", libc::O_RDONLY | libc::O_DIRECTORY, 0).unwrap();
     let other = verbs::openat(held.dir, ".", libc::O_RDONLY | libc::O_DIRECTORY, 0).unwrap();
 
+    // Then - the second cannot take a held lock or wait for it but can acquire it after release
     assert_eq!(verbs::flock(one, libc::LOCK_EX | libc::LOCK_NB), Ok(()));
     assert_eq!(verbs::flock(other, libc::LOCK_EX | libc::LOCK_NB), Err(libc::EWOULDBLOCK));
     assert_eq!(verbs::flock(other, libc::LOCK_SH | libc::LOCK_NB), Err(libc::EWOULDBLOCK));
@@ -298,9 +345,9 @@ fn a_lock_another_holds_is_an_answer_and_never_a_wait() {
     }
 }
 
-// invariant: what is typed ahead is let go whole, a line not ended with it, and what is typed after is read.
 #[test]
 fn what_was_typed_at_a_terminal_is_let_go() {
+    // Given - a directory and a temporary terminal with type-ahead input
     let held = Held::new();
     assert_eq!(verbs::tcflush(held.dir), Err(libc::ENOTTY));
     unsafe {
@@ -316,11 +363,15 @@ fn what_was_typed_at_a_terminal_is_let_go() {
                 shown += libc::read(person, echo.as_mut_ptr().cast(), echo.len()) as usize;
             }
         };
+
+        // When - the terminal receives a full line and part of another, is flushed and receives a new line
         typed("no\nye");
         assert_eq!(verbs::tcflush(terminal), Ok(()));
         typed("s\n");
         let mut line = [0u8; 64];
         let count = libc::read(terminal, line.as_mut_ptr().cast(), line.len());
+
+        // Then - only the line typed after the flush remains
         assert_eq!(&line[..count as usize], b"s\n");
         libc::close(terminal);
         libc::close(person);
@@ -329,12 +380,14 @@ fn what_was_typed_at_a_terminal_is_let_go() {
 
 #[test]
 fn a_mode_is_changed_through_no_link() {
+    // Given - a regular file, a link to it and a directory
     let held = Held::new();
     held.lay("real", "real");
     fs::set_permissions(held.at("real"), fs::Permissions::from_mode(0o644)).unwrap();
     symlink("real", held.at("link")).unwrap();
     let mode = |name: &str| fs::metadata(held.at(name)).unwrap().permissions().mode() & 0o7777;
 
+    // Then - only direct changes with valid permissions affect the named entries
     assert_eq!(verbs::fchmodat(held.dir, "link", 0o600), Err(libc::ELOOP));
     assert_eq!(mode("real"), 0o644);
     assert_eq!(verbs::fchmodat(held.dir, "real", 0o10600), Err(libc::EINVAL));
@@ -347,11 +400,13 @@ fn a_mode_is_changed_through_no_link() {
 
 #[test]
 fn a_link_is_read_and_a_name_taken_away_without_following_it() {
+    // Given - a directory, a file and a link to that file
     let held = Held::new();
     held.lay("real", "real");
     symlink("real", held.at("link")).unwrap();
     fs::create_dir(held.at("folder")).unwrap();
 
+    // Then - reading or removing the link leaves its target intact and directory removal needs its flag
     assert_eq!(verbs::readlinkat(held.dir, "link"), Ok("real".into()));
     assert_eq!(verbs::readlinkat(held.dir, "real"), Err(libc::EINVAL));
     assert_eq!(verbs::unlinkat(held.dir, "link", 0), Ok(()));
@@ -364,13 +419,18 @@ fn a_link_is_read_and_a_name_taken_away_without_following_it() {
 
 #[test]
 fn no_descriptor_the_door_opens_is_left_to_a_program_started() {
+    // Given - an existing file and a free name
     let held = Held::new();
     held.lay("file", "file");
     let closes = |fd: c_int| unsafe { libc::fcntl(fd, libc::F_GETFD) } & libc::FD_CLOEXEC != 0;
 
     let make = libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW;
+
+    // When - the client opens one and creates the other
     let by_name = verbs::openat(held.dir, "file", libc::O_RDONLY, 0).unwrap();
     let made = verbs::openat(held.dir, "made", make, 0o600).unwrap();
+
+    // Then - neither descriptor is inherited by a launched program
     assert!(closes(by_name) && closes(made));
     assert_eq!(verbs::openat(held.dir, "other", make, 0o10000), Err(libc::EINVAL));
     unsafe {
@@ -381,10 +441,12 @@ fn no_descriptor_the_door_opens_is_left_to_a_program_started() {
 
 #[test]
 fn the_session_is_read_and_a_folder_entered_by_its_descriptor_alone() {
+    // Given - an open regular file and an invalid descriptor
     let held = Held::new();
     held.lay("file", "file");
     let file = verbs::openat(held.dir, "file", libc::O_RDONLY, 0).unwrap();
 
+    // Then - the session matches the system and neither descriptor can select a directory
     assert_eq!(verbs::getsid(0), Ok(unsafe { libc::getsid(0) }));
     assert_eq!(verbs::getsid(c_int::MAX), Err(libc::ESRCH));
     assert_eq!(verbs::fchdir(file), Err(libc::ENOTDIR));
@@ -394,23 +456,32 @@ fn the_session_is_read_and_a_folder_entered_by_its_descriptor_alone() {
 
 #[test]
 fn the_group_of_a_process_is_read() {
-    assert_eq!(verbs::getpgid(0), Ok(unsafe { libc::getpgid(0) }));
+    // Given - the current process and a nonexistent process identifier
+    let group = unsafe { libc::getpgid(0) };
+
+    // Then - the group matches the operating system and a missing process has no group
+    assert_eq!(verbs::getpgid(0), Ok(group));
     assert_eq!(verbs::getpgid(c_int::MAX), Err(libc::ESRCH));
 }
 
 #[test]
 fn a_copy_of_a_descriptor_reads_the_same_file_and_is_closed_to_a_program_started() {
+    // Given - an open file in a temporary directory
     let held = Held::new();
     held.lay("file", "file");
     let file = verbs::openat(held.dir, "file", libc::O_RDONLY, 0).unwrap();
+
+    // When - the client duplicates the file descriptor
     let copy = verbs::dup(file).unwrap();
 
     let mut one: libc::stat = unsafe { std::mem::zeroed() };
     let mut other: libc::stat = unsafe { std::mem::zeroed() };
     unsafe {
-        libc::fstat(file, &mut one);
-        libc::fstat(copy, &mut other);
+        assert_eq!(libc::fstat(file, &mut one), 0);
+        assert_eq!(libc::fstat(copy, &mut other), 0);
     }
+
+    // Then - the copy has its own number, refers to the same file and closes on exec
     assert_ne!(copy, file);
     assert_eq!((one.st_dev, one.st_ino), (other.st_dev, other.st_ino));
     assert_eq!(unsafe { libc::fcntl(copy, libc::F_GETFD) } & libc::FD_CLOEXEC, libc::FD_CLOEXEC);
@@ -423,9 +494,11 @@ fn a_copy_of_a_descriptor_reads_the_same_file_and_is_closed_to_a_program_started
 
 #[test]
 fn a_link_is_made_right_under_the_folder_held_open_and_names_what_it_was_given() {
+    // Given - a temporary directory with a local file
     let held = Held::new();
     held.lay("real", "real");
 
+    // Then - a new link keeps its target text and its own name stays inside the directory
     assert_eq!(verbs::symlinkat(held.dir, "link", "real"), Ok(()));
     assert_eq!(fs::read_link(held.at("link")).unwrap().to_str(), Some("real"));
     assert_eq!(verbs::symlinkat(held.dir, "far", "/etc/passwd"), Ok(()));
@@ -439,10 +512,12 @@ fn a_link_is_made_right_under_the_folder_held_open_and_names_what_it_was_given()
 
 #[test]
 fn a_second_name_is_given_in_the_folder_held_open_and_never_through_a_link() {
+    // Given - a file and a symbolic link to it
     let held = Held::new();
     held.lay("real", "real");
     symlink("real", held.at("link")).unwrap();
 
+    // Then - hard links preserve the selected entry and never replace an existing name
     assert_eq!(verbs::linkat(held.dir, "real", "again"), Ok(()));
     assert_eq!(verbs::fstatat(held.dir, "real", 0).unwrap().nlink, 2);
     assert_eq!(verbs::linkat(held.dir, "link", "linked"), Ok(()));
@@ -461,17 +536,23 @@ fn a_second_name_is_given_in_the_folder_held_open_and_never_through_a_link() {
 #[test]
 #[ignore = "run by the test of the account, in an environment of its own"]
 fn the_account_asked_in_the_environment_given() {
+    // Given - the account test starts this process with a different environment
     let account = verbs::getpwuid().unwrap();
-    println!("account: {} {}", account.name, account.home);
+
+    // Then - the parent receives the account name and home returned by the system
+    println!("\naccount: {} {}", account.name, account.home);
 }
 
 #[test]
 fn the_account_is_the_listed_one_whatever_the_environment_says() {
+    // Given - the user and home directory reported by the system without any environment
     let listed = Command::new("/bin/sh")
         .args(["-c", "name=$(/usr/bin/id -un); eval \"echo $name ~$name\""])
         .env_clear()
         .output()
         .unwrap();
+
+    // When - a separate process asks for its account with conflicting environment variables
     let asked = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "verbs_test::the_account_asked_in_the_environment_given", "--ignored", "--nocapture"])
         .env_clear()
@@ -481,8 +562,11 @@ fn the_account_is_the_listed_one_whatever_the_environment_says() {
 
     let expected = String::from_utf8(listed.stdout).unwrap();
     let printed = String::from_utf8(asked.stdout).unwrap();
-    let account = printed.lines().find_map(|line| line.strip_prefix("account: "));
+    let accounts: Vec<_> = printed.lines().filter_map(|line| line.strip_prefix("account: ")).collect();
+
+    // Then - the account still matches the system record
+    assert!(listed.status.success());
     assert!(asked.status.success(), "{printed}");
-    assert_eq!(account, Some(expected.trim()));
+    assert_eq!(accounts, [expected.trim()]);
     assert!(!expected.contains("/nowhere") && !expected.starts_with("evil "));
 }

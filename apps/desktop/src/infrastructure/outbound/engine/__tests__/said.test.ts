@@ -115,8 +115,10 @@ describe('said', () => {
 });
 
 function unnamedAction(): void {
+    // Given - an action with no named destination and an engine that can be unavailable
     const said = [done(yes('ports.share'), 'Spwn'), unmade(yes('ports.share'), 'no such file')];
 
+    // Then - success names no invented computer and failure explains why nothing ran
     expect(said).toStrictEqual([
         'Done.',
         'Nothing was done: the engine did not answer (no such file).',
@@ -124,8 +126,11 @@ function unnamedAction(): void {
 }
 
 async function savedName(app: string): Promise<void> {
+    // Given - the desktop is running under its own channel name
     const on = holding();
     const engine = nextEngine(on.transport, { after: () => () => undefined }, app);
+
+    // When - finish naming this Mac
     const saved = engine.act({
         arguments: { name: 'qaf-mini' },
         call: 'setup.init',
@@ -134,6 +139,7 @@ async function savedName(app: string): Promise<void> {
 
     on.told[0]?.(line({ answer: { name: 'qaf-mini' } }));
 
+    // Then - the acknowledgement names qaf-mini and the app that saved it
     await expect(saved).resolves.toStrictEqual({
         says: `This Mac is named qaf-mini in ${app}.`,
         state: 'done',

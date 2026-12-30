@@ -70,7 +70,10 @@ plugins:
     hyperframes-quiet: HyperFrames without telemetry
     infisical: Infisical CLI
     job-agent-browser: Agent Browser for jobs
+    job-formats: Build and file tools
+    job-ghidra: Ghidra and JDK 25
     job-node: Node.js for jobs
+    job-rea: Reverse Engineer Anything
     job-uv: uv for jobs
     job-workspace: Job workspace
     jq: jq
@@ -105,6 +108,7 @@ plugins:
     remote-login: Remote login check
     remotion-skills: Remotion skills
     restart-after-power-cut: Restart after a power cut
+    reverse-engineer-sample: Comparing builds with REA
     ripgrep: ripgrep
     rtk: RTK
     rustup: rustup
@@ -114,8 +118,6 @@ plugins:
     sip: System Integrity Protection check
     ssh-key: SSH key check
     starship: Starship
-    support-sample: Support tools and sample
-    support-skills: Support skills
     system: Name and clock
     terraform: Terraform
     tesseract: Tesseract
@@ -139,6 +141,8 @@ checks:
         browser-ready: Browser check
     gh:
         github-auth: GitHub sign-in
+    job-rea:
+        rea-ready: REA release and manual
     job-workspace:
         claude-auth: Claude Code sign-in
         compiler-ready: C compiler check
@@ -148,6 +152,11 @@ checks:
     notebook-sample:
         duckdb-answers: DuckDB check
         jupyter-kernel: Notebook check
+    reverse-engineer-sample:
+        analysis-ready: Build comparison
+        formats-ready: File readers
+        providers-ready: REA integrations
+        rea-skill-ready: REA skill and references
     video-sample:
         encoder-ready: Video encoder check
         fonts-ready: Font check

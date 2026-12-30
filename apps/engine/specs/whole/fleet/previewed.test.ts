@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { endedWithin, unmade } from '../__setup__/homes.ts';
 import { dataOf, digestOf, doesOf, openedOver, outcome, said } from './__setup__/fleet.ts';
 
-const jobs = ['bookkeeper', 'customer-support', 'data-analyst', 'developer', 'video-editor'];
+const jobs = ['bookkeeper', 'data-analyst', 'developer', 'reverse-engineer', 'video-editor'];
 
 afterAll(async () => {
     await unmade();
@@ -76,9 +76,16 @@ describe('previewed', () => {
                 const named = new Set(
                     ['plugins', 'sources'].flatMap((one) => saidOf(seen.stdout, one, 'name')),
                 );
-                expect(
-                    ['@spwn/job-workspace', '@spwn/job-base'].filter((one) => !named.has(one)),
-                ).toStrictEqual([]);
+                const expected = ['@spwn/job-workspace', '@spwn/job-base'];
+                if (job === 'reverse-engineer') {
+                    expected.push(
+                        '@spwn/job-rea',
+                        '@spwn/job-ghidra',
+                        '@spwn/job-formats',
+                        '@spwn/reverse-engineer-sample',
+                    );
+                }
+                expect(expected.filter((one) => !named.has(one))).toStrictEqual([]);
                 expect([
                     dataOf(seen.stdout, 'coverable'),
                     ...saidOf(seen.stdout, 'unknown', 'kind'),

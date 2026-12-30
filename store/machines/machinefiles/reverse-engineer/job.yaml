@@ -1,0 +1,16 @@
+title: Reverse engineer
+tags: [Dev, REA, Binaries, Formats]
+icon: search
+system: linux
+proof: preview
+accounts:
+    claude: 'vault:claude-token'
+start:
+    waits: [claude]
+    sample: 'Identifies two builds with REA and finds a missing function.'
+skills:
+    - reverse-engineer-anything
+    - systematic-debugging
+    - verification-before-completion
+    - code-review
+    - testing-strategy

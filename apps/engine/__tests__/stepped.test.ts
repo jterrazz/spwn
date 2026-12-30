@@ -306,14 +306,26 @@ describe('stepped', () => {
         expect(registry.find(over.id).part).toBeUndefined();
     });
 
-    test('a context no operation runs is handed a progress that tells nothing', () => {
-        // Given - a context of no operation
-        // When - its progress steps and measures
-        // Then - nothing throws
-        expect(() => {
-            progressOf(asker([], reading)).step('fetch macos');
-            progressOf(asker([], reading)).measure({ kind: 'percent', value: 1 });
-        }).not.toThrow();
+    test('the parent of a running context cannot report progress for its child', () => {
+        // Given - an operation already reporting a step to its watcher
+        const registry = new Operations({ now: () => 1 });
+        const { id } = registry.begun({ ...fetchOf, cancel: () => undefined });
+        const parent = asker([], reading);
+        const child = runningIn(parent, registry, {
+            claimed: () => undefined,
+            id,
+            marks: () => true,
+        });
+        const told = watching(registry);
+        progressOf(child).step('fetch macos');
+
+        // When - unrelated work reports its progress on the parent context
+        progressOf(parent).step('check disk');
+        progressOf(parent).measure({ kind: 'percent', value: 1 });
+
+        // Then - the watcher and the registry still have exactly the child's unmeasured step
+        expect(told).toStrictEqual([[{ name: 'fetch macos', state: 'running' }]]);
+        expect(registry.find(id).steps).toStrictEqual([{ name: 'fetch macos', state: 'running' }]);
     });
 
     // invariant: an operation is never said cancelled on the word of a far Mac that may have gone on, or that failed by
