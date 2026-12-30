@@ -31,10 +31,10 @@ on:
 # invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac`, which the two workflows share and which cancels nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one; a draft asks for none until it is marked ready
 # invariant: a Mac GitHub never found leaves `main` without its proof, so the whole is played again each day
 
-# invariant: a new head of a pull request ends the run of the head before it, whatever its jobs were waiting for; the group of any other run is its own number, so a run of `main` or of the day always ends by itself
+# invariant: a new head of a pull request ends the run of the head before it, whatever its jobs were waiting for; any other run is in the group of its branch, where the run already started ends by itself and a newer one takes the place of the one that was waiting, so `main` holds two runs at most
 concurrency:
-    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-    cancel-in-progress: true
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
     contents: read

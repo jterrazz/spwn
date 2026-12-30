@@ -13,21 +13,31 @@ concurrency:
     cancel-in-progress: true
 `;
 
+// value: the group of a run on the few Macs of GitHub: the same for a pull request, and the branch for any other run,
+// where a started run is never ended and a newer one takes the place of the one that waits.
+const queued = `
+concurrency:
+    group: \${{ github.workflow }}-\${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: \${{ github.event_name == 'pull_request' }}
+`;
+
 // value: what a workflow says that leaves the run of an old head going, or ends a run that must finish.
 function faults(text: string): readonly string[] {
     const [head = ''] = text.split('\njobs:\n');
     const asked = /^ {4}pull_request:$/mu.test(head);
-    const others = text.replace(own, '').includes('cancel-in-progress: true');
+    const mac = text.includes('runs-on: macos-');
+    const group = mac ? queued : own;
+    const others = text.replace(group, '').includes('cancel-in-progress: true');
     return [
-        ...(asked && !head.includes(own) ? ['the run of an old head goes on'] : []),
-        ...((!asked && text.includes(own)) || others
+        ...(asked && !head.includes(group) ? ['the run of an old head goes on'] : []),
+        ...((!asked && text.includes(group)) || others
             ? ['a run that must finish can be ended']
             : []),
     ];
 }
 
 describe('superseded', () => {
-    test('a new head ends the runs of the pull request before it, and no other run is ever ended', () => {
+    test('a new head ends the runs of the pull request before it, and no other run that started is ever ended', () => {
         // Given - every workflow, and their names, which part their groups
         const read = filesOnDisk(root);
         const texts = read
@@ -63,6 +73,14 @@ describe('superseded', () => {
             'a run that must finish can be ended',
         ]);
         expect(faults(`on:\n    push:\n${own}\njobs:\n`)).toStrictEqual([
+            'a run that must finish can be ended',
+        ]);
+
+        // Then - a Mac's workflow waits by branch, and is named when each of its runs waits alone
+        const mac = '\njobs:\n    apps:\n        runs-on: macos-26\n';
+        expect(faults(`${asked}${queued}${mac}`)).toStrictEqual([]);
+        expect(faults(`${asked}${own}${mac}`)).toStrictEqual([
+            'the run of an old head goes on',
             'a run that must finish can be ended',
         ]);
     });
