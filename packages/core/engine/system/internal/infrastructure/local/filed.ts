@@ -101,7 +101,8 @@ function rooted(path: string): Answer<never> | undefined {
 // invariant: the verbs of the system's files on a path, which need no door, each run at once and answered as a promise
 // settled with it, a refusal numbered by `numbered`; a descriptor closed through them is told to `closed` first, so
 // that the process does not let it go again at its end. A path a file is opened, stated or resolved by is read from
-// the root, never from the folder this process stands in: one that does not start at `/` is refused with EINVAL.
+// the root, never from the folder this process stands in: one that does not start at `/` is refused with EINVAL. A
+// terminal opened never becomes the one of a process that has none: it would be hung up as that process ends.
 export function filed(
     closed: (fd: number) => void,
     numbered: Numbering['numbered'],
@@ -134,7 +135,10 @@ export function filed(
         openFile: async (path) =>
             rooted(path) ??
             (await settled(numbered, () =>
-                openSync(path, files.O_RDONLY + files.O_NOFOLLOW + files.O_NONBLOCK),
+                openSync(
+                    path,
+                    files.O_RDONLY + files.O_NOFOLLOW + files.O_NONBLOCK + files.O_NOCTTY,
+                ),
             )),
         openFolder: async (path) =>
             await settled(numbered, () =>

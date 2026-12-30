@@ -82,9 +82,11 @@ signal as failure.
   clean absolute home or returns none, regardless of `HOME`.
 - [A line typed](internal/application/typing.ts) drops what was typed before
   it, through the door, until nothing more comes, for three seconds at most. It
-  counts only once Enter ends it. Nothing more has come after 100 ms of silence,
-  twice: pieces pasted further apart than that are taken for typing. A process
-  with no terminal of its own is refused.
+  counts only once Enter ends it. Nothing more has come after 130 ms of silence,
+  twice: pieces pasted further apart than that are taken for typing. It looks at
+  the terminal its input is, which may not be the one that controls the process.
+  A terminal it cannot open, one the system gives no name, and an input that has
+  ended are refused.
 - [Session lookup](internal/application/sessions.ts) needs a session ID
   and a terminal on stdin or stderr. It can return none. A leader that
   cannot be signalled for lack of permission can still count as running.

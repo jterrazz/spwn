@@ -1,7 +1,17 @@
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { serve } from '@spwn/core/kernel/command/wire';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+    chmodSync,
+    closeSync,
+    constants,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    openSync,
+    readFileSync,
+    rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -135,9 +145,29 @@ export class Seat {
         return { err: said('err'), exit: Number(said('exit')), out: said('out') };
     }
 
+    // value: the name of this terminal, lent to a command started elsewhere: its shell gave way to a program that reads
+    // nothing, so what is struck here waits for that command.
+    async lent(): Promise<string> {
+        const at = join(this.#folder, 'lent');
+        this.struck(`tty > '${at}.part'; mv '${at}.part' '${at}'; exec sleep 1000\n`);
+        while (!existsSync(at)) {
+            await Bun.sleep(10);
+        }
+        return readFileSync(at, 'utf8').trim();
+    }
+
     // value: the keys a person strikes while a program holds the terminal, with no end of line added.
     struck(keys: string): void {
         this.#shell.terminal?.write(keys);
+    }
+
+    // value: the keys of a paste as a slow link brings them, thirty lines of seven characters every few milliseconds.
+    async brought(keys: string): Promise<void> {
+        const piece = 210;
+        for (let at = 0; at < keys.length; at += piece) {
+            this.struck(keys.slice(at, at + piece));
+            await Bun.sleep(5);
+        }
     }
 
     // value: waits until the terminal showed a text, and answers all it showed.
@@ -158,6 +188,22 @@ export class Seat {
         this.#shell.kill('SIGKILL');
         await this.#shell.exited;
         this.#shell.terminal?.close();
+    }
+}
+
+// value: how a command ended that was handed a terminal and started with none that controls it, as by a script that
+// gives it a session of its own.
+export async function alone(home: string, words: readonly string[], lent: string): Promise<number> {
+    const fd = openSync(lent, constants.O_RDWR + constants.O_NOCTTY);
+    try {
+        const command = Bun.spawn([process.execPath, entry, ...words], {
+            detached: true,
+            env: { HOME: home, TERM: 'xterm' },
+            stdio: [fd, fd, fd],
+        });
+        return await command.exited;
+    } finally {
+        closeSync(fd);
     }
 }
 

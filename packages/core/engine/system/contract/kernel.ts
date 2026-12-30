@@ -113,7 +113,8 @@ export type Carried = { readonly bytes: Uint8Array; readonly digest: string };
 // one. Given `at`, it reads from that byte without moving the next sequential read. A write puts its bytes at the place
 // it is given, so a descriptor opened to append, or a copy of one, is never written: EINVAL, on both systems, where Linux
 // would append and macOS write at the place; `stat` and `realpath` follow every link, `lstat` and `openFile` none at
-// the end of the path, and `openFile`, `stat` and `realpath` take a path from the root alone, EINVAL otherwise.
+// the end of the path, and `openFile`, `stat` and `realpath` take a path from the root alone, EINVAL otherwise. A
+// terminal `openFile` opens never becomes the one that controls this process.
 export type Boot = {
     readonly carried: () => Promise<Answer<Carried>>;
     readonly chmod: (path: string, mode: number) => Promise<Answer<undefined>>;
