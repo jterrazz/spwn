@@ -106,7 +106,7 @@ function shelled(
     const says = checks.map((exit, at) => `${String(at)}) exit ${String(exit)} ;;`).join(' ');
     const programs = {
         sync: `[ "$*" = '${cut}' ] && exit 1; exit 0`,
-        unix_chkpwd: `said=$(od -An -c | tr -d ' \\n'); [ "$said" = 'admin\\0' ] || exit 9; n=$(grep -c unix_chkpwd '${log}'); case $((n - 1)) in ${says} esac`,
+        unix_chkpwd: `said=$(tr '\\000' '@'); [ "$said" = 'admin@' ] || exit 9; n=$(grep -c unix_chkpwd '${log}'); case $((n - 1)) in ${says} esac`,
         usermod: 'exit 0',
     };
     let script = step.command.args?.[1] ?? '';
