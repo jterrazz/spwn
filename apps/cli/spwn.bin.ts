@@ -27,7 +27,7 @@ import { placing } from './application/command/placed.ts';
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
 import { Json } from './infrastructure/outbound/data/json.ts';
-import { appOf, Opener, openerOf } from './infrastructure/outbound/desktop/desktop.ts';
+import { opening } from './infrastructure/outbound/desktop/desktop.ts';
 import { editorsOf } from './infrastructure/outbound/desktop/editors.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { engineAt } from './infrastructure/outbound/engine/composed.ts';
@@ -162,13 +162,10 @@ const atTerminal = handed(home(), atTheTerminal());
 const searched = terminalPath();
 const here = process.cwd();
 const system = createSystem(kernel);
-const opener = new Opener({
-    app: appOf(kernel.self.executable, kernel.boot),
+const opener = opening({
     env: atTerminal,
-    program: openerOf(
-        { home: home() ?? '', kernel, uid: kernel.self.uid },
-        process.platform === 'darwin',
-    ),
+    mac: process.platform === 'darwin',
+    own: { home: home() ?? '', kernel, uid: kernel.self.uid },
     runner: system.programs,
 });
 

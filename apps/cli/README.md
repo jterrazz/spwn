@@ -96,8 +96,9 @@ run the executable in several terminals at once.
 - Spwn runs [the programs you name](infrastructure/outbound/desktop/preferred.ts)
   in your `~/.config/<leaf>/preferences.yaml` alone: `editor`, and `desktop` in
   place of `/usr/bin/open`, by its path from the root. The `configuration.yaml`
-  of a folder names none. The program named as `desktop` is always handed the
-  bundle's identifier, since it may open the app of another Mac.
+  of a folder names none. A program named as `desktop` other than
+  `/usr/bin/open` is handed the bundle's identifier, since it may open the app
+  of another Mac.
 - `preferences edit` requires all three streams to be terminals. It runs the
   editor your preferences name as `editor`, else `/usr/bin/nano`, on that
   file, through a link if one stands there. Spwn makes the folder and never the file.

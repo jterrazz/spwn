@@ -32,7 +32,7 @@ const inside = '/Contents/Resources/bin/spwn';
 // invariant: the app a command belongs to is the one its own file stands in, once every link to it is followed: macOS
 // knows an app by its identifier only once it was opened, and may know another copy by it. A command that stands in no
 // app belongs to none.
-export function appOf(
+function appOf(
     executable: string,
     boot: Pick<Own['kernel']['boot'], 'realpath'>,
 ): () => Promise<string | undefined> {
@@ -80,11 +80,11 @@ const unknown = 'LSCopyApplicationURLsForBundleIdentifier() failed';
 
 // invariant: the desktop app is started by one program, named by its path from the root, run with the words above as
 // its arguments, never through a shell, and handed the environment of a program run at the terminal alone. macOS's own
-// is handed the app this command belongs to by its path, and the identifier when it belongs to none; a program the
-// owner named is handed the identifier always, since it may open the app of another computer. A program named by no
+// is handed the app this command belongs to by its path, and the identifier when it belongs to none; any other program
+// the owner named is handed the identifier, since it may open the app of another computer. A program named by no
 // path from the root is refused before anything runs. An app macOS cannot find is said with how to have one; what else
 // the program said when it refused is the error, word for word, or how it ended when it said nothing.
-export class Opener implements Desktop {
+class Opener implements Desktop {
     readonly #app: () => Promise<string | undefined>;
     readonly #env: readonly string[];
     readonly #program: (context: Context) => Promise<string>;
@@ -128,4 +128,25 @@ export class Opener implements Desktop {
             said === '' ? `${program} ended with the status ${String(ran.exit)}` : said,
         );
     }
+}
+
+// value: what opens Spwn for the command that runs here, from its own file, its owner's preferences and the real system.
+export function opening({
+    env,
+    mac,
+    own,
+    runner,
+}: {
+    readonly env: readonly string[];
+    readonly mac: boolean;
+    readonly own: Own & { readonly kernel: { readonly self: { readonly executable: string } } };
+    readonly runner: Runner;
+}): Opener {
+    const { boot, self } = own.kernel;
+    return new Opener({
+        app: appOf(self.executable, boot),
+        env,
+        program: openerOf(own, mac),
+        runner,
+    });
 }

@@ -20,10 +20,9 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
 
 import {
-    appOf,
     bundle,
-    Opener,
     openerOf,
+    opening,
     wordsOf,
 } from '../../../infrastructure/outbound/desktop/desktop.ts';
 
@@ -104,17 +103,22 @@ function installed(name: string): { readonly app: string; readonly link: string 
     return { app: at, link };
 }
 
-// value: what a program was asked to open Spwn by a command that stands at a path, and the refusal, where nothing runs.
+// value: what a program was asked to open Spwn by a command that stands at a path, composed as the command line composes
+// it, and the refusal, where nothing runs.
 async function openedFrom(
     executable: string,
     ran: Ran,
-    { hidden = false, program = '/usr/bin/open' } = {},
+    { hidden = false, preferences = '' } = {},
 ): Promise<{ readonly asked: readonly Command[]; readonly refused: unknown }> {
     const asked: Command[] = [];
-    const opener = new Opener({
-        app: appOf(executable, realKernel(unended).boot),
+    const project = folderOf();
+    preferring(project, preferences);
+    const real = realKernel(unended);
+    const kernel = { ...real, self: { ...real.self, executable } };
+    const opener = opening({
         env: [],
-        program: async () => await Promise.resolve(program),
+        mac: true,
+        own: { home: join(project, 'home'), kernel, uid: real.self.uid },
         runner: {
             run: async (_context, command) => {
                 asked.push(command);
@@ -169,10 +173,27 @@ describe('open', () => {
         const { link } = installed('Spwn.app');
 
         // When - Spwn is opened through it
-        const { asked } = await openedFrom(link, well, { program: '/own/opener' });
+        const { asked } = await openedFrom(link, well, { preferences: 'desktop: /own/opener\n' });
 
         // Then - it is asked as before
-        expect(asked.map((one) => one.args)).toStrictEqual([['-b', bundle]]);
+        expect(asked.map((one) => [one.program, one.args])).toStrictEqual([
+            ['/own/opener', ['-b', bundle]],
+        ]);
+    });
+
+    test("macOS's own open, named by the owner, is handed the path as when no one names it", async () => {
+        // Given - a command inside an app, and preferences that name what already stands
+        const at = installed('Spwn.app');
+
+        // When - Spwn is opened through it
+        const { asked } = await openedFrom(at.link, well, {
+            preferences: 'desktop: /usr/bin/open\n',
+        });
+
+        // Then - the app is opened by its path
+        expect(asked.map((one) => [one.program, one.args])).toStrictEqual([
+            ['/usr/bin/open', [at.app]],
+        ]);
     });
 
     test('an app macOS cannot find is said plainly, with how to have one', async () => {
