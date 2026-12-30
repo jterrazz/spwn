@@ -31,9 +31,8 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // kept, `on` whether the words name a call that acts on a machine and whether they give `--on`, `header` what a command
 // `use` redirected says first, and `now` the clock a choice is dated by; `shells` the scripts of `completion`, `seat`
 // the person at this terminal, `editor` and `preferences` the editor and the owner's preferences file, empty with no
-// home, `prepare` the making of its folder, `needsTerminal` and `noRecovery` what a command that needs a person, with
-// none here, or that wakes or unlocks another Mac is told, `questions` the refusals a question answers and `inputs` the
-// inputs each call declares; `waiting` the refusal a person waits past, and its line; `goesOn` what is said of an act that goes on once its person left, `ending` of one that is still being ended, and `tooLate` of one that ended before its cancel; `ssh` the system's own ssh, and
+// home, `prepare` the making of its folder, `needsTerminal` what a command that needs a person, with none here, is
+// told, `questions` the refusals a question answers and `inputs` the inputs each call declares; `waiting` the refusal a person waits past, and its line; `goesOn` what is said of an act that goes on once its person left, `ending` of one that is still being ended, and `tooLate` of one that ended before its cancel; `ssh` the system's own ssh, and
 // `reaches` the declarations of the calls answered by running it; `saved` the text of the preferences file, and
 // `refusedLast` why the last start of the engine was refused; `strayed` whether the folder the command is typed in names a program under a key; `told` the calls whose steps are said
 // as they begin.
@@ -54,7 +53,6 @@ export type Composed = {
     readonly name?: string;
     readonly named?: (words: readonly string[]) => readonly [call: string, found: boolean];
     readonly needsTerminal?: Message | undefined;
-    readonly noRecovery?: Message | undefined;
     readonly notOpen?: Message | undefined;
     readonly notOpened?: Message | undefined;
     readonly now?: () => Date;

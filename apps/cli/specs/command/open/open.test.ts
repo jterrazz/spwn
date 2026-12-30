@@ -1,4 +1,7 @@
 import { realKernel } from '@spwn/core/engine/system';
+import type { Command, Ran } from '@spwn/core/engine/system/contract';
+import { app } from '@spwn/core/kernel/configuration/place';
+import { background } from '@spwn/core/kernel/confirmation/context';
 import { channels } from '@spwn/core/kernel/program/channels';
 import {
     chmodSync,
@@ -6,7 +9,9 @@ import {
     mkdirSync,
     mkdtempSync,
     readFileSync,
+    realpathSync,
     rmSync,
+    symlinkSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +19,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { bundle, openerOf, wordsOf } from '../../../infrastructure/outbound/desktop/desktop.ts';
+import {
+    bundle,
+    openerOf,
+    opening,
+    wordsOf,
+} from '../../../infrastructure/outbound/desktop/desktop.ts';
 
 // value: the shipped command line's entry, run by the Bun that runs the proof.
 const entry = fileURLToPath(new URL('../../../spwn.bin.ts', import.meta.url));
@@ -82,7 +92,128 @@ function unended(code: number): never {
     throw new Error(`the kernel asked to end the proof with ${String(code)}`);
 }
 
+// value: a file at the place the command line has inside an app of that name, and a link to it from another folder, as
+// the installer leaves one.
+function installed(name: string): { readonly app: string; readonly link: string } {
+    const root = realpathSync(folderOf());
+    const [at, link] = [join(root, name), join(root, 'command')];
+    mkdirSync(join(at, 'Contents/Resources/bin'), { recursive: true });
+    writeFileSync(join(at, 'Contents/Resources/bin/spwn'), '');
+    symlinkSync(join(at, 'Contents/Resources/bin/spwn'), link);
+    return { app: at, link };
+}
+
+// value: what a program was asked to open Spwn by a command that stands at a path, composed as the command line composes
+// it, and the refusal, where nothing runs.
+async function openedFrom(
+    executable: string,
+    ran: Ran,
+    { hidden = false, preferences = '' } = {},
+): Promise<{ readonly asked: readonly Command[]; readonly refused: unknown }> {
+    const asked: Command[] = [];
+    const project = folderOf();
+    preferring(project, preferences);
+    const real = realKernel(unended);
+    const kernel = { ...real, self: { ...real.self, executable } };
+    const opener = opening({
+        env: [],
+        mac: true,
+        own: { home: join(project, 'home'), kernel, uid: real.self.uid },
+        runner: {
+            run: async (_context, command) => {
+                asked.push(command);
+                return await Promise.resolve(ran);
+            },
+        },
+    });
+    let refused: unknown;
+    try {
+        await opener.open(background(), hidden);
+    } catch (error) {
+        refused = error;
+    }
+    return { asked, refused };
+}
+
+const well: Ran = { errors: '', exit: 0, output: '' };
+
 describe('open', () => {
+    test.each(['Spwn.app', 'Spwn Next.app'])(
+        'a command linked from inside %s opens that very app by its path, known to macOS or not',
+        async (name) => {
+            // Given - an app never opened, and the link to the command inside it
+            const at = installed(name);
+
+            // When - it is opened, in front then in the background
+            const front = await openedFrom(at.link, well);
+            const back = await openedFrom(at.link, well, { hidden: true });
+
+            // Then - macOS is handed its path, and no identifier it may not know
+            expect(front.asked.map((one) => one.args)).toStrictEqual([[at.app]]);
+            expect(back.asked.map((one) => one.args)).toStrictEqual([['-g', '-j', at.app]]);
+        },
+    );
+
+    test.each([
+        { from: 'a folder that is no app', name: 'aside' },
+        { from: 'an app moved aside under another ending', name: 'Spwn.app.old' },
+    ])("a command in $from asks for the app by its channel's identifier", async ({ name }) => {
+        // Given - a command that stands in no app
+        const { link } = installed(name);
+
+        // When - Spwn is opened
+        const { asked } = await openedFrom(link, well);
+
+        // Then - the identifier is what macOS is asked for
+        expect(asked.map((one) => one.args)).toStrictEqual([['-b', bundle]]);
+    });
+
+    test('a program the owner named is handed the identifier, even from inside an app', async () => {
+        // Given - a command inside an app, and a program of the owner's
+        const { link } = installed('Spwn.app');
+
+        // When - Spwn is opened through it
+        const { asked } = await openedFrom(link, well, { preferences: 'desktop: /own/opener\n' });
+
+        // Then - it is asked as before
+        expect(asked.map((one) => [one.program, one.args])).toStrictEqual([
+            ['/own/opener', ['-b', bundle]],
+        ]);
+    });
+
+    test("macOS's own open, named by the owner, is handed the path as when no one names it", async () => {
+        // Given - a command inside an app, and preferences that name what already stands
+        const at = installed('Spwn.app');
+
+        // When - Spwn is opened through it
+        const { asked } = await openedFrom(at.link, well, {
+            preferences: 'desktop: /usr/bin/open\n',
+        });
+
+        // Then - the app is opened by its path
+        expect(asked.map((one) => [one.program, one.args])).toStrictEqual([
+            ['/usr/bin/open', [at.app]],
+        ]);
+    });
+
+    test('an app macOS cannot find is said plainly, with how to have one', async () => {
+        // Given - a command in no app, and macOS that knows none by the identifier
+        const errors = `LSCopyApplicationURLsForBundleIdentifier() failed while trying to determine the application with bundle identifier ${bundle}.\n`;
+
+        // When - Spwn is opened
+        const { refused } = await openedFrom(installed('aside').link, {
+            errors,
+            exit: 1,
+            output: '',
+        });
+
+        // Then - the sentence names the app and what to do, and nothing of macOS's own words
+        expect(refused).toMatchObject({
+            message: `macOS knows no ${app} on this Mac`,
+            repair: `open ${app} once from your Applications folder, or install it if it is not there`,
+        });
+    });
+
     test("the desktop app is opened by its channel's identifier, which the build hands its bundle", () => {
         // Given - the bundle of the desktop app as it is configured, and the channel's words a build hands it
         const conf: unknown = JSON.parse(readFileSync(declared, 'utf8'));

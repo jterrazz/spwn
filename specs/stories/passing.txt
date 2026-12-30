@@ -34,6 +34,7 @@ apps/cli/specs/stories/extensions/scopes-linux.spec.yaml
 apps/cli/specs/stories/extensions/show-no-extension.spec.yaml
 apps/cli/specs/stories/extensions/switch-no-machine.spec.yaml
 apps/cli/specs/stories/extensions/switch-not-open.spec.yaml
+apps/cli/specs/stories/help/machines.spec.yaml
 apps/cli/specs/stories/help/typed.spec.yaml
 apps/cli/specs/stories/images/cancelled-linux.spec.yaml
 apps/cli/specs/stories/images/closed-image-management.spec.yaml
@@ -130,8 +131,6 @@ apps/cli/specs/stories/machines/slow-boot-linux.spec.yaml
 apps/cli/specs/stories/machines/ssh-needs-terminal.spec.yaml
 apps/cli/specs/stories/machines/unanswered-linux.spec.yaml
 apps/cli/specs/stories/machines/unknown-linux.spec.yaml
-apps/cli/specs/stories/machines/unlock-refused.spec.yaml
-apps/cli/specs/stories/machines/wake-refused.spec.yaml
 apps/cli/specs/stories/manuals/machinefile-linux.spec.yaml
 apps/cli/specs/stories/manuals/reads-linux.spec.yaml
 apps/cli/specs/stories/manuals/short-forms-linux.spec.yaml
@@ -211,6 +210,7 @@ apps/cli/specs/stories/uninstall/confirmation.spec.yaml
 apps/cli/specs/stories/uninstall/open-to-its-group.spec.yaml
 apps/cli/specs/stories/uninstall/open.spec.yaml
 apps/cli/specs/stories/unknown/closed.spec.yaml
+apps/cli/specs/stories/unknown/machines.spec.yaml
 apps/cli/specs/stories/unknown/spelling-linux.spec.yaml
 apps/cli/specs/stories/upkeep/hour.spec.yaml
 apps/cli/specs/stories/use/closed.spec.yaml

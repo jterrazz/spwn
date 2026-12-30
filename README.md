@@ -65,9 +65,9 @@ this same example.
 | Rebuilding a machine in place        | Closed. Make a new one from the same file instead                  |
 | Managing another Mac from this one   | Not open. Spwn can only check that both builds are compatible      |
 
-The newest release is 0.1.0. This manual describes `main`, which has moved on since: making a
-machine straight from a Machinefile, for one, is newer than 0.1.0. When a page and your
-copy disagree, trust `--help`.
+This manual describes `main`, which can be ahead of
+[the latest release](https://github.com/jterrazz/spwn/releases/latest). `spwn --version` says
+which one you have. When a page and your copy disagree, trust `--help`.
 
 ## Install
 

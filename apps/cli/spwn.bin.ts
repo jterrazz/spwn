@@ -27,13 +27,19 @@ import { placing } from './application/command/placed.ts';
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
 import { Json } from './infrastructure/outbound/data/json.ts';
-import { Opener, openerOf } from './infrastructure/outbound/desktop/desktop.ts';
+import { opening } from './infrastructure/outbound/desktop/desktop.ts';
 import { editorsOf } from './infrastructure/outbound/desktop/editors.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { engineAt } from './infrastructure/outbound/engine/composed.ts';
 import { attended } from './infrastructure/outbound/terminal/attended.ts';
 import { awaiting } from './infrastructure/outbound/terminal/awaiting.ts';
-import { bare, commands, hiddenOf, typed } from './infrastructure/outbound/terminal/commands.ts';
+import {
+    bare,
+    commands,
+    hiddenOf,
+    typable,
+    typed,
+} from './infrastructure/outbound/terminal/commands.ts';
 import { Completion } from './infrastructure/outbound/terminal/completion.ts';
 import { Header, hour, screened } from './infrastructure/outbound/terminal/header.ts';
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
@@ -60,8 +66,7 @@ const screen = screened((bytes) => kernel.self.shown(bytes));
 const refusing = async (): Promise<never> => await Promise.reject(closed);
 
 // value: the declarations of the calls the command line binds alone: none answers through here, since the router
-// answers each before any engine is asked; they are declared so the words, the flags and Tab read them as every other
-// call.
+// answers each before any engine is asked; they are declared so the words, the flags and Tab read them as any call.
 const bindings: readonly Handler[] = [
     bind(completionOf, refusing),
     bind(openOf, refusing),
@@ -69,21 +74,20 @@ const bindings: readonly Handler[] = [
     bind(editOf, refusing),
 ];
 
-// invariant: the composition root of the shipped command line. Every call the program declares, the core's, the
-// Library's, the journal's and the extensions' beside the engine's own, read from the program's declarations-only
-// composition and never from a second list, is asked of the engine through its socket, placed by the home alone,
-// dialled only once the real kernel, reading with no link followed, finds it a socket of the user this process runs as
-// in a folder of his closed to others; none is answered here but the doctor, the log and the uninstall while no engine
-// answers (`aloneOf`); the command line's own lists are the files of the face, its bare nouns the ones the program's
-// extensions declare. The reach of `machines ssh|exec|unlock` is composed with the system's own ssh and the seat of
-// this terminal: a person is there when its three streams are terminals, read once here; `ssh` and `unlock` need one,
-// `exec` runs a command and needs none. A program run at the terminal is handed the home, the terminal's kind and the
-// language alone, the variables K-01 lets its adapter read (`handed`). The machine a terminal chose is kept in the
-// folder of this channel's state by its session, and said on the stream of errors before a command that runs there.
-// What each stream says is drawn for a person when that stream is a terminal, and for a pipe otherwise. `open` and
-// `preferences edit` run the programs the owner's preferences name, never one the folder it runs in names, handed that
-// environment alone. The terminal's PATH, read by K-01's adapter, is sent to the doctor alone, routed by every call the
-// program declares; a terminal that sets none sends none, and the doctor judges none.
+// invariant: the composition root of the shipped command line. Every call the program declares but the `untyped` ones,
+// read from the program's declarations-only composition and never from a second list, is asked of the engine through
+// its socket, placed by the home alone, dialled only once the real kernel, reading with no link followed, finds it a
+// socket of the user this process runs as in a folder of his closed to others; none is answered here but the doctor,
+// the log and the uninstall while no engine answers (`aloneOf`); the command line's own lists are the files of the
+// face, its bare nouns the ones the program's extensions declare. The reach of `machines ssh|exec` is composed with the
+// system's own ssh and the seat of this terminal: a person is there when its three streams are terminals, read once
+// here; `ssh` needs one, `exec` runs a command and needs none. A program run at the terminal is handed the home, the
+// terminal's kind and the language alone, the variables K-01 lets its adapter read (`handed`). The machine a terminal
+// chose is kept in the folder of this channel's state by its session, and said on the stream of errors before a command
+// that runs there. What each stream says is drawn for a person when that stream is a terminal, and for a pipe
+// otherwise. `open` and `preferences edit` run the programs the owner's preferences name, never one the folder it runs
+// in names, handed that environment alone. The terminal's PATH, read by K-01's adapter, is sent to the doctor alone,
+// routed by every call the program declares; a terminal that sets none sends none, and the doctor judges none.
 const kernel = realKernel((code) => process.exit(code));
 const place = state((name) => (name === 'HOME' ? home() : undefined));
 
@@ -97,7 +101,7 @@ function once<Made>(make: () => Made): () => Made {
 // program is asked anything but `--version`.
 const composedOnce = once(() => {
     const lists = listed();
-    const declared = composed(kernel);
+    const declared = typable(composed(kernel), lists.commands);
     const [excepted, closedCommands, typedAlone] = commands(lists.commands, bare(extensions));
     const hidden = hiddenOf(lists.commands);
     return {
@@ -158,12 +162,10 @@ const atTerminal = handed(home(), atTheTerminal());
 const searched = terminalPath();
 const here = process.cwd();
 const system = createSystem(kernel);
-const opener = new Opener({
+const opener = opening({
     env: atTerminal,
-    program: openerOf(
-        { home: home() ?? '', kernel, uid: kernel.self.uid },
-        process.platform === 'darwin',
-    ),
+    mac: process.platform === 'darwin',
+    own: { home: home() ?? '', kernel, uid: kernel.self.uid },
     runner: system.programs,
 });
 
@@ -199,7 +201,6 @@ function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
         },
         goesOn: (call: Meta) => said[goingOn(call, lined(call))],
         needsTerminal: said['needs-terminal'],
-        noRecovery: said['no-recovery'],
         notOpen: said['not-open'],
         notOpened: said['not-opened'],
         opening: said.opening,
