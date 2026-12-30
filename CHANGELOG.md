@@ -17,6 +17,7 @@ What changes for you in each version of Spwn, newest first. The page of each
 
 - `spwn open` finds the app before macOS has seen it once.
 - `spwn machines cp` notices a file rewritten at the same size within the same millisecond.
+- A long paste made before a question no longer answers it on a busy Mac.
 
 ## 0.2.0 (2026-12-30)
 
