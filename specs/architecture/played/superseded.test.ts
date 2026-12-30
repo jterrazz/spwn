@@ -78,10 +78,15 @@ describe('superseded', () => {
         ]);
 
         expect(
-            faults('on:\n    push:\nconcurrency:\n    cancel-in-progress: ${{ true }}\n\njobs:\n'),
+            faults(`on:\n    push:\nconcurrency:\n    cancel-in-progress: \${{ true }}\n\njobs:\n`),
         ).toStrictEqual(['a run that must finish can be ended']);
+    });
 
-        // Then - Mac alone waits by branch, and is named when each of its runs waits alone
+    test('only Mac waits by branch, and it is named when each of its runs waits alone', () => {
+        // Given - one workflow for each
+        const asked = 'on:\n    pull_request:\n';
+
+        // Then - the group of a branch is Mac's, and no other's
         expect(faults(`name: Mac\n${asked}${queued}\njobs:\n`)).toStrictEqual([]);
         expect(faults(`name: Real\n${asked}${queued}\njobs:\n`)).toStrictEqual([
             'a run that must finish can be ended',
