@@ -1,0 +1,55 @@
+# Changelog
+
+What changes for you in each version of Spwn, newest first. The page of each
+[release](https://github.com/jterrazz/spwn/releases) is made from this file.
+
+## Unreleased
+
+### Fixes
+
+- `spwn open` finds the app before macOS has seen it once.
+- `spwn machines cp` notices a file rewritten at the same size within the same millisecond.
+
+## 0.2.0 (2026-12-30)
+
+Pick a job, read what it will do, and get a machine that is ready for it.
+
+> [!IMPORTANT]
+> This version holds security repairs. [Update Spwn](docs/guides/update.md), then stop each machine that
+> is on, and start every machine once.
+
+![The Developer job in the Library: what it can do, and one button to make the computer](docs/_assets/release-0.2.0.webp)
+
+### Highlights
+
+- **A machine for a job.** Five come with Spwn: write code, explore data, sort support tickets, match receipts, make short videos.
+- **A machine from your own file.** You read the plan, you agree, and nothing else runs.
+- **Servers that come back.** If one stops by itself, Spwn starts it again.
+- **No more waiting.** Work in one machine while another starts or is copied.
+- **Lighter.** At rest, Spwn wakes once a minute instead of every second.
+
+### Changes
+
+- Commands that change something ask first. In a script, pass `--yes`.
+- Spwn deletes only what it can prove it made. For an image from 0.1.0, it asks you to type its name.
+- The Agent and OS tabs are gone. They did nothing yet.
+- `spwn machines unlock` and `spwn machines wake` are gone.
+- Some settings of `configuration.yaml`, such as `cli`, are no longer read. Spwn names them.
+
+### Fixes
+
+- `spwn machines cp` no longer alters files that are not plain text. Copy again any that matter.
+
+## 0.1.0 (2026-12-19)
+
+The first release of Spwn as an app for your Mac.
+
+> [!WARNING]
+> Use [the latest version](https://github.com/jterrazz/spwn/releases/latest) instead. It holds security repairs.
+
+### Highlights
+
+- **Run machines**, Linux or macOS: make them, start them, open a terminal, copy files.
+- **Follow a file.** Spwn compares it with the machine, shows the missing steps, and runs them once you agree.
+- **Install tools by name**, then update or remove them.
+- **See what a machine does**: its load, ports, disk, accounts and servers.
