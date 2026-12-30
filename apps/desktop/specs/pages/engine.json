@@ -30,7 +30,7 @@
                 "open": true,
                 "pid": 0,
                 "since": "0001-01-01T00:00:00Z",
-                "socket": "<home of the proof>/.local/state/spwn-next/engine.sock"
+                "socket": "\u003chome of the proof\u003e/.local/state/spwn-next/engine.sock"
             }
         }
     },
@@ -1288,7 +1288,7 @@
                 "code": "machinefile.follows-none",
                 "type": "refused",
                 "when": "no file was named, and the machine follows none",
-                "repair": "make it follow one with `spwn machinefile follow <file>`, or name the file",
+                "repair": "make it follow one with `spwn machinefile follow \u003cfile\u003e`, or name the file",
                 "subject": "dev"
             }
         }
@@ -1398,7 +1398,7 @@
                 "code": "machine.running",
                 "type": "refused",
                 "when": "the machine runs, and a running machine is not deleted: what it holds would be lost",
-                "repair": "stop it with `machines stop <machine>`, then delete it",
+                "repair": "stop it with `machines stop \u003cmachine\u003e`, then delete it",
                 "subject": "lab"
             }
         }

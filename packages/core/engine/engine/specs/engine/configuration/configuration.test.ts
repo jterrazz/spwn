@@ -222,7 +222,7 @@ describe('configuration', () => {
         );
     });
 
-    test('testTheEngineComposesWithNoSpace', async () => {
+    test('testTheEngineComposesWithNoMachinery', async () => {
         // Given - the engine handed no machine brick, and the specimen
         const parts = [example()];
         const cases = [

@@ -4,12 +4,14 @@ import { adapted, on } from '../../../../../extension/adapter.ts';
 import { defineCall } from '../../../../../extension/bind.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
+import type { Document } from '../../../../../extension/page.ts';
 import { Router } from '../../../../../kernel/call/call.ts';
 import { typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import type { Histories } from '../gateway/histories.ts';
+import type { Fleet } from '../machinery.ts';
 import { composeParts } from '../parts.ts';
 
 // value: histories that keep nothing, which no page of the proof reads.
@@ -163,11 +165,27 @@ function switchedPages(composed: ReturnType<typeof composeParts>): readonly [str
     return (composed.pages ?? []).map((page) => [page.id, page.on !== undefined]);
 }
 
+// value: the machinery of a proof whose machines all run Debian and say one line of themselves.
+function running(): Partial<Fleet> {
+    return {
+        locate: async (_context, machine) => await Promise.resolve(machine),
+        place: async (_context, machine) =>
+            await Promise.resolve({ actions: [], blocks: [], says: `${machine} · running` }),
+        run: async () => await Promise.resolve({ exit: 0, output: 'Linux\naarch64\nID=debian\n' }),
+    };
+}
+
+// value: the labels of the cards of a machine's home, in their order, none when it has no cards.
+function cardsOf(home?: Document): readonly string[] {
+    const block = home?.blocks.find((one) => one.kind === 'cards');
+    return block?.kind === 'cards' ? block.cards.map((one) => one.label) : [];
+}
+
 describe('parts', () => {
     test('a page of a part of the core is on everywhere, and a page of an extension the program listed follows its switch', () => {
         // Given - the specimen handed once as a part of the core, once as an extension the program listed
         const handed = handing(unkept);
-        const ofSpace = composeParts({
+        const ofCore = composeParts({
             ...handed,
             extensions: [],
             machinery: { parts: () => [example()] },
@@ -175,10 +193,34 @@ describe('parts', () => {
         const listed = composeParts({ ...handed, extensions: [example()], machinery: {} });
 
         // When - their pages are read
-        const pages = [switchedPages(ofSpace), switchedPages(listed)];
+        const pages = [switchedPages(ofCore), switchedPages(listed)];
 
         // Then - no switch turns the page of the core's part; the extension's page reads its switch
         expect(pages).toStrictEqual([[['example', false]], [['example', true]]]);
+    });
+
+    test('a part of the core with a page is no card of a machine home, and the same part listed as an extension is one', async () => {
+        // Given - the specimen handed once as a part of the core, once as an extension, over a machine dev that runs
+        const handed = handing(unkept);
+        const ofCore = composeParts({
+            ...handed,
+            extensions: [],
+            machinery: { fleet: running, parts: () => [example()] },
+        });
+        const listed = composeParts({
+            ...handed,
+            extensions: [example()],
+            machinery: { fleet: running },
+        });
+
+        // When - the home of dev is read on each
+        const homes = [
+            await ofCore.place?.(background(), 'dev'),
+            await listed.place?.(background(), 'dev'),
+        ];
+
+        // Then - an owner turns no part of the core, so it has no card; the extension has its own
+        expect(homes.map(cardsOf)).toStrictEqual([[], ['Example']]);
     });
 
     test('a part reaches the histories of the memory through the handle the engine opens for it, in a store of its own name', async () => {

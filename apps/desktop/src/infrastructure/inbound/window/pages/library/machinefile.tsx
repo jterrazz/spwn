@@ -13,7 +13,7 @@ import { Followers } from './followers.tsx';
 import type { Opened } from './opened.ts';
 import { kindOf } from './placed.ts';
 
-// value: one Machinefile's page: what the agent gets, whether a real spawn proves it, the plan, what it checks and who
+// value: one Machinefile's page: what the machine gets, whether a real spawn proves it, the plan, what it checks and who
 // value: follows it, before anything is spawned.
 export function Machinefile(
     every: Opened & { readonly library?: readonly Opened['entry'][] },
