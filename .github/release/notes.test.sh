@@ -61,6 +61,8 @@ perl -pi -e 's/^## Unreleased$/## Unreleased\n\n- A line that waits./' "$log"
 refused v1.2.3 'wait under Unreleased'
 page v1.2.4-rc.1
 holds '- A line that waits.'
+holds 'This is a preview.'
+lacks 'install.sh'
 
 # invariant: the changelog of the repository makes the page of each version it names.
 log=$root/released.md

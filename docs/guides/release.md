@@ -60,7 +60,7 @@ The release page comes from [the changelog](../../CHANGELOG.md), through [one sc
     ```
 
     The script adds the install commands and the links. It refuses a version with no words, and a stable one that leaves
-    lines under `Unreleased`. The workflow asks it before it builds.
+    lines under `Unreleased`. The workflow asks it before it builds the apps.
 
 Keep it under thirty seconds of reading: at most five highlights, one line each. A picture shows the real app of that version,
 without the name of anyone's machine.

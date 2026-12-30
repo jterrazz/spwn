@@ -15,7 +15,8 @@ What changes for you in each version of Spwn, newest first. The page of each
 Pick a job, read what it will do, and get a machine that is ready for it.
 
 > [!IMPORTANT]
-> This version holds security repairs. [Update Spwn](docs/guides/update.md), then start each of your machines once.
+> This version holds security repairs. [Update Spwn](docs/guides/update.md), then stop each machine that
+> is on, and start every machine once.
 
 ![The Developer job in the Library: what it can do, and one button to make the computer](docs/_assets/release-0.2.0.webp)
 
@@ -52,4 +53,3 @@ The first release of Spwn as an app for your Mac.
 - **Follow a file.** Spwn compares it with the machine, shows the missing steps, and runs them once you agree.
 - **Install tools by name**, then update or remove them.
 - **See what a machine does**: its load, ports, disk, accounts and servers.
-- **Keep secrets** in your Mac's keychain, for the machines you choose.

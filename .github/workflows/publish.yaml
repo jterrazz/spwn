@@ -53,7 +53,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
-            # invariant: a tag with no words for its reader stops here, before anything is built
+            # invariant: a tag with no words for its reader stops here, before either app is built
             - if: startsWith(github.ref, 'refs/tags/v')
               run: bash .github/release/notes.sh "$GITHUB_REF_NAME"
             - if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')

@@ -20,7 +20,7 @@ start it again.
 
 ## When a program is still writing a file
 
-Do not copy that file yet. The copy can be wrong without a warning.
+Do not copy that file yet. Spwn refuses a file it sees change, but it cannot see every change.
 
 ## When a machine stays on for weeks
 

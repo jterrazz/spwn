@@ -9,7 +9,7 @@ preferences stay where they are.
    the old command, which is only a link:
 
     ```sh
-    mv ~/Applications/Spwn.app ~/Spwn-old.app
+    mv ~/Applications/Spwn.app ~/Spwn-old-$(date +%Y%m%d).app
     rm ~/.local/bin/spwn
     ```
 
@@ -28,12 +28,13 @@ preferences stay where they are.
     spwn --version
     ```
 
-Once your machines are as you left them, move `~/Spwn-old.app` to the Trash.
+Once your machines are as you left them, move the old app from your home folder to the Trash.
 
 ## Coming from 0.1.0
 
-- **Start each machine once.** Spwn then finishes protecting it. A machine you leave off is not
-  protected yet. If a start says it could not finish, do what it says and start it again.
+- **Stop each machine that is on, then start every machine once.** Spwn finishes protecting a machine when
+  it starts. One that was already running, or that you leave off, is not protected yet. If a start says it could
+  not finish, do what it says and start it again.
 - **Copy your files again** if you used `spwn machines cp` on files that are not plain text, such as
   pictures or archives. 0.1.0 could alter them.
 - **Your own tools stay.** If you changed a package, a tool or a skill yourself, Spwn leaves it and

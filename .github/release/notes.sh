@@ -43,6 +43,12 @@ sed -E \
     -e "s#(\]\()docs/#\1$home/blob/$tag/docs/#g" \
     <<< "$notes" | sed '/./,$!d'
 
+# outside: the installer takes the latest stable release alone, so a prerelease page gives its files instead
+if [[ $version == *-* ]]; then
+    printf '\n## Try it\n\nThis is a preview. Take the app from the files below: the installer takes the last stable version.\n'
+    exit 0
+fi
+
 cat << END
 
 ## Install
