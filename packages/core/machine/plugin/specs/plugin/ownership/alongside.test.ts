@@ -16,6 +16,7 @@ import {
 } from '../../../__tests__/plugin/ownership/paired.ts';
 import { inWorld } from '../../../__tests__/plugin/store.ts';
 import { changed } from '../../../contract/documents.ts';
+import { updateOf } from '../../../internal/application/seen.ts';
 
 const cases = [
     ['apt', 'one plugin', false, false],
@@ -122,6 +123,17 @@ describe('alongside', () => {
                 'apt-get -V --print-uris install --no-remove b=1.0',
             ],
         ]);
+    });
+
+    // invariant: what an update moves beside is part of what was approved, though no step of its own says it.
+    test('two updates of the same steps that move others beside do not share a mark', () => {
+        // Given - the same steps, saying two things beside them
+        const machine = { mark: () => '', name: () => 'dev' };
+        const mark = (says: readonly string[]) => updateOf(machine, { acts: [], here: [], says });
+
+        // Then - each has its own mark, and the same words have the same
+        expect(mark(['apt also moves b'])).not.toBe(mark(['apt also moves c']));
+        expect(mark(['apt also moves b'])).toBe(mark(['apt also moves b']));
     });
 
     test('the review mark follows the extra package named by the manager', async () => {

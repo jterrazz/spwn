@@ -99,13 +99,13 @@ describe('strike', () => {
     });
 
     test('a program built from the struck runtime can find fork and run a child', () => {
-        // Given - the struck runtime, and a program that forks nothing but holds the module that could
+        // Given - the struck runtime and a program that imports fork and runs the printf listed in reach.txt
         const copy = join(scratch, 'built-from');
         Bun.spawnSync([process.execPath, strike, 'host', copy], { env: {} });
         const entry = join(scratch, 'entry.ts');
         writeFileSync(
             entry,
-            "import { execFileSync, fork } from 'node:child_process';\nconsole.log(typeof fork, execFileSync('/bin/echo', ['ran']).toString().trim());\n",
+            "import { execFileSync, fork } from 'node:child_process';\nconsole.log(typeof fork, execFileSync('/usr/bin/printf', ['%s', 'ran']).toString());\n",
         );
 
         // When - the struck runtime builds it ahead, as a shipped program is
