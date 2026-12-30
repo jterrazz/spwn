@@ -59,7 +59,7 @@ function loaderNamed(
 
 // value: whether a call loads a module in place: `import()`, a require by any of its names, or the require a call of
 // `createRequire` makes.
-export function loads(node: ts.CallExpression, makers: ReadonlySet<string>): boolean {
+function loads(node: ts.CallExpression, makers: ReadonlySet<string>): boolean {
     const callee = bare(node.expression);
     return (
         callee.kind === ts.SyntaxKind.ImportKeyword ||

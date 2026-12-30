@@ -1,5 +1,5 @@
 // value: the sizes a widget may take, in columns of the 12-column grid: small, medium, large.
-export const SIZE = { l: 12, m: 6, s: 3 } as const;
+const SIZE = { l: 12, m: 6, s: 3 } as const;
 
 export type Size = keyof typeof SIZE;
 

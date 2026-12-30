@@ -39,7 +39,7 @@ const domain: Type<string> = string(
 
 // value: the domains no default of a plugin writes, read in lower case: macOS's sign-in window, and every domain of its
 // security and of its privacy grants (TCC).
-export function deniedDomain(given: string): boolean {
+function deniedDomain(given: string): boolean {
     const lower = given.toLowerCase();
     return (
         lower === 'com.apple.loginwindow' ||
@@ -75,7 +75,7 @@ const numbers: Readonly<Record<'float' | 'int', RegExp>> = {
 };
 
 // value: whether a value fits the kind it is written as: a string is one line with no control character.
-export function fitsKind(type: Kind, value: string): boolean {
+function fitsKind(type: Kind, value: string): boolean {
     switch (type) {
         case 'bool': {
             return value === 'true' || value === 'false';

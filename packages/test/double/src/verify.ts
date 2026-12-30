@@ -36,7 +36,7 @@ export interface Verified {
 
 // value: the word a stream of a case says the home by, which an emulated system reads as the home of its user.
 
-export const workdir = '$WORKDIR';
+const workdir = '$WORKDIR';
 
 // value: what a placeholder of a case stands for, one value on one line and never nothing: a moment in UTC, a whole
 // number (`integer`, and `bytes`, a count of bytes), a device of `/dev/` and a share from 0 to 100 and `%`.

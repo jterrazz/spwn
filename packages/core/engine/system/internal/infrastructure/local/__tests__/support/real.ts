@@ -6,7 +6,7 @@ import type { Open, World } from './world.ts';
 export { strangers } from './world.ts';
 
 // value: whether this host is a marked throwaway guest, where the real kernel's folders may be the host's.
-export const marked = guest(guestMarker);
+const marked = guest(guestMarker);
 
 // invariant: a test of what only the real kernel holds (another owner, a pipe, a hard link out of the ground, case
 // folded and normalised names, the memory of the process) runs on the real kernel alone, where the host says it is a

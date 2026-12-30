@@ -29,7 +29,7 @@ export type Permission =
     | 'full-disk-access'
     | 'remote-desktop'
     | 'screen-recording';
-export const permission: Type<Permission> = enumOf(
+const permission: Type<Permission> = enumOf(
     { says: 'drive the interface of the other apps', value: 'accessibility' },
     { says: 'see what the screen shows', value: 'screen-recording' },
     { says: 'read every file of the user', value: 'full-disk-access' },

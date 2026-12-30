@@ -13,7 +13,7 @@ export type Bounds = { readonly linger: number; readonly most: number };
 const unread = 256 * 1024;
 
 // value: the bounds of a connection of the engine: 8 MiB, past any answer the engine writes whole, and 5 s.
-export const bounds: Bounds = { linger: 5000, most: 8 * 1024 * 1024 };
+const bounds: Bounds = { linger: 5000, most: 8 * 1024 * 1024 };
 
 type Wire = {
     readonly chunks: Uint8Array[];

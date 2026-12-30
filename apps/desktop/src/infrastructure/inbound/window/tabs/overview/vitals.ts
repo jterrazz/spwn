@@ -26,7 +26,7 @@ export function lastSeen({ device }: Seat, now: number): string | undefined {
         : undefined;
 }
 
-export const place = (seat: Seat) => (seat.kind === 'device' ? seat.device : seat.machine);
+const place = (seat: Seat) => (seat.kind === 'device' ? seat.device : seat.machine);
 
 // invariant: a load read after its Mac was last seen is no reading of it, so none is shown.
 function knownLoad({ cpu, seat }: Around): Body {

@@ -35,7 +35,7 @@ export async function missingPlugin(
 // record alone holds a plugin of it: after `install git` recorded `@spwn/git`, `remove git`, `update git` and `move
 // git` act on it. A bare name two records hold, or none, stays as typed, and is refused as not installed. The Library's
 // names are read the same way.
-export function namedIn(held: readonly string[], given: readonly string[]): string[] {
+function namedIn(held: readonly string[], given: readonly string[]): string[] {
     return given.map((one) => {
         if (one.includes('/') || held.includes(one)) {
             return one;

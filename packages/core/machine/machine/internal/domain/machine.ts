@@ -19,7 +19,7 @@ import type { Networking } from './network.ts';
 
 // value: a machine's state; `not-made` is one whose make wrote its record and never its guest, `unread` one its record
 // names while what runs it cannot be asked.
-export type State = 'not-made' | 'running' | 'stopped' | 'unread';
+type State = 'not-made' | 'running' | 'stopped' | 'unread';
 
 // value: a machine as a host holds it: its id, which every program knows it by, and its name, as the owner typed it;
 // its state, the system it runs, `macos` or `linux`, left out when it is not known here; the size of its disk in
@@ -150,8 +150,8 @@ export function disk(name: string, system: string, has: number, asked: number): 
 }
 
 // value: the lines of a console read when none are asked, and the most that may be asked.
-export const consoleLines = 200;
-export const mostLines = 10_000;
+const consoleLines = 200;
+const mostLines = 10_000;
 
 // invariant: the lines asked of a console are a whole number from 0, every line, to mostLines, written as Go writes
 // it; empty is consoleLines.
@@ -198,7 +198,7 @@ export function clean(fleet: readonly Machine[], given: readonly string[]): Clea
 export type Ending = 'hard-stop' | 'own-shutdown';
 
 export const ownShutdown: Ending = 'own-shutdown';
-export const hardStop: Ending = 'hard-stop';
+const hardStop: Ending = 'hard-stop';
 
 // value: the program and words that power a guest off from inside, run as root through the port of root, and answer
 // before the guest goes: macOS's own shutdown, systemd's poweroff not waited for.
@@ -242,7 +242,7 @@ export function ends(poweroff: Answer, down: Answer | undefined): Ending {
 }
 
 // value: how many virtual machines running macOS a Mac runs at once: the most macOS lets one Mac run.
-export const mostMacs = 2;
+const mostMacs = 2;
 
 // invariant: an image is judged by the hypervisor's grammar of an image, before the hypervisor is asked.
 export function imageNamed(raw: string): string {

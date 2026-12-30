@@ -51,7 +51,7 @@ function escaped(text: string): string {
 // value: what names a channel of those given, every channel unless named: its id, its app and its leaf where they are
 // not the product's word, and the folders and command its leaf names under the roots of a home; and the identifier
 // retired.
-export function naming(of: readonly Channel[] = every): RegExp {
+function naming(of: readonly Channel[] = every): RegExp {
     const words = of
         .map((one) => channels[one])
         .flatMap(({ app, id, leaf }) => [
@@ -87,7 +87,7 @@ export function unmarked(path: string, text: string): string {
 
 // value: the files of the tree that name a channel outside its table: every file the suite reads but the table, the
 // installer and the proofs.
-export function named(files: Files): readonly string[] {
+function named(files: Files): readonly string[] {
     const names = naming();
     const others = naming(every.filter((one) => one !== sources));
     return walked(files, '').filter((path) => {

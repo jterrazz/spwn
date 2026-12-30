@@ -171,7 +171,7 @@ export type Job = {
     readonly foreseen?: Foreseen | undefined;
 };
 // value: the real plan of a computer held to the preview it was created with, and each difference in the engine's words.
-export type Covered = {
+type Covered = {
     readonly covered: boolean;
     readonly differences: readonly Change[];
     readonly plan: Preview;

@@ -5,8 +5,8 @@ import type { Browser, Page } from 'playwright';
 import { CLOCK, FRAME, HEIGHT } from './state.ts';
 import type { Part, State, Width } from './state.ts';
 
-/** The browsers a state is measured in, by the short name its reference is filed under. */
-export const ENGINES = { cr: chromium, wk: webkit } as const;
+/** invariant: Each browser uses the short name of its stored reference. */
+const ENGINES = { cr: chromium, wk: webkit } as const;
 
 /** The short name of a browser a state is measured in. */
 export type Engine = keyof typeof ENGINES;

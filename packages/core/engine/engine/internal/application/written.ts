@@ -24,7 +24,7 @@ const nothing = '-';
 export const settable: readonly string[] = ['.ssh/authorized_keys'];
 
 // value: what the name of a copy ends with that a repair said to a person makes, and that no act of this door makes.
-export const repaired = '.spwn-copy';
+const repaired = '.spwn-copy';
 
 // value: the line that ends what an act is handed, which no base64 is.
 const ended = '.';

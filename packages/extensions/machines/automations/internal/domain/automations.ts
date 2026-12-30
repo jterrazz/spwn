@@ -1,10 +1,10 @@
 // value: the group a job is listed under: one that failed its last run, one whose program is gone, Spwn's own, one of
 // an app Spwn knows, or one it does not.
-export const failing = 'failing';
-export const orphan = 'orphan';
-export const spwn = 'spwn';
-export const known = 'known';
-export const unknown = 'unknown';
+const failing = 'failing';
+const orphan = 'orphan';
+const spwn = 'spwn';
+const known = 'known';
+const unknown = 'unknown';
 
 // value: the groups in the order they are listed.
 export const groups: readonly string[] = [failing, orphan, spwn, known, unknown];
@@ -13,8 +13,8 @@ export const groups: readonly string[] = [failing, orphan, spwn, known, unknown]
 export const unfolded: readonly string[] = [failing, orphan];
 
 // value: how a job runs now: a process it runs, or none while it waits.
-export const running = 'running';
-export const waiting = 'waiting';
+const running = 'running';
+const waiting = 'waiting';
 
 // value: the folder of the home the jobs of the machine's user are files of, and the one their removal reaches.
 export const folder = 'Library/LaunchAgents';
@@ -57,7 +57,7 @@ const apps: readonly (readonly [prefix: string, name: string])[] = [
 ];
 
 // value: the app a job belongs to, by its label, when Spwn knows it.
-export function app(label: string): string | undefined {
+function app(label: string): string | undefined {
     return apps.find(([prefix]) => label.startsWith(prefix))?.[1];
 }
 

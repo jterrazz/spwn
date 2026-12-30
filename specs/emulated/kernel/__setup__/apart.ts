@@ -25,7 +25,7 @@ async function drained(next: () => Promise<Uint8Array | undefined>): Promise<str
 }
 
 // invariant: a case that says the environment its process runs in is run in a process of its own, the program `alone`
-// (the tests name `__fixtures__/alone.ts`), started by the real kernel with that environment whole and nothing of this
+// (the tests name `__setup__/alone.ts`), started by the real kernel with that environment whole and nothing of this
 // one's, so that no answer of the kernel there owes anything to the environment of the run that asked; a process that
 // ends otherwise than with its disagreements is a disagreement.
 export async function apart(

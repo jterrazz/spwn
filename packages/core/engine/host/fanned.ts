@@ -46,7 +46,7 @@ function wordsOf(error: unknown): string {
 
 // invariant: every machine is read at once, each within its own time, and one that cannot be read is said in words and
 // hides no other; one deleted since the names were read is none.
-export function everyOf(e: Extension, open: Open, { after, names }: Fans): Each {
+function everyOf(e: Extension, open: Open, { after, names }: Fans): Each {
     return async (context, read) => {
         const machines = await names(context);
         const found = await Promise.all(

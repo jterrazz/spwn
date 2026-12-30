@@ -219,13 +219,13 @@ export async function composing(
 
 // value: the folder below the data folder the owner's own files of the Library are kept in when the engine has no
 // project.
-export const library = 'library';
+const library = 'library';
 
 // invariant: an engine with no project, started in the root of the computer as the app starts it, keeps the owner's
 // own files of the Library in the folder `library` of its data folder, made through the door of the home when a file
 // of his is first made there, never in `/`; an engine started in a project keeps them in the project. A home that gives
 // no data folder keeps the project's.
-export function yoursOf(
+function yoursOf(
     local: Pick<Local, 'files'>,
     at: { readonly data: string; readonly home: string; readonly project: string },
 ): undefined | Yours {

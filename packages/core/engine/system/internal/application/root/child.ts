@@ -162,7 +162,7 @@ async function servedPlan(served: Served, pipes: Pipes, hungUp: () => void): Pro
 
 // invariant: the child of one plan, the only process that holds sudo's ticket, gives the ticket back with `sudo -k`
 // however it ends: at the end of what it reads, on a refusal, and on a failure.
-export async function serve(served: Served, pipes: Pipes, hungUp: () => void): Promise<void> {
+async function serve(served: Served, pipes: Pipes, hungUp: () => void): Promise<void> {
     let failure: unknown;
     let failing = false;
     try {

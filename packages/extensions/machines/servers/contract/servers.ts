@@ -5,7 +5,7 @@ import { Mode, program, refused, wire } from '@spwn/core/extension';
 // or `unread`. A check that is a URL is said by its
 // scheme, its host, its port and its path, never its query nor its fragment. Then whether it runs, how it is kept
 // running, and while it is down, when it is tried next, in ISO 8601, UTC, and why it is not up, each empty when none.
-export const server = wire.document('', {
+const server = wire.document('', {
     machine: wire.text(),
     server: wire.bool(),
     check: wire.text(),

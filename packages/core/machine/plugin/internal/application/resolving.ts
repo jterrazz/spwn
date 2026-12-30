@@ -124,7 +124,7 @@ async function chosen(
 // value: what the resolution of one plugin answers: its method, none for an app seen and never installed; whether its
 // manager was found on the machine, not given by its system; and the manager the policy now picks for an item kept
 // where it was installed, with what in the policy forbids the manager it is kept by.
-export type Resolved = {
+type Resolved = {
     readonly method: Method | undefined;
     readonly seen: boolean;
     readonly moves?: string | undefined;

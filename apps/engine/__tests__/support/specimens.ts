@@ -49,7 +49,7 @@ export async function settled(promise: Promise<unknown> | undefined): Promise<un
     }
 }
 
-export function confirmed(name: string): () => Action {
+function confirmed(name: string): () => Action {
     return () => ({ consequence: `the specimen ${name} runs` });
 }
 

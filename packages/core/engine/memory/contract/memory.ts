@@ -6,7 +6,7 @@ import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 
 // value: one document of the memory as it is printed: its store, its key, and its text, written as it was judged.
-export type Row = { readonly store: string; readonly key: string; readonly document: string };
+type Row = { readonly store: string; readonly key: string; readonly document: string };
 
 // value: the memory as text: every row of every store, by the name of its store, then by its key.
 export type Dump = { readonly rows: readonly Row[] };

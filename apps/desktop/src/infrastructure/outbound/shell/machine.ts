@@ -8,11 +8,8 @@ function refusedOf(error: unknown, app: string): string {
         : `${app} did not answer: it may be closing`;
 }
 
-/**
- * One command as `reach_exec` answers it, `{ exit, output, said, cut, ended }`: an exit that is no whole number is
- * none, and an answer of any other shape is refused, saying it could not be read.
- */
-export function ranOf(said: unknown): Ran {
+/** outside: `reach_exec` returns `{ exit, output, said, cut, ended }`. Treat a noninteger exit as absent and reject responses with any other shape. */
+function ranOf(said: unknown): Ran {
     const ran: object = typeof said === 'object' && said !== null ? said : {};
     const exit: unknown = Reflect.get(ran, 'exit');
     const output: unknown = Reflect.get(ran, 'output');

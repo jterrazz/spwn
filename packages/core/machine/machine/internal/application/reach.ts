@@ -19,7 +19,7 @@ async function asked<T>(name: string, answer: Promise<T>): Promise<T> {
 // machine of this Mac has that very name. A machine is called by its id or its name, found among those of this Mac
 // before any pin, and answered by its id alone, so no word ssh reads as an option is ever handed on. Spwn's own ssh
 // files are written again before the answer, so the configuration the owner's ssh reads holds the machine.
-export async function reach(machines: Machines, context: Context, raw: string): Promise<Reached> {
+async function reach(machines: Machines, context: Context, raw: string): Promise<Reached> {
     const slash = raw.indexOf('/');
     if (slash !== -1 && guestNamed(await machines.known(context, raw), raw) === undefined) {
         throw elsewhere.of(raw.slice(0, slash));

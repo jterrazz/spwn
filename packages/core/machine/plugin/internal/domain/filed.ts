@@ -10,7 +10,7 @@ export const marks = `${own}/placed`;
 const loaded = `${own}/included`;
 
 // value: the most a file of a plugin holds to be placed: it rides as one word of its step.
-export const most = 64 * 1024;
+const most = 64 * 1024;
 
 // invariant: a file of a plugin is placed as text: bytes that read as UTF-8, with no NUL, of at most 64 KiB. Anything
 // else cannot ride as a word of a step, and is refused before a plan is shown.

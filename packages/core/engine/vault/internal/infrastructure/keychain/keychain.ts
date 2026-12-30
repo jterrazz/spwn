@@ -16,7 +16,7 @@ import type { Added, Keychain } from '../../application/gateway/gateway.ts';
 import { unchained } from './screened.ts';
 
 // value: the service every item of the program is kept under, and no other: the door's own, which it matches whole.
-export const service = programService;
+const service = programService;
 
 // value: the statuses of the Security framework the keychain reads by name: no item answers, no keychain is at the
 // path, an item already stands under the name (errSecDuplicateItem), an item was added and not read back

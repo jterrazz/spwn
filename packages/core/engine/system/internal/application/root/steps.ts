@@ -158,7 +158,7 @@ function escaped(character: string): string {
 }
 
 // value: a word quoted as Go's `strconv.Quote` quotes it.
-export function quote(word: string): string {
+function quote(word: string): string {
     let quoted = '"';
     for (const character of word) {
         quoted += escaped(character);

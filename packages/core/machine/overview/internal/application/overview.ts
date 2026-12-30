@@ -12,7 +12,7 @@ export type Needs = (context: Context, machine: string) => Promise<readonly Need
 export type Stopped = (context: Context, machine: string) => Promise<boolean>;
 
 // value: the processors and the memory in megabytes what runs a machine holds now, each left out when it holds none.
-export type Sized = { readonly cpus?: number; readonly memory?: number };
+type Sized = { readonly cpus?: number; readonly memory?: number };
 
 // value: the size what runs a machine holds now, read at each asking.
 export type Reading = (context: Context, machine: string) => Promise<Sized>;

@@ -30,7 +30,7 @@ function entryOf(raw: unknown): Neighbour | undefined {
 // invariant: a kept boot is read only when every part of it is what a boot holds: a time that is a whole number, an
 // interface named by letters and digits alone, an address kept that is none or of four numbers, and entries each of
 // four numbers with a whole time left; anything else is none, never a guess, so no word read back reaches `ping`.
-export function bootOf(written: string): Boot | undefined {
+function bootOf(written: string): Boot | undefined {
     const raw = parsed(written);
     if (raw === undefined) {
         return undefined;

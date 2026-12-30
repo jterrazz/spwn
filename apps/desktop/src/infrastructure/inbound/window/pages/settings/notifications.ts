@@ -3,7 +3,7 @@ import { usePage } from '../../shell/context.tsx';
 import type { Seen } from './trusts.ts';
 
 // value: the row of the permission macOS asks the owner once for, by the name the engine says it under.
-export const NOTIFICATIONS = 'Notifications';
+const NOTIFICATIONS = 'Notifications';
 
 /** The one press of the row of Notifications, and what the row says in place of the engine's word when it says more. */
 export type Notified = {

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 // value: one input of a call: whether its declaration marks it a path, and, when the extension's command offers it,
 // the noun whose list it names (`of`) and the kind of value it takes (`takes`).
-export type Taken = {
+type Taken = {
     readonly of?: string;
     readonly path: boolean;
     readonly takes?: string;
@@ -75,7 +75,7 @@ function inputsOf(value: unknown): Declared['inputs'] {
 
 // value: a value read as a call's declaration when it has a name, inputs and the documents it answers; anything else
 // a contract exports is no call.
-export function declaredOf(value: unknown, at: string): Declared | undefined {
+function declaredOf(value: unknown, at: string): Declared | undefined {
     if (!isRecord(value) || typeof value.name !== 'string' || !isRecord(value.inputs)) {
         return undefined;
     }

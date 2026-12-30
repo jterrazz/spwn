@@ -21,8 +21,8 @@ export type Placing = { readonly data: string; readonly files: Files; readonly r
 
 // value: the programs that fetch the release and unpack it, by their absolute paths, and how much is fetched: the
 // archive of 2.42.0 is 22,983,178 bytes.
-export const fetcher = '/usr/bin/curl';
-export const unpacker = '/usr/bin/tar';
+const fetcher = '/usr/bin/curl';
+const unpacker = '/usr/bin/tar';
 const fetchBound = 32 * 1024 * 1024;
 
 // value: the folder the release is placed in, from the engine's folder of data.
@@ -44,7 +44,7 @@ const sized =
 
 // value: the name a folder of the engine's data is placed under before it lands as `tart`, and the folder the door of
 // the files leaves beside a landing it was interrupted in.
-export const stagingPrefix = `${placeName}.placing-`;
+const stagingPrefix = `${placeName}.placing-`;
 const landingPrefix = `.${placeName}.spwn-`;
 
 // value: the hidden name the door gives a folder a placing replaced, or left, once it took it away and could not empty

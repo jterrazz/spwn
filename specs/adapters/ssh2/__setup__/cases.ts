@@ -5,7 +5,7 @@ import type { Check } from './checks.ts';
 import type { Outcome } from './peers.ts';
 
 // value: what a case is asked, and what it must give: one word of each end, never a line of prose compared.
-export type Verdict = Record<string, boolean | number | string>;
+type Verdict = Record<string, boolean | number | string>;
 
 export interface Ran {
     readonly actual: Verdict;

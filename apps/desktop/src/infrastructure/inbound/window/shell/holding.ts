@@ -21,7 +21,7 @@ export const FOCUSABLE =
 const titleNow = (): HTMLElement | null => document.querySelector<HTMLElement>('.in h1');
 
 // value: whether the title of the page holds the focus, as it does once a page has just opened.
-export function titleHeld(): boolean {
+function titleHeld(): boolean {
     const title = titleNow();
     return title !== null && document.activeElement === title;
 }

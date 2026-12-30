@@ -7,7 +7,7 @@ import { is } from './packed.ts';
 
 // value: the files of Spwn's own ssh, by their names in the folder of the program's state, and the most bytes one of
 // them is read at.
-export const sshFolder = 'ssh';
+const sshFolder = 'ssh';
 export const configFile = 'ssh/config';
 export const includedFile = 'ssh/included';
 export const knownFile = 'ssh/known_hosts';

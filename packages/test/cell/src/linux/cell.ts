@@ -21,7 +21,7 @@ export const markerForm = new RegExp(
     'u',
 );
 
-export type User = { readonly name: string; readonly password?: string; readonly sudoers?: string };
+type User = { readonly name: string; readonly password?: string; readonly sudoers?: string };
 
 export type Declared = {
     readonly users?: readonly User[];
@@ -41,7 +41,7 @@ export type Opened = {
 };
 
 // value: where `make real` says the run it began stands: the image every cell of the run is a folder of.
-export const runFile = join(repository, '.artifacts', 'real', 'run');
+const runFile = join(repository, '.artifacts', 'real', 'run');
 
 export function currentRun(): string {
     if (!existsSync(runFile)) {

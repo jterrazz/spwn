@@ -103,7 +103,7 @@ export async function treeOf(sources: Sources, context: Context, name: Name): Pr
 
 // value: the tree a name is read in, and for a shared source the commit its record holds and where it comes from, its
 // address then its folder; none of the two otherwise.
-export async function pinnedOf(
+async function pinnedOf(
     sources: Sources,
     context: Context,
     name: Name,

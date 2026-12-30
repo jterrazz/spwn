@@ -107,7 +107,7 @@ function nounsOf(tree: Tree, brick: string): readonly string[] {
 
 // value: the kernel's owner list, `packages/core/kernel/failure/owners.ts`: the nouns of the codes the wire carries, each with
 // the folder of the unit that says them, as `{ <noun>: '<folder>' }`.
-export const ownersFile = 'packages/core/kernel/failure/owners.ts';
+const ownersFile = 'packages/core/kernel/failure/owners.ts';
 
 // invariant: the owner list holds the nouns whose codes are on the wire and keep them, and no other: a noun it would
 // add owns another unit's codes, a baseline that only rises.

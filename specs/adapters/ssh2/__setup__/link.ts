@@ -42,7 +42,7 @@ export interface Reply {
     refused?: string | undefined;
 }
 
-export const written = (op: number, body: Buffer): Buffer => {
+const written = (op: number, body: Buffer): Buffer => {
     const head = Buffer.alloc(5);
     head[0] = op;
     head.writeUInt32BE(body.length, 1);

@@ -8,7 +8,7 @@ import { foreign, held, unplaced } from './modes.ts';
 
 // value: what a recall hands its reader: the folder of the program's state, held by its descriptor, and the user the
 // process runs as; none when there is no folder or no lock to read under.
-export type Recalling = { readonly folder: Held; readonly uid: number };
+type Recalling = { readonly folder: Held; readonly uid: number };
 
 // value: the read of the memory with no engine: the calls it answers, and what closes what it opened.
 export type Read = (

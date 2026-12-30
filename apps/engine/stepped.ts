@@ -32,7 +32,7 @@ export function labelOf(call: string, target: Target): string {
 }
 
 // invariant: what a step shows a person is theirs while it waits for them: nothing it showed stays once it ended.
-export function unshown({ shown: _shown, ...step }: Step): Step {
+function unshown({ shown: _shown, ...step }: Step): Step {
     return step;
 }
 
@@ -42,7 +42,7 @@ export function cancellingOf(one: Operation): Operation {
 }
 
 // value: the steps of an operation once the step that runs ended as said, the others as they stood.
-export function stepsEnded(steps: readonly Step[], state: string): readonly Step[] {
+function stepsEnded(steps: readonly Step[], state: string): readonly Step[] {
     return steps.map((one) => (one.state === 'running' ? { ...unshown(one), state } : one));
 }
 

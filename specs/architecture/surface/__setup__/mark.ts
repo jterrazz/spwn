@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 // value: the mark of a surface: the sha256 of its `api.txt`, written as the link's channels write theirs.
-export function markOf(surface: string): string {
+function markOf(surface: string): string {
     return `sha256:${createHash('sha256').update(surface).digest('hex')}`;
 }
 

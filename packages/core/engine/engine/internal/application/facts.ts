@@ -87,7 +87,7 @@ export function factsOf(role: Role, answer: string, recorded: string): Traits {
 // value: how long a guest is given to answer the one command, in milliseconds, a reading's time: one whose agent cannot
 // answer, a Mac at its login window with nobody's session open, has the command stopped then and what it started
 // killed, and keeps what it said last or the system its record holds.
-export const answering = readingTime;
+const answering = readingTime;
 
 // value: what the facts of a machine are read with: a command run on it, the system its record holds (empty where it
 // holds none), the memory's shelf, opened once the memory is, and how long a guest is given to answer, `answering`

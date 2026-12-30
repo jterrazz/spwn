@@ -2,7 +2,7 @@ import { badName, taken, thisMacName } from '../../contract/modes.ts';
 import type { Machine } from './machine.ts';
 
 // value: the most code points a machine's name holds, once it is NFC.
-export const mostName = 64;
+const mostName = 64;
 
 // value: the slugs of the computer itself: a name whose id would be one of them is This Mac's, never a machine's.
 const computer = new Set(['this-mac', 'thismac']);

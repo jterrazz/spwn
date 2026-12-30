@@ -15,7 +15,6 @@ import { Shelf } from './shelf.adapter.ts';
 
 export { installing, removal, updating } from './asked.ts';
 export { escalates } from './guard.ts';
-export { Root } from './root.adapter.ts';
 export { Shelf } from './shelf.adapter.ts';
 
 const encoder = new TextEncoder();

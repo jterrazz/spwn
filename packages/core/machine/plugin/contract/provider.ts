@@ -4,7 +4,7 @@ import type { Step } from '../../../kernel/step/step.ts';
 // value: what a manager can do, which the resolution and the plan read: whether it installs a version it is asked
 // for, the version its archive names now, or only its latest; whether one step takes several names; whether its
 // install runs as root; and whether it can say a newer version exists.
-export type Can = {
+type Can = {
     readonly versions: 'exact' | 'latest' | 'names';
     readonly batch: boolean;
     readonly root: 'install' | 'never';
@@ -12,7 +12,7 @@ export type Can = {
 };
 
 // value: the systems a manager runs on, by the system and, on Linux, the family it needs.
-export type Runs = {
+type Runs = {
     readonly os: readonly ('linux' | 'macos')[];
     readonly family?: 'debian' | undefined;
 };
@@ -36,7 +36,7 @@ export type Asking = {
 // value: how a manager is asked, as the user and in one read, the version it holds each of several names at now: the
 // words it runs, given the names and the options that say which lists it reads, and how its answer reads as the
 // version of each name it answers exactly, by that very name; a name it answers otherwise, or not at all, is left out.
-export type Newest = {
+type Newest = {
     readonly asks: (names: readonly string[], options: readonly string[]) => readonly string[];
     readonly holds: (names: readonly string[], output: string) => ReadonlyMap<string, string>;
 };
@@ -84,7 +84,7 @@ export type Links = {
 // there already as something else (`there`, whose answer `taken` reads), the folder when the manager cannot write there
 // (`closed`), and whether one of them would have no file where a shell looks, since nothing can be written there
 // (`unlinked`).
-export type Commands = {
+type Commands = {
     readonly asks: (name: string, version: string) => readonly string[];
     readonly brings: (name: string, output: string) => readonly string[] | undefined;
     readonly there: (name: string, commands: readonly string[]) => readonly string[];
@@ -126,7 +126,7 @@ export type Dumped = {
 
 // value: how a manager says what a machine holds that its owner asked it for, never what those pulled in, asked as the
 // user for the import: the words it runs, which read and write nothing, and the packages its answer lists.
-export type Dump = {
+type Dump = {
     readonly asks: readonly string[];
     readonly holds: (output: string) => readonly Dumped[];
 };
@@ -134,7 +134,7 @@ export type Dump = {
 // value: how a manager that installs only what an account owns says that no account is signed in, asked as the user:
 // the words it runs, and whether its answer says it is signed out (`out`); and whether a step of it that failed says
 // so (`refused`), for a manager whose question cannot answer on every system. It signs into nothing itself.
-export type Account = {
+type Account = {
     readonly asks: readonly string[];
     readonly out: (output: string) => boolean;
     readonly refused: (output: string) => boolean;

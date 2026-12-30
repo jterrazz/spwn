@@ -42,7 +42,7 @@ export type Keys = {
 export type Reach = (context: Context, address: string, fingerprint: string) => Promise<Shell>;
 
 // value: why a lockdown with no key of this Mac refuses, in the words its start fails with.
-export const keyless = new Error(
+const keyless = new Error(
     'no key of this Mac can be put in it for its user admin, so its password is kept and it stays off the network',
 );
 

@@ -46,7 +46,7 @@ export interface ProgramScenario extends Shaped {
 // value: a scenario of the package's own programs, over the flat state they read until each of its fields is a state:
 // never an extension's.
 
-export interface Responding extends Shaped {
+interface Responding extends Shaped {
     readonly respond: Respond;
 }
 

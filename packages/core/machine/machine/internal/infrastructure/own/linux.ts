@@ -104,7 +104,7 @@ async function provedKey(context: Context, host: Closing, name: string): Promise
 // dials it, so a dial signing with that key is let in, whatever its system. Earlier records keep their previous behavior.
 // A missing required key or a step that fails stops the machine, and the start answers `machine.unreached`; but on a
 // disk that takes no write, a guest the key already opens is left as it is.
-export async function keyBehind(
+async function keyBehind(
     context: Context,
     host: Closing,
     at: At,

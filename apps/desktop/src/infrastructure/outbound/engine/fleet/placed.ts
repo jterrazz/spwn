@@ -127,7 +127,7 @@ export type Mine = (machine: string) => boolean;
 // invariant: a machine the devices last read hold on this device, named by its id or its name. This device itself, a
 // invariant: paired device, a machine of a paired device and any place before the devices were read are no machine of
 // invariant: this engine, which would take the name given for one of its own.
-export function mineOf(known: Known): Mine {
+function mineOf(known: Known): Mine {
     return (machine) => {
         const here = known.devices?.find((one) => one.local);
         return (servedOf(here?.machines) ?? []).some(

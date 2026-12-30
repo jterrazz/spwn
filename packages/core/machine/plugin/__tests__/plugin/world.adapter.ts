@@ -79,8 +79,8 @@ export function served(address: string): string {
 export const brewInstaller = 'https://brew.example/install.sh';
 
 // value: the addresses of the install scripts of Bun and mise, as the store's `@spwn/bun` and `@spwn/mise` name them.
-export const bunInstaller = 'https://bun.sh/install';
-export const miseInstaller = 'https://mise.run';
+const bunInstaller = 'https://bun.sh/install';
+const miseInstaller = 'https://mise.run';
 
 // value: the line a machine of the world ran once the store's written script of Bun was handed to `sh`.
 const store = join(import.meta.dir, '../../../../../../store/machines');

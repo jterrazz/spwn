@@ -29,7 +29,7 @@ function configured(e: Extension): readonly string[] {
 }
 
 // value: every noun an extension gives the program, each said with its concept.
-export function nouns(e: Extension): readonly string[] {
+function nouns(e: Extension): readonly string[] {
     const outlined =
         e.outline === undefined
             ? []

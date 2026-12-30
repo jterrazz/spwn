@@ -13,10 +13,10 @@ import { diskOf, memoryOf, thisMacPlace } from '../../application/thismac.ts';
 import type { Seen } from '../../application/thismac.ts';
 
 // value: the kind of the one machine of the list no gesture of a machine's life is made on: the Mac the engine runs on.
-export const thisMacKind = 'this-mac';
+const thisMacKind = 'this-mac';
 
 // value: This Mac as `machines.list` answers it on a Mac: running while its engine answers, of its own kind.
-export const thisMacListed: Machine = {
+const thisMacListed: Machine = {
     id: thisMac,
     kind: thisMacKind,
     name: thisMac,

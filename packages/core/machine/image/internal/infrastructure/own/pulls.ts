@@ -101,7 +101,7 @@ function isFree(kept: Kept, source: string): boolean {
 
 // value: every image of a registry kept here, used or not, with what its disk takes. A guest made from one shares its
 // blocks, so what is said here is on the disk once, and is no promise of what a free gives back.
-export async function pulledAll(
+async function pulledAll(
     context: Context,
     at: Pick<Using, 'open' | 'pulled'>,
 ): Promise<readonly Pick<Pulled, 'source' | 'taken'>[]> {
@@ -113,7 +113,7 @@ export async function pulledAll(
 }
 
 // value: the images of a registry that no image and no build names: what a deletion, or a fetch cut, left on the disk.
-export async function pulledLeft(context: Context, at: Using): Promise<readonly Left[]> {
+async function pulledLeft(context: Context, at: Using): Promise<readonly Left[]> {
     const kept = await keptOf(context, at);
     const left: Left[] = [];
     for (const pulled of kept.pulled) {
@@ -134,7 +134,7 @@ export async function pulledLeft(context: Context, at: Using): Promise<readonly 
 
 // value: of the sources named, the ones left that Spwn fetched and that no machine may share, freed; it answers the
 // ones that went. One that fails after some went says which.
-export async function pulledFreed(
+async function pulledFreed(
     context: Context,
     at: Using,
     sources: readonly string[],

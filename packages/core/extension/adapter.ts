@@ -28,14 +28,14 @@ export type Adapting<Port> = Adapted<Port> & {
 };
 
 // value: every field an adapted part is, and every field of where one is placed.
-export const adaptedFields: readonly string[] = ['name', 'optional', 'by', 'of'];
-export const adapterFields: readonly string[] = ['on', 'make'];
+const adaptedFields: readonly string[] = ['name', 'optional', 'by', 'of'];
+const adapterFields: readonly string[] = ['on', 'make'];
 
 // invariant: a selector is lowercase words joined by `-`, `<system>` or `<system>.<role>`, the role `host` or `guest`.
 const selector = /^(?<system>[a-z][a-z0-9-]*)(?:\.(?<role>host|guest))?$/u;
 
 // value: where a selector, as `extension.yaml` writes it, places an adapter; none for a selector that is not one.
-export function placeOf(written: string): On | undefined {
+function placeOf(written: string): On | undefined {
     const groups = selector.exec(written)?.groups;
     if (groups?.system === undefined) {
         return undefined;

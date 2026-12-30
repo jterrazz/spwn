@@ -96,7 +96,7 @@ export function doubt(fact: Fact, refresh?: Pending, own = false): void {
     }
 }
 
-export function learn(fact: Fact, held: Held, settled: boolean): void {
+function learn(fact: Fact, held: Held, settled: boolean): void {
     fact.held = held;
     fact.failed = false;
     fact.settled ||= settled;

@@ -18,7 +18,7 @@ import { Caveat, Guest, warned } from './guest.tsx';
 
 // value: a rule's last run as its row says it: not run yet, or when, on how many, and what was retried or failed. The
 // value: switch alone says that a rule is off.
-export function lastOf(rule: Rule): string | undefined {
+function lastOf(rule: Rule): string | undefined {
     if (!rule.on) {
         return undefined;
     }

@@ -6,14 +6,14 @@ export const kind = 'sign-in';
 
 // value: how `who` says a state that is not a sign-in: the status it exits with, and the words it prints then, when
 // that status alone says more than one thing.
-export const mark = wire.document('', {
+const mark = wire.document('', {
     exit: wire.integer(),
     says: wire.sometimes(wire.text()),
 });
 
 // value: how `who` says that someone is signed in: the status it exits with, and what it must print then, which is the
 // account itself or words of its own. An exit alone says nothing of who is signed in, so a mark of neither is refused.
-export const proof = wire.document('', {
+const proof = wire.document('', {
     account: wire.sometimes(wire.bool()),
     exit: wire.integer(),
     says: wire.sometimes(wire.text()),
@@ -27,7 +27,7 @@ const code = wire.document('', { after: wire.text(), shape: wire.text() });
 // an `X` for each letter or digit, whatever the capitals of the words, the page shown is the first of them, as written here. `besides` are addresses its
 // program names on its way that are no page to open. `uncopied` is the flag that keeps its program from copying the
 // code to the clipboard of the machine, given where the program's own help names it. `lasts` is how many seconds a person has before it is over.
-export const asks = wire.document('', {
+const asks = wire.document('', {
     besides: wire.sometimes(pages),
     code: wire.sometimes(code),
     lasts: wire.integer(),

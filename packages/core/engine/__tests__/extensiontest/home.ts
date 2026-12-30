@@ -20,7 +20,7 @@ export interface Laid {
 }
 
 // value: a reach to files only a home holds the door to, refused.
-export function unheld(name: string): never {
+function unheld(name: string): never {
     throw noDoor.of(name);
 }
 

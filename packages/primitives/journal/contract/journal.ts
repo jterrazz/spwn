@@ -90,7 +90,7 @@ const keptInput = {} as const;
 // value: how long a line is kept, as the journal bounds itself.
 export type Kept = { readonly days: number; readonly lines: number };
 
-export const keptWire = wire.document('Kept', { lines: wire.integer(), days: wire.integer() });
+const keptWire = wire.document('Kept', { lines: wire.integer(), days: wire.integer() });
 
 export const badSince = new Mode({
     code: 'journal.bad-since',

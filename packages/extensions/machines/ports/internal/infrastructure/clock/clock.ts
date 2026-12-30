@@ -5,7 +5,7 @@ import type { Bound } from '../../application/runner.ts';
 export const answering = 30_000;
 
 // value: a bound said as Go's `time.Duration` says it: `50ms`, `30s`.
-export function spoken(milliseconds: number): string {
+function spoken(milliseconds: number): string {
     return milliseconds < 1000 || milliseconds % 1000 !== 0
         ? `${String(milliseconds)}ms`
         : `${String(milliseconds / 1000)}s`;

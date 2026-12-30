@@ -3,7 +3,7 @@ import type { Step } from './steps.ts';
 
 // value: the states of the files the system brick's policy depends on, each with the lines of the policy that read it
 // (packages/core/engine/system/internal/infrastructure/local/): the fuzz's gate must reach every one, on both systems.
-export const policyStates = {
+const policyStates = {
     'a file held is replaced at its name by a rename': 'held.ts:126 (still), held.ts:159 (locked)',
     'a file replaced under its descriptor is stated through it': 'held.ts:176 (the lock stated)',
     'a folder held and taken away is listed through it': 'held.ts:209 (held)',
@@ -21,7 +21,7 @@ export const policyStates = {
     'a write moves a file’s time': 'placed.ts:96 (aged)',
 } as const;
 
-export type PolicyState = keyof typeof policyStates;
+type PolicyState = keyof typeof policyStates;
 
 // value: the branches of the emulated kernel the system brick's policy goes through, by the names of
 // packages/test/double/src/kernel/branches.ts, each with the lines of the policy that take it: the gate's seeds must reach every one,

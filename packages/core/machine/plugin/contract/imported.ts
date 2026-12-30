@@ -4,7 +4,7 @@ const texts = wire.list(wire.text());
 
 // value: one plugin of the Library a machine already holds, as an import read it: the manager that holds it, the
 // packages its app names for that manager, and whether a plan brings it by itself, so the draft leaves it out.
-export type Known = {
+type Known = {
     readonly plugin: string;
     readonly manager: string;
     readonly packages: readonly string[];
@@ -19,7 +19,7 @@ const known = wire.document('PluginKnown', {
 });
 
 // value: one package a manager of the machine holds that no plugin of the Library names: to sort.
-export type Unsorted = {
+type Unsorted = {
     readonly manager: string;
     readonly package: string;
     readonly version?: string;

@@ -244,7 +244,7 @@ function checked(
 // invariant: a Machinefile that could not be read is said in the window's words with its repair, never as the engine's
 // invariant: sentence alone: the same words for a device and a machine, with the engine's reason kept, and Check now
 // invariant: as the repair; a device follows its own Machinefile, so a failed read never says it has none.
-export function refusedOf(said: string, device: boolean): Line {
+function refusedOf(said: string, device: boolean): Line {
     const why = said.trim().replace(/\.$/u, '');
     const whose = device ? "This device's" : 'Its';
     return {

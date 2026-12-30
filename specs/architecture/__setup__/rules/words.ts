@@ -6,7 +6,7 @@ import { lineOf, nodesOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 
 // value: the package whose identifiers the rule reads.
-export const testPackage = 'packages/test';
+const testPackage = 'packages/test';
 
 // value: the words the package's glossary retires: each is refused as a whole word of an identifier, alone or in a
 // camelCase, snake_case or SCREAMING_CASE name, with an optional plural; `simulat` is refused with any ending.

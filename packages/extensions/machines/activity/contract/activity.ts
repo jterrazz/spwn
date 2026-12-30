@@ -12,7 +12,7 @@ export const spans: readonly string[] = ['6m', '1h', '24h'];
 // value: a size in bytes: what is used of a whole.
 export type Size = { readonly total: number; readonly used: number };
 
-export const size = wire.document('Size', { used: wire.integer(), total: wire.integer() });
+const size = wire.document('Size', { used: wire.integer(), total: wire.integer() });
 
 // value: one measure of a machine at work: when it was taken; the system that answered; the share of its processors
 // its load keeps busy, in percent, over a hundred for a machine with more to run than processors; its memory used; the
@@ -46,7 +46,7 @@ export const sample = wire.document('Sample', {
 // megabytes of a million bytes a second, to a tenth, at the later of the two.
 export type Rate = { readonly at: string; readonly received: number; readonly written: number };
 
-export const rate = wire.document('Rate', {
+const rate = wire.document('Rate', {
     at: wire.text(),
     written: wire.number(),
     received: wire.number(),
@@ -102,13 +102,13 @@ export const activity = wire.document('Activity', {
 
 // value: a program that weighs on a machine: the name a person knows it by, never a path nor what it was started with;
 // the share of all the processors it uses, in percent; and how many processes it groups.
-export type Weighing = {
+type Weighing = {
     readonly name: string;
     readonly processes: number;
     readonly share: number;
 };
 
-export const weighing = wire.document('Weighing', {
+const weighing = wire.document('Weighing', {
     name: wire.text(),
     share: wire.integer(),
     processes: wire.integer(),
@@ -130,7 +130,7 @@ export type Cause = {
     readonly why?: string;
 };
 
-export const caused = wire.document('Cause', {
+const caused = wire.document('Cause', {
     machine: wire.text(),
     cause: wire.words('programs', 'unexplained', 'not-overloaded', 'not-known'),
     at: wire.sometimes(wire.text()),

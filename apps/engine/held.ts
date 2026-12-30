@@ -42,7 +42,7 @@ export type Named = {
 export type Given = Readonly<Record<string, unknown>>;
 
 // value: the keys a call takes, from its input alone.
-export type Hold = (input: Given) => readonly Key[];
+type Hold = (input: Given) => readonly Key[];
 
 const alone: Key = exclusive(turn);
 const registered: Key = shared(operations);

@@ -11,7 +11,7 @@ export type Ending = 'SIGKILL' | 'SIGTERM';
 
 // value: whether the program that drives the machine wrote to a process's input since it last read what the process
 // said: bytes the process may or may not have answered yet.
-export interface Feed {
+interface Feed {
     unread: boolean;
 }
 

@@ -1,7 +1,7 @@
 import type { Served } from './read.ts';
 
 // value: one part of what a disk holds, by its name, in GB.
-export type StoragePart = { readonly name: string; readonly size: number };
+type StoragePart = { readonly name: string; readonly size: number };
 
 // value: what the disk of a place holds, in GB: its parts, everything else it holds when the source says it, what is
 // value: free, and its whole.
@@ -175,7 +175,7 @@ export type Leftover = {
 // value: an image of this Mac: `unproved` when the engine cannot tell whether Spwn made the guest under its name, with
 // value: `doubt`, the mark a name typed for that very guest is sent with; and `way`, the act that ends what was left.
 export type ImageWay = { readonly act: 'again' | 'delete' | 'finish'; readonly image: string };
-export type ImageState = 'absent' | 'fetching' | 'here' | 'interrupted' | 'older';
+type ImageState = 'absent' | 'fetching' | 'here' | 'interrupted' | 'older';
 
 export type Image = {
     readonly doubt?: string;

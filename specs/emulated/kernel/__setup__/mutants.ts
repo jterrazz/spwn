@@ -119,7 +119,7 @@ async function elsewhere(
 
 // value: a descriptor of a file follows its name: once another file is put at the name, the descriptor states and reads
 // that file, not the one it opened.
-export function followsTheName(given: Played): Played {
+function followsTheName(given: Played): Played {
     const names = new Names();
     const played = noting(given, names);
     const { boot } = played.kernel;
@@ -155,7 +155,7 @@ export function followsTheName(given: Played): Played {
 }
 
 // value: a folder held says the identity of the folder its name leads to now, whatever else it says rightly.
-export function heldFolderIsAnother(given: Played): Played {
+function heldFolderIsAnother(given: Played): Played {
     const names = new Names();
     const played = noting(given, names);
     const { boot } = played.kernel;
@@ -178,7 +178,7 @@ export function heldFolderIsAnother(given: Played): Played {
 
 // value: a lock follows the name of the file it was taken on: once another file is put at the name, that file is
 // said to be locked by the descriptor that holds the first.
-export function lockFollowsTheName(given: Played): Played {
+function lockFollowsTheName(given: Played): Played {
     const names = new Names();
     const played = noting(given, names);
     const { door } = played;
@@ -227,7 +227,7 @@ export function lockFollowsTheName(given: Played): Played {
 }
 
 // value: a write leaves a file's time of change where it was.
-export function writeKeepsTheTime(given: Played): Played {
+function writeKeepsTheTime(given: Played): Played {
     const { door, kernel } = given;
     const { boot } = kernel;
     const pinned = new Map<bigint, number>();

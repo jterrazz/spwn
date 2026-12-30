@@ -18,7 +18,7 @@ export type Reading = {
 };
 
 // value: the name the hypervisor in use is shown under.
-export const technology = 'Tart';
+const technology = 'Tart';
 
 // value: the Info.plist of the engine's own copy, below its folder of data, and the most of it read.
 const infoName = 'tart/tart.app/Contents/Info.plist';

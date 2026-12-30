@@ -19,7 +19,6 @@ import type { Reading } from './internal/infrastructure/tart/shown.ts';
 
 export { standing } from './internal/infrastructure/tart/standing.ts';
 export type { Given } from './internal/infrastructure/tart/own.ts';
-export type { Reading } from './internal/infrastructure/tart/shown.ts';
 
 type Timing = {
     readonly asking?: Asking | undefined;

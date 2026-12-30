@@ -14,8 +14,8 @@ import { allOf } from './managed.ts';
 import { systemOf } from './system.ts';
 
 // value: the two files an import writes, by their names: the draft Machinefile, and the list to sort.
-export const draftFile = 'machinefile.yaml';
-export const toSortFile = 'to-sort.yaml';
+const draftFile = 'machinefile.yaml';
+const toSortFile = 'to-sort.yaml';
 
 // value: what the managers of a machine said: the keys of those that answered, of those it lacks, and what they hold.
 type Read = {

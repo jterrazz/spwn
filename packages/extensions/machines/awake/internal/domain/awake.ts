@@ -1,9 +1,9 @@
 // value: the shortest and the longest term, in minutes.
-export const shortest = 1;
-export const longest = 24 * 60;
+const shortest = 1;
+const longest = 24 * 60;
 
 // value: the charge at or under which a Mac on its battery ends every keep-awake and starts none.
-export const batteryEnds = 20;
+const batteryEnds = 20;
 
 export const errOutOfBounds = new Error('not a length from 1 minute to 24 hours');
 

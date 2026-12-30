@@ -15,7 +15,7 @@ function textOf(held: unknown, key: string): string {
 
 // value: the refusal a mark of the lock tells, on its first line: what happened with its subject, and its repair; none
 // for a pid, a blank mark, or words that are not one whole refusal.
-export function refusalOf(mark: string): Refused | undefined {
+function refusalOf(mark: string): Refused | undefined {
     const [first = ''] = mark.split('\n');
     let read: unknown;
     try {

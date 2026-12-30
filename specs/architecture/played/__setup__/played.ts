@@ -139,7 +139,7 @@ function plays(tree: Played, line: string): readonly Plays[] {
 }
 
 // value: the files that hold a test no job runs, by what they lack: a job, or the host a job of theirs is not.
-export function silent(tree: Played): ReadonlyMap<string, string> {
+function silent(tree: Played): ReadonlyMap<string, string> {
     const run = jobsIn(tree.files).map((job: Job) => {
         const lines = [
             ...job.runs,
@@ -181,7 +181,7 @@ type Listed = { readonly files: readonly string[]; readonly wrong: readonly stri
 
 // value: the list as written: a line at the margin says who runs what is below it and why no job does, `<who>:
 // <reason>`; a file, or a target as `make <target>`, is on a line of its own, indented by four spaces.
-export function listedIn(text: string): Listed {
+function listedIn(text: string): Listed {
     const files: string[] = [];
     const wrong: string[] = [];
     let headed = false;

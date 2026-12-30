@@ -18,7 +18,7 @@ export type File = {
 const tags = wire.list(wire.text());
 const named = wire.map(wire.text());
 
-export const file = wire.document('File', {
+const file = wire.document('File', {
     name: wire.text(),
     summary: wire.text(),
     title: wire.sometimes(wire.text()),
@@ -33,7 +33,7 @@ export const file = wire.document('File', {
 
 export type Kind = { readonly files: readonly File[]; readonly kind: string };
 
-export const kind = wire.document('Kind', { kind: wire.text(), files: wire.list(file) });
+const kind = wire.document('Kind', { kind: wire.text(), files: wire.list(file) });
 
 // value: one source: its kinds, or, for a shared source that cannot be read, none and why.
 export type Source = {
@@ -164,7 +164,7 @@ export type Moved = {
     readonly to: string;
 };
 
-export const moved = wire.document('Moved', {
+const moved = wire.document('Moved', {
     name: wire.text(),
     from: wire.text(),
     to: wire.text(),

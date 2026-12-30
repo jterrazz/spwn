@@ -54,7 +54,7 @@ export { underway } from './internal/infrastructure/own/interrupted.ts';
 // value: the guest a new copy of an image is made in beside the one it replaces, which the lock table holds meanwhile.
 export { nextGuestOf } from './internal/domain/image.ts';
 
-export function over(
+function over(
     images: Store,
     recipes: Read | undefined,
     library?: Library,

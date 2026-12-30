@@ -7,7 +7,7 @@ import { lookup, saysAbsent } from './held.ts';
 
 // value: how long a machine is given to answer one probe of its system, in milliseconds: a guest whose agent cannot
 // answer, a Mac at its login window with nobody's session open, has its probe stopped then and killed, never waited on.
-export const probing = 10_000;
+const probing = 10_000;
 
 // value: the kernel's wait, which times a probe and ends at once when the signal it is handed is aborted; with none
 // handed, a probe is given all the time its caller's context gives.

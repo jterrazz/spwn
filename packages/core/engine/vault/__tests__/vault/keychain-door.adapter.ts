@@ -13,7 +13,7 @@ export type Act = {
 // keychain locked with the user interaction off and on, a read of an item that trusts another program, and a delete
 // of an item whose owner is another program.
 export const notFound = -25_300;
-export const duplicateItem = -25_299;
+const duplicateItem = -25_299;
 export const unlike = -26_275;
 export const unread = -25_316;
 export const noKeychain = -25_294;

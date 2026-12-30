@@ -2,7 +2,7 @@ import type { Server } from '../../../../plugin/manifest.ts';
 
 // value: how an agent's configuration holds its MCP servers: a JSON file whose one key maps each server by its name,
 // or a TOML file whose tables `[mcp_servers.<name>]` each hold one.
-export type Format = 'json' | 'toml';
+type Format = 'json' | 'toml';
 
 // value: one agent a machine may run, found by the command a plugin provides for it: the folder of the home its skills
 // are read from, those an older Spwn placed them in (`former`), the file of the home its MCP servers are read from, and
@@ -55,7 +55,7 @@ export const agents: readonly Agent[] = [
 
 // value: the agents Spwn knows and does not serve yet, by their commands: OpenCode, until its plugin says where it reads
 // its skills and MCP servers.
-export const unserved: readonly string[] = ['opencode'];
+const unserved: readonly string[] = ['opencode'];
 
 // value: every folder of skills of the agents Spwn serves, now or before.
 export const agentFolders: readonly string[] = [

@@ -13,7 +13,7 @@ type Face = {
 };
 
 // value: the faces the bricks of the tree name, each read from its folder's `face.yaml`, in the order of their paths.
-export function facesOf(tree: Tree): readonly Face[] {
+function facesOf(tree: Tree): readonly Face[] {
     return brickPaths(tree)
         .flatMap((brick) =>
             (tree.bricks.get(brick)?.faces ?? []).map((name) => {

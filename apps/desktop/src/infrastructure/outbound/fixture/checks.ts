@@ -138,7 +138,7 @@ function declaredOf(file: RawFile, kind: Raw['kind']): readonly Declared[] {
 
 // invariant: a device is read when it answers; a machine when its device answers and it is stopped or its agent
 // answers.
-export function readable(state: Mutable, id: string): boolean {
+function readable(state: Mutable, id: string): boolean {
     const machine = state.machines[id];
     if (machine === undefined) {
         return false;

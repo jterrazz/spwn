@@ -6,7 +6,7 @@ import { spoken } from '../parts/worded.tsx';
 import { usePage } from '../shell/context.tsx';
 import type { Creation } from './journey.tsx';
 
-export function interrupted(operation: Operation): boolean {
+function interrupted(operation: Operation): boolean {
     return (
         operation.ended !== undefined &&
         ['failed', 'cancelled', 'interrupted'].includes(operation.state ?? '')

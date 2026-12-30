@@ -2,7 +2,7 @@ import { linuxOver, macOver } from './reducing.ts';
 
 // value: one program at work, all its processes together: the name a person knows, the share of every processor of the
 // machine they use, in whole percent, and how many they are.
-export type Program = { readonly name: string; readonly processes: number; readonly share: number };
+type Program = { readonly name: string; readonly processes: number; readonly share: number };
 
 // value: what the processors of a machine did over the seconds `over`: the share of them in use, by anything, the
 // programs that used them, the heaviest first, and the share of the processes with no name to say. A Linux machine says

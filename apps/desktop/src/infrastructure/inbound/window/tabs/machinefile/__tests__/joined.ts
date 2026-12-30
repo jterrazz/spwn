@@ -15,7 +15,7 @@ export function fixture(variant: Variant = 'drawn'): Fleet {
     });
 }
 
-export function heardOnce<T>(follow: Follow<T>): Read<T> {
+function heardOnce<T>(follow: Follow<T>): Read<T> {
     let got: Read<T> = { kind: 'waiting' };
     const stop = follow((read) => {
         got = read;

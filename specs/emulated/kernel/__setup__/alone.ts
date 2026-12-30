@@ -1,6 +1,6 @@
 import { kernelCases } from '@spwn/test/kernel';
 
-import { runKernelCaseHere } from '../__setup__/real.ts';
+import { runKernelCaseHere } from './real.ts';
 
 // invariant: the program `apart.ts` starts for one case, named by its path: it runs the case here, in the environment
 // it was started with, and writes its disagreements, as JSON, to its output.

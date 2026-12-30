@@ -38,7 +38,7 @@ export async function here(
 // switch turns, is active wherever it applies. The jobs and the checks read this one function: a part off or not
 // applying runs no job and reads no check there, and one whose switch cannot be read throws, so neither runs and each
 // says why.
-export async function active(
+async function active(
     gate: Gate,
     context: Context,
     part: Extension,

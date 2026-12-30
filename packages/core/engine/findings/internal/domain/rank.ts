@@ -11,7 +11,7 @@ export const warn = 'warn';
 export type Draft = Omit<Need, 'id'>;
 
 // value: a moment as the owner's clock says it, and its day, which may be another than today.
-export function momentOf(at: Date): string {
+function momentOf(at: Date): string {
     const [hours, minutes] = [at.getHours(), at.getMinutes()].map((one) =>
         String(one).padStart(2, '0'),
     );

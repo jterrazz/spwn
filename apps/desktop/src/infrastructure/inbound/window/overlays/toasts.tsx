@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { spoken } from '../parts/worded.tsx';
 
 // value: how long a toast stays.
-export const TOAST_MS = 2600;
+const TOAST_MS = 2600;
 
 type Toasted = { readonly id: number; readonly said: string };
 

@@ -6,7 +6,7 @@ import { hardwareOf } from './system.ts';
 
 // value: a hardware address as six numbers, so one written with the zeros its octets lead with, as `tart` writes it,
 // is the one `arp` writes without them; anything else is none.
-export function octets(written: string): string {
+function octets(written: string): string {
     const parts = written.trim().toLowerCase().split(':');
     if (parts.length !== 6 || !parts.every((part) => /^[0-9a-f]{1,2}$/u.test(part))) {
         return '';
@@ -27,7 +27,7 @@ function seconds(written: string): number {
 
 // invariant: the entries of a table `arp -anl` printed whose hardware address is the one given, each at its address
 // with the longer of its two times left; the header, an entry still incomplete and every other address are left out.
-export function neighboursOf(table: string, hardware: string): readonly Neighbour[] {
+function neighboursOf(table: string, hardware: string): readonly Neighbour[] {
     const own = octets(hardware);
     return table
         .split('\n')

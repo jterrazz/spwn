@@ -8,7 +8,7 @@ export type Tier = 'cell' | 'contract' | 'emulated';
 // ends however it ended, which ends what was started and throws what the chain left unsettled. A service that holds
 // where a program of the chain runs hands its environment (`env`, a cell's); one that holds programs hands the
 // folders to put first on that program's PATH (`path`, a machine's bin).
-export interface Started<Handle> {
+interface Started<Handle> {
     readonly env?: Readonly<Record<string, string>>;
     readonly handle: Handle;
     readonly path?: readonly string[];

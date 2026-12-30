@@ -35,7 +35,7 @@ function fields(line: string): readonly string[] {
     return line.split(spaces).filter((one) => one !== '');
 }
 
-export function trimmed(text: string): string {
+function trimmed(text: string): string {
     return text.replaceAll(edges, '');
 }
 
@@ -152,7 +152,7 @@ function whole(cipher: Crypto, kind: string, blob: Uint8Array): Uint8Array | und
 }
 
 // value: OpenSSH's fingerprint of a key blob: `SHA256:` and the unpadded base64 of its digest.
-export function of(cipher: Crypto, blob: Uint8Array): Fingerprint {
+function of(cipher: Crypto, blob: Uint8Array): Fingerprint {
     return `SHA256:${encoded(cipher.digest(blob), false)}`;
 }
 

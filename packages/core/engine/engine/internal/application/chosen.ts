@@ -12,7 +12,7 @@ export type Level = 'all' | 'switch';
 export type Decided = { readonly from: 'default' | 'file' | Level; readonly on: boolean };
 
 // invariant: one order: the choice of the machine, then of every machine.
-export const levels: readonly Level[] = ['switch', 'all'];
+const levels: readonly Level[] = ['switch', 'all'];
 
 export function word(on: boolean): 'off' | 'on' {
     return on ? 'on' : 'off';

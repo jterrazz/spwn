@@ -16,10 +16,10 @@ export type Reach = 'away' | 'ok';
 export type Life = 'always on' | 'kept' | 'temporary';
 
 // value: the source's power state, including states this window does not yet know.
-export type Power = string;
+type Power = string;
 
 // value: whether a machine's agent answers.
-export type Agent = 'ok' | 'silent';
+type Agent = 'ok' | 'silent';
 
 // value: a machine's id, name, device and power, plus the details its source serves.
 export type Machine = {
@@ -90,7 +90,7 @@ export type Call = {
 };
 
 // value: the confirmed act, page or place where the owner can meet a need.
-export type Resolution =
+type Resolution =
     | {
           readonly call: Call;
           readonly kind: 'act';
@@ -116,7 +116,7 @@ export type Need = {
     readonly unread?: true;
 };
 
-export type CheckState = 'checking' | 'fail' | 'pass' | 'unread';
+type CheckState = 'checking' | 'fail' | 'pass' | 'unread';
 
 // value: how a failing setting is fixed: a verb Spwn runs, or a place where the owner fixes it.
 export type Fix =
@@ -178,9 +178,9 @@ export type MachineChecks = {
     readonly machinefile: string;
 };
 
-export type RuleKind = 'Blocks' | 'Reports' | 'Takes action';
+type RuleKind = 'Blocks' | 'Reports' | 'Takes action';
 
-export type RuleRun = {
+type RuleRun = {
     readonly at: number;
     readonly count: number;
     readonly failed?: number;
@@ -265,7 +265,7 @@ export type Permission = {
 };
 
 // value: one step of an operation: its name, and how long it usually takes when the source knows.
-export type OperationStep = { readonly name: string; readonly usual: Served<number> };
+type OperationStep = { readonly name: string; readonly usual: Served<number> };
 
 // value: an act that lasts: its target, its label while it runs, its steps, the one it is on, when each started, when
 // value: the act ended, what the live line said, and whether it may be cancelled.

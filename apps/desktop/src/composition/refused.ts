@@ -130,8 +130,8 @@ export function refusedIn<Followed extends Lined>(
     };
 }
 
-/** The engine followed with why the app started none, `unplaced`, beside each line that says nobody answers. */
-export function unplacedIn<Followed extends Lined>(
+/** invariant: Pair each unanswered line with the engine and the reason it was left `unplaced`. */
+function unplacedIn<Followed extends Lined>(
     engine: Followed,
     unplaced: string | undefined,
 ): Followed {

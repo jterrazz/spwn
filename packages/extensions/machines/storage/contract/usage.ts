@@ -1,7 +1,7 @@
 import { wire } from '@spwn/core/extension';
 
 // value: one folder of a machine's home its tool rebuilds that was not sized, by its path from the home, and why.
-export const unread = wire.document('', { folder: wire.text(), why: wire.text() });
+const unread = wire.document('', { folder: wire.text(), why: wire.text() });
 
 // value: why a folder was not sized, one of two words: the machine could not read it, or sizing it took longer than
 // the bound.
@@ -10,7 +10,7 @@ export const tooSlow = 'too-slow';
 
 // value: one folder of a machine's home its tool rebuilds: the plugin it is the cache of, what goes when it is freed,
 // and the megabytes it holds. A folder that is not there is no row.
-export const rebuildable = wire.document('', {
+const rebuildable = wire.document('', {
     plugin: wire.text(),
     goes: wire.text(),
     size: wire.integer(),
@@ -23,7 +23,7 @@ const names = wire.list(wire.text());
 // proved to have fetched is named, never freed, and so is one a machine may share the disk of: `machines` names those
 // machines, empty when nobody can say which, and its size is left out, since a free of it would give back less.
 // `stays` says why a free leaves it and what takes it away, in one clause; left out when a free takes it.
-export const leftImage = wire.document('', {
+const leftImage = wire.document('', {
     source: wire.text(),
     ours: wire.bool(),
     size: wire.sometimes(wire.integer()),
@@ -34,7 +34,7 @@ export const leftImage = wire.document('', {
 // value: the images fetched for the machines of This Mac, used or not: the megabytes their disks take, how many could
 // not be sized, and the megabytes a free of them gives back now, which counts none a machine or an image shares, and is
 // left out when it is not known.
-export const fetchedImage = wire.document('', {
+const fetchedImage = wire.document('', {
     size: wire.integer(),
     unsized: wire.sometimes(wire.integer()),
     frees: wire.sometimes(wire.integer()),

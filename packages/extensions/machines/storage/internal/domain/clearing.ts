@@ -4,7 +4,7 @@ import { cacheFolder, rebuilt } from '../../contract/acts.ts';
 import { leaveUsed, look, tell } from './using.ts';
 
 // value: how a clearing ends when a link stands at the folder or on its way: nothing was removed.
-export const throughLink = 3;
+const throughLink = 3;
 
 // value: how it ends when it is not handed a whole path as the home and a folder of the table: nothing was removed.
 const notNamed = 6;

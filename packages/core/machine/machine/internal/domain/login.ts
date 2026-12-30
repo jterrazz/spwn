@@ -3,7 +3,7 @@ import { badCommand } from '../../contract/modes.ts';
 import { identified } from './name.ts';
 
 // value: the one ssh a login runs, the system's own, by its path and never through a PATH.
-export const ssh = '/usr/bin/ssh';
+const ssh = '/usr/bin/ssh';
 
 // value: words as one line a POSIX shell reads back into the same words, each in single quotes.
 function quoted(words: readonly string[]): string {

@@ -73,7 +73,7 @@ async function identity(link: Link) {
 
 // invariant: the engine embeds the built-in store for its lifetime. A mutable Library name
 // invariant: and a summary cannot identify the contents of an editable file.
-export async function jobOf(link: Link, file: string): Promise<Job | undefined> {
+async function jobOf(link: Link, file: string): Promise<Job | undefined> {
     if (!builtIn.test(file)) {
         return;
     }

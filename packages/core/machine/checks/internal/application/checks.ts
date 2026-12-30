@@ -123,7 +123,7 @@ function observedVerdict(
     return stale === 0 ? result : { ...result, says: `${stale} stale` };
 }
 
-export async function last(
+async function last(
     given: Listing,
     context: Context,
     machine: string,

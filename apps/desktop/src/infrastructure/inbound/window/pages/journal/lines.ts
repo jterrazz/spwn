@@ -64,7 +64,7 @@ export function grouped(entries: readonly JournalEntry[], now: number): readonly
 }
 
 // value: an act and those just before it that say the same, newest first; a day of them under its title.
-export type Row = { readonly again: readonly JournalEntry[]; readonly entry: JournalEntry };
+type Row = { readonly again: readonly JournalEntry[]; readonly entry: JournalEntry };
 export type Day = { readonly rows: readonly Row[]; readonly title: string };
 
 const repeats = (entry: JournalEntry, before: JournalEntry): boolean =>

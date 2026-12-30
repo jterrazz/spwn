@@ -21,7 +21,7 @@ export type Column = {
 };
 
 // value: a device's columns under its name: the device first, then its machines in their order.
-export type Group = { readonly columns: readonly Column[]; readonly name: string };
+type Group = { readonly columns: readonly Column[]; readonly name: string };
 
 export type Mark = 'empty' | 'fail' | 'pass' | 'unread';
 

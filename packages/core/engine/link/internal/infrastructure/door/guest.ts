@@ -18,7 +18,7 @@ import { bufferOf, fingerprintOf, typeOf } from './ssh.ts';
 import { handshake } from './wire.ts';
 
 // value: the one host key type a guest is pinned by: the ed25519 key its lockdown makes and prints.
-export function guestHostKeys(): readonly string[] {
+function guestHostKeys(): readonly string[] {
     return ['ssh-ed25519'];
 }
 
@@ -31,7 +31,7 @@ export type Login = {
 };
 
 // value: whether a print pins a guest's host key: one of the SHA-256 form ssh writes, and never none.
-export function pinned(fingerprint: string): void {
+function pinned(fingerprint: string): void {
     if (!fingerprint.startsWith('SHA256:') || fingerprint.length !== 'SHA256:'.length + 43) {
         throw new Error('no host key is pinned for the guest, so it is never dialed');
     }

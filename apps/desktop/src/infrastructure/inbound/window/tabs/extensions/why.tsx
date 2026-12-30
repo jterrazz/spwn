@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
 // value: one level of the chain a value is resolved through, said by its name, with its value or none.
-export type Link = { readonly name: string; readonly value: string | undefined };
+type Link = { readonly name: string; readonly value: string | undefined };
 
 // value: why a value is what it is: the chain of an extension's levels with the winner's index, or the Machinefile that
 // value: declares it, with its value and the file and line that declare it.

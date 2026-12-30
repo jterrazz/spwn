@@ -29,7 +29,7 @@ export const listBound = 10_000;
 export type Lane = { readonly busy: (machine: string) => boolean };
 
 // value: the lane while no long action registers itself: no machine is ever held.
-export const unheld: Lane = { busy: () => false };
+const unheld: Lane = { busy: () => false };
 
 // value: what the clock of the engine beats: the jobs of the parts, the lane of each machine, the machines by their
 // names, and whether one is stopped.

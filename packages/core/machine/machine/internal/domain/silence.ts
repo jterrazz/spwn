@@ -1,12 +1,12 @@
 // value: the waits before a silent agent is asked again, in milliseconds, one more each time it stays silent, the last
 // kept from then on.
-export const backoff = [2000, 5000, 15_000, 60_000] as const;
+const backoff = [2000, 5000, 15_000, 60_000] as const;
 
 // invariant: a Mac at its login window answers nothing until its owner logs in, so it is asked slowly and for as long
 // as it stays silent: once a minute at most from its second silence, which finds a login within a minute of it. A
 // probe is one word run by the guest's agent. It offers no password, so it uses none of the ten attempts macOS
 // allows at its login window after a start, however long it goes on.
-export const slowly = [15_000, 60_000] as const;
+const slowly = [15_000, 60_000] as const;
 
 // value: a machine whose agent is silent: since when, how many times it was found so, and when it is asked again.
 export type Silence = { readonly since: Date; readonly times: number; readonly next: number };

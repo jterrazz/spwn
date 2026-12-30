@@ -98,7 +98,7 @@ export const throughItsApi: Rule = {
 };
 
 // value: the one file that reads the package's data into a folder, beside the data it reads.
-export const dataLoader = 'packages/test/case/own.ts';
+const dataLoader = 'packages/test/case/own.ts';
 // value: where the package reads its data (`packages/test/double/src/data.ts`), the two functions that make the package's data and
 // the files that may name each: the loader reads the folder at a path, and the package's own tests of its strictness
 // write one in memory. A machine takes a folder the package made alone, so no other file makes the package's data.

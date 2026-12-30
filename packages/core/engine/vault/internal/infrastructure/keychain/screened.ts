@@ -21,7 +21,7 @@ function holds(plain: Uint8Array, word: Uint8Array): boolean {
 
 // invariant: a tool that split the line it was told says the value in pieces, so when the value was told, every
 // word of what it said that is a piece of the value as told, or of the value in clear, is withheld with it.
-export function screened(said: string, plain: Uint8Array, told: string): string {
+function screened(said: string, plain: Uint8Array, told: string): string {
     let words = said;
     if (told !== '') {
         words = words.replaceAll(told, marker);

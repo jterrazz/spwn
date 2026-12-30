@@ -7,7 +7,7 @@ import { background } from '../../../../packages/core/kernel/confirmation/contex
 import { asynchronous } from './enclave.ts';
 import type { DeviceKey } from './enclave.ts';
 
-export interface Command {
+interface Command {
     readonly cut?: AbortSignal | undefined;
     readonly input: AsyncIterable<Uint8Array> | Uint8Array;
     readonly most: number;

@@ -50,7 +50,7 @@ const notRead = said({ words: 'Not read' });
 const stopped = said({ words: 'Stopped' });
 
 // value: a tile of a machine that was not read, which says so and holds no figure.
-export function blank(title: string): Tile {
+function blank(title: string): Tile {
     return tile({ reads: notRead, title });
 }
 

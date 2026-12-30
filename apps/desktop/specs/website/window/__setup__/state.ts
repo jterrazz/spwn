@@ -10,11 +10,8 @@ export type Part = readonly [name: string, reference: string, built: string, wor
 /** A difference that was decided: the part it covers (a name, a numbered one, or `text`) and why. */
 export type Decided = readonly [part: string, reason: string];
 
-/**
- * The keys asked of the confirmation a state opens: the name of its verb, the name to type when the act is
- * dangerous, and the selector found on the page once the act was carried out.
- */
-export type Keys = { readonly done: string; readonly typed?: string; readonly verb: string };
+/** invariant: A confirmation needs the verb, the name to type for a dangerous action and a selector for the completed state. */
+type Keys = { readonly done: string; readonly typed?: string; readonly verb: string };
 
 /**
  * The words a layer may show, counted as the v9 proof counts them: inside `inside`, what `skip` names left out, at most

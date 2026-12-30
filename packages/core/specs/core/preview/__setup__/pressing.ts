@@ -13,7 +13,7 @@ const base = `ghcr.io/cirruslabs/ubuntu@sha256:${'2'.repeat(64)}`;
 // value: the files a proof of the previews edits between two calls: a Library whose image is built here, a pack that
 // holds the plugin `tool`, and the plugins: `tool` by apt, `setup` a script that names an address, and `asked`, a
 // script fetched from its address.
-export type Shelf = Record<'machinefile' | 'pack' | 'plugin', Map<string, string>>;
+type Shelf = Record<'machinefile' | 'pack' | 'plugin', Map<string, string>>;
 
 function shelf(): Shelf {
     return {
@@ -41,7 +41,7 @@ function shelf(): Shelf {
 // value: what the guests of a proof answer now: the version apt holds `tool` at, what they say they are, a path they
 // hold, how apt ends its dry run, what the refresh of its lists prints, what the account's own zsh says of its path (`looks`), and the words of a command root runs that is
 // refused there.
-export type Guest = {
+type Guest = {
     arch: string;
     dry?: Ran;
     fails?: string;

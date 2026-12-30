@@ -233,7 +233,7 @@ function judged(drawing: Drawing): readonly Make[] {
 }
 
 // value: the scenes the fuzz is weighted toward: each a state the system brick's policy depends on.
-export const scenes = { busy, judged, notEmpty, removed, replaced, touched };
+const scenes = { busy, judged, notEmpty, removed, replaced, touched };
 
 export function scene(drawing: Drawing): readonly Make[] {
     return drawing.draw(Object.values(scenes))(drawing);

@@ -18,7 +18,7 @@ import { errorOf } from './reading.ts';
 import { probed } from './system.ts';
 
 // value: how long mas and pkgutil are given to answer, in milliseconds, each asked beside the others.
-export const answering = 5000;
+const answering = 5000;
 
 // value: the apps found; a sentence for each list that was not read; and the plugins that list would have said.
 type Found = {
