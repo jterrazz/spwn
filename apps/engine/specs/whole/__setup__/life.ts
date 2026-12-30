@@ -197,9 +197,24 @@ export function madeByTheLife(name: string): boolean {
 // value: the prefix of a run that places the device's key in the guest's admin account, as root.
 const placing = 'exec dev sudo -n -- /bin/';
 
+// value: the runs an emulated `tart` wrote down, each whole: a line that begins with no verb goes on with the one before.
+export function runsOf(written: string): readonly string[] {
+    return written.trimEnd().split(/\n(?=(?:clone|delete|exec|ip|list|rename|run|set|stop) )/u);
+}
+
+// value: the run that tries the public password of a base in a Linux guest once the device's key is there, which a
+// start on a host that holds a device key adds (a Mac), and one without makes none of. A guest that refuses it is
+// asked nothing more.
+export const passwordTried =
+    process.platform === 'darwin'
+        ? [
+              `${placing}sh -c printf 'admin\\000' | /usr/sbin/unix_chkpwd admin nullok > /dev/null 2>&1\ncase $? in 7) exit 0 ;; 0) exit 3 ;; *) exit 2 ;; esac`,
+          ]
+        : [];
+
 // value: whether a run of `tart` is a step of the life: no list, no placing of the device's key.
 export function lived(run: string): boolean {
-    return run !== '' && run !== 'list --format json' && !run.startsWith(placing);
+    return run !== 'list --format json' && !placesTheKey(run);
 }
 
 // value: the runs that place this Mac's device key in a Linux guest's admin account, its line read as one word, which
@@ -216,7 +231,7 @@ export const keyPlaced =
 
 // value: whether a run of `tart` places the device's key in the guest's admin account.
 export function placesTheKey(run: string): boolean {
-    return run.startsWith(placing);
+    return run.startsWith(placing) && !passwordTried.includes(run);
 }
 
 // value: a run that places the device key, its key written `<key>`.
